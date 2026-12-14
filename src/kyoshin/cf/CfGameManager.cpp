@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfSpawnRecord.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -715,26 +716,8 @@ struct Unk87588TypedData {
     UnkWordFloat field_0x48;
 };
 
+
 class UnkClass_800AA714;
-// Dispatch-only shim for the camera data block (getCameraDataBlock result).
-// setCameraMode is virtual at vtable +0x40 (index 14).
-struct UnkClass_800821F8 {
-    virtual void vf_08() = 0;
-    virtual void vf_0C() = 0;
-    virtual void vf_10() = 0;
-    virtual void vf_14() = 0;
-    virtual void vf_18() = 0;
-    virtual void vf_1C() = 0;
-    virtual void vf_20() = 0;
-    virtual void vf_24() = 0;
-    virtual void vf_28() = 0;
-    virtual void vf_2C() = 0;
-    virtual void vf_30() = 0;
-    virtual void vf_34() = 0;
-    virtual void vf_38() = 0;
-    virtual void vf_3C() = 0;
-    virtual void setCameraMode(u32 mode) = 0; // +0x40
-};
 
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -922,7 +905,7 @@ static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
 u32 CfRes_getHeapHandle();
 
 
-extern "C" UnkClass_800821F8* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
+extern "C" cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
                                              u32 third, u32 fourth, u32 fifth,
                                              u32 sixth, u32 seventh);
 
@@ -981,21 +964,7 @@ extern "C" void enableFlag20__Q22cf13CfGameManagerFv();
 
 
 
-// Dispatch-only shim for the active camera object at this call site: slot
-// +0x5C (index 21) receives the player-container argument. The CfObject Fv
-// alias is the no-arg cross-TU spelling of the same slot.
-struct CfObjectSyncShim {
-    virtual void vf_08() = 0;  virtual void vf_0C() = 0;  virtual void vf_10() = 0;
-    virtual void vf_14() = 0;  virtual void vf_18() = 0;  virtual void vf_1C() = 0;
-    virtual void vf_20() = 0;  virtual void vf_24() = 0;  virtual void vf_28() = 0;
-    virtual void vf_2C() = 0;  virtual void vf_30() = 0;  virtual void vf_34() = 0;
-    virtual void vf_38() = 0;  virtual void vf_3C() = 0;  virtual void vf_40() = 0;
-    virtual void vf_44() = 0;  virtual void vf_48() = 0;  virtual void vf_4C() = 0;
-    virtual void vf_50() = 0;  virtual void vf_54() = 0;  virtual void vf_58() = 0;
-    virtual void syncEnableState(void* data) = 0; // +0x5C
-};
 
-extern "C" CfCamEventManager* cfCam_getEventMgr();
 
 class UnkClass_800B07E8;
 extern "C" void CfScript_ClearReq1();
@@ -2631,7 +2600,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     // structural reasons). A future virtual-rename wave (symbols
     // rename-all incl. the hand vtables) collapses it to `bctrl`.
     if (cf::CfGameManager::getInstance()->getActiveCameraObject()) {
-        cf::CfGameManager::getInstance()->getActiveCameraObject()->CfObject_syncEnableState();
+        cf::CfGameManager::getInstance()->getActiveCameraObject()->setTarget(0);
     }
 
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
@@ -3527,7 +3496,7 @@ extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
 
 void cf::CfGameManager::assignCameraTarget(u32 value) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    manager->unkB0 = (UnkClass_800821F8*)manager->unkB4->releaseThenFire(0, value);
+    manager->unkB0 = (cf::CfCam*)manager->unkB4->releaseThenFire(0, value);
 }
 
 
@@ -3612,16 +3581,16 @@ void cf::CfGameManager::getCamManagerData(u32 mode) {
 
 enabled:
     cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
+    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
     return;
 
 enabledSingle:
     cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
+    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
     return;
 
 direct:
-    cf::CfGameManager::getCameraDataBlock()->setCameraMode(mode);
+    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
     return;
 
 disabled:
@@ -3630,14 +3599,14 @@ disabled:
 }
 
 
-UnkClass_800821F8* cf::CfGameManager::getCameraDataBlock() {
+cf::CfCam* cf::CfGameManager::getCameraDataBlock() {
     return getInstance()->unkB0;
 }
 
 
-cf::CfObject* cf::CfGameManager::getActiveCameraObject() {
+cf::CfCam* cf::CfGameManager::getActiveCameraObject() {
     CfCamEventManager* manager = getInstance()->unkB4;
-    return manager != nullptr ? cfCam_getActiveObj(manager) : nullptr;
+    return manager != nullptr ? manager->getActiveCam() : nullptr;
 }
 
 
@@ -3856,13 +3825,13 @@ bool cf::CfGameManager::isSceneLoading() {
 }
 
 void cf::CfGameManager::resetBattleGauge() {
-    CfCamEventManager* cameraManager = cfCam_getEventMgr();
+    CfCamEventManager* cameraManager = CfCamEventManager::getInstance();
     if (cameraManager != nullptr) {
         cf::CfObjectMove* data = cf::CfGameManager::getPlayerContainerForCam();
         if (data != nullptr) {
-            CfObjectSyncShim* object = (CfObjectSyncShim*)cfCam_getActiveObj(cameraManager);
-            if (object != nullptr) {
-                object->syncEnableState(data);
+            cf::CfCam* cam = cameraManager->getActiveCam();
+            if (cam != nullptr) {
+                cam->setTarget(data);
             }
         }
     }
@@ -4979,7 +4948,7 @@ void cf::CfGameManager::func_80085FB8() {
     if ((gmPauseFlags & 0x20000000) == 0) {
         cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(player));
     }
-    CfObject* cam = this->getActiveCameraObject();
+    CfCam* cam = this->getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
         // The field player's driver impl (mSubObj38) answers the 0x400 flag
         // query (CfObjectImpl::hasAnyFlags, the same probe CtrlPc.cpp uses

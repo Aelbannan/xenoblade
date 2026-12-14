@@ -86,6 +86,9 @@ public:
     CfCamEventManager();
     ~CfCamEventManager();
 
+    static CfCamEventManager* getInstance();
+    cf::CfCam* getSlot(u32 idx);
+    cf::CfCam* getActiveCam();
     void stopShake();
     void releaseAllSlots();
     void releaseMappedSlot(u32 idx);

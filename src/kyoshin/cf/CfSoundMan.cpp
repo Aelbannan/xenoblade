@@ -1,3 +1,5 @@
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/core/code_804E36DC.hpp"
@@ -556,12 +558,11 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
     u32 rawBit = slot->field_0x2A & 1;
     u32 inactive = (u32)__cntlzw(rawBit) >> 5;
     if (((u32)__cntlzw(inactive) >> 5) != 0) {
-        UnkClass_800821F8Snd* mgr =
-            (UnkClass_800821F8Snd*)cf::CfGameManager::getCameraDataBlock();
+        cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
         if (mgr != NULL) {
             // Refresh the slot's stored position in place (out = slot + 8).
             CfSoundMan_ReadSlotPosition(slot, (CfSoundActorPos*)&slot->field_0x08);
-            CfSndCamObj* cam = mgr->field_0xC;
+            CScnItemCamera* cam = mgr->mCamera;
             // Camera-relative delta: VEC3Sub writes straight into the named
             // temp (inline register-kernel emits the retail paired-single
             // sequence); the explicit copy feeds every later consumer while
@@ -571,7 +572,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
             CfSoundPos3 tmp;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&tmp,
                                 (nw4r::math::VEC3*)&slot->field_0x08,
-                                &cam->mPos);
+                                (nw4r::math::VEC3*)&cam->mTransform.mPrevPos);
             diff = *(CfSoundPos3*)&tmp;
             f32 distSq = tmp.x * tmp.x + tmp.z * tmp.z;
             f32 len = nw4r::math::FSqrt(distSq);

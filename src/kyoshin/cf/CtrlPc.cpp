@@ -7,6 +7,7 @@
 // original drafts must be re-derived; their bodies may regress prior
 // non-target matches.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -60,12 +61,12 @@ void cf::CtrlPad::updateAim() {
     int unlock;
     int aimOn;
     int aimOff;
-    UnkClass_800821F8View* gmSub;
+    cf::CfCam* gmSub;
     cf::CfObjectMove* vh;
     cf::CfObjectActor* p;
 
     cf::CfGameManager::getInstance();
-    gmSub = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
+    gmSub = cf::CfGameManager::getCameraDataBlock();
     cf::CfObjectSelectorData* g = Selector_GetInstance();
     vh = (cf::CfObjectMove*)findObjectById((int)g->mPrimary.mResult);
     p = player();
@@ -89,7 +90,7 @@ void cf::CtrlPad::updateAim() {
         } else if (isLongHeld(getPadConfigEntry(0x12))) {
             lock = 1;
         }
-    } else if ((gmSub->mField4 & 0x10) != 0) {
+    } else if ((gmSub->field_0x04 & 0x10) != 0) {
         unlock = 1;
     }
     // Clear the lock-on request when its button is released.
@@ -98,7 +99,7 @@ void cf::CtrlPad::updateAim() {
     }
     if (unlock != 0) {
         player()->mSubObj38->toggleObjectMask8(0x2000, 1);
-        if ((gmSub->mField4 & 0x10) != 0) {
+        if ((gmSub->field_0x04 & 0x10) != 0) {
             cfCam_andcUnk04(gmSub, 0x10);
             if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
@@ -106,15 +107,15 @@ void cf::CtrlPad::updateAim() {
         }
     }
     if (lock != 0) {
-        if ((gmSub->mField4 & 0x10) == 0) {
+        if ((gmSub->field_0x04 & 0x10) == 0) {
             if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                 cfCam_setClear04(gmSub, 0x10, 1);
                 aimOn = 1;
             }
         }
     }
-    if ((gmSub->mField4 & 0x10) != 0) {
-        gmSub->vf09(vh->CfObject_getPosVector());
+    if ((gmSub->field_0x04 & 0x10) != 0) {
+        gmSub->cfCam_copyToPlus10(vh->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
         cfCam_setClear04(gmSub, 0x20, 1);

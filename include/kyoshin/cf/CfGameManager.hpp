@@ -19,7 +19,6 @@ class CView;
 struct VoiceSource;
 class UnkClass_80186D20;
 class CfCamEventManager;
-class UnkClass_800821F8;
 struct CfResBuffer;
 class CtrlWork;
 class CSysWinBuff;
@@ -131,6 +130,7 @@ to make things simpler, everything exists in a single class. */
 namespace cf{
     class CfPadData;
     class CfObject;
+    class CfCam;
     struct CfObjectSub54;
     class CfObjectMove;
     //unofficial name
@@ -204,7 +204,7 @@ namespace cf{
         CfMapObjList* mMapObjList;
         CtrlWork* unkA8;
         CfResBuffer* unkAC;
-        UnkClass_800821F8* unkB0;
+        CfCam* unkB0;
         CfCamEventManager* unkB4;
 
         // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
@@ -327,8 +327,8 @@ public:
     static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
     static bool isCameraReady();
     static void getCamManagerData(u32 mode);
-    static UnkClass_800821F8* getCameraDataBlock();
-    static CfObject* getActiveCameraObject();
+    static CfCam* getCameraDataBlock();
+    static CfCam* getActiveCameraObject();
     void resetFieldState();
     void syncFieldAndBattle();
     static void isFieldDataReady(u32 first, u32 second);
@@ -475,7 +475,6 @@ extern "C" void* __dt__Q22cf13CfGameManagerFv(
 // C-linkage redeclarations across TUs.
 void gmCallNopA();
 void gmCallNopB();
-extern "C" cf::CfObject* cfCam_getActiveObj(CfCamEventManager* manager);
 extern "C" bool CfScript_TestMask(u32 flag);
 bool probeReadyLists();
 extern "C" void func_80141B20(cf::CfGameManager* manager);

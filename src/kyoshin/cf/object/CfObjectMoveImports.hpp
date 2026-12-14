@@ -10,12 +10,6 @@
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 class CScn;
 CScn* CfRes_getScene();
-// Camera-block getter (retail getCameraDataBlock__Q22cf13CfGameManagerFv,
-// 0x80082B7C; returns the CfCamEventSlot-family object at CfGameManager+0xB0
-// - see CamEvtCreateSlotObj in CfCamEvent_1.cpp, which returns manager->slots[idx]).
-// Single winning decl lives in kyoshin/cf/CfGameManagerApi.hpp (included
-// above); the old per-TU func_800821F8 placeholder name was a stale alias
-// for this same symbol (hexdiff reloc drift in CfObjectMove_testMoveProximity).
 // Region-library helper used by CfObjectMove_testMoveProximity (region, target, flags, dist).
 extern "C" int ColiCheckMoveRadius(void* region, void* target, int arg2, int arg3, f32 dist);
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used

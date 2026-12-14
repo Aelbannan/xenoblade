@@ -2236,37 +2236,6 @@ public:
     virtual void unk15(int flag);
 };
 
-// Game-manager-like holder polled by func_800B3A88: current-object getter at
-// slot 24 (+0x60) and reset at slot 23 (+0x5C).
-class IDispB3A88Mgr {
-public:
-    virtual void p00();
-    virtual void p01();
-    virtual void p02();
-    virtual void p03();
-    virtual void p04();
-    virtual void p05();
-    virtual void p06();
-    virtual void p07();
-    virtual void p08();
-    virtual void p09();
-    virtual void p0A();
-    virtual void p0B();
-    virtual void p0C();
-    virtual void p0D();
-    virtual void p0E();
-    virtual void p0F();
-    virtual void p10();
-    virtual void p11();
-    virtual void p12();
-    virtual void p13();
-    virtual void p14();
-    virtual void p15();
-    virtual void p16();
-    virtual void unk17(int flag);
-    virtual void* unk18();
-};
-
 // Vtable view of the payload records walked by func_800B8524 (slots 0x60/0x64).
 class IB8524DataVt {
 public:
@@ -2331,15 +2300,10 @@ cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
 extern "C" void func_800B9C14(void* obj);
 extern "C" void func_80068358(void* obj);
-// (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
-// CfGameManagerApi.hpp - canonical UnkClass_800821F8* view; this TU's use
-// site casts to the local IDispB3A88Mgr vtable proxy.)
-#include "kyoshin/cf/CfGameManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
-extern "C" CfCamEventManager* cfCam_getEventMgr();  // canonical CfCam.hpp view
 extern "C" void* func_800755B0(void* mgr, int index);
 extern "C" void func_80063900(u32 id);
 extern "C" void func_800638B4(s32 id);

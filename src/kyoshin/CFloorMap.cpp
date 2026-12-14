@@ -2281,7 +2281,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 
     holder->SetTranslate(*(nw4r::math::VEC3*)&result);
 
-    UnkClass_800821F8* mgr = cf::CfGameManager::getInstance()->getCameraDataBlock();
+    cf::CfCam* mgr = cf::CfGameManager::getInstance()->getCameraDataBlock();
     if (mgr != NULL) {
         // Scale the marker by the game's map zoom numerator; retail stores it
         // into the wrapper pane's rotate vector.

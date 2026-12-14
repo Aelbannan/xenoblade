@@ -11,7 +11,6 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
-class UnkClass_800821F8;  // fwd decl: only pointer-position use (getCameraDataBlock__Q22cf13CfGameManagerFv result)
 
 // CActorParam now included directly
 

@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvent
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -1142,10 +1144,10 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             }
         }
     }
-    UnkClass_800821F8* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     if (cam != 0) {
         cam = cf::CfGameManager::getCameraDataBlock();
-        if (cam->field_0xC != 0) {
+        if (cam->mCamera != 0) {
             u32 mgrFlag;
             if (gEventMgr != 0) {
                 mgrFlag = gEventMgr->field_0x6C & 1;
@@ -1153,11 +1155,10 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
                 mgrFlag = 0;
             }
             if (mgrFlag == 0) {
-                CfEvtCamPlayerObj* obj =
-                    cf::CfGameManager::getCameraDataBlock()->field_0xC;
-                obj->field_0x1EC = 0.1f;
-                obj->field_0x1F0 = 100000.0f;
-                ScnCamDepthUp((CScnItemCamera*)obj);
+                CScnItemCamera* obj = cf::CfGameManager::getCameraDataBlock()->mCamera;
+                obj->mNearZ = 0.1f;
+                obj->mFarZ = 100000.0f;
+                ScnCamDepthUp(obj);
             }
         }
     }

@@ -255,31 +255,11 @@ struct CfSoundPos3 {
     f32 z;
 };
 
-// Camera-position object behind getCameraDataBlock()->field_0xC (only the three
-// position floats the per-slot update reads are declared).
-struct CfSndCamObj {
-    u8 field_0x00[0x10C];
-    nw4r::math::VEC3 mPos; // +0x10C camera position
-};
-
 // Opaque pose block returned by CScn::findCamera(scene, -1); passed straight
 // through to CamMan_ComputeViewFalloff.
 struct CfSndPoseBlock {
     u8 data[0x20];
 };
-
-// Minimal data view of the getCameraDataBlock result (only field_0xC is read);
-// call sites cast from the canonical UnkClass_800821F8* returned by the
-// owner decl on CfGameManagerApi.hpp.
-struct UnkClass_800821F8Snd {
-    u8 field_0x00[0xC];
-    CfSndCamObj* field_0xC;
-};
-
-// getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl lives on
-// CfGameManagerApi.hpp (canonical UnkClass_800821F8* view); this TU's call
-// sites cast to the minimal UnkClass_800821F8Snd data view above.
-#include "kyoshin/cf/CfGameManagerApi.hpp"
 
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).

@@ -67,7 +67,6 @@ extern "C" int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, 
 // CBattleManager singleton + actor-id query helper (retail C-ABI names).
 // Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.
 // (testActorStatus comes from CtrlMovePC.hpp.)
-class UnkClass_800821F8View;   // defined below (getCameraDataBlock result view)
 extern "C" void clrAnimEff(void* obj);
 extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" void* __dynamic_cast(void* src, long offset, const void* src_type,
@@ -75,10 +74,6 @@ extern "C" void* __dynamic_cast(void* src, long offset, const void* src_type,
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void cfCam_andcUnk04(void* obj, u32 mask);
 extern "C" void cfCam_setClear04(void* obj, u32 mask, int flag);
-// (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
-// CfGameManagerApi.hpp - canonical UnkClass_800821F8* view; call sites cast
-// to the UnkClass_800821F8View vtable proxy defined below.)
-#include "kyoshin/cf/CfGameManagerApi.hpp"
 // In-TU function, C-linkage so the call reloc is the retail name.
 extern "C" u32 CtrlPc_FindSyncSource(cf::CtrlPc* self);
 extern "C" u32 getPadConfigEntry(int index);
@@ -125,17 +120,6 @@ struct CtrlPlayerSub2A4 {        // vf2A4() result (vptr at 0)
 // ---------------------------------------------------------------------------
 // Helper views used by the pad-handler functions in this TU.
 // ---------------------------------------------------------------------------
-
-// getCameraDataBlock result (game-manager sub-object): flag word at +0x04 and a
-// slot-0x2C dispatcher.
-class UnkClass_800821F8View {
-public:
-    virtual void vf00();  virtual void vf01();  virtual void vf02();
-    virtual void vf03();  virtual void vf04();  virtual void vf05();
-    virtual void vf06();  virtual void vf07();  virtual void vf08();
-    virtual void vf09(void* arg);          // 0x2C
-    u32 mField4;                           // 0x04 (after implicit vptr)
-};
 
 // Pad-config writer used by the __ct__cf_CtrlPad loop (retail 0x800995A8).
 extern "C" void setPadConfigEntry(int index, u32 value);

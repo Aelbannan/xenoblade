@@ -193,7 +193,7 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     // (0x1C/0x30/0x40/0x44/0x4C/0x50/0x54/0x64/0x6C) are inherited as-is.
     virtual void resetCamEntry(int arg);             // 0x0C
     virtual ml::CVec3* cfCam_getPlus1C();             // 0x10
-    virtual void cfCam_copyToPlus28(void* src);          // 0x14
+    virtual void setPos(void* src);          // 0x14
     virtual void cfCam_updFollowPos(void* arg, float f); // 0x18
     virtual void frameDriver();                   // 0x20
     virtual void cfCam_nopVirt24();                   // 0x24
@@ -201,12 +201,12 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     virtual void* cfCam_copyToPlus10(void* src);         // 0x2C
     virtual ml::CVec3* cfCam_getPlus40();             // 0x34
     virtual void cfCam_initFollowS(void* src);          // 0x38
-    virtual void cfCam_setFollowD(float f);            // 0x3C
+    virtual void setFov(float f);            // 0x3C
     virtual void cfCam_copyCamState(CfObject* src);      // 0x48
-    virtual float cfCam_get1E0Again();                  // 0x58
-    virtual void cfCam_setFollowTg(void* target);       // 0x5C
-    virtual void* cfCam_loadUnk164();                  // 0x60
-    virtual void propagateFollowParam(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (base holds camPluginNoopV68 here)
+    virtual float getFov();                  // 0x58
+    virtual void setTarget(void* target);       // 0x5C
+    virtual void* getTarget();                  // 0x60
+    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (base holds camPluginNoopV68 here)
     virtual void* cfCam_getActivePad();                  // 0x70 (new: pad-action source)
     virtual int runCamAction(int id);              // 0x74 (new: pad-action dispatch)
 };
@@ -220,12 +220,6 @@ class CfCamEvent;
 struct CfCamRowView {
     u8 field_0x00[0x8C];
     u16 rowId; // +0x8C
-};
-
-// Flags-word view of UnkClass_800821F8 (bit 0x20000000 set at +0x4).
-struct UnkClass800821F8FlagView {
-    u8 field_0x00[4];
-    u32 flags; // +0x04
 };
 
 } // namespace cf
@@ -292,7 +286,6 @@ extern const char lbl_eu_804FB4F0[];                       // .rodata message st
 void cfCam_zero1D4Word(cf::CfCamFollow* self);           // CfCam sibling: zero the 0x1D4 flag word (retail 0x8006D870)
 int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
-class UnkClass_800821F8;
 // .bss second camera-defaults block (retail 0x80527160): three stride-0x34
 // records plus trailing space, keeping the original 0x100 footprint.
 // Per-camera-id default entry in the 0x80527160 table (stride 0x34).
@@ -329,8 +322,6 @@ class CfCamEventManager;
 // / cfCam_pushStateToActive (same naming class as the blocks above: unmangled retail
 // func_* names + lbl_eu_* data, so call relocs keep the retail symbol).
 extern "C" {
-CfCamEventManager* cfCam_getEventMgr();       // camera-event manager getter
-cf::CfObject* cfCam_getActiveObj(CfCamEventManager* mgr); // active camera-state getter
 void cfCam_copyWordA(void*, void*);         // CfCam sibling block copy (dst, src)
 int cfCam_histCount(void* self);            // CfCam sibling count (ignores its arg)
 void cfCam_copyWordB(void*, void*);         // CfCam sibling word copy (dst, src)

@@ -1,8 +1,10 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/code_800B06A4
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -3407,16 +3409,16 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
     if (obj == 0) {
         return;
     }
-    IDispB3A88Mgr* mgr = (IDispB3A88Mgr*)cf::CfGameManager::getCameraDataBlock();
-    if (mgr != 0 && mgr->unk18() == obj) {
-        mgr->unk17(0);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    if (cam != 0 && cam->getTarget() == obj) {
+        cam->setTarget(0);
     }
-    void* base = cfCam_getEventMgr();
-    if (base != 0) {
+    CfCamEventManager* camMgr = CfCamEventManager::getInstance();
+    if (camMgr != 0) {
         for (int i = 0; i < 3; i++) {
-            IDispB3A88Mgr* m = (IDispB3A88Mgr*)CamEvtFetchSlotPtr(base, i);
-            if (m != 0 && m->unk18() == obj) {
-                m->unk17(0);
+            cf::CfCam* slot = camMgr->getSlot(i);
+            if (slot != 0 && slot->getTarget() == obj) {
+                slot->setTarget(0);
             }
         }
     }

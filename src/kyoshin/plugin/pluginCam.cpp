@@ -1,54 +1,16 @@
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/pluginGame.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "monolib/vm/yvm2.h"
 #include "monolib/math.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "monolib/core.hpp"
 
-// Camera manager driven by the cam plugin VM funcs (retail object behind
-// getCameraDataBlock). Each used slot is named after its caller: 0x14 set
-// camera position, 0x3C set fov, 0x4C set direction, 0x50/0x54 set rotation,
-// 0x58 get fov float
-// position/look-at offsets. Same slots as CREvtCamManager in
-// realtimeevt/CREvtCamera.hpp.
-class UnkCamIntf {
-public:
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void setPosition(void* pos);  // 0x14
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void setFov(f32 fov);  // 0x3C
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void setDirection(void* dir) {}  // 0x4C
-    virtual void setRotationX(f32 rotX) {}  // 0x50
-    virtual void setRotationY(f32 rotY) {}  // 0x54
-    virtual f32 getFov();  // 0x58
-    virtual void setTarget(u32 targetId);  // 0x5C
-    virtual void v60();
-    virtual void setLookAt(void* lookat) {}  // 0x64
-    virtual void setPositionOfs(void* obj, void* pos, int flags) {}  // 0x68
-    virtual void setLookAtOfs(void* obj, void* lookat, int flags) {}  // 0x6C
-    u8 field_0x04[0x0C - 0x04];
-    CamStateObj* objPtr;
-};
 
-extern "C" {
-UnkCamIntf* getCameraDataBlock__Q22cf13CfGameManagerFv();
-}
 
 static inline f32 fixedToFloat(s32 fixed) {
     return (f32)fixed / 4096.0f;
@@ -114,8 +76,8 @@ extern "C" int setPos(VMThread* pThread) {
     pos.y = (f32)fixedY / 4096.0f;
     pos.z = (f32)fixedZ / 4096.0f;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setPosition(&pos);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cam->setPos(&pos);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
@@ -130,8 +92,8 @@ extern "C" int setLookat(VMThread* pThread) {
     lookat.y = (f32)fixedY / 4096.0f;
     lookat.z = (f32)fixedZ / 4096.0f;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setLookAt(&lookat);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cam->setLookat(&lookat);
     cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
     return 0;
 }
@@ -145,8 +107,8 @@ extern "C" int setDir(VMThread* pThread) {
     dir.y = (f32)fixedDist / 4096.0f * ml::deg2rad;
     dir.z = 0.0f;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setDirection(&dir);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cam->setDir(&dir);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
@@ -156,8 +118,8 @@ int setRotX(VMThread* pThread) {
     f32 value = fixedToFloat(fixedAngle);
     f32 rotX = value * ml::deg2rad;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setRotationX(rotX);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cam->setRotX(rotX);
     return 0;
 }
 
@@ -166,15 +128,15 @@ int setRotY(VMThread* pThread) {
     f32 value = fixedToFloat(fixedAngle);
     f32 rotY = value * ml::deg2rad;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setRotationY(rotY);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cam->setRotY(rotY);
     return 0;
 }
 
 extern "C" int setFov(VMThread* pThread) {
     s32 fixedFov = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     cam->setFov(fixedToFloat(fixedFov));
     return 0;
 }
@@ -182,8 +144,9 @@ extern "C" int setFov(VMThread* pThread) {
 extern "C" int setTarget(VMThread* pThread) {
     CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    cam->setTarget(oc->field_0x04);
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    // The handle word is passed through as the follow target.
+    cam->setTarget((void*)oc->field_0x04);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
@@ -206,10 +169,10 @@ int setPosOfs(VMThread* pThread) {
     pos.y = (f32)fixedY / 4096.0f;
     pos.z = (f32)fixedZ / 4096.0f;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     CArtsSelectContainer* container = (CArtsSelectContainer*)ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(container, oc->field_0x04);
-    cam->setPositionOfs(obj, &pos, -flags);
+    cam->setPosOfs(obj, &pos, -flags);
     return 0;
 }
 
@@ -231,10 +194,10 @@ int setLookatOfs(VMThread* pThread) {
     lookat.y = (f32)fixedY / 4096.0f;
     lookat.z = (f32)fixedZ / 4096.0f;
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     CArtsSelectContainer* container = (CArtsSelectContainer*)ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(container, oc->field_0x04);
-    cam->setLookAtOfs(obj, &lookat, -flags);
+    cam->setLookatOfs(obj, &lookat, -flags);
     cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
     return 0;
 }
@@ -242,20 +205,20 @@ int setLookatOfs(VMThread* pThread) {
 extern "C" int getPos(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    CamStateObj* camObj = cam->objPtr;
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    CScnItemCamera* camObj = cam->mCamera;
 
     VMArg ret;
 
     if (index == 0) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = floatToFixed(camObj->field_0x10C);
+        ret.value.intVal = floatToFixed(camObj->mTransform.mPrevPos.x);
     } else if (index == 1) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = floatToFixed(camObj->field_0x110);
+        ret.value.intVal = floatToFixed(camObj->mTransform.mPrevPos.y);
     } else if (index == 2) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = floatToFixed(camObj->field_0x114);
+        ret.value.intVal = floatToFixed(camObj->mTransform.mPrevPos.z);
     }
 
     vmRetValSet(pThread, &ret);
@@ -265,20 +228,20 @@ extern "C" int getPos(VMThread* pThread) {
 int getRot(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
-    CamStateObj* camObj = cam->objPtr;
+    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    CScnItemCamera* camObj = cam->mCamera;
 
     VMArg ret;
 
     if (index == 0) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = radToDegFixed(camObj->field_0x118);
+        ret.value.intVal = radToDegFixed(camObj->mTransform.mPrevRot.x);
     } else if (index == 1) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = radToDegFixed(camObj->field_0x11C);
+        ret.value.intVal = radToDegFixed(camObj->mTransform.mPrevRot.y);
     } else if (index == 2) {
         ret.type = VM_TYPE_FIXED;
-        ret.value.intVal = radToDegFixed(camObj->field_0x120);
+        ret.value.intVal = radToDegFixed(camObj->mTransform.mPrevRot.z);
     }
 
     vmRetValSet(pThread, &ret);

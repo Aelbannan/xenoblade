@@ -1,4 +1,5 @@
 // CfMapMineManager - mine-point management (field collection points)
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -765,9 +766,9 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     if (CMainMenu_IsOpen() != 0) return;
     if ((gmGameFlags & 0xAFA40000) != 0) return;
     if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
-    UnkClass_800821F8* unk = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* unk = cf::CfGameManager::getCameraDataBlock();
     if (unk != 0) {
-        if ((*(u32*)((u8*)unk + 0x4) & 0x01000000) != 0) return;
+        if ((unk->field_0x04 & 0x01000000) != 0) return;
     }
     if (cf::CfGameManager::isSceneReadyForInput() == 0) return;
     if ((gmGameFlags & 0x00002000) != 0) return;

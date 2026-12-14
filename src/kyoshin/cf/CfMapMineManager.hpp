@@ -9,7 +9,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/util/reslist.hpp"
-class UnkClass_800821F8;
 
 #include "kyoshin/cf/CItemImpl.hpp"  // item-impl virtual interface (owner)
 

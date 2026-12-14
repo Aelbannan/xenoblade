@@ -22,18 +22,6 @@ union F64Conv {
     f64 d;
 };
 
-// Camera state object reached via the camera interface's +0x0C pointer:
-// position at +0x10C and rotation (radians) at +0x118, read by getPos/getRot.
-struct CamStateObj {
-    u8 field_0x00[0x10C - 0x00];
-    f32 field_0x10C; // pos x
-    f32 field_0x110; // pos y
-    f32 field_0x114; // pos z
-    f32 field_0x118; // rot x (radians)
-    f32 field_0x11C; // rot y (radians)
-    f32 field_0x120; // rot z (radians)
-};
-
 extern "C" int select(VMThread* pThread);
 int restore(VMThread* pThread);
 extern "C" int setPos(VMThread* pThread);

@@ -40,8 +40,6 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-// (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
-// single winning decl from CfGameManagerApi.hpp - no pre-include rename.)
 #include "kyoshin/cf/CfSoundMan.hpp"
 // The include/kyoshin/cf/CfGameManager.hpp C-ABI import tail conflicts with
 // the cfsys/chain walker decls already visible in this TU for the few names

@@ -1514,8 +1514,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
         }
     } else if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
         // Battle target present: pin the clock panes to the target position.
-        cf::CfCam* tgt =
-            (cf::CfCam*)cf::CfGameManager::getInstance()->getCameraDataBlock();
+        cf::CfCam* tgt = cf::CfGameManager::getInstance()->getCameraDataBlock();
         f32 ty = tgt->cfCam_nestedPlus118()->y;
         f64 t = 180.0f * ty / ml::pi;
         f32 zz = 180.0f + (scale - t);
@@ -1539,8 +1538,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
         self->m0C->GetRootPane()->FindPaneByName("txt_rot", true);
     if (pic != NULL) {
         if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
-            cf::CfCam* tgt = (cf::CfCam*)(
-                cf::CfGameManager::getInstance()->getCameraDataBlock());
+            cf::CfCam* tgt = cf::CfGameManager::getInstance()->getCameraDataBlock();
             f32 ty = tgt->cfCam_nestedPlus118()->y;
             f32 t = 180.0f * ty / ml::pi;
             pic->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, t));

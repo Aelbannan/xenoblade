@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvtSequence
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
 #include "kyoshin/code_801A929C.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -1488,19 +1490,15 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* seq) {
     evtTeardownActive();
     // The retail re-fetches the camera manager between each gate; keep the
     // calls separate so MWCC emits the four real bl's.
-    CfEvtCamManager* mgr = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
-    if (mgr != 0) {
-        CfEvtCamManager* mgr2 = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
-        if (mgr2->field_0xC != 0) {
-            ((CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock())
-                ->vf_0x3C(30.0f);
-            CfEvtCamManager* mgr4 = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
+    if (cf::CfGameManager::getCameraDataBlock() != 0) {
+        if (cf::CfGameManager::getCameraDataBlock()->mCamera != 0) {
+            cf::CfGameManager::getCameraDataBlock()->setFov(30.0f);
             // Local keeps the player object in one register (retail reuses r3
             // across the two float stores and the ScnCamDepthUp call).
-            UnkEvtPlayer* player = mgr4->field_0xC;
-            player->field_0x1EC = 0.1f;
-            player->field_0x1F0 = 85000.0f;
-            ScnCamDepthUp((CScnItemCamera*)player);
+            CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
+            player->mNearZ = 0.1f;
+            player->mFarZ = 85000.0f;
+            ScnCamDepthUp(player);
         }
     }
 }

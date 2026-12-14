@@ -29,40 +29,6 @@ struct CREvtCamTaskEvent {
     u32 field_1B8;
 };
 
-// Camera manager returned by cf::CfGameManager::getCameraDataBlock() (the
-// retail object behind the forward-declared UnkClass_800821F8). Only slots
-// 0x14 (set camera position), 0x3C (set fov) and 0x58 (get fov) are
-// dispatched from this TU; sibling pluginCam.cpp drives the same object
-// (setPosition/setLookAt/setDirection/setRotation/setFov/setTarget/offset
-// setters). Slot 0x10 is a CREvtCamera-side virtual (retail word:
-// REvtCam_ClearAnimHandle); self-calls go through cf::CREvtObj::vfunc_10, not here.
-class CREvtCamManager {
-public:
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void setPosition(const f32* pos);  // +0x14: set camera position
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void setFov(f32 value);  // +0x3C: set float (fov)
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4C();
-    virtual void v50();
-    virtual void v54();
-    virtual f32 getFov();            // +0x58: get float
-    u8 field_0x4[0x0C - 0x4];
-    u32 field_0x0C;                      // +0x0C: player object pointer
-};
-
 // Scene model object stored in CREvtCamera::mField1C (created by
 // Scn_SetupAnim) is a CScnItemModel: slot 0x3C is vfunc3C (animation handle
 // by name) and +0x7A8 is flags7A8. Call sites use CScnItemModel directly;
@@ -73,13 +39,6 @@ struct CREvtCamObj {
     u8 field_0x0[0x1E0];
     f32 field_0x1E0;
     u8 field_0x1E4[0x1EC - 0x1E4];
-    f32 field_0x1EC;
-    f32 field_0x1F0;
-};
-
-// Player object reachable via CREvtCamManager::field_0x0C (CfObjectMove).
-struct CREvtPlayerObj {
-    u8 field_0x0[0x1EC];
     f32 field_0x1EC;
     f32 field_0x1F0;
 };

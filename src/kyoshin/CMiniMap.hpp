@@ -78,8 +78,6 @@ int isVisionAnimating();
 u32 isMapSelectActive();
 bool MapSelectSCIsCreated();
 
-// (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
-// CfGameManagerApi.hpp; this TU uses the CfGameManager.hpp member form.)
 // cf::CfGameManager pad-mode probe with an explicit int arg: the retail symbol
 // is the pre-mangled name, so it must stay C linkage (inside extern "C") or
 // MWCC appends a __Fi suffix (see CQuestWindow.hpp:280 block). The s16 inline

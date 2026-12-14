@@ -8,6 +8,8 @@
 // dynamic-cast camera) can see the real class without pulling in CfCam.hpp's
 // flat extern-C import blocks.
 
+class CScnItemCamera;
+
 namespace cf {
 
 class CfObject;
@@ -28,7 +30,7 @@ public:
     virtual ~CfCam();                               // 0x08
     virtual void resetCamEntry(int arg) = 0;        // 0x0C (leaf: reset entry)
     virtual ml::CVec3* cfCam_getPlus1C() = 0;         // 0x10 (leaf: this+0x1C, CfCamFollow::mTarget)
-    virtual void cfCam_copyToPlus28(void* src) = 0;      // 0x14 (leaf: copy 3 words to +0x28)
+    virtual void setPos(void* src) = 0;      // 0x14 (leaf: copy 3 words to +0x28)
     virtual void cfCam_updFollowPos(void* arg, float f) = 0; // 0x18 (leaf: vector prep)
     virtual ml::CVec3* cfCam_nestedPlus118();             // 0x1C (field_0x0C + 0x118, a vec3)
     // Retail callers (CamEvtCheckAimAngles) dispatch 0x20 with no f1 set up,
@@ -41,19 +43,19 @@ public:
     virtual void* cfCam_getPlus10();                  // 0x30 (this+0x10)
     virtual ml::CVec3* cfCam_getPlus40() = 0;         // 0x34 (leaf: this+0x40, CfCamFollow::field_0x40)
     virtual void cfCam_initFollowS(void* src) = 0;      // 0x38 (leaf: state-block copy)
-    virtual void cfCam_setFollowD(float f) = 0;        // 0x3C (leaf: store heading)
+    virtual void setFov(float f) = 0;        // 0x3C (leaf: store heading)
     virtual void cfCam_storeUnk08(int arg);            // 0x40 (stores arg at +0x08)
     virtual void* cfCam_returnZero();                  // 0x44 (returns 0)
     virtual void cfCam_copyCamState(CfObject* src) = 0;  // 0x48 (leaf: state copy)
-    virtual void camPluginNoopV4C(void* vec);          // 0x4C (pluginCam no-op; CamEvtUpdateFrame passes a vector)
-    virtual void camPluginNoopV50();                   // 0x50 (pluginCam no-op)
-    virtual void camPluginNoopV54();                   // 0x54 (pluginCam no-op)
-    virtual float cfCam_get1E0Again() = 0;              // 0x58 (leaf: +0x1E0 getter)
-    virtual void cfCam_setFollowTg(void* target) = 0;   // 0x5C (leaf: stash +0x164)
-    virtual void* cfCam_loadUnk164() = 0;              // 0x60 (leaf: +0x164 handle)
-    virtual void camPluginNoopV64(void* src);          // 0x64 (pluginCam no-op; paired with 0x14 by CamEvtUpdateFrame)
-    virtual void propagateFollowParam(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (overridden by CfCamFollow)
-    virtual void camPluginNoopV6C(CfObject* src, ml::CVec3* pos, int sel); // 0x6C (pluginCam no-op; paired with 0x68 by CamEvtUpdateFrame)
+    virtual void setDir(void* vec) {}                    // 0x4C (no-op; emitted in pluginCam)
+    virtual void setRotX(f32 rot) {}                     // 0x50 (no-op; emitted in pluginCam)
+    virtual void setRotY(f32 rot) {}                     // 0x54 (no-op; emitted in pluginCam)
+    virtual float getFov() = 0;              // 0x58 (leaf: +0x1E0 getter)
+    virtual void setTarget(void* target) = 0;   // 0x5C (leaf: stash +0x164)
+    virtual void* getTarget() = 0;              // 0x60 (leaf: +0x164 handle)
+    virtual void setLookat(void* src) {}                 // 0x64 (no-op; emitted in pluginCam)
+    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x68 (no-op; CfCamFollow overrides)
+    virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C (no-op; emitted in pluginCam)
 
     // Overlay on the implicit vptr at +0 so the ctors can store the retail
     // table labels manually (novtable suppresses the compiler store).
@@ -63,7 +65,7 @@ public:
 
     u32 field_0x04;    // 0x04
     u32 field_0x08;    // 0x08
-    void* field_0x0C;  // 0x0C ctor arg
+    CScnItemCamera* mCamera;  // 0x0C scene camera (ctor arg)
 };
 
 } // namespace cf

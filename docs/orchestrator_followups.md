@@ -3411,3 +3411,18 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - cammembers: 18 free `CamEvt*(CfCamEventManager* self, ...)` functions are now members. These are releaseAllSlots, releaseMappedSlot, classId, copyFrom, advanceEvent, setupFollowCam, buildFollowState, pickWeightedRow, releaseThenFire, start, dispatchState, pushCamEntry, stepShake, isShakeActive, updateFrame, advanceBusy and checkAimAngles, plus stopShake (was CamEvtClearSlotBytes(u8*)). Each took the manager in r3; classId and pickWeightedRow ignore it. Scores are unchanged, and the `(int)self` scalar this cast into pickWeightedRow is gone.
 - camglobal: the CfCamEventGlobal view is removed. cfCamEventManagerPtr is now `CfCamEventManager*` (it was `int` in CfCam.cpp and `CfCamEventGlobal*` in the header), so every `(CfCamEventManager*)cfCamEventManagerPtr` cast is gone. CamEvtCreateSlotObj 77.61 -> 77.33 is a regalloc swap caused by dropping the casts, accepted as the faithful type.
 - Next: CamEvtFetchSlotPtr(void*, idx) is `slots[idx]`, but its code_800B06A4 caller passes a different base. cfCam_getEventMgr / cfCam_getActiveObj in CfCam.cpp may be CfCamEventManager statics/members.
+## DONE cp222
+- activecam: CamEvtFetchSlotPtr / cfCam_getActiveObj / cfCam_getEventMgr are CfCamEventManager::getSlot(u32) / getActiveCam() (slot 0) / static getInstance(). The active camera is the cf::CfCam slot, not a CfObject: CfGameManager::getActiveCameraObject returns cf::CfCam*, and the CfObjectSyncShim view is gone. Retail calls vtable 0x5C with r4=0 (`->setTarget(0)`); func_8007F1FC 75.8 -> 77.9.
+- camblock: CfGameManager::unkB0 / getCameraDataBlock() is `cf::CfCam*` (the current CfCamEventManager slot; CamEvtCreateSlotObj returns slots[idx]).
+  - Removed: UnkClass_800821F8 (four definitions/forward decls), UnkClass800821F8FlagView, CfObjectSyncShim, UnkClass_800821F8View, IDispB3A88Mgr, UnkCamIntf, CREvtCamManager, CfEvtCamManager.
+  - Removed CfGameManagerApi.hpp, whose raw `extern "C" getCameraDataBlock__Q22cf13CfGameManagerFv` decl had no callers.
+  - CfObjectMove.cpp's duplicate cf::CfCam class definition is replaced by CfCamBase.hpp.
+- camnames: the CfCam vtable slots take the retail plugin names from pluginCam's registration table: 0x14 setPos, 0x3C setFov, 0x4C setDir, 0x50 setRotX, 0x54 setRotY, 0x58 getFov, 0x5C setTarget, 0x60 getTarget, 0x64 setLookat, 0x68 setPosOfs, 0x6C setLookatOfs.
+  - The base no-ops (setDir/setRotX/setRotY/setLookat/setPosOfs/setLookatOfs) are inline `{}`. Retail emits each one right after its pluginCam caller (inline-virtual first-use), which explains the six former `UnkCamIntf` symbols (renamed; still 100%).
+  - CfCamEvent_1 also gets weak copies, which the linker drops.
+- camobj: CfCam +0x0C is `CScnItemCamera* mCamera` (ScnCamDepthUp target; mNearZ/mFarZ at 0x1EC/0x1F0; mTransform.mPrevPos/mPrevRot at 0x10C/0x118). Views CfEvtCamPlayerObj, UnkEvtPlayer, CREvtPlayerObj, CfSndCamObj, UnkClass_800821F8Snd and CamStateObj are removed, along with the stale `bool ScnCamDepthUp` local decls (the real one is void).
+- Next:
+  - The remaining getCameraDataBlock casts: GmRoot (code_801A929C), CFloorMapMgr (CFloorMap), CObjectState (CfGimmickWarp) and CfObjectImplWalker's void*.
+  - CfCam.hpp still declares `bool ScnCamDepthUp`, because CfCam.cpp returns it.
+  - CfCam's hand vtables (CfCamEvent_1 tables of extern "C" cfCam_* bodies) should become real overrides.
+  - pluginCam setTarget passes the OC handle word as the follow target.

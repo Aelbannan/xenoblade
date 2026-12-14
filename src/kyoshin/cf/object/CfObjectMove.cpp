@@ -37,38 +37,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
-// Novtable dispatch view of cf::CfCam through slot +0x60 (cfCam_loadUnk164).
-// Full CfCam.hpp cannot be included in this TU: its extern "C" imports clash
-// with CActParamAnim.hpp (copyVec3Words / ScnRes_CopyEntryMid return types). Slot
-// names and arity match the owning class; never constructed here.
-namespace cf {
-class __declspec(novtable) CfCam {
-public:
-    virtual ~CfCam();                               // 0x08
-    virtual void resetCamEntry(int arg);            // 0x0C
-    virtual void* cfCam_getPlus1C();                  // 0x10
-    virtual void cfCam_copyToPlus28(void* src);          // 0x14
-    virtual void cfCam_updFollowPos(void* arg, float f); // 0x18
-    virtual void* cfCam_nestedPlus118();                  // 0x1C
-    virtual void frameDriver(float f);            // 0x20
-    virtual void cfCam_nopVirt24();                   // 0x24
-    virtual void resetCamConsts();                   // 0x28
-    virtual void* cfCam_copyToPlus10(void* src);         // 0x2C
-    virtual void* cfCam_getPlus10();                  // 0x30
-    virtual void* cfCam_getPlus40();                  // 0x34
-    virtual void cfCam_initFollowS(void* src);          // 0x38
-    virtual void cfCam_setFollowD(float f);            // 0x3C
-    virtual void cfCam_storeUnk08(int arg);            // 0x40
-    virtual void* cfCam_returnZero();                  // 0x44
-    virtual void cfCam_copyCamState(CfObject* src);      // 0x48
-    virtual void camPluginNoopV4C();                   // 0x4C
-    virtual void camPluginNoopV50();                   // 0x50
-    virtual void camPluginNoopV54();                   // 0x54
-    virtual float cfCam_get1E0Again();                  // 0x58
-    virtual void cfCam_setFollowTg(void* target);       // 0x5C
-    virtual void* cfCam_loadUnk164();                  // 0x60
-};
-} // namespace cf
+#include "kyoshin/cf/CfCamBase.hpp"
 
 // Shared Ctrl* movement-target prefix (CtrlEnemy/Npc/Pc/Pad/Remote):
 // dtor at +0x08, reset at +0x0C (CtrlEnemy_UnkFunc_8008772C family). Two
@@ -490,8 +459,8 @@ int cf::CfObjectMove::testMoveProximity() {
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
-                    UnkClass_800821F8* mgr = cf::CfGameManager::getCameraDataBlock();
-                    if (mgr == 0 || (void*)this != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
+                    cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
+                    if (mgr == 0 || (void*)this != mgr->getTarget()) {
                         dist += 1.4f;
                     }
                 } else if ((void*)this != cf::CfGameManager::getPlayer(0)) {

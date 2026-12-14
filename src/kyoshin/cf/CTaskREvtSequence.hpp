@@ -82,8 +82,6 @@ extern char lbl_eu_80503098[];
 // Forward decls so the extern "C" imports below can name the return/arg
 // types before their full definitions.
 struct EvtSeqObjList;
-struct UnkEvtPlayer;
-class CfEvtCamManager;
 class UnkEvtListEntry;  // full layout below (UnkState_80664268::field_0x10C)
 // seedReloadTmr: reload-count selector (CfResReloadImpl.cpp).
 extern "C" void seedReloadTmr(u32 type);
@@ -93,17 +91,8 @@ u32 evtGetManagerAddr();
 extern "C" void evtTeardownActive();
 // CCharVoiceMan_FlushAll: voice-event manager reset (CCharVoiceMan.cpp).
 void CCharVoiceMan_FlushAll();
-// CfGameManager helpers with the caller shape (same scheme as CTaskREvent.hpp).
-// getGimmickListHead is now cf::CfGameManager::getGimmickListHead().
-// Camera-manager getter: single winning decl on CfGameManagerApi.hpp
-// (canonical UnkClass_800821F8* view); this TU's call sites cast to the
-// local CfEvtCamManager view below.
-#include "kyoshin/cf/CfGameManagerApi.hpp"
 // Tok_ParseFile: path -> packed id (code_800AA008.cpp; flat retail name).
 extern "C" u32 Tok_ParseFile(const char* path);
-// Defined in monolib/src/scn/CScnItemCamera.cpp with C++ linkage.
-class CScnItemCamera;
-bool ScnCamDepthUp(CScnItemCamera* obj);
 
 // Imports for EvtSeqDispatchObjs (event-sequence dispatch): the four realtime-event
 // object setup helpers (kyoshin/realtimeevt/*.cpp). The third argument is the
@@ -205,38 +194,6 @@ struct UnkScn5C {
 struct EvtSeqScnView {
     u8 gap00[0x5C];       // 0x00
     UnkScn5C* field_0x5C; // 0x5C
-};
-
-// Player/event object at UnkClass_800821F8::field_0xC: float pair at
-// +0x1EC/+0x1F0 written by EvtSeqFinishSequence.
-struct UnkEvtPlayer {
-    u8 gap00[0x1EC];   // 0x00
-    f32 field_0x1EC;   // 0x1EC
-    f32 field_0x1F0;   // 0x1F0
-};
-
-// Camera/event manager returned by CfGameManager::getCameraDataBlock (the retail
-// object behind the forward-declared UnkClass_800821F8; also modelled as
-// CREvtCamManager in CREvtCamera.hpp). The retail vtable slot at +0x3C is
-// user virtual 13.
-class CfEvtCamManager {
-public:
-    virtual void vf_0x08();
-    virtual void vf_0x0C();
-    virtual void vf_0x10();
-    virtual void vf_0x14();
-    virtual void vf_0x18();
-    virtual void vf_0x1C();
-    virtual void vf_0x20();
-    virtual void vf_0x24();
-    virtual void vf_0x28();
-    virtual void vf_0x2C();
-    virtual void vf_0x30();
-    virtual void vf_0x34();
-    virtual void vf_0x38();
-    virtual void vf_0x3C(f32 value);  // +0x3C: set float
-    u8 gap04[0x08];                   // 0x04-0x0B
-    UnkEvtPlayer* field_0xC;          // 0x0C: player object pointer
 };
 
 // Pointer at CTaskREvtSequence::field_0x120: walk header of the loaded

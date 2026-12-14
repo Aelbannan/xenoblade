@@ -9,9 +9,6 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-// (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
-// single winning decl from CfGameManagerApi.hpp; only playActorSound is
-// needed from it.)
 #include "kyoshin/cf/CfSoundMan.hpp"   // cf::CfSoundMan::playActorSound (single decl on owner header)
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"

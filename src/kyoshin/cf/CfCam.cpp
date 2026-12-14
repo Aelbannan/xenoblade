@@ -3,6 +3,7 @@
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/ICamControl.hpp" // cam-control dispatch helpers (owning header)
 #include "kyoshin/cf/CfTFile.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
@@ -304,7 +305,7 @@ extern "C" void cfCam_reloadDefaults(int arg1, int arg2) {
     if (cf::CfGameManager::getActiveCameraObject() != 0) {
         cf::CfCamFollow* cam = reinterpret_cast<cf::CfCamFollow*>(
             cf::CfGameManager::getActiveCameraObject());
-        void* ret = cam->cfCam_loadUnk164();
+        void* ret = cam->getTarget();
         if (ret != 0) {
             col = reinterpret_cast<cf::CfCamRowView*>(ret)->rowId;
         }
@@ -354,9 +355,9 @@ extern "C" void cfCam_reloadDefaults(int arg1, int arg2) {
     cfCamVar_7p5f = 0.1f * (f32)(s16)*cellB;
 
     if (arg2 != 0) {
-        UnkClass_800821F8* state = cf::CfGameManager::getCameraDataBlock();
+        cf::CfCam* state = cf::CfGameManager::getCameraDataBlock();
         if (state != 0) {
-            reinterpret_cast<cf::UnkClass800821F8FlagView*>(state)->flags |= 0x20000000;
+            state->field_0x04 |= 0x20000000;
         }
     }
 }
@@ -557,7 +558,7 @@ extern "C" void* __ct__cf_CfCam(void* self, void* arg) {
     cf::CfCam* cam = static_cast<cf::CfCam*>(self);
     cam->vtbl() = lbl_eu_805272E8;
     cam->field_0x04 = 0;
-    cam->field_0x0C = arg;
+    cam->mCamera = static_cast<CScnItemCamera*>(arg);
     return self;
 }
 // cf::CfCam dtor: empty body - MWCC still emits the null-check + delete-flag
@@ -1473,7 +1474,7 @@ void cfCam_updateFollowCam(cf::CfCamFollow* self, void* arg) {
     if (inst[7] != 0) {
         // game-manager probe via vtable slot 0x60; its result is the
         // follow-target handle fed to the arts-state gate
-        if (cfCam_artsGateClr(self->cfCam_loadUnk164()) != 0 &&
+        if (cfCam_artsGateClr(self->getTarget()) != 0 &&
             base != 0 &&
             testResInfoFlag(0x80000) == 0 &&
             cfCam_testUnk04M(reinterpret_cast<int>(self), 0x20000) == 0 &&
@@ -1630,11 +1631,11 @@ extern "C" void cfCam_copySavedState(int id) {
     if (id == 0) {
         dst = cfCamStateBackupBuffer;
     }
-    CfCamEventManager* mgr = cfCam_getEventMgr();
+    CfCamEventManager* mgr = CfCamEventManager::getInstance();
     if (mgr == 0) {
         return;
     }
-    u8* src = reinterpret_cast<u8*>(cfCam_getActiveObj(mgr));
+    u8* src = reinterpret_cast<u8*>(mgr->getActiveCam());
     if (src == 0) {
         return;
     }
@@ -1695,11 +1696,11 @@ extern "C" void cfCam_copySavedState(int id) {
     cfCam_setClear1D4(reinterpret_cast<cf::CfCamFollow*>(src), 0x200000, 1);
 }
 // More tiny accessors (retail thunks, second batch).
-extern "C" CfCamEventManager* cfCam_getEventMgr() { return cfCamEventManagerPtr; }
+CfCamEventManager* CfCamEventManager::getInstance() { return cfCamEventManagerPtr; }
 // Retail cfCam_copyBlock16: copy a CCol4 (the scene fade colour).
-// Retail cfCam_getActiveObj: tail-call the event-manager check with flag 0.
-cf::CfObject* cfCam_getActiveObj(CfCamEventManager* mgr) {
-    return reinterpret_cast<cf::CfObject*>(CamEvtFetchSlotPtr(mgr, 0));
+// Slot 0 holds the follow camera.
+cf::CfCam* CfCamEventManager::getActiveCam() {
+    return getSlot(0);
 }
 void cfCam_copyWordA(void* dst, void* src) { *static_cast<u32*>(dst) = *static_cast<u32*>(src); }
 int cfCam_histCount(void* self) { return 0x10; }
@@ -1716,11 +1717,11 @@ void cfCam_pushStateToActive(cf::CfCamFollow* self) {
     if (self == 0) {
         src = cfCamStateBackupBuffer;
     }
-    CfCamEventManager* mgr = cfCam_getEventMgr();
+    CfCamEventManager* mgr = CfCamEventManager::getInstance();
     if (mgr == 0) {
         return;
     }
-    cf::CfCamFollow* dst = reinterpret_cast<cf::CfCamFollow*>(cfCam_getActiveObj(mgr));
+    cf::CfCamFollow* dst = reinterpret_cast<cf::CfCamFollow*>(mgr->getActiveCam());
     if (dst == 0) {
         return;
     }
@@ -1876,7 +1877,7 @@ extern "C" void frameDriver(cf::CfCamFollow* self, float argF) {
 
     // GameManager probe through the main vtable slot 0x60 decides which of
     // the two update routes runs this frame.
-    void* gmRet = self->cfCam_loadUnk164();
+    void* gmRet = self->getTarget();
     int route = 0;
     if (cfCam_artsGateClr(gmRet) != 0 || cfCam_testUnk04M(reinterpret_cast<int>(self), 0x10) != 0 ||
         cfCam_testUnk04M(reinterpret_cast<int>(self), 0x400000) != 0 ||
@@ -1887,7 +1888,7 @@ extern "C" void frameDriver(cf::CfCamFollow* self, float argF) {
         // Route A: zoom/aim reset driven by the game-manager state.
         int doReset = 1;
         if (cfCam_testUnk04M(reinterpret_cast<int>(self), 0x404000) != 0) {
-            if (cfCam_artsGateClr(self->cfCam_loadUnk164()) != 0) {
+            if (cfCam_artsGateClr(self->getTarget()) != 0) {
                 doReset = 0;
             }
         }
@@ -2259,7 +2260,7 @@ int cfCam_selectCamTarget(cf::CfCamFollow* self, void* arg, float* out1, float* 
             self->unk254 = 15;
             self->unk248 = 0.0f;
             cfCam_setClear04(self, 0x8000, 1);
-            self->cfCam_loadUnk164();
+            self->getTarget();
             int dca0 = cfCam_artsGateClr(arg);
             if (dca0 != 0) {
                 if (cfCam_testUnk04M(reinterpret_cast<int>(self), 0x10) == 0) {
@@ -2973,7 +2974,7 @@ void cfCam_updateFrame(cf::CfCamFollow* self) {
     cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&stack90),
                   reinterpret_cast<nw4r::math::VEC3*>(&stack50),
                   reinterpret_cast<nw4r::math::VEC3*>(&self->field_0x198));
-    self->cfCam_setFollowD(
+    self->setFov(
         self->unk200 * (4e1f - self->unk210) + self->unk210);
 
     noopAnimVec3(&stack84);
@@ -3212,7 +3213,7 @@ void cfCam_advanceFollowCam(cf::CfCamFollow* self, ml::CVec3* arg2) {
                       self->unk244);
         copyVec3Words(&self->mEye, &stackC);
         f32 v = self->unk200 * (40.0f - self->unk210) + self->unk210;
-        self->cfCam_setFollowD(v);
+        self->setFov(v);
     }
 }
 // Retail cfCam_getBit12_04: flag bit of the +4 word.

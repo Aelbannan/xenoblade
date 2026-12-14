@@ -6,7 +6,6 @@
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CActParamAnim;
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/cf/CfGameManagerApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 namespace cf {

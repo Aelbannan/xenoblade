@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for kyoshin/realtimeevt/CREvtCamera
 // High-level C/C++ reconstruction.
 
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -43,10 +45,10 @@ cf::CREvtCamera::CREvtCamera(u32 param)
     // Mirror the game manager's camera settings into this camera. Each
     // getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE calls).
     if (cf::CfGameManager::getCameraDataBlock()) {
-        if (((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C) {
-            mField8C = ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->getFov();
-            mField440 = ((CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C)->field_0x1EC;
-            mField444 = ((CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C)->field_0x1F0;
+        if (cf::CfGameManager::getCameraDataBlock()->mCamera) {
+            mField8C = cf::CfGameManager::getCameraDataBlock()->getFov();
+            mField440 = cf::CfGameManager::getCameraDataBlock()->mCamera->mNearZ;
+            mField444 = cf::CfGameManager::getCameraDataBlock()->mCamera->mFarZ;
         }
     }
 
@@ -68,7 +70,7 @@ cf::CREvtCamera::~CREvtCamera() {
     // Each getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE
     // function calls) - retail makes 3 calls before cfCam_setClear04.
     if (cf::CfGameManager::getCameraDataBlock()) {
-        if (((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C) {
+        if (cf::CfGameManager::getCameraDataBlock()->mCamera) {
             cfCam_setClear04(cf::CfGameManager::getCameraDataBlock(), 0x04000000, 0);
 
             if (mFieldA4) {
@@ -80,10 +82,10 @@ cf::CREvtCamera::~CREvtCamera() {
                 y = mMatrix58[1][3];
                 x = mMatrix58[0][3];
                 f32 pos[3] = { x, y, z };
-                ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setPosition(pos);
+                cf::CfGameManager::getCameraDataBlock()->setPos(pos);
             }
 
-            ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setFov(mField8C);
+            cf::CfGameManager::getCameraDataBlock()->setFov(mField8C);
 
             // Restore the player object's stored fields. Declaring both
             // locals first then assigning keeps MWCC's f30/f31 allocation
@@ -92,11 +94,10 @@ cf::CREvtCamera::~CREvtCamera() {
             f32 f31, f30;
             f30 = mField444;
             f31 = mField440;
-            CREvtPlayerObj* player =
-                (CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C;
-            player->field_0x1EC = f31;
-            player->field_0x1F0 = f30;
-            ScnCamDepthUp((CScnItemCamera*)player);
+            CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
+            player->mNearZ = f31;
+            player->mFarZ = f30;
+            ScnCamDepthUp(player);
         }
     }
 
@@ -230,7 +231,7 @@ void cf::CREvtCamera::vfunc_1C() {
     if (!camObj) return;
 
     if (cf::CfGameManager::getCameraDataBlock()) {
-        ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setFov(mMatrix28[2][3]);
+        cf::CfGameManager::getCameraDataBlock()->setFov(mMatrix28[2][3]);
     }
     camObj->field_0x1E0 = mMatrix28[2][3];
     ScnCamDepthUp((CScnItemCamera*)camObj);

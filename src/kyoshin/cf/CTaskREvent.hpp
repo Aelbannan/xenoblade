@@ -107,21 +107,6 @@ struct CTaskREventDataEntry {
     u32 field_0x28;         // +0x28 parse flag (1 = parse)
 };
 
-// Camera/player object behind getCameraDataBlock's field_0xC (only the floats
-// this TU reads are declared).
-struct CfEvtCamPlayerObj {
-    u8 field_0x00[0x1EC];
-    f32 field_0x1EC;        // +0x1EC
-    f32 field_0x1F0;        // +0x1F0
-};
-
-// Object returned by getCameraDataBlock (CfGameManager.hpp forward-declares it;
-// only field_0xC is read here).
-struct UnkClass_800821F8 {
-    u8 field_0x00[0xC];
-    CfEvtCamPlayerObj* field_0xC; // +0x0C
-};
-
 // Character/party data blob behind CtrlRemote_GetFileEventIds (recovered layout; only the
 // regions this TU reads are declared). Byte rows at +0x388B are
 // [index][row][col] (8 rows of 5 bytes, row 0 unused), word rows
@@ -353,7 +338,6 @@ extern "C" {
     //
 }
 void CtrlRemote_ResetSlotArrayObj(void* obj);
-bool ScnCamDepthUp(CScnItemCamera* obj);
 u16 getReloadParam0();
 void CTaskGame_resetStream();
 int CTaskGame_playTimeGate();

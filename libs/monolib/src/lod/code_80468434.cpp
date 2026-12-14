@@ -3,6 +3,7 @@
 #include <revolution/MTX.h>
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/code_804645CC.hpp"
+#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 
@@ -39,7 +40,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
                 return rec;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
             return rec;
@@ -50,7 +51,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
 
     // Matrix slot + matrix select (u16 at +0x0E indexes LodBillboardMatrixTable,
@@ -64,7 +65,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
     }
 
     selectLodTexCoord(h->field_0x6);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(h->field_0x4);
+    LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
     bindLodVertexArrays(texCount);
 
@@ -161,7 +162,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
 // matrices, submits the display lists, registers the vertex arrays and
 // dispatches the record's render functions through sLodBatchDrawFuncTable.
 // ===========================================================================
-void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
+void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
                                                 u8* arg2) {
     LodRenderRecord& o = self->records[0];
     u32 idx = lbl_eu_80665794;
@@ -266,8 +267,8 @@ void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
 // assembles the per-record matrices in LodMatrixWorkArea, then copies the
 // caller's view matrix and submits every record flagged with bit 2.
 // ===========================================================================
-void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx,
-                                                u8* arg2) {
+void LOD::UnkClass_80468434::submitLodBillMtx(u32 idx, const f32* srcMtx,
+                                                u8 arg2) {
     // Resolve the object: pool base + the u32 record table entry at
     // byte offset idx*0x18 of the draw-records pointer.
     u32 off = idx * 0x18;
@@ -322,7 +323,7 @@ void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx,
     for (i = 0; i < o->field_0x4; i++) {
         if ((rec2[i].field_0x0 & 4) != 0) {
             PSMTXConcat(work, LodMatrixWorkArea[i], work);
-            ScnData_FwdB7E0C(getScnHandle(), arg2, (u8*)work);
+            ScnData_FwdB7E0C(getScnHandle(), (u8*)(u32)arg2, (u8*)work);
         }
     }
 }
@@ -348,7 +349,7 @@ u16* LOD::UnkClass_80468434::drawLodBillView48() {
                 return (u16*)rec;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
             return (u16*)rec;
@@ -359,14 +360,14 @@ u16* LOD::UnkClass_80468434::drawLodBillView48() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
 
     // Visible: upload the matrix slot and set up colour/texcoord state.
     uploadLodMatrix((s32)h->field_0xE >> 1, h->field_0xF,
                   (const f32 (*)[3][4])&h->field_0x18);
     selectLodTexCoord(h->field_0x6);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(h->field_0x4);
+    LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
     bindLodVertexArrays(texCount);
 
@@ -454,7 +455,7 @@ u16* UnkClass_80468434::drawLodBillNorm() {
                 return (u16*)rec;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
             return (u16*)rec;
@@ -465,14 +466,14 @@ u16* UnkClass_80468434::drawLodBillNorm() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
 
     // Visible: upload the matrix slot and set up colour/texcoord state.
     uploadLodMatrix((s32)h->field_0xE >> 1, h->field_0xF,
                   (const f32 (*)[3][4])&h->field_0x18);
     selectLodTexCoord(h->field_0x6);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(h->field_0x4);
+    LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
     bindLodVertexArrays(texCount);
 
@@ -573,7 +574,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
                 return (u16*)rec;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
             return (u16*)rec;
@@ -584,7 +585,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
 
     // Matrix slot + matrix select (u16 at +0x0E indexes LodBillboardMatrixTable,
@@ -600,7 +601,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
     }
 
     selectLodTexCoord(h->field_0x6);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(h->field_0x4);
+    LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
     bindLodVertexArrays(texCount);
 
@@ -671,7 +672,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
 // limit and *out is set on a hit; when the flag is clear the record is always
 // visible (*out = 1).  Returns the render-record pointer at this+0x24.
 // ===========================================================================
-u8* cullLodRecordA__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out) {
+u8* LOD::UnkClass_80468434::cullLodRecordA(UnkClass_80468434* self, u8* out) {
     u8* result = &self->records[0].field_0x24;
     if ((self->records[0].field_0x16 & 0x2) != 0) {
         if (isLodRangeStraddlesLimit(self->records[0].field_0x2 * 0x3c,
@@ -688,7 +689,7 @@ u8* cullLodRecordA__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out
 // us-8046e074  cullLodRecordB  (record-B visibility cull)
 // Same shape as cullLodRecordA; returns the render-record pointer at this+0x58.
 // ===========================================================================
-u8* cullLodRecordB__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out) {
+u8* LOD::UnkClass_80468434::cullLodRecordB(UnkClass_80468434* self, u8* out) {
     u8* result = &self->records[2].field_0x0;
     if ((self->records[0].field_0x16 & 0x2) != 0) {
         if (isLodRangeStraddlesLimit(self->records[0].field_0x2 * 0x3c,
@@ -708,7 +709,7 @@ u8* cullLodRecordB__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out
 // [u16@0x8 * 60, u16@0xA * 60] is tested against the LOD distance limit.
 // Returns the render-record pointer at record+0x1C.
 // ===========================================================================
-u16* cullLodEntry__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out) {
+u16* LOD::UnkClass_80468434::cullLodEntry(UnkClass_80468434* self, u8* out) {
     u16* result = (u16*)((u32)self + (self->records[0].field_0x2 * 0x2c + 0x1c));
     if ((self->records[0].field_0x1 & 0x2) != 0) {
         if (isLodRangeStraddlesLimit(self->records[0].field_0x8 * 0x3c,
@@ -726,7 +727,7 @@ u16* cullLodEntry__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out)
 // Same shape as cullLodEntry; returns the render-record pointer at
 // record+0x48 (the next record's +0x1C).
 // ===========================================================================
-u16* cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out) {
+u16* LOD::UnkClass_80468434::cullLodEntryAlt(UnkClass_80468434* self, u8* out) {
     // record = this + idx * 0x2C; return &record->field_0x1C + 0x2C (the next
     // record's view).  Parenthesised (scaled + 0x48) unit keeps the scaled
     // value as the add's first operand (retail: add r5, r5, r3).
@@ -758,7 +759,7 @@ u16* cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* o
 // Transforms vec[0] and vec[3] in place by the matrix stored at +0x174 of the
 // matrix record selected by bit 2 of (idx + bias), then copies src into self.
 // ===========================================================================
-void transformSpawnPos__Q23LOD17UnkClass_80468434Fv(Vec* self, Vec* vec,
+void LOD::UnkClass_80468434::transformSpawnPos(Vec* self, Vec* vec,
                                                 const Vec* src, s32 idx) {
     u8* record = (u8*)LodMatrixRecordBase + ((idx + LodMatrixSlotBias) & 4) * 0xb4;
     nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&vec[0],
@@ -781,7 +782,7 @@ void transformSpawnPos__Q23LOD17UnkClass_80468434Fv(Vec* self, Vec* vec,
 // Same shape as transformSpawnPos but transforms vec[1]/vec[2] using matrix record
 // ((idx + bias) & 4) + 8.
 // ===========================================================================
-void transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv(Vec* self, Vec* vec,
+void LOD::UnkClass_80468434::transformSpawnPosAlt(Vec* self, Vec* vec,
                                                 const Vec* src, s32 idx) {
     u8* record = (u8*)LodMatrixRecordBase + (((idx + LodMatrixSlotBias) & 4) + 8) * 0xb4;
     nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&vec[1],
@@ -806,7 +807,7 @@ void transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv(Vec* self, Vec* vec,
 // a render function from sLodCullFuncTable which is called with (p, &flag) and
 // whose return value becomes the next pointer.  Returns the flag byte.
 // ===========================================================================
-s32 dispatchLodRecords__Q23LOD17UnkClass_80468434Fv(u8* self) {
+s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* self) {
     LodCurrentObject = self;
     s32 n = *(u16*)(self + lbl_eu_80665794 * 2 + 6);
     if (n != 0) {
@@ -837,7 +838,7 @@ u8* UnkClass_80468434::renderLodBatch() {
                 return result;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(this->records[0].field_0x16) != 0) {
             return result;
@@ -849,10 +850,10 @@ u8* UnkClass_80468434::renderLodBatch() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
     selectLodTexCoord(this->records[0].field_0x8);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(this->records[0].field_0xA);
+    LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
     setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(this->records[0].field_0x14 + 3);
     GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
                       this->records[0].field_0x10);
@@ -877,7 +878,7 @@ u8* UnkClass_80468434::renderLodBatchAlt() {
                 return result;
             }
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(this->records[0].field_0x16) != 0) {
             return result;
@@ -889,13 +890,13 @@ u8* UnkClass_80468434::renderLodBatchAlt() {
             }
         }
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
     uploadLodMatrix((s32)this->records[0].field_0x18 >> 1,
                   this->records[0].field_0x19,
                   (const f32 (*)[3][4])&this->records[0].field_0x1C);
     selectLodTexCoord(this->records[0].field_0x8);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(this->records[0].field_0xA);
+    LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
     GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
                       this->records[0].field_0x10);
     sCachedCurrentMtx = (u32)-1;
@@ -919,12 +920,6 @@ void drawLodBillView1C__Q23LOD17UnkClass_80468434Fv();
 void renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv();
 void drawLodBillNorm__Q23LOD17UnkClass_80468434Fv();
 void drawLodBillView48__Q23LOD17UnkClass_80468434Fv();
-void cullLodRecordA__Q23LOD17UnkClass_80468434Fv();
-void cullLodEntry__Q23LOD17UnkClass_80468434Fv();
-void cullLodRecordB__Q23LOD17UnkClass_80468434Fv();
-void cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv();
-void transformSpawnPos__Q23LOD17UnkClass_80468434Fv();
-void transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv();
 }
 }
 extern "C" __declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-guess: retail 0x8056D980 holds the six batch/draw entry points
@@ -937,18 +932,18 @@ extern "C" __declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-
 };
 
 extern "C" LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D998 holds the six cull entry points
-    (LodDispatchFn)&Blob34::cullLodRecordA__Q23LOD17UnkClass_80468434Fv,
-    (LodDispatchFn)&Blob34::cullLodEntry__Q23LOD17UnkClass_80468434Fv,
-    (LodDispatchFn)&Blob34::cullLodEntry__Q23LOD17UnkClass_80468434Fv,
-    (LodDispatchFn)&Blob34::cullLodRecordB__Q23LOD17UnkClass_80468434Fv,
-    (LodDispatchFn)&Blob34::cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv,
-    (LodDispatchFn)&Blob34::cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodRecordA,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodRecordB,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntryAlt,
+    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntryAlt,
 };
 
 extern "C" LodD9B0Fn sLodBillboardPosFuncTable[4] = { // name-guess: retail 0x8056D9B0 holds spawn/billboard position entry points
     (LodD9B0Fn)&LOD::copySpawnPos,
-    (LodD9B0Fn)&Blob34::transformSpawnPos__Q23LOD17UnkClass_80468434Fv,
-    (LodD9B0Fn)&Blob34::transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv,
+    (LodD9B0Fn)&LOD::UnkClass_80468434::transformSpawnPos,
+    (LodD9B0Fn)&LOD::UnkClass_80468434::transformSpawnPosAlt,
     0,
 };
 

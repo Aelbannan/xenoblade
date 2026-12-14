@@ -185,6 +185,7 @@ struct CItemRec {
     };
 
     bool isEnabled() const;
+    void packFromBdat(u32 a, u32 b, u32 c, u32 d);
 };
 
 // Bitfield view over CItemData::field_00: bits 2-4 (LSB, i.e. MSB 27-29)
@@ -248,6 +249,8 @@ struct CItemData {
         mWord.mRow = row;
     }
 
+    CItemRec* slotRec(s32 idx);
+
     // Kind-9 items whose low state bits are both set (names show MNU_item
     // row 0x9C instead of their own).
     bool IsKind9State3() const {
@@ -255,6 +258,8 @@ struct CItemData {
         if (((field_00 >> 16) & 0xF) == 9 && (field_07 & 3) == 3) r = true;
         return r;
     }
+
+    struct CItemExt* findFreeRec(s32* pStride, s16* pOut);
 };
 
 // Item extension block (52 bytes): packed item word at 0x00, 8-byte sub
@@ -281,6 +286,8 @@ struct CItemExt {
         mWord.mKind = kind;
         mWord.mRow = row;
     }
+
+    CItemRec* slotRec(s32 idx);
 
     /* 0x00 */ union {
         u32 field_00;
@@ -321,6 +328,16 @@ struct CItemFour {
         CItemExt* dst = &mItems[mCount++];
         memcpy(dst, rec, (u32)CItem_catSize(rec->mWord.mKind));
     }
+
+    s32 rollTwoColPick(u32 a, u32 unused, BdatFileData* c, u32 d, u32 e);
+    s32 rollThreeCol(u32 a, u32 unused, void* c, u32 d);
+    s32 rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d);
+    s32 rollTwoCol(u32 a, u32 unused, void* c, u32 d);
+    s32 rollTwoColAlt(u32 a, u32 unused, void* c, u32 d);
+    s32 rollSubColumns(u32 item, u32 count, void* handle, u32 x);
+    void rollForced(u32 row, s32 maxCount, u32 forceA, u32 randomize, u32 forceB);
+    void rollWeighted4B(u32 item, u32 count);
+    void refreshFourRec();
 };
 
 // Shared four-record item block used by CItem_openAreaEventBox / CItem_createBoxContents.
@@ -402,6 +419,8 @@ extern s8 sItemSortBufInit;
 struct CItemSortBuf {
     /* 0x00 */ char mStr[0x40];  // built display name (crystal getName result)
     /* 0x40 */ u32 mLen;
+
+    void buildSortName(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 };
 extern CItemSortBuf sItemSortBuf;
 
@@ -420,12 +439,6 @@ CItemImpl* CItem_initItemImplInstances(CItemData* rec);
 
 // Item-slot initializer defined in kyoshin/cf/CItem.cpp.
 extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind);
-
-
-// Sort scratch filler shared with CItem_sortBuf (writes the u8 at 0x00 and
-// the u32 at 0x40 of buf).
-void CItem_buildSortName(CItemSortBuf* buf, u32 a, u32 b, u32 c, u32 d,
-                              u32 e, u32 f);
 
 // 68-byte string slot used by CItem_buildSortName's name building: a 0x40-byte
 // string buffer plus a running length (the retail zeroes mStr[0]/mLen at the
@@ -456,14 +469,13 @@ struct CItemPartySlots {
     /* 0x17C */ s16 mArr2[13][8];
     /* 0x24C */ s16 mArr3[12][8];
     /* 0x30C */ u8 pad_30C[8];
+
+    void refreshSlots();
 };
 
 // Count the zero records in the CItemBlock_getKindList list for arg, minus the
 // randomizer result when the category is in [2,8].
 extern "C" s32 CItemBlock_countEmpty(u32 arg);
-
-// Party item-slot table refresh (retail symbol unmangled - C linkage).
-extern "C" void CItemParty_refreshSlots(CItemPartySlots* party);
 
 // Compact one kind's record list into the out table (retail symbol
 // unmangled - C linkage; the capacity argument is ignored by the callee).
@@ -474,11 +486,6 @@ extern "C" int CItem_compactRecList(u16 arg, u16* out, s32 capacity);
 // C linkage: retail symbol is unmangled, so the call-site relocs must
 // reference the plain name.
 extern "C" s32 CItem_slotCnt(u32 arg);
-
-// Item-roll helpers called by CItem_rollWeighted4's weighted dispatch (retail
-// symbols unmangled - C linkage so call-site relocs use the plain names).
-extern "C" s32 CItem_rollThreeColAlt(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d);
-extern "C" s32 CItem_rollTwoColPick(CItemFour* block, u32 a, u32 unused, BdatFileData* c, u32 d, u32 e);
 
 // Find a free record in the item-block list for arg (writes the record
 // index to *pOut; retail symbol unmangled - C linkage).

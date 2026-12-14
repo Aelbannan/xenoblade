@@ -131,33 +131,9 @@ class CView;
 // Forward declarations of this TU's target functions (defined below with C
 // linkage so the retail names stay verbatim at call sites).
 extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB);
-extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
-    nw4r::g3d::ScnProc* proc, bool opa);
-extern "C" void mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, void* a5, void* a6, void* a7,
-    void* a8, void* a9, u32 a10, f32 f1);
-extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, void* a5, void* a6, void* a7,
-    void* a8, void* a9, u32 a10, f32 f1);
 
-// ---------------------------------------------------------------------------
-// Retail-named imports. Retail keeps the Fv mangling but the functions
-// actually receive extra args; declaring them with the exact mangled name
-// (global scope keeps the name verbatim) matches the call-site relocs.
-// ---------------------------------------------------------------------------
-// mpfsys::UnkClass_80471EC8::submitDraw: member (monolib/mpfsys/UnkClass_80471EC8.hpp).
-
-extern "C" void drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-    void* self, void* a4, void* a5, void* a6, void* a7, u32 a8);
-extern "C" void setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-    mpfsys::MPFDrawDisplayList* self, void* arg);
-extern "C" void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-    mpfsys::MPFDrawDisplayList* self, void* arg);
 void* getScnRoot45C(CScn* self);
 CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
-extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
-    UnkClass_8047CA88* self, void* desc, void* dataPtr,
-    nw4r::math::VEC3* vec, f32 scale);
 
 extern "C" CScn* Scn_GetCurrentScene();
 
@@ -306,7 +282,7 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             (MEMAllocator*)getScnRoot45C(cscn), &size,
-            &initMpfDrawBuffer__17UnkClass_8047BB54Fv, true, true, 0);
+            &UnkClass_8047BB54::initMpfDrawBuffer, true, true, 0);
         field_0x2E38 = proc;
         proc->SetUserData(this);
         nw4r::g3d::ScnObj* procCopy =
@@ -326,10 +302,9 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
 // draw-object virtual (slot 0 for the near branch, slot 1 otherwise) flushes
 // it. The object's first 0x14 bytes are the UnkDrawObj layout. Signature
 // matches the canonical declaration in monolib/mpfsys/code_8047CA88.hpp.
-extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
-                                         u32 count) {
-    UnkDrawObj* obj = (UnkDrawObj*)self;
-    UnkLayerView* view = (UnkLayerView*)ptr;
+void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
+                                          u32 count) {
+    UnkLayerView* view = (UnkLayerView*)viewPtr;
     const mpfsys::UnkClass_80471EC8* subobj =
         static_cast<const mpfsys::UnkClass_80471EC8*>(sMpfsysDrawState);
     f32 f29 = subobj->mLayerScale;
@@ -473,7 +448,7 @@ extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
 // ScnProc draw callback: gate on the ResFile/active flag bits and the scene
 // gate byte, then forward into the per-layer draws (mpfDrawLayerOpa for opa,
 // mpfDrawLayerXlu for xlu).
-extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
+void UnkClass_8047BB54::initMpfDrawBuffer(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     void* vf;
@@ -491,17 +466,17 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
             self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
         f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
         void* obj = getMpfStatus__17UnkClass_8047BB54Fv();
-        mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
+        UnkClass_8047BB54::mpfDrawLayerOpa(
             (UnkDrawObj*)obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            ((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
+            (const f32 (*)[4])((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
     } else {
         f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
         void* obj = getMpfStatus__17UnkClass_8047BB54Fv();
-        mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
+        UnkClass_8047BB54::mpfDrawLayerXlu(
             (UnkDrawObj*)obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            ((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
+            (const f32 (*)[4])((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
     }
 }
 
@@ -509,15 +484,15 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
 // Layer dispatch for the xlu pass: resolve the descriptor pointers into the
 // scratch draw context, then walk the marked layers and invoke the draw
 // table's second virtual slot for each live entry.
-extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, void* a5, void* a6, void* a7,
-    void* a8, void* a9, u32 a10, f32 f1) {
+void UnkClass_8047BB54::mpfDrawLayerXlu(
+    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7,
+    nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1) {
     obj->field_0x0 = (u32)desc;
     obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
     obj->field_0xC = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x24);
     obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
-    drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-        desc, a8, a9, a5, a6, a10);
+    mpfsys::UnkClass_80471EC8::drawMapLayer(
+        desc, a8, a9, a5, a6, a10, f1);
     if (desc->field_0x28) {
         for (int i = 0, count = desc->field_0xC; i < count; i++) {
             u32* slot =
@@ -533,8 +508,7 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
     u32 dlNode = desc->field_0x10;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-            dl, (u8*)obj->field_0x0 + dlNode);
+        dl->setColorDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + dlNode));
     }
     mpfsys::UnkClass_80471EC8::resetTevSwap();
 }
@@ -543,16 +517,16 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
 // Layer dispatch for the opa pass: like mpfDrawLayerXlu but also marks the
 // per-element array, forwards the scale to the UnkClass_8047CA88 singleton,
 // and splits the layers by the entry flag bit.
-extern "C" void mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, void* a5, void* a6, void* a7,
-    void* a8, void* a9, u32 a10, f32 f1) {
+void UnkClass_8047BB54::mpfDrawLayerOpa(
+    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7,
+    nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1) {
     obj->field_0x0 = (u32)desc;
     obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
     UnkDescSlot24* slot = (UnkDescSlot24*)((u8*)desc + desc->field_0x24);
     obj->field_0xC = (u8*)desc + slot->field_0x0;
     obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
-    drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-        desc, a8, a9, a5, a6, a10);
+    mpfsys::UnkClass_80471EC8::drawMapLayer(
+        desc, a8, a9, a5, a6, a10, f1);
     if (desc->field_0x28) {
         obj->field_0x4 = (u32*)a7;
         obj->field_0x8 = (u16)desc->field_0xC;
@@ -561,13 +535,12 @@ extern "C" void mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
             obj->field_0x4[obj->field_0x4[0] * i + 1] = 1;
         }
     }
-    mpfRunDescQuery__17UnkClass_8047CA88Fv(
-        UnkClass_8047CA88::getInstance(), (void*)obj->field_0x0,
-        lbl_eu_80658410, (nw4r::math::VEC3*)lbl_eu_8065841C, slot->field_0x10);
+    UnkClass_8047CA88::getInstance()->mpfRunDescQuery(
+        (u8*)obj->field_0x0,
+        (nw4r::math::VEC3*)lbl_eu_80658410, (nw4r::math::VEC3*)lbl_eu_8065841C, slot->field_0x10);
     if (desc->field_0x10) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-            dl, (u8*)obj->field_0x0 + desc->field_0x10);
+        dl->setPlainDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + desc->field_0x10));
     }
     if (desc->field_0x28 && (desc->field_0x30 & 1)) {
         int count = (int)desc->field_0xC;

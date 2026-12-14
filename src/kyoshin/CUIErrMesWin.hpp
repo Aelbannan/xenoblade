@@ -31,7 +31,7 @@ extern char lbl_eu_805135E0[];
 // cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
 // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
 // the call site binds to the retail symbol (same pattern as lookupEffectForResource).
-namespace cf { class CfObjectMove; }
+namespace cf { class CfObjectMove; class CfObjectActor; }
 
 // Capsule geometry types used by ErrWin_PlayVoice_5254. nw4r defines these in
 // math_geometry.cpp (not in the shipped headers); identical layout here so the
@@ -61,6 +61,8 @@ struct CErrMesSub {
     u8 isActive;  // +0x00 - active flag (cleared by Win_ClearAllLists)
     void Win_UpdateSub(int flag);
     void Win_ClearAllLists();
+    void clearSubIfActive();
+    void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, void* d80);
 };
 
 // Error-message record (func_802B48A0 / func_802B48B8 family).
@@ -69,14 +71,12 @@ struct CErrMesEntry {
     /* 0x04 */ s32 field_4;   // state word (retail compares it signed: cmpwi)
     /* 0x08 */ u8 field_8;
     /* 0x09 */ CErrMesSub sub;  // embedded sub-object
-};
 
-// Error-message sub-object update (defined in this TU; declared extern "C" +
-// noinline so ErrWin_ResetRecord_4B84's call stays a direct
-// `bl ErrWin_ClearSubIfActive` instead of an inlined stub body).
-// name-guess: body only calls Win_ClearAllLists() when the sub-object's
-// isActive flag is set; suffix follows this TU's ErrWin_*_<addr> helpers.
-extern "C" __declspec(noinline) void ErrWin_ClearSubIfActive(CErrMesSub* sub);
+    void resetRecord();
+    void regEntryS1(cf::CfObjectActor* owner);
+    void regEntryS2(cf::CfObjectActor* owner);
+    void regEntryS3(cf::CfObjectActor* owner);
+};
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.
@@ -120,6 +120,13 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    void setState1();
+    void markReady();
+    void loadText();
+    void markActive4();
+    void onConfirm();
+    void markActive6();
 
     /* 0x5C */ CScn* mScene;         // +0x5C - owning scene
     /* 0x60 */ CSysWin mSysWin;      // +0x60 - embedded system window

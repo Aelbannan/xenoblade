@@ -16,6 +16,7 @@
 #include <nw4r/math/math_triangular.h>
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "monolib/math/CVec3.hpp"
+#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
@@ -100,17 +101,11 @@ typedef void (*LodDrawFn)(void*, void*);
 typedef s32 (*LodPickFn)(void*);
 extern LodDrawFn LodDrawDispatchTable[3];
 extern LodPickFn LodPickDispatchTable[3];
-extern "C" void dispatchLodRecords__Q23LOD17UnkClass_80468434Fv();
 
 // ---------------------------------------------------------------------------
 // External LOD helpers (other translation units, retail mangled names).
 // ---------------------------------------------------------------------------
-void initLodTables__Q23LOD17CLODCacheManagerSFv(void*);
-void* catmullRomBin__Q23LOD17CLODCacheManagerSFv(void*);
-void selectCubicLookup__Q23LOD17UnkClass_8046368CFv(void);
-void selectLinearLookup__Q23LOD17UnkClass_8046368CFv(void);
 void setLodFadeAlpha__Fl(s32);
-void resetLodFlags__Q23LOD17UnkClass_804645CCFv(void);
 void scaleLodFadeAlpha__Ff(f32);
 void setLodColorFactor__Fl(s32);
 
@@ -160,14 +155,13 @@ typedef struct LodPickObj {
     u16 kind;    // 0x06
 } LodPickObj;
 
-extern "C" s32 isRangeActive__Q23LOD17UnkClass_8046368CFv(const LOD::LodDrawHeader*);
 // [.data] 0x8056D71C-0x8056D728 (12B): retail pick-dispatch table.  Retail
 // split object's .data section is align 4; MWCC would otherwise emit align 8
 // for a u32[3], so force __declspec(align(4)).
 extern "C" __declspec(align(4)) LodPickFn LodPickDispatchTable[3] = {
-    (LodPickFn)&isRangeActive__Q23LOD17UnkClass_8046368CFv,
-    (LodPickFn)&dispatchLodRecords__Q23LOD17UnkClass_80468434Fv,
-    (LodPickFn)&isRangeActive__Q23LOD17UnkClass_8046368CFv,
+    (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
+    (LodPickFn)&LOD::UnkClass_80468434::dispatchLodRecords,
+    (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
 };
 
 
@@ -189,7 +183,7 @@ typedef struct LodVtxPool {
 // ===========================================================================
 // us-8046773c  func_8046376C  (rotation table entry, angle in f1)
 // ===========================================================================
-extern "C" void setLodRotation__Q23LOD17UnkClass_8046368CFv(LodRotObj* self, f32 angle) {
+void LOD::UnkClass_8046368C::setLodRotation(LodRotObj* self, f32 angle) {
     f32 s = nw4r::math::SinFIdx(40.743664f * angle);
     f32 c = nw4r::math::CosFIdx(40.743664f * angle);
     self->f00 = c;
@@ -201,18 +195,18 @@ extern "C" void setLodRotation__Q23LOD17UnkClass_8046368CFv(LodRotObj* self, f32
 // ===========================================================================
 // us-804677b8  func_804637E8  (index lookup + tail call)
 // ===========================================================================
-extern "C" void* getLodCacheObject__Q23LOD17UnkClass_8046368CFv(s32 index) {
+f32 LOD::UnkClass_8046368C::getLodCacheObject(s32 index) {
     u32 entry = sLodPairOffsets[index];
     u16 kind = *(const u16*)(sLodPairTable + entry * 2 + 2);
-    return catmullRomBin__Q23LOD17CLODCacheManagerSFv(sLodCacheRecords + kind * 0xC);
+    return ((LOD::CLODCacheManagerS*)(sLodCacheRecords + kind * 0xC))->catmullRomBin();
 }
 
 // ===========================================================================
 // us-804677e4  setupLodFrame  (frame setup: matrices, vertex formats, GX)
 // ===========================================================================
-extern "C" void setupLodFrame__Q23LOD17UnkClass_8046368CFv(
-    const Mtx* input, void* records78, void* records84, void* texBase70,
-    void* clrBase74, void* matsAC, void* records7C, u32 val8C, u32 val88) {
+void LOD::UnkClass_8046368C::setupLodFrame(
+    const Mtx* input, u8* records78, u8* records84, u8* texBase70,
+    u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88) {
     LodGlobal* g = &lbl_eu_80657FB0;
 
     LodDrawRecords18 = (u8*)records78;
@@ -220,7 +214,7 @@ extern "C" void setupLodFrame__Q23LOD17UnkClass_8046368CFv(
     LodObjectRecords = (u8*)records84;
     lbl_eu_80665770 = (u8*)texBase70;
     lbl_eu_80665774 = (u8*)clrBase74;
-    LodMatrixRecordBase = (u8*)matsAC;
+    LodMatrixRecordBase = (LOD::LodDirEntry*)matsAC;
     LodDrawRecords48 = (u8*)records7C;
     LodMatrixIndexTable = val88;
     LodMatrixDataTable = val8C;
@@ -228,14 +222,14 @@ extern "C" void setupLodFrame__Q23LOD17UnkClass_8046368CFv(
     PSMTXInverse(g->mtx28, g->mtx28);
     GXSetCurrentMtx(0);
     LodVtxPool* pool = (LodVtxPool*)sLodCacheTailFlag;
-    selectLinearLookup__Q23LOD17UnkClass_8046368CFv();
+    LOD::UnkClass_8046368C::selectLinearLookup();
 
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     if (pool->version >= 0x3EE) {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S16, 14);
         LodNormalStride = 6;
         if (pool->version >= 0x3EF) {
-            selectCubicLookup__Q23LOD17UnkClass_8046368CFv();
+            LOD::UnkClass_8046368C::selectCubicLookup();
         }
     } else {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
@@ -360,7 +354,7 @@ update:
 // ===========================================================================
 // us-80467d14  dispatchLodDraw  (per-record draw dispatch)
 // ===========================================================================
-extern "C" void dispatchLodDraw__Q23LOD17UnkClass_8046368CFv(LodDrawParam* p) {
+void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
     LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->f18 * 0x18);
 
     if (LodCurrentRecordId != rec->id) {
@@ -396,7 +390,7 @@ extern "C" void dispatchLodDraw__Q23LOD17UnkClass_8046368CFv(LodDrawParam* p) {
 // ===========================================================================
 // us-80467e80  bindLodCache  (cache object bind + dispatch)
 // ===========================================================================
-extern "C" void bindLodCache__Q23LOD17UnkClass_8046368CFv(u32 index, u32 value) {
+void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value) {
     LodStateFlags |= 0x3;
     lbl_eu_80665780 = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
 
@@ -408,7 +402,7 @@ extern "C" void bindLodCache__Q23LOD17UnkClass_8046368CFv(u32 index, u32 value) 
     lbl_eu_80665820 = addr820;
     lbl_eu_80665824 = addr824;
 
-    initLodTables__Q23LOD17CLODCacheManagerSFv((u8*)obj + obj->f20);
+    LOD::CLODCacheManagerS::initLodTables((u8*)obj + obj->f20);
 
     LodMatrixSlotBias = value;
     LodDrawDispatchTable[1]((u8*)obj + obj->f1C, LodDrawRecords48 + value * 0x48);
@@ -417,7 +411,7 @@ extern "C" void bindLodCache__Q23LOD17UnkClass_8046368CFv(u32 index, u32 value) 
 // ===========================================================================
 // us-80467f30  func_80463F60  (pick dispatch, tail call)
 // ===========================================================================
-extern "C" s32 dispatchLodPick__Q23LOD17UnkClass_8046368CFv(const LodPickObj* obj) {
+s32 LOD::UnkClass_8046368C::dispatchLodPick(const LodPickObj* obj) {
     return LodPickDispatchTable[obj->kind - 2](sLodCacheTailFlag + obj->off);
 }
 
@@ -443,7 +437,7 @@ void setLodFadeScalars(f32 a, f32 b, f32 c) {
 // ===========================================================================
 // us-80467fc8  func_80463FF8  (range crosses the distance limit?)
 // ===========================================================================
-extern "C" s32 isRangeActive__Q23LOD17UnkClass_8046368CFv(const LOD::LodDrawHeader* obj) {
+s32 LOD::UnkClass_8046368C::isRangeActive(const LOD::LodDrawHeader* obj) {
     if (obj->field_0x24 & 0x2) {
         s32 lim;
         if ((s32)obj->start * 60 <= (s32)obj->field_0x20 * 60) {
@@ -616,7 +610,7 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
             s32 over = a + da - lim;
             setLodFadeAlpha__Fl(255 - (over * 255) / da);
         } else {
-            resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+            LOD::UnkClass_804645CC::resetLodFlags();
         }
         return 0;
     }
@@ -627,7 +621,7 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
         s32 under = b - lim;
         setLodFadeAlpha__Fl((under * 255) / db);
     } else {
-        resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+        LOD::UnkClass_804645CC::resetLodFlags();
     }
     return 0;
 
@@ -648,7 +642,7 @@ ordered:
         setLodFadeAlpha__Fl((under2 * 255) / db);
         return 0;
     }
-    resetLodFlags__Q23LOD17UnkClass_804645CCFv();
+    LOD::UnkClass_804645CC::resetLodFlags();
     return 0;
 }
 

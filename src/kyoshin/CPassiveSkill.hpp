@@ -19,9 +19,12 @@ struct UI_PassiveSkillInit {
     UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor);
     ~UI_PassiveSkillInit() {}
     void releaseLayout();
+    void initLayout();
+    void step();
     void stepMode0();
     void stepMode1();
     void triggerPane10();
+    void triggerPane14();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x00 - resource accessor
     nw4r::lyt::Layout* field_4;      // +0x04 - layout animated via vtbl 0x38 by CPassiveSkillInit_step
@@ -48,6 +51,7 @@ public:
     void initLayout();
     void stepAnim();
     void finishOpenAnim();
+    void syncSlotPanes(u8 arg);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08
@@ -86,6 +90,17 @@ public:
     void toggleNamePanes();
     void stepToState3();
     void stepToState3Alt();
+    void dispatch();
+    void bindAnim0();
+    void bindAnim1();
+    void bindState6();
+    void bindState7();
+    void setNameMsg136();
+    void setRootPos(nw4r::math::VEC3 pos);
+    void stepToState2();
+    void stepToState3B();
+    void stepToState5();
+    void stepToState0();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08 - main layout

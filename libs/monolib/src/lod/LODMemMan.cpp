@@ -8,6 +8,8 @@
 #define IWORK_EVENT_INLINE_DTOR
 #include <harness_catalog.h>
 #include "monolib/lod/UnkClass_8046D144.hpp"
+#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/core/CView.hpp"           // CView::getCurrentView
 #include "monolib/core/code_804E36DC.hpp"   // CScn::getFrameDelta (frame delta, C ABI)
@@ -442,7 +444,6 @@ extern "C" u8 ScnData_FwdB80CC(void* ptr, u16 id);
 extern "C" void ScnData_FwdB7D9C(void* unused, int a);
 extern "C" void ScnData_FwdB7DD4(void* unused, s32 a);
 void ScnData_FwdB8078(void* unused, int a);
-extern "C" void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx, u8 arg2);
 
 // Not decompiled yet (retail body 0x3b8): the callers see only this
 // declaration, so the empty member definition below is never inlined into them.
@@ -539,17 +540,11 @@ LOD::UnkClass_8046D144::~UnkClass_8046D144() {
     l->field_0x6C &= 0x800u;
 }
 
-// Cache manager helper called with (shared buffer base + offset at +0x58).
-extern "C" void initLodTables__Q23LOD17CLODCacheManagerSFv(u8* p);
-// Embedded UnkClass_8046A530 update (called with this+0xABC).
-extern "C" void isLodActive__Q23LOD17UnkClass_8046A530Fv(
-    LOD::UnkClass_8046A530* obj, u32 flags, f32 val);
+// initLodTables and isLodActive are real members (CLODCacheManagerS.hpp, UnkClass_8046A530.hpp).
 // Allocator warm-up: takes the scene, returns its MEMAllocator (result feeds
 // ScnGroup::Construct in initSceneGroup).
 MEMAllocator* getScnRoot45C(CScn* scene);
-// Globals published by the element-list walk in updateLodTick.
-extern u32 LodDrawRecords18;
-extern u32 sLodCacheTailFlag;
+// Globals published by the element-list walk in updateLodTick (declared in code_80468434.hpp).
 
 // TU-internal callees used by the two rebuild/update passes below.
 
@@ -976,9 +971,9 @@ void LOD::UnkClass_8046D144::updateLodTick() {
     if (!(field_0x6C & 8)) {
         field_0x6C |= 0x80;
         LODCacheBuf58* buf = (LODCacheBuf58*)field_0x5C;
-        initLodTables__Q23LOD17CLODCacheManagerSFv((u8*)buf + buf->field_0x58);
-        LodDrawRecords18 = (u32)field_0x94;
-        sLodCacheTailFlag = (u32)field_0x5C;
+        LOD::CLODCacheManagerS::initLodTables((u8*)buf + buf->field_0x58);
+        LodDrawRecords18 = (u8*)field_0x94;
+        sLodCacheTailFlag = (u8*)field_0x5C;
         if (field_0x10 != 0) {
             // Walk the index-linked element chain until the sentinel.
             int idx = field_0x10->field_0x1A;
@@ -1003,8 +998,7 @@ void LOD::UnkClass_8046D144::updateLodTick() {
             }
         }
         if ((field_0x6C & 0x10) == 0) {
-            isLodActive__Q23LOD17UnkClass_8046A530Fv(
-                (LOD::UnkClass_8046A530*)&memMan->mSubObject, field_0x70, field_0x80);
+            ((LOD::UnkClass_8046A530*)&memMan->mSubObject)->isLodActive(field_0x70, field_0x80);
         }
     }
 }
@@ -1014,7 +1008,6 @@ void LOD::UnkClass_8046D144::updateLodTick() {
 // rebuildElementChains: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 // teardownSubEntries: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 extern "C" u8* Coli_GetBitTable_5A68(u8* buf);           // bitmap allocator
-extern "C" int dispatchLodPick__Q23LOD17UnkClass_8046368CFv(LODTypeDesc18* td);
 extern u32 LodDistanceLimit;      // elapsed time global
 extern u32 lbl_eu_80665794;      // flag mirror global
 
@@ -1127,7 +1120,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
         // Publish the buffer/time bookkeeping globals.
         LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60
                         + field_0xBC;
-        sLodCacheTailFlag = (u32)field_0x5C;
+        sLodCacheTailFlag = (u8*)field_0x5C;
         lbl_eu_80665794 = field_0x68;
     }
 
@@ -1138,7 +1131,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
         while (true) {
             LODElem20* e = &field_0x4[idx];
             LODTypeDesc18* td = &field_0x94[e->field_0x18];
-            if (dispatchLodPick__Q23LOD17UnkClass_8046368CFv(td) != 0) {
+            if (LOD::UnkClass_8046368C::dispatchLodPick((const LodPickObj*)td) != 0) {
                 LODScnGate* scn =
                     (LODScnGate*)getScnRootPtr((CScn*)mView_1C);
                 scn->field_0x19 = 1;
@@ -2481,7 +2474,7 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                     }
                 }
                 if (rec->field_0x0 & 1) {
-                    submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(
+                    LOD::UnkClass_80468434::submitLodBillMtx(
                         rec->field_0x8, (const f32*)desc, elem->field_0x1D);
                     if (changed) {
                         void* p = getScnHandle();

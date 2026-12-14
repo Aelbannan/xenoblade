@@ -26,7 +26,7 @@ public:
         nw4r::math::VEC3Sub(diff, p, field_04);
         return nw4r::math::VEC3Dot(&field_08, diff);
     }
-    void mpfRunDescQuery();
+    void mpfRunDescQuery(u8* desc, nw4r::math::VEC3* dataPtr, nw4r::math::VEC3* vec, f32 scale);
 
     // Fields discovered from asm
     /* 0x00 */ u8 _00[4];         // vtable or padding
@@ -45,5 +45,3 @@ public:
 // code_8047BB54.hpp stays non-static until that unit can be built -ipa off,
 // otherwise its definition gets inlined into initMpfDrawBuffer).
 extern "C" void* getMpfStatus__17UnkClass_8047BB54Fv();
-// mpfCullMarkLayers keeps the Fv mangling but receives its args in r3-r5.
-extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr, u32 count);

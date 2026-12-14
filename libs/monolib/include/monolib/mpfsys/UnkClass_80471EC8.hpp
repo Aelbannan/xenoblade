@@ -8,8 +8,11 @@ extern const s32 MpfBillboardCount;
 struct MpfsysResFileHandle;
 struct MpfsysMapHead;
 struct MpfsysDlBuf;
+struct UnkDesc8047BB54;
+struct UnkSceneDataObj;
 typedef struct _GXColor GXColor;
 class CScn;
+namespace nw4r { namespace g3d { class ResFile; } }
 
 // Per-layer animation record laid out by initLayerRecords (stride 0xB4).
 // Uses a trivial POD vector so member copies stay inline word copies
@@ -54,7 +57,7 @@ public:
     void updateLayers();
     void* getLayerRecord(u8 layerIndex);
     static void setupLayerDraw(s32 index, f32 scale);
-    void drawMapLayer();
+    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* a6, u8* a7, u32 swapMode, f32 fovScale);
     void pushLayerDraw(void* viewMtx, void* arg5, void* arg6, f32 fovScale);
     static void setupGfxMode0();
     static void setupGfxMode1();
@@ -64,7 +67,7 @@ public:
     static void setupGfxMode5();
     static void enableAlphaBlend();
     static void disableAlphaBlend();
-    void loadLayerMatrix();
+    static void loadLayerMatrix(int idx, s32 layerIdx, f32 scale, u8 layerSel);
     static void loadTevKColor();
     void applyMatColor();
     void applyTevColor();

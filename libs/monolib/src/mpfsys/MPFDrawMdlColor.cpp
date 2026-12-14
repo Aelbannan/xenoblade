@@ -78,11 +78,6 @@ extern "C" {
 extern u8* lbl_eu_80665840;                      // model data arena base
 extern MPFDrawMdlData* sLastBillDrawData;          // last draw data handed to the unit
 
-// TEV / texture pipeline helpers implemented by mpfsys::UnkClass_80471EC8.
-// Retail mangles them as Fv members but they are invoked with the arguments
-// below (see the dispatch comment at the top of this file).
-void loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* group, s32 tevStage, f32 scale, u8 mtxSelect);
-
 } // extern "C"
 
 
@@ -129,7 +124,7 @@ void mpfsys::MPFDrawMdlNoColor::drawAllNoColor(MPFDrawMdlData* data, const MPFDr
 
     slot = list->groups;
     for (i = 1; i < list->count; slot++, i++) {
-        loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)*slot, tevStage, data->scale, data->mtxSelect);
         (*slot)->applyMatColor();
 
         poly = polys;
@@ -182,7 +177,7 @@ void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFD
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->param);
-        loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(pair->obj, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)pair->obj, tevStage, data->scale, data->mtxSelect);
         pair->obj->applyMatColor();
 
         poly = polys;
@@ -238,7 +233,7 @@ void mpfsys::MPFDrawMdlColor::drawAllWithColor(MPFDrawMdlData* data, const MPFDr
 
     slot = list->groups;
     for (i = 1; i < list->count; slot++, i++) {
-        loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)*slot, tevStage, data->scale, data->mtxSelect);
         (*slot)->applyTevColor();
 
         poly = polys;
@@ -292,7 +287,7 @@ void mpfsys::MPFDrawMdlColor::drawHalfWithColor(MPFDrawMdlData* data, const MPFD
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->param);
-        loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(pair->obj, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)pair->obj, tevStage, data->scale, data->mtxSelect);
         pair->obj->applyTevColor();
 
         poly = polys;

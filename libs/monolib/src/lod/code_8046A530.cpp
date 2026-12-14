@@ -237,7 +237,7 @@ extern "C" void initLodState__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530
 // These compile but do not yet produce matching code.
 // ---------------------------------------------------------------------------
 
-void LOD::UnkClass_8046A530::isLodActive() { advanceLodAnim(); }
+void LOD::UnkClass_8046A530::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
 
 // ---------------------------------------------------------------------------
 // setVariation: record the type at 0x121c and set the 0x1200/0x1204/0x1208
@@ -285,8 +285,8 @@ void LOD::UnkClass_8046A530::setVariation(int type) {
 
 #pragma push
 #pragma auto_inline off  // noinline-ok: retail keeps the updateLod* walk helpers out of line; -ipa off / -inline noauto both lose all 4 fns
-extern "C" void advanceLodAnim__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530* self, int flags, f32 scale) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(self);
+void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
+    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     f32 step = l->field_0x120C * scale;
     l->field_0x1210 = step;
     f32 counter = l->field_0x1218 - step;
@@ -298,30 +298,30 @@ extern "C" void advanceLodAnim__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A5
         l->field_0x1208 = l->field_0x1200 * (s32ToF_678(rand() % 20) / 20.0f) + l->field_0x1204;
     }
     if (flags & 0x8) {
-        u8* p = reinterpret_cast<u8*>(self);
+        u8* p = reinterpret_cast<u8*>(this);
         for (int i = 0; i < 8; i++, p += 0x24) {
-            self->updateLodWalk(p);
+            this->updateLodWalk(p);
         }
     }
     if (flags & 0x10) {
         // i declared first (Rule A): retail colors the counter r28 and the
         // running element pointer r29 in this loop.
         int i;
-        u8* p = reinterpret_cast<u8*>(self) + 0x120;
+        u8* p = reinterpret_cast<u8*>(this) + 0x120;
         for (i = 0; i < 8; i++, p += 0xb4) {
-            self->updateLodBatch0(p, 0.4f);
+            this->updateLodBatch0(p, 0.4f);
         }
     }
     if (flags & 0x20) {
         for (int i = 0; i < 8; i++) {
-            self->updateLodBatch1(
-                reinterpret_cast<u8*>(self) + (i + 8) * 0xb4 + 0x120, 0.4f);
+            this->updateLodBatch1(
+                reinterpret_cast<u8*>(this) + (i + 8) * 0xb4 + 0x120, 0.4f);
         }
     }
     if (flags & 0x40) {
         for (int i = 0; i < 8; i++) {
-            self->updateLodBatch2(
-                reinterpret_cast<u8*>(self) + (i + 16) * 0xb4 + 0x120, 0.4f);
+            this->updateLodBatch2(
+                reinterpret_cast<u8*>(this) + (i + 16) * 0xb4 + 0x120, 0.4f);
         }
     }
 }

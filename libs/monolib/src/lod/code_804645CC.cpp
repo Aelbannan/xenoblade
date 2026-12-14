@@ -23,31 +23,12 @@
 #include <nw4r/g3d/res/g3d_resmat.h>
 #include <nw4r/g3d/res/g3d_restex.h>
 #include "monolib/lod/code_804645CC.hpp"
+#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
-
-struct LodDrawObj;
-struct LodTexSel;
-
-namespace LOD {
-struct UnkClass_804645CC {
-    void drawLodRecordExt();
-    void drawLodRecord();
-    void updateLodState();
-    void refreshLodView();
-    void setLodFadeAlpha();
-    void resetLodFlags();
-    void scaleLodFadeAlpha();
-    void setLodColorFactor();
-    static void setupLodTexFog(CScn* item, LodDrawObj* obj);
-    static void buildLodTexObj(LodTexSel* sel, GXTexMapID map, f32 lodBias);
-    void setLodDepthScale();
-    static void setupLodTev(void* rec);
-};
-}
 
 using namespace LOD;
 
@@ -93,7 +74,6 @@ extern f32 sAmbientScaleLut[4];  // per-channel ambient scale LUT; head of the t
 extern u32 lbl_eu_80665780;     // bound ResFile pointer
 
 // reloadChildGxLights is a real LOD::LODG3dMgr member (UnkClass_8046D144.hpp).
-extern "C" f32 getLodCacheObject__Q23LOD17UnkClass_8046368CFv(s32 index);
 extern "C" void fetchSampleXY__Q23LOD17CLODCacheManagerSFv(s32* outA,
                                                            s32* outB);
 
@@ -240,12 +220,12 @@ void LOD::UnkClass_804645CC::resetLodFlags() {
 // ---------------------------------------------------------------------------
 // us-8046931c  applyLodRecState  (per-record render-state apply)
 // ---------------------------------------------------------------------------
-void applyLodRecState__Q23LOD17UnkClass_804645CCFv(s32 value) {
+void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
     u8* tbl = (u8*)sLodTexCoordSetupTable;
     LodStateRec* rec = (LodStateRec*)(lbl_eu_8066581C + value * 0x2c);
 
     if ((rec->field_0x0C & 0x40) != 0) {
-        f32 cur = getLodCacheObject__Q23LOD17UnkClass_8046368CFv(rec->field_0x1E);
+        f32 cur = LOD::UnkClass_8046368C::getLodCacheObject(rec->field_0x1E);
         f32 delta = 1.0f - cur;
         if (1.0f != delta) {
             s32 fade = sAmbientAlpha;
@@ -478,7 +458,7 @@ void setLodColorFactor(s32 value) {
     sAmbientAlphaScale = 0.003921569f * (f32)value;
 }
 
-extern "C" void setLodDepthScale__Q23LOD17UnkClass_804645CCFv(s16 value) {
+void LOD::UnkClass_804645CC::setLodDepthScale(s16 value) {
     s16 local = value;
     OSs16tof32(&local, &sAmbientIntensityScale);
 }
@@ -608,20 +588,10 @@ extern const float lbl_eu_8066A624;
 inline f32 s32ToF_a628(s32 v) { return (f32)v; }
 inline f32 u8ToF_a638(u8 v) { return (f32)v; }
 
-// LOD terrain state manager (sibling TU); only the fields referenced here.
-struct LOD::UnkClass_8046368C {
-    u8 pad_00[8];
-    u16 field_0x8;   // 0x08 lookup-table index
-    u8 pad_0A[2];
-    f32 field_0xC;   // 0x0C
-    u8 pad_10[0x1C - 0x10];
-    f32 field_0x1C;  // 0x1C
-};
-
 // LOD record-pair dispatcher (defined in CLODCacheManagerS.cpp). Declared
 // with C linkage to keep the retail mangled name; the extra ABI args are
 // explicit per the MWCC_CASES "Fv ABI note".
-extern "C" void dispatchLodPair__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* obj, u16 index);
+// dispatchLodPair is a real LOD::UnkClass_8046368C member (CLODCacheManagerS.hpp).
 
 void LOD::UnkClass_80466348::setColorChanRegReg1() {
     // Latch the "diffuse channel setup" state, then emit it once.
@@ -1105,7 +1075,7 @@ void LOD::UnkClass_80466348::loadTexMtxAndSetGen(UnkClass_80466348* texCoordId,
     // Build the LOD matrix in a scratch buffer, upload it, and bind tex-gen.
     s32 index = arg->field_0x8;
     Mtx mtx;
-    dispatchLodPair__Q23LOD17UnkClass_8046368CFv((UnkClass_8046368C*)&mtx, index);
+    ((UnkClass_8046368C*)&mtx)->dispatchLodPair(index);
     GXLoadTexMtxImm(mtx, 0x21, GX_MTX_2x4);
     GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x21,
                       GX_DISABLE, 0x7D);

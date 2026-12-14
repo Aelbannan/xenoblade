@@ -61,9 +61,6 @@ extern "C" {
     extern f32 lbl_eu_8066A730;
 
     Vec* Coli_GetBitTable_5A68(void);
-
-    MPFDrawBillLayer* getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(void*, u8);
-    void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(s16, f32);
 }
 
 namespace mpfsys {
@@ -100,7 +97,7 @@ void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
         PSMTXMultVec(sBillboardViewMatrix, &right, &positions[1]);
 
         if (billboard->layerDepth != 0.0f) {
-            MPFDrawBillLayer* layers = getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+            MPFDrawBillLayer* layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             s32 count = MpfBillboardCount;
             f32 v = 1.0f;
             f32 step = billboard->layerDepth * lbl_eu_8066A730;
@@ -132,7 +129,7 @@ void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
             layerRight.z = 0.0f;
             PSMTXMultVec(sBillboardViewMatrix, &layerLeft, &layerLeft);
             PSMTXMultVec(sBillboardViewMatrix, &layerRight, &layerRight);
-            MPFDrawBillLayer* layers = getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+            MPFDrawBillLayer* layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             s32 count = MpfBillboardCount;
             for (s32 i = 0; i < count; i++) {
                 PSMTXMultVec(layers->matrix, &layerLeft, &positions[2 + i * 2]);
@@ -153,7 +150,7 @@ void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
         right.z = 0.0f;
         PSMTXMultVec(sBillboardViewMatrix, &left, &positions[0]);
         PSMTXMultVec(sBillboardViewMatrix, &right, &positions[1]);
-        getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+        (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
         s32 count = MpfBillboardCount;
         f32 v = 1.0f;
         f32 step = billboard->layerDepth * lbl_eu_8066A730;
@@ -281,7 +278,7 @@ void mpfsys::MPFDrawBillboard::drawIndexed(MPFDrawBillData* billboard, MPFDrawBi
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupGfxMode0();
-        bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
+        mpfsys::UnkClass_80471EC8::bindTexture(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
@@ -304,7 +301,7 @@ void mpfsys::MPFDrawBillboard::drawPaired(MPFDrawBillData* billboard, MPFDrawBil
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupGfxMode0();
-        bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
+        mpfsys::UnkClass_80471EC8::bindTexture(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
@@ -321,7 +318,7 @@ void mpfsys::MPFDrawBillboard::drawPaired(MPFDrawBillData* billboard, MPFDrawBil
 }
 
 void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
-    bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
+    mpfsys::UnkClass_80471EC8::bindTexture(billboard->texIndex, billboard->texScale);
     mpfsys::UnkClass_80471EC8::setupGfxMode0();
 
     Vec vertex0;
@@ -333,7 +330,7 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
         s32 count;
         Vec* out = positions;
         if (billboard->layerDepth != 0.0f) {
-            layers = getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+            layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             f32 step = billboard->layerDepth * lbl_eu_8066A730;
             count = MpfBillboardCount;
             f32 v = 0.5f * step + (1.0f - 0.5f * billboard->layerDepth);
@@ -374,7 +371,7 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
             vertex3.x = zero;
             vertex3.y = billboard->halfHeight;
             vertex3.z = billboard->halfWidth;
-            layers = getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+            layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             count = MpfBillboardCount;
             for (s32 i = 0; i < count; i++) {
                 PSMTXMultVec(layers->matrix, &vertex0, out);
@@ -398,7 +395,7 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
     } else {
         Vec* out = positions;
         if (billboard->layerDepth != 0.0f) {
-            MPFDrawBillLayer* layers = getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(sMpfsysDrawState, billboard->layerIndex);
+            MPFDrawBillLayer* layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             s32 count = MpfBillboardCount;
             f32 step = billboard->layerDepth * lbl_eu_8066A730;
             f32 zero = 0.0f;

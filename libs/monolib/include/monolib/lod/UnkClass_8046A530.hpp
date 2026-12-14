@@ -24,9 +24,9 @@ public:
     /* 8046E554 */ ~UnkClass_8046A530();
     // (8046CFB4: no member here; checkLodFlagState lives at 80470F84)
     /* 8046E594 */ void initLodState();
-    /* 8046EAA8 */ void isLodActive();
+    /* 8046EAA8 */ void isLodActive(int flags, f32 scale);
     /* 8046EAAC */ void setVariation(int type);
-    /* 8046EB24 */ void advanceLodAnim();
+    /* 8046EB24 */ void advanceLodAnim(int flags, f32 scale);
     /* 8046ECFC */ void updateLodWalk(u8* elem);
     /* 8046F07C */ void updateLodBatch0(u8* elem, f32 c);
     /* 8046FAB0 */ void updateLodBatch1(u8* elem, f32 c);

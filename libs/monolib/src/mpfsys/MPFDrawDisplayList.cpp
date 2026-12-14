@@ -446,8 +446,6 @@ void* Coli_GetBitTable_5A68(void);
 
 // Per-item draw helpers: real MPFDrawDisplayList members, declared in the
 // class header; called from paintDrawNode with the item index / scale below.
-void scanBillboard__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, Vec* dst, s32* countOut, s32* flagsOut);
-// (retail Fv annotation: scanBillboard still receives (self, dst, count, flags).)
 
 // Height/color walker + position advance (testDrawEntry) and the cell probe
 // (probeDrawCell): real MPFDrawDisplayList members, declared in the class
@@ -644,20 +642,20 @@ bool mpfsys::MPFDrawDisplayList::shiftDrawSlot() {
 
 // setPlainDrawNode: attach a node chain and hand it to the plain draw walker
 // when the chain carries data.
-void setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)self;
+void mpfsys::MPFDrawDisplayList::setPlainDrawNode(MPFDrawNode* node) {
+    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     d->field_0x4 = node;
     if (node->field_0x4 != 0) {
-        self->drawPlainList();
+        this->drawPlainList();
     }
 }
 
 // setColorDrawNode: same as setPlainDrawNode but for the colored draw walker.
-void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)self;
+void mpfsys::MPFDrawDisplayList::setColorDrawNode(MPFDrawNode* node) {
+    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     d->field_0x4 = node;
     if (node->field_0x4 != 0) {
-        self->drawColoredList();
+        this->drawColoredList();
     }
 }
 
@@ -1221,7 +1219,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                     if (limit <= *counter && pendingA == 0 && pendingB == 0) {
                         return;
                     }
-                    scanBillboard__Q26mpfsys18MPFDrawDisplayListFv((mpfsys::MPFDrawDisplayList*)item, arena, &countA, &countB);
+                    mpfsys::MPFDrawDisplayList::scanBillboard((MPFBillItem*)item, arena, &countA, &countB);
                     prevLayer = layer;
                     u32 fv = item->flags;
                     u32 altEntry = (fv & 1) ? 0 : 1;   // odd flag word selects the alternate entry
@@ -2056,8 +2054,7 @@ bool mpfsys::MPFDrawDisplayList::probeDrawCell(MPFDrawCell* cell) {
 // counter through the probe-range scale (lbl_eu_8066A810) and a spread
 // spread scale (10.0f / 0.1f).  Bit 1 (flags & 4) mirrors the
 // emitted vectors' y components at the end.
-void scanBillboard__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, Vec* dst, s32* countOut, s32* flagsOut) {
-    MPFBillItem* item = (MPFBillItem*)self;
+void mpfsys::MPFDrawDisplayList::scanBillboard(MPFBillItem* item, Vec* dst, s32* countOut, s32* flagsOut) {
     Vec a;
     Vec b;
     // Single shared int->float bit-cast slot (retail reuses one stack slot
@@ -2214,7 +2211,7 @@ void scanBillboard__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
 //
 // The retail Fv annotation is still on this definition: it receives
 // (self, draw node, flagA, flagB) and is called from other units.
-void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node,
+void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
                                                     s32 flagA, s32 flagB) {
     // Declarations in retail scratch-color order.
     s32 count;
@@ -2222,7 +2219,7 @@ void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
     s32 cellIdx;
     u32 doneMask;
     u32 k;
-    MPFDrawListLayout* d = (MPFDrawListLayout*)self;
+    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
 
     d->field_0x4 = node;
     if (node->field_0x4 == 0) {
@@ -2278,9 +2275,9 @@ void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                     f32 scale = item->field_0x28;
                     bool ok;
                     if (item->field_0x16 >= 6 && scale < threshold) {
-                        ok = self->buildDrawItem(k, item->field_0x16 - 2, scale);
+                        ok = this->buildDrawItem(k, item->field_0x16 - 2, scale);
                     } else {
-                        ok = self->trackGridStep(k, item->field_0x16, scale);
+                        ok = this->trackGridStep(k, item->field_0x16, scale);
                     }
                     if (ok) {
                         doneMask |= 1u << k;
@@ -2291,8 +2288,8 @@ void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
             }
             d->field_0x18 = (MPFDrawItem*)((u8*)d->field_0x18 + sizeof(MPFDrawItem));
         }
-        self->updateSlotChain(doneMask);
-        self->collectActiveSlots();
+        this->updateSlotChain(doneMask);
+        this->collectActiveSlots();
     }
 
     // Flush the accumulated quads into the configured display-list entry
@@ -2309,14 +2306,14 @@ void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
         cfg->field_0x4 = 0;
         entries += cfg->field_0xc * sizeof(MPFDispEntryFull);
         d->field_0x2C = d->field_0x28 + ((MPFDrawNode*)d->field_0x4)->field_0x4 * 0x300;
-        self->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x4,
+        this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x4,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x4 * 0xcc0);
     } else {
         cfg->field_0x8 = (u16)(flags | 3);
         cfg->field_0x0 = 0;
         d->field_0x2C = d->field_0x28 + ((MPFDrawNode*)d->field_0x4)->field_0x4 * 0x900;
-        self->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x0,
+        this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x0,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x0 * 0xcc0);
     }

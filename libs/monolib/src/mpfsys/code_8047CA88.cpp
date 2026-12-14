@@ -44,19 +44,19 @@ void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
                 mpfQueryRadiusNodes((UnkParam_8047CA88*)field_1C + idx[i]);
             }
         } else {
-            mpfCullMarkLayers__17UnkClass_8047BB54Fv(
-                getMpfStatus__17UnkClass_8047BB54Fv(),
+            UnkClass_8047BB54::mpfCullMarkLayers(
+                (UnkDrawObj*)getMpfStatus__17UnkClass_8047BB54Fv(),
                 (u8*)field_20 + node->index * 8, node->count);
         }
     }
 }
 
-extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
-    UnkClass_8047CA88* self, void* desc, void* dataPtr, nw4r::math::VEC3* vec, f32 scale)
+void UnkClass_8047CA88::mpfRunDescQuery(
+    u8* desc, nw4r::math::VEC3* dataPtr, nw4r::math::VEC3* vec, f32 scale)
 {
-    u32 off = *(u32*)((u8*)desc + 0x24);
-    self->field_04 = (const nw4r::math::VEC3*)dataPtr;
-    u8* base = (u8*)desc + off;
+    u32 off = *(u32*)(desc + 0x24);
+    field_04 = dataPtr;
+    u8* base = desc + off;
 
     nw4r::math::VEC3 raw;
     nw4r::math::VEC3 v;
@@ -66,18 +66,18 @@ extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     raw.y = v.y;
     raw.z = v.z;
 
-    *(u32*)&self->field_08.x = *(u32*)&raw.x;
-    *(u32*)&self->field_08.y = *(u32*)&raw.y;
-    *(u32*)&self->field_08.z = *(u32*)&raw.z;
+    *(u32*)&field_08.x = *(u32*)&raw.x;
+    *(u32*)&field_08.y = *(u32*)&raw.y;
+    *(u32*)&field_08.z = *(u32*)&raw.z;
 
-    f32 dot = ml::CVec3::dot(*(ml::CVec3*)&self->field_08,
-                             *(ml::CVec3*)&self->field_08);
-    self->field_14 = 1.0f / dot;
+    f32 dot = ml::CVec3::dot(*(ml::CVec3*)&field_08,
+                             *(ml::CVec3*)&field_08);
+    field_14 = 1.0f / dot;
 
-    self->field_20 = (u8*)desc + *(u32*)(base + 4);
-    self->field_24 = (u8*)desc + *(u32*)(base + 8);
-    self->field_18 = scale;
-    self->field_1C = base + 0x20;
+    field_20 = desc + *(u32*)(base + 4);
+    field_24 = desc + *(u32*)(base + 8);
+    field_18 = scale;
+    field_1C = base + 0x20;
 
-    self->mpfQueryRadiusNodes((UnkParam_8047CA88*)(base + 0x20));
+    mpfQueryRadiusNodes((UnkParam_8047CA88*)(base + 0x20));
 }

@@ -124,9 +124,6 @@ extern "C" {
     // Chain-menu / err-mes helpers (CMenuBattleChain.cpp / CUIErrMesWin.cpp).
 
     extern "C++" void func_802B48B8(CErrMesEntry* self);
-    extern "C++" void ErrWin_RegEntryS1_48E4(CErrMesEntry* self, cf::CfObjectActor* owner);
-    extern "C++" void ErrWin_RegEntryS2_4968(CErrMesEntry* self, cf::CfObjectActor* owner);
-    extern "C++" void ErrWin_RegEntryS3_4A68(CErrMesEntry* self, cf::CfObjectActor* owner);
     // Error-message record register helpers (CUIErrMesWin.cpp) - same family
     // as func_802B48A0 / func_802B48B8 above (chain-state codes 1/2/3).
     // Battle-chain menu helpers (CMenuBattleChain.cpp).
@@ -144,10 +141,6 @@ extern "C" {
 
 
     extern "C" void ChainChance_Reset(cf::CChainChance* self);
-
-
-
-    extern "C++" void ErrWin_ResetRecord_4B84(CErrMesEntry* self);
 
 }
 void Chain_TickChanceCount(cf::CChainChanceS* self);

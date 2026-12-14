@@ -1,11 +1,13 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 struct UnkSceneDataObj;
+struct UnkDrawObj;
 class CScn;
 class CView;
 namespace ml { class CMat34; }
@@ -14,6 +16,7 @@ struct UnkDesc8047BB54;
 namespace nw4r {
 namespace g3d {
 class G3dObj;
+class ScnProc;
 }
 } // namespace nw4r
 
@@ -35,11 +38,11 @@ public:
     int initMpfSystem(UnkDesc8047BB54* desc, CScn* scn, CView* view);
     void checkMpfFlags(ml::CMat34* viewMtx);
     void resetMpfInstance();
-    void initMpfDrawBuffer();
+    static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
     void* getMpfStatus();
-    void mpfCullMarkLayers();
-    void mpfDrawLayerOpa();
-    void mpfDrawLayerXlu();
+    static void mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr, u32 count);
+    static void mpfDrawLayerOpa(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
+    static void mpfDrawLayerXlu(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
 
     void setMpfFloatParam(float value);
     void forwardMpfCallA(int mode);

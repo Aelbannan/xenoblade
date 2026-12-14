@@ -29,8 +29,6 @@ void bindLodVertexArrays(s32 count);
 // Fv-named entry points of sibling LOD classes (retail Fv names carry extra
 // ABI values in r3, per the "Fv ABI note" - model them as explicit args).
 extern "C" {
-void resetLodFlags__Q23LOD17UnkClass_804645CCFv(void);
-void applyLodRecState__Q23LOD17UnkClass_804645CCFv(s32 value);
 void setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(s32 value);
 }
 
@@ -56,7 +54,7 @@ extern s32 lbl_eu_80665794;          // object index / record selector
 extern const u32 lbl_eu_8066A5F0;    // visibility flag mask
 extern u8* sLodCacheTailFlag;          // per-type pointer table base (stride 0x18)
 extern u8* LodDrawRecords18;          // per-type pointer table base (stride 0x18)
-extern const f32 sLodThresholdDist;    // shared LOD distance constant
+extern f32 sLodThresholdDist;          // shared LOD distance threshold
 extern f32 LodCachedDistance;          // cached LOD distance value
 extern f32 LodMatrixWorkArea[][3][4];  // per-record matrix work area (stride 0x30)
 extern f32 LodBillboardMatrixTable[][3][4];  // shared billboard matrix table (stride 0x30)
@@ -194,42 +192,20 @@ public:
     LodRenderRecord records[8];  // record array; header fields alias record[0]
 
     u16* drawLodBillDual();
-    s32 dispatchLodRecords();
+    static s32 dispatchLodRecords(u8* self);
     u16* drawLodBillNorm();
     u16* drawLodBillView1C();
     u16* drawLodBillView48();
     u8* renderLodBatchAlt();
     u8* renderLodBatch();
+    static u8* cullLodRecordA(UnkClass_80468434* self, u8* out);
+    static u8* cullLodRecordB(UnkClass_80468434* self, u8* out);
+    static u16* cullLodEntry(UnkClass_80468434* self, u8* out);
+    static u16* cullLodEntryAlt(UnkClass_80468434* self, u8* out);
+    static void transformSpawnPos(Vec* self, Vec* vec, const Vec* src, s32 idx);
+    static void transformSpawnPosAlt(Vec* self, Vec* vec, const Vec* src, s32 idx);
+    static void submitLodBillMtx(u32 idx, const f32* srcMtx, u8 arg2);
+    static void dispatchLodRecord(UnkClass_80468434* self, u8* arg2);
 };
 
-// Retail entry points for the LOD cull-check helpers.  The DOL is stripped,
-// so the symbol map records the shortened "...Fv" names even though these
-// entry points take explicit ABI arguments (MWCC_CASES "Fv ABI note");
-// the linker names must stay verbatim, hence C linkage.
-extern "C" {
-u8* cullLodRecordA__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
-u8* cullLodRecordB__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
-u16* cullLodEntry__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
-u16* cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
-s32 dispatchLodRecords__Q23LOD17UnkClass_80468434Fv(u8* self);
-u8* renderLodBatch__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
-u8* renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
-void transformSpawnPos__Q23LOD17UnkClass_80468434Fv(Vec* self,
-                                                Vec* vec,
-                                                const Vec* src, s32 idx);
-void transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv(Vec* self,
-                                                Vec* vec,
-                                                const Vec* src, s32 idx);
-
-// The Fv-named record-draw entry points carry their real ABI values in the
-// argument registers (MWCC_CASES "Fv ABI note"); the record index lives
-// in r3 (u32) for submitLodBillMtx, and the object pointer in r3 for the rest.
-void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx,
-                                                u8* arg2);
-void dispatchLodRecord__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self,
-                                                u8* arg2);
-u16* drawLodBillView1C__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
-u16* drawLodBillNorm__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
-u16* drawLodBillView48__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
-}
 } // namespace LOD

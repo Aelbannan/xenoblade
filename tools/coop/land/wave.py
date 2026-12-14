@@ -575,7 +575,7 @@ def select(
             plan_meta_extra["plan_acceptance"] = plan_acceptance
         if raw_hub_thresh is not None:
             plan_meta_extra["hub_includer_threshold"] = plan_hub_limit
-        if plan_data.get("target_counters"):
+        if "target_counters" in plan_data and plan_data["target_counters"] is not None:
             plan_meta_extra["target_counters"] = [str(c) for c in plan_data["target_counters"]]
 
         grouped: dict[str, tuple[str, list[str], list[dict]]] = {}

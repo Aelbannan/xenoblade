@@ -8,85 +8,7 @@
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
 
-namespace LOD {
-
-/**
- * LOD cache record.  Retail stride is 0xC bytes.  Shared with the
- * distance-table lookup functions (lerpDistEntry / catmullRomBin /
- * fetchSampleXY / findCutBinIdx).
- */
-struct CLODCacheManagerS {
-    u16 field_0x0;   // 0x00 near distance
-    u16 field_0x2;   // 0x02 far distance
-    u16 field_0x4;   // 0x04 record id (dispatch-table index)
-    u16 field_0x6;   // 0x06 entry count
-    u32 field_0x8;   // 0x08 table index
-
-    s32 findCutBinIdx();
-    f32 lerpDistEntry();
-    f32 catmullRomBin();
-};
-
-/**
- * LOD terrain state manager.  Only the fields touched by the recovered
- * functions are declared; remainder is opaque.
- */
-struct UnkClass_8046368C {
-    u8  pad_00[0xC];
-    f32 field_0xC;   // 0x0C
-    u8  pad_10[0x1C - 0x10];
-    f32 field_0x1C;  // 0x1C
-
-    static void selectCubicLookup();
-    static void selectLinearLookup();
-};
-
-/**
- * LOD distance-key element (index table sLodCacheIndexTable, stride 4).
- * near is a signed distance (0x00), far an unsigned cutoff (0x02).
- */
-struct LODCacheIndex {
-    s16 field_0x0;   // 0x00 near distance
-    u16 far;         // 0x02 far cutoff
-};
-
-/**
- * LOD linear distance-table entry (sLodDistTable, stride 8).
- * near is a float distance (0x00); far an unsigned cutoff (0x04).
- */
-struct LODDistEntry {
-    f32 near;   // 0x00
-    u16 far;    // 0x04
-};
-
-/**
- * LOD level-table entry (sLodLevelTable, stride 0x10) used by the cubic
- * catmull-rom interpolator.  Four float sample slots plus an unsigned far
- * cutoff.
- */
-struct LODLevelEntry {
-    f32 f00;    // 0x00
-    f32 f04;    // 0x04
-    f32 f08;    // 0x08
-    u16 far;    // 0x0C
-};
-
-/**
- * LOD short-table entry (sLodShortTable, stride 8) backing the 2D
- * interpolator.  val is a signed sample, outX/outY are output words, and
- * far is an unsigned cutoff.
- */
-struct LODShortEntry {
-    s16 val;    // 0x00
-    s16 outX;   // 0x02
-    s16 outY;   // 0x04
-    u16 far;    // 0x06
-};
-
-// Live LOD record dispatch function pointer (set by selectCubicLookup/69C).
-typedef f32 (*LODRecordFn)(CLODCacheManagerS* rec);
-
-} // namespace LOD
+#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 
 // ---------------------------------------------------------------------------
 // Shared sbss / sdata2 data (retail symbol names).
@@ -118,8 +40,9 @@ extern "C" f32 lerpDistEntry__Q23LOD17CLODCacheManagerSFv(CLODCacheManagerS*);
 // ===========================================================================
 // us-80467504  initLodTables  (bind LOD tables into the sbss bases)
 // ===========================================================================
-extern "C" void initLodTables__Q23LOD17CLODCacheManagerSFv(void* self)
+void CLODCacheManagerS::initLodTables(u8* buf)
 {
+    void* self = buf;
     struct Layout {
         unsigned int p00;
         unsigned int unused04;
@@ -165,7 +88,7 @@ void UnkClass_8046368C::selectLinearLookup()
 // ===========================================================================
 // us-8046771c  getCacheEntry  (accumulate into field 0xC)
 // ===========================================================================
-extern "C" void getCacheEntry__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* self, f32 f1)
+void UnkClass_8046368C::getCacheEntry(UnkClass_8046368C* self, f32 f1)
 {
     self->field_0xC += f1;
 }
@@ -173,7 +96,7 @@ extern "C" void getCacheEntry__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* se
 // ===========================================================================
 // us-8046772c  getCacheCount  (accumulate into field 0x1C)
 // ===========================================================================
-extern "C" void getCacheCount__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* self, f32 f1)
+void UnkClass_8046368C::getCacheCount(UnkClass_8046368C* self, f32 f1)
 {
     self->field_0x1C += f1;
 }
@@ -181,14 +104,14 @@ extern "C" void getCacheCount__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* se
 // ===========================================================================
 // us-8046767c  dispatchLodPair  (dispatch one record-pair via bound lookup fn)
 // ===========================================================================
-extern "C" void dispatchLodPair__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* self, s32 index)
+void UnkClass_8046368C::dispatchLodPair(s32 index)
 {
     u16* pair = (u16*)sLodPairTable;       // pair table (u16 stride)
     u32 entry = sLodPairOffsets[index];      // offset into the pair table
     u16* cursor = &pair[entry];
     u16 n = pair[entry];                     // record count for this pair
 
-    PSMTXIdentity(*(Mtx*)(void*)self);   // identity into self+0
+    PSMTXIdentity(*(Mtx*)(void*)this);   // identity into this+0
 
     for (s32 i = 0; i < n; i++) {
         u16 kind = cursor[1];                // kind tag of this cache record
@@ -196,7 +119,7 @@ extern "C" void dispatchLodPair__Q23LOD17UnkClass_8046368CFv(UnkClass_8046368C* 
             (CLODCacheManagerS*)((u8*)sLodCacheRecords + (u32)kind * 0xC);
         sLodRecordLookupFn(rec);                // distance lookup (dead return)
         u16 id = rec->field_0x4;             // dispatch-table index
-        sLodRecordDispatchTable[id](self);           // .data dispatch table
+        sLodRecordDispatchTable[id](this);           // .data dispatch table
         cursor++;
     }
 }
@@ -391,16 +314,13 @@ s32 CLODCacheManagerS::findCutBinIdx()
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.data] 0x8056D700-0x8056D71C (28B): LOD dispatch table. 8046374C/8046375C
 // are this TU's; the rest live in the sibling LOD TUs.
-extern "C" void setLodRotation__Q23LOD17UnkClass_8046368CFv();
-extern "C" void drawLodRecordExt__Q23LOD17UnkClass_804645CCFv();
-extern "C" void drawLodRecord__Q23LOD17UnkClass_804645CCFv();
 typedef void (*LODDispFn)(LOD::UnkClass_8046368C*);
 void (*sLodRecordDispatchTable[])(LOD::UnkClass_8046368C*) = {
-    (LODDispFn)&getCacheEntry__Q23LOD17UnkClass_8046368CFv,
-    (LODDispFn)&getCacheCount__Q23LOD17UnkClass_8046368CFv,
-    (LODDispFn)&setLodRotation__Q23LOD17UnkClass_8046368CFv,
+    (LODDispFn)&LOD::UnkClass_8046368C::getCacheEntry,
+    (LODDispFn)&LOD::UnkClass_8046368C::getCacheCount,
+    (LODDispFn)&LOD::UnkClass_8046368C::setLodRotation,
     (LODDispFn)0,
-    (LODDispFn)&drawLodRecordExt__Q23LOD17UnkClass_804645CCFv,
-    (LODDispFn)&dispatchLodRecord__Q23LOD17UnkClass_80468434Fv,
-    (LODDispFn)&drawLodRecord__Q23LOD17UnkClass_804645CCFv,
+    (LODDispFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
+    (LODDispFn)&LOD::UnkClass_80468434::dispatchLodRecord,
+    (LODDispFn)&LOD::UnkClass_804645CC::drawLodRecord,
 };

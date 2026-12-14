@@ -15,28 +15,11 @@ using namespace cf;
 
 // Same-unit callees (sound-slot record ops); defined below. C linkage so
 // relocs emit the unmangled retail name.
-void CfSoundMan_ReleaseRecord(CfSoundRecord* rec);
-bool CfSoundMan_LoadRecordBuffer(CfSoundRecord* rec, u8* data, u32 size, u32 bufSize);
-bool CfSoundMan_CommitRecordSetup(CfSoundRecord* rec, u32 a, u32 b, u32 c);
-void CfSoundMan_SetSoundVolume(CfSoundRecord* rec, u32 soundId, u32 fadeFrames, float volume);
-void CfSoundMan_StopSound(CfSoundRecord* rec, u32 soundId, s32 stopFlag);
-void CfSoundMan_SetSoundPan(CfSoundRecord* rec, u32 soundId, float pan);
-extern "C" void CfSoundMan_ApplySlotGain(CfSoundRecord* rec, u32 a, u32 b);
 extern "C" void CfSoundMan_ResetAllSlots(s32 stopFlag);
-u32 CfSoundMan_StartTableSound(CfSoundRecord* rec, u32 a, CfSoundSlotParam* param, float f1, float f2);
-u32 CfSoundMan_PlaySoundSimple(CfSoundRecord* rec, s32 a, u32 b, float f1, float f2);
-u32 CfSoundMan_StartSlotSound(CfSoundRecord* rec, s32 id, float volume,
-                             u32 fadeFrames, CfSoundSlot* slotParam);
 
 // Starts playback on the record's player (defined below; forward-declared so
 // the CfSoundMan_PlayRequest dispatch can call it with the retail 4-arg ABI). C
 // linkage so the call reloc binds to the retail-unmangled name.
-u32 CfSoundMan_StartRecordSound(u32 a, s32 userParam, float f1, u32 b);
-void CfSoundMan_SetRecordFxSend(CfSoundRecord* rec, nw4r::snd::AuxBus bus, float volume);
-extern "C" void CfSoundMan_PauseRecordVoices(CfSoundRecord* rec, bool pause, int fade);
-void CfSoundMan_PauseRecordSounds(CfSoundRecord* rec, s32 targetId, u32 pauseFlag, u32 fadeFrames);
-extern "C" void CfSoundMan_StopRecordVoices(CfSoundRecord* rec, s32 mode);
-extern "C" void CfSoundMan_StopRecordSounds(CfSoundRecord* rec, s32 mode, u32 fadeFrames);
 extern "C" void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag);
 
 // Sound manager: constructs the two FX slots and the 13 records, publishes
@@ -63,7 +46,7 @@ CfSoundMan::~CfSoundMan() {
         u32 i;
         CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
         for (i = 0; i < 13; i++) {
-            CfSoundMan_ReleaseRecord(rec);
+            rec->releaseRecord();
             rec++;
         }
         nw4r::snd::SoundSystem::ShutdownSoundSystem();
@@ -82,14 +65,13 @@ void stopSoundMan() {
     }
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
     for (u32 i = 0; i < 13; i++) {
-        CfSoundMan_ReleaseRecord(rec + i);
+        (rec + i)->releaseRecord();
     }
     nw4r::snd::SoundSystem::ShutdownSoundSystem();
 }
 
 // Advance every record's embedded SoundArchivePlayer (same-unit callee;
 // defined below).
-extern "C" void CfSoundMan_TickRecordPlayer(CfSoundRecord* rec);
 
 // Slot-table teardown sweep (same-unit callee; defined below).
 extern "C" void CfSoundMan_SweepIdleSlots();
@@ -105,14 +87,14 @@ void CfSoundMan_UpdateAllRecords() {
     CfSoundMan_SweepIdleSlots();
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
     for (u32 i = 0; i < 13; i++) {
-        CfSoundMan_TickRecordPlayer(rec);
+        rec->tickRecordPlayer();
         rec++;
     }
 }
 
 void CfSoundMan_BindRecordBuffer(u32 idx, u32 p1, u32 p2, u32 p3) {
     CfSoundRecord* rec = (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    CfSoundMan_LoadRecordBuffer(rec, (u8*)p1, p2, p3);
+    rec->loadRecordBuffer((u8*)p1, p2, p3);
     rec->field_0x1C = idx;
 }
 
@@ -120,12 +102,12 @@ void CfSoundMan_BindRecordBuffer(u32 idx, u32 p1, u32 p2, u32 p3) {
 // and delegate to CfSoundMan_ReleaseRecord.
 extern "C" void CfSoundMan_CloseRecord(u32 idx) {
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    CfSoundMan_ReleaseRecord(rec + idx);
+    (rec + idx)->releaseRecord();
 }
 
 void CfSoundMan_OpenRecordPlayer(u32 idx, u32 p1, u32 p2, u32 p3) {
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    CfSoundMan_CommitRecordSetup(rec + idx, p2, p3, p1);
+    (rec + idx)->commitRecordSetup(p2, p3, p1);
 }
 
 u32 CfSoundMan_IsRecordActive(u32 idx) {
@@ -171,7 +153,7 @@ u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
     if (rec == 0) {
         return 0xFFFF;
     }
-    return CfSoundMan_StartRecordSound((u32)rec, b, volume, c);
+    return rec->startRecordSound(b, volume, c);
 }
 
 // Actor-linked sound start (retail playActorSound): gates the request on the
@@ -227,7 +209,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
     if (rec == 0) {
         return 0xFFFF;
     }
-    return CfSoundMan_StartRecordSound((u32)rec, a, volume, b);
+    return rec->startRecordSound(a, volume, b);
 }
 
 // Slot-resolver wrappers (see CfSoundMan_CloseRecord): resolve manager->mRecords[idx]
@@ -242,20 +224,16 @@ u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 a, u32 b, float f1, float f2) {
     if (rec == 0) {
         return 0xFFFF;
     }
-    return CfSoundMan_StartTableSound(rec, a, (CfSoundSlotParam*)b, f1, f2);
+    return rec->startTableSound(a, (CfSoundSlotParam*)b, f1, f2);
 }
 
-extern "C" u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b) {
+extern "C" u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b, float f1, float f2) {
     CfSoundRecord* rec =
         (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
     if (rec == 0) {
         return 0xFFFF;
     }
-    // Retail calls CfSoundMan_PlaySoundSimple with only the three GPR args (the float
-    // params are part of the callee's ABI but the caller leaves them
-    // undefined). Cast to a 3-arg pointer so the call site emits no float
-    // setup, keeping the matched byte shape.
-    return ((u32 (*)(CfSoundRecord*, u32, u32))CfSoundMan_PlaySoundSimple)(rec, a, b);
+    return rec->playSoundSimple(a, b, f1, f2);
 }
 
 void CfSoundMan_SetSlotVolume(s32 idx, u32 a, u32 b, float volume) {
@@ -267,7 +245,7 @@ void CfSoundMan_SetSlotVolume(s32 idx, u32 a, u32 b, float volume) {
     if (rec == 0) {
         return;
     }
-    CfSoundMan_SetSoundVolume(rec, a, b, volume);
+    rec->setSoundVolume(a, b, volume);
 }
 
 // Slot-resolver dispatcher: validates the slot, then routes to
@@ -284,9 +262,9 @@ void CfSoundMan_StopSlotByMode(s32 idx, s32 mode, u32 fadeFrames) {
         return;
     }
     if (mode == -1) {
-        CfSoundMan_StopRecordVoices(rec, 0);
+        rec->stopRecordVoices(0);
     } else {
-        CfSoundMan_StopRecordSounds(rec, mode, fadeFrames);
+        rec->stopRecordSounds(mode, fadeFrames);
     }
 }
 
@@ -299,7 +277,7 @@ void CfSoundMan_ApplySlotStop(s32 idx, u32 a, u32 b) {
     if (rec == 0) {
         return;
     }
-    CfSoundMan_StopSound(rec, a, b);
+    rec->stopSound(a, b);
 }
 
 // Slot-resolver + stop dispatcher: validates the record slot exists, then
@@ -325,9 +303,9 @@ void CfSoundMan_PauseSlotByMode(u32 idx, s32 mode, bool a, u32 b) {
         return;
     }
     if (mode == -1) {
-        CfSoundMan_PauseRecordVoices(rec, a, b);
+        rec->pauseRecordVoices(a, b);
     } else {
-        CfSoundMan_PauseRecordSounds(rec, mode, a, b);
+        rec->pauseRecordSounds(mode, a, b);
     }
 }
 
@@ -342,7 +320,7 @@ void CfSoundMan_SetSlotPan(s32 idx, u32 a, float pan) {
     if (rec == 0) {
         return;
     }
-    CfSoundMan_SetSoundPan(rec, a, pan);
+    rec->setSoundPan(a, pan);
 }
 
 void CfSoundMan_WriteSlotGain(s32 idx, u32 a, u32 b) {
@@ -354,7 +332,7 @@ void CfSoundMan_WriteSlotGain(s32 idx, u32 a, u32 b) {
     if (rec == 0) {
         return;
     }
-    CfSoundMan_ApplySlotGain(rec, a, b);
+    rec->applySlotGain(a, b);
 }
 
 // Records the requested master volume in the global backing store, then
@@ -384,7 +362,7 @@ void CfSoundMan_StopAllModes(s32 mode) {
     }
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
     for (u32 i = 0; i < 13; i++) {
-        CfSoundMan_StopRecordVoices(rec + i, mode);
+        (rec + i)->stopRecordVoices(mode);
     }
     CfSoundMan_ResetAllSlots(mode);
 }
@@ -400,7 +378,7 @@ void CfSoundMan_PauseAllRecords(bool pause, int fade) {
     }
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
     for (u32 i = 0; i < 13; i++) {
-        CfSoundMan_PauseRecordVoices(rec + i, pause, fade);
+        (rec + i)->pauseRecordVoices(pause, fade);
     }
 }
 
@@ -433,7 +411,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     }
     i = 0;
     for (;;) {
-        CfSoundMan_SetRecordFxSend(rec + i, (nw4r::snd::AuxBus)idx, volume);
+        (rec + i)->setRecordFxSend((nw4r::snd::AuxBus)idx, volume);
         i++;
         if (i >= 13) break;
     }
@@ -473,7 +451,8 @@ CfSoundSlot::CfSoundSlot() {
 // The nested `obj != 0 && obj->field_0x98 != 0` re-check reproduces the
 // retail double-beq on the same compare (the second beq is dead) - same
 // artifact as CfSoundMan_StopSlotsByMask's outer-&&-plus-inner-recheck.
-s32 CfSoundMan_ReadSlotPosition(CfSoundSlot* slot, CfSoundActorPos* out) {
+s32 CfSoundSlot::readSlotPosition(CfSoundActorPos* out) {
+    CfSoundSlot* slot = this;
     s32 result = 1;
     if (slot->field_0x2C != 0 && slot->mSoundId != 0) {
         slot->field_0x2A |= 4;
@@ -552,7 +531,8 @@ struct SlotActiveView {
 // its voice source, computes the camera-relative distance, and either fades /
 // stops / tears down the slot (out-of-range paths) or restarts and re-gains
 // it with distance-based volume and pan.
-void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
+void CfSoundSlot::updateSlot() {
+    CfSoundSlot* slot = this;
     // Explicit cntlzw chain pins the retail prologue idiom: every natural
     // mask-and-test shape folds into a single flag branch.
     u32 rawBit = slot->field_0x2A & 1;
@@ -561,7 +541,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
         cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
         if (mgr != NULL) {
             // Refresh the slot's stored position in place (out = slot + 8).
-            CfSoundMan_ReadSlotPosition(slot, (CfSoundActorPos*)&slot->field_0x08);
+            slot->readSlotPosition((CfSoundActorPos*)&slot->field_0x08);
             CScnItemCamera* cam = mgr->mCamera;
             // Camera-relative delta: VEC3Sub writes straight into the named
             // temp (inline register-kernel emits the retail paired-single
@@ -606,8 +586,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
                                   5.0f + slot->field_0x18);
                     // Restart a stopped looping slot with the computed gain.
                     if ((slot->field_0x2A & 0x10) != 0 && !slot->mHandle.IsAttachedSound()) {
-                        CfSoundMan_StartSlotSound((CfSoundRecord*)slot->field_0x20,
-                                      slot->field_0x24, vol * diff.x, 0, slot);
+                        ((CfSoundRecord*)slot->field_0x20)->startSlotSound(slot->field_0x24, vol * diff.x, 0, slot);
                     }
                     if (scn != NULL) {
                         vol = vol * (1.0f - scn->getFadeColor()->a);
@@ -656,7 +635,7 @@ void CfSoundMan_SweepIdleSlots() {
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (p->mHandle.IsAttachedSound() ||
             (p->mId != 0xFFFF && (p->field_0x2A & 0x10) != 0)) {
-            CfSoundMan_UpdateSlot(p);
+            p->updateSlot();
         } else {
             p->mId = 0xFFFF;
             p->field_0x2A = 0;
@@ -700,7 +679,8 @@ void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag) {
 // instead of inlining the empty bodies.
 // Shuts down an active record: stops its archive player and archive, frees
 // any sound-data buffer, then resets the record's id/flag state.
-void CfSoundMan_ReleaseRecord(CfSoundRecord* rec) {
+void CfSoundRecord::releaseRecord() {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) != 0) {
         rec->mArchivePlayer.Shutdown();
         rec->mArchive.Shutdown();
@@ -717,7 +697,8 @@ void CfSoundMan_ReleaseRecord(CfSoundRecord* rec) {
     rec->mFlag = 0;
 }
 
-bool CfSoundMan_LoadRecordBuffer(CfSoundRecord* rec, u8* data, u32 size, u32 bufSize) {
+bool CfSoundRecord::loadRecordBuffer(u8* data, u32 size, u32 bufSize) {
+    CfSoundRecord* rec = this;
     // Shut down the embedded player/archive while the record is active.
     if (rec->mFlag & 1) {
         rec->mArchivePlayer.Shutdown();
@@ -746,7 +727,8 @@ bool CfSoundMan_LoadRecordBuffer(CfSoundRecord* rec, u8* data, u32 size, u32 buf
     return ok;
 }
 
-bool CfSoundMan_CommitRecordSetup(CfSoundRecord* rec, u32 a, u32 b, u32 c) {
+bool CfSoundRecord::commitRecordSetup(u32 a, u32 b, u32 c) {
+    CfSoundRecord* rec = this;
     rec->field_0x14 = (void*)a;
     rec->field_0x18 = b;
     if (a == 0 || b == 0) {
@@ -774,7 +756,8 @@ bool CfSoundMan_CommitRecordSetup(CfSoundRecord* rec, u32 a, u32 b, u32 c) {
 // The player count is re-queried every iteration (retail keeps the
 // GetPlayerCount call in the loop test). Kept out-of-line so the retail call
 // from CfSoundMan_ApplyFxSendAll survives.
-void CfSoundMan_SetRecordFxSend(CfSoundRecord* rec, nw4r::snd::AuxBus bus, float volume) {
+void CfSoundRecord::setRecordFxSend(nw4r::snd::AuxBus bus, float volume) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -786,7 +769,8 @@ void CfSoundMan_SetRecordFxSend(CfSoundRecord* rec, nw4r::snd::AuxBus bus, float
 // If the sound slot is active (mFlag bit 0), advance its embedded
 // SoundArchivePlayer. Tail-called into nw4r Update. Kept out-of-line so
 // the retail call from CfSoundMan_UpdateAllRecords survives.
-void CfSoundMan_TickRecordPlayer(CfSoundRecord* rec) {
+void CfSoundRecord::tickRecordPlayer() {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -796,7 +780,8 @@ void CfSoundMan_TickRecordPlayer(CfSoundRecord* rec) {
 // Binary search over the record's sound archive by user parameter: returns
 // the sound id whose user param equals `target`, or -1. Guarded on the record
 // being active (mFlag bit 0) and a non-sentinel target.
-int CfSoundMan_LookupSoundByParam(CfSoundRecord* rec, s32 target) {
+int CfSoundRecord::lookupSoundByParam(s32 target) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) != 0 && target != -1) {
         // lo declared first (allocates r31) but assigned after the count call
         // so MWCC emits li r31,0 after it (retail scheduling/alloc).
@@ -852,8 +837,9 @@ static inline CfSoundSlot* findFreeSlot() {
 // 16-bit id, or 0xFFFF on any failure. The id != -1 test is materialized as
 // a boolean early (the subfic/or/srwi idiom) because the retail keeps it in
 // r5 across the free-slot scan.
-u32 CfSoundMan_StartSlotSound(CfSoundRecord* rec, s32 id, float volume,
+u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                              u32 fadeFrames, CfSoundSlot* slotParam) {
+    CfSoundRecord* rec = this;
     u32 slotId = (1 << 16) - 1;
     // Materialized as a 0/1 boolean early (retail subfic/addi/or/srwi idiom)
     // because the retail keeps it in r5 across the free-slot scan.
@@ -914,12 +900,12 @@ u32 CfSoundMan_StartSlotSound(CfSoundRecord* rec, s32 id, float volume,
 // value) - the 4th param b is the value forwarded to CfSoundMan_StartSlotSound.
 // Retail calls this out of line from CfSoundMan_PlayRequest;
 // C linkage binds the reloc to the retail-unmangled name.
-u32 CfSoundMan_StartRecordSound(u32 a, s32 userParam, float f1, u32 b) {
-    int result = CfSoundMan_LookupSoundByParam((CfSoundRecord*)a, userParam);
+u32 CfSoundRecord::startRecordSound(s32 userParam, float f1, u32 b) {
+    int result = this->lookupSoundByParam(userParam);
     if (result == -1) {
         return 0xFFFF;
     }
-    return CfSoundMan_StartSlotSound((CfSoundRecord*)a, result, f1, b, 0);
+    return this->startSlotSound(result, f1, b, 0);
 }
 
 // Scan the 64-entry sound-slot table for a slot whose 16-bit id matches.
@@ -948,19 +934,20 @@ static inline CfSoundSlot* findSlotById2(int count, u32 id) {
 // 0xFFFF), copies the caller's parameter block + gain floats into the
 // matching table slot (field_0x2A in-use bit set). No null guard on the
 // lookup result: retail dereferences slot unconditionally.
-u32 CfSoundMan_StartTableSound(CfSoundRecord* rec, u32 a, CfSoundSlotParam* param,
+u32 CfSoundRecord::startTableSound(u32 a, CfSoundSlotParam* param,
                              float f1, float f2) {
+    CfSoundRecord* rec = this;
     // Declaration order tunes allocation: sid (the scan compare value)
     // declared before the dereferenced cursor p gives sid=r5 / p=r6.
     int result;
     u32 res;
     u32 sid;
     CfSoundSlot* p;
-    result = CfSoundMan_LookupSoundByParam(rec, (s32)a);
+    result = rec->lookupSoundByParam((s32)a);
     if (result == -1) {
         res = 0xFFFF;
     } else {
-        res = CfSoundMan_StartSlotSound(rec, result, 0.0f, 0, 0);
+        res = rec->startSlotSound(result, 0.0f, 0, 0);
     }
     sid = res & 0xFFFF;
     if (sid != 0xFFFF) {
@@ -1007,8 +994,9 @@ static inline CfSoundSlot* findSlotById(u32 id) {
 // source's getPosition block plus the caller's gain floats.
 // Declaration order tunes callee-save assignment: rec=r31, param=r30,
 // src=r29, soundId=r28 (retail); gain floats land in f31 (f2) / f30 (f1).
-u32 CfSoundMan_PlaySoundSimple(CfSoundRecord* rec, s32 param, u32 soundId,
+u32 CfSoundRecord::playSoundSimple(s32 param, u32 soundId,
                              float f1, float f2) {
+    CfSoundRecord* rec = this;
     f32 gain2 = f2;
     f32 gain1 = f1;
     u32 res;
@@ -1018,11 +1006,11 @@ u32 CfSoundMan_PlaySoundSimple(CfSoundRecord* rec, s32 param, u32 soundId,
     if (src == 0) {
         return 0xFFFF;
     }
-    int result = CfSoundMan_LookupSoundByParam(rec, param);
+    int result = rec->lookupSoundByParam(param);
     if (result == -1) {
         res = 0xFFFF;
     } else {
-        res = CfSoundMan_StartSlotSound(rec, result, 0.0f, 0, 0);
+        res = rec->startSlotSound(result, 0.0f, 0, 0);
     }
     u32 sid = res & 0xFFFF;
     if (sid != 0xFFFF) {
@@ -1042,14 +1030,15 @@ u32 CfSoundMan_PlaySoundSimple(CfSoundRecord* rec, s32 param, u32 soundId,
         slot->field_0x10 = pos->field_0x08;
         slot->field_0x18 = gain2;
         slot->field_0x1C = gain1;
-        CfSoundMan_UpdateSlot(slot);
+        slot->updateSlot();
     }
     return res;
 }
 
 // Pauses or resumes every player of an active record. The player count is
 // re-queried every iteration (retail keeps GetPlayerCount in the loop test).
-void CfSoundMan_PauseRecordVoices(CfSoundRecord* rec, bool pause, int fade) {
+void CfSoundRecord::pauseRecordVoices(bool pause, int fade) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -1061,7 +1050,8 @@ void CfSoundMan_PauseRecordVoices(CfSoundRecord* rec, bool pause, int fade) {
 // Stops every player in the record's SoundArchivePlayer with the given fade
 // frames. The player count is re-queried every iteration (retail keeps the
 // GetPlayerCount call in the loop test).
-void CfSoundMan_StopRecordVoices(CfSoundRecord* rec, s32 mode) {
+void CfSoundRecord::stopRecordVoices(s32 mode) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -1085,8 +1075,9 @@ void CfSoundMan_StopRecordVoices(CfSoundRecord* rec, s32 mode) {
 // configure.py (outside writable scope). Everything else is byte-identical:
 // declaration order end,p,frames,id gives callee-saves r31/r30/r29/r28 and
 // the deferred param copies match the retail prologue.
-void CfSoundMan_SetSoundVolume(CfSoundRecord* rec, u32 soundId, u32 fadeFrames,
+void CfSoundRecord::setSoundVolume(u32 soundId, u32 fadeFrames,
                               float volume) {
+    CfSoundRecord* rec = this;
     // Declaration order tunes callee-save assignment (MWCC gives the
     // first-declared local the highest register): end=r31, p=r30,
     // frames=r29, id=r28 - matching retail. Assignments are deferred so the
@@ -1130,8 +1121,9 @@ struct CfSoundStopFunc {
     cf::CfSoundPauseParam* mParam;
 };
 
-void CfSoundMan_StopRecordSounds(CfSoundRecord* rec, s32 mode, u32 fadeFrames) {
-    int id = CfSoundMan_LookupSoundByParam(rec, mode);
+void CfSoundRecord::stopRecordSounds(s32 mode, u32 fadeFrames) {
+    CfSoundRecord* rec = this;
+    int id = rec->lookupSoundByParam(mode);
     if (!(rec->mFlag & 1)) {
         return;
     }
@@ -1147,7 +1139,8 @@ void CfSoundMan_StopRecordSounds(CfSoundRecord* rec, s32 mode, u32 fadeFrames) {
 // 0x10000 base minus one (zero-extended 0xFFFF needs the lis/subi pair).
 // Retail's extra dead beq before the increment remains unmatched (see
 // SetPan sibling note).
-void CfSoundMan_StopSound(CfSoundRecord* rec, u32 soundId, s32 stopFlag) {
+void CfSoundRecord::stopSound(u32 soundId, s32 stopFlag) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -1195,9 +1188,10 @@ void CfSoundMan_PauseMatchingSlot(nw4r::snd::SoundHandle& handle) {
 // target sound id by user param (CfSoundMan_LookupSoundByParam), publishes the pause/fade
 // request block read back by CfSoundMan_PauseMatchingSlot, then walks each player's
 // BasicSound list and pauses every playing sound via a temp handle.
-void CfSoundMan_PauseRecordSounds(CfSoundRecord* rec, s32 targetId, u32 pauseFlag,
+void CfSoundRecord::pauseRecordSounds(s32 targetId, u32 pauseFlag,
                               u32 fadeFrames) {
-    int id = CfSoundMan_LookupSoundByParam(rec, targetId);
+    CfSoundRecord* rec = this;
+    int id = rec->lookupSoundByParam(targetId);
     if (!(rec->mFlag & 1)) {
         return;
     }
@@ -1213,7 +1207,8 @@ void CfSoundMan_PauseRecordSounds(CfSoundRecord* rec, s32 targetId, u32 pauseFla
 // the record is active, mFlag bit 0). The pan float is kept in f31 across the
 // loop because the SetPan call clobbers f1. The searching flag + nested
 // while reproduce the retail loop rotation (r0 toggles 1->0->1 per slot).
-void CfSoundMan_SetSoundPan(CfSoundRecord* rec, u32 soundId, float pan) {
+void CfSoundRecord::setSoundPan(u32 soundId, float pan) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }
@@ -1248,7 +1243,8 @@ void CfSoundMan_SetSoundPan(CfSoundRecord* rec, u32 soundId, float pan) {
 // the found path returns immediately without advancing the cursor.
 // Call-free body: MWCC keeps the whole scan in volatile regs (retail
 // end=r3, p=r6, cursor=r0).
-void CfSoundMan_ApplySlotGain(CfSoundRecord* rec, u32 a, u32 b) {
+void CfSoundRecord::applySlotGain(u32 a, u32 b) {
+    CfSoundRecord* rec = this;
     if ((rec->mFlag & 1) == 0) {
         return;
     }

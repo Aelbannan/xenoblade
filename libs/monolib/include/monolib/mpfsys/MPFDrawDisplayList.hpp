@@ -1,9 +1,10 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/MTX.h>
 struct MPFDrawSlot; struct MPFDrawListHdr;
 struct MPFDrawNode; struct MPFDrawEntry; struct MPFDrawCell; struct MPFDrawCmd;
-struct MPFDispEntryFull;
+struct MPFDispEntryFull; struct MPFBillItem;
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 namespace mpfsys {
@@ -29,8 +30,10 @@ public:
     void func_804783D0();
     bool checkProbeRange();
     void func_80478C94();
-    void setPlainDrawNode();
-    void setColorDrawNode();
+    void setPlainDrawNode(MPFDrawNode* node);
+    void setColorDrawNode(MPFDrawNode* node);
+    void paintDrawNode(MPFDrawNode* node, s32 flagA, s32 flagB);
+    static void scanBillboard(MPFBillItem* item, Vec* dst, s32* countOut, s32* flagsOut);
     void func_804795BC();
     void drawPlainList();
     void drawColoredList();

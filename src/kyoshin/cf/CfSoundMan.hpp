@@ -21,6 +21,10 @@
 
 namespace cf {
 
+    struct CfSoundSlot;
+    struct CfSoundSlotParam;
+    struct CfSoundActorPos;
+
     // Sound-slot record: 0x268-byte entries in the manager's record array
     // (CfSoundMan::mRecords at +0x9FC). Bit 0 of mFlag marks the slot
     // active; each slot embeds an nw4r SoundArchivePlayer at +0x17C.
@@ -43,6 +47,25 @@ namespace cf {
         /* 0x28 */ s32 field_0x28; // record id, -1 when unused
         /* 0x2C */ nw4r::snd::MemorySoundArchive mArchive;
         /* 0x17C */ nw4r::snd::SoundArchivePlayer mArchivePlayer;
+
+        void releaseRecord();
+        bool loadRecordBuffer(u8* data, u32 size, u32 bufSize);
+        bool commitRecordSetup(u32 a, u32 b, u32 c);
+        void setRecordFxSend(nw4r::snd::AuxBus bus, float volume);
+        void tickRecordPlayer();
+        int lookupSoundByParam(s32 target);
+        u32 startSlotSound(s32 id, float volume, u32 fadeFrames, CfSoundSlot* slotParam);
+        u32 startRecordSound(s32 userParam, float f1, u32 b);
+        u32 startTableSound(u32 a, CfSoundSlotParam* param, float f1, float f2);
+        u32 playSoundSimple(s32 param, u32 soundId, float f1, float f2);
+        void pauseRecordVoices(bool pause, int fade);
+        void stopRecordVoices(s32 mode);
+        void setSoundVolume(u32 soundId, u32 fadeFrames, float volume);
+        void stopRecordSounds(s32 mode, u32 fadeFrames);
+        void stopSound(u32 soundId, s32 stopFlag);
+        void pauseRecordSounds(s32 targetId, u32 pauseFlag, u32 fadeFrames);
+        void setSoundPan(u32 soundId, float pan);
+        void applySlotGain(u32 a, u32 b);
     };
 
     // Sound manager singleton (retail gSoundManInstance, .sbss). Layout:
@@ -82,6 +105,9 @@ namespace cf {
         /* 0x2A */ u16 field_0x2A;
         /* 0x2C */ u16 field_0x2C;
         /* 0x2E */ s16 field_0x2E;
+
+        s32 readSlotPosition(CfSoundActorPos* out);
+        void updateSlot();
     };
 
     // 12-byte parameter block copied into a sound-slot record at +0x08

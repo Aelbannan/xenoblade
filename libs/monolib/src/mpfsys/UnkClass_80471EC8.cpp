@@ -116,9 +116,6 @@ extern char sMpfRefTag2[4];
 // Current-scene getter (scn TU) and its env-light controller push.
 extern "C" CScn* Scn_GetCurrentScene();
 extern "C" void scnLgtEnterMode20(void* ctrl);
-// nw4r diagnostics / math helpers used by simulateLayer (retail-named).
-extern "C" void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-    mpfsys::MPFDrawDisplayList* inst, u8* ptr, u8 byte, u32 count);
 // Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
 // on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
 
@@ -250,8 +247,7 @@ void mpfsys::UnkClass_80471EC8::submitDraw(void* a4, void* a5, void* a6, u32 a7)
         ((mpfsys::UnkClass_80471EC8*)a4)->pushLayerDraw(
             vf->field_0x9C, a5, a6, scale);
         mpfsys::MPFDrawDisplayList* inst = mpfsys::MPFDrawDisplayList::getInstance();
-        paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
-            inst, (u8*)a4 + d->field_0x10, s->field_0x2E10, a7);
+        inst->paintDrawNode((MPFDrawNode*)((u8*)a4 + d->field_0x10), s->field_0x2E10, a7);
     }
     s->field_0x2E10 = 0;
 }
@@ -1124,9 +1120,9 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
 // a7, swapMode, fovScale); literal mangled name kept (func_8047233C
 // precedent). Mirrors the prologue of pushLayerDraw, then configures the
 // fixed TEV/vertex/light pipeline and refreshes scene fog.
-void drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, void* texBase, const Mtx srcMtx, void* a6,
-    void* a7, u32 swapMode, f32 fovScale) {
+void mpfsys::UnkClass_80471EC8::drawMapLayer(
+    UnkDesc8047BB54* self, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* a6,
+    u8* a7, u32 swapMode, f32 fovScale) {
     MpfsysCamBlock* cam = (MpfsysCamBlock*)lbl_eu_80658410;
     MpfsysMtxWords* src = (MpfsysMtxWords*)srcMtx;
     // Sub-block pointers and leading source words are cached across the
@@ -1484,8 +1480,8 @@ void mpfsys::UnkClass_80471EC8::disableAlphaBlend() {
 // and uploads it as position matrix 3. When layerIdx is non-zero, the layer's
 // animated matrices at +0x84 / +0x54 are concatenated with it and uploaded as
 // position matrices 6 and 9.
-void loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(int idx, s32 layerIdx,
-                                                   u8 layerSel, f32 scale) {
+void mpfsys::UnkClass_80471EC8::loadLayerMatrix(int idx, s32 layerIdx,
+                                                   f32 scale, u8 layerSel) {
     ml::CVec3* ofs =
         (ml::CVec3*)(sBillboardCornerTable[idx].base + idx * 0xC);
     Mtx m;

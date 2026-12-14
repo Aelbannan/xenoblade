@@ -17,7 +17,6 @@ struct LODTypeDesc18; // TU-local type descriptor (LODMemMan.cpp)
 struct LODRec1C;      // TU-local per-element record (LODMemMan.cpp)
 struct LODDesc74;     // TU-local type descriptor (LODMemMan.cpp)
 struct LODBoxElem;    // TU-local box element (LODMemMan.cpp)
-struct LODChildDesc;  // TU-local child descriptor (LODMemMan.cpp)
 
 namespace nw4r {
 namespace g3d {

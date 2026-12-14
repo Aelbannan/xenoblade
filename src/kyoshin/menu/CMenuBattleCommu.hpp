@@ -134,8 +134,6 @@ void removeRenderCB__4CScnFP10IScnRender(CScn* self, IScnRender* cb);
 void addRenderCB__4CScnFP10IScnRenderUlUl(void* self, void* cb,
                                           u32 prio, u32 flag);
 // Battle actor helpers (unmangled retail symbols).
-void* __dynamic_cast(void* src, long offset, const void* src_type,
-                     const void* dst_type, void* src2dst);
 // Shared ARC resource accessor / message manager.
 // CDeviceFont font handle (retail called with a single argument; the second
 // layout parameter is left unset at this call site).

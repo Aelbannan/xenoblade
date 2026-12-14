@@ -8,6 +8,7 @@ namespace lyt {
 class Layout;
 }
 } // namespace nw4r
+struct CTagProcessor;
 
 /*
  * Shared base of every UI window (menus, system windows, talk windows).
@@ -17,7 +18,8 @@ class Layout;
  *              at 0x3C / 0x48)
  *   0x54       mLayout      - the window's layout, built in Init
  *   0x58       mField58
- *   0x5C       mField5C     - timer/dispatch object (CUIWindowManager::Move)
+ *   0x5C       mTagProc     - message tag processor (CTalkWindow::Init); its
+ *                             +0x828 timer is read by CUIWindowManager::Move
  *   0x60       mField60     - timer word, initialised to -1
  *   0x64       mField64     - pending-removal flag (CUIWindowManager)
  *   0x65       mField65     - pending mark
@@ -38,7 +40,7 @@ class Layout;
 class IUIWindow : public CTTask<IUIWindow> {
 public:
     IUIWindow()
-        : mLayout(NULL), mField58(0), mField5C(0), mField60(-1), mField64(0), mField65(0),
+        : mLayout(NULL), mField58(0), mTagProc(0), mField60(-1), mField64(0), mField65(0),
           mField66(0), mField67(1), mField68(0) {}
 
 #ifdef IUIWINDOW_INLINE_DTOR
@@ -56,7 +58,7 @@ public:
 
     nw4r::lyt::Layout* mLayout; // 0x54
     void* mField58;             // 0x58
-    void* mField5C;             // 0x5C
+    CTagProcessor* mTagProc;    // 0x5C
     s32 mField60;               // 0x60
     u8 mField64;                // 0x64
     u8 mField65;                // 0x65

@@ -1,6 +1,9 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/IUIWindow.hpp"
+#include "kyoshin/CTalkWindow.hpp"
+#include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -65,51 +68,8 @@ s16 lbl_eu_8066408C;
 
 // C-ABI helpers used by the retail dtor/free-function shapes below.
 extern void __dt__8CProcessFv(void* self, s32 flags);
-extern void* __dynamic_cast(void* obj, long offset, const void* srcType,
-                            const void* dstType, void* src2dst);
-extern const void* lbl_eu_80662170; // __dynamic_cast src typeinfo
-extern const void* __RTTI__9IUIWindow; // __dynamic_cast dst typeinfo
 }
 void CtrlRemote_ResetSlotArrayObj(void* obj);
-
-// Object type reached through the dynamic_cast in UIWin_ShowTalkWindow; only the
-// +0xAC show flag is written.
-struct CTaskWindowFlags {
-    u8 unk000[0xAC];
-    u32 field_0xAC; //0xAC - show flag
-};
-
-// Unrecovered view type referenced through IUIWindow::unk5C; only the +0x828
-// timer field is used by CUIWindowManager::Move.
-struct IUIWindowSubView {
-    u8 unk000[0x828];
-    s32 unk828; //0x828 - active transition/close timer
-};
-
-// Minimal recovery of the window queue item type (IUIWindow, per retail
-// `reslist<P9IWindow>` / `__dt__9IUIWindowFv`). Only the fields touched by
-// CUIWindowManager::Move are named; the rest is CTTask<IUIWindow>/CProcess.
-class IUIWindow {
-private:
-    // Field order matters here: this private CTTask/CProcess prefix must
-    // come first in declaration order so the public members below land at
-    // their retail offsets (MWCC lays out members in declaration order,
-    // independent of the access-specifier they fall under).
-    u8 unk00[0x39];
-    bool mIsRemove; //0x39 (CProcess::mIsRemove)
-    u8 unk3A[0x5C - 0x3A];
-
-public:
-    void SetRemove() { mIsRemove = true; }
-
-    IUIWindowSubView* unk5C; //0x5C - non-null: timer lives at unk5C->unk828
-    s32 unk60;               //0x60 - fallback timer when unk5C is null
-    bool unk64;              //0x64 - pending removal flag
-    bool field_0x65;         //0x65 - pending update-mark flag
-    bool field_0x66;         //0x66 - removal-mark (UIWin_SweepQueue)
-    u8 unk67;                //0x67 - pending flag (queried by UIWin_HasPendingUpdate)
-    u32 field_0x68;          //0x68 - window id (matched by UIWin_CreateTalkWin)
-};
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
 typedef _reslist_node<IUIWindow*> WindowNode;
@@ -150,10 +110,10 @@ void CUIWindowManager::Move() {
         for (WindowNode* n = sentinel->mNext; n != sentinel; n = n->mNext) {
             IUIWindow* window = n->mItem;
             s32 timer;
-            if (window->unk5C == NULL) {
-                timer = window->unk60;
+            if (window->mTagProc == NULL) {
+                timer = window->mField60;
             } else {
-                timer = window->unk5C->unk828;
+                timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
                 lbl_eu_8066408C = (s16)timer;
@@ -166,10 +126,10 @@ void CUIWindowManager::Move() {
         for (WindowNode* n = sentinel->mNext; n != sentinel; n = n->mNext) {
             IUIWindow* window = n->mItem;
             s32 timer;
-            if (window->unk5C == NULL) {
-                timer = window->unk60;
+            if (window->mTagProc == NULL) {
+                timer = window->mField60;
             } else {
-                timer = window->unk5C->unk828;
+                timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
                 lbl_eu_8066408C = (s16)timer;
@@ -185,10 +145,10 @@ void CUIWindowManager::Move() {
         WindowNode* mark = sentinel->mNext;
         WindowNode* search = mark;
         for (; search != sentinel; search = search->mNext) {
-            if (search->mItem->field_0x65 != 0 || unkA1 != 0) {
+            if (search->mItem->mField65 != 0 || unkA1 != 0) {
                 bool flag = true;
                 for (; mark != mWindowList1.mStartNodePtr; mark = mark->mNext) {
-                    mark->mItem->field_0x65 = flag;
+                    mark->mItem->mField65 = flag;
                 }
                 break;
             }
@@ -199,10 +159,10 @@ void CUIWindowManager::Move() {
         WindowNode* mark = sentinel->mNext;
         WindowNode* search = mark;
         for (; search != sentinel; search = search->mNext) {
-            if (search->mItem->field_0x65 != 0 || unkA1 != 0) {
+            if (search->mItem->mField65 != 0 || unkA1 != 0) {
                 bool flag = true;
                 for (; mark != mWindowList2.mStartNodePtr; mark = mark->mNext) {
-                    mark->mItem->field_0x65 = flag;
+                    mark->mItem->mField65 = flag;
                 }
                 break;
             }
@@ -219,7 +179,7 @@ void CUIWindowManager::Move() {
     pendingCount = 0;
     for (node = mWindowList1.mStartNodePtr->mNext; node != mWindowList1.mStartNodePtr; node = node->mNext) {
         IUIWindow* window = node->mItem;
-        if (window->unk64 != 0 || unkA0 != 0) {
+        if (window->mField64 != 0 || unkA0 != 0) {
             pending[pendingCount++] = node;
             window->SetRemove();
         }
@@ -236,7 +196,7 @@ void CUIWindowManager::Move() {
     pendingCount = 0;
     for (node = mWindowList2.mStartNodePtr->mNext; node != mWindowList2.mStartNodePtr; node = node->mNext) {
         IUIWindow* window = node->mItem;
-        if (window->unk64 != 0 || unkA0 != 0) {
+        if (window->mField64 != 0 || unkA0 != 0) {
             pending[pendingCount++] = node;
             window->SetRemove();
         }
@@ -273,10 +233,10 @@ void UIWin_SweepQueue(int mode) {
     for (WindowNode* n = sentinel->mNext; n != sentinel; n = n->mNext) {
         if (mode == 0) {
             pending[count++] = n;
-            n->mItem->field_0x66 = 1;
+            n->mItem->mField66 = 1;
             n->mItem->SetRemove();
         } else {
-            n->mItem->field_0x65 = 1;
+            n->mItem->mField65 = 1;
         }
     }
 
@@ -323,26 +283,26 @@ extern "C" void UIWin_ControlWindowLists(bool arg1, bool arg2) {
                      CUIWindowManager::spInstance->mWindowList1.mStartNodePtr->mNext;
                  n != CUIWindowManager::spInstance->mWindowList1.mStartNodePtr;
                  n = n->mNext) {
-                n->mItem->field_0x66 = true;
+                n->mItem->mField66 = true;
             }
             for (WindowNode* n =
                      CUIWindowManager::spInstance->mWindowList2.mStartNodePtr->mNext;
                  n != CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
                  n = n->mNext) {
-                n->mItem->field_0x66 = true;
+                n->mItem->mField66 = true;
             }
         } else {
             for (WindowNode* n =
                      CUIWindowManager::spInstance->mWindowList1.mStartNodePtr->mNext;
                  n != CUIWindowManager::spInstance->mWindowList1.mStartNodePtr;
                  n = n->mNext) {
-                n->mItem->field_0x65 = true;
+                n->mItem->mField65 = true;
             }
             for (WindowNode* n =
                      CUIWindowManager::spInstance->mWindowList2.mStartNodePtr->mNext;
                  n != CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
                  n = n->mNext) {
-                n->mItem->field_0x65 = true;
+                n->mItem->mField65 = true;
             }
         }
     } else {
@@ -376,7 +336,7 @@ extern "C" void UIWin_ControlWindowLists(bool arg1, bool arg2) {
                  CUIWindowManager::spInstance->mWindowList2.mStartNodePtr->mNext;
              n != CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
              n = n->mNext) {
-            n->mItem->field_0x66 = true;
+            n->mItem->mField66 = true;
             n->mItem->SetRemove();
             pending[count++] = n;
         }
@@ -776,7 +736,7 @@ extern "C" IUIWindow* UIWin_CreateTalkWin(u32 id, const u8* msgSrc, u32 a3) {
         WindowNode* sentinel = CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
         goto check;
     body:
-        if (n->mItem->field_0x68 == id) {
+        if (n->mItem->mField68 == id) {
             n->mItem->SetRemove();
             found = true;
             WindowNode* prev = n->mPrev;
@@ -855,11 +815,10 @@ extern "C" void UIWin_ShowTalkWindow(u32 id) {
     WindowIter endIt = inst->mWindowList2.end();
     for (; it != endIt; ++it) {
         IUIWindow* window = *it;
-        if (window->field_0x68 == id) {
-            void* cast = __dynamic_cast(window, 0x10, &lbl_eu_80662170,
-                                        &__RTTI__9IUIWindow, NULL);
-            if (cast != NULL) {
-                ((CTaskWindowFlags*)cast)->field_0xAC = 1;
+        if (window->mField68 == id) {
+            CTalkWindow* talk = dynamic_cast<CTalkWindow*>(window);
+            if (talk != NULL) {
+                talk->field_AC = 1;
             }
             return;
         }
@@ -2264,13 +2223,13 @@ extern "C" int UIWin_HasPendingUpdate() {
     }
     for (node = inst->mWindowList1.mStartNodePtr->mNext;
          node != inst->mWindowList1.mStartNodePtr; node = node->mNext) {
-        if (node->mItem->unk67 != 0) {
+        if (node->mItem->mField67 != 0) {
             return 1;
         }
     }
     for (node = inst->mWindowList2.mStartNodePtr->mNext;
          node != inst->mWindowList2.mStartNodePtr; node = node->mNext) {
-        if (node->mItem->unk67 != 0) {
+        if (node->mItem->mField67 != 0) {
             return 1;
         }
     }

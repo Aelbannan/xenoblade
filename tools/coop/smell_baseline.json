@@ -346,11 +346,11 @@
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 15,
+   "extern_c_nonlbl_decl": 13,
    "extern_c_nonlbl_def": 1,
    "goto_count": 6,
    "ptr_arith": 10,
-   "void_ptr": 18
+   "void_ptr": 14
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -1357,7 +1357,7 @@
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 2,
    "self_params": 9,
-   "void_ptr": 16
+   "void_ptr": 14
   },
   "src/kyoshin/CTaskGameEvt.cpp": {
    "extern_c_nonlbl_decl": 3
@@ -1407,12 +1407,12 @@
    "void_ptr": 3
   },
   "src/kyoshin/CUIWindowManager.cpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "extern_c_nonlbl_def": 23,
    "goto_count": 101,
    "pseudo_member": 5,
    "self_params": 20,
-   "void_ptr": 17
+   "void_ptr": 12
   },
   "src/kyoshin/ErrMesData.cpp": {},
   "src/kyoshin/action/CActParamAnim.cpp": {
@@ -2418,12 +2418,12 @@
    "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/plugin/ocUnit.cpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 7,
    "extern_c_nonlbl_def": 1,
    "goto_count": 4,
    "ptr_arith": 6,
    "self_params": 13,
-   "void_ptr": 73
+   "void_ptr": 68
   },
   "src/kyoshin/plugin/pluginBtl.cpp": {
    "deref_arith": 1,

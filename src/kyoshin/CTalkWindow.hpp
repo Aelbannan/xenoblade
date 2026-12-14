@@ -161,9 +161,9 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
 void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                    nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 void CUICfManager_queueFadeMenu(u8 a, int b, float c, float d, float e);
-void UIWin_CreateQuestWin(u16 id, int a, int b);
-void UIWin_CreateShopWin(u16 id);
-void UIWin_CreateBEDE0Win(u16 id);
+extern "C" IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2);
+extern "C" IUIWindow* UIWin_CreateShopWin(u32 id);
+extern "C" IUIWindow* UIWin_CreateBEDE0Win(u32 id);
 void TagProcRenderPage(void* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                     nw4r::lyt::Pane* c, int flag);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,

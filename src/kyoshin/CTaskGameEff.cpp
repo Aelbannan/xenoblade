@@ -17,13 +17,6 @@
 // name-guess: .sbss:0x80663D40 singleton set by Init/Term and read by the effect helpers.
 CTaskGameEff* spGameEffTask;
 
-// RTTI typeinfos for the __dynamic_cast of effect objects (CfObject ->
-// CfObjectEff). Declared here rather than in the header: CfObjectEff.cpp
-// generates __RTTI__Q22cf8CfObject itself and MWCC rejects an extern of that
-// name there (10322).
-extern "C" const void* __RTTI__Q22cf11CfObjectEff;
-extern "C" const void* __RTTI__Q22cf8CfObject;
-
 extern u32 __ptmf_null[3];
 
 __declspec(noinline) CTaskGameEff* __ct__CTaskGameEff(CTaskGameEff* pThis, CScn* scene) {
@@ -334,7 +327,7 @@ void* bindIndexedEffect(int index, void* manager) {
         return nullptr;
     }
     cf::CfObject* eff = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
-    cf::CfObjectEff* obj = (cf::CfObjectEff*)__dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && manager != nullptr) {
         obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);

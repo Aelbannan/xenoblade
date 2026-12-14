@@ -119,7 +119,7 @@ void CTalkWindow::Init() {
     gTalkWinLiveCount++;
 
     CTagProcessor* tagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
-    mField5C = reinterpret_cast<nw4r::lyt::AnimTransform*>(tagProc);
+    mTagProc = tagProc;
     tagProc->Proc(field_9C, mField68, 38.0f, 38.0f);
 
     // Early-init dispatch on the tag-processor mode byte (+0x814). Modes 0-6
@@ -201,12 +201,12 @@ void CTalkWindow::Init() {
         paneF1->FreeStringBuffer();
         paneF1->AllocStringBuffer(0x400);
         paneF1->SetVisible(true);
-        paneF1->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mField5C));
+        paneF1->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProc));
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess01", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess02", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", 0);
 
-        TagProcRenderPage(mField5C,
+        TagProcRenderPage(mTagProc,
                       mLayout->GetRootPane()->FindPaneByName(
                           "txt_mess00", 1),
                       mLayout->GetRootPane()->FindPaneByName(
@@ -334,9 +334,9 @@ void CTalkWindow::Term() {
     CDeviceVI::waitForDrawDone();
     gTalkWinLiveCount--;
     mScene->removeRenderCB(this);
-    if (mField5C != 0) {
-        delete reinterpret_cast<nw4r::lyt::AnimTransform*>(mField5C);
-        mField5C = 0;
+    if (mTagProc != 0) {
+        delete reinterpret_cast<nw4r::lyt::AnimTransform*>(mTagProc);
+        mTagProc = 0;
     }
     if (mLayout != 0) {
         delete mLayout;
@@ -391,7 +391,7 @@ void CTalkWindow::Move() {
             TalkWinPagePaneName[field_A4], 1);
         nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
-        TagProcResetPage(reinterpret_cast<nw4r::lyt::AnimTransform*>(mField5C), p1, p2, p3);
+        TagProcResetPage(reinterpret_cast<nw4r::lyt::AnimTransform*>(mTagProc), p1, p2, p3);
         layoutTalkPanes(this);
         field_B0 = 5;
         break;
@@ -795,7 +795,7 @@ void driveTalkMessage(CTalkWindow* self) {
 
     int state;
     if (GetSysStateFlag31() != 0) {
-        state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mField5C), p1, p2, p3);
+        state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
@@ -805,9 +805,9 @@ void driveTalkMessage(CTalkWindow* self) {
         else
             confirm = (pad->mPressedButtonFlags & 0x00000030) != 0;
         if (confirm != 0)
-            state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mField5C), p1, p2, p3);
+            state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
         else
-            state = TagProcStepMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mField5C), p1, p2, p3);
+            state = TagProcStepMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
     }
 
     if (state == 4) {

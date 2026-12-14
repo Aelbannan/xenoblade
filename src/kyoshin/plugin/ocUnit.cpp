@@ -30,17 +30,12 @@ extern "C" {
     extern u16 gmGlobalFlag42;
     extern u16 gmGlobalFlag44;
     extern char lbl_eu_804FA74C[];
-    extern void* __RTTI__Q22cf12CfObjectMove;
-    extern void* __RTTI__Q22cf8CfObject;
-    extern void* __RTTI__Q22cf13CfObjectModel;
-    extern "C" void* __RTTI__Q22cf13CfObjectActor;
 
     void* func_800BBC0C();
     void CollObjStoreResIdRaw(void* obj, u16 param);
     void UIWin_CreateTalkWin(u32 obj, const char* str, int flag);
     void UIWin_CreateEveTalkWin(u32 obj, const char* str);
     unsigned int UIWin_GetTimer();
-    void* __dynamic_cast(void* src, long offset, const void* src_type, const void* dst_type, void* src2dst);
     int strcmp(const char* s1, const char* s2);
     void* memset(void* ptr, int val, u32 size);
 
@@ -250,7 +245,7 @@ int getUnitHp(VMThread* pThread, int handle) {
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     // Cast to CfObjectActor; if it is one, read the float at vtable slot
     // 0x128 and return it truncated to int, else return 0.
-    cf::CActorParam* actor = (cf::CActorParam*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf13CfObjectActor, (void*)&__RTTI__Q22cf8CfObject, 0);
+    cf::CActorParam* actor = (cf::CActorParam*)dynamic_cast<cf::CfObjectActor*>(obj);
     VMArg retVal;
     if (actor) {
         retVal.type = 3;
@@ -453,7 +448,7 @@ int setActorStatusSelect(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     // dynamic_cast the OC object to a CfObjectMove and toggle its model.
-    cf::CfObjectMove* move = (cf::CfObjectMove*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf12CfObjectMove, (void*)&__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectMove* move = dynamic_cast<cf::CfObjectMove*>(obj);
     if (move) {
         move->CfObjectModel_setModelVisible(b != 0);
     }
@@ -1011,7 +1006,7 @@ int lookAt(VMThread* pThread, int handle) {
     cf::CfObject* self = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     if (targetOC != 0) {
         cf::CfObject* target = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), ((OcUnitHandle*)targetOC)->mObjId04);
-        cf::CfObjectModel* actor = (cf::CfObjectModel*)__dynamic_cast(target, 0, __RTTI__Q22cf13CfObjectModel, __RTTI__Q22cf8CfObject, 0);
+        cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
         if (actor == NULL) {
             // Target is not an actor: aim straight at its position vector.
             ml::CVec3* pos = target->CfObject_getPosVector();
@@ -1196,7 +1191,7 @@ int invin(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
-    cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf13CfObjectActor, (void*)&__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(obj);
     if (actor) {
         if (enable) {
             cf::CBattleManager::getInstance()->clearEventNotify(actor, (u16)1);
@@ -1258,9 +1253,7 @@ int sendBattleEvent(VMThread* pThread, int handle) {
 
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObjectActor* actor =
-        (cf::CfObjectActor*)__dynamic_cast(ArtsSelect_Lookup(ctx, handle), 0,
-                                               (void*)&__RTTI__Q22cf13CfObjectActor,
-                                               (void*)&__RTTI__Q22cf8CfObject, 0);
+        dynamic_cast<cf::CfObjectActor*>((cf::CfObject*)ArtsSelect_Lookup(ctx, handle));
     if (actor) {
         cf::CBattleStateEntry data;
         memset(&data, 0, sizeof(data));
@@ -1284,9 +1277,7 @@ int delBuff(VMThread* pThread, int handle) {
     int index = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
-    // Retail SDA reloc is __RTTI__Q22cf13CfObjectActor (not __RTTI__Q22cf12CfObjectMove).
-    cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf13CfObjectActor,
-                                        (void*)&__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(obj);
     if (actor) {
         cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
         battleMgr->clearActorStatus(actor, (u32)index);
@@ -1301,7 +1292,7 @@ int setColi(VMThread* pThread, int handle) {
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
-    cf::CfObjectMove* actor = (cf::CfObjectMove*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf12CfObjectMove, (void*)&__RTTI__Q22cf8CfObject, 0);
+    cf::CfObjectMove* actor = dynamic_cast<cf::CfObjectMove*>(obj);
     if (actor) {
         CfObjectMove_setRegionAttached(actor, enable ? 1 : 0);
     }

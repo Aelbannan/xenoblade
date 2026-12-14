@@ -11,6 +11,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_800B06A4.hpp"
 
@@ -119,10 +120,6 @@ extern "C" {
     // Shared int->float conversion magic double (0x43300000_80000000), .sdata2.
     extern double lbl_eu_80667978;
 
-    // RTTI type info for dynamic_cast (attack function).
-    // Declared as u32 so MWCC sdata-addresses them (EMB_SDA21) like retail.
-    extern u32 __RTTI__Q22cf12CfObjectMove;
-    extern u32 __RTTI__Q22cf10CfObjectPc;
 
 
 }
@@ -204,9 +201,8 @@ int attack(VMThread* pThread) {
         showArt = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
     }
     for (int i = 0; i < 3; i++) {
-        BtlActorLayout* actor = (BtlActorLayout*)__dynamic_cast(
-            cf::CfGameManager::getPlayer(i), 0, &__RTTI__Q22cf10CfObjectPc,
-            &__RTTI__Q22cf12CfObjectMove, 0);
+        BtlActorLayout* actor = (BtlActorLayout*)dynamic_cast<cf::CfObjectPc*>(
+            cf::CfGameManager::getPlayer(i));
         if (actor != 0) {
             // showArt set: player-side arts on / enemy-side off; cleared: swapped.
             if (showArt != 0) {

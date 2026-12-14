@@ -500604,7 +500604,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "LOD::LODMemMan::registerChildSlot()",
-      "symbol": "registerChildSlot__Q23LOD9LODMemManFPQ23LOD17UnkClass_8046D144P12LODChildDescPUci",
+      "symbol": "registerChildSlot__Q23LOD9LODMemManFPQ23LOD17UnkClass_8046D144P6CLightPA4_Cfi",
       "address": "0x8047530C",
       "size": "0x114",
       "unit": "monolib/src/lod/LODMemMan",

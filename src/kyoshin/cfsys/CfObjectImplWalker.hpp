@@ -321,12 +321,6 @@ struct CfWalkBattleSubC4 {
 };
 
 // Dynamic-cast result status bytes at +0x90/+0x91.
-struct CfWalkCastFlags {
-    u8 _00[0x90];                            // 0x00-0x8F
-    u8 field_90;                             // 0x90
-    u8 field_91;                             // 0x91
-};
-
 // Art/action record (UIWin_BuildFlagBufBySlot / UIWin_BuildFlagBufCanShow result): id word at +0x4.
 struct CfWalkArtRec {
     u8 _00[0x4];                             // 0x00-0x03
@@ -418,7 +412,6 @@ void cfCam_setClear04(void* obj, u32 mask, int flag);
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);
 extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManagerUnityHelpers.hpp (stub def)
-void* __dynamic_cast(void* obj, long offset, const void* srcType, const void* dstType, void* tmp);
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
 
@@ -471,10 +464,6 @@ extern u32 gmPauseFlags;   // presentation bitfield 2 (.sbss)
 extern f32 lbl_eu_80666B8C;   // sdata2 constant
 extern const f32 lbl_eu_80666B88;  // sdata2 constant (0.5f)
 extern char lbl_eu_804FC694[];  // .rodata string/buffer
-// RTTI typeinfo labels for the move sub-object dynamic_cast. Declared as
-// 4-byte pointers so MWCC treats them as sdata2 (emits li @sda21, not lis/addi).
-extern const void* lbl_eu_80661CB0;
-extern const void* __RTTI__Q22cf8CfObject;
 extern char lbl_eu_80573E18[];  // .data CItemFour block (non-SDA)
 
 // Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).

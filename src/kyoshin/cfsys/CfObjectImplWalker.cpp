@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -643,11 +644,10 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     }
     // Non-talk actor: route through the cast checks and the area hooks.
     if ((f64 & 0x4000) != 0 || (f64 & 0x8000) != 0) {
-        cf::CfWalkCastFlags* cast = (cf::CfWalkCastFlags*)__dynamic_cast(
-            actor, 0, (const void*)&lbl_eu_80661CB0,
-            (const void*)&__RTTI__Q22cf8CfObject, 0);
-        if (cast->field_91 == 0xc) return;
-        if (cast->field_90 != 0) {
+        cf::CfObjectPoint* point =
+            dynamic_cast<cf::CfObjectPoint*>((cf::CfObject*)actor);
+        if (point->mFlag91 == 0xc) return;
+        if (point->mFlag90 != 0) {
             getUnk80664658()->field_0x218 = actor;
             return;
         }
@@ -656,7 +656,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (CMenuTutorialList_IsActive() != 0) return;
         if (getInstance__11CSysWinBuffFv() != 0) return;
         MenuUpdate_SignalGlobalField64();
-        ((cf::CfWalkTalkSrc*)cast)->t00(1);
+        point->setStateBitMask(1);
         gmGameFlags |= 0x1000000;
         {
             CfEnumListHolder holder;

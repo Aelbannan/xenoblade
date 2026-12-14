@@ -3981,3 +3981,23 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Chain: CChainGauge has a ctor, reset() and set(float) (code_80296E20.cpp).
   CChainCombo::update/payout are members. requestCancelChain is plain C++. CChainCombo::update
   has a 99.3 residual: retail reuses r3 for the arts-type byte. Five local-order variants failed.
+
+## cp251: hand `__dynamic_cast` calls replaced by C++ `dynamic_cast` (2026-12-14)
+
+- ocUnit (7 sites), CTaskGameEff, pluginBtl, CfObjectImplWalker, CUIWindowManager and LODMemMan
+  now use `dynamic_cast<T*>`. MWCC emits the same `__dynamic_cast(obj, vptr_off, target, source, 0)`
+  call, and every changed function is byte-identical or better.
+- The labels are the real RTTI records: `lbl_eu_80661CB0` = `__RTTI__Q22cf13CfObjectPoint` (weak
+  copy in CfObjectColl.o, renamed). For the rest: 80661B00 = `cf::CfCamEvent` and 80661B30 =
+  `cf::CfCam`; 806624C0/C8/D0/D8 = CScnItemModelNw4r / CfResPcImpl / CScnItemModel / CScnItem.
+- CUIWindowManager's stand-in `IUIWindow`, `IUIWindowSubView` and `CTaskWindowFlags` are gone. It uses
+  the real IUIWindow, whose 0x5C field is the window's `CTagProcessor* mTagProc` (CTalkWindow::Init).
+  The cast target is CTalkWindow (field_AC). CTalkWindow.hpp's UIWin_Create{Quest,Shop,BEDE0}Win
+  prototypes now match the extern "C" definitions.
+- LODMemMan: `LODChildDesc` was CLight. registerChildSlot takes `(CLight*, const Mtx, int)`
+  (renamed), its slot records are GXLightObj, and it calls the real LightCtlInitGXLight prototype.
+  LODMemMan.o now emits weak CScnItem* RTTI copies. The linker keeps CfResPcImpl's, as in retail.
+- Still hand-written (blocked on real classes): CfCam.cpp/CfCamEvent_1.cpp (CfCam/CfCamEvent
+  RTTI hand-defined in CfCam.cpp/CfCamEvent.cpp; CfCamFollow is `novtable`), and CfResPcImpl.cpp
+  (hand CfResPcImpl vtable lbl_eu_80532774 and the RTTI tables). Each needs its class converted to
+  a real one first.

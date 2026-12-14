@@ -107,8 +107,6 @@ struct EffHostObj {
 
 // C-linkage retail effect helpers (CfObjectMove/CScn management).
 
-extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
-                                const void* dst_type, void* src2dst);
 
 
 #include "monolib/scn/CScn.hpp"

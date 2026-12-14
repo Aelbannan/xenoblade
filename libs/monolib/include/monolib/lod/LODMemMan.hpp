@@ -7,7 +7,7 @@ struct CEventFile;
 struct CFileHandle;
 struct CScn;
 struct LODElemList;
-struct LODChildDesc;
+class CLight;
 
 // LOD element and pool-block records shared by the LODMemMan.cpp and
 // code_80471450.cpp TUs.
@@ -86,8 +86,8 @@ public:
                                u8** out48, u8** out4);
     void adjustBufferOffsets(int unused, int unused2, int delta);
 
-    static void registerChildSlot(UnkClass_8046D144* memMan, ::LODChildDesc* desc,
-                                  u8* mtx, int index);
+    static void registerChildSlot(UnkClass_8046D144* memMan, CLight* light,
+                                  const f32 mtx[3][4], int index);
     static void handleViewUpdate(nw4r::g3d::ScnProc* proc, int param);
     static int bindResMdl(UnkClass_8046D144* memMan, CScn* archive, u32 mdlIdx,
                           u32 packed, const f32* mtxSrc);

@@ -30,6 +30,7 @@
 #include <nw4r/db/db_assert.h>              // nw4r::db::Panic
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 class CScn;  // scene wrapper (forward decl; CScnMem.hpp is not included here)
 
@@ -84,16 +85,7 @@ u8 gap_10_8066582F_sbss;
 // (registerChildSlot writes 1 at [index]).
 extern int sLodAttnFnTable[];
 extern int sLodDiffuseFnTable[];
-extern const char lbl_eu_8052637C[];  // acquireResFileSlot Panic file path
-// Panic message for the ResFile alignment check (acquireResFileSlot).
-extern const char lbl_eu_80526354[];
 
-// Runtime helper behind dynamic_cast expressions (used by refreshPaletteBinding's
-// scene-model downcast; the retail call passes explicit RTTI locators).
-extern "C" void* __dynamic_cast(const void* src, const void* srcType,
-                                const void* dstType, long src2dst, int hint);
-extern void* lbl_eu_806624C0;   // RTTI locator (static/source class)
-extern void* lbl_eu_806624D8;   // RTTI locator (target class)
 
 // Scene-item pool sub-list accessor (scn/CScnItemPool.cpp).
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
@@ -440,10 +432,6 @@ extern "C" CScn* Scn_GetCurrentScene();
 u32 getScnRootPtr(CScn* memMan);
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* memMan, u32 idx);
 void* getScnRoot44C(CScn* memMan);
-// CLight::LightCtlInitGXLight (retail keeps the plain unmangled call).  Retail
-// passes the incoming mtx pointer as a third argument; r5 already holds it,
-// so MWCC emits no arg move but keeps r5 live across the body.
-extern "C" void LightCtlInitGXLight(u8* outLight, u8* matrix, u8* mtx);
 
 // updateElementLod's callees: the LOD record helper (coli/code_804A6C60.cpp)
 // and the scene resource helpers (scn/code_804BC9EC.cpp).  Retail keeps the
@@ -2135,11 +2123,9 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
         u8* buf = field_0x5C;
         LODTexGroup* group = (LODTexGroup*)(buf + *(u32*)(buf + 0x70));
         u32* entries = group->mOffsets;
-        // Downcast the scene item to the nw4r model wrapper (RTTI walk);
-        // retail passes the target locator twice (src2dst slot).
-        LODMdlItemView* mdlItem = (LODMdlItemView*)__dynamic_cast(
-            n->mObj, &lbl_eu_806624C0, &lbl_eu_806624D8,
-            (long)&lbl_eu_806624D8, 0);
+        // Downcast the scene item to the nw4r model wrapper.
+        CScnItemModelNw4r* mdlItem =
+            dynamic_cast<CScnItemModelNw4r*>(static_cast<CScnItem*>(n->mObj));
         if (mdlItem == NULL) break;
         nw4r::g3d::ResMdl resMdl(mdlItem->field_0x146C);
         u32 numEntries = resMdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
@@ -2625,20 +2611,6 @@ struct LODChildEntry;
 struct LODChildRec;
 struct LODChild188;
 
-// 0x40-byte child descriptor used by bindLodChildren's group walk and by
-// registerChildSlot's slot registration.
-struct LODChildDesc {
-    u8  mPad_00[0x10];
-    f32 field_0x10;
-    f32 field_0x14;
-    f32 field_0x18;
-    f32 field_0x1C;
-    u8  mPad_20[0x30 - 0x20];
-    u32 field_0x30;            // 0x30 gate word (bit 16: seen this frame)
-    s32 field_0x34;            // kind (3 or 4 -> sLodAttnFnTable path)
-    f32 field_0x38;            // scale
-    u8  mPad_3C[0x40 - 0x3C];  // 64-byte stride
-};
 
 // registerChildSlot is a real LOD::LODMemMan static member.
 
@@ -2671,12 +2643,12 @@ void LOD::UnkClass_8046D144::bindLodChildren(const f32* matrixBlock) {
         *flagA = 2;
         int seen = 0;
         int i = 0;
-        LODChildDesc* d = *(LODChildDesc**)(grp + 0x1144);
+        CLight* d = *(CLight**)(grp + 0x1144);
         s32 count = *(s32*)(grp + 0x1154);
         while (i < count) {
-            if (d->field_0x30 & 0x10000) {
+            if (d->unk30 & 0x10000) {
                 LOD::LODMemMan::registerChildSlot(
-                    (LOD::UnkClass_8046D144*)&this->mG3dMgr, d, (u8*)mtx, g);
+                    (LOD::UnkClass_8046D144*)&this->mG3dMgr, d, mtx, g);
                 seen++;
             }
             i++;
@@ -3025,7 +2997,7 @@ struct LODChildRec {
 // View of the same record anchored at +0x188 (retail holds this base in r31
 // and addresses the slot data, float words and masks relative to it).
 struct LODChild188 {
-    u8  mSlotData[8][0x40];    // 0x00..0x1FF: per-slot 0x40-byte records
+    GXLightObj mSlotData[8];   // 0x00..0x1FF: per-slot GX light objects
     u32 mSlotFloats[8][4];     // 0x200..0x27F: per-slot float-bit words
     s32 field_0x280;           // 0x280 slot index (child + 0x408)
     u32 field_0x284;           // 0x284 used-slot mask
@@ -3042,7 +3014,7 @@ struct LODChild188 {
 // LightCtlInitGXLight, and the done-mask bit is set before the slot index advances.
 // (retail keeps the kind test as two compares; the goto chain reproduces it.)
 // ---------------------------------------------------------------------------
-void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, LODChildDesc* desc, u8* unused, int index) {
+void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, CLight* light, const Mtx mtx, int index) {
     // Declared high-to-low so MWCC's reverse-order stack allocation puts
     // the words at 0x8..0x14 like retail.
     f32 wf3;
@@ -3054,8 +3026,8 @@ void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, LODChildD
     LODChildRec* child = (LODChildRec*)((u8*)memMan + index * 0x28c);
     if (child->field_0x408 >= 8) return;
     LODChild188* p = (LODChild188*)child->mSlotData;
-    if (desc->field_0x34 == 3) goto kind34;
-    if (desc->field_0x34 != 4) goto otherKind;
+    if (light->unk34 == 3) goto kind34;
+    if (light->unk34 != 4) goto otherKind;
 kind34:
     sLodAttnFnTable[index] = 1;
     goto floatsDone;
@@ -3063,16 +3035,16 @@ otherKind:
     p->field_0x284 |= 1 << p->field_0x280;
 floatsDone:
     dst = p->mSlotFloats[p->field_0x280];
-    s = desc->field_0x38;
-    wf0 = desc->field_0x10 * s;
-    wf1 = desc->field_0x14 * s;
-    wf2 = desc->field_0x18 * s;
-    wf3 = desc->field_0x1C;
+    s = light->mIntensity;
+    wf0 = light->mColor.r * s;
+    wf1 = light->mColor.g * s;
+    wf2 = light->mColor.b * s;
+    wf3 = light->mColor.a;
     dst[0] = *(u32*)&wf0;
     dst[1] = *(u32*)&wf1;
     dst[2] = *(u32*)&wf2;
     dst[3] = *(u32*)&wf3;
-    LightCtlInitGXLight((u8*)desc, p->mSlotData[p->field_0x280], unused);
+    LightCtlInitGXLight(light, &p->mSlotData[p->field_0x280], mtx);
     p->field_0x288 |= 1 << p->field_0x280;
     p->field_0x280++;
 }

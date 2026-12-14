@@ -1596,7 +1596,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
                 if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z >
                     0.25f) {
                     f32 rate = 40.0f /
-                               *(float*)reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
+                               *reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
                     setMoveFacing((cf::CtrlMoveBase*)self, &dir, rate);
                 } else {
                     self->mpDataPtr->field_0x14 =
@@ -1606,7 +1606,7 @@ int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self) {
                 ml::CVec3 dir;
                 moveBaseUpdate(self, &dir, &view->mVec144, 1, 0);
                 f32 rate = 40.0f /
-                           *(float*)reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
+                           *reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getMoveRateScale();
                 setMoveFacing((cf::CtrlMoveBase*)self, &dir, rate);
             }
         }
@@ -1699,7 +1699,7 @@ d51c_97c:
 }
 
 
-u32* cf::CfObjectMove::CfObject_getMoveRateScale() { return (u32*)&this->mField6E4; }
+f32* cf::CfObjectMove::CfObject_getMoveRateScale() { return &this->mField6E4; }
 
 // Enemy movement-controller (re)initialisation (retail CtrlMoveEne_InitMoveHook): picks a
 // state from a bdat column, installs the matching move hook, seeds the +0x4C
@@ -3326,11 +3326,11 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
             reinterpret_cast<cf::CfObject*>(&player->mSub)
                 ->CfObject_getCurrentTarget());
         if (tgt != 0) {
-            f32* eneScale = (f32*)reinterpret_cast<cf::CfObject*>(&ene->mSub)
+            f32* eneScale = reinterpret_cast<cf::CfObject*>(&ene->mSub)
                                 ->CfObject_getMoveRateScale();
             if (*eneScale != 0.0f) {
                 f32* pcScale =
-                    (f32*)reinterpret_cast<cf::CfObject*>(&player->mSub)
+                    reinterpret_cast<cf::CfObject*>(&player->mSub)
                         ->CfObject_getMoveRateScale();
                 if (*pcScale != 0.0f) {
                     tgt = (cf::CFunc80091864Target*)(
@@ -3352,11 +3352,11 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                                         ->CfObject_getCurrentTarget());
                                 f32 arts = tgt->field_14;
                                 f32 er =
-                                    *(f32*)reinterpret_cast<cf::CfObject*>(
+                                    *reinterpret_cast<cf::CfObject*>(
                                          &ene->mSub)
                                          ->CfObject_getMoveRateScale();
                                 f32 pr =
-                                    *(f32*)reinterpret_cast<cf::CfObject*>(
+                                    *reinterpret_cast<cf::CfObject*>(
                                          &player->mSub)
                                          ->CfObject_getMoveRateScale();
                                 speed = arts * (pr / er);
@@ -3470,7 +3470,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
 
     this->field_0x17C &= ~0x8000u;
     f32 scaled =
-        speed * *(f32*)reinterpret_cast<cf::CfObject*>(&ene->mSub)
+        speed * *reinterpret_cast<cf::CfObject*>(&ene->mSub)
                      ->CfObject_getMoveRateScale();
     f32 nearR;
     f32 farR;
@@ -3775,11 +3775,11 @@ void cf::CtrlMoveEne::RateRandGate32Slot384(u32* out1, f32* out2) {
 // is +0x1D8 over +0x138 (0.0f fallback when the divisor reads 0).
 void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
     if (ml::math::mtRand(100) >= 0x50) {
-        f32 div = *(float*)this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
+        f32 div = *this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
         f32 result;
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
-            f32 denom = *(float*)sub->CfObject_getMoveRateScale();
+            f32 denom = *sub->CfObject_getMoveRateScale();
             result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
@@ -3788,11 +3788,11 @@ void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
         *out1 = 0x3C;
         this->field_0x17C |= 0x80;
     } else {
-        f32 div = *(float*)this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
+        f32 div = *this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
         f32 result;
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
-            f32 denom = *(float*)sub->CfObject_getMoveRateScale();
+            f32 denom = *sub->CfObject_getMoveRateScale();
             result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
@@ -3809,11 +3809,11 @@ void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
 void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
     int r = ml::math::mtRand(100);
     if (r >= 0x5A) {
-        f32 div = *(float*)this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
+        f32 div = *this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
         f32 result;
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
-            f32 denom = *(float*)sub->CfObject_getMoveRateScale();
+            f32 denom = *sub->CfObject_getMoveRateScale();
             result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
@@ -3825,11 +3825,11 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
         if (r >= 0x3C) {
             *out2 = 1.0f;
         } else {
-            f32 div = *(float*)this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
+            f32 div = *this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
             f32 result;
             if (div) {
                 cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
-                f32 denom = *(float*)sub->CfObject_getMoveRateScale();
+                f32 denom = *sub->CfObject_getMoveRateScale();
                 result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
             } else {
                 result = 0.0f;

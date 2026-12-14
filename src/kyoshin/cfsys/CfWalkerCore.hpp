@@ -4,7 +4,7 @@
 
 namespace ml { struct CVec3; }
 
-// Move-sub view of the walker's battle object, split out of
+// Move-sub view (CfObjectMove vtable/fields) of the battle actor, split out of
 // CfObjectImplWalker.hpp so TUs that only need the class (pluginBtl) do not
 // inherit that header's C++-linkage function decls (they clash with the
 // canonical extern "C" decls). Single definition: CfObjectImplWalker.hpp
@@ -13,7 +13,6 @@ namespace ml { struct CVec3; }
 
 namespace cf {
 
-class CfWalkBattleObj;
 struct CfWalkMovePos;
 
 

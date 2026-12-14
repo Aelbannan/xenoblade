@@ -6,7 +6,7 @@
 #include "monolib/math/MathConstants.hpp"
 
 // Shared move-rate scale word handed out by the base CfObject slot 0x138.
-extern u32 gObjectMoveRateScale;
+extern f32 gObjectMoveRateScale;
 
 namespace cf {
     struct CfObjectSub54 {
@@ -151,7 +151,7 @@ namespace cf {
         virtual nw4r::math::MTX34* CfObject_getPosSample(int arg) const { return 0; } //0x12C
         virtual float CfObject_getHeightDiff() const { return 0.0f; } //0x130 (was UnkVirtualFunc56)
         virtual void CfObject_setMoveValue(float value) {} //0x134
-        virtual u32* CfObject_getMoveRateScale() { return &gObjectMoveRateScale; } //0x138
+        virtual f32* CfObject_getMoveRateScale() { return &gObjectMoveRateScale; } //0x138
         virtual void CfObject_setMoveScale(float value) {} //0x13C (Move stores f1; retail Fv)
         virtual float CfObject_getMoveFactor() { return 0.0f; } //0x140
         virtual void CfObject_setAnimSlotEntry(u32 a, u32 b) {} //0x144

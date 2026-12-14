@@ -458,7 +458,7 @@ extern const f32 lbl_eu_804FB9C8[];
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
-    return *(f32*)mpDataPtr->mPosObj->CfObject_getMoveRateScale()
+    return *mpDataPtr->mPosObj->CfObject_getMoveRateScale()
                ? ((CtrlMoveEneSub*)mpDataPtr->mPosObj)->getRateRatio()
                : 0.0f;
 }

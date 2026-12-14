@@ -2081,8 +2081,8 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 87,
-   "ptr_arith": 2,
-   "void_ptr": 21
+   "ptr_arith": 1,
+   "void_ptr": 19
   },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 7,

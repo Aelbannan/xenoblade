@@ -26,7 +26,6 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 u32 Tok_Pack08(u32 a, u32 b);
 u32 Tok_Pack10(u32 a, u32 b, u32 c);
 extern "C" u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
-extern void* gpBattleCtrlBdatTable;
 extern u32 gCurFldMapRow;
 extern void* gEveBdatData;
 extern void* gpBdatFetchCache;
@@ -116,7 +115,7 @@ void cf::CfBdat::resetMapBdatFileDataPointers() {
     spCurMapEffListFileData = NULL;
     spCurMapObjListFileData = NULL;
     spCurMapLodListFileData = NULL;
-    gpBattleCtrlBdatTable = NULL;
+    spCurMapSeListFileData = NULL;
     spCurFldGimCamListFileData = NULL;
     spCurLItemListFileData = NULL;
     spCurExTalkListFileData = NULL;
@@ -147,7 +146,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     name.format("maplodlist%02d%02d", mapId, areaId);
     spCurMapLodListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapselist%02d%02d", mapId, areaId);
-    gpBattleCtrlBdatTable = getFP(name.c_str());
+    spCurMapSeListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("FLD_GimCamList%02d%02d", mapId, areaId);
     spCurFldGimCamListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("Litemlist%02d%02d", mapId, areaId);
@@ -197,7 +196,7 @@ void* cf::CfBdat::spFldMapListFileData;
 BdatFileData* cf::CfBdat::spCurMapEffListFileData;
 void* cf::CfBdat::spCurMapObjListFileData;
 BdatFileData* cf::CfBdat::spCurMapLodListFileData;
-void* gpBattleCtrlBdatTable;
+BdatFileData* cf::CfBdat::spCurMapSeListFileData;
 BdatFileData* cf::CfBdat::spCurFldGimCamListFileData;
 BdatFileData* cf::CfBdat::spCurLItemListFileData;
 BdatFileData* cf::CfBdat::spCurExTalkListFileData;

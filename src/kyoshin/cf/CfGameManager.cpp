@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -104,7 +105,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // reloc symbol is the unmangled name)
 extern "C" void* __ct__80075298(void* gmObj);
 extern "C" void MenuSnd_ClearSlot_88584(void* gmObj);
-extern "C" void BattleWork_InitStateWork(void* gmObj);
 
 extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
@@ -138,7 +138,6 @@ extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 extern "C" void CamEvtClearSlotBytes(void* manager);
-extern "C" void func_801AAD08();
 extern u8 gSoundSystemInitFlag;
 extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
 void loadLayoutScales();
@@ -509,7 +508,6 @@ struct SceneCDA8View {
 
 extern "C" s32 gmCommandCounter;
 extern "C" u8 gmGlobalFlag34;
-extern "C" void BattleWork_TickDriver(UnkClass_8007E864* object);
 
 #include "kyoshin/code_801A929C.hpp"
 void gmResetSubMgrs();
@@ -935,7 +933,6 @@ extern "C" UnkClass_800821F8* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* s
 
 extern "C" void loadMapBdatFileDataPointers__Q22cf6CfBdatFii(u32 first, u32 second);
 cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
-extern "C" void BattleWork_FillStateWork(void* param);
 
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
@@ -1325,7 +1322,7 @@ cf::CfGameManager::~CfGameManager() {
     gmFileObject(unk90);
     unk90 = nullptr;
     if (unkA8 != nullptr) {
-        BattleWork_InitCtrlWork((CtrlWork*)unkA8);
+        unkA8->reset();
     }
     if (unkA0 != 0) {
         unkA0->releaseHandle();
@@ -1353,7 +1350,7 @@ void cf::CfGameManager::resetManagerState() {
         manager->mMapObjList->freeSlots();
     }
     if (manager->unkA8 != nullptr) {
-        BattleWork_InitCtrlWork((CtrlWork*)manager->unkA8);
+        manager->unkA8->reset();
     }
     if (gmSubManager60 != 0) {
         MenuSnd_StopAllSlots_8774((SoundSlot*)gmSubManager60);
@@ -1447,13 +1444,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
     }
     gmSubManager60 = reinterpret_cast<u32>(object);
 
-    heap = CfRes_getAllocHandle();
-    memory = mtl::MemManager::allocate(0x1C20, heap);
-    object = memory;
-    if (memory != nullptr) {
-        BattleWork_InitStateWork(memory);
-    }
-    unkA8 = static_cast<UnkClass_8007E864*>(object);
+    unkA8 = new (CfRes_getAllocHandle()) CtrlWork();
 
     if (sEneColiProbe != nullptr) {
         sEneColiProbe->mHeap =
@@ -1682,7 +1673,7 @@ stateUpdated:
             ;
         }
     }
-    BattleWork_TickDriver(manager->unkA8);
+    manager->unkA8->tick();
 }
 
 void cf::CfGameManager::updatePresentationTick() {
@@ -2023,7 +2014,7 @@ void cf::CfGameManager::notifyObjectMapChange() {
 }
 
 void cf::CfGameManager::func_8007D84C() {
-    func_801AAD08();
+    CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
     ArtsSelect_Clear(ArtsSelect_GetContainer());
     CfSoundMan_StopAllModes(1);
@@ -2049,7 +2040,7 @@ void cf::CfGameManager::func_8007D84C() {
     gmCommandCounter = 0;
     gmBaseTimeScale = zeroF;
     if (unkA8 != nullptr) {
-        BattleWork_InitCtrlWork((CtrlWork*)unkA8);
+        unkA8->reset();
     }
     if (unkA0 != 0) {
         unkA0->releaseHandle();
@@ -2325,7 +2316,7 @@ void cf::CfGameManager::teardownGameManager() {
     gmFileObject(manager->unk90);
     manager->unk90 = nullptr;
     if (manager->unkA8 != nullptr) {
-        BattleWork_InitCtrlWork((CtrlWork*)manager->unkA8);
+        manager->unkA8->reset();
     }
     if (manager->unkA0 != 0) {
         manager->unkA0->releaseHandle();
@@ -2338,7 +2329,7 @@ void cf::CfGameManager::teardownGameManager() {
     }
     manager->unkB0 = nullptr;
     if (manager->unkA8 != nullptr) {
-        __dt__801A9F78(manager->unkA8, 1);
+        delete manager->unkA8;
         manager->unkA8 = nullptr;
     }
     if (manager->unkA0 != 0) {
@@ -2447,7 +2438,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
     gmGlobalFlag44 = mapSub;
     gmGameFlags &= ~0x1800;
     gmPauseFlags &= ~0x100000;
-    BattleWork_InitCtrlWork((CtrlWork*)manager->unkA8);
+    manager->unkA8->reset();
     manager->unkA0->releaseHandle();
     manager->mMapObjList->freeSlots();
     manager->field_0x86 = 0;
@@ -2497,7 +2488,7 @@ void cf::CfGameManager::loadPlayerResources(u32 first, u32 second) {
     loadMapBdatFileDataPointers__Q22cf6CfBdatFii(first, second);
     cf::CfGameManager::isFieldDataReady(first, second);
     if (manager->unkA8 != nullptr) {
-        BattleWork_FillStateWork(manager->unkA8);
+        manager->unkA8->fill();
     }
 }
 
@@ -4981,7 +4972,7 @@ void cf::CfGameManager::func_80085FB8() {
     CfRes_callFunc_67FE0();
     CamEvtClearSlotBytes(mgr->unkB4);
     CamEvtSearchStateVal(0);
-    func_801AAD08();
+    CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
     getInstance__Fv();
     walkReslistByMask(nullptr, 0x10000);

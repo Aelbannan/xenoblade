@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
@@ -541,7 +542,7 @@ int CfResBuffer::fadeClear() {
         cf::CfGameManager::func_8008566C(0x1e, &v, 0);
         cf::CfGameManager::cleanupMapEffects();
     }
-    func_801AAC78(0);
+    CtrlWork::setDisabled(0);
     return 0;
 }
 

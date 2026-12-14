@@ -5,6 +5,7 @@
 // 0x80503140), .sbss globals and the trailing static initializer.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
@@ -60,7 +61,7 @@ static inline float reloadDelay() {
         }
         int ok = 0;
         if (sel != 0) {
-            if (BattleWork_CheckEffectTableReady(sel) != 0) {
+            if (CtrlWork::checkEffectTableReady(sel) != 0) {
                 ok = 1;
             }
         }
@@ -381,7 +382,7 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
 
 // Returns a delay/timer float: two flag checks against gmGameFlags
 // short-circuit to the default; otherwise the value depends on
-// sReloadType (1 -> 0x65, 2 -> 0x66) passing through BattleWork_CheckEffectTableReady.
+// sReloadType (1 -> 0x65, 2 -> 0x66) passing through CtrlWork::checkEffectTableReady.
 float getReloadDelay() { return reloadDelay(); }
 
 // Main reload driver: when the type check (isReloadReady) reports 1, refresh

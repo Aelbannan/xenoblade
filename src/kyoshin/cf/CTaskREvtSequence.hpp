@@ -132,7 +132,6 @@ extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 // Imports for EvtSeqPumpCxStream (fade/arm sequence state): CfGameManager helpers
 // (caller shape - retail symbols are Fv) and the voice/UI-system arm helper
 // (code_801A929C.cpp).
-extern "C" void func_801AAC78(u8 v);
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
 void* EneSt_GetSingleton();
@@ -792,7 +791,6 @@ void MiniMapSetActiveFlag();
 void IdTable_SeekIndex(int index);
 extern "C" void MenuSnd_SetBGM_89034(const char* name, int flag, float f1, float f2);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
-extern "C" void BattleWork_StoreFlagByte1B(u8 v);
 
 
 // Imports for EvtSeqUpdateSequence (event-sequence update): scene fade helpers

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <types.h>
+#include "kyoshin/code_801A929C.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -962,7 +963,7 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* seq) {
     if (isEventPending() != 0) {
         gmPauseFlags |= 0x800000;
         cf::CfGameManager::stubEmptyD(0x1000, 1);
-        func_801AAC78(1);
+        CtrlWork::setDisabled(1);
     }
 }
 
@@ -2118,9 +2119,9 @@ void EvtSeqStopSequence(void* selfv) {
         }
     }
     if (isEventPending() != 0) {
-        func_801AAC78(0);
+        CtrlWork::setDisabled(0);
     }
-    BattleWork_StoreFlagByte1B(0);
+    CtrlWork::setRestrict(0);
     CGame::setTaskManagerUpdateCount(1);
     seq->field_0xC4 = 0;
     if ((seq->field_0x5C & 0x04000000) != 0) {
@@ -2666,7 +2667,7 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* seq) {
                           dur);
             break;
         case 7:
-            BattleWork_StoreFlagByte1B(1);
+            CtrlWork::setRestrict(1);
             break;
         }
     }

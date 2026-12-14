@@ -3377,3 +3377,19 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Removed the fake ArtsSelect_SyncRows_UNUSED stub (not in retail).
 - Deferred: CfCamEventManager heap-new in func_8007C6C0. Including CfCamEvent_1.hpp in CfGameManager.cpp clashes with the CamEvtCreateSlotObj types: UnkClass_800821F8 is defined five times, plus CfCamEventObj. The unkB0 camera-object type needs to be unified first. __ct__80075298/__dt__8007540C are CfCamEventManager's ctor/dtor, and CamEvtClearSlotBytes should become a member.
 - Next: SoundSlot (MenuSnd_ClearSlot_88584, 0x39C, dtor __dt__801886EC; gmSubManager60 is typed u32) and CtrlWork (BattleWork_InitStateWork, 0x1C20, dtor __dt__801A9F78; unkA8 is typed UnkClass_8007E864) real classes for the remaining func_8007C6C0 shims.
+
+## DONE cp218
+- ctrlwork: CfGameManager +0xA8 (was UnkClass_8007E864*) is `CtrlWork*`, the 0x1C20 map ambient-SE controller. Its class and CtrlState now live in kyoshin/code_801A929C.hpp.
+  - Merged views: CtrlState absorbs SndCtrlObj, and CtrlWork absorbs UpdWork/UpdEntry and DirTargetInfo. Fields: mPos/mTarget listener override at +0x00/+0x0C, mPairValid/mGate/mDisabled/mRestrict, s16 mCursor (lha), entries at +0x20.
+  - Retail reads `mEntries[idx].m2E` at this+idx*0x38+0x4E. The old UpdEntry +0x2E view read the wrong field.
+  - Bdat_ReadCell_B434 takes 4 params. Its fake 5th "entryBase" argument was just the &mEntries[idx] temp left in r7.
+  - CtrlState::tick (was BattleWork_TickSndCtrl) loses the same fake 4th argument.
+  - Ctor: retail stores pos (0,1,0) and target 0, not six 1.0f. It inits the flags/cursor in the mem-initializer list, and the CtrlState inline ctor (1,0,1,0xFFFF,0,0,0) gives the peeled, 8x-unrolled array loop. reset() is out of line and inlined into the ctor.
+  - Heap `new (CfRes_getAllocHandle()) CtrlWork()` and `delete`.
+  - Members: reset/fill/tick/testModePhase. Statics reading spInstance: checkEffectTableReady/applyVolume/applyVolumeStore/setDisabled/setRestrict/setPair/clearPair. Callers in CfGameManager, pluginSnd, CTaskREvtSequence, code_8016F2E0 and code_8018F8D8 are updated (pluginSnd's SndVec3 view is gone).
+  - Results: ctor 77.2 -> 93.8, dtor 0 -> 100, tick 81.7 -> 84.6, func_8007C6C0 88.9 -> 90.4.
+- mapse: gpBattleCtrlBdatTable is cf::CfBdat::spCurMapSeListFileData. It sits in the spCur*FileData .sbss run, is loaded from "mapselist%02d%02d", and was already declared in CfBdat.hpp but never defined.
+- Residuals:
+  - setPair copies CVec3 as a block, giving paired lwz/lwz/stw/stw; retail alternates lwz/stw (91 -> 75.5 fuzzy). The old 91 came from a u32 word-copy cast.
+  - The TU literal pool order: retail is 1.0, 0.0, 0.5, ...; ours starts with 0.5. setDisabled keeps the pre-existing extern lbl_eu_80667D64 until that is solved.
+  - reset() uses a named mem_fun_ref local, which makes the standalone reset 100. The inlined copy in the ctor then has the two PTMF stack temps swapped.

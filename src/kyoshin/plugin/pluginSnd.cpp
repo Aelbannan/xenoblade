@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -26,17 +27,9 @@ struct SoundSlotEntry {
     u16 field_0x2A;
 };
 
-// 3-component float vector used by seCamPos for the camera position pair.
-struct SndVec3 {
-    float x;
-    float y;
-    float z;
-};
 
 extern "C" {
-    extern void BattleWork_ApplyVolumeStore(u32 id, u32 vol, float fade);                // map SE volume (tail-call stub)
     extern SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);                      // SE slot lookup (tail-call stub)
-    extern void BattleWork_CopyPairToWork(SndVec3* pos, SndVec3* target);              // set map camera position
 }
 
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
@@ -357,7 +350,7 @@ int volSeMap(VMThread* pThread) {
     }
     int fadeInt = (int)fade;
     int vol = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
-    BattleWork_ApplyVolumeStore(id, vol, (float)fadeInt / 4096.0f);
+    CtrlWork::applyVolumeStore(id, vol, (float)fadeInt / 4096.0f);
     return 0;
 }
 
@@ -407,25 +400,16 @@ int seCamPos(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, argPos++);
         vmArgFixedGet(argPos, arg);
     }
-    SndVec3 pos = {
-        (float)x / 4096.0f,
-        (float)y / 4096.0f,
-        (float)z / 4096.0f,
-    };
-    SndVec3 target = {
-        (float)x / 4096.0f,
-        (float)y / 4096.0f,
-        (float)z / 4096.0f,
-    };
-    BattleWork_CopyPairToWork(&pos, &target);
+    ml::CVec3 pos((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
+    ml::CVec3 target((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
+    CtrlWork::setPair(&pos, &target);
     gSoundSystemInitFlag = 1;
     return 0;
 }
 
 int clearCamPos(VMThread* pThread) {
     extern unsigned char gSoundSystemInitFlag;
-    extern void func_801AAD08();
-    func_801AAD08();
+    CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
     return 0;
 }

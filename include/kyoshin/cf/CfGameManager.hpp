@@ -21,7 +21,7 @@ class UnkClass_80186D20;
 class CfCamEventManager;
 class UnkClass_800821F8;
 struct CfResBuffer;
-class UnkClass_8007E864;
+class CtrlWork;
 class CSysWinBuff;
 class Unk80EE4Data;
 class UnkClass_800817BC;
@@ -202,7 +202,7 @@ namespace cf{
         // opaque widget-list block torn down by func_80186664 (u8* ABI; the
         // func_80186D20 helper also takes void*), so keep the member as u8*.
         CfMapObjList* mMapObjList;
-        UnkClass_8007E864* unkA8;
+        CtrlWork* unkA8;
         CfResBuffer* unkAC;
         UnkClass_800821F8* unkB0;
         CfCamEventManager* unkB4;
@@ -561,7 +561,6 @@ extern "C" void func_8012F87C(u32 value);
 void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
-extern "C" void* __dt__801A9F78(void* gmObj, s32 deleteFlag);
 extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
 extern "C" void* __dt__801886EC(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();

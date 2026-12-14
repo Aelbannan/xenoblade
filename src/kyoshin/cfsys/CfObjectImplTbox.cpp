@@ -130,7 +130,7 @@ void cf::CfObjectImplTbox::tickState0() {
                     (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
                 if (eff != nullptr) {
                     // The effect's owner is this impl's IObjectInfo base.
-                    eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
+                    eff->mFieldB0 = this;
 
                     mChild = eff;
                     bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);
@@ -180,7 +180,7 @@ void cf::CfObjectImplTbox::tickState1() {
     }
 
     // The effect's owner is this impl's IObjectInfo base.
-    eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
+    eff->mFieldB0 = this;
 
     mChild = eff;
     bindPartnerO_((cf::CfObjectEff*)eff, tboxDriver(this), NULL);

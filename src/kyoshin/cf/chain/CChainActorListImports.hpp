@@ -39,18 +39,6 @@ extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,
                              cf::CfObjectActor* objA,
                              cf::CfObjectActor* objB);
 
-// Tail view of the battle object (shared with CChain.cpp / CSuddenCommu):
-// an embedded sub-object with a manual vtable sits at +0x3E9C, and +0x3F60
-// holds a battle-object pointer queried by getAnimModelId. This TU now calls
-// the same slots through cf::CfObjectActor (CChainTimer.hpp) instead.
-class CChainBattleObjTail {
-public:
-    u8 field_0[0x3E9C];  //0x0
-    u32 field_0x3E9C;    //0x3E9C embedded sub-object (vtable at its +0)
-    u8 field_0x3EA0[0x3F60 - 0x3EA0];
-    u32 field_0x3F60;    //0x3F60
-};
-
 // (Former CChainSub4/CChainVoiceSub pads removed: +0x30 is
 // cf::CObjectState::getStateData() on CActorState::unk4, +0x4C is
 // cf::CObjectParam::CObjectParam_getSelfObjectId() on the actor's

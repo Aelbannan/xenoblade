@@ -3845,3 +3845,45 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     was worse (rearmTimer, tryStart).
   - CChainImports' CCharVoiceMan_ForwardNodeCall decl still uses the CChainBattleObjTail view.
     CfObjectEff::mFieldB0 is probably IObjectInfo*.
+
+## cp244 — CChain views, CfObjectEff::mFieldB0, CPcEffect07 TU (2026-12-14)
+
+- CChainBattleObjTail is gone. CChain_ReloadVoiceDispatch takes (mode, CfObjectActor* self,
+  CfObjectActor* other), ProbeActorReady takes CfObjectActor*, and CCharVoiceMan_ForwardNodeCall
+  takes CfObjectMove*. The CChainField3F60 word view is also gone: actor+0x3F60 is
+  CfObjectMove::mTarget[0] (cf::CActParamAnimGame*), and the 0x10000 test is
+  CActParamAnimGame::hasFlag10000(). No score change.
+- CfObjectEff::mFieldB0 is `IObjectInfo*`. Evidence: CfObjectEff dispatches slot +0x0C through it
+  for every owner (CVision, CChainEffect, CfGimmick*, CSuddenCommu, CfObjectImplMove/Tbox, and
+  CPcEffect07). CPcEffect07's primary vtable group is exactly {dtor, releaseEffect}. So the
+  CPcEffectBank view is `private IObjectInfo`, and retail RTTI still lists only cf::IPcEffect
+  (verified: MWCC omits the private base). The weak __dt__IObjectInfo copy in CPcEffect07.o
+  follows the same pattern as the existing IPcEffect one.
+- CPcEffect07 TU, view-free:
+  - CPcEffect07Obj is CfObjectEff. PcEffectData is CPcEffect07 itself (gpPcEffectData is a
+    CPcEffect07*).
+  - PcEffectActorView/ScheduleSub/SchedFetchSub are CfObjectActor/CfObjectMove: slot 0x220 is
+    CfObjectMove_loadResourceById and 0x12C is CfObject_getPosSample. retail calls the latter on
+    the actor without a null check; the bindPartnerO_ conversion does have one.
+  - PcEffectSchedHolder is CfObjectEff (+0x94 = mChildEff).
+  - PcEffectFactoryView::Create is the bank's own primary-vtable slot 0x28, the non-thunk
+    createEffect. It takes 4 args, as forwardVf0C also shows, so createEffect has an unused 4th
+    parameter.
+  - CfObjectImplPcSub is IPcEffect: `new (heap) CPcEffect07(actor)`, `delete`, tick/update.
+  - The PcEffectScanRec/SpawnRec/MatSlot record views became plain `mEntries[i]` indexing, which
+    MWCC strength-reduces into the retail base+disp forms. update() needs a per-iteration
+    `PcEffectEntry* e = &mEntries[i]`. countPcEffectSlots is a `for (i = 0; i < 3; i--)` loop:
+    retail's typo, kept as compiled.
+  - The us .data split was 0xC short, unlike jp. sSlotSampleIds {0xC8,0xC9,0xCA} and
+    sEffectResIds (u16 x6) are now defined here. +80 .data, +48 .rodata; ctor and spawnPcEffect
+    are ✓.
+  - Removed getEffectMax/isSlotActive: unused duplicates of getEffectBankByte and
+    isPcEffectSlotActive with no retail trace.
+- Open:
+  - dropPendingFx 97.8. Retail fully unrolls to fixed offsets with one hoisted zero and a bnelr on
+    the last guard. The plain loop gives a 2x+remainder unroll like freePcEffects; three explicit
+    blocks lose the zero hoist. It keeps the loop-2-plus-peel form.
+  - setChildB59__/setChildScl__ and the other extern "C" `xxx__` CfObjectEff shims (about 20
+    callers) should become CfObjectEff members.
+  - The decomp CfObjectImplMove.o emits base-RTTI relocs (IActParamEvent x2, IObjectInfo,
+    CfObjectImpl) that the retail object lacks.

@@ -597,7 +597,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 if (mLinkEff == nullptr) {
                     mLinkEff = (CfObjectEff*)cf::CfGameManager::createNpcActor(0x16);
                     if (mLinkEff != nullptr) {
-                        mLinkEff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
+                        mLinkEff->mFieldB0 = this;
                     }
                 }
                 if (mLinkEff != nullptr) {

@@ -26,7 +26,7 @@ namespace cf {
         int TryActivateChain(u32 param);
         int CheckActivateReady(u32 param);
         int ScanGimmickArts();
-        int ProbeActorReady(CChainBattleObjTail* target);
+        int ProbeActorReady(CfObjectActor* target);
 
         // Head fields of CChain used by CChain_TickChain's state machine: the
         // 0x18-byte head region with typed fields (s8 index bytes, u8 state/flag

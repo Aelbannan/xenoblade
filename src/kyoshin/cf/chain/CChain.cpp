@@ -152,8 +152,8 @@ __declspec(noinline) void CChain_RetireVoiceId() {
 // Reload the chain voice: retire any currently loaded voice id, allocate a
 // new voice node, and dispatch it against the battle-object sub-object.
 // @p c (unused) mirrors the retail three-arg call shape.
-void CChain_ReloadVoiceDispatch(u8* a, CChainBattleObjTail* b, int c) {
-    int ret = CChain_PickVoiceId((int)a, reinterpret_cast<cf::CfObjectActor*>(b), reinterpret_cast<cf::CfObjectActor*>(c));
+void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
+    int ret = CChain_PickVoiceId(mode, speaker, other);
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
@@ -161,8 +161,7 @@ void CChain_ReloadVoiceDispatch(u8* a, CChainBattleObjTail* b, int c) {
     int id = CCharVoiceMan_AllocChainVoiceId();
     sChainVoiceId = id;
     if ((u32)id + 0x10000 != 0xffff) {
-        if (b != 0) b = (CChainBattleObjTail*)&b->field_0x3E9C;
-        CCharVoiceMan_ForwardNodeCall(id, b, ret);
+        CCharVoiceMan_ForwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
 // Chain-voice selection: pick a voice id by mode. Modes 0/4/5 roll simple
@@ -1232,9 +1231,7 @@ void cf::CChain::AdvanceChainLink() {
         p[0x772]->setRunKey(runKey);
     }
     actor->unk0->CBattleState_clearStatusId(0xeb);
-    u8* spot = (u8*)actor->unk0;
-    if (spot != 0) spot = (u8*)&((CChainBattleObjTail*)spot)->field_0x3E9C;
-    cf::CfGameManager::syncBattleState(spot);
+    cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(actor->unk0));
     if ((s8)mHead.field_1 != -1) {
         reinitChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
         actor->reloadVoice(2, 0);
@@ -1586,7 +1583,7 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
 // resolves the member-list entry for the target battle object and gates on
 // the chain battle-object availability (CChain::ScanGimmickArts) plus the target's
 // +0x3F60 flag word bit 16 (0x10000).
-int cf::CChain::ProbeActorReady(CChainBattleObjTail* target) {
+int cf::CChain::ProbeActorReady(CfObjectActor* target) {
     u32 v = mHead.field_2;
     int ok = 0;
     if (1 <= v && v <= 0x18) ok = 1;
@@ -1604,8 +1601,8 @@ int cf::CChain::ProbeActorReady(CChainBattleObjTail* target) {
         if (ScanGimmickArts() == 0) memberOk = 1;
     }
     if (memberOk != 0) {
-        cf::CChainField3F60* f = (cf::CChainField3F60*)target->field_0x3F60;
-        int flag = (f != 0 && (f->field_4EC & 0x10000) != 0);
+        cf::CActParamAnimGame* anim = target->mTarget[0];
+        int flag = (anim != 0 && anim->hasFlag10000());
         if (flag == 0) result = 1;
     }
     return result;
@@ -1679,14 +1676,11 @@ void cf::CChainActor::update() {
 // the target's embedded sub-object when a target is set, then clear the
 // target pointer and its flag word.
 void cf::CChainActor::detach() {
-    CChainBattleObjTail* p = (CChainBattleObjTail*)unk0;
+    CfObjectActor* p = unk0;
     if (p != NULL) {
-        // Dead second null-check keeps the retail duplicated-branch shape
-        // around the +0x3e9c re-bias.
-        if (p != NULL) {
-            p = (CChainBattleObjTail*)&p->field_0x3E9C;
-        }
-        if (lookupWorkAtAddr(p) != 0) {
+        // The static_cast de-bias (+0x3E9C) re-tests p, giving retail's
+        // duplicated null branch.
+        if (lookupWorkAtAddr(static_cast<CfObjectMove*>(p)) != 0) {
             setChainMode(0);
             setMoveLock(0);
         }
@@ -1813,9 +1807,9 @@ int cf::CChainActor::checkReady(int param) {
                 ret = 0;
             } else {
                 cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
-                cf::CChainField3F60* f = ((cf::CChainField3F60*)battleObj->mTarget[0]);
+                cf::CActParamAnimGame* f = battleObj->mTarget[0];
                 int flag = 1;
-                if (f != 0 && (f->field_4EC & 0x10000) != 0) {
+                if (f != 0 && f->hasFlag10000()) {
                     flag = 0;
                 }
                 if (flag != 0) {

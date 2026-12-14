@@ -1380,7 +1380,7 @@ kyoshin/menu/CMenuBattleCommu.cpp:
 	extabindex  start:0x8002ABEC end:0x8002AC64
 	.text       start:0x801B1550 end:0x801B3194
 
-	.data        start:0x80533638 end:0x80533744
+	.data        start:0x80533638 end:0x80533738
 	.rodata        start:0x805047e8 end:0x805049f8
 	.sbss        start:0x80664390 end:0x80664398
 	.sdata        start:0x806625C0 end:0x806625C8
@@ -1390,7 +1390,7 @@ kyoshin/cf/CPcEffect07.cpp:
 	extabindex  start:0x8002AC64 end:0x8002ACB8
 	.text       start:0x801B3194 end:0x801B3E28
 
-	.data        start:0x80533744 end:0x80533788
+	.data        start:0x80533738 end:0x80533788
 	.rodata        start:0x805049f8 end:0x80504a28
 	.sbss        start:0x80664398 end:0x806643a0
 	.sdata        start:0x806625c8 end:0x806625d8

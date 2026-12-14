@@ -4,6 +4,7 @@
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "monolib/core/CSchedule.hpp"
+#include "kyoshin/cf/object/IObjectInfo.hpp"
 
 // C-ABI imports used by createEffect_. These retail symbols are unmangled
 // C names, so they are declared extern "C" (as CREvtEffect.hpp does) - a
@@ -59,7 +60,7 @@ public:
     u16 mCountA6;
     u8* mFieldA8;            // 0xA8 - source object (createEffect_)
     IEffectAct* mFieldAC;    // 0xAC - partner effect act (bindPartnerO_)
-    u8* mFieldB0;            // 0xB0 - object cleared by OnScheduleDelete (slot-0xC dispatch)
+    IObjectInfo* mFieldB0;   // 0xB0 - owner told by OnScheduleDelete / releaseMoveTargets (IObjectInfo::releaseEffect)
     u8 mFieldB4;             // 0xB4 - effect bound flag (createEffect_)
     u8 _padB5[0xB8 - 0xB5];
     IEffectAct* mFieldB8;    // 0xB8 - parked partner (detachTrgPrt_)

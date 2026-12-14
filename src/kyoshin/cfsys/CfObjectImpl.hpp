@@ -57,7 +57,7 @@ namespace cf {
 class CfObject;
 struct CBattleStateEntry;
 struct CfObjectSub54;
-class CfObjectImplPcSub;
+class IPcEffect;
 
 // name-guess: slot names follow the retail symbols of the bodies that fill
 // them in the CfObjectImplMove vtable (+0x2C..+0xB0).
@@ -227,7 +227,7 @@ public:
     u32 mField36C;                 // 0x36C
     u32 mField370;                 // 0x370
     u32 mField374;                 // 0x374
-    CfObjectImplPcSub* mField378;  // 0x378 (CPcEffect07's +4 interface, set for entry 7)
+    IPcEffect* mField378;          // 0x378 (CPcEffect07's +4 interface, set for entry 7)
     u32 mField37C;                 // 0x37C (battle-actor count)
     u32 mField380;                 // 0x380
 };

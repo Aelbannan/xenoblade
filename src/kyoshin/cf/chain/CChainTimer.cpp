@@ -14,6 +14,7 @@
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::isSceneLoading
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include <math.h>
@@ -246,10 +247,10 @@ void cf::CChainState::Tmr_Advance() {
     if (testActorStatus(o2, (int*)&id2, 0x4000) == 0)
         dispatchItemLoad(this->field_8, 0x4000);
 
-    if (((cf::CChainField3F60*)this->field_4->mTarget[0]) != 0)
-        ((cf::CChainField3F60*)this->field_4->mTarget[0])->field_4EC |= 0x1000;
-    if (((cf::CChainField3F60*)this->field_8->mTarget[0]) != 0)
-        ((cf::CChainField3F60*)this->field_8->mTarget[0])->field_4EC |= 0x1000;
+    if (this->field_4->mTarget[0] != 0)
+        this->field_4->mTarget[0]->field4EC |= 0x1000;
+    if (this->field_8->mTarget[0] != 0)
+        this->field_8->mTarget[0]->field4EC |= 0x1000;
 
     switch (this->field_0) {
     case 1:
@@ -300,8 +301,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
         if (val != 0) {
             dispatchItemLoad(this->field_4, 0x4000);
             this->field_4->rebootAction();
-            if (((cf::CChainField3F60*)this->field_4->mTarget[0]) != 0)
-                ((cf::CChainField3F60*)this->field_4->mTarget[0])->field_4EC |= 0x1000;
+            if (this->field_4->mTarget[0] != 0)
+                this->field_4->mTarget[0]->field4EC |= 0x1000;
         } else {
             this->field_4->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_4->cf::CActorState::unk4)->clearStateFlags8(0x4000);
@@ -348,8 +349,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 this->field_8->CActorParam_applyStoredArtsGauge();
             else
                 this->field_8->CActorParam_setTensionPoints(0.0f);
-            if (((cf::CChainField3F60*)this->field_8->mTarget[0]) != 0)
-                ((cf::CChainField3F60*)this->field_8->mTarget[0])->field_4EC |= 0x1000;
+            if (this->field_8->mTarget[0] != 0)
+                this->field_8->mTarget[0]->field4EC |= 0x1000;
         } else {
             this->field_8->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);

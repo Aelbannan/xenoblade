@@ -444,7 +444,7 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
             (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(mgrId, 0);
         gimObj->field_78 = eff;
         if (eff != 0)
-            eff->mFieldB0 = (u8*)gimObj;
+            eff->mFieldB0 = gimObj;
         if ((effFlags & 0x10) != 0) {
             // Attach position basis (+0x04) and the reference height so the
             // area manager tracks the gimmick.
@@ -780,7 +780,7 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
             (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(step->field_07, 0);
         self->field_78 = eff;
         if (eff != 0) {
-            eff->mFieldB0 = (u8*)self;
+            eff->mFieldB0 = self;
             if (step->field_08 & 0x10) {
                 self->field_78->CfObject_setMoveTargetVec(&self->field_04);
                 self->field_78->CfObject_setMoveHeadAngle(self->field_10.y);

@@ -13,6 +13,7 @@
 // addresses through to the reset helpers).
 struct CBattleChainMenuState;
 struct CErrMesEntry;
+namespace cf { class CfObjectMove; }
 
 // CChain_PickVoiceId is defined in this TU (C linkage inherited from the extern
 // "C" block below, so both the definition and the call reloc stay unmangled).
@@ -74,7 +75,7 @@ extern "C" {
 
 
 
-    int CCharVoiceMan_ForwardNodeCall(int a, CChainBattleObjTail* b, int c);
+    int CCharVoiceMan_ForwardNodeCall(int nodeId, cf::CfObjectMove* voice, int flag);
 
 
 

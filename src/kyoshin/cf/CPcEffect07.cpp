@@ -5,6 +5,7 @@
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 
 #include "kyoshin/cf/CPcEffect07.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene scene view
 #include <monolib/scn/CScn.hpp>       // CScn::getFrameDelta frame-delta query
@@ -12,22 +13,27 @@
 
 namespace cf {}
 using namespace cf;
+
+// Resource id per effect type, indexed by (effect id - 0x700).
+static const u16 sEffectResIds[] = {0x64, 0x65, 0x66, 0x6C, 0x6D, 0x6E};
+// Position-sample id of each entry's transform, indexed by slot.
+static u32 sSlotSampleIds[3] = {0xC8, 0xC9, 0xCA};
 // Retail ctor: the compiler installs both vtable pointers (primary +0,
 // cf::IPcEffect at +4) and value-initializes the three effect entries
 // (PcEffectEntry ctor), then the bank byte and both timers are zeroed and the
 // singleton is published.
 namespace cf {
-CPcEffect07::CPcEffect07(PcEffectActorView* actor) : mField08(0), mField0C(actor) {
+CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mField0C(actor) {
     maxEffects = 0;
     mField5C = 0.0f;
     mField60 = 0.0f;
-    gpPcEffectData = (PcEffectData*)this;
+    gpPcEffectData = this;
 }
 
 // Release every slot, then clear the singleton when it points at this.
 CPcEffect07::~CPcEffect07() {
-    freePcEffects(reinterpret_cast<PcEffectData*>(this));
-    if ((void*)gpPcEffectData == (void*)this) {
+    freePcEffects(this);
+    if (gpPcEffectData == this) {
         gpPcEffectData = 0;
     }
 }
@@ -43,16 +49,15 @@ CPcEffect07::~CPcEffect07() {
 // recorded in the entry and the global maxEffects byte.
 // r3 = effect type (selects the 0x700+n id via the switch AND is recorded as
 // the entry/global id byte); r4 = slot selector (negative = auto-pick).
-extern "C" s32 spawnPcEffect(u16 type, s32 slotSel) {
-    PcEffectData* data = gpPcEffectData;
-    s32 slot = slotSel;
+extern "C" s32 spawnPcEffect(u32 type, s32 slot) {
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return -1;
     if (data->mField5C > 0.0f)
         return -1;
 
     // Effect id lookup: type -> 0x700 + n.
-    u32 id;
+    u32 id = 0;
     switch (type) {
     case 6: id = 0x700; break;
     case 4: id = 0x701; break;
@@ -60,73 +65,51 @@ extern "C" s32 spawnPcEffect(u16 type, s32 slotSel) {
     case 8: id = 0x703; break;
     case 9: id = 0x704; break;
     case 5: id = 0x705; break;
-    default: id = 0; break;
     }
 
     // Slot selection: negative selector scans for the first non-active slot.
     if (slot < 0) {
-        if (data->entries[0].mActive != 1)
+        if (data->mEntries[0].mActive != 1)
             slot = 0;
-        else if (data->entries[1].mActive != 1)
+        else if (data->mEntries[1].mActive != 1)
             slot = 1;
-        else if (data->entries[2].mActive != 1)
+        else if (data->mEntries[2].mActive != 1)
             slot = 2;
     }
     if (slot < 0)
         return slot;
 
-    s32 off = slot * 0x18;
     // Target entry must be free.
-    if (((PcEffectSpawnRec*)((char*)data + off))->mActive == 1)
+    if (data->mEntries[slot].mActive == 1)
         return -1;
 
-    // Create the effect object through the bank's factory virtual (slot 0x28).
-    CPcEffect07Obj* obj =
-        reinterpret_cast<PcEffectFactoryView*>(data)->Create(id, -1, 0, 0);
-    // Clear the new object's aux slot and stash the bank pointer there.
-    obj->mFieldB0 = (u32)gpPcEffectData;
+    // Create the effect object through the bank's own factory virtual.
+    CfObjectEff* obj = data->createEffect(id, -1, 0, 0);
+    // Stash the bank as the effect's owner; the C-style cast performs the
+    // (zero) conversion to the private IObjectInfo base.
+    obj->mFieldB0 = (IObjectInfo*)gpPcEffectData;
+    bindPartnerO_(obj, gpPcEffectData->mField0C, NULL);
 
-    // Link the object to the actor's schedule sub-object (+0x3E9C).
-    PcEffectScheduleSub* sub =
-        reinterpret_cast<PcEffectScheduleSub*>(gpPcEffectData->mActor);
-    if (sub != NULL)
-        sub = &reinterpret_cast<PcEffectActorView*>(sub)->mSub;
-    bindPartnerO_((cf::CfObjectEff*)obj, (cf::CfObjectModel*)sub, NULL);
+    // Store the object into the entry, then point the entry's transform at
+    // the actor's sample matrix for this slot.
+    gpPcEffectData->mEntries[slot].mObj = obj;
+    gpPcEffectData->mEntries[slot].mMat =
+        (ml::CMat34*)gpPcEffectData->mField0C->CfObject_getPosSample(sSlotSampleIds[slot]);
+    gpPcEffectData->mEntries[slot].mActive = 1;
 
-    // Store the object into the entry, then replace the table-sourced
-    // transform pointer with the holder fetched from the sub-object
-    // (vtable slot 0x12C, keyed by the per-slot table value). The record
-    // address is recomputed at each use (retail keeps only the offset).
-    ((PcEffectSpawnRec*)((char*)gpPcEffectData + off))->mObj = obj;
-    u32 key = lbl_eu_80533738[slot];
-    // Recomputed here (retail reloads the actor pointer after the attach call).
-    sub = reinterpret_cast<PcEffectScheduleSub*>(gpPcEffectData->mActor);
-    if (sub != NULL)
-        sub = &reinterpret_cast<PcEffectActorView*>(sub)->mSub;
-    PcEffectSchedHolder* holder =
-        reinterpret_cast<PcEffectSchedFetchSub*>(sub)->GetHolder(key);
-    // Short-lived record view: dies before the virtual calls below.
-    PcEffectSpawnRec* rec = (PcEffectSpawnRec*)((char*)gpPcEffectData + off);
-    rec->mMat = reinterpret_cast<ml::CMat34*>(holder);
-    rec->mActive = 1;
-
-    // Push the holder's translation into the object through SetPos.
-    ml::CMat34* mat = rec->mMat;
+    // Push the transform's translation and rotation into the object.
+    ml::CVec3 rot;
+    ml::CMat34* mat = gpPcEffectData->mEntries[slot].mMat;
     f32 z = mat->m[2][3];
     f32 y = mat->m[1][3];
     f32 x = mat->m[0][3];
     ml::CVec3 pos(x, y, z);
-    obj->SetPos(pos);
-
-    // Rotation: holder is re-fetched from the entry (not cached across the
-    // SetPos call), via getRotXYZ, then SetRot.
-    ml::CVec3 rot;
-    ((PcEffectSpawnRec*)((char*)gpPcEffectData + off))
-        ->mMat->getRotXYZ(rot);
-    obj->SetRot(rot);
+    obj->CfObject_setMoveTargetVec(&pos);
+    gpPcEffectData->mEntries[slot].mMat->getRotXYZ(rot);
+    obj->CfObject_setRotVec(&rot);
 
     // Record the type byte in the entry and globally, reset the cooldown.
-    ((PcEffectSpawnRec*)((char*)gpPcEffectData + off))->mId = type;
+    gpPcEffectData->mEntries[slot].mId = type;
     gpPcEffectData->maxEffects = type;
     gpPcEffectData->mField5C = 52.0f;
     return slot;
@@ -142,38 +125,31 @@ int spawnBankByte(void) {
     return gpPcEffectData->maxEffects;
 }
 
-int getEffectMax() {
-    if (gpPcEffectData == 0) {
-        return 0;
-    }
-    return gpPcEffectData->maxEffects;
-}
-
 // Slot id lookup: negative index scans slots 2..0 for the first active entry;
 // a non-negative index addresses the slot directly. Returns the entry's slot
 // ID byte, or -1 when no bank/no active entry.
 s32 getSlotEffectId(int index) {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return -1;
 
     if (index < 0) {
         int slot;
         for (slot = 2; slot >= 0; slot--) {
-            if (data->entries[slot].mActive != 0)
-                return data->entries[slot].mId;
+            if (data->mEntries[slot].mActive != 0)
+                return data->mEntries[slot].mId;
         }
         return -1;
     }
 
-    if (data->entries[index].mActive != 0)
-        return data->entries[index].mId;
+    if (data->mEntries[index].mActive != 0)
+        return data->mEntries[index].mId;
     return -1;
 }
 
 int findActiveEntryID(int index)
 {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return -1;
 
@@ -181,12 +157,12 @@ int findActiveEntryID(int index)
     {
         int slot;
         for (slot = 2; slot >= 0; slot--) {
-            if (data->entries[slot].mActive == 1) return data->entries[slot].mId;
+            if (data->mEntries[slot].mActive == 1) return data->mEntries[slot].mId;
         }
         return -1;
     }
 
-    if (data->entries[index].mActive == 1) return data->entries[index].mId;
+    if (data->mEntries[index].mActive == 1) return data->mEntries[index].mId;
     return -1;
 }
 
@@ -194,20 +170,19 @@ int findActiveEntryID(int index)
 // are active - retail walks the pointer backwards with a countdown that never
 // terminates by the counter; reproduced verbatim).
 u32 countPcEffectSlots(u32 index) {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0) return 0;
 
     int count = 0;
     if (index != 0) {
-        if (data->entries[0].mActive == 1 && index == data->entries[0].mId) count = 1;
-        if (data->entries[1].mActive == 1 && index == data->entries[1].mId) count++;
-        if (data->entries[2].mActive == 1 && index == data->entries[2].mId) count++;
+        if (data->mEntries[0].mActive == 1 && index == data->mEntries[0].mId) count = 1;
+        if (data->mEntries[1].mActive == 1 && index == data->mEntries[1].mId) count++;
+        if (data->mEntries[2].mActive == 1 && index == data->mEntries[2].mId) count++;
     } else {
-        int i = 0;
-        while (i < 3) {
-            if (data->entries[0].mActive == 1) count++;
-            data = (PcEffectData*)((u8*)data - 0x18);
-            i--;
+        // Retail's loop steps the index down (i--), so it never ends by the
+        // counter; kept as compiled.
+        for (int i = 0; i < 3; i--) {
+            if (data->mEntries[i].mActive == 1) count++;
         }
     }
     return count;
@@ -220,7 +195,7 @@ u32 countPcEffectSlots(u32 index) {
 // is stored. When amount <= 0 the object also gets a setChildB59__ poke with
 // the sign-folded flag (retail's neg/or/srwi idiom always yields 1).
 s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
     if (data->mField60 > 0.0f)
@@ -228,27 +203,24 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
 
     PcEffectEntry* e = NULL;
     if (index < 0) {
-        // Backward scan over slots 2..0 for the first active entry (record
-        // view aliases the entry array shifted by -0x10).
-        PcEffectScanRec* p = (PcEffectScanRec*)data + 2;
+        // Backward scan over slots 2..0 for the first active entry.
         s32 slot;
         for (slot = 2; slot >= 0; slot--) {
-            if (p->mActive == 1) {
-                e = &data->entries[slot];
+            if (data->mEntries[slot].mActive == 1) {
+                e = &data->mEntries[slot];
                 break;
             }
-            p--;
         }
         if (e == NULL)
             return 0;
     } else {
-        e = &data->entries[index];
+        e = &data->mEntries[index];
     }
 
     if (e->mActive != 1)
         return 0;
 
-    setTargetObj_((cf::CfObjectEff*)e->mObj, (cf::CfObjectModel*)handle);
+    setTargetObj_(e->mObj, (cf::CfObjectModel*)handle);
     e->mActive = 2;
     f32 lim = 2.0f;
     e->_10 = amount;
@@ -262,42 +234,30 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
 }
 
 s32 getFirstFreeSlot() {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (!data) return -1;
     for (s32 i = 0; i < 3; i++) {
-        if (data->entries[i].mActive == 0) return i;
+        if (data->mEntries[i].mActive == 0) return i;
     }
     return -1;
 }
 
-int isSlotActive(int index) {
-    if (gpPcEffectData == 0) return 0;
-    s16 val;
-    switch (index) {
-    case 0: val = gpPcEffectData->entries[0].mActive; break;
-    case 1: val = gpPcEffectData->entries[1].mActive; break;
-    case 2: val = gpPcEffectData->entries[2].mActive; break;
-    default: return 0;
-    }
-    return (val == 1) ? 1 : 0;
-}
-
 int hasAnyActiveSlot() {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (!data) return 0;
     for (int i = 0; i < 3; i++) {
-        if (data->entries[i].mActive != 0) return 1;
+        if (data->mEntries[i].mActive != 0) return 1;
     }
     return 0;
 }
 
 int countActiveSlots() {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     int result = 0;
     if (data != 0) {
-        if (data->entries[0].mActive == 1) result = 1;
-        if (data->entries[1].mActive == 1) result++;
-        if (data->entries[2].mActive == 1) result++;
+        if (data->mEntries[0].mActive == 1) result = 1;
+        if (data->mEntries[1].mActive == 1) result++;
+        if (data->mEntries[2].mActive == 1) result++;
     }
     return result;
 }
@@ -306,30 +266,30 @@ int countActiveSlots() {
 // or the id looked up in the wstring table for negative selectors. When a
 // positive amount is given and a schedule is attached, drive its fixed
 // timestep via schedSetStepIntervals.
-PcEffectSchedHolder* CPcEffect07::getSchedHolder(s32 id, s32 sel, s32 amount) {
-    PcEffectSchedHolder* result;
+CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
+    CfObjectEff* result;
     if (sel >= 0) {
-        result = mField0C->mSub.GetSlot(0);
+        result = (CfObjectEff*)mField0C->CfObjectMove_loadResourceById(0);
     } else {
         // Negative selectors index the wstring table of slot ids (id - 0x700).
         s32 tblIdx = id - 0x700;
-        result = mField0C->mSub.GetSlot(lbl_eu_805049F8[tblIdx]);
+        result = (CfObjectEff*)mField0C->CfObjectMove_loadResourceById(sEffectResIds[tblIdx]);
     }
-    if (amount > 0 && result != NULL && result->mSched != NULL) {
-        schedSetStepIntervals(result->mSched, (f32)amount, 1.0f);
+    if (amount > 0 && result != NULL && result->mChildEff != NULL) {
+        schedSetStepIntervals(result->mChildEff, (f32)amount, 1.0f);
     }
     return result;
 }
 
 // Clear the caller's +0xB0 slot, then scan the 3-entry table at the global
 // bank's +0x10 (24-byte stride) for the entry pointing at r4 and wipe it.
-void CPcEffect07::release(CPcEffect07Obj* pEffect) {
+void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
     if (gpPcEffectData == 0)
         return;
     pEffect->mFieldB0 = 0;
-    PcEffectData* g = gpPcEffectData;
+    CPcEffect07* g = gpPcEffectData;
     for (int i = 0; i < 3; i++) {
-        PcEffectEntry* e = &g->entries[i];
+        PcEffectEntry* e = &g->mEntries[i];
         if (e->mObj == pEffect) {
             e->mObj = NULL;
             e->mActive = 0;
@@ -356,7 +316,7 @@ void CPcEffect07::tick() {
         if (e->mActive == 2) {
             // Aux timer lives in the same-strided record of the global bank
             // (aliases this entry's mField06).
-            gpPcEffectData->entries[i].mField06++;
+            gpPcEffectData->mEntries[i].mField06++;
             if ((s32)e->_10 > 0) {
                 --e->_10;
                 if (e->_10 == 0) {
@@ -388,26 +348,19 @@ void CPcEffect07::tick() {
 // Per-frame update: for each active slot, push the transform's translation and
 // rotation into the effect object through its SetPos/SetRot virtuals.
 void CPcEffect07::update() {
-    // Two induction pointers mirror retail: e walks the entry array
-    // (this+0x10+i*0x18), base walks the interleaved mat slots (this+i*0x18
-    // with the CMat34* at +0x18). Mat pointers are re-read (not cached) so
-    // retail's reload after the SetPos call is reproduced.
-    PcEffectEntry* e = mEntries;
-    u8* base = (u8*)this;
     for (int i = 0; i < 3; i++) {
+        PcEffectEntry* e = &mEntries[i];
         if (e->mActive == 1) {
             ml::CVec3 rot;
-            ml::CMat34* mat = *(ml::CMat34**)(base + 0x18);
+            ml::CMat34* mat = mEntries[i].mMat;
             f32 z = mat->m[2][3];
             f32 y = mat->m[1][3];
             f32 x = mat->m[0][3];
             ml::CVec3 pos(x, y, z);
-            e->mObj->SetPos(pos);
-            (*(ml::CMat34**)(base + 0x18))->getRotXYZ(rot);
-            e->mObj->SetRot(rot);
+            e->mObj->CfObject_setMoveTargetVec(&pos);
+            mEntries[i].mMat->getRotXYZ(rot);
+            e->mObj->CfObject_setRotVec(&rot);
         }
-        e++;
-        base += 0x18;
     }
 }
 
@@ -415,7 +368,7 @@ void CPcEffect07::update() {
 // 0x40 flag, then drop the slot (pointer, active flag, aux flag).
 // Retail order matters: the global bank is null-checked FIRST (before the
 // argument defaulting), then the argument defaults to it.
-void freePcEffects(PcEffectData* data) {
+void freePcEffects(CPcEffect07* data) {
     if (gpPcEffectData == 0)
         return;
     if (data == 0)
@@ -425,12 +378,12 @@ void freePcEffects(PcEffectData* data) {
 
     // Retail fully unrolls this 3-slot loop.
     for (int i = 0; i < 3; i++) {
-        if (data->entries[i].mActive != 0) {
-            data->entries[i].mObj->mFieldB0 = 0;
-            data->entries[i].mObj->mFlags68 |= 0x40;
-            data->entries[i].mObj = NULL;
-            data->entries[i].mActive = 0;
-            data->entries[i].mField06 = 0;
+        if (data->mEntries[i].mActive != 0) {
+            data->mEntries[i].mObj->mFieldB0 = 0;
+            data->mEntries[i].mObj->mFlags68 |= 0x40;
+            data->mEntries[i].mObj = NULL;
+            data->mEntries[i].mActive = 0;
+            data->mEntries[i].mField06 = 0;
         }
     }
 }
@@ -439,8 +392,8 @@ void freePcEffects(PcEffectData* data) {
 // active flag is exactly 1).
 // Retail order matters: the global bank is loaded and null-checked FIRST,
 // then the argument defaults to it.
-extern "C" void dropPendingFx(PcEffectData* data) {
-    PcEffectData* bank = gpPcEffectData;
+extern "C" void dropPendingFx(CPcEffect07* data) {
+    CPcEffect07* bank = gpPcEffectData;
     if (bank == 0)
         return;
     if (data == 0)
@@ -452,22 +405,22 @@ extern "C" void dropPendingFx(PcEffectData* data) {
     // the final slot's guard).
     int i;
     for (i = 0; i < 2; i++) {
-        if (data->entries[i].mActive != 1)
+        if (data->mEntries[i].mActive != 1)
             continue;
-        data->entries[i].mObj->mFieldB0 = 0;
-        data->entries[i].mObj->mFlags68 |= 0x40;
-        data->entries[i].mObj = NULL;
-        data->entries[i].mActive = 0;
-        data->entries[i].mField06 = 0;
+        data->mEntries[i].mObj->mFieldB0 = 0;
+        data->mEntries[i].mObj->mFlags68 |= 0x40;
+        data->mEntries[i].mObj = NULL;
+        data->mEntries[i].mActive = 0;
+        data->mEntries[i].mField06 = 0;
     }
     // Peeled third slot: retail ends with a bnelr guard + straight-line body.
-    if (data->entries[2].mActive != 1)
+    if (data->mEntries[2].mActive != 1)
         return;
-    data->entries[2].mObj->mFieldB0 = 0;
-    data->entries[2].mObj->mFlags68 |= 0x40;
-    data->entries[2].mObj = NULL;
-    data->entries[2].mActive = 0;
-    data->entries[2].mField06 = 0;
+    data->mEntries[2].mObj->mFieldB0 = 0;
+    data->mEntries[2].mObj->mFlags68 |= 0x40;
+    data->mEntries[2].mObj = NULL;
+    data->mEntries[2].mActive = 0;
+    data->mEntries[2].mField06 = 0;
 }
 
 // Effect-bank byte, zero default (retail func_801B1CB0): 0 when the global
@@ -484,12 +437,12 @@ int getEffectBankByte() {
 // and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
 // scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
 int isPcEffectSlotActive(int index) {
-    PcEffectData* data = gpPcEffectData;
+    CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
-    return data->entries[index].mActive == 1;
+    return data->mEntries[index].mActive == 1;
 }
 
 // name-guess: CPcEffect07 bank pointer; sole retail .sbss object at 0x80664398,
 // assigned by the constructor and cleared by the destructor.
-PcEffectData* gpPcEffectData;
+CPcEffect07* gpPcEffectData;

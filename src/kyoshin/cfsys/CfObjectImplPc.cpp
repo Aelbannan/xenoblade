@@ -85,15 +85,8 @@ void cf::CfObjectImplPc::initFields()
     u32 out8;
     Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
-        u8* mem = (u8*)mtl::MemManager::allocate(0x64, CfRes_getHeapHandle());
-        if (mem != 0) {
-            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(mDriver);
-            mem = __ct__cf_CPcEffect07(mem, (u8*)actor);
-        }
-        if (mem != 0) {
-            mem = (u8*)mem + 4;
-        }
-        mField378 = (cf::CfObjectImplPcSub*)mem;
+        mField378 = new (CfRes_getHeapHandle())
+            cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mDriver));
     }
     if (mActor->unk8C_3 == 1) {
         cf::CArtsSet* p = mActor->CActorParam_getArtsSet();
@@ -105,9 +98,7 @@ void cf::CfObjectImplPc::initFields()
 void cf::CfObjectImplPc::resetFull()
 {
     if (mField378 != 0) {
-        if (mField378 != 0) {
-            mField378->vf08(1);
-        }
+        delete mField378;
         mField378 = 0;
     }
     CfObjectImplMove::resetFull();
@@ -502,7 +493,7 @@ L_tail:
 L_end:
     battleActorRecount();
     if (mField378 != 0) {
-        mField378->s14();
+        mField378->tick();
     }
 }
 
@@ -624,7 +615,7 @@ L_reset:
 void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
 {
     if (mField378 != 0 && mActor->field_0x90 != 0) {
-        mField378->vf10();
+        mField378->update();
     }
     CfObjectImplMove::runEffectVirtuals(arg);
 }
@@ -1928,7 +1919,7 @@ int cf::CfObjectImplPc::battleActorRecount()
 void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 {
     if (mField378 != 0) {
-        mField378->vf0C(a, c, d, e);
+        mField378->createEffect(a, c, d, e);
     }
 }
 

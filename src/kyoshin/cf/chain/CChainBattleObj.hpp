@@ -19,12 +19,4 @@ namespace cf {
     // actor (CfObjectActor.hpp cannot be pulled into every CBattleManager.hpp
     // includer); the TUs that dereference it include CfObjectActor.hpp.
     class CfObjectActor;
-
-    // Word holder behind CfObjectMove::mTarget[0] (+0x3F60 of the actor):
-    // u32 flags at +0x4EC.
-    class CChainField3F60 {
-    public:
-        u8 _pad[0x4EC];
-        u32 field_4EC; // 0x4EC
-    };
 }

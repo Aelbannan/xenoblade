@@ -584,7 +584,7 @@ void CSuddenCommu::enterBattle() {
             // Typed re-read through field_20p (see header note): the typed
             // access path lets MWCC order the float-arg load before this
             // store, matching retail.
-            field_20p->mFieldB0 = (u8*)this;
+            field_20p->mFieldB0 = this;
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
         }
     }

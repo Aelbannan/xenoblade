@@ -206,13 +206,13 @@ inline void CfGimmickWarp::spawnEffects() {
         }
 
         if (warpEffect0(this) != 0) {
-            warpEffect0(this)->mFieldB0 = (u8*)this;
+            warpEffect0(this)->mFieldB0 = this;
         }
         if (mEffect1 != 0) {
-            mEffect1->mFieldB0 = (u8*)this;
+            mEffect1->mFieldB0 = this;
         }
         if (mEffect2 != 0) {
-            mEffect2->mFieldB0 = (u8*)this;
+            mEffect2->mFieldB0 = this;
         }
         if (mWarpSe != 0) {
             field_80 = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickAnchorPoint);

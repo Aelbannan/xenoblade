@@ -123,7 +123,7 @@ void CfObjectActor::CActorParam_setHp(float val) {
     float f = (float)(int)val;
     if ((gmGameFlags & 0x10000000) == 0 && (gmPauseFlags & 0x800) == 0) {
         if (f < 1.0f) {
-            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady((CChainBattleObjTail*)this) != 0) {
+            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
                 f = 1.0f;
             }
         }
@@ -286,7 +286,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
         if (this->CActorParam_getHp() < 1.0f) {
-            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady((CChainBattleObjTail*)this) != 0) {
+            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
                 this->CActorParam_setHp(1.0f);
             }
         }

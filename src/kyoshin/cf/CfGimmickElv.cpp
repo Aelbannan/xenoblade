@@ -301,7 +301,7 @@ inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
         clearManagerBinding();
         switchEffect() = (CfObjectEff*)cf::CfGameManager::createBattleActor(mSwitchEffect, 0);
         if (switchEffect() != 0) {
-            switchEffect()->mFieldB0 = (u8*)this;
+            switchEffect()->mFieldB0 = this;
             switchEffect()->CfObject_setMoveTargetVec(pos);
             switchEffect()->CfObject_setMoveHeadAngle(angle);
         }

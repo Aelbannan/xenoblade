@@ -21,7 +21,7 @@ public:
     virtual void bindEffect(int link, CChainActor* next, int arg);
     virtual void makeEffect();
     virtual void reloadVoice(int mode, CChainActor* other) {
-        CChain_ReloadVoiceDispatch((u8*)mode, (CChainBattleObjTail*)unk0, other ? (int)other->unk0 : 0);
+        CChain_ReloadVoiceDispatch(mode, unk0, other ? other->unk0 : 0);
     }
     virtual int queryVoice() { return CChain_QueryVoiceNode(); }
     virtual int isPrimary() const;

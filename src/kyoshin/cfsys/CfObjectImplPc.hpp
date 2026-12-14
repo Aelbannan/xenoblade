@@ -19,14 +19,6 @@ class CActParamAnimGame;
 // typeinfo), so the virtual at declared index N sits at vtable offset (N+2)*4.
 // ---------------------------------------------------------------------------
 
-// Sub-object at CfObjectImplPc::field_378: vtable slots 0x08 / 0x0C / 0x10.
-class CfObjectImplPcSub {
-public:
-    virtual void vf08(u32 flag) = 0;                  // index 0 -> vtable offset 0x08
-    virtual void vf0C(u32 a, u32 b, u32 c, u32 d) = 0; // index 1 -> vtable offset 0x0C
-    virtual void vf10() = 0;                          // index 2 -> vtable offset 0x10
-    virtual void s14() = 0;                           // index 3 -> vtable offset 0x14
-};
 
 } // namespace cf
 
@@ -40,7 +32,6 @@ void attachOwner(void* self, void* owner);
 // (CVision.hpp owner) so TUs including several of these headers see one
 // declaration per retail name (MWCC 10197). Opaque pointers - ABI unchanged.
 
-u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // CfObjectMove_setAnimModeArgs is TU-local in CfObjectImplPc.cpp (same (void*,u32,u32,s32,u32)

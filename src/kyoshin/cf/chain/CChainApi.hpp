@@ -2,13 +2,10 @@
 
 #include <types.h>
 
-// Forward declarations of the owning data views (full definitions stay in
-// CChain.hpp / CChainActorListImports.hpp).
-class CChainBattleObjTail;
 namespace cf { class CChain; class CChainFlag; class CChainActor; class CfObjectActor; }
 
 // Canonical C++ declarations for the helpers owned by chain/CChain.cpp.
-void CChain_ReloadVoiceDispatch(u8* a, CChainBattleObjTail* b, int c);
+void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other);
 int CChain_QueryVoiceNode();
 
 // Retail-unmangled (C linkage) chain entry points.

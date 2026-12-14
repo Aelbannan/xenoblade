@@ -1543,11 +1543,11 @@
    "void_ptr": 24
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 29,
-   "extern_c_nonlbl_def": 102,
-   "pseudo_member": 97,
-   "self_params": 436,
-   "void_ptr": 111
+   "extern_c_nonlbl_decl": 28,
+   "extern_c_nonlbl_def": 100,
+   "pseudo_member": 75,
+   "self_params": 181,
+   "void_ptr": 107
   },
   "src/kyoshin/cf/CfCamDirectionIntf.cpp": {
    "extern_c_nonlbl_decl": 1,

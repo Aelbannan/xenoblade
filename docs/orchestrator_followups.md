@@ -3442,3 +3442,40 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Next: CfCam/CfCamFollow hand vtables (lbl_eu_80527260/805272E8vt are emitted from CfCamEvent_1.cpp
   but retail .data ownership is CfCam.cpp's split); CfCamEvent.hpp's duplicate CfCamEvent/CfCamSrc160
   layout views (CfCamEvent derives from CfCamFollow; CfCamBlock48/CfCamWordBlock48 are ml::CMat34).
+
+## cp224 notes (2026-12-14)
+
+- gmwarp: CfGameManager +0x0C is `ml::CVec3 mWarpPos`, +0x24 is `f32 mWarpYaw` (func_800838F4 stores
+  both; CfResBuffer::partyRebuild hands them to func_8007FF6C). The FuncHostMgrView, Mgr24View and
+  CfGameManagerData1C views are gone.
+- CfCam real classes are blocked on the inlining question, not on effort. Retail CfCamFollow's ctor is
+  a member-init list whose member ctors are out-of-line `bl`s. Some are TU-external weak copies
+  (`noopAnimVec3` = `ml::CVec3::CVec3()`, `writeVec3f` = `CVec3(f,f,f)`, both first-emitted after
+  CActParamAnim's callers). Others are emitted after the CfCam ctor (`cfCam_nopBef8` +0x70,
+  `cfCam_nopCtorSlot` +0x130, `cfCam_storeZeroU32` +0x1D4, `cfCam_storeZeroU16` +0x1D8). Tried
+  CfCam.cpp at `-inline off`: 47 functions regress (-1298 pts), so retail did inline some helpers.
+  This is the same selective-inlining question as code_800B06A4 (see the 2026-12-14 addendum above).
+  Data evidence for the real classes: retail CfCam.cpp .data is CfCamFollow vtable (0x78), then
+  CfCamFollow's local base list `{&__RTTI__cf::CfCam, 0, 0}` + pad at 0x805272D8, then the CfCam
+  vtable (0x70), then the AcosRad/triangular.h assert strings. `lbl_eu_80661B30` is
+  `__RTTI__Q22cf5CfCam`. Today the two vtables are hand arrays emitted from CfCamEvent_1.cpp (wrong
+  TU; CfCam .data 21.7%).
+- CfGameManager `Unk80EE4Data` is cf::CfObject (slot 0x70 setImpl = attachEffect, 0x10C
+  createMoveTarget = setEffectMode, 0x48 CObjectParam_UnkVirtualFunc4 = initEffect,
+  text_0x78/0x88/0x8C = mObjectName/mObjectNameLen/unk8C_3). The two getCfObjectPc loops
+  (func near 0x80086C58 / 0x80086F7C) are wrong today: retail calls the result's virtual 0xA8(1) then
+  0xB8(), but ours calls the extern helpers setGimmick/refreshGimmickObject in one copy and inline
+  no-ops in the other. Fixing them needs getCfObjectPc's real return type (+0x04 sub-object, see
+  CTitle.hpp CHelpBattleObj).
+- func_8007FF6C__Q22cf13CfGameManagerFv (0x8008090C, 0x2C8) is undecompiled. Its real shape is
+  `(u16 charId, const ml::CVec3* pos, u32 forceFlag, f32 yaw)` and it returns the leader
+  CfObjectMove*. It needs the createMapObjectInstance/getField18Value (called with a
+  CtrlObjectParamEntry*, so misattributed to CfGameManager) signatures fixed first.
+- cfcammem: 22 non-virtual `cfCam_*(cf::CfCamFollow* self, …)` helpers are CfCamFollow members
+  (updateFrame, updateFollowCam, blendCamHistory, selectCamTarget, …; scores unchanged, renamed in
+  all regions). Still free: the 22 vtable-slot bodies (hand vtables), pushStateToActive (its arg is
+  a nullable state source; CVision passes 0), recomputeEyeTarget (CfCamEvent_1 passes a slot view),
+  and syncCamFlags/nop07C0/correctCamGround/applyRelPos (CfCamEvent.cpp calls them with its
+  duplicate CfCamEvent view; fold that view onto `CfCamEvent : CfCamFollow` first).
+
+## DONE cp224 (2026-12-14)

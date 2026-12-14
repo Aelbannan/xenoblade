@@ -4344,18 +4344,13 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     cf::CfGameManager::enableGameFlag(4);
     cf::CfGameManager::disableGameFlag(0x80);
     cf::CfGameManager::queueCameraRequest(0xb, first, second, 0, 0);
-    copyVec3Words(reinterpret_cast<ml::CVec3*>(&mgr->field_0xC),
-                  reinterpret_cast<const ml::CVec3*>(first));
+    copyVec3Words(&mgr->mWarpPos, reinterpret_cast<const ml::CVec3*>(first));
 
     // Fade-factor bookkeeping: zero the halfword mirrors, compare the incoming
     // factor against the shared threshold and stash it in the manager.
     float threshold = 360.0f;
     gmFlagPairs48[0] = 0;
     gmFlagPairs4C[0] = 0;
-    struct Mgr24View {
-        u8 pad[8];
-        float value24;
-    };
     bool hitSlot = false;
     if (threshold == value) {
         cf::CfObjectMove** slot = getPlayerSlotPtr__Q22cf13CfGameManagerFv(mgr->unk94, 0);
@@ -4369,7 +4364,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
         // Slot owner: cf::CfObject owns 0xD8 (getScaledAngle, ()->float).
         out = static_cast<cf::CfObject*>(*slot)->CfObject_getScaledAngle();
     }
-    reinterpret_cast<Mgr24View*>(&mgr->field_0x1C)->value24 = out;
+    mgr->mWarpYaw = out;
 
     CfScript_MakeName(mgr->mScriptName.mString,
                   reinterpret_cast<const char*>(first),

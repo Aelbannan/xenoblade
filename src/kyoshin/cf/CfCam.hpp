@@ -52,13 +52,12 @@ extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, siz
 extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
-// cfCam_selectCamTarget callees (flat retail names, same naming class)
+// CfCamFollow::selectCamTarget callees (flat retail names, same naming class)
 extern "C" int cfCam_testPad100(void* self);
 int CfRes_getE24Bit22();
 extern "C" int cfCam_getE28Bit24();
 
 extern "C" int cfCam_maskUnk1D4(int self, int mask);        // CfCam sibling flag probe (0x1D4 word)
-extern "C" void cfCam_resetHist(cf::CfCamFollow* self, u8* src);         // CfCam sibling (retail 0x8006E18C)
 extern "C" u8* cfCam_vec3AtIndex(u8*, int); // CfCam sibling (retail 0x8006BF14), body at bottom of CfCam.cpp; noinline keeps the retail bl at call sites
 // In-TU ctor helpers whose bodies MWCC would otherwise inline; noinline keeps
 // the retail `bl func_8006BE*` calls in __ct__cf_CfCamFollow.
@@ -207,6 +206,30 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (base holds camPluginNoopV68 here)
     virtual void* cfCam_getActivePad();                  // 0x70 (new: pad-action source)
     virtual int runCamAction(int id);              // 0x74 (new: pad-action dispatch)
+
+    // Non-virtual follow-camera helpers (CfCam.cpp; retail keeps them out of line).
+    bool nop2194(void* arg);
+    int canAimFree();
+    void frameUpdate(void* arg, int a, int b, int c, int d, int e);
+    void resetHist(u8* src);
+    int clampHeading(float* angle);
+    int maintainFlg(float val);
+    int selectCamTarget(void* arg, float* out1, float* out2);
+    void advanceFollowCam(ml::CVec3* arg2);
+    void andcUnk1D4(u32 mask);
+    void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
+    void decayCamHeading(const ml::CVec3* dir, float input);
+    void nopC1C8();
+    void rampFollowY(int flag);
+    void selectDistance(float* outA, float* outB);
+    void setClear1D4(u32 mask, int flag);
+    void syncFollowSnapshot(void* arg, void* srcPos);
+    void syncSelFlags();
+    void tuneZoomDist();
+    void updateCamHeading(const nw4r::math::VEC3* arg, float input);
+    void updateFollowCam(void* arg);
+    void updateFrame();
+    void zero1D4Word();
 };
 
 // cf::CfCamEvent - camera event state. Full definition lives in
@@ -237,7 +260,6 @@ extern "C" float cfCam_xzLength(const ml::CVec3* v);        // in-TU def
 void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, f32* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
 void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* dir,
                    const f32* angles, float f); // in-TU def (defined below its first use)
-void cfCam_selectDistance(cf::CfCamFollow* self, float* outA, float* outB); // in-TU def, same signature (mixed linkage keeps the unmangled bl); noinline keeps the retail bl instead of inlining the body
 void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // retail 0x8007215C (CCol4 copy)
 void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2); // in-TU stub (defined below its first use)
 void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b); // in-TU def (defined below its first use)
@@ -245,8 +267,6 @@ void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b); // in-TU 
 int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 
 
-void cfCam_tuneZoomDist(cf::CfCamFollow* self);           // in-TU def (defined below its first use), same signature (mixed linkage)
-void cfCam_setClear1D4(cf::CfCamFollow* self, u32 mask, int flag); // CfCam sibling (retail 0x8006D098)
 void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
 
 int cfCam_getSignBit04(void* self);                           // CfCam sibling (retail 0x8006D374)
@@ -281,7 +301,6 @@ extern const char* cfCamJointNamePtrTable[7];               // .data joint-name 
 float cfCamDebugVecA[3];                            // .bss vec3 (retail 0x80570A74)
 float cfCamDebugVecB[3];                            // .bss vec3 (retail 0x80570A80)
 extern const char lbl_eu_804FB4F0[];                       // .rodata message string (retail 0x804FB4F0)
-void cfCam_zero1D4Word(cf::CfCamFollow* self);           // CfCam sibling: zero the 0x1D4 flag word (retail 0x8006D870)
 int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
 // .bss second camera-defaults block (retail 0x80527160): three stride-0x34
@@ -316,7 +335,7 @@ void CmText_VariadicNoop(...);                             // retail 0x800C2838 
 
 class CfCamEventManager;
 
-// CfCam sibling imports used by cfCam_getFollowSrc / cfCam_syncCamFlags / cfCam_advanceFollowCam
+// CfCam sibling imports used by cfCam_getFollowSrc / cfCam_syncCamFlags / CfCamFollow::advanceFollowCam
 // / cfCam_pushStateToActive (same naming class as the blocks above: unmangled retail
 // func_* names + lbl_eu_* data, so call relocs keep the retail symbol).
 extern "C" {
@@ -324,7 +343,6 @@ void cfCam_copyWordA(void*, void*);         // CfCam sibling block copy (dst, sr
 int cfCam_histCount(void* self);            // CfCam sibling count (ignores its arg)
 void cfCam_copyWordB(void*, void*);         // CfCam sibling word copy (dst, src)
 void cfCam_copyHalf(void*, void*);         // CfCam sibling halfword copy (dst, src)
-void cfCam_andcUnk1D4(cf::CfCamFollow* self, u32 mask); // CfCam sibling flag set
 
 cf::CfObjectMove* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
 void* cfCam_loadUnkC4(void* obj);           // CfCam sibling
@@ -359,8 +377,8 @@ extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU
 }
 int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 
-// Imports used by cfCam_updateFollowCam / cfCam_recomputeEyeTarget / cfCam_syncFollowSnapshot /
-// cfCam_updateCamHeading (flat retail names).
+// Imports used by CfCamFollow::updateFollowCam / cfCam_recomputeEyeTarget / CfCamFollow::syncFollowSnapshot /
+// CfCamFollow::updateCamHeading (flat retail names).
 namespace cf { class CfObjectSelectorData; }
 extern "C" {
 int cfCam_getBit2_64(void* obj);

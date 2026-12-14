@@ -123,14 +123,6 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
     return 1;
 }
 
-// View of the manager object behind CFuncHost::manager for CfCmd_PartyRebuild:
-// only the +0xC data region and the +0x24 float are read.
-struct FuncHostMgrView {
-    u8 _0[0xc];
-    u8 field_0xC[0x18];
-    float field_0x24;
-};
-
 // Party-rebuild event: reposition/notify all players from the shared offset
 // table, refresh the nine party slots, then raise the rebuild task events.
 int CfResBuffer::partyRebuild(u32 p1, u32 p2, u32 p3, u32 p4) {
@@ -139,9 +131,8 @@ int CfResBuffer::partyRebuild(u32 p1, u32 p2, u32 p3, u32 p4) {
     if (gmGameFlags & 0x100000) {
         selectId = gNandTeardownByte;
     }
-    FuncHostMgrView* mgr = reinterpret_cast<FuncHostMgrView*>(mManager);
     cf::CfObjectMove* found = func_8007FF6C__Q22cf13CfGameManagerFv(
-        gmInitArg, mgr->field_0xC, selectId, mgr->field_0x24);
+        gmInitArg, &mManager->mWarpPos, selectId, mManager->mWarpYaw);
     if (gmGameFlags & 0x100000) {
         // Fixed setup: force players into/out of "command" mode (bit 4 at
         // +0x68), then move each by an offset vector before the notify calls.

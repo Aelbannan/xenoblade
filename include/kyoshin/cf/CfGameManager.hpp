@@ -39,10 +39,6 @@ class CfObject;
 struct CtrlObjectParamSlots;
 }
 
-struct CfGameManagerData1C {
-    u8 field_0x0[0xC];
-};
-
 class UnkClass_80083298 {
 public:
     virtual u32 isReady();
@@ -177,10 +173,13 @@ namespace cf{
         // Per-player file streams (func_8007C6C0 allocates three CfTFile;
         // teardownGameManager cancels and deletes them).
         CfTFile* mFiles[3];
-        u8 field_0xC[0xC];
+        // Party warp target (func_800838F4 stores it; CfResBuffer::partyRebuild
+        // hands it to func_8007FF6C with mWarpYaw).
+        ml::CVec3 mWarpPos;    // 0x0C
         u16 field_0x18;
         u8 field_0x1A[2];
-        CfGameManagerData1C field_0x1C;
+        u8 field_0x1C[8];
+        f32 mWarpYaw;          // 0x24
         // Script/event name: CfScript_MakeName writes it, func_8007E514 formats it.
         ml::FixStr<64> mScriptName;
         // Map name, "%02d%02d"-style (syncGameTime).

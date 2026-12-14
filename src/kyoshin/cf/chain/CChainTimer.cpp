@@ -25,18 +25,6 @@
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Offset-typed view of cf::CBattleManager for the chain-start gates (the full
-// class header drags in a conflicting playActorSound declaration chain).
-// Byte phase counter at 0x1AA (head of the embedded CChain), sudden-commu
-// sub-object at 0x216C.
-namespace cf {
-struct CBattleManagerChainGate {
-    u8 _pad0[0x1AA];
-    u8 mChainPhase;                 // 0x1AA = CChain::unk0[2]
-    u8 _pad1AB[0x216C - 0x1AB];
-    u8 mSuddenCommu;                // 0x216C (address taken)
-};
-} // namespace cf
 
 // The member sub-objects construct implicitly before this body (flusher
 // vptr/zero, chain-temp vptr/memset, chain-time ctor call, chain-timer vptr).
@@ -391,8 +379,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     } else {
         // Battle-phase gate: phases 1..0x18 block chain starts.
         // Retail calls the singleton getter once per gate (reload into r3).
-        u8 v = ((cf::CBattleManagerChainGate*)cf::CBattleManager::getInstance())
-                   ->mChainPhase;
+        u8 v = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
         // Battle-phase gate: phases 1..0x18 block chain starts. The
         // constant-first `1 <= v` keeps retail's two standalone cmplwi
         // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
@@ -404,9 +391,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
         if (inRange != 0) {
             ok = 0;
         } else {
-            int commu = SuddenCommuIsStateActive(
-                &((cf::CBattleManagerChainGate*)cf::CBattleManager::getInstance())
-                     ->mSuddenCommu);
+            int commu = cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive();
             ok = (commu == 0);
         }
     }

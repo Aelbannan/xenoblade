@@ -667,7 +667,7 @@ bmCheck:
     if (ok != 0) return;
     cf::CBattleManager* bm2 =
         static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-    if (SuddenCommuIsStateActive(&bm2->mSuddenCommu) != 0) return;
+    if (bm2->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 =
         static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
     s16 idx = (s16)bm3->unk20C8.field_0;

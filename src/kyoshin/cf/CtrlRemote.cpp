@@ -1289,8 +1289,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     mode = CfCmd_PickChain(&sub->mResult368, sub->mActor18, 0, 0);
     bmFlag = sub->mField370;
 
-    if (SuddenCommuIsStateActive((u8*)cf::CBattleManager::getInstance() + 0x216c) !=
-        0) {
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
         return;
     }
 

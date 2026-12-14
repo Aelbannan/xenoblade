@@ -208,10 +208,34 @@ def _hand_vptr_store(code: str) -> int:
 # Byte-array blobs with brace initialisers: file-scope/section/label blobs and
 # large arrays (> 8 bytes) are counted; tiny function-local lookup tables
 # (<= 8 bytes, e.g. `u8 style[4] = {0x10, 0x12, 0x11, 0x13};`) are exempt.
+# Named `static const` lookup tables that the code indexes by name
+# (`static const u8 sPcSlot[11] = {...}; ... sPcSlot[id - 1]`) are exempt at
+# any scope and size: internal linkage + a by-name subscript means semantic
+# data, not a dumped byte range standing in for a type.
 _BYTE_BLOB = re.compile(r"\b(?:u8|s8|char|unsigned\s+char)\s+([A-Za-z_]\w*)\s*\[([^\]]*)\]\s*=\s*\{")
 _NON_LOCAL_BRACE = re.compile(r"\b(?:namespace|extern)\b")
 _BLOB_ATTR = re.compile(r"\b(?:extern|__declspec|__attribute__)\b")
 _BYTE_BLOB_LOCAL_MAX = 8
+_STATIC_CONST = re.compile(r"\bstatic\b.*\bconst\b|\bconst\b.*\bstatic\b")
+
+
+def _indexed_static_const_table(name: str, prefix: str, code: str, decl_at: int) -> bool:
+    """`static const` byte table read by name (`name[i]`) on some other line.
+
+    Address-of subscripts (`&blob[0xC]`) are byte offsets into a dumped range,
+    so they never count as a by-name read.
+    """
+    if name.startswith("lbl_") or _BLOB_ATTR.search(prefix) or not _STATIC_CONST.search(prefix):
+        return False
+    decl_line = code.rfind("\n", 0, decl_at)
+    use = re.compile(r"(?<![\w.>])" + re.escape(name) + r"\s*\[")
+    for u in use.finditer(code):
+        if code.rfind("\n", 0, u.start()) == decl_line:
+            continue
+        if code[:u.start()].rstrip().endswith("&"):
+            continue
+        return True
+    return False
 
 
 def _byte_blob_size(dim: str, code: str, brace_end: int) -> int | None:
@@ -260,6 +284,8 @@ def _byte_blob(code: str) -> int:
         prefix = code[ls:target]
         if (is_local and not _BLOB_ATTR.search(prefix) and not name.startswith("lbl_")
                 and sz is not None and 0 <= sz <= _BYTE_BLOB_LOCAL_MAX):
+            continue
+        if _indexed_static_const_table(name, prefix, code, target):
             continue
         hits += 1
     return hits

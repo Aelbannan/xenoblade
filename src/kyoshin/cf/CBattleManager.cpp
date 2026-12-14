@@ -82,7 +82,6 @@ void* getEffOwner__(void* obj);
 // they are called as free functions (not member calls) so the call relocs
 // keep the retail names.
 extern "C" void __ct__80192C10(cf::UnkClass_80192BF4* btlMgr);
-extern "C" void SuddenCommuResetPairingState(cf::CSuddenCommu* btlMgr);
 // Generic-object holder register/deregister (retail unmangled: the static
 // member UnkClass_805764CC::getInstance would mangle to
 // getInstance__17UnkClass_805764CCFv; the Fv-suffix here is the retail
@@ -328,7 +327,6 @@ extern "C" void CCharVoiceMan_TickPlayerVoiceCount(void*);
 #include "kyoshin/code_8028130C.hpp"
 extern "C" void* getLiveParamPtr(void*);
 extern "C" void attachEffectById(void*, void*, u32, u32);
-extern "C" void SuddenCommuDispatchAttacker(void*, void*, void*, void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -1445,7 +1443,7 @@ CBattleManager* CBattleManager::getInstance() {
         __ct__80192C10(&unk19C);
         mChain.CChain_ResetChainState();
         unk20C8.Tmr_Reset();
-        SuddenCommuResetPairingState(&mSuddenCommu);
+        mSuddenCommu.resetPairingState();
         // Single read of the named 0.0f global (retail does one lfs from
         // 0.0f, then reuses f0 for all three stfs). Naming the
         // global (instead of writing 0) keeps the sda21 reloc on the retail
@@ -1477,7 +1475,7 @@ void cf::CBattleManager::updateBattleManager() {
     updatePtStateTimer(&unk19C);
     mChain.UpdatePerFrame();
     unk20C8.Tmr_Update();
-    SuddenCommuDriveFrame(&mSuddenCommu);
+    mSuddenCommu.driveFrame();
     SysWinBuff_EmptyStubB20(&mSuddenCommu.unk28);
     SysWinLog_PollBattleEnd();
 
@@ -5122,7 +5120,7 @@ SysWinLog_PollSequenceProgress(target, (s32)(move->unk5C * f27), (CScenarioLogAr
 SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move);
             if (move->unk50 == nullptr) return;
 
-            if (appliedDamage >= 0) SuddenCommuDispatchAttacker(&mSuddenCommu, attacker, target, &localMove);
+            if (appliedDamage >= 0) mSuddenCommu.dispatchAttacker(attacker, target, &localMove);
 
             // ---- 0x4A44: element-type sound selection ----
             {
@@ -5567,7 +5565,7 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
                 if (attacker->CActorParam_getStatusTable()) IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x74, &v);
                 cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xC, (s32)v);
             }
-            SuddenCommuDispatchPartner(&mSuddenCommu, (CSuddenCommuActor*)attacker, (CSuddenCommuActor*)target);
+            mSuddenCommu.dispatchPartner(attacker, target);
 
             bool idMatch = true;
             if ((u32)(target)->CObjectParam_getSelfObjectId() != attacker->field_0x74) {

@@ -1423,13 +1423,10 @@ int cf::CChain::TryActivateChain(u32 param) {
     if (target == 0) {
         result = 0;
     } else {
-        cf::CBattleManagerTail* bm =
-            (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
-        if (bm->field_0x20C8 != 0) {
+        if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
             result = 0;
         } else {
-            bm = (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
-            if (SuddenCommuIsStateActive(&bm->field_0x216C[0]) != 0) {
+            if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
                 result = 0;
             } else if (mHead.field_2 != 0) {
                 result = 0;
@@ -1487,10 +1484,8 @@ int cf::CChain::CheckActivateReady(u32 param) {
         param = (u32)player;
     }
     if (param == 0) return 0;
-    cf::CBattleManagerTail* bm = (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
-    if (bm->field_0x20C8 != 0) return 0;
-    bm = (cf::CBattleManagerTail*)cf::CBattleManager::getInstance();
-    if (SuddenCommuIsStateActive(&bm->field_0x216C[0]) != 0) return 0;
+    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return 0;
     if (mHead.field_2 != 0) return 0;
     return mChainActorList.CheckActivatable(param);
 }

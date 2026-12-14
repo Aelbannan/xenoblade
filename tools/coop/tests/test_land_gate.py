@@ -212,6 +212,39 @@ class BanTests(unittest.TestCase):
         )
         self.assertEqual(bans.count(bad)["byte_blob"], 7)
 
+    def test_byte_blob_exempts_indexed_static_const_tables(self):
+        # Named static const lookup tables subscripted by name elsewhere are
+        # semantic data at any size/scope (CSuddenCommu playCue sPcSlot).
+        ok = (
+            "static const u8 sPcSlot[11] = {1, 2, 3, 4, 5, 6, 7, 3, 8, 1, 9};\n"
+            "void playCue(int v) {\n"
+            "    int r = sPcSlot[v - 1];\n"
+            "}\n"
+            "namespace cf {\n"
+            "const static char kTag[12] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};\n"
+            "int g(int i) {\n"
+            "    return kTag[i];\n"
+            "}\n"
+            "}\n"
+        )
+        self.assertEqual(bans.count(ok)["byte_blob"], 0)
+        # Still blobs: never indexed, not static, not const, lbl_ name,
+        # only "used" on its own declaration line, section-attributed.
+        bad = (
+            "static const u8 unusedTbl[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "const u8 extTbl[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "static u8 mutTbl[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "static const u8 lbl_eu_80500000[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "static const u8 sameLine[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}; int z = sizeof(sameLine[0]);\n"
+            '__declspec(section ".rodata") static const u8 secTbl[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n'
+            "static const u8 offBlob[0x20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "u32 set0[2] = { (u32)&offBlob[0x0], (u32)& offBlob[0xC] };\n"
+            "int h(int i) {\n"
+            "    return extTbl[i] + mutTbl[i] + lbl_eu_80500000[i] + secTbl[i];\n"
+            "}\n"
+        )
+        self.assertEqual(bans.count(bad)["byte_blob"], 7)
+
     def test_section_identical_parse(self):
         self.assertEqual(section_identical("100 bytes identical (align 8 vs 8) + 0x4 retail link tail padding"), 104)
         self.assertEqual(section_identical("retail size 0x48 != decomp 0x10"), 0)

@@ -2782,7 +2782,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         }
     }
     // Pending battle-manager action + party-move bit also block.
-    if (SuddenCommuIsStateActive(reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x216c) != 0 &&
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0 &&
         (actor->mField3388 & 0x2) != 0) {
         return 1;
     }

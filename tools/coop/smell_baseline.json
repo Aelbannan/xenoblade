@@ -1443,7 +1443,7 @@
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 38,
-   "extern_c_nonlbl_decl": 45,
+   "extern_c_nonlbl_decl": 43,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
    "ptr_arith": 81,
@@ -1488,11 +1488,8 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/cf/CSuddenCommu.cpp": {
-   "extern_c_nonlbl_decl": 14,
-   "extern_c_nonlbl_def": 1,
-   "ptr_arith": 2,
-   "self_params": 23,
-   "void_ptr": 20
+   "extern_c_nonlbl_decl": 3,
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskCulling.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -1776,7 +1773,7 @@
    "extern_c_nonlbl_def": 1,
    "goto_count": 1,
    "pseudo_member": 8,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "self_params": 2,
    "void_ptr": 6
   },

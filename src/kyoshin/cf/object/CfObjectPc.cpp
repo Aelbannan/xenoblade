@@ -554,7 +554,7 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag) {
         if (phase >= 1 && phase <= 0x18) {
             return 0;
         }
-        if (SuddenCommuIsStateActive(&bm->mSuddenCommu)) {
+        if (bm->mSuddenCommu.isStateActive()) {
             return 0;
         }
         bm = static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());

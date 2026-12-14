@@ -3798,3 +3798,50 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   scheduling in the wave interpolation (the CVec3 operator form is worse: paired singles).
   Tmr_SetActive 99.6 is a target/voice and delta/d register swap; declaration-order swaps don't
   move it.
+
+## cp243 (2026-12-14) — CSuddenCommu TU
+
+- Views folded: CSuddenCommuSub4, Body36C, CSuddenCommuActor, MoveData, VoiceCue, BmList, ListNode,
+  BmView and ActorHead are gone. Accesses go through CObjectState::getStateData,
+  CfObjectImplPc::mField36C, CActorParam_UnkStruct1 flags, CfObjectEff (the cue) and
+  CBattleManager::mChain / unk20C8. CBattleManagerTail (CChain.hpp) and CBattleManagerChainGate
+  (CChainTimer.cpp) were deleted.
+- All 28 SuddenCommu* functions are `cf::CSuddenCommu` members. The state table is
+  `static void (CSuddenCommu::*sStateFuncs[14])()`, and external callers use
+  `mSuddenCommu.isStateActive()` etc.
+- Ctor = `field_24 = 0; field_10 = -1; field_20 = 0; resetPairingState();`: retail inlines the reset
+  and constant-folds `PlayNodeById(-1)`. initResetState = `refreshBattleActors(1.0f, 0x13);
+  resetPairingState();`. The three expanded copies in tallyParty/resolvePhaseState/tickActive call
+  initResetState().
+- tickActive semantic fixes (87.3 -> 99.1):
+  - Retail tests 0x10 (cue countdown -> zeal window, sets 0x8) before 0x8 (pad poll).
+  - The 0x8 branch also ticks the cue and field_1C.
+  - Commu button bits are `>>22` (classic) / `>>5`, not `>>9`/`>>26`.
+  - The 0x8 branch clears 0x8, not 0x4. A missing lead player sets ended=1.
+  - The busy reset is per branch (field_C == 4 vs party loop), and the camera gate is a direct `||`.
+  - Returns funnel to one `return 0`.
+- Data now matches retail for .sdata, .sdata2 and .rodata:
+  - .sdata: the arrays were shifted one slot. sSuddenCommuGaugeBase=50 and
+    sSuddenCommuSpecialPcId=4 are now defined, and the thresholds and voice ids have retail values.
+  - .sdata2: every `extern float lbl_eu_80667E*` is a literal. tallyParty's int->float steps are
+    signed (retail xoris; magic 0x4330000080000000).
+  - .rodata: playCue's tables are file-scope `static const` sPcSlot/sPartyVoice/sPartyVoiceAlt
+    (section-anchored, playCue 93.3 -> 100).
+  - The us split gave CSuddenCommu's RTTI type strings (0x805050E4) to CMenuKizunaTalk; it now ends
+    at 0x80505108, as jp does.
+- byte_blob detector (user decision): `static const` byte tables read by name (`name[i]`) on another
+  line are exempt. `&blob[0xC]` offsets still count. Landed on its own (198 -> 195 tree-wide).
+- Open:
+  - `field_24` stays `volatile`. Retail reloads the flag word after every test (dispatchFlags,
+    clearCommuVoices). A plain u32 CSEs the load (dispatchFlags 92.5), and bitfields don't fit
+    (`|= 0x24` is one ori). The final store in resetPairingState casts volatile away to keep
+    retail's LR-restore order.
+  - sStateFuncs: retail has a .bss array plus a 42-word copy in sinit from PMF constants after the
+    vtable/RTTI list in .data. An initializer list makes MWCC fold the array into .data with no
+    sinit, so sinit still copies from `lbl_eu_805339C0 + 0x30` (DEBT ptmf-order, scheduling wall).
+  - tryStart 98.5 is the arg5/thresh r26/r30 swap (declaration moves don't help). dispatchAttacker
+    99 is the duplicated-exit wall. tallyParty 98.9 is regalloc. tickActive 99.1: the party loop's
+    found flag lives in r0 in retail (an inlined any-busy helper shape). A shared isActorBusy inline
+    was worse (rearmTimer, tryStart).
+  - CChainImports' CCharVoiceMan_ForwardNodeCall decl still uses the CChainBattleObjTail view.
+    CfObjectEff::mFieldB0 is probably IObjectInfo*.

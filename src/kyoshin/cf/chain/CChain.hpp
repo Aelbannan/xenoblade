@@ -72,16 +72,6 @@ namespace cf {
         void UpdatePerFrame();
     };
 
-    // View of the battle manager tail for CChain_CheckActivateReady:
-    // +0x20C8 (retail lha) and the sudden-commu sub-object at +0x216C
-    // (address taken by SuddenCommuIsStateActive).
-    struct CBattleManagerTail {
-        u8 field_0[0x20C8];            //0x0
-        s16 field_0x20C8;              //0x20C8
-        u8 field_0x20CA[0x216C - 0x20CA];
-        u8 field_0x216C[0];            //0x216C (address taken)
-    };
-
     // The battle objects reached through cf::CChainActor::unk0 are
     // cf::CfObjectActor; call sites use its real bases (CActorParam,
     // CBattleState, CAIAction, CfObjectMove) directly.

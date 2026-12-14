@@ -1414,7 +1414,7 @@ kyoshin/cf/CSuddenCommu.cpp:
 	.bss        start:0x80575870 end:0x80575918
 
 	.data        start:0x805339c0 end:0x80533a98
-	.rodata        start:0x805050b0 end:0x805050e4
+	.rodata        start:0x805050b0 end:0x80505108
 	.sdata      start:0x806625E0 end:0x80662618
 	.sdata2        start:0x80667e30 end:0x80667e68
 kyoshin/menu/CMenuKizunaTalk.cpp:
@@ -1423,7 +1423,7 @@ kyoshin/menu/CMenuKizunaTalk.cpp:
 	.text       start:0x801BE330 end:0x801BF69C
 
 	.data        start:0x80533a98 end:0x80533b98
-	.rodata        start:0x805050e4 end:0x80505310
+	.rodata        start:0x80505108 end:0x80505310
 	.sbss        start:0x80664420 end:0x80664428
 	.sdata      start:0x80662618 end:0x80662620
 	.sdata2     start:0x80667e68 end:0x80667e78

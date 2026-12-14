@@ -34,19 +34,6 @@ struct CTaskEnvGlobal {
 // C-linkage import (retail symbol): env-light-control enable (monolib scn).
 void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* ctrl, int flag);
 
-// Time-of-day record: seconds as float at +0x70, minute/hour/day/month carry
-// chain (+0x6C/+0x68/+0x64/+0x60) and a total counter at +0x5C. Written by
-// Env_SetClock / Env_AdvanceClock, read by Env_DayFraction.
-struct CTaskEnvTime {
-    u8 field_0x00[0x5C];
-    u32 total;    // +0x5C accumulates month carries
-    u32 month;    // +0x60 (mod 12)
-    u32 day;      // +0x64 (mod 30)
-    s32 hour;     // +0x68
-    s32 minute;   // +0x6C
-    f32 second;   // +0x70
-};
-
 // 3x3 rotation matrix (nine contiguous floats): built by Env_BuildRotY,
 // applied to vectors by Env_MtxMulVec.
 struct CTaskEnvRotMtx {
@@ -131,6 +118,9 @@ public:
     void Term();
     void Move();
     void Draw();
+    float DayFraction();
+    void SetClock(int hour, int minute, int second);
+    void AdvanceClock(float delta);
 
     /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 field_0x58;
@@ -174,15 +164,9 @@ public:
     /* 0xEA */ u8 field_0xEA;
 };
 
-// Clock helper: hours = minute/60 + second/3600 (c = sdata2 rate constant).
-float Env_DayFraction(CTaskEnvTime* time);
 // Matrix * vector (row-major 3x3).
 extern "C" void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
                               const ml::CVec3* v);
-// Set clock time; hour clamped to 0 when >= 24, minute to 0 when >= 60,
-// seconds clamped against the sdata2 limit constant.
-void Env_SetClock(CTaskEnvTime* time, int hour, int minute,
-                              int second);
 // Region code 0/1/2 for the current record column.
 u32 Env_RegionCode();
 // Allocate (0xEC bytes from the work-thread heap), construct and register a
@@ -195,9 +179,6 @@ extern "C" CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle);
 // the two CTimeLightGrp groups, creates the ambient/sun/fog light objects from
 // sdata tables and copies the world clock.
 void Env_BuildLights(CTaskEnvironment* self);
-// Advance the clock record by 'delta' seconds with minute/hour/day/month
-// carries (Euclidean modulo so negative deltas wrap upward).
-void Env_AdvanceClock(CTaskEnvTime* time, float delta);
 // Rotate the three row vectors of 'mtx' about the X axis by 'angle'
 // (fidx units scaled by the FEC constant), writing the product back.
 void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle);

@@ -299,7 +299,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
                     EvtSeqPublishIdHalfwords();
                 } else {
                     cf::CfGameManager::func_80086B5C((u32)(u16)(v / 100), (u32)(u16)(v % 100), 0);
-                    Env_SetClock((CTaskEnvTime*)getGlobalSda(), (int)(u32)(u16)(v / 100), (int)(u32)(u16)(v % 100), 0);
+                    ((CTaskEnvironment*)getGlobalSda())->SetClock((int)(u32)(u16)(v / 100), (int)(u32)(u16)(v % 100), 0);
                 }
             }
 

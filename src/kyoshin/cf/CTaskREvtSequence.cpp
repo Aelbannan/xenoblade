@@ -275,7 +275,7 @@ void EvtSeqPublishIdHalfwords() {
     // the two calls (the first call may update it).
     cf::CfGameManager::func_80086B5C(spEvtSeqState->field_0x116,
                                      spEvtSeqState->field_0x118, 0);
-    Env_SetClock((CTaskEnvTime*)getGlobalSda(), spEvtSeqState->field_0x116,
+    ((CTaskEnvironment*)getGlobalSda())->SetClock(spEvtSeqState->field_0x116,
                   spEvtSeqState->field_0x118, 0);
 }
 
@@ -1032,7 +1032,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* seq) {
         cf::CfGameManager::func_80086B5C(
             (u16)pair->field_0x40, (u16)pair->field_0x42, 0);
         pair = reinterpret_cast<EvtSeqC4Pair*>(seq->field_0xC4);
-        Env_SetClock((CTaskEnvTime*)getGlobalSda(), (u16)pair->field_0x40,
+        ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)pair->field_0x40,
                       (u16)pair->field_0x42, 0);
     }
     // Walk 1+2: full reset (two virtual steps + flags-object arm) over the
@@ -1477,7 +1477,7 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* seq) {
     // manager holds a live player object, restore its fov/position floats.
     cf::CfGameManager::func_80086B5C(seq->field_0x116,
                                      seq->field_0x118, 0);
-    Env_SetClock((CTaskEnvTime*)getGlobalSda(), seq->field_0x116, seq->field_0x118, 0);
+    ((CTaskEnvironment*)getGlobalSda())->SetClock(seq->field_0x116, seq->field_0x118, 0);
     seedReloadTmr(seq->field_0x134);
     EvtSeqScnView* scene = reinterpret_cast<EvtSeqScnView*>(gmScene);
     scene->field_0x5C->field_0xD4 = 5.0f;

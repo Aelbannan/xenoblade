@@ -660,7 +660,7 @@ static inline void evtSubtitlePush(cf::CTaskREvent* self) {
     // the real callee takes 3 ints, so pass the 0 every other caller passes.
     cf::CfGameManager::func_80086B5C((u32)(u16)idx, (u32)(u16)(s32)a, 0);
     u8* sda = getGlobalSda();
-    Env_SetClock((CTaskEnvTime*)sda, (int)(u32)(u16)idx, (int)(u32)(u16)(s32)a, (int)(u32)(u16)(s32)b);
+    ((CTaskEnvironment*)sda)->SetClock((int)(u32)(u16)idx, (int)(u32)(u16)(s32)a, (int)(u32)(u16)(s32)b);
 }
 
 void cf::CTaskREvent::Move() {

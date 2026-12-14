@@ -164,9 +164,9 @@ extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene) { return scene->mLg
 //    internal, wall-class "uncontrollable CSE/scheduling").
 // Operand order matters: seconds chain as the RIGHT + operand gives retail's
 // evaluation order AND its fadds operand placement (c lands in f1).
-float Env_DayFraction(CTaskEnvTime* time) {
-    return (float)time->minute / 60.0f +
-           time->second / 60.0f / 60.0f;
+float CTaskEnvironment::DayFraction() {
+    return (float)(s32)field_0x6C / 60.0f +
+           field_0x70 / 60.0f / 60.0f;
 }
 
 extern "C" CScnVirtualLight* getField5C(CScn* scene) { return scene->mVirtualLight; }
@@ -298,7 +298,6 @@ void CTaskEnvironment::Term() {
 // available), advances the sun-angle/colour factors and blends the per-hour
 // light presets from the sdata table into the two CTimeLightGrp groups.
 void CTaskEnvironment::Move() {
-    CTaskEnvTime* time = reinterpret_cast<CTaskEnvTime*>(this);
     u8* tbl = reinterpret_cast<u8*>(lbl_eu_80570830);
     u16 hourArg, minuteArg;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
@@ -306,10 +305,10 @@ void CTaskEnvironment::Move() {
         // truncated seconds word.
         cf::CfGameManager::getClockTime(&hourArg, &minuteArg);
         u32 secArg = getControllerWordA3BC__Q22cf13CfGameManagerFv();
-        Env_SetClock(time, hourArg, minuteArg, secArg & 0xFFFF);
+        SetClock(hourArg, minuteArg, secArg & 0xFFFF);
     } else if (field_0x58 == 0) {
         float delta = 2.0f * mScene->getFrameDelta();
-        Env_AdvanceClock(time, delta);
+        AdvanceClock(delta);
     }
 
     scnLgtSetSinkBit1(getSubField7C(mScene), 1);
@@ -397,11 +396,11 @@ void CTaskEnvironment::Move() {
             goto nightBlock;
         }
         if (getField68(this) == 0x11 &&
-            !(Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this)) >= FC0)) {
+            !(DayFraction() >= FC0)) {
             // Hour 17 before the threshold: dusk blend begins.
             // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
             float& k = sunAngle;
-            k = 2.0f * Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this));
+            k = 2.0f * DayFraction();
             float v200[4], v210[4], v220[4];
             Env_ScaleVec4((ml::CVec4*)v200,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x00), k);
@@ -439,11 +438,11 @@ void CTaskEnvironment::Move() {
         }
         // L_597D0: noon hold / evening transition selection for hours 17-18.
         if (getField68(this) == 0x11 &&
-            Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this)) >= FC0) {
+            DayFraction() >= FC0) {
             goto noonBlock;
         }
         if (getField68(this) == 0x12 &&
-            !(Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this)) >= FC0)) {
+            !(DayFraction() >= FC0)) {
         noonBlock:
             Env_CopyLightPreset(mUnkE0, tbl + 0x00);
             Env_CopyLightPreset(mUnkE4, tbl + 0x50);
@@ -457,14 +456,14 @@ void CTaskEnvironment::Move() {
             goto postUpdate;
         }
         if (getField68(this) != 0x12 ||
-            !(Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this)) >= FC0)) {
+            !(DayFraction() >= FC0)) {
             goto postUpdate;
         }
         // Evening: fade the day presets out toward the night rows.
         {
         // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
         float& k = sunAngle;
-        k = 2.0f * (Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this)) - FC0);
+        k = 2.0f * (DayFraction() - FC0);
         float v170[4], v180[4], v190[4];
         Env_ScaleVec4((ml::CVec4*)v170, reinterpret_cast<const ml::CVec4*>(tbl + 0x50), k);
         Env_ScaleVec4((ml::CVec4*)v180, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
@@ -516,7 +515,7 @@ void CTaskEnvironment::Move() {
         } else if (getField68(this) == 5) {
             // Dawn blend at hour 5 (no FCC scaling on the factor).
             float& k = sunAngle;
-            k = Env_DayFraction(reinterpret_cast<CTaskEnvTime*>(this));
+            k = DayFraction();
             float vb0[4], vc0[4], vd0[4];
             Env_ScaleVec4((ml::CVec4*)vb0,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x20), k);
@@ -722,40 +721,33 @@ void CTaskEnvironment::Draw() {}
 // Set clock time. Hour >= 24 and minute >= 60 reset to 0; seconds arrive as
 // an int, get converted to float via the double trick, then clamp to FA0
 // when they reach the FB0 limit.
-void Env_SetClock(CTaskEnvTime* time, int hour, int minute, int second) {
-    time->hour = hour;
+void CTaskEnvironment::SetClock(int hour, int minute, int second) {
+    field_0x68 = hour;
     if (hour >= 0x18) {
-        time->hour = 0;
+        field_0x68 = 0;
     }
-    time->minute = minute;
+    field_0x6C = minute;
     if (minute >= 0x3C) {
-        time->minute = 0;
+        field_0x6C = 0;
     }
-    time->second = (float)(u32)second;
-    if (time->second >= 60.0f) {
-        time->second = 0.0f;
+    field_0x70 = (float)(u32)second;
+    if (field_0x70 >= 60.0f) {
+        field_0x70 = 0.0f;
     }
 }
 
-// Advance the clock by 'delta' seconds. Every field wraps with upward modulo
-// (negative deltas borrow): seconds wrap at 60 into minutes, minutes into
-// hours (24), hours into days (30), days into months (12); month carries
-// accumulate in 'total'. Seconds are finalized early: new value = fractional
-// part (s - trunc(s)) plus the wrapped remainder. Both conversions share one
-// F64Conv slot and reference the named sdata2 magic lbl_eu_80665FB8 twice,
-// matching retail's two lfd loads (CEquipItemBox.cpp convention).
-void Env_AdvanceClock(CTaskEnvTime* time, float delta) {
+void CTaskEnvironment::AdvanceClock(float delta) {
     // Single shared conversion slot; both int->float conversions reference
     // the named sdata2 magic lbl_eu_80665FB8 so the pool relocs match retail.
     F64Conv conv;
     conv.w[0] = 0x43300000;
-    float s = time->second + delta;
+    float s = field_0x70 + delta;
 
     // First conversion scheduled before the +0x70 store (retail order).
     int secs = (int)s;
     conv.w[1] = (u32)(int)s ^ 0x80000000;
     float frac = s - (float)(conv.d - lbl_eu_80665FB8);
-    time->second = s;
+    field_0x70 = s;
 
     int addMin = secs / 60;
     int rem = secs % 60;
@@ -764,37 +756,37 @@ void Env_AdvanceClock(CTaskEnvTime* time, float delta) {
         rem += 60;
     }
 
-    int minute = time->minute + addMin;
+    int minute = (s32)field_0x6C + addMin;
 
     conv.w[1] = (u32)rem ^ 0x80000000;
 
     int addHour = minute / 60;
 
-    time->second = frac + (float)(conv.d - lbl_eu_80665FB8);
+    field_0x70 = frac + (float)(conv.d - lbl_eu_80665FB8);
 
-    time->minute = minute % 60;
-    if (time->minute < 0) {
-        time->minute += 60;
+    field_0x6C = minute % 60;
+    if ((s32)field_0x6C < 0) {
+        field_0x6C += 60;
     }
-    int hour = time->hour + addHour;
+    int hour = (s32)field_0x68 + addHour;
     int addDay = hour / 24;
-    time->hour = hour % 24;
-    if (time->hour < 0) {
-        time->hour += 24;
+    field_0x68 = hour % 24;
+    if ((s32)field_0x68 < 0) {
+        field_0x68 += 24;
     }
-    int day = time->day + addDay;
+    int day = field_0x64 + addDay;
     int addMonth = day / 30;
-    time->day = day % 30;
-    if ((s32)time->day < 0) {
-        time->day += 30;
+    field_0x64 = day % 30;
+    if ((s32)field_0x64 < 0) {
+        field_0x64 += 30;
     }
-    int month = time->month + addMonth;
+    int month = field_0x60 + addMonth;
     int addTotal = month / 12;
-    time->month = month % 12;
-    if ((s32)time->month < 0) {
-        time->month += 12;
+    field_0x60 = month % 12;
+    if ((s32)field_0x60 < 0) {
+        field_0x60 += 12;
     }
-    time->total += addTotal;
+    field_0x5C += addTotal;
 }
 
 // Returns a 0/1/2 region code for the record at (global->field_6C +

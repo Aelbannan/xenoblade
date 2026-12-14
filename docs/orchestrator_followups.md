@@ -3403,3 +3403,6 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CfGameManager uses heap new/delete. func_8007C6C0 is 90.4 -> 92.7, and all of its raw ctor shims are gone.
 - Residual: MenuSnd_FindFreeSlot_87C8 keeps the pre-existing `(SoundSlot*)gmSubManager60` copy. The member-decay form `gmSubManager60->mSlots` colors base/p/q differently (98.7).
 - Next: split SoundSlot into two 0x5C entries, cur and backup (SoundSlotTmp is exactly that entry, and DispatchPlay swaps them). Replace the raw strlen/strcpy name copies with FixStr operator=, and the sptr()/byte-offset loops with mSlots[i].
+
+## DONE cp220
+- SoundSlot (0xB8) is two `SoundEntry` (0x5C: handle, FixStr<64> name, f32 x3, u16 x3) halves, `live` + `backup`, each with an inline `reset()`; `SoundSlot::reset()` resets both. The old `SoundSlotTmp` was a copy-constructed `SoundEntry` (FixStr copy ctor does not clear first, matching retail). BGM slot moves are whole-slot assignments `*s0 = *s1b; s1b->reset();`. MenuSndManager ctor 97.1 -> 100, DispatchPlay 91.8 -> 95.4, RestartBGM 92.8 -> 95.8, StopSlot 84.9 -> 87.4.

@@ -3,10 +3,17 @@
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 
-// One menu/BGM sound slot (0xB8): the live voice and the backed-up voice it
-// can be restored from. Both names are ml::FixStr<64> objects, so
-// constructing the slot array clears them.
-struct SoundSlot {
+// One menu/BGM voice record (0x5C): the CRI stream handle, the sound name and
+// its volume/fade state. Copying one copies the name through FixStr.
+struct SoundEntry {
+    void reset() {
+        handle = -1;
+        field_0x54 = 0;
+        field_0x56 = 0;
+        status = 0;
+        field_0x48 = 0.0f;
+    }
+
     s32 handle;               // 0x00
     ml::FixStr<64> name;      // 0x04
     float field_0x48;         // 0x48
@@ -15,14 +22,18 @@ struct SoundSlot {
     u16 field_0x54;           // 0x54
     u16 field_0x56;           // 0x56
     u16 status;               // 0x58
-    s32 backupHandle;         // 0x5C
-    ml::FixStr<64> backupName; // 0x60
-    float backupF1;           // 0xA4
-    float backupF2;           // 0xA8
-    float backupF3;           // 0xAC
-    u16 backupU16_1;          // 0xB0
-    u16 backupU16_2;          // 0xB2
-    u16 backupU16_3;          // 0xB4
+};
+
+// One menu/BGM sound slot (0xB8): the live voice and the backed-up voice it
+// can be restored from.
+struct SoundSlot {
+    void reset() {
+        live.reset();
+        backup.reset();
+    }
+
+    SoundEntry live;          // 0x00
+    SoundEntry backup;        // 0x5C
 };
 
 // The 0x39C menu/BGM sound manager CfGameManager allocates into

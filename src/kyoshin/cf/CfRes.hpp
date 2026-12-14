@@ -346,7 +346,7 @@ int CfRes_resolveTableToken(int inst, int a, int b, int d, int e);
 int CfRes_registerTblHandle(int handle);
 int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
 int CfRes_resolveGridToken(int inst, int a, int b, int d, int e);
-extern "C" int CfRes_getDeviceFileSize(void* self);
+extern "C" int CfRes_getDeviceFileSize(const char* path);
 ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 
 // Work-cache list helpers (defined in monolib/src/work/CWorkSystemCache.cpp

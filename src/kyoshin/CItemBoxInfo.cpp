@@ -28,11 +28,11 @@ extern "C" void copyVEC3(void*, const void*);
 // signature as CSysWin.hpp / CMenuPlayAward.hpp).
 // More flat retail (unmangled) helpers used by the item-box renderers.
 extern "C" u32 func_801392C0();
-extern "C" void setItemBoxVtxColor(void*, u32, const void*);
+extern "C" void setItemBoxVtxColor(nw4r::lyt::Material*, u32, const GXColorS10*);
 // 9-byte flag-record builder: (out, unused, data) - param2 is never read in
 // retail (callers pass the item-box pointer through it).
 int IsSkillItem(void*);
-extern "C" u32 isItemBoxType9Flagged(void*);
+extern "C" u32 isItemBoxType9Flagged(CItemData*);
 
 // 0xA8-byte detail record built by buildItemBoxNameRec for renderItemBoxKind3; only the
 void* CItemBlock_getPtr20E8();
@@ -489,11 +489,11 @@ void CItemBoxPage::Clear() {
     }
 }
 
-u32 isItemBoxType9Flagged(void* arg) {
-    u32 v = ((CItemData*)arg)->field_00;
+u32 isItemBoxType9Flagged(CItemData* arg) {
+    u32 v = arg->field_00;
     u32 result = 0;
     if (((v >> 16) & 0xF) == 9) {
-        u32 flags = ((CItemData*)arg)->field_07;
+        u32 flags = arg->field_07;
         if ((flags & 3) == 3u) {
             result = 1;
         }
@@ -947,9 +947,9 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
         sprintf(paneName, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j].color);
             }
         }
         if (flag != 0 && arg3 != NULL) {
@@ -988,8 +988,8 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
 // (38/110, and it still does not produce retail's 0x78 frame).
 #pragma push
 #pragma optimize_for_size off
-void setItemBoxVtxColor(void* arr, u32 index, const void* color) {
-    static_cast<nw4r::lyt::Material*>(arr)->SetTevColor(index, *static_cast<const GXColorS10*>(color));
+void setItemBoxVtxColor(nw4r::lyt::Material* mat, u32 index, const GXColorS10* color) {
+    mat->SetTevColor(index, *color);
 }
 #pragma pop
 
@@ -1063,9 +1063,9 @@ void CItemBoxInfo::RenderDetail(u32 itemId, void* record, u32 arg4) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            void* mat = pane->GetMaterial();
+            nw4r::lyt::Material* mat = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(mat, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(mat, (u8)j, &colors[(u8)j].color);
             }
         }
         if (flag == 0 || record == NULL) continue;
@@ -1391,7 +1391,7 @@ void CItemBoxInfo::RefreshSlotRows(u16 arg2) {
         if (pane != NULL) {
             nw4r::lyt::Material* material = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(material, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(material, (u8)j, &colors[(u8)j].color);
             }
         }
     }
@@ -1472,9 +1472,9 @@ void CItemBoxInfo::RenderKind3(u16 arg2, void* arg3, u32 arg4) {
         caption.format("pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(caption.mString, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j].color);
             }
         }
         if (arg3 == NULL) continue;
@@ -1590,7 +1590,7 @@ void CItemBoxInfo::SetupSlotPanes() {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, buf, 0x777777ff);
-        u32 args[4];
+        CItemBoxQuadColorView args[2];
         s16 c0hi[2] = {zero, mColorA.s[3]};
         // All-zero pairs: retail stores the halfwords in DESCENDING element
         // order; the four colour words are copied to args[] in ASCENDING
@@ -1602,16 +1602,16 @@ void CItemBoxInfo::SetupSlotPanes() {
         s16 c1lo[2];
         c1lo[1] = zero;
         c1lo[0] = zero;
-        args[0] = *(u32*)c0lo;
-        args[1] = *(u32*)c0hi;
-        args[2] = *(u32*)c1lo;
-        args[3] = *(u32*)c1hi;
+        args[0].w[0] = *(u32*)c0lo;
+        args[0].w[1] = *(u32*)c0hi;
+        args[1].w[0] = *(u32*)c1lo;
+        args[1].w[1] = *(u32*)c1hi;
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
             nw4r::lyt::Material* material = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(material, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(material, (u8)j, &args[(u8)j].color);
             }
         }
         // Item-name lookup on the shared arc resource accessor (vtable+0x0C),
@@ -1644,7 +1644,7 @@ void CItemBoxInfo::ResetRowPanes() {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, buf, 0x777777ff);
-        u32 args[4];
+        CItemBoxQuadColorView args[2];
         s16 hiA[2] = {shade, mColorA.s[3]};
         s16 loA[2];
         loA[1] = shade;
@@ -1653,16 +1653,16 @@ void CItemBoxInfo::ResetRowPanes() {
         s16 loB[2];
         loB[1] = shade;
         loB[0] = shade;
-        args[0] = *(u32*)loA;
-        args[1] = *(u32*)hiA;
-        args[2] = *(u32*)loB;
-        args[3] = *(u32*)hiB;
+        args[0].w[0] = *(u32*)loA;
+        args[0].w[1] = *(u32*)hiA;
+        args[1].w[0] = *(u32*)loB;
+        args[1].w[1] = *(u32*)hiB;
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
             nw4r::lyt::Material* material = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(material, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(material, (u8)j, &args[(u8)j].color);
             }
         }
         // Item-name lookup on the shared arc resource accessor (vtable+0x0C),
@@ -1718,17 +1718,17 @@ void CItemBoxInfo::ApplySelColors() {
         s16 c1lo[2];
         c1lo[1] = zero;
         c1lo[0] = zero;
-        u32 args[4];
-        args[0] = *(u32*)c0lo;
-        args[1] = *(u32*)c0hi;
-        args[2] = *(u32*)c1lo;
-        args[3] = *(u32*)c1hi;
+        CItemBoxQuadColorView args[2];
+        args[0].w[0] = *(u32*)c0lo;
+        args[0].w[1] = *(u32*)c0hi;
+        args[1].w[0] = *(u32*)c1lo;
+        args[1].w[1] = *(u32*)c1hi;
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(obj, (u8)j, &args[(u8)j].color);
             }
         }
     }
@@ -1813,16 +1813,16 @@ void CItemBoxInfo::StampSlotTex() {
                 s16 c1lo[2];
                 c1lo[1] = zero;
                 c1lo[0] = zero;
-                u32 args[4];
-                args[0] = *(u32*)c0lo;
-                args[1] = *(u32*)c0hi;
-                args[2] = *(u32*)c1lo;
-                args[3] = *(u32*)c1hi;
+                CItemBoxQuadColorView args[2];
+                args[0].w[0] = *(u32*)c0lo;
+                args[0].w[1] = *(u32*)c0hi;
+                args[1].w[0] = *(u32*)c1lo;
+                args[1].w[1] = *(u32*)c1hi;
                 sprintf(buf, "pic_pcbs%02d", idx);
                 nw4r::lyt::Pane* pane3 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-                void* vertexObj = pane3->GetMaterial();
+                nw4r::lyt::Material* vertexObj = pane3->GetMaterial();
                 for (u32 j = 0; j < 2; j++) {
-                    setItemBoxVtxColor(vertexObj, (u8)j, (u8*)args + (u8)j * 8);
+                    setItemBoxVtxColor(vertexObj, (u8)j, &args[(u8)j].color);
                 }
             }
         }
@@ -4822,9 +4822,9 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, void* arg2, u16 arg3) {
         sprintf(paneName, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j].color);
             }
         }
         if (flag != 0 && (arg2 != NULL || arg1 != 0)) {
@@ -4888,9 +4888,9 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, void* arg3, u16 arg4) {
         sprintf(buf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j].color);
             }
         }
         if (flag != 0 && (arg3 != NULL || arg2 != 0)) {
@@ -4971,7 +4971,7 @@ void CItemBoxInfo2::RefreshSlotRows(u16 arg2) {
         if (pane != NULL) {
             nw4r::lyt::Material* material = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(material, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(material, (u8)j, &colors[(u8)j].color);
             }
         }
     }
@@ -5033,9 +5033,9 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
         sprintf(textBuf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(textBuf, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j].color);
             }
         }
         if (arg3 == NULL) continue;
@@ -5136,7 +5136,7 @@ void CItemBoxInfo2::SetupSlotPanes() {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, buf, 0x777777ff);
-        u32 args[4];
+        CItemBoxQuadColorView args[2];
         s16 c0hi[2] = {zero, mColorA.s[3]};
         // All-zero pairs stored DESCENDING; colour words copied to args[]
         // ASCENDING (retail order - see resetItemBox2RowPanes finding).
@@ -5147,16 +5147,16 @@ void CItemBoxInfo2::SetupSlotPanes() {
         s16 c1lo[2];
         c1lo[1] = zero;
         c1lo[0] = zero;
-        args[0] = *(u32*)c0lo;
-        args[1] = *(u32*)c0hi;
-        args[2] = *(u32*)c1lo;
-        args[3] = *(u32*)c1hi;
+        args[0].w[0] = *(u32*)c0lo;
+        args[0].w[1] = *(u32*)c0hi;
+        args[1].w[0] = *(u32*)c1lo;
+        args[1].w[1] = *(u32*)c1hi;
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
             nw4r::lyt::Material* material = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(material, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(material, (u8)j, &args[(u8)j].color);
             }
         }
         // Item-name lookup on the shared arc resource accessor (vtable+0x0C),
@@ -5187,7 +5187,7 @@ void CItemBoxInfo2::ResetRowPanes() {
         slot = (u8)index + 1;
         sprintf(text, "pic_pc%02d", slot);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, text, 0x777777ff);
-        u32 args[4];
+        CItemBoxQuadColorView args[2];
         s16 hiA[2] = {shade, mColorA.s[3]};
         // All-shade pairs: retail emits the two halfword stores in DESCENDING
         // address order (element 1 before element 0); explicit assignments
@@ -5201,16 +5201,16 @@ void CItemBoxInfo2::ResetRowPanes() {
         loB[0] = shade;
         // Ascending assignment order: retail copies the four colour words
         // to the stack in slot order (24, 28, 32, 36).
-        args[0] = *(u32*)loA;
-        args[1] = *(u32*)hiA;
-        args[2] = *(u32*)loB;
-        args[3] = *(u32*)hiB;
+        args[0].w[0] = *(u32*)loA;
+        args[0].w[1] = *(u32*)hiA;
+        args[1].w[0] = *(u32*)loB;
+        args[1].w[1] = *(u32*)hiB;
         sprintf(text, "pic_pcbs%02d", slot);
         nw4r::lyt::Pane* pPane = mpLayout->GetRootPane()->FindPaneByName(text, true);
         if (pPane != NULL) {
             nw4r::lyt::Material* pMaterial = pPane->GetMaterial();
             for (u32 k = 0; k < 2; k++) {
-                setItemBoxVtxColor(pMaterial, (u8)k, (u8*)args + (u8)k * 8);
+                setItemBoxVtxColor(pMaterial, (u8)k, &args[(u8)k].color);
             }
         }
         // Item-name lookup on the shared arc resource accessor (vtable+0x0C),
@@ -5260,17 +5260,17 @@ void CItemBoxInfo2::ApplySelColors() {
         s16 c1lo[2];
         c1lo[1] = zero;
         c1lo[0] = zero;
-        u32 args[4];
-        args[0] = *(u32*)c0lo;
-        args[1] = *(u32*)c0hi;
-        args[2] = *(u32*)c1lo;
-        args[3] = *(u32*)c1hi;
+        CItemBoxQuadColorView args[2];
+        args[0].w[0] = *(u32*)c0lo;
+        args[0].w[1] = *(u32*)c0hi;
+        args[1].w[0] = *(u32*)c1lo;
+        args[1].w[1] = *(u32*)c1hi;
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            void* obj = pane->GetMaterial();
+            nw4r::lyt::Material* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(obj, (u8)j, &args[(u8)j].color);
             }
         }
     }
@@ -5356,16 +5356,16 @@ void CItemBoxInfo2::StampSlotTex() {
                 s16 c1lo[2];
                 c1lo[1] = zero;
                 c1lo[0] = zero;
-                u32 args[4];
-                args[0] = *(u32*)c0lo;
-                args[1] = *(u32*)c0hi;
-                args[2] = *(u32*)c1lo;
-                args[3] = *(u32*)c1hi;
+                CItemBoxQuadColorView args[2];
+                args[0].w[0] = *(u32*)c0lo;
+                args[0].w[1] = *(u32*)c0hi;
+                args[1].w[0] = *(u32*)c1lo;
+                args[1].w[1] = *(u32*)c1hi;
                 sprintf(buf, "pic_pcbs%02d", idx);
                 nw4r::lyt::Pane* pane3 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-                void* vertexObj = pane3->GetMaterial();
+                nw4r::lyt::Material* vertexObj = pane3->GetMaterial();
                 for (u32 j = 0; j < 2; j++) {
-                    setItemBoxVtxColor(vertexObj, (u8)j, (u8*)args + (u8)j * 8);
+                    setItemBoxVtxColor(vertexObj, (u8)j, &args[(u8)j].color);
                 }
             }
         }

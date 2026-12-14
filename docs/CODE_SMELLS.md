@@ -14,14 +14,14 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4304 |
 | extern "C" declarations (non-lbl_*, imports) | 1437 |
 | extern "C" definitions (forced names) | 880 |
-| `self`/register-style params | 1282 |
-| `void*` (params + locals) | 3467 |
+| `self`/register-style params | 1280 |
+| `void*` (params + locals) | 3453 |
 | raw pointer offset arithmetic | 886 |
 | deref-through-cast arithmetic | 219 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2290 |
-| member functions written as free `Owner_name(Owner*)` functions | 420 |
+| member functions written as free `Owner_name(Owner*)` functions | 419 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -34,8 +34,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
 | src/kyoshin/cf/CfCam.cpp | 729 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
-| src/kyoshin/cf/CfRes.cpp | 391 |
 | src/kyoshin/code_800B06A4.cpp | 384 |
+| src/kyoshin/cf/CfRes.cpp | 383 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 381 |
 | libs/monolib/src/coli/code_804B0924.cpp | 374 |
 | src/kyoshin/cf/CBattleManager.cpp | 357 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5748 | 966456 |
-| accepted but dirty | 1762 | 334376 |
+| **clean** | 5751 | 966672 |
+| accepted but dirty | 1759 | 334160 |
 | accepted, body unlocated | 5358 | 648440 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -59,10 +59,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 869 |
+| void* | 865 |
 | extC-def | 582 |
 | pseudo-member | 212 |
-| self | 188 |
+| self | 187 |
 | extC-decl | 153 |
 | goto | 136 |
 | ptr-arith | 94 |
@@ -80,7 +80,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/code_800B06A4.cpp | 94 | 7916 | 48 | 6336 |
 | src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 10 | 1348 |
 | src/kyoshin/CUICfManager.cpp | 42 | 7336 | 12 | 1680 |
-| src/kyoshin/cf/CfRes.cpp | 81 | 6660 | 53 | 4860 |
+| src/kyoshin/cf/CfRes.cpp | 80 | 6612 | 54 | 4908 |
 | src/kyoshin/CEquipItemBox.cpp | 10 | 6380 | 75 | 21400 |
 | src/kyoshin/CMainMenu.cpp | 4 | 6148 | 9 | 1108 |
 | src/kyoshin/cf/CItem.cpp | 30 | 5792 | 12 | 2192 |
@@ -94,11 +94,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1816  |  inside accepted functions: **298**  |  unmatched: 1518
+- expression sites: 1808  |  inside accepted functions: **298**  |  unmatched: 1510
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 649 | 147 |
+| `cast_byte_ptr_arith` | 641 | 147 |
 | `ptr_offset_deref` | 388 | 64 |
 | `cast_byte_offset_deref` | 355 | 30 |
 | `subscript_on_cast` | 218 | 16 |
@@ -381,7 +381,7 @@ Top TUs by view debt:
 | src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 15 | 6 | 3 | 0 | 0 | 19 | 0 | 0 | 0 | 0 | 51 | 0 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 0 | 0 | 0 | 22 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 141 | 48 | 48 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 78 | 0 |
+| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 129 | 48 | 48 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 70 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 12 | 0 | 5 | 12 | 0 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -460,7 +460,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 20 | 28 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 47 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfRes.cpp | 6 | 23 | 70 | 67 | 14 | 0 | 0 | 0 | 2 | 45 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cf/CfRes.cpp | 6 | 23 | 68 | 65 | 14 | 0 | 0 | 0 | 2 | 44 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfResPcImpl.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 0 | 3 | 7 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3576,10 +3576,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 48,
-  "ptr_sites": 78,
+  "ptr_sites": 70,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 141
+  "void_ptr": 129
  },
  "src/kyoshin/CItemBoxLine.cpp": {
   "asm_insn_shim": 0,
@@ -4465,12 +4465,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 23,
   "goto_count": 2,
   "init_side_effect": 0,
-  "pseudo_member": 45,
+  "pseudo_member": 44,
   "ptr_arith": 14,
   "ptr_sites": 3,
   "schedule_pragma": 0,
-  "self_params": 70,
-  "void_ptr": 67
+  "self_params": 68,
+  "void_ptr": 65
  },
  "src/kyoshin/cf/CfResObjImpl.cpp": {
   "asm_insn_shim": 0,

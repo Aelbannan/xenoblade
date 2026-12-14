@@ -691,8 +691,8 @@ int CfRes_delegateOp0(void* a, u32 b, int c) {
     CfRes_dispatchLoad(a, b, 0, c);
 }
 
-extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, void* c) {
-    CDeviceFile::readCommonArchiveFile(a, b, (IWorkEvent*)c, 0, 0);
+extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, IWorkEvent* c) {
+    CDeviceFile::readCommonArchiveFile(a, b, c, 0, 0);
 }
 
 // Retail symbol is a resource-table accessor (see CfResPcImpl.hpp); the
@@ -1231,8 +1231,8 @@ void cfResNopValueSink(u32 value) { (void)value; CfRes_getInstance(); }
 
 void CfRes_stub_63990() {}
 
-int CfRes_getDeviceFileSize(void* self){
-    int sz = CDeviceFile::getFileSize(static_cast<const char*>(self), 1);
+int CfRes_getDeviceFileSize(const char* path){
+    int sz = CDeviceFile::getFileSize(path, 1);
     if (sz < 0) sz = -1;
     return sz;
 }
@@ -1250,7 +1250,7 @@ int CfRes_getResFileSize(u8* res) {
     int ret = -1;
     ml::FixStr<64> str;
     if (Tok_FormatStr(str, (u32)(uintptr_t)res, 1, 1) != 0) {
-        ret = CfRes_getDeviceFileSize(CfRes_stub_63ACC(&str));
+        ret = CfRes_getDeviceFileSize(CfRes_stub_63ACC(&str)->c_str());
     }
     return ret;
 }
@@ -1404,7 +1404,7 @@ u32 CfRes_extractBits27_5(void* packed) { return ((u32)(uintptr_t)packed >> 27) 
 // is dispatched, 0 on failure.
 int CfRes_dispatchArchiveRead(void* a, void* b, u32 c, void* d, void* e, int f) {
     int result = 0;
-    int size = CfRes_getDeviceFileSize(d);
+    int size = CfRes_getDeviceFileSize((const char*)d);
     if (size < 0) {
         return 0;
     }

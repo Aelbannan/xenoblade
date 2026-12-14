@@ -5,10 +5,12 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/core/CSchedule.hpp"
 
 namespace cf{
     class CfObjectActor;
+    struct CBattleStateEntry;
     // One of the four vision-effect objects referenced by CVision::effectArray.
     // Only the fields touched by this TU are declared; the rest are opaque.
     class CVisionEffect {
@@ -103,24 +105,8 @@ namespace cf{
     };
 
 
-    // CfObjectActor-derived object with the fields touched by
-    // driveVisionFxUpdates's second enumeration loop.
-    class CVisionActorRef {
-    public:
-        u8 unk0[0x68];
-        u32 field_68;   // 0x68
-        u8 unk6C[0x8C - 0x6C];
-        u16 field_8C;   // 0x8C
-    };
 
 
-    // CfObjectActor view used by func_801A70DC's enumeration loop (reads the
-    // u16 flag at +0x3388 and clears bit 0x8).
-    class CVisionActor3388 {
-    public:
-        u8 unk0[0x3388];
-        u16 field_3388;     // 0x3388
-    };
 
     // 0xBC-byte init block shared by the 10-entry CVisionSub::items array
     // (at +0xCC) and the CVisionSlot item array at +0x3FC8 (the CVisionSlot
@@ -230,71 +216,9 @@ namespace cf{
         u16 field_3F28;             // 0x3F28
     };
 
-    // HP holder pointed to by CVisionFusionV+0x3F60 (float at 0x3E8).
-    class CVisionHpRef {
-    public:
-        u8 unk0[0x3E8];
-        f32 f_3E8;                  // 0x3E8 current HP
-    };
 
-    // Result of CVisionEmbAC's 0xAC vtable slot: a remaining-time f32 at +0x04.
-    struct CVisionAcResult {
-        u8 pad0[4];
-        f32 time;       // +0x04
-    };
 
-    // Embedded polymorphic sub-object at CVisionFusionV+0x3E9C; slot 0xAC
-    // (declared index 41) returns a pointer whose +4 is an f32.
-    class CVisionEmbAC {
-    public:
-        virtual void f000(); virtual void f004(); virtual void f008(); virtual void f00C();
-        virtual void f010(); virtual void f014(); virtual void f018(); virtual void f01C();
-        virtual void f020(); virtual void f024(); virtual void f028(); virtual void f02C();
-        virtual void f030(); virtual void f034(); virtual void f038(); virtual void f03C();
-        virtual void f040(); virtual void f044(); virtual void f048(); virtual void f04C();
-        virtual void f050(); virtual void f054(); virtual void f058(); virtual void f05C();
-        virtual void f060(); virtual void f064(); virtual void f068(); virtual void f06C();
-        virtual void f070(); virtual void f074(); virtual void f078(); virtual void f07C();
-        virtual void f080(); virtual void f084(); virtual void f088(); virtual void f08C();
-        virtual void f090(); virtual void f094(); virtual void f098();
-        virtual void f09C(); virtual void f0A0();
-        virtual CVisionAcResult* vfAC();  // index 41 -> vtable 0xAC
-    };
 
-    // Typed view of the MapFx_ResolveOwner fusion object used by func_801A6BCC:
-    // f32-returning HP accessors at vtable 0x128/0x12C (indices 72/73).
-    class CVisionFusionV {
-    public:
-        virtual void f000();   virtual void f001();   virtual void f002();   virtual void f003();
-        virtual void f004();   virtual void f005();   virtual void f006();   virtual void f007();
-        virtual void f008();   virtual void f009();   virtual void f010();   virtual void f011();
-        virtual void f012();   virtual void f013();   virtual void f014();   virtual void f015();
-        virtual void f016();   virtual void f017();   virtual void f018();   virtual void f019();
-        virtual void f020();   virtual void f021();   virtual void f022();   virtual void f023();
-        virtual void f024();   virtual void f025();   virtual void f026();   virtual void f027();
-        virtual void f028();   virtual void f029();   virtual void f030();   virtual void f031();
-        virtual void f032();   virtual void f033();   virtual void f034();   virtual void f035();
-        virtual void f036();   virtual void f037();   virtual void f038();   virtual void f039();
-        virtual void f040();   virtual void f041();   virtual void f042();   virtual void f043();
-        virtual void f044();   virtual void f045();   virtual void f046();   virtual void f047();
-        virtual void f048();   virtual void f049();   virtual void f050();   virtual void f051();
-        virtual void f052();   virtual void f053();   virtual void f054();   virtual void f055();
-        virtual void f056();   virtual void f057();   virtual void f058();   virtual void f059();
-        virtual void f060();   virtual void f061();   virtual void f062();   virtual void f063();
-        virtual void f064();   virtual void f065();   virtual void f066();   virtual void f067();
-        virtual void f068();   virtual void f069();   virtual void f070();   virtual void f071();
-        virtual f32 vt128();        // index 72 -> vtable 0x128
-        virtual f32 vt12C();        // index 73 -> vtable 0x12C
-
-        u8 unk4[0x3388 - 0x04];
-        u16 field_3388;             // 0x3388 flags (bit 1 / bit 3)
-        u8 unk338A[0x3E9C - 0x338A];
-        CVisionEmbAC emb;           // 0x3E9C
-        u8 unk3EA0[0x3F00 - 0x3EA0];
-        u32 field_3F00;             // 0x3F00 flags (bit 30)
-        u8 unk3F04[0x3F60 - 0x3F04];
-        CVisionHpRef* field_3F60;   // 0x3F60
-    };
 
     // Large per-model battle object (MapFx_ResolveOwner result). Never
     // instantiated, so no vtable is emitted; filler virtuals keep the named
@@ -348,10 +272,10 @@ namespace cf{
         virtual void f161();
         virtual cf::CActorParamStatusTable* vf290();     // index 162 -> vtable 0x290 (CActorParam_getStatusTable)
         virtual void f163();
-        virtual CVisionInitBlock* vf298();        // index 164 -> vtable 0x298
-        virtual CVisionInitBlock* vf29C(u32 idx); // index 165 -> vtable 0x29c
+        virtual CActorParam_UnkStruct1* vf298();        // index 164 -> vtable 0x298
+        virtual CActorParam_UnkStruct1* vf29C(u32 idx); // index 165 -> vtable 0x29c
         virtual void f166();
-        virtual CVisionInitBlock* vf2A4();        // index 167 -> vtable 0x2a4
+        virtual CActorParam_UnkStruct1* vf2A4();        // index 167 -> vtable 0x2a4
         virtual int vf2A8();                      // index 168 -> vtable 0x2a8
         virtual void f169();   virtual void f170();   virtual void f171();   virtual void f172();
         virtual int vf2BC();   // index 173 -> vtable 0x2bc
@@ -374,32 +298,16 @@ namespace cf{
         u32 field_04;        // 0x04
         u32 field_08;        // 0x08
         CAttackParam* field_0C;  // 0x0C (selected arts record)
-        u32 field_10;        // 0x10
-        u32 field_14;        // 0x14
-        u8 unk18[0x58 - 0x18];    // 0x18 (memset 0x40)
-        u32 field_58;        // 0x58
-        u32 field_5C;        // 0x5C (= -1)
-        u32 field_60;        // 0x60
-        f32 f_64;            // 0x64
-        f32 f_68;            // 0x68
-        f32 f_6C;            // 0x6C
-        f32 f_70;            // 0x70
-        f32 f_74;            // 0x74
-        f32 f_78;            // 0x78
-        f32 f_7C;            // 0x7C
-        u16 h_80;            // 0x80
-        u16 h_82;            // 0x82
-        u32 field_84;        // 0x84
-        u32 field_88;        // 0x88 (1-word clear target)
-        u32 field_8C;        // 0x8C
-        u16 field_90;        // 0x90
-        u8 unk92[0x94 - 0x92];
-        u8 unk94[0xC8 - 0x94];    // 0x94 (memset 0x34)
-        u32 field_C8;        // 0xC8
-        CVisionInitBlock items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
+        CActorParam_UnkStruct1 unk10; // 0x10 (0xBC, ends 0xCC)
+        CActorParam_UnkStruct1 items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
         u32 field_824;       // 0x824 flag bits
         u32 field_828[2];    // 0x828 (memset 8 in reset)
         f32 field_830;       // 0x830 (effective alpha/fader)
+
+        CVisionSub() {
+            field_824 = 0;
+            reset();
+        }
 
         // Defined in kyoshin/cf/code_800F42AC.cpp.
         f32 getRoundedMetric();
@@ -407,31 +315,9 @@ namespace cf{
         void reset();
         int getSummedInt();
         int isDistinctFrom(CfObjectActor* actor);
-        u32 decodeFlagPriority();
+        int decodeFlagPriority();
         CAttackParam* getSubObject();
         CAttackParam* getOptSubObject();
-    };
-
-    // Field block at CVisionSub+0x10, copied wholesale from the vf298
-    // result in func_801A5444 (0xBC bytes, ends just before items at +0xCC).
-    class CVisionSubMid {
-    public:
-        u32 field_10;   // 0x10
-        u32 field_14;   // 0x14
-        u8 unk18[0x40]; // 0x18 (memset 0x40)
-        u32 field_58;   // 0x58
-        u32 field_5C;   // 0x5C (= -1)
-        u32 field_60;   // 0x60
-        f32 f_64; f32 f_68; f32 f_6C; f32 f_70; f32 f_74; f32 f_78; f32 f_7C;
-        s16 h_80;       // 0x80
-        s16 h_82;       // 0x82
-        u32 field_84;   // 0x84
-        u32 field_88;   // 0x88
-        u32 field_8C;   // 0x8C
-        u16 field_90;   // 0x90
-        u8 unk92[2];    // 0x92
-        u8 unk94[0x34]; // 0x94 (memset 0x34)
-        u32 field_C8;   // 0xC8
     };
 
     // Member-function pointer triplet (ptmf) at CVision+0x261B8.
@@ -519,19 +405,27 @@ namespace cf{
         CVision();
         virtual ~CVision();
         virtual void releaseEffect(CfObjectEff* eff);                               //0x0C
-        virtual int tryEngageVisionCutscene(CVisionObjV* obj, CVisionObjV* target); //0x10
-        virtual int setupVisionEngagement(void* obj, void* obj2);                   //0x14
+        virtual int tryEngageVisionCutscene(CfObjectActor* obj, CActorParam_UnkStruct1* move); //0x10
+        virtual int setupVisionEngagement(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
         virtual void driveVisionFxUpdates();                                        //0x18
         virtual void checkVisionCallbackState();                                    //0x1C
         virtual void teardownVisionFx(int releaseFx);                               //0x20
         virtual void detachVisionEffect(CVisionEffect* eff);                        //0x24
-        virtual void matchVisionModelCallback(CVisionBattleObj* obj, CVisionBattleObj* other); //0x28
+        virtual void matchVisionModelCallback(CfObjectActor* obj, CfObjectActor* other);     //0x28
         virtual void createVisionEffect(int index);                                 //0x2C
         virtual void clearVisionEffect(int index);                                  //0x30
         virtual void clearAllVisionEffects();                                       //0x34
         void setEffectScale(u32 r4);
         // The engaged pair record, or NULL when no vision is active.
         CVisionSub* getActiveSub();
+        CVisionSub* findSub(u32 id) {
+            for (int i = 0; i < 4; i++) {
+                if (sub[i].field_00 == id) {
+                    return &sub[i];
+                }
+            }
+            return 0;
+        }
 
         // State handlers (installed through setState).
         void openVisionPairEngage();
@@ -547,6 +441,7 @@ namespace cf{
         void runVisionResetWindows();
         void evalVisionTrigger();
         void pollVisionSlots();
+        void manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry);
         void driveSubVisionFx();
 
         // name-guess: setState. Switches the state handler and restarts the
@@ -573,8 +468,7 @@ namespace cf{
 
         //0x0: vtable
         //0x0-4: IObjectInfo
-        CVisionSub sub; //0x04 (0x834 bytes)
-        u8 unk838[0x20D4 - 0x838]; //0x838..0x20D4
+        CVisionSub sub[4]; //0x04 (4 x 0x834 bytes, ends 0x20D4)
         CVisionSlot unk20D4[8]; //0x20D4 (0x240C0 bytes, ends 0x26194)
         f32 field_26194; //0x26194
         f32 field_26198; //0x26198

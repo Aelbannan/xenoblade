@@ -41,20 +41,6 @@ struct CfMoveBattleState {
     u8 field_0x44;                // 0x44 (count value)
 };
 
-// View of the CActorParam_UnkStruct1 entry returned by CActorParam_UnkVirtualFunc130 (vtable 0x29c): word written at +0x4
-// by CfObjectImplMove::syncBattleRoster's loop.
-struct CfMoveVf29CItem {
-    u8 _00_03[0x4];               // 0x00-0x03
-    void* field_0x4;              // 0x4
-    u8 _08_47[0x48 - 0x8];
-    u16 field_0x48;               // 0x48 (state halfword)
-    u8 _4A_4F[0x50 - 0x4a];
-    void* field_0x50;             // 0x50 (chained item pointer)
-    u8 _54_73[0x74 - 0x54];
-    u32 field_0x74;               // 0x74 (flag word; dispatchEvent clears bit groups)
-    u32 field_0x78;               // 0x78 (flag word)
-};
-
 // Request parameter consumed by CfObjectImplMove::driveRequest: mode byte at +0xA, move id at
 // +0xC, flag/type byte at +0xE (bit 7 = flag, low 7 bits = effect type), and
 // a count byte at +0xF.
@@ -299,7 +285,6 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 extern const char* sMoveNeckJoint;
 
 // Presentation / sound / effect helpers used by the move-event dispatchers.
-extern "C" void releaseVisionSlot(void* actor, int param); // canonical (void*,int) form (CfObjectActor.hpp)
 extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CVision.hpp/CtrlPc.hpp)
 #include <string.h>
 // Single shared flat-name form (CfGimmickEne/CfGimmickObject/CVision/

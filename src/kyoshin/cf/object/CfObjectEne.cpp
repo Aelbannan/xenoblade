@@ -887,9 +887,9 @@ int cf::CActorParam::CActorParam_getStatsSlot() {
 
 
 
-void* cf::CActorParam::CActorParam_UnkVirtualFunc131() { return &this->unk31DC; }
+cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getStagingStats() { return &this->unk31DC; }
 
-void* cf::CActorParam::CActorParam_UnkVirtualFunc130(int index) { return (u8*)this + index * 0xBC + 0x2A84; }
+cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getStatsEntry(int index) { return &this->unk2A84[index]; }
 
 
 

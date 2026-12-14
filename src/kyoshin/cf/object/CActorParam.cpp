@@ -1282,7 +1282,7 @@ unk28_done:
                             if (found->unk10 != nv) {
                                 found->unk10 = nv;
                                 if (nv == 0) this->CBattleState_applyEventEntry(found);
-                                releaseVisionSlot((void*)actor, 0);
+                                releaseVisionSlot(actor, 0);
                             }
                         } else {
                             if (countPcEffectSlots(slotId)) {

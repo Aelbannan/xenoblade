@@ -3690,3 +3690,22 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CtrlActBm2: CBattleManager slot 0x2C, `CBattleMan_TickVision(CVisionObjV*, CVisionObjV*)`, still declared on
     views.
   - `aiActionUpdateEntriesDelta` / `aiActionClearBlockADC` / `aiFetchAction` are void* free functions over CAIAction.
+
+## cp239 (2026-12-14) — CVision view sweep + CVisionSub as UnkStruct1
+
+- CVisionSub's 0x10 block and `items[10]` are `CActorParam_UnkStruct1` (implicit copies match retail);
+  CVision holds `CVisionSub sub[4]` constructed implicitly. `reset()` re-inits only `items[0..4]`,
+  per retail — not a bug.
+- `CActorParam_Bitflags` has a ctor (`flags = 0`): it reproduces retail's array-ctor shape
+  (`[0]=0; loop [1..]`). evalBattleTarget's snapshot is a copy-constructed local for the same reason.
+- `CActorParam` slots 0x29C/0x2A0 are `getStatsEntry(int)`/`getStagingStats()` returning UnkStruct1*.
+- setupVisionEngagement: the set mirrors teardown's clear, `gmGameFlags |= 0x04000000` (was 0x400,
+  a real constant bug); per-actor blocks are `&unk20D4[i + 2]`; the duplicate/free-slot scans are an
+  inline `CVision::findSub(u32)` (95.6 -> 99.3).
+- Follow-up (in progress): `UnkClass_801A3728` (CVision ring), `CAIActionSlotQueue` and monolib's
+  `CMsgParamRing<N>` share one `{T data[N]; T* ptr; front; count; capacity}` layout, and CVision's
+  driveVisionRingFx and CAIAction::ringConsume use the same remove-at-index (shift the shorter half).
+  That points to one fixed-ring template; stage it CVision + CAIAction first, monolib last.
+- `getActiveSub()` callers before its out-of-line definition keep the hand-inlined form (MWCC cannot
+  inline a later definition).
+- CMenuVision still has the CVisionObjV `field_3F28` views and raw-vtable helpers (next TU).

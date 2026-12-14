@@ -131,14 +131,6 @@ struct CtrlActRotFrame {
 // (case 22 dispatches through the real cf::CAttackParam virtual
 // getArtsGaugeMax, CArtsSet.hpp; no local pad.)
 
-// Battle-manager view for the virtual slot 0x2C dispatch (parseActEntry).
-struct Bm2Table {
-    void* p00[0x2C / 4];
-    void (*fn2C)(void* self, void* player, void* sub);
-};
-struct CtrlActBm2 {
-    Bm2Table* table;
-};
 
 
 
@@ -167,7 +159,7 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
 extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
-extern "C" int installVisionStateCallback(void* a, void* b);
+extern "C" int installVisionStateCallback(cf::CVision* vision, cf::CfObjectActor* obj);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.

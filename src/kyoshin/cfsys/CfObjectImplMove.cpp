@@ -159,7 +159,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
                     move2.setAnimModeArgs(0x31, 0, -1, 1);
             }
             } else {
-                aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+                mActor->clearTrailer();
             }
         }
         // Release handlers 0xee..0x112.
@@ -194,7 +194,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
         // buffer, then share the 0xa/0xc-0xe sub-object teardown.
         mActor->unkB18 = 0;
         mActor->ring.unk4 &= ~0x10;
-        aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+        mActor->clearTrailer();
         // fallthrough
     case 0xa:
     case 0xc:
@@ -237,7 +237,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
     }
     // Presentation tail: forward the param unless both gate bits are set.
     if (param->unk2E == 0 || (param->unk30 & 2) != 0) {
-        releaseVisionSlot(mActor, (int)param);
+        releaseVisionSlot(mActor, param);
     }
 }
 
@@ -288,7 +288,7 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
 // only refreshes via vfB4; case 0xf adds the 0x194 sound request and a
 // conditional 0x31 move-state request behind three handler probes; case 0x10
 // re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
-// stats entries (CActorParam_UnkVirtualFunc130) while clearing flag-bit groups of the actor's +0x74 word.
+// stats entries (CActorParam_getStatsEntry) while clearing flag-bit groups of the actor's +0x74 word.
 void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
     // Retail reloads the id halfword from the parameter block for every
     // comparison (param stays cached in r31), so no local copy is kept.
@@ -395,20 +395,20 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
     }
     case 0x33:
         // Clear bit 0x8000 of the +0x74 flag word on each of the eight
-        // stats entries (CActorParam_UnkVirtualFunc130).
+        // stats entries (CActorParam_getStatsEntry).
         for (int i = 0; i < 8; i++) {
-            ((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(i))->field_0x74 &= ~0x8000;
+            mActor->CActorParam_getStatsEntry(i)->mFlagsArray[0].flags &= ~0x8000;
         }
         break;
     case 0xf7:
         // Same sweep clearing bit 0x80 instead.
         for (int i = 0; i < 8; i++) {
-            ((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(i))->field_0x74 &= ~0x80;
+            mActor->CActorParam_getStatsEntry(i)->mFlagsArray[0].flags &= ~0x80;
         }
     }
     // Presentation tail: forward the param unless both gate bits are set.
     if (param->unk2E == 0 || (param->unk30 & 2) != 0) {
-        releaseVisionSlot(mActor, (int)param);
+        releaseVisionSlot(mActor, param);
     }
 }
 
@@ -512,14 +512,14 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             }
             mActor->CActorParam_addHate(arg, 0.0f, 0.0f, 0.0f);
             if (actorHasStatus(mActor, 0x806) == 0) {
-                aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+                mActor->clearTrailer();
             }
         } else if (actorHasStatus(mActor, 0x806) != 0) {
             // No targets left: clear the driver state and re-register the sub-object.
             cf::CAIAction& mst = *mActor;
             mst.ring.queue.count = 0;
             mst.ring.queue.head = 0;
-            aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+            mActor->clearTrailer();
             mActor->setAnimModeArgs(0x31, 0, -1, 1);
         } else {
             dispatchItemLoad(mActor, 5);
@@ -1134,15 +1134,15 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
     if (chainId == 2) {
         // Presentation chain: walk the actor's stats entry list; when a chained
         // item carries a live state halfword, raise it on this object.
-        if (((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50 != nullptr) {
-            if (((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48 != 0) {
+        if (mActor->CActorParam_getStatsEntry(0)->unk50 != nullptr) {
+            if (mActor->CActorParam_getStatsEntry(0)->unk50->unk48 != 0) {
                 gatePresent(
-                    ((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
+                    mActor->CActorParam_getStatsEntry(0)->unk50->unk48);
             }
         }
-        if ((((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x78 & 0x400) != 0) {
+        if ((mActor->CActorParam_getStatsEntry(0)->mFlagsArray[1].flags & 0x400) != 0) {
             if (mActor->CActorParam_getStatsSlot() == 0) {
-                CfObjectImplMove::gateEventCmd((u32)((CfMoveVf29CItem*)((CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0))->field_0x50)->field_0x48);
+                CfObjectImplMove::gateEventCmd(mActor->CActorParam_getStatsEntry(0)->unk50->unk48);
             }
         }
         mActor->CfObject_pushRefreshExtra(1.0f);
@@ -1154,7 +1154,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
                 if (kind == 0x2d) {
                     u32 prev = (mActor->CActorParam_getMoveRecord())->unk48;
-                    if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc131())->unk48 == prev) {
+                    if (mActor->CActorParam_getStagingStats()->unk48 == prev) {
                         mActor->CActorParam_reinitBattleStats();
                     }
                 } else {
@@ -1508,21 +1508,21 @@ void cf::CfObjectImplMove::sweepReposition() {
 // releases the embedded handlers (0xf via slot 0x20, 0x100 via slot 0x30),
 // clears the move state bits and resets the driver bookkeeping fields.
 void cf::CfObjectImplMove::resetStateDriver() {
-    CfMoveVf29CItem* item = (CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0);
-    if (item->field_0x50 != nullptr) {
-        CfMoveVf29CItem* item2 = (CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0);
-        if (((CfMoveVf29CItem*)item2->field_0x50)->field_0x48 != 0) {
+    cf::CActorParam_UnkStruct1* item = mActor->CActorParam_getStatsEntry(0);
+    if (item->unk50 != nullptr) {
+        cf::CActorParam_UnkStruct1* item2 = mActor->CActorParam_getStatsEntry(0);
+        if (item2->unk50->unk48 != 0) {
             // Chained item's state halfword is live: forward it as an event id.
-            CfMoveVf29CItem* item3 = (CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0);
-            gatePresent(((CfMoveVf29CItem*)item3->field_0x50)->field_0x48);
+            cf::CActorParam_UnkStruct1* item3 = mActor->CActorParam_getStatsEntry(0);
+            gatePresent(item3->unk50->unk48);
         }
     }
-    item = (CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0);
-    if ((item->field_0x78 & 0x400) != 0) {
+    item = mActor->CActorParam_getStatsEntry(0);
+    if ((item->mFlagsArray[1].flags & 0x400) != 0) {
         // Only when the actor's 0x2a8 probe is empty, re-raise the event.
         if (mActor->CActorParam_getStatsSlot() == 0) {
-            CfMoveVf29CItem* item4 = (CfMoveVf29CItem*)mActor->CActorParam_UnkVirtualFunc130(0);
-            CfObjectImplMove::gateEventCmd(((CfMoveVf29CItem*)item4->field_0x50)->field_0x48);
+            cf::CActorParam_UnkStruct1* item4 = mActor->CActorParam_getStatsEntry(0);
+            CfObjectImplMove::gateEventCmd(item4->unk50->unk48);
         }
     }
     // Release the embedded handler for ids 0xf (slot 0x20) and 0x100
@@ -1539,7 +1539,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
     cf::CAIAction& mst = *mActor;
     mst.unkAFC = 1;
     mst.ring.unk0 = 1;
-    aiActionClearBlockADC(&mst);
+    mst.clearTrailer();
     cf::CfObjectActor* actor = mActor;
     actor->ring.queue.count = 0;
     actor->ring.queue.head = 0;
@@ -1617,8 +1617,8 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
         count = 1;
     }
     for (int i = 0; i < count; i++) {
-        CfMoveVf29CItem* item = (CfMoveVf29CItem*)found->CActorParam_UnkVirtualFunc130(i);
-        item->field_0x4 = (void*)mActor->CObjectParam_getSelfObjectId();
+        cf::CActorParam_UnkStruct1* item = found->CActorParam_getStatsEntry(i);
+        item->unk4 = mActor->CObjectParam_getSelfObjectId();
     }
 }
 

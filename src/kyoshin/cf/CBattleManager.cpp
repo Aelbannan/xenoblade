@@ -476,13 +476,6 @@ void CCharVoiceMan_EnqueueFreqAndLevelVoice(void*);
 // virtuals makes MWCC route the dispatch through r12 (retail order) instead of
 // a general scratch register (cf. ActorVtableMirror / CVisionBattleObj).
 
-// Snapshot block laid out at sp+0xF4 in retail: the move-data copy, then the
-// target pointer (+0x1B0) and the action (+0x1B4) right behind it.
-struct E1B5C_Snapshot {
-    cf::CActorParam_UnkStruct1 data;
-    cf::CAttackParam* target;
-    void* action;
-};
 
 // Workspace block handed to dispatchBattleAI / dispatchBattleMove (retail lays it
 // out at sp+0x38). Field pattern: src words at +0x00..0x50, a zeroed float
@@ -1981,9 +1974,9 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     if (!(sub->mFlagsArray[1].flags & 0x08000000)) {
         actor->CActorParam_initBattleStats();
     }
-    cf::CActorParam_UnkStruct1* snapshot = (cf::CActorParam_UnkStruct1*)(actor)->CActorParam_getBattleStats();
+    cf::CActorParam_UnkStruct1* snapshot = actor->CActorParam_getBattleStats();
     *snapshot = *(cf::CActorParam_UnkStruct1*)sub;
-    *(cf::CActorParam_UnkStruct1*)(actor)->CActorParam_getStagingStats() = *snapshot;
+    *actor->CActorParam_getStagingStats() = *snapshot;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         if (!actor->CBattleState_isStatusActive(0x2F)) {
@@ -4487,8 +4480,8 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     // NOTE: dst declared first - MWCC colors locals in declaration order and
     // retail allocates it above src.
     cf::CActorParam_UnkStruct1* dst;
-    cf::CActorParam_UnkStruct1* src = (cf::CActorParam_UnkStruct1*)actor->CActorParam_getBattleStats();     // r30: move obj A
-    dst = (cf::CActorParam_UnkStruct1*)actor->CActorParam_getStagingStats();                     // move obj B
+    cf::CActorParam_UnkStruct1* src = actor->CActorParam_getBattleStats();     // r30: move obj A
+    dst = actor->CActorParam_getStagingStats();                     // move obj B
 
     // Both move objects must name the same target id / sub-object.
     if ((s32)src->unk48 != (s32)dst->unk48) return;
@@ -4501,12 +4494,8 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
 
     // Snapshot the full move block (sp+0xF4..0x1AC); the target pointer
     // (sp+0x1B0) and the action (sp+0x1B4) sit right behind it.
-    E1B5C_Snapshot snap;
-    snap.target = src->unk50;
-    snap.data = *src;
-    snap.action = action;
-    cf::CAttackParam* targetPtr = snap.target;
-    cf::CActorParam_UnkStruct1& copy = snap.data;
+    cf::CActorParam_UnkStruct1 copy(*src);
+    cf::CAttackParam* targetPtr = src->unk50;
 
     if (action == nullptr) goto skipScan;
     if (action->mTarget[0] == 0) goto skipScan;
@@ -4575,8 +4564,7 @@ skipScan:
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
         // Per-target fallback: rebuild a workspace from the snapshot for each
         // of the 16 party-slot ids and run the shared move dispatchers on it.
-        E1B5C_Snapshot* snapP = &snap;
-        u32* idp = (u32*)((u8*)&snap + 8);
+        u32* idp = copy.unk8;
         for (s32 i = 0; i < 16; i++, idp++) {
             if (*idp == 0) continue;
             cf::CfObjectActor* pl = MapFx_ResolveOwner((void*)(intptr_t)findObjectById((s32)*idp));
@@ -4634,7 +4622,7 @@ skipScan:
             ws.vAC = copy.unk84[10];
             ws.vB0 = copy.unk84[11];
             ws.vB4 = copy.unk84[12];
-            ws.vB8 = snapP;                     // +0xB8 = &snapshot
+            ws.vB8 = &copy;                     // +0xB8 = &snapshot
 
             ws.v04 = pl->field_0x74;       // tag with the actor id
 
@@ -4707,7 +4695,7 @@ skipScan:
     cf::CVision* vision = &mVision;
     if (cf::CBattleManager::spInstance != 0) {
         if (vision->getActiveSub() != nullptr) {
-            vision->matchVisionModelCallback((cf::CVisionBattleObj*)actor, (cf::CVisionBattleObj*)action);
+            vision->matchVisionModelCallback(actor, action);
         }
     }
 
@@ -4720,7 +4708,7 @@ skipScan:
                 s32 lv = arts->unk44;
                 s32 cur = actor->CActorParam_getStatsSlot();
                 if (lv > cur) {
-                    cf::CActorParam_UnkStruct1* src2 = (cf::CActorParam_UnkStruct1*)actor->CActorParam_getBattleStats();
+                    cf::CActorParam_UnkStruct1* src2 = actor->CActorParam_getBattleStats();
                     dispatchBattleAI(actor, static_cast<cf::CfObjectActor*>(action), src2);
                 }
             }
@@ -6346,8 +6334,8 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
                 func_800EC918(actor, actor, &ev, 0);
             }
             actor->CActorParam_addArtsGauge(10.0f);                 // 10.0 (0x800E9368)
-            cf::CActorParam_UnkStruct1* srcB = (cf::CActorParam_UnkStruct1*)(actor)->CActorParam_getStatsEntry((int)(0));                    // 0x800E9384
-            cf::CActorParam_UnkStruct1* dstB = (cf::CActorParam_UnkStruct1*)(actor)->CActorParam_getStatsEntry((int)(1));
+            cf::CActorParam_UnkStruct1* srcB = actor->CActorParam_getStatsEntry(0);                    // 0x800E9384
+            cf::CActorParam_UnkStruct1* dstB = actor->CActorParam_getStatsEntry(1);
             *dstB = *srcB;
             return;                                          // b .L_800E9644
         }
@@ -6418,11 +6406,11 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     *obj->CActorParam_getBattleStats() = *obj->CActorParam_getMoveRecord();
 
     // Store the base damage into the workspace (0x6C/0x68) and zero ticks.
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk6C = obj->CActorParam_getHp();
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk68 = ((cf::CActorParam*)(action))->CActorParam_getHp();
+    (obj->CActorParam_getBattleStats())->unk6C = obj->CActorParam_getHp();
+    (obj->CActorParam_getBattleStats())->unk68 = ((cf::CActorParam*)(action))->CActorParam_getHp();
 
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk70 = 0;     // 0x800E99B0
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk72 = 0;
+    (obj->CActorParam_getBattleStats())->unk70 = 0;     // 0x800E99B0
+    (obj->CActorParam_getBattleStats())->unk72 = 0;
 
     // Accumulation loop: run the dispatcher per hit and add the rounded
     // damage. The int->float conversion is left to the compiler: its own
@@ -6430,7 +6418,7 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
 
     s32 idx = 0;
     while (idx < (s32)*outCount) {                           // 0x800E99F8
-        cf::CActorParam_UnkStruct1* slot = (cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats();
+        cf::CActorParam_UnkStruct1* slot = obj->CActorParam_getBattleStats();
         slot->mFlagsArray[1].flags |= 0x44000000;
         cf::CBattleManager::spInstance->dispatchBattleAI(obj, (cf::CfObjectActor*)action, slot);
         slot->mFlagsArray[1].flags = (slot->mFlagsArray[1].flags & ~0x04000000) | 0x48000000;
@@ -6443,10 +6431,10 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
 
     // Restore a clean move-data copy into the target block.
     obj->CActorParam_resetStatsSlot();                                            // 0x800E9AD4
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk70 = 0;
-    ((cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats())->unk72 = 0;
+    (obj->CActorParam_getBattleStats())->unk70 = 0;
+    (obj->CActorParam_getBattleStats())->unk72 = 0;
 
-    cf::CActorParam_UnkStruct1* srcB = (cf::CActorParam_UnkStruct1*)(obj)->CActorParam_getBattleStats();
+    cf::CActorParam_UnkStruct1* srcB = obj->CActorParam_getBattleStats();
     cf::CActorParam_UnkStruct1* dstB = (obj)->CActorParam_getMoveRecord();
     *dstB = *srcB;
 
@@ -6492,24 +6480,24 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     obj->CActorParam_resetArtsStatus(0);
     action->CActorParam_resetArtsStatus(0);
 
-    actor->field_88 &= ~0x1000;
+    actor->unk10.mFlagsArray[1].flags &= ~0x1000;
 
     // Store the base damage into the target move slots (0x6C/0x68) and zero
     // the tick counters (each store re-fetches the slot via 0x298).
     {
         f32 dmg = obj->CActorParam_getHp();
-        ((cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats())->unk6C = dmg;
+        (obj->CActorParam_getBattleStats())->unk6C = dmg;
     }
     {
         f32 dmg = action->CActorParam_getHp();
-        ((cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats())->unk68 = dmg;
+        (obj->CActorParam_getBattleStats())->unk68 = dmg;
     }
-    ((cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats())->unk70 = 0;
-    ((cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats())->unk72 = 0;
+    (obj->CActorParam_getBattleStats())->unk70 = 0;
+    (obj->CActorParam_getBattleStats())->unk72 = 0;
 
     // Reset each party member's move slot.
     for (s32 i = 0; i < *outFlag; i++) {
-        cf::CActorParam_UnkStruct1* slot = (cf::CActorParam_UnkStruct1*)obj->CActorParam_getStatsEntry(i);
+        cf::CActorParam_UnkStruct1* slot = obj->CActorParam_getStatsEntry(i);
         slot->mFlagsArray[0].flags = 0;
         slot->mFlagsArray[1].flags = (slot->mFlagsArray[1].flags & 0xFFFF0000) | (slot->mFlagsArray[1].flags & 0x00000FC0);
         slot->unk54 = 0.0f;
@@ -6523,21 +6511,20 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     // stat block / per-member move data, accumulate the rounded damage.
     s32 idx = 0;
     while (idx < *outFlag) {
-        cf::CActorParam_UnkStruct1* slot = (cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats();   // r29
+        cf::CActorParam_UnkStruct1* slot = obj->CActorParam_getBattleStats();   // r29
         slot->mFlagsArray[1].flags |= 0x44000000;
         cf::CBattleManager::spInstance->dispatchBattleAI((cf::CfObjectActor*)obj, (cf::CfObjectActor*)action, slot);
         slot->mFlagsArray[1].flags &= ~0x04000000;
 
         if (obj->CActorParam_getStatsSlot() == 0) {
             // Snapshot into the actor's displayed stat block (0x10..0xC8).
-            *(cf::CActorParam_UnkStruct1*)(&actor->field_10) =
-                *(const cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats();
+            actor->unk10 = *obj->CActorParam_getBattleStats();
         } else {
-            u32 fl = ((cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats())->mFlagsArray[0].flags;
+            u32 fl = (obj->CActorParam_getBattleStats())->mFlagsArray[0].flags;
             if (fl & 0x80000000) {
-                actor->field_84 |= fl;
+                actor->unk10.mFlagsArray[0].flags |= fl;
             } else {
-                actor->field_88 |= fl;
+                actor->unk10.mFlagsArray[1].flags |= fl;
             }
         }
 
@@ -6547,7 +6534,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
 
         if (slot->mFlagsArray[1].flags & 0x1000) {
             actor->field_828[0] = 0;
-            actor->field_88 |= 0x40001000;
+            actor->unk10.mFlagsArray[1].flags |= 0x40001000;
             actor->field_828[1] = 0;
         }
 
@@ -6561,12 +6548,12 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
 
     // Final snapshot into the 0x2A4 target block.
     obj->CActorParam_resetStatsSlot();
-    cf::CActorParam_UnkStruct1* src = (cf::CActorParam_UnkStruct1*)obj->CActorParam_getBattleStats();
+    cf::CActorParam_UnkStruct1* src = obj->CActorParam_getBattleStats();
     cf::CActorParam_UnkStruct1* dst = obj->CActorParam_getMoveRecord();
     *dst = *src;
 
     if (*outDamage < 0.0f) *outDamage = 0.0f;
-    if (*outFlag > 1) actor->f_6C = *outDamage;
+    if (*outFlag > 1) actor->unk10.unk5C = *outDamage;
 }
 
 // ---- spreadChainArtsHits (0x800EA63C) --------------------------------------------
@@ -6804,10 +6791,10 @@ cf::CfObjectActor* cf::CBattleManager::getNextActor(CfObject* obj) {
     }
     return nullptr;
 }
-int cf::CBattleManager::CBattleMan_TickVision(cf::CVisionObjV* obj, cf::CVisionObjV* target) {
-    return mVision.tryEngageVisionCutscene(obj, target);
+int cf::CBattleManager::CBattleMan_TickVision(cf::CfObjectActor* obj, cf::CActorParam_UnkStruct1* move) {
+    return mVision.tryEngageVisionCutscene(obj, move);
 }
-int cf::CBattleManager::CBattleMan_QueryVision(void* obj, void* obj2) {
+int cf::CBattleManager::CBattleMan_QueryVision(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     if (cf::CBattleManager::spInstance != nullptr) {
         return mVision.setupVisionEngagement(obj, obj2);
     }
@@ -7239,7 +7226,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
             if (count == 0) return 0;
         }
         if (actorA != nullptr) {
-            cf::CActorParam_UnkStruct1* tgt = stat != nullptr ? stat : (cf::CActorParam_UnkStruct1*)actorA->CActorParam_getBattleStats();   // r31
+            cf::CActorParam_UnkStruct1* tgt = stat != nullptr ? stat : actorA->CActorParam_getBattleStats();   // r31
             if (tgt->mFlagsArray[0].flags & 4) return 0;
             if (tgt->mFlagsArray[0].flags & 2) return 0;
             int val2 = *(s32*)((cf::CObjectState*)((cf::CActorState*)(actorB))->unk4)->getStateData();
@@ -7326,7 +7313,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
             if (count == 0) return 0;
         }
         if (actorA != nullptr) {
-            cf::CActorParam_UnkStruct1* tgt = stat != nullptr ? stat : (cf::CActorParam_UnkStruct1*)actorA->CActorParam_getBattleStats();   // r31
+            cf::CActorParam_UnkStruct1* tgt = stat != nullptr ? stat : actorA->CActorParam_getBattleStats();   // r31
             if (tgt->mFlagsArray[0].flags & 4) return 0;
             if (tgt->mFlagsArray[0].flags & 2) return 0;
             int val2 = *(s32*)((cf::CObjectState*)((cf::CActorState*)(actorB))->unk4)->getStateData();
@@ -8222,7 +8209,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (pc != nullptr) {
             cf::CActorParam_UnkStruct1* targetStats;
             if (tgt != nullptr) targetStats = (cf::CActorParam_UnkStruct1*)tgt; // mr r14, r26
-            else targetStats = (cf::CActorParam_UnkStruct1*)(pc)->CActorParam_getBattleStats();              // pc->CActorParam_getBattleStats()
+            else targetStats = pc->CActorParam_getBattleStats();              // pc->CActorParam_getBattleStats()
 
             if ((targetStats->mFlagsArray[0].flags & 0x4) ||     // rlwinm. 0,3,29,29; bne .L_800EEADC
                 (targetStats->mFlagsArray[0].flags & 0x2)) {     // rlwinm. 0,3,30,30; bne .L_800EEADC
@@ -8343,7 +8330,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (pc != nullptr) {
             cf::CActorParam_UnkStruct1* targetStats;
             if (tgt != nullptr) targetStats = (cf::CActorParam_UnkStruct1*)tgt; // mr r14, r26
-            else targetStats = (cf::CActorParam_UnkStruct1*)(pc)->CActorParam_getBattleStats();              // pc->CActorParam_getBattleStats()
+            else targetStats = pc->CActorParam_getBattleStats();              // pc->CActorParam_getBattleStats()
 
             if ((targetStats->mFlagsArray[0].flags & 0x4) ||     // rlwinm. 0,3,29,29; bne .L_800EEF2C
                 (targetStats->mFlagsArray[0].flags & 0x2)) {     // rlwinm. 0,3,30,30; bne .L_800EEF2C

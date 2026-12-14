@@ -125,6 +125,8 @@ public:
     u32 targetQuery(CAIActionQuery* in);
     u32 queryHandle(CAIActionQuery* q);
     u32 dispatchAct(const void* cmd);
+    void clearTrailer();
+    void updateEntriesDelta(f32 delta);
 
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
@@ -259,6 +261,4 @@ extern "C" void* findObjB28ById(s32);
 extern "C" int rand(void);
 
 // C++-linkage helpers owned by kyoshin/cf/object/CAIAction.
-void* aiActionClearBlockADC(void* p);
-void aiActionUpdateEntriesDelta(void* self, float delta);
 void aiActionClearBits0006(void* self);

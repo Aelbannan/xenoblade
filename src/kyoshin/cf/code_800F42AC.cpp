@@ -90,74 +90,19 @@ void cf::CVisionSub::reset() {
     field_0C = 0;
     field_830 = 0.0f;
     memset(field_828, 0, 8);
-    field_10 = 0;
-    field_14 = 0;
-    field_58 = 0;
-    field_5C = -1;
-    field_60 = 0;
-    f_64 = 0.0f;
-    f_68 = 0.0f;
-    f_6C = 0.0f;
-    f_70 = 0.0f;
-    f_74 = 0.0f;
-    field_8C = 0;
-    field_90 = 0;
-    field_C8 = 0;
-    f_78 = 0.0f;
-    f_7C = 0.0f;
-    h_80 = 0;
-    h_82 = 0;
-    memset(unk18, 0, 0x40);
-    memset(unk94, 0, 0x34);
-    field_84 = 0;
-    field_88 = 0;
-    // Per-slot reset. Stores go through the indexed member so MWCC keeps the
-    // counter live alongside the reduced walkers, matching retail regalloc.
-    CVisionInitBlock* cur = items;
+    unk10.init();
     for (int i = 0; i < 5; i++) {
-        items[i].w_00 = 0;
-        items[i].w_04 = 0;
-        items[i].w_48 = 0;
-        items[i].w_4C = -1;
-        items[i].w_50 = 0;
-        items[i].f_54 = 0.0f;
-        items[i].f_58 = 0.0f;
-        items[i].f_5C = 0.0f;
-        items[i].f_60 = 0.0f;
-        items[i].f_64 = 0.0f;
-        items[i].w_7C = 0;
-        items[i].h_80 = 0;
-        items[i].w_B8 = 0;
-        items[i].f_68 = 0.0f;
-        items[i].f_6C = 0.0f;
-        items[i].h_70 = 0;
-        items[i].h_72 = 0;
-        memset(cur->unk_08, 0, 0x40);
-        memset(cur->unk_84, 0, 0x34);
-        items[i].w_74pair[0] = 0;
-        items[i].w_74pair[1] = 0;
-        cur++;
+        items[i].init();
     }
     field_824 = 0;
 }
 
 /// Applies status-flag priority to a combined size value, rounding to int.
-/// bit 17 of field_824 -> 99999; sum(f_6C+f_70) < 0 -> 0; bit 7 of field_84
-/// -> 0; otherwise round the sum to nearest integer (half-up / half-down).
+/// bit 17 of field_824 -> 99999; otherwise the move block's rounded damage.
 int cf::CVisionSub::getSummedInt() {
     if (field_824 & 0x20000)
         return 99999;
-    f32 sum = f_6C + f_70;
-    if (sum < 0.0f)
-        return 0;
-    if (field_84 & 0x80)
-        return 0;
-    double r;
-    if (sum > 0.0f)
-        r = 0.5;
-    else
-        r = -0.5;
-    return (int)((double)sum + r);
+    return unk10.getRoundedDamage();
 }
 
 /// Returns whether neither the actor's self object id nor its own id word
@@ -174,7 +119,7 @@ int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
 
 /// Decodes low 5 bits of field_824: returns 5/4/3/2 for the top-priority bit
 /// that is set, else the value of bit 4.
-u32 cf::CVisionSub::decodeFlagPriority() {
+int cf::CVisionSub::decodeFlagPriority() {
     u32 flags = field_824;
     if (flags & 1)
         return 5;

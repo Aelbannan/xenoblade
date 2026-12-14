@@ -35,6 +35,7 @@ namespace cf {
     };
 
     struct CActorParam_Bitflags {
+        CActorParam_Bitflags() { flags = 0; }
         u32 flags;
     };
 
@@ -102,6 +103,22 @@ namespace cf {
         }
 
         // The selected arts is in a state that allows a battle voice line.
+        // Rounded damage (unk5C + unk60): 0 when negative or when the 0x80
+        // flag suppresses it.
+        int getRoundedDamage() {
+            f32 sum = unk5C + unk60;
+            if (sum < 0.0f)
+                return 0;
+            if (mFlagsArray[0].flags & 0x80)
+                return 0;
+            double r;
+            if (sum > 0.0f)
+                r = 0.5;
+            else
+                r = -0.5;
+            return (int)((double)sum + r);
+        }
+
         bool isArtsActive() {
             CAttackParam* arts = unk50;
             if (arts != NULL) {
@@ -523,8 +540,8 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual CActorParamStatusTable* CActorParam_getStatusTable(); //0x290
         virtual CActorParamStatusTable* CActorParam_UnkVirtualFunc128(); //0x294
         virtual CActorParam_UnkStruct1* CActorParam_getBattleStats(); //0x298
-        virtual void* CActorParam_UnkVirtualFunc130(int arg); //0x29C
-        virtual void* CActorParam_UnkVirtualFunc131(); //0x2A0
+        virtual CActorParam_UnkStruct1* CActorParam_getStatsEntry(int index); //0x29C: indexed entry into unk2A84
+        virtual CActorParam_UnkStruct1* CActorParam_getStagingStats(); //0x2A0: unk31DC work slot, snapshot dest
         virtual CActorParam_UnkStruct1* CActorParam_getMoveRecord(); //0x2A4
         virtual int CActorParam_getStatsSlot(); //0x2A8
         virtual void CActorParam_resetStatsSlot(); //0x2AC (was UnkVirtualFunc134)
@@ -607,9 +624,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
     void* CActorParam_getStateFlags() { return CActorParam_UnkVirtualFunc163(); } //0x320: flags at +0x1648, u16 bit test
     float CActorParam_getArtsScale() { return CActorParam_UnkVirtualFunc50(); } //0x15C: +0x17FC arts-scale (/100 at call sites)
     void CActorParam_pushBattleStats() { CActorParam_UnkVirtualFunc137(); } //0x2B8: advance slot idx, inherit previous
-    void* CActorParam_getStatsEntry(int index) { return CActorParam_UnkVirtualFunc130(index); } //0x29C: indexed entry into +0x2A84 array
     u32 CActorParam_getGradeByte() { return CActorParam_UnkVirtualFunc110(); } //0x24C: byte at +0x183B, rank gate
-    void* CActorParam_getStagingStats() { return CActorParam_UnkVirtualFunc131(); } //0x2A0: +0x31DC work slot, snapshot dest
     void CActorParam_UnkVirtualFunc134() { CActorParam_resetStatsSlot(); } //0x2AC: legacy Unk spelling
     void CActorParam_UnkVirtualFunc148() { CActorParam_resetGaugeEntries(); } //0x2E4: legacy Unk spelling
     float CActorParam_getHitCenter() { return CActorParam_UnkVirtualFunc170(); } //0x33C: pi - hit range, window center

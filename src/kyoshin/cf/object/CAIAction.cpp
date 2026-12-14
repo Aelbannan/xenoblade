@@ -240,31 +240,16 @@ extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) 
     self->ring.queue.count = self->ring.queue.count + 1;
     return 1;
 }
-void* aiActionClearBlockADC(void* action) {
-    return memset(&static_cast<cf::CAIAction*>(action)->trailer, 0, 0x20);
+void cf::CAIAction::clearTrailer() {
+    memset(&trailer, 0, sizeof(trailer));
 }
-void aiActionUpdateEntriesDelta(void* action, float delta) {
-    struct Entry {
-        unsigned char pad0[0x14];
-        float value;
-        unsigned char pad1[0x08];
-    };
-    struct Object {
-        unsigned char pad0[8];
-        unsigned short flags;
-        unsigned char pad1[0x202];
-        Entry* entries;
-        unsigned int start;
-        unsigned int count;
-        unsigned int period;
-    };
-    Object* object = static_cast<Object*>(action);
-    if ((object->flags & 2u) != 0)
+void cf::CAIAction::updateEntriesDelta(f32 delta) {
+    if ((ring.unk4 & 2) != 0)
         return;
-    unsigned int i = 0;
-    while (i < object->count) {
-        unsigned int index = (object->start + i) % object->period;
-        object->entries[index].value -= delta;
+    u32 i = 0;
+    while (i < ring.queue.count) {
+        u32 index = (ring.queue.head + i) % ring.queue.capacity;
+        ring.queue.buffer[index].unk14 -= delta;
         ++i;
     }
 }

@@ -493,7 +493,7 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
     actedDone:;
     }
     arts->syncParamFromActorEx(0);
-    releaseVisionSlot((u8*)this, 0);
+    releaseVisionSlot(this, 0);
 }
 
 // Global definition under the retail mangled name: the base CActorParam

@@ -745,7 +745,7 @@ void driveVisionUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x550, true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true)->SetVisible(true);
-            if ((battle->field_84 & 1) || (battle->field_88 & 0x100) || battle->getSummedInt() > 0) {
+            if ((battle->unk10.mFlagsArray[0].flags & 1) || (battle->unk10.mFlagsArray[1].flags & 0x100) || battle->getSummedInt() > 0) {
                 setLayoutTextBoxNumber(
                     entry.mLayout, lbl_eu_80504268 + 0x1FB, battle->getSummedInt());
                 nw4r::math::VEC2 scale;

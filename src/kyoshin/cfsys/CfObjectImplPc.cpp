@@ -610,7 +610,7 @@ L_flags:
                 battle = mActor;
                 f806a = *battle->CActorState::unk4->getStateData();
                 if (testActorStatus(battle, &f806a, 0x806) == 0) {
-                    aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+                    mActor->clearTrailer();
                 }
             } else {
                 goto L_reset;
@@ -624,7 +624,7 @@ L_reset:
             if (testActorStatus(battle, &f806b, 0x806) != 0) {
                 battle->ring.queue.count = 0;
                 battle->ring.queue.head = 0;
-                aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+                mActor->clearTrailer();
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
                 battle = mActor;
@@ -752,7 +752,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         cf::CfObjectEff* mgr = 0;
         if (type7 == 1) {
             mActor->CActorParam_getStatsSlot();
-            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
+            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getStatsEntry(0);
             // Dispatch when the target query flags an active/queued state,
             // or - with no query result - for the 0x6b event on battle 6.
             if (res != 0 && (((res->mFlagsArray[0].flags & 1) != 0) ||
@@ -1624,17 +1624,17 @@ void cf::CfObjectImplPc::resetStateDriver()
     if (mActor->CBattleState_isStatusActive(0xea) != 0) {
         mActor->CBattleState_clearStatusId(0xea);
     }
-    if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50 != 0) {
-        if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50->unk48 != 0) {
+    if ((mActor->CActorParam_getStatsEntry(0))->unk50 != 0) {
+        if ((mActor->CActorParam_getStatsEntry(0))->unk50->unk48 != 0) {
             // Named local forces retail's mr-copy of the fresh query result.
-            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
+            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getStatsEntry(0);
             gatePresent(res->unk50->unk48);
         }
     }
-    if ((((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->mFlagsArray[1].flags & 0x400) != 0) {
+    if (((mActor->CActorParam_getStatsEntry(0))->mFlagsArray[1].flags & 0x400) != 0) {
         // Target vanished while the retry flag is set: re-dispatch its id.
         if (mActor->CActorParam_getStatsSlot() == 0) {
-            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
+            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getStatsEntry(0);
             CfObjectImplMove::gateEventCmd(res->unk50->unk48);
         }
     }
@@ -1653,7 +1653,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
     blk->unkAFC = enable;
     blk->ring.unk0 = enable;
-    aiActionClearBlockADC(blk);
+    blk->clearTrailer();
     // One reload for both stores (retail shares the field_18 load here).
     cf::CAIAction& blk2 = *mActor;
     blk2.ring.queue.count = cleared;

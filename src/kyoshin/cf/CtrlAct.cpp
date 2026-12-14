@@ -480,8 +480,7 @@ void cf::CtrlAct::parseActEntry() {
                 if (gmScene->getFrameDelta() != 0.0f) {
                     f32 scale = gmScene->getFrameDelta();
                     f32 h2 = this->mPlayer->CfObject_getMoveSpeedRate();
-                    aiActionUpdateEntriesDelta(&static_cast<cf::CAIAction&>(*this->mPlayer),
-                                  h2 * scale / 30.0f);
+                    this->mPlayer->updateEntriesDelta(h2 * scale / 30.0f);
                 }
             }
         }
@@ -544,7 +543,7 @@ void cf::CtrlAct::parseActEntry() {
             this->mPlayer->trailer.entry.flags &= ~0x20;
             entry.unk18->unk7C = 0.0f;
             this->mPlayer->setAnimModeArgs(0x31, 0, -1, 1);
-            aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*this->mPlayer));
+            this->mPlayer->clearTrailer();
         } else if (st == 2) {
             // L_33B8: restart via command gates 0x806/0x10/0x18.
             u32 c1 = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
@@ -598,8 +597,7 @@ void cf::CtrlAct::parseActEntry() {
             this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
             cf::CAttackParam* eo = entry.unk18;
             eo->unk7C = eo->unk2C;
-            void* bm = cf::CBattleManager::getInstance();
-            ((CtrlActBm2*)bm)->table->fn2C(bm, this->mPlayer, sub);
+            cf::CBattleManager::getInstance()->CBattleMan_TickVision(this->mPlayer, sub);
         }
         return;
     }

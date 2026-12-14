@@ -35,7 +35,8 @@ class CActParamData;
 
 
 // C-ABI imports (retail symbols unmangled).
-extern "C" void releaseVisionSlot(void* obj, int arg);   // vision slot release
+namespace cf { class CfObjectActor; struct CBattleStateEntry; }
+extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry);   // vision slot release
 
 
 void BtlDmg_SetDamageType(u8);

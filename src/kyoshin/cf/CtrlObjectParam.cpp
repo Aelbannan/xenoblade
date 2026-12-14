@@ -70,7 +70,7 @@ void CtrlObjectParam_AvgPartyArtsLevel(int charId, int* outLevel, int* outRank,
 
 // The party slot block inside the work buffer (work+0x1F98).
 static inline cf::CtrlObjectParamSlots* partySlots() {
-    return reinterpret_cast<cf::CtrlObjectParamSlots*>(spCtrlObjectParamWork + 0x1f98);
+    return &spCtrlObjectParamWork->party;
 }
 
 // Membership test over a slot block's row ids (battle members, then reserve);
@@ -140,10 +140,10 @@ void __ct__8009D604() {
             // calls CtrlObjectParam_ResetWorkBuffer both here and again on the shared tail).
             work->resetWorkBuffer();
         }
-        spCtrlObjectParamWork = reinterpret_cast<u32>(work);
+        spCtrlObjectParamWork = work;
     }
     cf::CtrlObjectParamWork* workPtr =
-        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
+        spCtrlObjectParamWork;
     workPtr->resetWorkBuffer();
 }
 
@@ -155,9 +155,9 @@ void CtrlObjectParam_DestroyWork() {
     // duplicate disjunct on the global folds to one); MWCC CSEs the local
     // test to one cmpwi + two beq (CKizunagram/btm_sec duplicated-test
     // family).
-    u32 p = spCtrlObjectParamWork;
+    cf::CtrlObjectParamWork* p = spCtrlObjectParamWork;
     if (p != 0 && p != 0) {
-        ::operator delete(reinterpret_cast<void*>(p));
+        ::operator delete(p);
         spCtrlObjectParamWork = 0;
     }
 }
@@ -705,18 +705,18 @@ void cf::CtrlObjectParamWork::resetWorkBuffer() {
 void CtrlObjectParam_ClearItemSlotsBitmap() {
     // Zero the 1000 8-byte entry slots at +0x58, then the 50000-bit
     // bitmap (0x186A bytes) at +0x1FFC.
-    u8* work = reinterpret_cast<u8*>(spCtrlObjectParamWork);
+    cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
     for (u32 i = 0; i < 0x3E8; ++i) {
-        memset(work + 0x58 + i * 8, 0, 8);
+        memset(work->slots_58[i], 0, 8);
     }
-    memset(reinterpret_cast<cf::CtrlObjectParamWork*>(work)->bitmap_1FFC, 0, 0x186A);
+    memset(work->bitmap_1FFC, 0, 0x186A);
 }
 
 extern "C" char* func_8009EB2C(s16 arg1, s16 arg2, const char* srcStr) {
     // Save the current block to copyDst, then write the two ids and the
     // caller's name.
     cf::CtrlObjectParamWork* work =
-        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
+        spCtrlObjectParamWork;
     work->copyDst = work->copy;
     work->copy.ids.field_02 = arg1;
     work->copy.ids.field_00 = arg2;
@@ -728,18 +728,17 @@ void CtrlObjectParam_SetItemBitFlag(unsigned int idx, int flag) {
     // bitmap at work-buffer +0x1FFC.
     if (idx >= 50000) return;
     int mask = 1 << (idx & 7);
-    u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork + (idx >> 3));
+    u8* p = &spCtrlObjectParamWork->bitmap_1FFC[idx >> 3];
     if (flag != 0) {
-        p[0x1FFC] |= (u8)mask;
+        *p |= (u8)mask;
     } else {
-        p[0x1FFC] &= (u8)~mask;
+        *p &= (u8)~mask;
     }
 }
 
 extern "C" int CtrlObjectParam_GetItemBitFlag(unsigned int idx) {
-    extern u32 spCtrlObjectParamWork;
     if (idx >= 50000) return 0;
-    const u8* bitmap = reinterpret_cast<const u8*>(spCtrlObjectParamWork + 8188);
+    const u8* bitmap = spCtrlObjectParamWork->bitmap_1FFC;
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
@@ -748,23 +747,23 @@ void CtrlObjectParam_SetStateBitFlag(unsigned int idx, int flag) {
     // bitmap at work-buffer +0x3866.
     if (idx >= 0x140) return;
     int mask = 1 << (idx & 7);
-    u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork + (idx >> 3));
+    u8* p = &spCtrlObjectParamWork->bitmap_3866[idx >> 3];
     if (flag != 0) {
-        p[0x3866] |= (u8)mask;
+        *p |= (u8)mask;
     } else {
-        p[0x3866] &= (u8)~mask;
+        *p &= (u8)~mask;
     }
 }
 
 extern "C" int CtrlObjectParam_GetStateBitFlag(unsigned int idx) {
     // Flag-bit lookup: bit idx of the 320-bit bitmap at work-buffer +0x3866.
     if (idx >= 0x140) return 0;
-    const u8* bitmap = reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->bitmap_3866;
+    const u8* bitmap = spCtrlObjectParamWork->bitmap_3866;
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
 cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx) {
-    return &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[idx];
+    return &spCtrlObjectParamWork->entries[idx];
 }
 
 cf::CtrlObjectParamSlots* CtrlObjectParam_GetSlotTableBase() {
@@ -772,28 +771,23 @@ cf::CtrlObjectParamSlots* CtrlObjectParam_GetSlotTableBase() {
 }
 
 u8* CtrlObjectParam_GetItemSlotEntry(int idx) {
-    return reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->slots_58[idx];
+    return spCtrlObjectParamWork->slots_58[idx];
 }
 
 extern "C" void CtrlObjectParam_SetWorkTailValue(unsigned long val) {
-    extern unsigned long spCtrlObjectParamWork;
-    unsigned long addr = spCtrlObjectParamWork;
-    *reinterpret_cast<unsigned long*>(addr + 0x3A388) = val;
+    spCtrlObjectParamWork->field_3A388 = val;
 }
 
 u32 CtrlObjectParam_GetWorkTailValue() {
-    extern u32 spCtrlObjectParamWork;
-    return reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->field_3A388;
+    return spCtrlObjectParamWork->field_3A388;
 }
 
 unsigned long CtrlObjectParam_GetWorkField50() {
-    extern unsigned long spCtrlObjectParamWork;
-    return *reinterpret_cast<unsigned short*>(spCtrlObjectParamWork + 0x50);
+    return spCtrlObjectParamWork->field_50;
 }
 
 void CtrlObjectParam_SetWorkField50(unsigned short value) {
-    extern unsigned long spCtrlObjectParamWork;
-    *reinterpret_cast<unsigned short*>(spCtrlObjectParamWork + 0x50) = value;
+    spCtrlObjectParamWork->field_50 = value;
 }
 
 // -- CtrlObjectParam_CopyCharRow (us-8009f6e0) ------------------------------
@@ -808,10 +802,10 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
     const char* strBase = lbl_eu_804FBCB0;
     u8 level = BdatValue::toU8(getBdatStringColumnValue(getFP(&strBase[0x78]), &strBase[0x83], rowB));
     cf::CtrlObjectParamEntry* entryA =
-        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowA];
+        &spCtrlObjectParamWork->entries[(u16)rowA];
     entryA->rampArtsLevel(level);
     cf::CtrlObjectParamEntry* entryB =
-        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowB];
+        &spCtrlObjectParamWork->entries[(u16)rowB];
     // Keep entryB's battle state across the param copy.
     cf::CBattleState state = entryB->mParam;
     CActorParam_copyAll(&entryB->mParam, &entryA->mParam);
@@ -1769,7 +1763,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     int levelA = (tmpType == 1) ? 100 : 90;
     int levelB = levelA;
     cf::CActorParamStatusTable* lookup =
-        &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[paramObj->field_00].mStatusTable;
+        &spCtrlObjectParamWork->entries[paramObj->field_00].mStatusTable;
     if (Counter_TestBit(lookup, 0x8B)) levelA = 100;
     if (Counter_TestBit(lookup, 0x8E)) levelB = 100;
     *v1 = *v1 * levelA / 100;
@@ -1791,7 +1785,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
 // parameter) and switches the base values from 100/100 to 125/125.
 void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag) {
-    cf::CActorParamStatusTable* lookup = &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex].mStatusTable;
+    cf::CActorParamStatusTable* lookup = &spCtrlObjectParamWork->entries[(u16)rowIndex].mStatusTable;
     *outB = 100;
     *outA = 100;
     if (flag != 0) {
@@ -1813,7 +1807,7 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
     }
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).
-    u8* entryBase = reinterpret_cast<u8*>(&reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex]);
+    u8* entryBase = reinterpret_cast<u8*>(&spCtrlObjectParamWork->entries[(u16)rowIndex]);
     if (((cf::CBattleState*)(entryBase + 0x184))->CBattleState_isStatusActive(0xB7)) {
         cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
             ((cf::CBattleState*)(entryBase + 0x184))->CBattleState_findStatusEntry(0xB7));
@@ -1858,7 +1852,7 @@ void CtrlObjectParam_AvgPartyArtsLevel(int charId, int* outLevel, int* outRank,
             s32 id = party->ids.arr1[i];
             if (id > 0) {
                 cf::CtrlObjectParamEntry* entry =
-                    &reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)id];
+                    &spCtrlObjectParamWork->entries[(u16)id];
                 sum += (u16)*reinterpret_cast<u32*>(entry->mParam.CActorParam_getArtsDataBlock());
                 ++count;
             }
@@ -2207,13 +2201,13 @@ extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
     // Look a character up in the party's equip slots: walk the 9 party ids
     // (arr1 + arr2); for each non-empty one, walk its 6 equip entries and
     // compare the resolved item instance against arg.
-    cf::CtrlObjectParamWork* work = (cf::CtrlObjectParamWork*)spCtrlObjectParamWork;
+    cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
     if (arg != 0) {
         int* ids = work->party.ids.arr1;
         for (int i = 0; i < 9; ++i) {
             if (ids[i] != 0) {
                 cf::CtrlObjectParamEntry* row =
-                    &((cf::CtrlObjectParamWork*)spCtrlObjectParamWork)->entries[(u16)ids[i]];
+                    &spCtrlObjectParamWork->entries[(u16)ids[i]];
                 for (int j = 0; j <= 5; ++j) {
                     // Element reference for the test; the call re-reads the slot
                     // (same shape as CtrlObjectParamEquipStats::getItem).

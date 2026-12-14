@@ -136,9 +136,9 @@ struct CEventCharBlob {
     u16 mHalfSlots[32];       // +0x41B0
 };
 
-// The shared CfGameManager.hpp types CtrlRemote_GetFileEventIds's return as the
-// 0xC-byte CfFileEventIdsView; this TU walks the full blob through this
-// offset view, so funnel every access through one cast helper.
+// CtrlRemote_GetFileEventIds returns the CtrlObjectParamWork buffer; this TU
+// walks its event-table region (+0x3890) through this offset view, funnelled
+// through one cast helper until the CEventDataTable layout is recovered.
 inline CEventCharBlob* evtCharBlob() {
     return reinterpret_cast<CEventCharBlob*>(CtrlRemote_GetFileEventIds());
 }

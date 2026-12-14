@@ -70,8 +70,9 @@ extern "C" u32 lbl_eu_80661C70[2];
 extern "C" u32 sCtrlRemoteByteMasks[4];
 extern "C" u32 sCtrlRemoteBitMasks[32];
 
-// Global flag word read by CtrlRemote_GetFileEventIds (retail: lwz r3, spCtrlObjectParamWork@sda21).
-extern u32 spCtrlObjectParamWork;
+// CtrlObjectParam work buffer; CtrlRemote_GetFileEventIds returns it (retail: lwz r3, spCtrlObjectParamWork@sda21).
+namespace cf { struct CtrlObjectParamWork; }
+extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
 // 0x38-byte stack context handed to the retail UnkClass_80460C34 methods by
 // CtrlRemote_RunWithHeapCtx (fields at the offsets the retail prologue stores).

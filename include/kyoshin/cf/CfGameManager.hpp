@@ -531,13 +531,7 @@ extern "C" CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2)
 // cf::CBattleManager::setPartyMaskFlag slot 0x1C and the real unk94/unk194
 // members via kyoshin/cf/CBattleManager.hpp, byte-identical.)
 
-// Result of CtrlRemote_GetFileEventIds (file-event table query): the two u16 ids read by
-// resetBattlePresentation (lhz +2 as first arg, lhz +0 as second arg).
-struct CfFileEventIdsView {
-    u16 field_0x0;
-    u16 field_0x2;
-    u8 field_0x4[0x8];
-};
+namespace cf { struct CtrlObjectParamWork; }
 
 // NandPartySnap result view: caller loads the float at +0xC.
 struct UnkC1B4Data {
@@ -624,7 +618,7 @@ void* NandPartySnap();
 extern "C" int __dt__8023E448();
 void CItem_rerankAllKinds();
 void CItem_rerankAllKinds();
-extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds();
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
 // callers cast at the use site.
 extern "C" void func_802959AC(cf::CHelpManager* object);

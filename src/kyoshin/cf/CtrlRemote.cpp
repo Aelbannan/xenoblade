@@ -1999,7 +1999,5 @@ void CtrlRemote_ResetSlotArrayByIndex(u32 index)
     }
 }
 
-// Live file-event IDs pointer: retail is a bare 0x8 global getter
-// (lwz r3, spCtrlObjectParamWork@sda21; blr). Callers (CfGameManager,
-// CfNandManager, CfResPcImpl) treat the word as the file-event IDs view.
-extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds() { return (CfFileEventIdsView*)spCtrlObjectParamWork; }
+// Returns the CtrlObjectParam work buffer (lwz r3, spCtrlObjectParamWork@sda21; blr).
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }

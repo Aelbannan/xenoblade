@@ -3338,3 +3338,13 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Next: the F8C0 trio copyItemSourceNode / checkFlagEquality / linkItemNode(dest, src, int unused) look like reslist<T> begin() / end() / iterator::operator++(int) - restructure as the real template.
 - Next: CtrlRemote_GetFileEventIds returns spCtrlObjectParamWork, so CfFileEventIdsView / LocalEventIds / UnkR31_8019E88 / CfNandManager u8* views should become CtrlObjectParamWork (copy.ids).
 - Remaining data-first CfGameManager pseudo-statics: writeBdatTextEntry, getPlayerSlotPtr, clearTempTextBuffer, setupBattleCamera, attachObjectText, setObjectFlags64/FieldA8 (UnkClass_800817BC members), setPackedSlotId, setObjectItemId, getDataArray219C, copyBdatTextEntryFull, setPartyMaskFlag, func_8008372C, createEffectForResource.
+
+## DONE cp214
+- workptr: spCtrlObjectParamWork is typed cf::CtrlObjectParamWork* (was u32 plus 8 local extern redeclarations); every byte-offset access in CtrlObjectParam.cpp now goes through fields (party, bitmap_1FFC/3866, slots_58, field_3A388, field_50 now u16 - retail reads it with lhz).
+  - The bit setters need the element pointer formed before the branch (`u8* p = &work->bitmap[idx >> 3]`), matching retail's add-then-lbz 0x1FFC.
+  - Two raw offsets remain in ActivateCharRow (entries[8]/[3] + 0x3534 with stores reaching into later entries); needs the CtrlObjectParamEntry tail layout.
+- workids: CtrlRemote_GetFileEventIds returns cf::CtrlObjectParamWork*. CfFileEventIdsView, the CfResPcImpl LocalEventIds and UnkR31_8019E88 are removed, and callers read work->copy.ids / copy.str. CtrlObjectParamIdPair fields are u16 (all retail readers use lhz). CfNandManager indexes live->entries[] instead of +0x41F0/+0x7FC4.
+- funchost: CFuncHost408 is folded into CFuncHost (host->manager->mScriptName.c_str()).
+- Tested and refuted: moving FixStr::clear / operator=(const char*) out of class makes 16 functions drop and none gain, because retail inlines them in those TUs. writeBdatTextEntry / clearTempTextBuffer are therefore not plain FixStr<32> template instances; leave them.
+- Finding: the CfGameManager F8C0 trio plus getObjectNodePtr and compareFlagValues are reslist<cf::CfObject*> begin() / end() (hidden-pointer return) / operator* / operator++(int) / operator!=, kept out of line in retail. The IFactoryEvent instance uses explicit specializations in code_800B06A4.hpp; the generic fix would change the monolib template (needs a dedicated pass).
+- Next: unify the +0x408 host views (CfResPcMgrHost/FileHost/HostGM/CFuncHost/UnkClass_80085334); CfGameManager +0x0/+0x4 look like CfTFile streams; CTaskREvent CEventCharBlob is the work eventTable (+0x3890).

@@ -4733,10 +4733,10 @@ void cf::CfGameManager::resetBattlePresentation() {
         UnkC1B4Data* video = reinterpret_cast<UnkC1B4Data*>(NandPartySnap());
         gmInitArg = (u16)CtrlObjectParam_GetSlotTableBase()->ids.arr1[0];
         CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
-        CfFileEventIdsView* ids = CtrlRemote_GetFileEventIds();
+        cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
         cf::CfGameManager::queueSceneEventA(
-            ids->field_0x2, ids->field_0x0, reinterpret_cast<u32>(video),
-            reinterpret_cast<u32>(ids->field_0x4), video->value_0xC);
+            work->copy.ids.field_02, work->copy.ids.field_00, reinterpret_cast<u32>(video),
+            reinterpret_cast<u32>(work->copy.str), video->value_0xC);
         u16 eventDone = gCfNandRestoredEventFlag;
         gmPauseFlags =
             (eventDone != 0) ? (gmPauseFlags | 0x8000)

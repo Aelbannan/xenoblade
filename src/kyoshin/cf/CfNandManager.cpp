@@ -201,7 +201,7 @@ class CScn;
 
 CScn* CfRes_getScene();
 extern char lbl_eu_8050B470[];
-extern "C" u8* CtrlRemote_GetFileEventIds();
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 namespace cf { struct CfGameManager {
     static void resetBattlePresentation();
@@ -391,7 +391,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
     (void)__alloca(0);
     CfNandSaveImage_Local* image = img;
     int ok = 1;
-    u8* live;
+    cf::CtrlObjectParamWork* live;
     CfNandWorkEntrySrc* src;
     CfNandWorkEntryDst* dst;
     u32 ver = image->version - 0x70001;
@@ -405,7 +405,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
         gCfNandRestoredEventFlag = image->slot[0x66];
         live = CtrlRemote_GetFileEventIds();
         memcpy(live, image->workHead, 0x41F0);
-        src = (CfNandWorkEntrySrc*)(live + 0x7FC4);
+        src = (CfNandWorkEntrySrc*)&live->entries[1];
         dst = &image->workEntry[1];
         for (u32 i = 1; i < 14; i++) {
             expandWorkEntry(src, dst);
@@ -510,7 +510,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
     memcpy((u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
     live = CtrlRemote_GetFileEventIds();
     memcpy(live, v1->workHead, 0x41F0);
-    src = (CfNandWorkEntrySrc*)(live + 0x7FC4);
+    src = (CfNandWorkEntrySrc*)&live->entries[1];
     dst = &v1->workEntry[1];
     for (u32 i = 1; i < 14; i++) {
         expandWorkEntry(src, dst);
@@ -659,7 +659,7 @@ u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
 // The destination starts with the 0x41F0-byte bulk header copied from the
 // file-event id table; each entry ends with its compacted kizuna block.
 u16 NandPackEntry(u8* dst) {
-    u8* live = (u8*)CtrlRemote_GetFileEventIds();
+    cf::CtrlObjectParamWork* live = CtrlRemote_GetFileEventIds();
     std::memcpy(dst, live, 0x41F0);
 
     u8 placeFlag = 0;
@@ -673,7 +673,7 @@ u16 NandPackEntry(u8* dst) {
 
     struct Arr48 { u32 w[48]; };
     struct Arr36 { u32 w[36]; };
-    CfNandWorkEntrySrc* src = (CfNandWorkEntrySrc*)(live + 0x41F0);
+    CfNandWorkEntrySrc* src = (CfNandWorkEntrySrc*)live->entries;
     CfNandWorkEntryDst* out = (CfNandWorkEntryDst*)(dst + 0x41F0);
     for (u32 i = 0; i < 14; i++) {
         cf::CActorParam* actor = (cf::CActorParam*)src->subSlot;

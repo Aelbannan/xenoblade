@@ -292,9 +292,6 @@ struct CfResPcHostGM {
 
 } // namespace cf
 
-// Result of CtrlRemote_GetFileEventIds lives in kyoshin/cf/CfGameManager.hpp
-// (CfFileEventIdsView); declared there - forward view here only.
-struct CfFileEventIdsView;
 
 #include <nw4r/snd/snd_BasicSound.h>
 // Forward decl so the cast-only parent vtable view can return/accept VEC3
@@ -355,7 +352,7 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
-extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, const char* name);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CfScript_LoadSlot0(const char* name);

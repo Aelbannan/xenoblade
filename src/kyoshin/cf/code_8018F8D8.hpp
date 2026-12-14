@@ -11,12 +11,6 @@ struct CFuncHost {
     cf::CfGameManager* manager;  // 0x408
 };
 
-// Object used by CfCmd_ResolveSlot1E4: a raw pointer at offset 0x408 that is
-// treated as a byte buffer offset by +0x28 when passed to func_8009EB2C.
-struct CFuncHost408 {
-    u8 _0[0x408];
-    u8* field_0x408;  // 0x408
-};
 
 // 4-float value type used by func_8008566C.
 struct UnkFloat4 {
@@ -26,11 +20,6 @@ struct UnkFloat4 {
     float field_0xC;
 };
 
-// Result struct returned by CtrlRemote_GetFileEventIds in CfCmd_ResolveSlot1E4.
-struct UnkR31_8019E88 {
-    u16 field_0x0;
-    u16 field_0x2;
-};
 
 // (Fake vtable proxies removed: player slots now dispatch through real
 // cf::CfObject virtuals - UVF22/30/31/33/9; flag word is CfObject::mFlags68.

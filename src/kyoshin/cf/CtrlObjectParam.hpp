@@ -21,7 +21,8 @@ struct CItemExt;
 extern "C" void* Bdat_GetTable_AA34();
 
 // Global data imports (MWCC does not mangle global-scope variable names).
-extern u32 spCtrlObjectParamWork;    // work-buffer pointer (.sbss, sda21)
+namespace cf { struct CtrlObjectParamWork; }
+extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // work-buffer pointer (.sbss, sda21)
 extern u32 __vt__Q22cf12CBattleState[];   // 0x90-byte .data object; its address is snapshot to the stack (.data, __ct__8009ED08)
 
 // -- CtrlObjectParam_ClaimArtsSlotRow view: 8-word offset table (sCtrlObjectParamOffsetTable, .rodata) ----
@@ -161,8 +162,8 @@ namespace cf {
     // two s16 ids and strncpy's a 31-char name. The id pair is its own
     // 4-byte struct, so the block assignment copies it as one word.
     struct CtrlObjectParamIdPair {
-        s16  field_00;     // +0x00
-        s16  field_02;     // +0x02
+        u16  field_00;     // +0x00
+        u16  field_02;     // +0x02
     };
     struct CtrlObjectParamCopyBlock {
         CtrlObjectParamIdPair ids;  // +0x00..0x03
@@ -361,7 +362,7 @@ namespace cf {
         CtrlObjectParamCopyBlock copyDst;    // 0x0024..0x0047 (func_8009EB2C destination block)
         u32  field_48;                       // 0x0048..0x004B
         u8   pad_4C[4];                      // 0x004C..0x004F
-        s16  field_50;                       // 0x0050
+        u16  field_50;                       // 0x0050
         s16  field_52;                       // 0x0052
         s16  field_54;                       // 0x0054
         s16  field_56;                       // 0x0056

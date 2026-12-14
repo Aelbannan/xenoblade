@@ -71,7 +71,7 @@ extern "C" {
 
     int  CfRes_lookupLocalIndex(s32 arg);
 
-    void func_8009EB2C(int a, int b, u8* c);
+    void func_8009EB2C(int a, int b, const char* name);
 extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
     // isFadeIdle is declared as a real static member in CfGameManager.hpp.
@@ -548,12 +548,10 @@ int CfCmd_FadeClear() {
     return 0;
 }
 
-int CfCmd_ResolveSlot1E4(CFuncHost408* host, u32 arg1, u32 arg2) {
-    // CtrlRemote_GetFileEventIds is declared in CfGameManager.hpp (CfFileEventIdsView*);
-    // retail treats the result as this 4-byte pair.
-    UnkR31_8019E88* p = reinterpret_cast<UnkR31_8019E88*>(CtrlRemote_GetFileEventIds());
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, &host->field_0x408[0x28]);
-    if (CfRes_tryResolveSlot1E4(p->field_0x2, p->field_0x0, 3) == 0) {
+int CfCmd_ResolveSlot1E4(CFuncHost* host, u32 arg1, u32 arg2) {
+    cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
+    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, host->manager->mScriptName.c_str());
+    if (CfRes_tryResolveSlot1E4(work->copy.ids.field_02, work->copy.ids.field_00, 3) == 0) {
         CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(host), 0x28);
     }
     return 0;

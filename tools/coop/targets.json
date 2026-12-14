@@ -154937,7 +154937,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CfCmd_ResolveSlot1E4",
-      "symbol": "CfCmd_ResolveSlot1E4__FP12CFuncHost408UlUl",
+      "symbol": "CfCmd_ResolveSlot1E4__FP9CFuncHostUlUl",
       "address": "0x80191E88",
       "size": "0x80",
       "unit": "kyoshin/cf/code_8018F8D8",

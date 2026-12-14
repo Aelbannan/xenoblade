@@ -19,7 +19,7 @@ namespace cf {
 
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
     dispatchItemLoad(this, 3);
-    CAIAction_setOwner(reinterpret_cast<u32>(this));
+    CAIAction_setOwner(this);
     mActionSrcHandle = 0;
     mActionSrcId = -1;
 }

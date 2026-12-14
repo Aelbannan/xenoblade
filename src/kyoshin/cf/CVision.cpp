@@ -2248,7 +2248,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
         if (ScMain_DecodeFlagPriority((ScMain*)bs) > 2) {
             return;
         }
-        u32 x = static_cast<CAIPartyObj*>(slot)->unk3F10;
+        u32 x = static_cast<cf::CfObjectActor*>(slot)->field_0x74;
         if (bs->w_00 != x && bs->w_04 != x) {
             return;
         }

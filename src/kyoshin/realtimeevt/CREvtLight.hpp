@@ -27,13 +27,3 @@ public:
 
 using cf::CREvtLight;
 
-// Position/orientation view used by CREvtLight_DistToTarget / CREvtLight_AngleState.
-// Callers pass an AI-action block (+0x3E9C of the owner), not a CREvtLight.
-struct CREvtLightPose {
-    /* 0x00 */ u8 pad_00[0x3C];
-    /* 0x3C */ nw4r::math::VEC3 mPos;
-    /* 0x48 */ u8 pad_48[0x4C - 0x48];
-    /* 0x4C */ f32 mAngle;
-
-    nw4r::math::VEC3* pos() { return &mPos; }
-};

@@ -58,7 +58,7 @@ struct CAIActionTableEntry {
     u8 id;                   // 0x00 - selection id
     u8 field_01;             // 0x01
     u16 artsId;              // 0x02 - stored byte-swapped; matched vs party
-                             //        unkB14->unk3F28 (or 0)
+                             //        unkB14->unk8C_3 (or 0)
     char name[0x10];         // 0x04 - art name
     u8 actionCount;          // 0x14
     u8 field_15;             // 0x15
@@ -69,14 +69,6 @@ struct CAIActionTableEntry {
 struct CAIActionTable {
     u16 count;                     // 0x00
     CAIActionTableEntry entries[1]; // 0x02 - variable
-};
-
-// Party object referenced by CAIAction::unkB14 (fields used by aiInstallArts).
-struct CAIPartyInfo {
-    u8 pad[0x3F00];
-    u32 flags;  // 0x3F00 - bits 1/2 select the lookup id (0x70 / 0x65)
-    u8 pad2[0x24];
-    u16 artsId; // 0x3F28 - current arts id
 };
 
 // Fixed 16-slot queue embedded in CAIAction (+0xC): 0x200 bytes of slots, a
@@ -108,6 +100,8 @@ struct CAIActionRing {
 // emit __vt__Q22cf9CAIAction and its RTTI here; the constructor no longer
 // installs a hand-written table pointer.
 // size: 0xB1C
+class CfObjectActor;
+
 class CAIAction {
 public:
     CAIAction();
@@ -117,7 +111,7 @@ public:
     virtual void CAIAction_UnkVirtualFunc1(CAIActionSlot* outA, CAIActionExport* outB);
     // 0xC: inverse of 0x8 (import trailer from inA, ring entries from inB).
     virtual void CAIAction_UnkVirtualFunc2(CAIActionSlot* inA, CAIActionExport* inB);
-    void CAIAction_setOwner(u32 owner);
+    void CAIAction_setOwner(CfObjectActor* owner);
 
     // AI action evaluation / dispatch (CAIAction.cpp).
     void ringConsume(u32 index);
@@ -125,6 +119,7 @@ public:
     int tagDispatch(CAIActionQuery* in);
     u32 targetQuery(CAIActionQuery* in);
     u32 queryHandle(CAIActionQuery* q);
+    u32 dispatchAct(const void* cmd);
 
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
@@ -134,7 +129,7 @@ public:
     u8 unkB00;         // 0xB00
     u8 padB01[0xF];    // 0xB01
     u32 unkB10;        // 0xB10
-    u32 unkB14;        // 0xB14
+    CfObjectActor* unkB14; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
     u32 unkB18;        // 0xB18
 };
 
@@ -162,28 +157,6 @@ extern void* findObjectById(int);        // C++ linkage -> findObjectById__Fi
 
 // Forward decl for real state sub-object (owner: CObjectState, slot 0x30).
 namespace cf { class CObjectState; struct CBattleStateEntry; }
-
-// Embedded move object at partyBase + 0x3E9C (real owner: CObjectParam/CfObjectMove, slots 0x4C/0x50).
-struct CAIPartyMoveObj {
-    void* vtable;        // +0x00 (slots 0x4C / 0x50 used - real CObjectParam)
-    u8 pad04[0x64 - 0x4];
-    u32 moveFlags;            // +0x64 (abs 0x3F00; bits 1/2 select lookup id)
-};
-
-// Party/battle object stored in CAIAction::unkB14 (used by aiRebootAction /
-// CAIAction::targetQuery). Real class is CfObjectActor/CfObjectPc/CActorParam; state sub-object at +4 is CObjectState (slot 0x30 = getStateData).
-struct CAIPartyObj {
-    void* vtable;        // 0x00 (slot 0x5C0 used - real CfObjectActor_sharesMoveFlags)
-    cf::CObjectState* unk04;   // 0x04 state sub-object (slot 0x30 = getStateData)
-    u8 pad08[0x3388 - 0x8];
-    u16 unk3388;              // 0x3388 status flag bits (0x8 / 0x10 tested)
-    u8 pad338A[0x3E98 - 0x338A];
-    u32 unk3E98;              // 0x3E98
-    CAIPartyMoveObj move;     // 0x3E9C
-    u32 unk3F10;              // 0x3F10 battle handle
-    u8 pad3F14[0x3F28 - 0x3F14];
-    u16 unk3F28;              // 0x3F28 current arts id
-};
 
 // Iterator object handed out by the get__16CfEnumListHolderFv family; limit word at +0x620.
 // Element row
@@ -266,7 +239,6 @@ struct CAIActionQuery {
 // reports (10197) illegal function overloading, breaking every TU that
 // includes both headers. ABI is unchanged (opaque pointer).
 extern "C" int aiFetchAction(void* a, void* b);
-u32 aiDispatchAct(cf::CAIAction*, const void*);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }
@@ -280,8 +252,6 @@ extern "C" void* findObjB28ById(s32);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 extern "C" int rand(void);
-extern "C" f32 CREvtLight_DistToTarget(void*, void*);
-extern "C" int CREvtLight_AngleState(void*, void*);
 
 // C++-linkage helpers owned by kyoshin/cf/object/CAIAction.
 void* aiActionClearBlockADC(void* p);

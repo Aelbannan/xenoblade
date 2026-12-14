@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4998 |
+| extern "C" (total lines) | 4996 |
 | extern "C" declarations (non-lbl_*, imports) | 1773 |
-| extern "C" definitions (forced names) | 1107 |
-| `self`/register-style params | 1565 |
-| `void*` (params + locals) | 3876 |
-| raw pointer offset arithmetic | 1017 |
+| extern "C" definitions (forced names) | 1105 |
+| `self`/register-style params | 1564 |
+| `void*` (params + locals) | 3854 |
+| raw pointer offset arithmetic | 970 |
 | deref-through-cast arithmetic | 238 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2302 |
-| member functions written as free `Owner_name(Owner*)` functions | 570 |
+| member functions written as free `Owner_name(Owner*)` functions | 568 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 12868 | 1949272 |
 | **clean** | 5667 | 944096 |
-| accepted but dirty | 2104 | 397036 |
-| accepted, body unlocated | 5097 | 608140 |
+| accepted but dirty | 2102 | 396612 |
+| accepted, body unlocated | 5099 | 608564 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -60,8 +60,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 949 |
-| extC-def | 766 |
-| pseudo-member | 321 |
+| extC-def | 764 |
+| pseudo-member | 319 |
 | self | 258 |
 | extC-decl | 176 |
 | goto | 137 |
@@ -94,12 +94,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 2009  |  inside accepted functions: **340**  |  unmatched: 1669
+- expression sites: 1977  |  inside accepted functions: **338**  |  unmatched: 1639
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 788 | 174 |
-| `ptr_offset_deref` | 398 | 64 |
+| `cast_byte_ptr_arith` | 757 | 172 |
+| `ptr_offset_deref` | 397 | 64 |
 | `cast_byte_offset_deref` | 366 | 31 |
 | `subscript_on_cast` | 242 | 25 |
 | `reinterpret_arith` | 201 | 42 |
@@ -123,7 +123,7 @@ Top TUs by raw offsets inside accepted functions:
 | src/kyoshin/cf/object/CActorParam.cpp | 7 |
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 6 |
 | src/kyoshin/cf/CtrlMoveBase.cpp | 6 |
-| src/kyoshin/cf/object/CAIAction.cpp | 6 |
+| src/kyoshin/code_800A75FC.cpp | 6 |
 
 ## TU-local view structs (debt audit)
 
@@ -497,7 +497,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/code_8018F8D8.cpp | 10 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 14 | 72 | 80 | 23 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 79 | 6 |
+| src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 13 | 50 | 33 | 23 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 47 | 4 |
 | src/kyoshin/cf/object/CActorParam.cpp | 5 | 5 | 19 | 34 | 24 | 6 | 0 | 0 | 17 | 2 | 0 | 0 | 0 | 25 | 7 |
 | src/kyoshin/cf/object/CBattleState.cpp | 4 | 4 | 0 | 11 | 7 | 0 | 0 | 0 | 275 | 0 | 0 | 0 | 0 | 14 | 13 |
 | src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 4 | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 3 |
@@ -618,7 +618,7 @@ Top TUs by view debt:
 | src/kyoshin/plugin/pluginUnit.cpp | 10 | 0 | 1 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/realtimeevt/CREvtCamera.cpp | 7 | 0 | 2 | 3 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelMap.cpp | 8 | 0 | 0 | 26 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 |
@@ -4855,12 +4855,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 20,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 80,
-  "ptr_sites": 79,
-  "ptr_sites_accepted": 6,
+  "ptr_arith": 33,
+  "ptr_sites": 47,
+  "ptr_sites_accepted": 4,
   "schedule_pragma": 0,
-  "self_params": 14,
-  "void_ptr": 72
+  "self_params": 13,
+  "void_ptr": 50
  },
  "src/kyoshin/cf/object/CActorParam.cpp": {
   "asm_insn_shim": 0,
@@ -6296,9 +6296,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/realtimeevt/CREvtLight.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
-  "pseudo_member": 3,
+  "pseudo_member": 1,
   "schedule_pragma": 0,
   "view_total": 1
  },

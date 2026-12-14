@@ -287,6 +287,10 @@ namespace cf {
         // mFlags68 helpers (out of line in the CfGameManager TU); clearFlags
         // never clears bit 30.
         void clearFlags(u32 mask);
+        // Distance / facing-sector queries against another object (defined in
+        // CREvtLight.cpp; called by CAIAction's target filters).
+        f32 getDistTo(CfObject* target);
+        int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const;
 
 

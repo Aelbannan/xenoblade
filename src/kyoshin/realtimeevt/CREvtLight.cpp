@@ -108,13 +108,13 @@ void cf::CREvtLight::vfunc_1C() {}
 void cf::CREvtLight::vfunc_04() {}
 
 // ============================================================================
-// CREvtLight_DistToTarget: Vector distance to target
+// CfObject::getDistTo: Vector distance to target
 // r3 = this, r4 = target object
 // Calls vfunc 0xAC on target to get position, computes distance from
 // this->mPos (0x3C), returns PSVECMag of the difference.
-extern "C" f32 CREvtLight_DistToTarget(CREvtLightPose* pose, cf::CfObject* target) {
+f32 cf::CfObject::getDistTo(cf::CfObject* target) {
     nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->CfObject_getPosVector());
-    nw4r::math::VEC3 diff = *pos - *pose->pos();
+    nw4r::math::VEC3 diff = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
     nw4r::math::VEC3 mag;
     Vec* pMag = mag;
     pMag->x = diff.x;
@@ -124,19 +124,19 @@ extern "C" f32 CREvtLight_DistToTarget(CREvtLightPose* pose, cf::CfObject* targe
 }
 
 // ============================================================================
-// CREvtLight_AngleState: Angle-based state check
+// CfObject::getAngleState: Angle-based state check
 // r3 = this, r4 = target object
 // Computes horizontal angle from this to target, returns state (1, 2, or 4)
 // based on angle thresholds.
 // ============================================================================
-extern "C" int CREvtLight_AngleState(CREvtLightPose* pose, cf::CfObject* target) {
+int cf::CfObject::getAngleState(cf::CfObject* target) {
     // Get target position via CfObject vtable slot 0xAC (CfObject_getPosVector)
     ml::CVec3* rawPos = target->CfObject_getPosVector();
     nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(rawPos);
 
     // diff = targetPos - thisPos via VEC3::operator- (paired-single block),
     // then element-copied to a Vec for the angle computation below.
-    nw4r::math::VEC3 tmp = *pos - *pose->pos();
+    nw4r::math::VEC3 tmp = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
     Vec diff;
     diff.x = tmp.x;
     diff.y = tmp.y;
@@ -148,7 +148,7 @@ extern "C" int CREvtLight_AngleState(CREvtLightPose* pose, cf::CfObject* target)
     // Convert with factor, then subtract offset. Computed in two steps so
     // MWCC keeps the retail's separate fmuls/fsubs (no fp-contract fusion).
     f32 scaled = 0.024543693f * angle;
-    f32 result = scaled - pose->mAngle;
+    f32 result = scaled - mRot.y;
 
     // Normalize result into the expected wrap range. The first condition is
     // written constant-first to match retail's fcmpo(pi, result) + cror lt.

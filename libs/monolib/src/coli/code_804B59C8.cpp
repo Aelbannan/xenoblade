@@ -372,12 +372,12 @@ extern "C" void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBloc
 extern "C" void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info);
 extern "C" void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info);
 extern "C" void Coli_InvokeMgrCb_6954(void* a, void* b, void* c);
-extern "C" void xformNrmVecCb(CColiRegObj* self, const Vec* in1, const Vec* in2);
+extern "C" void xformNrmVecCb(CColiRegObj* obj, const Vec* in1, const Vec* in2);
 extern "C" void buildRayTriCb(CColiRegObj* self, const Vec* in1, const Vec* in2);
-extern "C" void Coli_XformNotifyA_6C48(CColiRegObj* self, const Vec* a, const Vec* in);
+extern "C" void Coli_XformNotifyA_6C48(CColiRegObj* obj, const Vec* a, const Vec* in);
 extern "C" void buildRayTriC2(CColiRegObj* self, const Vec* in1, const Vec* in2);
-extern "C" void Coli_XformNotifyB_6F58(CColiRegObj* self, ml::CVec3* vecs, const Vec* in);
-u32 Coli_IsHeightInRange_7044(u8* self, float f);
+extern "C" void Coli_XformNotifyB_6F58(CColiRegObj* obj, ml::CVec3* vecs, const Vec* in);
+u32 Coli_IsHeightInRange_7044(u8* state, float f);
 u32 Coli_IsUnderCeiling_7074(u8* self, float f);
 extern "C" void regSeenListCb(CColiRegObj* self, u16* list, int count);
 extern "C" void regSeenListC2(CColiRegObj* self, u16* list, int count);
@@ -842,7 +842,7 @@ void Coli_InvokeMgrCb_6954(void* a, void* b, void* c) {
 // source (0xE8) and embedded matrix (0xF0), then normalise the second result
 // (falling back to ml::CVec3::zero for a null vector) and hand both to the
 // mover callback (member-function pointer at +0xA0).
-void xformNrmVecCb(CColiRegObj* self, const Vec* in1, const Vec* in2) {
+void xformNrmVecCb(CColiRegObj* obj, const Vec* in1, const Vec* in2) {
     ml::CVec3 out1;
     ml::CVec3 out2;
     PSMTXMultVec(*sColiQueryState.field_0xE8, in1, out1);
@@ -855,7 +855,7 @@ void xformNrmVecCb(CColiRegObj* self, const Vec* in1, const Vec* in2) {
     } else {
         PSVECNormalize(out2, out2);
     }
-    (self->*self->field_0xA0)(&out1, &out2);
+    (obj->*obj->field_0xA0)(&out1, &out2);
 }
 
 // buildRayTriCb - build the ray-triangle surface: out1 is the anchor
@@ -906,7 +906,7 @@ void buildRayTriCb(CColiRegObj* self, const Vec* in1, const Vec* in2) {
 // height gate (ptmf +0xB8) whether the Y component is acceptable. When it is,
 // transform `a` by the matrix source and hand both vectors to the mover
 // callback (ptmf +0xA0).
-void Coli_XformNotifyA_6C48(CColiRegObj* self, const Vec* a, const Vec* in) {
+void Coli_XformNotifyA_6C48(CColiRegObj* obj, const Vec* a, const Vec* in) {
     ml::CVec3 out;
     PSMTXMultVec(sColiQueryState.field_0xF0, in, out);
     f32 len2 = out.y * out.y;
@@ -918,10 +918,10 @@ void Coli_XformNotifyA_6C48(CColiRegObj* self, const Vec* a, const Vec* in) {
     } else {
         PSVECNormalize(out, out);
     }
-    if ((self->*self->field_0xB8)(out.y) == 0) {
+    if ((obj->*obj->field_0xB8)(out.y) == 0) {
         ml::CVec3 transformed;
         PSMTXMultVec(*sColiQueryState.field_0xE8, a, transformed);
-        (self->*self->field_0xA0)(&transformed, &out);
+        (obj->*obj->field_0xA0)(&transformed, &out);
     }
 }
 
@@ -970,7 +970,7 @@ void buildRayTriC2(CColiRegObj* self, const Vec* in1, const Vec* in2) {
 // transform every vector of the `vecs` array by the matrix source in place,
 // then hand the array and the normalised vector to the mover callback
 // (ptmf +0xA0).
-void Coli_XformNotifyB_6F58(CColiRegObj* self, ml::CVec3* vecs, const Vec* in) {
+void Coli_XformNotifyB_6F58(CColiRegObj* obj, ml::CVec3* vecs, const Vec* in) {
     ml::CVec3 out;
     PSMTXMultVec(sColiQueryState.field_0xF0, in, out);
     f32 len2 = out.y * out.y;
@@ -985,12 +985,12 @@ void Coli_XformNotifyB_6F58(CColiRegObj* self, ml::CVec3* vecs, const Vec* in) {
     for (int i = 0; i < sColiQueryState.field_0x9C; i++) {
         PSMTXMultVec(*sColiQueryState.field_0xE8, (const Vec*)&vecs[i], (Vec*)&vecs[i]);
     }
-    (self->*self->field_0xA0)(vecs, &out);
+    (obj->*obj->field_0xA0)(vecs, &out);
 }
 
-u32 Coli_IsHeightInRange_7044(u8* self, float f) {
+u32 Coli_IsHeightInRange_7044(u8* state, float f) {
     u32 r = 0;
-    if (f <= ((CColiMoverState*)self)->field_0x64 && f >= ((CColiMoverState*)self)->field_0x68) r = 1;
+    if (f <= ((CColiMoverState*)state)->field_0x64 && f >= ((CColiMoverState*)state)->field_0x68) r = 1;
     return r;
 }
 
@@ -1126,14 +1126,14 @@ struct CColiObj2 {
 // record whose first words are byte-offsets into the record itself.
 void Coli_StoreRange(void* self, u32 a, u32 b);
 
-void Coli_InstallDataPtrs_74F0(ScnResData* self, u8* data) {
+void Coli_InstallDataPtrs_74F0(ScnResData* resData, u8* data) {
     u32* w = (u32*)data;
-    ((CColiObj2*)self)->field_0x50 = (Vec3*)(data + w[0]);
-    ((CColiObj2*)self)->field_0x54 = (Vec3*)(data + w[1]);
-    ((CColiObj2*)self)->field_0x58 = (CColiMtx4*)(data + w[2]);
-    ((CColiObj2*)self)->field_0x5C = (CColiEntry16*)(data + w[3]);
-    self->field_0x74 = w[4];
-    Coli_StoreRange(self, (u32)(data + w[5]), (u32)(data + w[6]));
+    ((CColiObj2*)resData)->field_0x50 = (Vec3*)(data + w[0]);
+    ((CColiObj2*)resData)->field_0x54 = (Vec3*)(data + w[1]);
+    ((CColiObj2*)resData)->field_0x58 = (CColiMtx4*)(data + w[2]);
+    ((CColiObj2*)resData)->field_0x5C = (CColiEntry16*)(data + w[3]);
+    resData->field_0x74 = w[4];
+    Coli_StoreRange(resData, (u32)(data + w[5]), (u32)(data + w[6]));
 }
 
 // allocMoverTbl - (re)allocate the mover-state entry table: free the old
@@ -1391,10 +1391,10 @@ extern "C" bool setSeenBitTbl(u32* self, int idx) {
 // inverse into the previous slots, install the new 48-byte matrix block,
 // recompute the inverse, then expand the AABB to cover the movement between
 // the previous and new translations plus/minus the entry half-extent.
-extern "C" void updateMoverSt(CColiMoverState* self, int idx, const CColiMtx* data) {
-    if (self->field_0x78 == 0) return;
-    CColiOutEntry* out = (CColiOutEntry*)(self->field_0x60 + idx * 0xE0);
-    const CColiInEntry* in = &self->field_0x44[idx];
+extern "C" void updateMoverSt(CColiMoverState* state, int idx, const CColiMtx* data) {
+    if (state->field_0x78 == 0) return;
+    CColiOutEntry* out = (CColiOutEntry*)(state->field_0x60 + idx * 0xE0);
+    const CColiInEntry* in = &state->field_0x44[idx];
     out->field_0x00 |= 2;
     out->savedMtx = out->mtx;
     out->savedInv = out->inv;
@@ -1425,30 +1425,30 @@ extern "C" void updateMoverSt(CColiMoverState* self, int idx, const CColiMtx* da
 
 // Coli_ClearOutFlag_8078: when the mover state is active, align the entry's flag word
 // to 4 and store the pooled float constant at +4.
-extern "C" void Coli_ClearOutFlag_8078(CColiMoverState* self, int idx) {
-    if (self->field_0x78 == 0) {
+extern "C" void Coli_ClearOutFlag_8078(CColiMoverState* state, int idx) {
+    if (state->field_0x78 == 0) {
         return;
     }
-    CColiOutEntry* e = &reinterpret_cast<CColiOutEntry*>(self->field_0x60)[idx];
+    CColiOutEntry* e = &reinterpret_cast<CColiOutEntry*>(state->field_0x60)[idx];
     e->field_0x00 = DECOMP_PPC_RLWINM(e->field_0x00, 0, 31, 29);
     e->field_0x04 = 0.0f;
 }
 
 // Coli_GetOutMatrix_80A4: when the mover state is active (field_0x78), return a
 // pointer to the mover-state entry's matrix at +8 (0xE0 stride); else null.
-extern "C" void* Coli_GetOutMatrix_80A4(CColiMoverState* self, int idx) {
-    if (self->field_0x78 != 0) {
-        return &reinterpret_cast<CColiOutEntry*>(self->field_0x60)[idx].mtx;
+extern "C" CColiMtx* Coli_GetOutMatrix_80A4(CColiMoverState* state, int idx) {
+    if (state->field_0x78 != 0) {
+        return &reinterpret_cast<CColiOutEntry*>(state->field_0x60)[idx].mtx;
     }
     return 0;
 }
 
 // getMoverEntry - find the mover-state input entry whose id word (+0x02)
 // equals idx; returns its index or 0 when none/count is zero.
-extern "C" int getMoverEntry(CColiMoverState* self, int idx) {
-    if (self->field_0x78 != 0) {
-        int n = self->field_0x78;
-        const u16* e = (const u16*)self->field_0x44;
+extern "C" int getMoverEntry(CColiMoverState* state, int idx) {
+    if (state->field_0x78 != 0) {
+        int n = state->field_0x78;
+        const u16* e = (const u16*)state->field_0x44;
         for (int i = 0; i < n; i++, e += 30) {
             if (e[1] == idx) return i;
         }
@@ -1533,7 +1533,7 @@ void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scale
 // already set in the seen table or when its AABB overlaps the manager's
 // AABB; otherwise invalidate the seen-bit window, copy the volume's 3x3
 // rotation into the manager's embedded matrix and update the hook pointers.
-u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg6) {
+u32 regColiVolume(CColiThing* thing, CColiVolume* vol, CColiQuery* query, u32 arg6) {
     u16 flags = query->field_0x02;
     u32* bits = (u32*)&sColiSeenBitTable;
     if (bits[flags >> 5] & (1u << (flags & 0x1F))) return 0;
@@ -1543,7 +1543,7 @@ u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg
     if (vol->field_0xD0 < sColiQueryState.field_0x30.z) return 0;
     if (vol->field_0xD8 > sColiQueryState.field_0x24.y) return 0;
     if (vol->field_0xCC < sColiQueryState.field_0x30.y) return 0;
-    CColiEntry12* entry = &self->field_0x38[query->field_0x00];
+    CColiEntry12* entry = &thing->field_0x38[query->field_0x00];
     DCZeroRange((u8*)spColiSeenBits, ((entry->field_0x02 >> 5) + 1) * 4);
     sColiQueryState.field_0xF0[0][0] = vol->field_0x08[0][0];
     sColiQueryState.field_0xF0[0][1] = vol->field_0x08[0][1];
@@ -1554,7 +1554,7 @@ u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg
     sColiQueryState.field_0xF0[2][0] = vol->field_0x08[2][0];
     sColiQueryState.field_0xF0[2][1] = vol->field_0x08[2][1];
     sColiQueryState.field_0xF0[2][2] = vol->field_0x08[2][2];
-    self->field_0x30 = self->field_0x14 + self->field_0x38[query->field_0x00].field_0x08;
+    thing->field_0x30 = thing->field_0x14 + thing->field_0x38[query->field_0x00].field_0x08;
     sColiQueryState.field_0xE8 = &vol->field_0x08;
     sColiQueryState.field_0xEC = (u32)&vol->field_0x38;
     sColiQueryState.field_0x130 = arg6 + 1;
@@ -2567,8 +2567,8 @@ extern "C" void sinit_804BADB4() {
     ColiQuery_Reset(obj);
     ((ScnResData*)obj)->field_0x60 = NULL;
     obj->initColiMover();
-    void* const dtor = (void*)&__dt__804B5AD0;
-    void* const reg = (void*)&sScnResDtorReg;
+    ScnResData* (*const dtor)(ScnResData*, int) = &__dt__804B5AD0;
+    u8* const reg = sScnResDtorReg;
     __register_global_object(obj, dtor, reg);
 }
 

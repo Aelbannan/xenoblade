@@ -3143,24 +3143,21 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
     if (result != nullptr) {
         attachObjectText__Q22cf13CfGameManagerFv(
             result, name, value);
-        void* object;
         if (third != 0) {
             u32 heap = CfRes_getHeapHandle();
-            void* memory = mtl::MemManager::allocate(0x36C, heap);
-            object = memory;
-            if (memory != nullptr) {
-                object = __ct__800814BC(
-                    static_cast<Unk814BCObject*>(memory));
+            Unk814BCObject* object = static_cast<Unk814BCObject*>(
+                mtl::MemManager::allocate(0x36C, heap));
+            if (object != nullptr) {
+                object = __ct__800814BC(object);
             }
             result->attachEffect(object);
             result->setEffectMode(9);
         } else {
             u32 heap = CfRes_getHeapHandle();
-            void* memory = mtl::MemManager::allocate(0x384, heap);
-            object = memory;
-            if (memory != nullptr) {
-                object = __ct__80080338(
-                    static_cast<Unk80338Object*>(memory));
+            Unk80338Object* object = static_cast<Unk80338Object*>(
+                mtl::MemManager::allocate(0x384, heap));
+            if (object != nullptr) {
+                object = __ct__80080338(object);
             }
             result->attachEffect(object);
             result->setEffectMode(10);
@@ -3236,11 +3233,10 @@ Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
                 first->value, secondValue, 0));
         if (result != nullptr) {
             u32 heap = CfRes_getHeapHandle();
-            void* memory = mtl::MemManager::allocate(0x398, heap);
-            void* attached = memory;
-            if (memory != nullptr) {
-                attached = __ct__800815A4(
-                    static_cast<Unk815A4Object*>(memory));
+            Unk815A4Object* attached = static_cast<Unk815A4Object*>(
+                mtl::MemManager::allocate(0x398, heap));
+            if (attached != nullptr) {
+                attached = __ct__800815A4(attached);
             }
             result->attachEffect(attached);
         }
@@ -3316,10 +3312,10 @@ extern "C" void setObjectFieldA8__Q22cf13CfGameManagerFv(Unk8187CData* data, u32
 Unk80EE4Data* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 index) {
     Unk80EE4Data* data = cf::CfGameManager::loadMapObjectByName(name, index);
     u32 heap = CfRes_getHeapHandle();
-    void* memory = mtl::MemManager::allocate(0x36C, heap);
-    void* object = memory;
-    if (memory != nullptr) {
-        object = __ct__800814BC(static_cast<Unk814BCObject*>(memory));
+    Unk814BCObject* object = static_cast<Unk814BCObject*>(
+        mtl::MemManager::allocate(0x36C, heap));
+    if (object != nullptr) {
+        object = __ct__800814BC(object);
     }
     data->attachEffect(object);
     data->setEffectMode(9);
@@ -4967,7 +4963,7 @@ bool cf::CfGameManager::processEventQueueB() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     CScn* scene = gmScene;
     if (result && manager->unkB4 != nullptr) {
-        void* object = scene->findCamera(-1);
+        CScnItemCamera* object = scene->findCamera(-1);
         manager->unkB4->copyFrom((CfCamEventCopySrc*)object);
     }
     if (gmScene->isFadeIdle() == 0) {

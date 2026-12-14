@@ -27,16 +27,14 @@ void FixStr<128>::format(const char* fmt, ...);
 
 namespace cf {
 
-// Forward declarations for functions in this TU
-extern "C" char* CfScript_CopyName(char* dest, const char* src);
 
 // CfScript_InitPath - initializer for path string
-extern "C" void CfScript_InitPath() {
+void CfScript_InitPath() {
     CfScript_CopyName(cf::CfScriptManager::sPathBuffer.mString, cf::CfScriptManager::spDirPointer);
 }
 
 // CfScript_CopyName - copy string with length tracking; returns dest
-extern "C" char* CfScript_CopyName(char* dest, const char* src) {
+char* CfScript_CopyName(char* dest, const char* src) {
     u32 len = strlen(src);
     CfScriptNameBuffer* buf = (CfScriptNameBuffer*)dest;
     buf->mLength = len;
@@ -45,25 +43,25 @@ extern "C" char* CfScript_CopyName(char* dest, const char* src) {
 }
 
 // CfScript_InitMgr - get singleton and init
-extern "C" void CfScript_InitMgr() {
+void CfScript_InitMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->init();
 }
 
 // CfScript_UpdateMgr - get singleton and call func_800694B0
-extern "C" void CfScript_UpdateMgr() {
+void CfScript_UpdateMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->updateScript();
 }
 
 // CfScript_ResetMgr - get singleton and call func_8006953C
-extern "C" void CfScript_ResetMgr() {
+void CfScript_ResetMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->resetScripts();
 }
 
 // CfScript_LoadSlot0 - get singleton and load slot 0
-extern "C" void CfScript_LoadSlot0(const char* name) {
+void CfScript_LoadSlot0(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->loadSlotZero(name);
 }
@@ -76,7 +74,7 @@ void CfScriptManager::loadSlotZero(const char* name) {
 // CfScript_LoadSlot1 - get singleton and call CfScript_PutSlot1 (free function: loads
 // slot 1 by offsetting the singleton base, mirroring the retail split where
 // slot 1 has no member thunk).
-extern "C" void CfScript_LoadSlot1(const char* name) {
+void CfScript_LoadSlot1(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_PutSlot1(name);
 }
@@ -88,7 +86,7 @@ void CfScriptManager::CfScript_PutSlot1(const char* name) {
 }
 
 // CfScript_LoadSlot2 - get singleton and call CfScript_PutSlot2
-extern "C" void CfScript_LoadSlot2(const char* name) {
+void CfScript_LoadSlot2(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_PutSlot2(name);
 }
@@ -100,7 +98,7 @@ void CfScriptManager::CfScript_PutSlot2(const char* name) {
 }
 
 // CfScript_FlagSlot0 - get singleton and call CfScript_SetFlag0
-extern "C" void CfScript_FlagSlot0() {
+void CfScript_FlagSlot0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag0();
 }
@@ -111,7 +109,7 @@ void CfScriptManager::CfScript_SetFlag0() {
 }
 
 // CfScript_FlagSlot1 - get singleton and call CfScript_SetFlag1
-extern "C" void CfScript_FlagSlot1() {
+void CfScript_FlagSlot1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag1();
 }
@@ -122,7 +120,7 @@ void CfScriptManager::CfScript_SetFlag1() {
 }
 
 // CfScript_FlagSlot2 - get singleton and call CfScript_SetFlag2
-extern "C" void CfScript_FlagSlot2() {
+void CfScript_FlagSlot2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag2();
 }
@@ -133,7 +131,7 @@ void CfScriptManager::CfScript_SetFlag2() {
 }
 
 // CfScript_SleepReq2 - get singleton and call CfScript_SleepSlot2
-extern "C" void CfScript_SleepReq2() {
+void CfScript_SleepReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SleepSlot2();
 }
@@ -149,7 +147,7 @@ void CfScriptManager::CfScript_SleepSlot2() {
 }
 
 // CfScript_ClearReq0 - get singleton and call CfScript_ClearSlot0
-extern "C" void CfScript_ClearReq0() {
+void CfScript_ClearReq0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot0();
 }
@@ -176,7 +174,7 @@ void CfScriptManager::CfScript_ClearSlot0() {
 }
 
 // CfScript_ClearReq1 - get singleton and call CfScript_ClearSlot1
-extern "C" void CfScript_ClearReq1() {
+void CfScript_ClearReq1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot1();
 }
@@ -203,7 +201,7 @@ void CfScriptManager::CfScript_ClearSlot1() {
 }
 
 // CfScript_ClearReq2 - get singleton and call CfScript_ClearSlot2
-extern "C" void CfScript_ClearReq2() {
+void CfScript_ClearReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot2();
 }
@@ -230,7 +228,7 @@ void CfScriptManager::CfScript_ClearSlot2() {
 }
 
 // CfScript_TestMask - get singleton and call CfScriptManager::TestFlags
-extern "C" void CfScript_TestMask(int mask) {
+void CfScript_TestMask(int mask) {
     CfScriptManager::getInstance()->TestFlags(2, mask);
 }
 
@@ -243,7 +241,7 @@ u32 CfScriptManager::TestFlags(int index, int mask) {
 
 // CfScript_MakeName - format or copy string based on condition
 // retail: pure tail calls (b CfScript_CopyName / b format); format literal is first in the TU string pool.
-extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2, const char* src3) {
+void CfScript_MakeName(char* dest, const char* src1, const char* src2, const char* src3) {
     if (src3 != nullptr) {
         CfScript_CopyName(dest, src3);
     } else {

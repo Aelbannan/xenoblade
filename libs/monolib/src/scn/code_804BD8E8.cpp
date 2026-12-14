@@ -315,14 +315,14 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 
 // Forward the segment-query pass to the collision manager and surface the
 // shared entry count.
-extern "C" s32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4,
-                  u32 a5) {
-    segVolumePass((void*)lbl_eu_8065F32C, a1, a2, a3, a4, a5);
+s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
+                  u32 flag) {
+    segVolumePass((void*)lbl_eu_8065F32C, start, end, filterA, filterB, flag);
     return lbl_eu_80665988;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
-extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
+s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound) {
     updownRayPass((void*)lbl_eu_8065F32C, pos, filterA, mode, flag, rayLen, yBound);
     return lbl_eu_80665988;
@@ -351,7 +351,7 @@ s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
     return launchRayScan(lbl_eu_8065F32C, from, to);
 }
 
-extern "C" s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                                       f32 yRange) {
     return scanVertQuery(lbl_eu_8065F32C, src, dst, angle, flagsA, flagsB, yOff, yRange);
 }
@@ -365,24 +365,24 @@ s32 ScnRes_GetEntryCount_E4AC() {
 }
 
 // Copy the 12-byte header of resource entry [index] into dst.
-extern "C" void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
+void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     *dst = entries[index].head;
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
-extern "C" void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
+void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     *dst = entries[index].mid;
 }
 
-extern "C" ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx].head; }
+ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx].head; }
 
-extern "C" ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
+ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
     return &((ScnResourceEntry*)lbl_eu_8065F428)[index].mid;
 }
 
-extern "C" s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
+s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
 
 // Fetch the scale/pair table row referenced by resource entry [index].
 s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
@@ -399,9 +399,9 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
 
 int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
 
-extern "C" int ScnRes_EntryFlagThunk_E5A4(u32 flags, u32 index) { return ScnRes_IsEntryFlagged_EEAC(flags, index); }
+int ScnRes_EntryFlagThunk_E5A4(u32 flags, u32 index) { return ScnRes_IsEntryFlagged_EEAC(flags, index); }
 
-extern "C" s32 ScnRes_TableByteThunk_E5A8(u32* dst, u32 mask, u32 index, u32 offset) {
+s32 ScnRes_TableByteThunk_E5A8(u32* dst, u32 mask, u32 index, u32 offset) {
     return ScnRes_ReadTableByte_EDFC(dst, mask, index, offset);
 }
 
@@ -431,7 +431,7 @@ int ScnRes_IsEntryValued_E604(int index) {
     return entries[index].value != 0;
 }
 
-extern "C" void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
+void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
 
 
 
@@ -875,7 +875,7 @@ void sinit_804BF540() {
 // ScnRes_RecordCrossing is defined in this TU above (plain C++ linkage, unmangled name)
 
 // [.sdata] 0x80663AD8-0x80663AE0 (8B). (__RTTI__6CLight follows; CLight.cpp emits it.)
-extern "C" u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
+u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
 
 // [.bss] 0x8065F418-0x8065FA40 (0x628 = 1576B) zero-fill
 u8 lbl_eu_8065F418[16];

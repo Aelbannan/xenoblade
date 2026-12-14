@@ -100,7 +100,7 @@ CMenuMiniMap2::~CMenuMiniMap2() {}
 
 // MiniMapUpdateSubobject - per-frame minimap subobject update (called from Move with
 // &mMiniMap). Body defined below, after MiniMapUpdateMapView.
-void MiniMapUpdateSubobject(CMiniMap* self);
+void MiniMapUpdateSubobject(CMiniMap* map);
 
 #include <nw4r/lyt.h>
 #include "monolib/math/CVec3.hpp"
@@ -1673,10 +1673,10 @@ void CMenuMiniMap2::Term() {
 // 2/5/7) recompute the player's floor-height band and the row's unlock flags,
 // run the layout fade state machine on field_0x18, then refresh the markers.
 // ============================================================================
-void MiniMapUpdateSubobject(CMiniMap* self) {
-    if (self->mLayout0C == NULL) return;
+void MiniMapUpdateSubobject(CMiniMap* map) {
+    if (map->mLayout0C == NULL) return;
 
-    u8 state = self->field_0x18;
+    u8 state = map->field_0x18;
     if (state == 2 || state == 5 || state == 7) {
         // Player's height band = first BDAT floor-threshold row above player y.
         u8 band = 0;
@@ -1695,10 +1695,10 @@ void MiniMapUpdateSubobject(CMiniMap* self) {
                 }
             }
         }
-        u8 curBand = self->mSub.mRow;
+        u8 curBand = map->mSub.mRow;
         if (band != curBand) {
             // Band changed -> re-run the fade-in to rebuild markers.
-            self->field_0x18 = 4;
+            map->field_0x18 = 4;
         } else {
             // Unlock-gated display flags for the current band; any change vs
             // the cached flag also kicks a fade-in.
@@ -1724,70 +1724,70 @@ void MiniMapUpdateSubobject(CMiniMap* self) {
             } else {
                 newFlag = 0;
             }
-            if (newFlag != self->mSub.mMode) {
-                self->field_0x18 = 4;
+            if (newFlag != map->mSub.mMode) {
+                map->field_0x18 = 4;
             }
         }
     }
 
-    switch (self->field_0x18) {
+    switch (map->field_0x18) {
     case 1:
         // Fade-in done -> switch to the loop animation.
-        if (advanceAnimTransform(self->mAnimTrans0, 1.0f) != 0) {
-            self->field_0x18 = 2;
-            self->field_0x19 = 1;
-            self->mLayout0C->SetAnimationEnable(self->mAnimTrans0, false);
-            self->mLayout0C->SetAnimationEnable(self->mAnimTrans1, true);
-            self->mLayout0C->Animate(0);
+        if (advanceAnimTransform(map->mAnimTrans0, 1.0f) != 0) {
+            map->field_0x18 = 2;
+            map->field_0x19 = 1;
+            map->mLayout0C->SetAnimationEnable(map->mAnimTrans0, false);
+            map->mLayout0C->SetAnimationEnable(map->mAnimTrans1, true);
+            map->mLayout0C->Animate(0);
         }
         break;
     case 3:
         // Fade-out done -> idle.
-        if (AnimRewindFrame(self->mAnimTrans0, 1.0f) != 0) {
-            self->field_0x18 = 0;
-            self->field_0x19 = 1;
+        if (AnimRewindFrame(map->mAnimTrans0, 1.0f) != 0) {
+            map->field_0x18 = 0;
+            map->field_0x19 = 1;
         }
         break;
     case 4:
         // Fade-in finished: bind the shared 'timg' picture onto 'panemapmark'.
-        if (advanceAnimTransform(self->mAnimTrans1, 1.0f) != 0) {
-            self->field_0x18 = 6;
+        if (advanceAnimTransform(map->mAnimTrans1, 1.0f) != 0) {
+            map->field_0x18 = 6;
             void* res =
-                self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
+                map->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
             if (res != NULL) {
-                PaneSetTexPaletteByName(self->mLayout0C, "pic_map", (TPLPalette*)res);
+                PaneSetTexPaletteByName(map->mLayout0C, "pic_map", (TPLPalette*)res);
             }
         }
         break;
     case 5:
-        if (AnimRewindFrame(self->mAnimTrans1, 1.0f) != 0) {
-            self->field_0x18 = 2;
+        if (AnimRewindFrame(map->mAnimTrans1, 1.0f) != 0) {
+            map->field_0x18 = 2;
         }
         break;
     case 6:
         // Kick off the map-image load request for the current row.
-        self->field_0x18 = 7;
-        ((CMMMapImg*)&self->mSub)->MiniMapRequestMapImage();
+        map->field_0x18 = 7;
+        ((CMMMapImg*)&map->mSub)->MiniMapRequestMapImage();
         break;
     case 7:
         // Map image ready -> show it (uses the cached timg when present).
-        if (self->mSub.mReady == 0) break;
-        self->field_0x18 = 5;
+        if (map->mSub.mReady == 0) break;
+        map->field_0x18 = 5;
         {
-            void* res = self->mSub.mData;
+            void* res = map->mSub.mData;
             if (res == NULL) {
-                res = self->mAccessor->GetResource(0x74696D67,
+                res = map->mAccessor->GetResource(0x74696D67,
                                                    "mf00_com00_dmy.tpl", 0);
                 if (res == NULL) break;
             }
-            PaneSetTexPaletteByName(self->mLayout0C, "pic_map", (TPLPalette*)res);
+            PaneSetTexPaletteByName(map->mLayout0C, "pic_map", (TPLPalette*)res);
         }
         break;
     }
 
-    MiniMapUpdateMapIcons((MiniMapSelf*)self);
-    MiniMapUpdateMapView((MiniMapSelf*)self);
-    self->mLayout0C->Animate(0);
+    MiniMapUpdateMapIcons((MiniMapSelf*)map);
+    MiniMapUpdateMapView((MiniMapSelf*)map);
+    map->mLayout0C->Animate(0);
 }
 
 // Move: per-frame minimap process update. Early-exit gate chain, then a
@@ -2027,14 +2027,14 @@ extern "C" void sinit_8011C418() {
 // name). Sets the scalar head/tail fields, resolves the BDAT table pointer via
 // getFP, then zeroes the u16/u32/byte columns row by row (inner 5-wide loops
 // fully unrolled by MWCC, outer 3-row loop kept as the counted loop).
-MiniMapTable* MiniMapInitTable3x5(MiniMapTable* self) {
+MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
     f32 zero = 0.0f;
-    self->field_00 = 0;
-    self->field_08 = 0;
-    self->field_0C = zero;
-    self->field_13C = 0;
+    table->field_00 = 0;
+    table->field_08 = 0;
+    table->field_0C = zero;
+    table->field_13C = 0;
     Bdat_GetTable_AA34();
-    self->field_04 = (u32)getFP("landmarklist");
+    table->field_04 = (u32)getFP("landmarklist");
     // Inner 5-wide sweep: the two flat flag columns share one running byte
     // row offset, so MWCC recomputes their address as base+index with the
     // column delta in the displacement, while the u16/pane rows get pointer
@@ -2042,14 +2042,14 @@ MiniMapTable* MiniMapInitTable3x5(MiniMapTable* self) {
     u32 idx = 0;
     for (u32 i = 0; i < 3; i++) {
         for (u32 j = 0; j < 5; j++) {
-            self->field_10[i][j] = 0;
-            self->field_100[i][j] = 0;
-            self->field_2E[idx + j] = 0;
-            self->field_3D[idx + j] = 0;
+            table->field_10[i][j] = 0;
+            table->field_100[i][j] = 0;
+            table->field_2E[idx + j] = 0;
+            table->field_3D[idx + j] = 0;
         }
         idx += 5;
     }
-    return self;
+    return table;
 }
 // ============================================================================
 // MiniMapBuildMarkerPanes - build one marker picture pane per BDAT row whose 'map kind'

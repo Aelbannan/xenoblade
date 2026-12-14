@@ -80,20 +80,7 @@ extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
 // CPcKizunagram helpers.
 // with cmpwi directly (no byte mask), matching retail.
 
-// Move() state-dispatch helpers (retail-unmangled; defined in this TU).
-// Declared extern "C" so the switch-dispatch call sites in Move() emit the
-// literal retail reloc names (the definitions below inherit C linkage).
-extern "C" void KizunagramBeginFadeIn(CMenuKizunagram* self);
-extern "C" void func_80257360(CMenuKizunagram* self);
-extern "C" void KizunagramConfirmChartAdvance(CMenuKizunagram* self);
-extern "C" void KizunagramOpenCharWindow(CMenuKizunagram* self);
-extern "C" void KizunagramDriveChart(CMenuKizunagram* self);
-extern "C" void KizunagramSetPhaseFlag54(CMenuKizunagram* self);
-extern "C" void KizunagramAdvanceToPcWin(CMenuKizunagram* self);
-extern "C" void KizunagramAdvanceToState9(CMenuKizunagram* self);
-extern "C" void KizunagramHandleCharInput(CMenuKizunagram* self);
-extern "C" void KizunagramAdvanceToState7(CMenuKizunagram* self);
-extern "C" void KizunagramReopenCharWindow(CMenuKizunagram* self);
+// Move() per-state helper methods are declared in CMenuKizunagram.hpp.
 
 // Move() per-frame sub-object refresh helpers (retail-unmangled).
 // memberized: extern "C" void tickKizMain(CKizunagram* self);
@@ -201,17 +188,17 @@ body:
     }
     // Per-state helpers (0..10), then per-frame sub-object refresh.
     switch (field_0x21C) {
-    case 0: KizunagramBeginFadeIn(this); break;
-    case 1: func_80257360(this); break;
-    case 2: KizunagramConfirmChartAdvance(this); break;
-    case 3: KizunagramOpenCharWindow(this); break;
-    case 4: KizunagramDriveChart(this); break;
-    case 5: KizunagramSetPhaseFlag54(this); break;
-    case 6: KizunagramAdvanceToPcWin(this); break;
-    case 7: KizunagramAdvanceToState9(this); break;
-    case 8: KizunagramHandleCharInput(this); break;
-    case 9: KizunagramAdvanceToState7(this); break;
-    case 10: KizunagramReopenCharWindow(this); break;
+    case 0: KizunagramBeginFadeIn(); break;
+    case 1: func_80257360(); break;
+    case 2: KizunagramConfirmChartAdvance(); break;
+    case 3: KizunagramOpenCharWindow(); break;
+    case 4: KizunagramDriveChart(); break;
+    case 5: KizunagramSetPhaseFlag54(); break;
+    case 6: KizunagramAdvanceToPcWin(); break;
+    case 7: KizunagramAdvanceToState9(); break;
+    case 8: KizunagramHandleCharInput(); break;
+    case 9: KizunagramAdvanceToState7(); break;
+    case 10: KizunagramReopenCharWindow(); break;
     }
     mTitleAHelp.updateHelp();
     mKizunagram.tickKizMain();
@@ -264,10 +251,10 @@ extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, i
 // When the fade overlay is loaded/ready, mark the screen active (state byte)
 // and start the fade-in animation.
 // ---------------------------------------------------------------------------
-void KizunagramBeginFadeIn(CMenuKizunagram* self) {
-    if (self->mFade.IsReady() != 0) {
-        self->field_0x21C = 1;
-        self->mFade.In();
+void CMenuKizunagram::KizunagramBeginFadeIn() {
+    if (mFade.IsReady() != 0) {
+        field_0x21C = 1;
+        mFade.In();
     }
 }
 
@@ -275,10 +262,10 @@ void KizunagramBeginFadeIn(CMenuKizunagram* self) {
 // func_80257360 (us-8025959c) - when the loading overlay and the fade are
 // both ready, start the fade-out (state 2) and dismiss the overlay.
 // ---------------------------------------------------------------------------
-void func_80257360(CMenuKizunagram* self) {
-    if (CLoadIsLoadReady(&self->mLoad) != 0 && self->mFade.IsVisible() != 0) {
-        self->field_0x21C = 2;
-        CLoadStartFadeInStep(&self->mLoad);
+void CMenuKizunagram::func_80257360() {
+    if (CLoadIsLoadReady(&mLoad) != 0 && mFade.IsVisible() != 0) {
+        field_0x21C = 2;
+        CLoadStartFadeInStep(&mLoad);
     }
 }
 
@@ -287,14 +274,14 @@ void func_80257360(CMenuKizunagram* self) {
 // ready, sync the chart selection into the help bar, dismiss both, play the
 // confirm sound and advance to state 3.
 // ---------------------------------------------------------------------------
-void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.isInitialized() != 0 && self->mKizunagram.kizChartReady() != 0) {
-        self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
-        self->mTitleAHelp.func_801C412C();
-        self->mKizunagram.kizStartChart();
-        CLoadStartRetryStep(&self->mLoad);
-        self->mFade.FadeOut();
-        self->field_0x21C = 3;
+void CMenuKizunagram::KizunagramConfirmChartAdvance() {
+    if (mTitleAHelp.isInitialized() != 0 && mKizunagram.kizChartReady() != 0) {
+        mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
+        mTitleAHelp.func_801C412C();
+        mKizunagram.kizStartChart();
+        CLoadStartRetryStep(&mLoad);
+        mFade.FadeOut();
+        field_0x21C = 3;
         playUISound(0x6d);
     }
 }
@@ -304,10 +291,10 @@ void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
 // When the title help is idle and the kizuna chart is open, show the
 // per-character window (state 4).
 // ---------------------------------------------------------------------------
-void KizunagramOpenCharWindow(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mKizunagram.kizChartOpen() != 0) {
-        self->field_0x21C = 4;
+void CMenuKizunagram::KizunagramOpenCharWindow() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mKizunagram.kizChartOpen() != 0) {
+        field_0x21C = 4;
     }
 }
 
@@ -318,8 +305,8 @@ void KizunagramOpenCharWindow(CMenuKizunagram* self) {
 // chart is not busy, run the turbo-button cursor helpers (or the default
 // chart refresh when none fired).
 // ---------------------------------------------------------------------------
-void KizunagramDriveChart(CMenuKizunagram* self) {
-    if (self->mKizunagram.kizChartOpen() == 0) {
+void CMenuKizunagram::KizunagramDriveChart() {
+    if (mKizunagram.kizChartOpen() == 0) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -357,56 +344,56 @@ merged:
     if (openWin != 0) {
         // Open the per-character window: only when the chart is idle and the
         // follow-up check passes, dismiss the chart and advance to state 6.
-        self->mKizunagram.kizOpenWinNop();
-        if (self->mKizunagram.kizChartBusy() == 0 && self->mKizunagram.kizHasSelFlag() != 0) {
-            self->mTitleAHelp.markReplayClose();
-            self->mKizunagram.kizCloseChart(0);
-            self->field_0x21C = 6;
+        mKizunagram.kizOpenWinNop();
+        if (mKizunagram.kizChartBusy() == 0 && mKizunagram.kizHasSelFlag() != 0) {
+            mTitleAHelp.markReplayClose();
+            mKizunagram.kizCloseChart(0);
+            field_0x21C = 6;
         }
     } else if (dismiss != 0) {
         // Back out of the chart: dismiss the help bar and go to state 5.
-        self->mTitleAHelp.beginClose();
-        self->mKizunagram.kizCloseChart(1);
-        self->field_0x21C = 5;
+        mTitleAHelp.beginClose();
+        mKizunagram.kizCloseChart(1);
+        field_0x21C = 5;
     } else if (toggle != 0) {
         // Toggle the help-bar visibility flag and play the corresponding SE.
-        self->field_0x21D = (self->field_0x21D ^ 1) != 0;
-        self->mKizunagram.kizToggleHelp();
-        if (self->field_0x21D != 0) {
+        field_0x21D = (field_0x21D ^ 1) != 0;
+        mKizunagram.kizToggleHelp();
+        if (field_0x21D != 0) {
             playUISound(0xd);
         } else {
             playUISound(0xe);
         }
     } else if (cursorA != 0) {
-        self->mKizunagram.kizCursorHoldA();
+        mKizunagram.kizCursorHoldA();
     } else if (cursorB != 0) {
-        self->mKizunagram.kizCursorHoldB();
+        mKizunagram.kizCursorHoldB();
     }
     // Mirror the chart selection into the help bar, then run the turbo
     // cursor helpers; refresh the chart only when none of them fired.
-    self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
-    if (self->mKizunagram.kizChartBusy() == 0) {
+    mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
+    if (mKizunagram.kizChartBusy() == 0) {
         // changed stays 1 only when no turbo helper fired; the default
         // chart refresh then runs.
         int changed = 1;
         if (f1) {
-            self->mKizunagram.kizCursorDir1();
+            mKizunagram.kizCursorDir1();
             changed = 0;
         }
         if (f2) {
-            self->mKizunagram.kizCursorDir2();
+            mKizunagram.kizCursorDir2();
             changed = 0;
         }
         if (f3) {
-            self->mKizunagram.kizCursorDir3();
+            mKizunagram.kizCursorDir3();
             changed = 0;
         }
         if (f4) {
-            self->mKizunagram.kizCursorDir4();
+            mKizunagram.kizCursorDir4();
             changed = 0;
         }
         if (changed) {
-            self->mKizunagram.tickKizMove();
+            mKizunagram.tickKizMove();
         }
     }
 }
@@ -416,26 +403,26 @@ merged:
 // When the title help is idle and the kizuna chart is open, set the phase
 // flag at 0x54.
 // ---------------------------------------------------------------------------
-void KizunagramSetPhaseFlag54(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mKizunagram.kizChartOpen() != 0) {
-        self->mField54 = 1;
+void CMenuKizunagram::KizunagramSetPhaseFlag54() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mKizunagram.kizChartOpen() != 0) {
+        mField54 = 1;
     }
 }
 
-void KizunagramAdvanceToPcWin(CMenuKizunagram* self) {
+void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     // Open the per-character window: once the title bar, kizuna chart and PC
     // window are all idle/ready, set the help text from the string pool,
     // animate it, dismiss the chart and advance to state 8.
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mKizunagram.kizChartOpen() != 0 &&
-        KizunagramIsHidden(&self->mPcKizunagram) != 0) {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mKizunagram.kizChartOpen() != 0 &&
+        KizunagramIsHidden(&mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
-        self->mTitleAHelp.setNameText(name);
-        self->mTitleAHelp.layoutHelpRow(0x59);
-        self->mTitleAHelp.reopenFromClose();
-        KizunagramOpen((CPcKizunagram*)&self->mPcKizunagram);
-        self->field_0x21C = 8;
+        mTitleAHelp.setNameText(name);
+        mTitleAHelp.layoutHelpRow(0x59);
+        mTitleAHelp.reopenFromClose();
+        KizunagramOpen((CPcKizunagram*)&mPcKizunagram);
+        field_0x21C = 8;
     }
 }
 
@@ -444,10 +431,10 @@ void KizunagramAdvanceToPcWin(CMenuKizunagram* self) {
 // When the title help is idle and the per-character window is open, set the
 // screen state to 9.
 // ---------------------------------------------------------------------------
-void KizunagramAdvanceToState9(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        KizunagramIsOpen((CPcKizunagram*)&self->mPcKizunagram) != 0) {
-        self->field_0x21C = 9;
+void CMenuKizunagram::KizunagramAdvanceToState9() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) != 0) {
+        field_0x21C = 9;
     }
 }
 
@@ -458,8 +445,8 @@ void KizunagramAdvanceToState9(CMenuKizunagram* self) {
 // presses on the classic shoulder/C buttons trigger per-direction cursor
 // helpers on the PC window.
 // ---------------------------------------------------------------------------
-void KizunagramHandleCharInput(CMenuKizunagram* self) {
-    if (KizunagramIsOpen((CPcKizunagram*)&self->mPcKizunagram) == 0) {
+void CMenuKizunagram::KizunagramHandleCharInput() {
+    if (KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) == 0) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -491,17 +478,17 @@ void KizunagramHandleCharInput(CMenuKizunagram* self) {
         return;
     }
     if (a) {
-        self->mTitleAHelp.markReplayClose();
-        KizunagramClose((CPcKizunagram*)&self->mPcKizunagram);
-        self->field_0x21C = 0xa;
+        mTitleAHelp.markReplayClose();
+        KizunagramClose((CPcKizunagram*)&mPcKizunagram);
+        field_0x21C = 0xa;
     } else if (f1) {
-        KizunagramCursorUp((CPcKizunagram*)&self->mPcKizunagram);
+        KizunagramCursorUp((CPcKizunagram*)&mPcKizunagram);
     } else if (f2) {
-        KizunagramCursorDown((CPcKizunagram*)&self->mPcKizunagram);
+        KizunagramCursorDown((CPcKizunagram*)&mPcKizunagram);
     } else if (f3) {
-        KizunagramCursorPageUp((CPcKizunagram*)&self->mPcKizunagram);
+        KizunagramCursorPageUp((CPcKizunagram*)&mPcKizunagram);
     } else if (f4) {
-        KizunagramCursorPageDown((CPcKizunagram*)&self->mPcKizunagram);
+        KizunagramCursorPageDown((CPcKizunagram*)&mPcKizunagram);
     }
 }
 
@@ -510,15 +497,15 @@ void KizunagramHandleCharInput(CMenuKizunagram* self) {
 // per-character window is open, set the help bar text from the kizuna chart
 // string pool, start its animation, dismiss the chart and advance to state 7.
 // ---------------------------------------------------------------------------
-void KizunagramAdvanceToState7(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        KizunagramIsOpen((CPcKizunagram*)&self->mPcKizunagram) != 0) {
+void CMenuKizunagram::KizunagramAdvanceToState7() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
-        self->mTitleAHelp.setNameText(name);
-        self->mTitleAHelp.layoutHelpRow(self->mKizunagram.kizChartStatus());
-        self->mTitleAHelp.reopenFromClose();
-        self->mKizunagram.kizStartChart();
-        self->field_0x21C = 7;
+        mTitleAHelp.setNameText(name);
+        mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
+        mTitleAHelp.reopenFromClose();
+        mKizunagram.kizStartChart();
+        field_0x21C = 7;
     }
 }
 
@@ -527,10 +514,10 @@ void KizunagramAdvanceToState7(CMenuKizunagram* self) {
 // When the title help is idle and the kizuna chart is open, show the
 // per-character window (state 4). Same shape as KizunagramOpenCharWindow.
 // ---------------------------------------------------------------------------
-void KizunagramReopenCharWindow(CMenuKizunagram* self) {
-    if (self->mTitleAHelp.func_801C4124() != 0 &&
-        self->mKizunagram.kizChartOpen() != 0) {
-        self->field_0x21C = 4;
+void CMenuKizunagram::KizunagramReopenCharWindow() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mKizunagram.kizChartOpen() != 0) {
+        field_0x21C = 4;
     }
 }
 

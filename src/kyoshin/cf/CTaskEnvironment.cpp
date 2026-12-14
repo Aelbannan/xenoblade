@@ -9,9 +9,9 @@
 struct CScnEnvLgtCtrlResList;
 
 float scaleByGlobal(float val);
-extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* self);
+extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 void Env_CopyLightPreset(void* dst, const void* src);
-void Env_CopyLightGate(void* self, const void* src);
+void Env_CopyLightGate(void* light, const void* src);
 extern "C" void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
                                const ml::CVec4* b);
 void copyWord4Offset(u32* dst, const u32* src);
@@ -125,12 +125,12 @@ void copyWord4(u32* dst, const u32* src) {
     d[3] = s[3];
 }
 
-u32* Env_GetSub64(CScnFogMan* self) { return (u32*)&self->mBaseColor; }
-CScnFogMan* getSubField78(CScn* self) { return self->mFogMan; }
+u32* Env_GetSub64(CScnFogMan* fog) { return (u32*)&fog->mBaseColor; }
+CScnFogMan* getSubField78(CScn* scene) { return scene->mFogMan; }
 
-extern "C" f32 Env_GetFloat54(CScnFogMan* self) { return self->field_0x54; }
+f32 Env_GetFloat54(CScnFogMan* fog) { return fog->field_0x54; }
 
-extern "C" f32 Env_GetFloat58(CScnFogMan* self) { return self->field_0x58; }
+f32 Env_GetFloat58(CScnFogMan* fog) { return fog->field_0x58; }
 
 // CTaskEnvironment::~CTaskEnvironment() - extern "C" free-function form
 // (CCol6CheckBat/CCol6Invite precedent): outer null-check covers the delete;
@@ -143,9 +143,9 @@ CTaskEnvironment::~CTaskEnvironment() {
 
 void* getGlobalSda() { return spTaskEnvironmentManager; }
 
-u32 getField68(CTaskEnvironment* self) { return self->field_0x68; }
+u32 getField68(CTaskEnvironment* env) { return env->field_0x68; }
 
-extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* self) { return self->mLgtCtrl; }
+extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene) { return scene->mLgtCtrl; }
 
 // Clock helper: hours = minute/c + second/c/c (c = sdata2 rate constant,
 // 60.0f; the int->float conversion uses the retail double trick).
@@ -169,7 +169,7 @@ float Env_DayFraction(CTaskEnvTime* time) {
            time->second / 60.0f / 60.0f;
 }
 
-extern "C" CScnVirtualLight* getField5C(CScn* self) { return self->mVirtualLight; }
+extern "C" CScnVirtualLight* getField5C(CScn* scene) { return scene->mVirtualLight; }
 
 // Build the environment lights: two CTimeLightGrp groups from the work heap
 // (constructed with the scene as parent), then colour/ambient/directional
@@ -183,19 +183,17 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
 
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
     // r3 across the call (retail stores the post-ctor r3 at the merge point).
-    void* grpA = mtl::MemManager::allocate(0x3C,
-                                           (u32)self->mScene->getAllocHandle());
+    CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
+                                           (u32)self->mScene->getAllocHandle()));
     if (grpA != NULL) {
-        grpA = __ct__CTimeLightGrp(static_cast<CTimeLightGrp*>(grpA),
-                                   self->mScene);
+        grpA = __ct__CTimeLightGrp(grpA, self->mScene);
     }
     self->mUnkE0 = grpA;
 
-    void* grpB = mtl::MemManager::allocate(0x3C,
-                                           (u32)self->mScene->getAllocHandle());
+    CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
+                                           (u32)self->mScene->getAllocHandle()));
     if (grpB != NULL) {
-        grpB = __ct__CTimeLightGrp(static_cast<CTimeLightGrp*>(grpB),
-                                   self->mScene);
+        grpB = __ct__CTimeLightGrp(grpB, self->mScene);
     }
     self->mUnkE4 = grpB;
 
@@ -587,11 +585,11 @@ postUpdate:
 #undef FC4
 #undef FC8
 
-extern "C" void nopFunc() {}
+void nopFunc() {}
 
 // Y-axis rotation matrix: [cos,0,sin; 0,FAC,0; -sin,0,cos]. Angles are
 // scaled into fidx units by FEC before SinFIdx/CosFIdx.
-extern "C" CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle) {
+CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle) {
     float s = nw4r::math::SinFIdx(lbl_eu_80665FEC * angle);
     float c = nw4r::math::CosFIdx(lbl_eu_80665FEC * angle);
     mtx->m00 = c;
@@ -670,7 +668,7 @@ void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle) {
 }
 
 // Row-major 3x3 matrix * vector, sequenced for the retail codegen order.
-extern "C" void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
+void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
                               const ml::CVec3* v) {
     // Compute all three lanes before storing; retail stores z, x, y.
     float zc = v->x * m->m20 + v->y * m->m21 + v->z * m->m22;
@@ -681,7 +679,7 @@ extern "C" void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
     out->y = yc;
 }
 
-extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* self) { return (self->flags >> 1) & 0x1u; }
+u32 checkBitFlag(CScnEnvLgtCtrlResList* list) { return (list->flags >> 1) & 0x1u; }
 
 // Converted to inline member function in header
 
@@ -693,9 +691,9 @@ void Env_CopyLightPreset(void* dst, const void* src) {
 
 struct _S16b { u32 a, b, c, d; };
 
-void Env_CopyLightGate(void* self, const void* src) {
-    if (((u8*)self)[0x19] != 0) return;
-    *(_S16b*)((u8*)self + 0x1C) = *(const _S16b*)src;
+void Env_CopyLightGate(void* light, const void* src) {
+    if (((u8*)light)[0x19] != 0) return;
+    *(_S16b*)((u8*)light + 0x1C) = *(const _S16b*)src;
 }
 
 // Vector add: out = a + b (component-wise). The four sums are computed in

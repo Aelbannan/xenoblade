@@ -362,7 +362,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* p) {
     return static_cast<BdatHeader*>(p)->maxRow;
 }
 
-extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, void*, BdatColEntry* col, s32 row) {
+extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, const char*, BdatColEntry* col, s32 row) {
     BdatColEntry* colArg;
     s32 rowArg;
     s32 rowIdx;
@@ -587,7 +587,7 @@ void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
     case 7:
         outArg->type = VM_TYPE_STRING;
         outArg->unk2 = static_cast<u16>(strlen(*reinterpret_cast<const char* const*>(dataArg)));
-        outArg->value.pointerVal = *reinterpret_cast<void* const*>(dataArg);
+        outArg->value.pointerVal = *reinterpret_cast<char* const*>(dataArg);
         break;
     case 8:
         outArg->type = VM_TYPE_FIXED;

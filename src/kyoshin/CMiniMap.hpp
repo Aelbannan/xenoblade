@@ -270,7 +270,7 @@ struct MiniMapTable {
 // extern "C" keeps the emitted call reloc matching retail
 // (MiniMapTeardownMarkerPanes) instead of re-deriving a mangled name.
 void MiniMapTeardownMarkerPanes(CMiniMap* self);
-MiniMapTable* MiniMapInitTable3x5(MiniMapTable* self);
+MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table);
 void MiniMapResetGimmickTables(CMiniMapGimmickData* self);
 // Per-frame gimmick-view updater (retail unmangled symbol).
 void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self);

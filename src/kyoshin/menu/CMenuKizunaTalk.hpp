@@ -95,11 +95,11 @@ public:
 };
 
 // Move's per-state handlers (mFieldA0 = 0..4), defined after Move in the TU.
-void kickoffKizunaWindow(CMenuKizunaTalk* self);
-void updateKizunaTalkWindow(CMenuKizunaTalk* self);
-void advanceKizunaWindow(CMenuKizunaTalk* self);
-void driveKizunaTalkPad(CMenuKizunaTalk* self);
-void pollKizunaTalkReady(CMenuKizunaTalk* self);
+void kickoffKizunaWindow(CMenuKizunaTalk* window);
+void updateKizunaTalkWindow(CMenuKizunaTalk* window);
+void advanceKizunaWindow(CMenuKizunaTalk* window);
+void driveKizunaTalkPad(CMenuKizunaTalk* window);
+void pollKizunaTalkReady(CMenuKizunaTalk* window);
 
 extern u32 gmPauseFlags;  // .sbss pause bitfield (bit 21 holds menus)
 

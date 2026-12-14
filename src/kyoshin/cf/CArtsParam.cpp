@@ -293,8 +293,8 @@ extern "C" float getArtsFacing(const u8* this_) { unsigned short raw = reinterpr
 
 // getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
 // signed <0 test: lhz + cmpi/bge), then index the arts table.
-extern "C" float getArtsClampedRate(const u8* artsParam) {
-    int value = *(const u16*)(artsParam + 0x5a);
+extern "C" float getArtsClampedRate(const cf::CAttackParam* artsParam) {
+    int value = artsParam->unk5A;
     if (value < 0) {
         value = 0;
     } else if (value > 5) {
@@ -319,8 +319,8 @@ float getArtsScaledSpeed(const u8* artsParam) {
     return sArtsScaledSpeeds[idx] * scale;
 }
 
-extern "C" float getArtsGaugeRate(const u8* artsParam) {
-    int index = reinterpret_cast<const cf::CAttackParam*>(artsParam)->unk5A;
+extern "C" float getArtsGaugeRate(const cf::CAttackParam* artsParam) {
+    int index = artsParam->unk5A;
     if (index < 0)
         index = 0;
     else if (index > 5)
@@ -368,7 +368,7 @@ extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-extern int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
+extern int ColiQuerySpecDispatch(void* obj, void* src, int a, int b);
 
 // ---------------------------------------------------------------------------
 // checkArtsFull - arts usability check. Accumulates a flag word describing

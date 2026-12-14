@@ -2116,7 +2116,7 @@ void CActParamAnim::mulAnimHeight(f32 param) {
     anim->field3C4 *= param;
 }
 
-extern "C" int testAnimBit16(CActParamData* data) {
+int testAnimBit16(CActParamData* data) {
     return ((data->mSubA.mField00) >> 16) & 1;
 }
 
@@ -2449,7 +2449,7 @@ u32 CActParamAnim::getAnimModelId() {
     return this->mData.mSubA.mField0C;
 }
 
-extern "C" f32 atan2AnimFIdx(f32 a, f32 b) {
+f32 atan2AnimFIdx(f32 a, f32 b) {
     return 0.02454369328916073f * nw4r::math::Atan2FIdx(a, b);
 }
 

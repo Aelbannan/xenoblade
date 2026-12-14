@@ -126,6 +126,28 @@ public:
     static CfScriptPMF sWaitHandlers[2];
 };
 
+// C-linkage entry points defined in CfScript.cpp (retail plain names);
+// declared here once instead of being spelled extern "C" at each definition.
+extern "C" {
+    char* CfScript_CopyName(char* dest, const char* src);
+    void CfScript_InitPath();
+    void CfScript_InitMgr();
+    void CfScript_UpdateMgr();
+    void CfScript_ResetMgr();
+    void CfScript_LoadSlot0(const char* name);
+    void CfScript_LoadSlot1(const char* name);
+    void CfScript_LoadSlot2(const char* name);
+    void CfScript_FlagSlot0();
+    void CfScript_FlagSlot1();
+    void CfScript_FlagSlot2();
+    void CfScript_SleepReq2();
+    void CfScript_ClearReq0();
+    void CfScript_ClearReq1();
+    void CfScript_ClearReq2();
+    void CfScript_TestMask(int mask);
+    void CfScript_MakeName(char* dest, const char* src1, const char* src2, const char* src3);
+}
+
 } // namespace cf
 
 

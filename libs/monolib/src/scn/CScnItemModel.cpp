@@ -196,7 +196,7 @@ void CScnItemModel::vfuncCC() {
 // retail: cnt=*(self+0x820); *(u32*)(self+cnt*4+0x7F0)=r4; *(self+0x820)=cnt+1
 // Single-expression postfix form fixes the Chaitin colors (MWCC_CASES
 // array-push-with-counter, pushWordToBuf).
-extern "C" void simPushWordToBuf(CScnItemModel* itemModel, u32 val) {
+void simPushWordToBuf(CScnItemModel* itemModel, u32 val) {
     itemModel->field_0x7F0[itemModel->count820++] = val;
 }
 
@@ -236,7 +236,7 @@ void* simGetLeafActData(void* object) {
 // shape, recursing simMarkTree80000(c, 1) at depth 3), then sync bit 9 of
 // self->flags7A4 onto the model (set 0x40 / clear 0x400000), notify via
 // vtable 0x64 and return 1. extern "C" keeps the call reloc names verbatim.
-extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
+u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
     CScnItemModel* model = itemModel->mParent->loadModel(data);
     if (model == 0) {
         return 0;
@@ -541,7 +541,7 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
 // 4-slot reference lists and the linked model at 0x7C4. extern "C" keeps
 // the self-recursion reloc names verbatim (reloc-site gate, same as
 // simGetLeafAnimDist).
-extern "C" void simSetFlag2OnTree(CScnItemModel* itemModel, u32 param) {
+void simSetFlag2OnTree(CScnItemModel* itemModel, u32 param) {
     if (param ^ ((itemModel->flags7A4 >> 1) & 1)) {
         // volatile: retail re-reads the field in each branch (MWCC CSE would
         // otherwise reuse the guard's loaded value and shrink the function).
@@ -581,7 +581,7 @@ extern "C" void simSetFlag2OnTree(CScnItemModel* itemModel, u32 param) {
 // / self chain (simQueryLeafAnim shape inlined twice) and self gets the same
 // 0x200 treatment, then self's 0x80 flag is set and the resource result is
 // returned. extern "C" keeps the call reloc names verbatim.
-extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
+u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                              int index, u32 c, s32 f, u32 g, u32 h) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
         return 0;
@@ -905,7 +905,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
 // chains longer than 4 recurse. Nested form: the four scn80496CrossfadeStep
 // return-handlers fall to the bottom of the function (retail order) and
 // the `return 0` blocks stay inline after each count check.
-extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
+u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
                              int index, u32 c, s32 f) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
@@ -946,7 +946,7 @@ extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFi
 // H(c,b) = { if c->7C8 == 0 -> scn80496HasChild1Node(c+0xC); else E(c->7C8, b) }).
 // Every call is a tail call, so no frame is needed (retail starts with the
 // first load).
-extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
+u32 simQueryLeafAnim(CScnItemModel* node) {
     // E(node, 4): descend the 7C4 chain 4 levels.
     CScnItemModel* n1 = node->field_0x7C4;
     if (n1 != 0) {
@@ -1086,7 +1086,7 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
 // terminal node's 0x7A4. All calls are tail calls, so no frame is needed
 // (retail starts with the first load). extern "C" keeps the self-recursion
 // reloc name verbatim (reloc-site gate, same as simQueryLeafAnim).
-extern "C" u32 simGetLeafFlagBit9(CScnItemModel* node) {
+u32 simGetLeafFlagBit9(CScnItemModel* node) {
     // E(node): 4-level 7C4 descent.
     CScnItemModel* n1 = node->field_0x7C4;
     if (n1 != 0) {
@@ -1408,7 +1408,7 @@ void CScnItemModel::vfunc9C(u32 a, u32 b) {
     }
 }
 
-extern "C" void simSetValue7E8(CScnItemModel* itemModel, u32 val) { itemModel->value7E8 = val; }
+void simSetValue7E8(CScnItemModel* itemModel, u32 val) { itemModel->value7E8 = val; }
 
 void CScnItemModel::vfunc50(u32 param) {}
 
@@ -1431,7 +1431,7 @@ extern "C" void simSetFlags7A8_12(u8* itemModel, u32 a, u32 b) {
 // (MWCC does not auto-unroll pointer-chasing loops; retail is this shape).
 // extern "C" keeps the self tail-call reloc name verbatim (reloc-site gate,
 // same as KizunaEntryFindListHead).
-extern "C" void simSetLeafDist7B0(CScnItemModel* itemModel, float value) {
+void simSetLeafDist7B0(CScnItemModel* itemModel, float value) {
     CScnItemModel* cur = itemModel;
     CScnItemModel* next = cur->field_0x7C4;
     if (next != 0) {
@@ -1463,7 +1463,7 @@ extern "C" void simSetLeafDist7B0(CScnItemModel* itemModel, float value) {
 // 0x7B0 value. Same hand-unrolled 5-level self tail-call shape as
 // simSetLeafDist7B0 (MWCC does not auto-unroll pointer-chasing loops; retail is
 // this shape). extern "C" keeps the self tail-call reloc name verbatim.
-extern "C" float simGetLeafDist7B0(CScnItemModel* itemModel) {
+float simGetLeafDist7B0(CScnItemModel* itemModel) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -1491,7 +1491,7 @@ extern "C" float simGetLeafDist7B0(CScnItemModel* itemModel) {
 // scn80496GetChild1V6 with the node's 0xC sub-object. Same hand-unrolled 5-level
 // self tail-call shape as simSetLeafDist7B0. extern "C" keeps both the self and
 // the scn80496GetChild1V6 tail-call reloc names verbatim (reloc-site gate).
-extern "C" float simGetLeafAnimDist(CScnItemModel* itemModel) {
+float simGetLeafAnimDist(CScnItemModel* itemModel) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -1520,7 +1520,7 @@ extern "C" float simGetLeafAnimDist(CScnItemModel* itemModel) {
 // longer equals `value`. The first 4 chain nodes inline the ori; the walk's
 // tail calls scn80496CallChild1V5 on the last node's 0xC sub-object, and chains
 // longer than 4 recurse. Hand-unrolled like the other chain walks.
-extern "C" void simRefreshFlag8(CScnItemModel* itemModel, float value) {
+void simRefreshFlag8(CScnItemModel* itemModel, float value) {
     if (scn80496GetChild1V6(&itemModel->mChrAnim) != value) {
         itemModel->flags7A8 |= 0x8;
     }
@@ -1558,7 +1558,7 @@ extern "C" void simRefreshFlag8(CScnItemModel* itemModel, float value) {
 
 // simGetLeafAnimDist2: walk the field_0x7C4 chain to its last node and tail-call
 // scn80496GetChild1Float with the node's 0xC sub-object. Same shape as simGetLeafAnimDist.
-extern "C" float simGetLeafAnimDist2(CScnItemModel* itemModel) {
+float simGetLeafAnimDist2(CScnItemModel* itemModel) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -1612,7 +1612,7 @@ float simGetLeafAnimDist3(CScnItemModel* itemModel) {
 
 // simGetLeafAnimDist4: same 5-level chain walk as simGetLeafAnimDist3, tail-calling
 // scn80496GetChild2V6 with the last node's 0xC sub-object.
-extern "C" f32 simGetLeafAnimDist4(CScnItemModel* itemModel) {
+f32 simGetLeafAnimDist4(CScnItemModel* itemModel) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -1667,7 +1667,7 @@ u32 simGetLeafAnimStatus(CScnItemModel* itemModel) {
 // chain walks are written inline (MWCC does not auto-inline the 0x68-byte
 // helpers; retail shows the 5-level unrolled walk with a real call to
 // simGetLeafAnimDist2 / simGetLeafAnimDist for chains deeper than 5).
-extern "C" bool simRefreshFadeDist(CScnItemModel* itemModel) {
+bool simRefreshFadeDist(CScnItemModel* itemModel) {
     // b starts as the >= 1.0 test (MWCC materialises it with the extrwi.,
     // whose r3 = 0 also serves as b = false on the < 1.0 path).
     bool b = itemModel->value7B0 >= lbl_eu_8066A8C0;
@@ -1765,7 +1765,7 @@ extern "C" bool simRefreshFadeDist(CScnItemModel* itemModel) {
 
 // simRefreshFadeDist2: twin of simRefreshFadeDist using the scn80496GetChild2Float /
 // scn80496GetChild2V6 leaf walks (simGetLeafAnimDist3 / simGetLeafAnimDist4 deep-chain calls).
-extern "C" bool simRefreshFadeDist2(CScnItemModel* itemModel) {
+bool simRefreshFadeDist2(CScnItemModel* itemModel) {
     bool b = itemModel->value7B0 >= lbl_eu_8066A8C0;
     f32 f31, d1, d2;
     if (b) {
@@ -2286,7 +2286,7 @@ void CScnItemModel::vfunc88(int enable) {
     }
 }
 
-extern "C" void simSetFlag2000000(CScnItemModel* itemModel, u32 enable) {
+void simSetFlag2000000(CScnItemModel* itemModel, u32 enable) {
     if (enable != 0) {
         itemModel->flags7A4 |= 0x02000000;
     } else {
@@ -2351,7 +2351,7 @@ static inline void SetItemEnableBits(u32* word, u32 mask, u32 enable) {
         *word &= ~mask;
     }
 }
-extern "C" void simSetFlag1Tree(CScnItemModel* itemModel, u32 enable) {
+void simSetFlag1Tree(CScnItemModel* itemModel, u32 enable) {
     SetItemEnableBits(&itemModel->flags7A4, 1, enable);
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = itemModel->slots7B4[i];
@@ -2371,7 +2371,7 @@ extern "C" void simSetFlag1Tree(CScnItemModel* itemModel, u32 enable) {
 }
 // simSetFlag1MTree: like simSetFlag1Tree, but toggles the 0x1000000 flag at 0x7A4
 // and recurses on itself down the model tree.
-extern "C" void simSetFlag1MTree(CScnItemModel* itemModel, u32 enable) {
+void simSetFlag1MTree(CScnItemModel* itemModel, u32 enable) {
     if (enable != 0) {
         itemModel->flags7A4 |= 0x1000000;
     } else {
@@ -2396,7 +2396,7 @@ extern "C" void simSetFlag1MTree(CScnItemModel* itemModel, u32 enable) {
 // simRemoveWordFromBuf: remove the first field_0x7F0 element equal to `value` by
 // shifting the tail down one slot and decrementing count820. count820 is
 // read fresh inside the shift loop (retail reloads it each iteration).
-extern "C" void simRemoveWordFromBuf(CScnItemModel* itemModel, u32 value) {
+void simRemoveWordFromBuf(CScnItemModel* itemModel, u32 value) {
     int count = itemModel->count820;
     for (int i = 0; i < count; i++) {
         u32 item = itemModel->field_0x7F0[i];

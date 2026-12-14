@@ -171,12 +171,12 @@ void CfGimmickCollider::BuildColliderMtx(const f32* basis, const ml::CVec3* poin
 
 // Sound-id helpers: first arg is a u16/u32 effect id (Elv val1B6 / Item field_8E),
 // second is a position pointer passed through as an integer to CfSoundMan_PlayLinkedParam.
-extern "C" u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
+u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
     return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
                   1.0f, 30.0f);
 }
 
-extern "C" u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
+u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
     return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
                   1.0f, distance);
 }
@@ -372,12 +372,12 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatFileData** hold
     out[2] = (f32)*(const s16*)&rawC * ml::deg2rad;
 }
 
-extern "C" int CfGimmick_CheckStateFlag1D44(u16 flag) {
+int CfGimmick_CheckStateFlag1D44(u16 flag) {
     int v = CtrlRemote_TouchBitByArg(flag + 0x1d44);
     return (v == 1) ? 1 : 0;
 }
 
-extern "C" int CfGimmick_CheckStateFlag2CC8(u16 flag) {
+int CfGimmick_CheckStateFlag2CC8(u16 flag) {
     int v = CtrlRemote_TouchBitByArg(flag + 0x2cc8);
     return (v == 1) ? 1 : 0;
 }
@@ -755,7 +755,7 @@ extern "C" int CfGimmick_PostGimmickName(int index) {
 }
 
 // Returns 1 if SysWinGetSingleton() is non-zero, else 0 (retail: neg/or/srwi 31 idiom).
-extern "C" unsigned int CfGimmick_IsMessageSystemBusy() {
+unsigned int CfGimmick_IsMessageSystemBusy() {
     unsigned int x = reinterpret_cast<unsigned int>(SysWinGetSingleton());
     /* (-x | x) >> 31: nonzero => 1, zero => 0 */
     return ((unsigned int)-(int)x | x) >> 31;
@@ -976,7 +976,7 @@ void cf::CfGimmick::PushRefreshValue(float value) {
 // CfGimmick::CfGimmick_CheckerKind0Always method above is its C++-linkage twin kept for
 // header compat; this C-linkage twin owns the retail jumptable slot
 // (retail .data jumptable_eu_80535830[0] = CfGimmick_CheckerKind0Always).
-extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     (void)collider; (void)point; (void)center;
     return 1;
 }

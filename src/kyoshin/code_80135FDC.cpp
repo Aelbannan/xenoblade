@@ -2228,8 +2228,7 @@ int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
     for (u8 i = 2; i < max; i++) {
         u32 p = table.w[i - 1];
         if (p != 0) {
-            void* fp = getFP((const char*)p);
-            sum += Bdat_GetMaxRow_B1EC((void*)fp) * 0x240;
+            sum += Bdat_GetMaxRow_B1EC(getFP((const char*)p)) * 0x240;
         }
     }
     sum += (count - 1) * 0x240;
@@ -2606,8 +2605,8 @@ extern u8 gMenuStateMain;
 int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
-extern "C" void MenuStateSet64059Notify() {
-    extern void UIWin_ControlWindowLists(u32, u32);
+extern "C" void UIWin_ControlWindowLists(u32, u32);
+void MenuStateSet64059Notify() {
     gMenuNotifyFlag = 1;
     UIWin_ControlWindowLists(0, 0);
 }

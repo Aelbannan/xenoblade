@@ -208,38 +208,38 @@ float clampMarkerFan(ml::CVec3* verts);
 void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors);
 
 // lytBindSetupForPane: set up the bind object for a pane.
-extern "C" void lytBindSetupForPane(CLytBind* self, CBindPane* pane, s32 type, u32 id, u8 flag) {
-    self->mType = type;
-    self->mPane = pane;
-    self->mFlag = flag;
-    self->mMtx = ml::CMat34::identity;
+extern "C" void lytBindSetupForPane(CLytBind* bind, CBindPane* pane, s32 type, u32 id, u8 flag) {
+    bind->mType = type;
+    bind->mPane = pane;
+    bind->mFlag = flag;
+    bind->mMtx = ml::CMat34::identity;
     switch (type) {
     case 0x1A:
-        self->mPlayer.init(pane->mAnimA, id);
+        bind->mPlayer.init(pane->mAnimA, id);
         break;
     case 0x1B:
-        self->mPlayer.init(pane->mAnimB, id);
+        bind->mPlayer.init(pane->mAnimB, id);
         break;
     default:
-        self->mPlayer.init(NULL, 0);
+        bind->mPlayer.init(NULL, 0);
         break;
     }
 }
 
 // lytBindRefreshPlayer: refresh the animation player binding.
-extern "C" void lytBindRefreshPlayer(CLytBind* self) {
-    switch (self->mType) {
+extern "C" void lytBindRefreshPlayer(CLytBind* bind) {
+    switch (bind->mType) {
     case 0x1A:
-        if (self->mPane->mAnimA == NULL) {
+        if (bind->mPane->mAnimA == NULL) {
             return;
         }
-        self->mPlayer.update(self->mPane->mAnimA);
+        bind->mPlayer.update(bind->mPane->mAnimA);
         return;
     case 0x1B:
-        if (self->mPane->mAnimB == NULL) {
+        if (bind->mPane->mAnimB == NULL) {
             return;
         }
-        self->mPlayer.update(self->mPane->mAnimB);
+        bind->mPlayer.update(bind->mPane->mAnimB);
         return;
     default:
         return;
@@ -248,75 +248,75 @@ extern "C" void lytBindRefreshPlayer(CLytBind* self) {
 
 // lytBindRefreshMatrix: rebuild the world matrix from the bound source,
 // preserving the current translation.
-extern "C" void lytBindRefreshMatrix(CLytBind* self, CBindSource* src) {
-    ml::CVec3 translation(self->mMtx.m[0][3], self->mMtx.m[1][3], self->mMtx.m[2][3]);
+extern "C" void lytBindRefreshMatrix(CLytBind* bind, CBindSource* src) {
+    ml::CVec3 translation(bind->mMtx.m[0][3], bind->mMtx.m[1][3], bind->mMtx.m[2][3]);
 
-    self->mMtx = ml::CMat34::identity;
+    bind->mMtx = ml::CMat34::identity;
 
-    switch (self->mType) {
+    switch (bind->mType) {
     case 0:
     case 16:
     case 17:
-        self->mMtx = self->mPane->mWorldMtx;
+        bind->mMtx = bind->mPane->mWorldMtx;
         break;
     case 6:
         if (src != NULL) {
-            self->mMtx = src->mMtx;
+            bind->mMtx = src->mMtx;
         }
         break;
     case 11: {
-        if (self->mFlag == 0) {
-            void* obj = self->mPane->mScene->findCamera(-1);
-            CERotEulerZXY(&self->mMtx, (u8*)obj + 0x118);
+        if (bind->mFlag == 0) {
+            CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
+            CERotEulerZXY(&bind->mMtx, (u8*)obj + 0x118);
         } else {
-            void* obj = self->mPane->mScene->findCamera(-1);
-            CERotYMatrix(&self->mMtx, obj, *(float*)((u8*)obj + 0x11C));
+            CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
+            CERotYMatrix(&bind->mMtx, obj, *(float*)((u8*)obj + 0x11C));
         }
         break;
     }
     case 21: {
-        CBindAnim* obj = self->mPane->mAnimA;
+        CBindAnim* obj = bind->mPane->mAnimA;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&self->mMtx, obj->getMtx());
+        CERotEulerXYZ(&bind->mMtx, obj->getMtx());
         break;
     }
     case 22: {
-        CBindAnim* obj = self->mPane->mAnimB;
+        CBindAnim* obj = bind->mPane->mAnimB;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&self->mMtx, obj->getMtx());
+        CERotEulerXYZ(&bind->mMtx, obj->getMtx());
         break;
     }
     case 26:
-        if (self->mPane->mAnimA != NULL) {
-            self->mPlayer.getMtx(&self->mMtx);
+        if (bind->mPane->mAnimA != NULL) {
+            bind->mPlayer.getMtx(&bind->mMtx);
         }
         break;
     case 27:
-        if (self->mPane->mAnimB != NULL) {
-            self->mPlayer.getMtx(&self->mMtx);
+        if (bind->mPane->mAnimB != NULL) {
+            bind->mPlayer.getMtx(&bind->mMtx);
         }
         break;
     default:
         break;
     }
 
-    self->mMtx.replaceTranslation(translation);
+    bind->mMtx.replaceTranslation(translation);
 }
 
 // lytBindRefreshTrans: rebuild the translation from the bound source.
-extern "C" void lytBindRefreshTrans(CLytBind* self, CBindSource* src) {
-    ml::CVec3 pos(self->mMtx.m[0][3], self->mMtx.m[1][3], self->mMtx.m[2][3]);
+extern "C" void lytBindRefreshTrans(CLytBind* bind, CBindSource* src) {
+    ml::CVec3 pos(bind->mMtx.m[0][3], bind->mMtx.m[1][3], bind->mMtx.m[2][3]);
 
-    u32 mt = self->mType;
+    u32 mt = bind->mType;
     switch (mt) {
     case 0:
     case 16:
     case 17: {
-        const ml::CMat34* m = &self->mPane->mWorldMtx;
+        const ml::CMat34* m = &bind->mPane->mWorldMtx;
         pos.set(m->m[0][3], m->m[1][3], m->m[2][3]);
         break;
     }
@@ -327,13 +327,13 @@ extern "C" void lytBindRefreshTrans(CLytBind* self, CBindSource* src) {
         }
         break;
     case 11: {
-        void* obj = self->mPane->mScene->findCamera(-1);
+        CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
         const float* v = (const float*)((u8*)obj + 0x10C);
         pos.set(v[0], v[1], v[2]);
         break;
     }
     case 21: {
-        CBindAnim* obj = self->mPane->mAnimA;
+        CBindAnim* obj = bind->mPane->mAnimA;
         if (obj != NULL) {
             const float* v = (const float*)obj->getPos();
             pos.set(v[0], v[1], v[2]);
@@ -341,7 +341,7 @@ extern "C" void lytBindRefreshTrans(CLytBind* self, CBindSource* src) {
         break;
     }
     case 22: {
-        CBindAnim* obj = self->mPane->mAnimB;
+        CBindAnim* obj = bind->mPane->mAnimB;
         if (obj != NULL) {
             const float* v = (const float*)obj->getPos();
             pos.set(v[0], v[1], v[2]);
@@ -349,45 +349,45 @@ extern "C" void lytBindRefreshTrans(CLytBind* self, CBindSource* src) {
         break;
     }
     case 26:
-        if (self->mPane->mAnimA != NULL) {
-            self->mPlayer.getPos(&pos);
+        if (bind->mPane->mAnimA != NULL) {
+            bind->mPlayer.getPos(&pos);
         }
         break;
     case 27:
-        if (self->mPane->mAnimB != NULL) {
-            self->mPlayer.getPos(&pos);
+        if (bind->mPane->mAnimB != NULL) {
+            bind->mPlayer.getPos(&pos);
         }
         break;
     default:
         break;
     }
 
-    self->mMtx.m[0][3] = pos.x;
-    self->mMtx.m[1][3] = pos.y;
-    self->mMtx.m[2][3] = pos.z;
+    bind->mMtx.m[0][3] = pos.x;
+    bind->mMtx.m[1][3] = pos.y;
+    bind->mMtx.m[2][3] = pos.z;
 }
 
 // lytBindCanResolveTarget: check whether the bind object can resolve a target.
-extern "C" u32 lytBindCanResolveTarget(CLytBind* self) {
-    switch (self->mType) {
+extern "C" u32 lytBindCanResolveTarget(CLytBind* bind) {
+    switch (bind->mType) {
     case 0x1A:
-        if (self->mPane->mAnimA != NULL && self->mPlayer.mPlayer == NULL) {
+        if (bind->mPane->mAnimA != NULL && bind->mPlayer.mPlayer == NULL) {
             return 0;
         }
         break;
     case 0x1B:
-        if (self->mPane->mAnimB != NULL && self->mPlayer.mPlayer == NULL) {
+        if (bind->mPane->mAnimB != NULL && bind->mPlayer.mPlayer == NULL) {
             return 0;
         }
         break;
     default:
         break;
     }
-    return self->mPane != NULL ? 1 : 0;
+    return bind->mPane != NULL ? 1 : 0;
 }
 
 // drawScreenMarker: high-level marker draw entry point.
-extern "C" void drawScreenMarker(void* desktop, const ml::CVec3* pos, const float* color,
+extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const float* color,
                               const ml::CVec3* size, void* clampInfo, void* material,
                               CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha, float vertRot) {
     if (getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX) != 0) {
@@ -397,7 +397,7 @@ extern "C" void drawScreenMarker(void* desktop, const ml::CVec3* pos, const floa
     snapTexCursor(desktop);
     CDrawCtxLocal draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&draw), static_cast<CScn*>(desktop), material) != 0) {
+    if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&draw), desktop, material) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, 0, 0);
             drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, -1, NULL, angleDeg, alpha,

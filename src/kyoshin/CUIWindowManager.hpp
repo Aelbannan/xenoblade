@@ -328,5 +328,5 @@ public:
 
 int UIWin_CreateExtraWin();
 int UIWin_CreateCol6Check();
-void UIWin_FlagBufCommit(CFlagBuffer* self);
+void UIWin_FlagBufCommit(CFlagBuffer* flagBuf);
 

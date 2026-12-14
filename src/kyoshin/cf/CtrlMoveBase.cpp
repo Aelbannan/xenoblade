@@ -444,10 +444,12 @@ void writeMoveSlotFloat(void* obj, float value) {
     }
 }
 
+namespace cf { union CVoicePos; }
+
 // Move request with a short cache: for up to 30 frames after a successful
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
-extern "C" int cachedMoveReq(CtrlMoveBase* move, ml::CVec3* out, void* arg, f32 val) {
+extern "C" int cachedMoveReq(CtrlMoveBase* move, ml::CVec3* out, const cf::CVoicePos* voicePos, f32 val) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" sites (retail
     // layout); both hard failures and the failed pathing call share the
@@ -498,7 +500,7 @@ haveOk:
                                                  &move->field_0x24, pos, val,
                                                  0.0f,
                                                  0.0f,
-                                                 (int)arg) == 0)
+                                                 (int)voicePos) == 0)
             goto ret0;
         *out = move->field_0x24;
         move->mFlagsU16_1 |= 0x4;

@@ -69,6 +69,9 @@ void* scnImN4AllocFromBuf(u8* self, unsigned int size);
 void scnImN4AllocFree(void);
 void scnImN4ScanUserData(CScnItemModelNw4r* self);
 void scnImN4UpdateShadowPos(CScnItemModelNw4r* self);
+extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount);
+extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx);
+extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -579,7 +582,7 @@ CScnItemModelNw4r::~CScnItemModelNw4r() {
 
 IEffectAct* CScnItemModelNw4r::vfuncA8() { return this->field_0x14C0; }
 
-extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
+void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[0].field_0x1E |= 1;
     model->shadowNodes[1].field_0x1E |= 1;
 }
@@ -905,7 +908,7 @@ void CScnItemModelNw4r::vfuncD0() {
 // scnImN4PushXform: model transform refresh - update the act-data transform,
 // push the +0x240 matrix into the g3d scene object (SetMtx), then copy the
 // +0x304 scale triple into its ScnLeaf scale slot.
-extern "C" void scnImN4PushXform(CScnItemModelNw4r* model) {
+void scnImN4PushXform(CScnItemModelNw4r* model) {
     ((ml::CAttrTransform*)simGetLeafActData(model))->update();
     model->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                *(const nw4r::math::MTX34*)&model->mTransform.mLocalMat);
@@ -1037,7 +1040,7 @@ int CScnItemModelNw4r::vfuncAC(CScnItemModel* node) {
 // `amount` more bytes fit in the 0xC00-byte region starting at +0x864.
 // Unsigned `>` selects MWCC's branchless cntlzw compare idiom (xor/cntlzw/
 // slw/srwi 31 - the high differing bit of (free ^ amount) is tested in free).
-extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount) {
+u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount) {
     u32 free = 0xC00 - model->field_860;
     return free > amount;
 }
@@ -1295,7 +1298,7 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
 }
 
 extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx);
-extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
+void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
     applyCullByGroup(&model->mMaterial, show, subIdx);
 }
 
@@ -1420,7 +1423,7 @@ void CScnItemModelNw4r::vfuncA0() {
 // scnImN4AddFrameId: add `value` to the +0x17CC u32 frame table when absent
 // (linear scan), then bubble-sort the table ascending (adjacent swaps,
 // repeat while a pass changed anything).
-extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
+void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
     u32* p = *(u32**)&model->mFrameTbl.data;
     u32* const end = p + model->mFrameTbl.count;
     while (p != end && *p != value) {
@@ -2838,7 +2841,7 @@ void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
 // pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
 // reflects whether any entry is active (the set path re-checks `enable`,
 // matching retail's kept redundant test).
-extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
+void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {

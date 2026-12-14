@@ -85,7 +85,7 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
 }
 
 // Run the node's installed state handler unless it is idle.
-extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node) {
+void RunVoiceNodeHandler(cf::CVS_THREAD* node) {
     bool active = false;
     if (node->mState != &cf::CVS_THREAD::voiceNoop && node->mState) {
         active = true;
@@ -109,7 +109,7 @@ void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-extern "C" int TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId) {
+int TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId) {
     if (voiceId < 0) {
         return 0;
     }
@@ -122,23 +122,23 @@ extern "C" int TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, 
     return result;
 }
 
-extern "C" int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
+int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
     return requestSceneVoice(voice, voiceId, priority);
 }
 
-extern "C" void StopThreadVoice(cf::CVS_THREAD* thread) {
+void StopThreadVoice(cf::CVS_THREAD* thread) {
     stopVoice(thread);
 }
 
 // Stop the thread's voice handle via the sound system call (ported from the
 // ctx draft; gives this TU its .text anchor for the retail symbol).
-extern "C" void releaseThreadVoice(cf::CVS_THREAD* thread) {
+void releaseThreadVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
         ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();
     }
 }
 
-extern "C" int IsThreadVoiceActive(cf::CVS_THREAD* thread) {
+int IsThreadVoiceActive(cf::CVS_THREAD* thread) {
     return isVoicePlaying(thread);
 }
 
@@ -166,7 +166,7 @@ static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
     return voice;
 }
 
-extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
+cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
     if (!(actor->unk64 & 2)) {
         return NULL;
     }
@@ -190,7 +190,7 @@ extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
     return NULL;
 }
 
-extern "C" int PickVoiceTarget(cf::CfObjectActor* actor) {
+int PickVoiceTarget(cf::CfObjectActor* actor) {
     cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(actor->CActorParam_getMoveRecord()->unk4));
     if (pc == NULL) {
         return -1;
@@ -215,7 +215,7 @@ extern "C" int PickVoiceTarget(cf::CfObjectActor* actor) {
     return -1;
 }
 
-extern "C" int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
+int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     int sub = voiceTargetSubState(actor);
     if (!(0x10 <= sub && sub <= 0x1F)) {
         return -1;
@@ -379,7 +379,7 @@ extern "C" int SelectBattleVoice(cf::CfObjectActor* actor) {
     return -1;
 }
 
-extern "C" cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
+cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (!(actor->unk64 & 2)) {
         return NULL;
     }

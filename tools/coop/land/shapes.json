@@ -309,6 +309,12 @@
   "counter": null,
   "added": "WRTTI3"
  },
+ "void-cast-retype": {
+  "desc": "A `void*` local/param retyped to an arbitrary pointer (u8*, a guessed class) by casting an API's `void*` result, while every use still consumes it as `void*` (Attach, deallocate, return void*) — the void_ptr counter drops but the cast is new noise, not a recovered type.",
+  "example": "u8* buf = static_cast<u8*>(file->getData());  acc->Attach(buf, \"arc\");      // Attach(void*)\n  u8* result = NULL; result = (u8*)CPartsChange_FindActorById(m, id); return result;  // fn returns void*",
+  "counter": null,
+  "added": "WM6"
+ },
  "void-literal-anchor": {
   "desc": "Discarded literal expression statements (`(void)1.0f; (void)4503599627370496.0;`) added only to anchor MWCC's literal-pool order; retail makes no such statements.",
   "example": "MoveImplInitFields((u8*)self); (void)1.0f; (void)0.0f; (void)0.01f;",

@@ -125,9 +125,8 @@ extern "C" {
 int lookupWorkAtAddr(void*);
 
 typedef void* (*CUICfVPtrFn)(void*);
-// Retail linker name for the slot-reset helper below (flat); declaring it
-// extern "C" here makes the C++ definition emit the flat retail symbol.
-extern "C" int CUICfManager_tryResetFreeSlot(u8* base);
+// Slot-reset helper below (TU-local free function, C++ linkage).
+int CUICfManager_tryResetFreeSlot(u8* base);
 // CUICfManager_claimSlotByTemplate: like CUICfManager_tryResetSlots but forwards its first argument (the
 // caller's this) as the src arg of the template-copy claim CUICfManager_claimFreeSlotByCopy.
 // Declaring CUICfManager_claimFreeSlotByCopy extern "C" makes its C++ definition emit the
@@ -349,7 +348,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
 // CUICfManager_tryResetFreeSlot (us-80130d18): slot reset. When no busy gate is set and
 // some init slot is in use, clears the first free (state 7) slot and rebuilds
 // the slot list (CUICfManager_sortSlotsByFlag) unless the 0xb40 byte is set.
-extern "C" int CUICfManager_tryResetFreeSlot(u8* base) {
+int CUICfManager_tryResetFreeSlot(u8* base) {
     int flag;
     if (PTNotice_IsActive_3C10() != 0) {
         flag = 1;

@@ -402,7 +402,7 @@ void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) 
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 5.
-extern "C" void CollObjSetupVecsState5(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState5(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
     coll->mSegEnd = *b;
@@ -413,7 +413,7 @@ extern "C" void CollObjSetupVecsState5(cf::CfObjectColl* coll, const ml::CVec3* 
 
 // Two-point shape with four extra halfwords: like state 5, plus the +0x154
 // timer reset and flag bit 0.
-extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b,
+void CollObjSetupVecsState6(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b,
                    u16 p4, u16 p5, u16 p6, u16 p7, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
@@ -431,7 +431,7 @@ extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* coll, const ml::CVec3* 
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 5 / state 1.
-extern "C" void CollObjSetupVecsState1(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState1(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
     coll->mSegEnd = *b;
@@ -443,7 +443,7 @@ extern "C" void CollObjSetupVecsState1(cf::CfObjectColl* coll, const ml::CVec3* 
 
 // Store the lerp endpoint pair and its two scalars after refreshing through
 // vtable slot 0x9C.
-extern "C" void CollObjSetupVecPair(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
+void CollObjSetupVecPair(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mLerpStart = *a;
     coll->mLerpEnd = *b;
@@ -535,7 +535,7 @@ extern "C" void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 0.
-extern "C" void CollObjSetupVecsState0(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState0(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
     coll->mSegEnd = *b;
@@ -546,7 +546,7 @@ extern "C" void CollObjSetupVecsState0(cf::CfObjectColl* coll, const ml::CVec3* 
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 2.
-extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState2(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
     coll->mSegEnd = *b;
@@ -557,7 +557,7 @@ extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* coll, const ml::CVec3* 
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 3.
-extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState3(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;
     coll->mSegEnd = *b;
@@ -607,7 +607,7 @@ void CollObjSetupRotBoxState5(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 4.
-extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
+void CollObjSetupVecsState4(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
     coll->field_0x154 = 0.0f;
     coll->CfObject_setMoveTargetVec(a);
     coll->mSegStart = *a;

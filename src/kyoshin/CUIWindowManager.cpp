@@ -67,7 +67,7 @@ CUIWindowManager* CUIWindowManager::spInstance;
 s16 lbl_eu_8066408C;
 
 // C-ABI helpers used by the retail dtor/free-function shapes below.
-extern void __dt__8CProcessFv(void* self, s32 flags);
+extern void __dt__8CProcessFv(void* obj, s32 flags);
 }
 void CtrlRemote_ResetSlotArrayObj(void* obj);
 
@@ -360,11 +360,11 @@ void CUIWindowManager::CTest::Init() {}
 // arg is ignored by the retail body.
 void UIWin_OpenWindow(u32 arg0, int id = 0, int arg2 = 0, int arg3 = 0);
 
-void* UIWin_ThunkCBB4(void* self) {
+void* UIWin_ThunkCBB4(void* manager) {
     // Retail tail-jumps into UIWin_OpenWindow and forwards whatever it leaves in
     // r3; route through a matching prototype so no extra r3 setup is emitted.
     typedef void* (*ThunkFn)(u32);
-    return ((ThunkFn)&UIWin_OpenWindow)((u32)((char*)self - 0x54));  // DEBT(callcast): C symbol with 4 params/defaults; retail thunk tail-jumps with only r3 set
+    return ((ThunkFn)&UIWin_OpenWindow)((u32)((char*)manager - 0x54));  // DEBT(callcast): C symbol with 4 params/defaults; retail thunk tail-jumps with only r3 set
 }
 extern "C" void __dt__16CUIWindowManagerFv(CUIWindowManager*);
 void UIWin_DtorAdaptor(CUIWindowManager* p) {
@@ -375,8 +375,8 @@ void UIWin_DtorAdaptor(CUIWindowManager* p) {
 // inline to the vtable-store + clear + free shape), then the CProcess base
 // and the delete-this guard driven by the r4 delete flag.
 CUIWindowManager::~CUIWindowManager() {}
-extern "C" void UIWin_FlagBufReset(CFlagBuffer* self);
-extern "C" void UIWin_ThunkFlagBufReset(CUIWindowManager* self) { UIWin_FlagBufReset((CFlagBuffer*)self); }
+extern "C" void UIWin_FlagBufReset(CFlagBuffer* flagBuf);
+extern "C" void UIWin_ThunkFlagBufReset(CUIWindowManager* manager) { UIWin_FlagBufReset((CFlagBuffer*)manager); }
 extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1) { unsigned int low = arg0 & 0xffff; unsigned int high = arg0 >> 16; if (arg1 >= (int)low) return -1; return (int)(high + arg1); }
 
 // Singleton ctor: CProcess base first, then the complete-object vtable, the
@@ -401,14 +401,14 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
 // Retail dtor of the CTTask<CUIWindowManager> base (flat retail mangling):
 // run the CProcess base dtor behind a null guard, then free the object when
 // the delete flag is positive.
-extern "C" void* __dt__CTTask_CUIWindowManager(void* self, s32 flags) {
-    if (self != NULL) {
-        __dt__8CProcessFv(self, 0);
+extern "C" void* __dt__CTTask_CUIWindowManager(void* obj, s32 flags) {
+    if (obj != NULL) {
+        __dt__8CProcessFv(obj, 0);
         if (flags > 0) {
-            operator delete(self);
+            operator delete(obj);
         }
     }
-    return self;
+    return obj;
 }
 // Window-creation dispatcher keyed on the request id. Each accepted range
 // creates a CMenuUpdate window via MenuUpdate_SpawnProcessForMode / createLandTelop and queues
@@ -1530,7 +1530,7 @@ queue_found:
 }
 // Window creator (int): construct a CCol6CheckBat subobject on the flagged
 // child (unk9C) and queue the result on the primary window list.
-extern "C" void* __ct__CCol6CheckBat(void* self);
+extern "C" void* __ct__CCol6CheckBat(void* obj);
 int UIWin_CreateCol6Check() {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
@@ -2249,40 +2249,39 @@ extern "C" int UIWin_HasPendingUpdate() {
 CUIWindowManager::CTest::~CTest() {}
 // Clamp the +0x52 page id into the 544..1543 range, then when the clamp is
 // valid run the +0xC4 layout resize (0, 0, 8) and a 4-byte memset.
-extern "C" void UIWin_FlagBufClear(void* self) {
-    CFlagBuffer* buf = (CFlagBuffer*)self;
-    u16 page = buf->field_0x52;
+extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
+    u16 page = flagBuf->field_0x52;
     int idx = ((s32)page < 1000) ? page + 544 : -1;
     if (idx != -1) {
         CtrlRemote_SetSharedBit(idx, 0);
-        memset(buf->field_0xC4, 0, 8);
+        memset(flagBuf->field_0xC4, 0, 8);
     }
 }
 // Release any pending flag-memory writes for this buffer's quest page: the
 // 0xFC/0xFD deferred states are committed as 0xFE/0xFF.
-void UIWin_FlagBufCommit(CFlagBuffer* self) {
+void UIWin_FlagBufCommit(CFlagBuffer* flagBuf) {
     CFlagBuffer* global = &sWindowFlagBuffer;
     if (global->field_0x6C[0] == 0) {
         return;
     }
-    int v52 = self->field_0x52;
+    int v52 = flagBuf->field_0x52;
     int id = (v52 < 0x3E8) ? v52 + 0x220 : -1;
     if (id == -1) {
         return;
     }
-    int state = self->field_0x04;
+    int state = flagBuf->field_0x04;
     if (state == 0xFC) {
         CtrlRemote_SetSharedBit(id, 0xFE);
-        self->field_0x04 = 0xFE;
+        flagBuf->field_0x04 = 0xFE;
     } else if (state == 0xFD) {
         CtrlRemote_SetSharedBit(id, 0xFF);
-        self->field_0x04 = 0xFF;
+        flagBuf->field_0x04 = 0xFF;
     }
 }
 // Reset the buffer's layout and mission slots: commit slot 0x52 as value 1,
 // clear the 8-byte per-item table, then release slots 0x68/0x6A with 0xC8.
-void UIWin_FlagBufReset(CFlagBuffer* self) {
-    int v52 = self->field_0x52;
+void UIWin_FlagBufReset(CFlagBuffer* flagBuf) {
+    int v52 = flagBuf->field_0x52;
     int id = -1;
     if (v52 < 0x3E8) {
         id = v52 + 0x220;
@@ -2291,9 +2290,9 @@ void UIWin_FlagBufReset(CFlagBuffer* self) {
         return;
     }
     CtrlRemote_SetSharedBit(id, 1);
-    memset(self->field_0xC4, 0, 8);
+    memset(flagBuf->field_0xC4, 0, 8);
 
-    int v68 = self->field_0x68;
+    int v68 = flagBuf->field_0x68;
     if (v68 != 0) {
         id = -1;
         if (v68 < 0x3E8) {
@@ -2305,7 +2304,7 @@ void UIWin_FlagBufReset(CFlagBuffer* self) {
         CtrlRemote_SetSharedBit(id, 0xC8);
     }
 
-    int v6A = self->field_0x6A;
+    int v6A = flagBuf->field_0x6A;
     if (v6A != 0) {
         id = -1;
         if (v6A < 0x3E8) {

@@ -28,7 +28,7 @@ static inline s32 radToDegFixed(f32 rad) {
     return (s32)(4096.0f * (rad * ml::rad2deg));
 }
 
-extern "C" int select(VMThread* pThread) {
+int select(VMThread* pThread) {
     s32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfGameManager::getCamManagerData(mode);
     return 0;
@@ -66,7 +66,7 @@ int restore(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setPos(VMThread* pThread) {
+int setPos(VMThread* pThread) {
     s32 fixedX = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedY = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedZ = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -82,7 +82,7 @@ extern "C" int setPos(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setLookat(VMThread* pThread) {
+int setLookat(VMThread* pThread) {
     s32 fixedX = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedY = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedZ = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -98,7 +98,7 @@ extern "C" int setLookat(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setDir(VMThread* pThread) {
+int setDir(VMThread* pThread) {
     s32 fixedAngle = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedDist = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
 
@@ -133,7 +133,7 @@ int setRotY(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setFov(VMThread* pThread) {
+int setFov(VMThread* pThread) {
     s32 fixedFov = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
@@ -141,7 +141,7 @@ extern "C" int setFov(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setTarget(VMThread* pThread) {
+int setTarget(VMThread* pThread) {
     CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
@@ -202,7 +202,7 @@ int setLookatOfs(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int getPos(VMThread* pThread) {
+int getPos(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();

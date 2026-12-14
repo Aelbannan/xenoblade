@@ -35,6 +35,21 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+private:
+    void KizunagramBeginFadeIn();
+    void func_80257360();
+    void KizunagramConfirmChartAdvance();
+    void KizunagramOpenCharWindow();
+    void KizunagramDriveChart();
+    void KizunagramSetPhaseFlag54();
+    void KizunagramAdvanceToPcWin();
+    void KizunagramAdvanceToState9();
+    void KizunagramHandleCharInput();
+    void KizunagramAdvanceToState7();
+    void KizunagramReopenCharWindow();
+
+public:
+
     /* 0x5C */ CProcess* mParentRef;
     /* 0x60 */ CTitleAHelp mTitleAHelp;
     /* 0x98 */ CKizunagram mKizunagram;

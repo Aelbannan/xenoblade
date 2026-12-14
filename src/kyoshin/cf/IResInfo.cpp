@@ -509,7 +509,7 @@ extern "C" void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) 
 // ============================================================
 // CfRes_findKypEntryA (0xB4) - find entry by name
 // ============================================================
-extern "C" u8* CfRes_findKypEntryA(ResInfoEntry* entry) {
+u8* CfRes_findKypEntryA(ResInfoEntry* entry) {
     u8* base;
     u8* p;
     u8* result = 0;
@@ -585,7 +585,7 @@ u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
 // entry whose 8-byte name tag (at base+0x10 + i*0x10 + 8) matches the packed
 // token formatted by Tok_FormatStr. Categories 14/15 short-circuit on the
 // vtable+0x40 probe instead of the name table.
-extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
+u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
     u8* base;
     char* p;
     u32 cnt;
@@ -1464,7 +1464,7 @@ extern "C" void CfRes_initWork(ResInfoWork* self) {
 // Named wrappers for -2 targets
 // ============================================================
 
-extern "C" bool testResInfoFlag(u32 flags) {
+bool testResInfoFlag(u32 flags) {
     return (gmPauseFlags & flags) != 0;
 }
 

@@ -11,7 +11,6 @@
 #include "kyoshin/cf/object/CfObjectMoveImports.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
-#include "kyoshin/cf/CCharEffectHelpers.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 
 #include "kyoshin/cf/CfResObjImpl.hpp"
@@ -180,7 +179,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
             if (this->mSubObj98 != 0) {
                 effReady = (this->mSubObj98->flags7A4 & 0x04000000) == 0;
             }
-            if (((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect() != 0) {
+            if (static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect() != 0) {
                 if (this->mSubObj98 != 0) {
                     if (((CScnItemModel*)this->mSubObj98)->vfunc4C() > 0.9f) {
                         scaleHi = 1;
@@ -189,8 +188,8 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
 if (cond == 0 && this->CfObject_checkSubReady() != 0 && effReady != 0 && scaleHi == 0) {
                     pointEnable = 1;
                 }
-                int q = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-                CharEffSetPointEnabled((::CCharEffect*)q, pointEnable);
+                cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
+                q->setPointEnabled(pointEnable);
             }
         }
     }
@@ -205,7 +204,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc7() {
     // Forward to the sub-object's vtable slot +0xA8 (tail virtual call).
     // No-arg CScnItemModel::getEffectActOwner matches retail's leave-r4-live
     // bctr (CfObject::syncMoveTarget would load r4).
-    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0) {
         reinterpret_cast<CScnItemModel*>(sub)->getEffectActOwner();
     }
@@ -257,11 +256,11 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
             }
         }
     }
-    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0 && this->mFieldC0 != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffDetachBySubId((::CCharEffect*)r, (CScnItemModel*)this->mSubObj98);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
+            r->detachBySubId((CScnItemModel*)this->mSubObj98);
         }
     }
     this->CfObjectModel::CfObjectModel_releaseModelSub();
@@ -603,11 +602,11 @@ void cf::CfObjectMove::tickSpeed() {
     }
     this->mField718 = v;
     reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc48(v);
-    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffSetSlotFloat((void*)r, 1.0f - v);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
+            r->setSlotAlpha(1.0f - v);
         }
     }
 }
@@ -1659,11 +1658,11 @@ namespace cf {
 // query result plus the five args go to CharEffRegisterSlot (int c narrows
 // to the s16 slot value with the retail extsh).
 void cf::CfObjectMove::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffRegisterSlot((::CCharEffect*)r, a, (CCharEffectSlot*)b, c, d, e);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect();
+            r->registerSlot(a, (cf::CfObjectModel*)b, c, d, e);
         }
     }
 }
@@ -1676,11 +1675,11 @@ namespace cf {
 // slot +0xE4; on a non-zero result re-run the query (retail reloads the
 // sub pointer) and forward the query result plus the incoming index.
 void cf::CfObjectMove::CfObjectMove_setEffectSlotBit(u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffSetSlotBit((::CCharEffect*)r, arg);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect();
+            r->setSlotBit(arg);
         }
     }
 }
@@ -1689,11 +1688,11 @@ void cf::CfObjectMove::CfObjectMove_setEffectSlotBit(u32 arg) {
 namespace cf {
 
 void cf::CfObjectMove::CfObjectMove_transferSlotBits(u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffMoveBit((::CCharEffect*)r, arg);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect();
+            r->moveBit(arg);
         }
     }
 }
@@ -1705,10 +1704,10 @@ void cf::CfObjectMove::CfObjectMove_flushEffectSlots() {
     // Query the +0x38 sub-object's vtable slot +0xE4; on a non-zero result
     // re-run the query (retail reloads the sub pointer) and flush the
     // character effect slots.
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            CharEffReleaseSlots0A10((::CCharEffect*)((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect());
+        if (sub->getCharEffect() != 0) {
+            static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect()->releaseSlots0A10();
         }
     }
 }
@@ -1731,11 +1730,11 @@ namespace cf {
 // Same sub-object +0xE4 double-query scheme as CfObjectModel_UnkVirtualFunc18,
 // returning the CCharEffect slot query result (0 on the null path).
 int cf::CfObjectMove::CfObjectMove_isEffectSlotUsed(u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            return CharEffIsSlotOccupied((cf::CCharEffect*)r, arg);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect();
+            return r->isSlotOccupied(arg);
         }
     }
     return 0;
@@ -1745,11 +1744,11 @@ int cf::CfObjectMove::CfObjectMove_isEffectSlotUsed(u32 arg) {
 namespace cf {
 
 void cf::CfObjectMove::CfObjectMove_signalEffectSlot(u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
-            CharEffSetPointEnabled((::CCharEffect*)r, arg);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect();
+            r->setPointEnabled(arg);
         }
     }
 }
@@ -1762,11 +1761,11 @@ namespace cf {
 // sub pointer) and forward the query result plus the incoming arg to
 // CharEffRemoveByPtr.
 void cf::CfObjectMove::CfObjectModel_detachEffectSlot(void* arg) {
-    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffRemoveByPtr((::CCharEffect*)r, (void*)arg);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
+            r->removeByPtr((cf::CfObjectEff*)arg);
         }
     }
 }
@@ -1978,11 +1977,11 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
             if (moveObj->mSubObj98 != 0) {
                 reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfuncC8((CScnItemModel*)moveObj->mField6F8[index]);
             }
-            cf::CfObject* sub38 = (cf::CfObject*)moveObj->mSubObj38;
+            cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38);
             if (sub38 != 0) {
-                if (((cf::CfSubObj38Slots*)sub38)->getCharEffect() != 0) {
-                    int q = ((cf::CfSubObj38Slots*)moveObj->mSubObj38)->getCharEffect();
-                    CharEffDetachBySubId((::CCharEffect*)q, (CScnItemModel*)moveObj->mField6F8[index]);
+                if (sub38->getCharEffect() != 0) {
+                    cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38)->getCharEffect();
+                    q->detachBySubId((CScnItemModel*)moveObj->mField6F8[index]);
                 }
             }
             Scn_ReleaseItem((CScnItem*)moveObj->mField6F8[index]);
@@ -2304,11 +2303,11 @@ namespace cf {
 // with (query result, 1.0f - value).
 void cf::CfObjectMove::CfObject_syncModelRate(float value) {
     CfObjectModel::CfObject_syncModelRate(value);
-    cf::CfObject* sub = (cf::CfObject*)this->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0) {
-        if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)this->mSubObj38)->getCharEffect();
-            CharEffSetSlotFloat((void*)r, 1.0f - value);
+        if (sub->getCharEffect() != 0) {
+            cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
+            r->setSlotAlpha(1.0f - value);
         }
     }
 }

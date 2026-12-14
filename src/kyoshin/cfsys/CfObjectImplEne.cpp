@@ -28,7 +28,7 @@ const char* sEneTokenName = "en0153";
 // token-name model.
 void cf::CfObjectImplEne::initFields() {
     CfObjectImplMove::initFields();
-    CharEffInit(getCharEffect(), mDriver, mActor);
+    getCharEffect()->init(mDriver, mActor);
     attachOwner(&mVoice, mDriver);
 
     if (mDriver != 0) {
@@ -99,7 +99,7 @@ void cf::CfObjectImplEne::updateState() {
         cf::CfObjectActor* battleObj = mActor;
         mDriver->mTarget[0]->field50C = battleObj->CActorParam_UnkVirtualFunc17();
     }
-    getCharEffect()->CharEffUpdateAll();
+    getCharEffect()->update();
     updatePosition(&mVoice);
     if (mDriver->field_0x90 != 0) {
         if (hasAnyFlags(0x400)) {

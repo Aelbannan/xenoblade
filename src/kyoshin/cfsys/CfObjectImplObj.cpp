@@ -9,7 +9,7 @@
 
 void cf::CfObjectImplObj::initFields() {
     CfObjectImplMove::initFields();
-    CharEffInit(getCharEffect(), mDriver, mActor);
+    getCharEffect()->init(mDriver, mActor);
 }
 
 cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {

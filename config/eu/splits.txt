@@ -300,12 +300,12 @@ kyoshin/cf/object/CfObjectColl.cpp:
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x800094E0 end:0x800095E4
 	extabindex  start:0x80024F40 end:0x80025048
-	.text       start:0x800ACEF8 end:0x800AE154
+	.text       start:0x800ACEF8 end:0x800AE12C
 
 kyoshin/cf/object/CfObjectEne.cpp:
 	extab       start:0x800095E4 end:0x800096AC
 	extabindex  start:0x80025048 end:0x80025138
-	.text       start:0x800AE154 end:0x800B0F70
+	.text       start:0x800AE12C end:0x800B0F70
 
 kyoshin/code_800B06A4.cpp:
 	extab       start:0x800096AC end:0x80009B44
@@ -558,9 +558,24 @@ kyoshin/cf/CCharEffect.cpp:
 	.text       start:0x8015CAEC end:0x8015DD8C
 
 kyoshin/cf/CCharEffectEne.cpp:
-	extab       start:0x8000D6EC end:0x8000D71C
-	extabindex  start:0x80028BD0 end:0x80028C18
-	.text       start:0x8015DD8C end:0x8015E188
+	extab       start:0x8000D6EC end:0x8000D6FC
+	extabindex  start:0x80028BD0 end:0x80028BE8
+	.text       start:0x8015DD8C end:0x8015DE6C
+
+kyoshin/cf/CCharEffectNpc.cpp:
+	extab       start:0x8000D6FC end:0x8000D704
+	extabindex  start:0x80028BE8 end:0x80028BF4
+	.text       start:0x8015DE6C end:0x8015DF14
+
+kyoshin/cf/CCharEffectObj.cpp:
+	extab       start:0x8000D704 end:0x8000D70C
+	extabindex  start:0x80028BF4 end:0x80028C00
+	.text       start:0x8015DF14 end:0x8015DFA0
+
+kyoshin/cf/CCharEffectPc.cpp:
+	extab       start:0x8000D70C end:0x8000D71C
+	extabindex  start:0x80028C00 end:0x80028C18
+	.text       start:0x8015DFA0 end:0x8015E188
 
 kyoshin/CCol6System.cpp:
 	extab       start:0x8000D71C end:0x8000DB08

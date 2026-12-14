@@ -3883,10 +3883,11 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - dropPendingFx 97.8. Retail fully unrolls to fixed offsets with one hoisted zero and a bnelr on
     the last guard. The plain loop gives a 2x+remainder unroll like freePcEffects; three explicit
     blocks lose the zero hoist. It keeps the loop-2-plus-peel form.
-  - setChildB59__/setChildScl__ and the other extern "C" `xxx__` CfObjectEff shims (about 20
-    callers) should become CfObjectEff members.
-  - The decomp CfObjectImplMove.o emits base-RTTI relocs (IActParamEvent x2, IObjectInfo,
-    CfObjectImpl) that the retail object lacks.
+  - (Done in cp245: the CfObjectEff `xxx__` shims are now members.)
+  - (Resolved, no action: the "extra base-RTTI relocs" in CfObjectImplMove.o/Pc.o are a split
+    artifact. `__RTTI__Q22cf16CfObjectImplMove` is a weak .sdata object (symbols.txt) that the
+    split assigns to CtrlPc.o, so the retail Move.o only references it as UND. The weak copies
+    the decomp emits per TU are deduplicated at link.)
 
 ## cp245: CfObjectEff shims become members (2026-12-14)
 
@@ -3914,6 +3915,9 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 
 - `cf::CfObjectEne* getEffOwner__(cf::CfObject*)` is declared once, in CfObject.hpp. Its body
   is `static_cast<CfObjectEne*>(obj)` gated on unk64&4, and it matches retail byte for byte.
+- It is defined at the top of CfObjectEne.cpp, not in CfObjectEff.cpp. Retail places it after
+  CfObjectEff's @144@ thunks, which MWCC emits at the end of a TU. The CfObjectEff/CfObjectEne
+  .text split moves to 0x800AE12C (us/eu) and 0x800AD860 (jp).
 - Removed the three spellings it had: `getEffOwner____FPv` extern "C", `void* getEffOwner__(void*)`
   and `getEffOwner(void*)`. The last one mangled to getEffOwner__FPv, a symbol that does not
   exist.
@@ -3933,3 +3937,29 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     mapping to CfObjectMove virtuals, and CfObjectEne.hpp can't be included in that TU yet.
   - findObjectById returns `void*` in about 10 headers. The real return is `CfObject*`.
   - CTaskREvent's REvtActor/REvtMoveSub views still cover the getCfObjectPc path.
+
+## cp247: CCharEffect TU members; CCharEffectEne split into four retail TUs (2026-12-14)
+
+- `cf::CCharEffect` is a real class with members and virtuals. The old views and free shims are
+  gone: `::CCharEffect`, CCharEffectSlot/SlotSub/Data/Mgr, CfSubObj38Slots, CCharEffectHelpers.hpp
+  and include/kyoshin/cf/CCharEffectEne.hpp. `updateSlot` and `update` now match (both were ~0%).
+- Retail CCharEffectEne.o is four TUs: CCharEffectEne/Npc/Obj/Pc.cpp. Evidence: each class's
+  .rodata table is directly followed by its typestr, and the classes are 8-byte padded from each
+  other. Their vtable/hierarchy pairs and RTTI are also laid out per class. Each TU now owns its
+  `s<Kind>EffectIds` table, which is `static` (scope:local in all regions).
+- Owner-approved allowances (2026-12-14):
+  - `ban:scalar_ptr_alias +5` in updateSlot. It selects bit-word pointers per bank: one `addi` per
+    word and a single `idx >= 32` branch. The sibling slot functions use the same shape.
+  - `lost` on detachBySubId (98.84). The old match came from a reinterpret_cast walk over `this`.
+    The member loop differs only in register allocation: retail puts the induction temp in r29 and
+    `act` in r30, and ours swaps them. Nine variants failed to fix it. Regain it if a
+    declaration-order/temp shape turns up.
+- Open:
+  - Bit-word declaration at 0x2A4–0x2C8: ten scalars, `u32[2][5]`, or a five-word struct ×2 all
+    give identical bytes. Keep the scalars until another TU shows the shape.
+  - `.sbss lbl_eu_80664228` (the default CfObjectModel target in registerSlot) is still an
+    undefined extern.
+  - applyEffect passes `(u8*)mManager->mTarget[0] + 0x10` as a CActParamByteList*. The real member
+    still needs to be found.
+  - `eff->mFieldB0 = reinterpret_cast<IObjectInfo*>(this)`: retail RTTI gives CCharEffect no base,
+    so the mFieldB0 type is probably wrong (it holds either an IObjectInfo or a CCharEffect owner).

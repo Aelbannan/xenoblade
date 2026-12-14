@@ -429,7 +429,7 @@ public:
     // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
     // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
     static void* getGimmickListHead();
-    static void* getGimmickList();
+    static reslist<CfObject*>* getGimmickList();
     static void* getFirstGimmick();
     static reslist<CfObject*>* spawnGimmickEntity();
     static void* clearGimmickFlags();

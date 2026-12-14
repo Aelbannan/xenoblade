@@ -94,7 +94,7 @@ void cf::CfObjectImplWalker::updateState() {
             CfObjectImplMove::repositionEffect();
         }
         if (mDriver->field_0x90 != 0) {
-            getCharEffect()->CharEffUpdateAll();
+            getCharEffect()->update();
             updatePosition(&mVoice);
         }
     }

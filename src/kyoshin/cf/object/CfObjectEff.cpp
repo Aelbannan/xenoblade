@@ -3,7 +3,6 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
@@ -598,15 +597,6 @@ bool cf::CfObjectEff::testFlagA4___(u16 flags) {
 } // namespace cf
 
 
-// Enemy downcast: bit 4 of the +0x64 flag word marks an enemy object. The
-// static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
-// carries its own null guard (the retail `beqlr cr1`).
-cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
-    if (obj != 0 && (obj->unk64 & 0x4) != 0) {
-        return static_cast<cf::CfObjectEne*>(obj);
-    }
-    return 0;
-}
 
 // Slot 0xA8: pure forward to slot 0x9C (r4 stays live -> bctr tail call).
 void cf::CfObjectEff::CfObject_syncMoveTarget(const ml::CVec3* vec) {

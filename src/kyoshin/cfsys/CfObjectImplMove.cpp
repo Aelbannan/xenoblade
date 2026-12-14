@@ -57,7 +57,7 @@ void cf::CfObjectImplMove::updateState() {
     }
     u32 flags = mDriver->unk64;
     if ((flags & 2) != 0 || (flags & 0x80) != 0) {
-        getCharEffect()->CharEffUpdateAll();
+        getCharEffect()->update();
     }
     if (mDriver->field_0x90 != 0 && (mDriver->unk64 & 2) != 0) {
         updatePosition(&mVoice);
@@ -74,7 +74,7 @@ void cf::CfObjectImplMove::resetFull() {
         simRemoveWordFromBuf((CScnItemModel*)actor->mSubObj98, (u32)src);
     }
     if (getCharEffect() != 0) {
-        CharEffDetachAllSlots((::CCharEffect*)getCharEffect());
+        getCharEffect()->detachAllSlots();
     }
     stopVoiceA(&mVoice);
     if (mLinkEff != 0) {
@@ -1691,10 +1691,8 @@ void cf::CfObjectImplMove::runEffectVirtuals(u32 arg) {
     };
     if (reinterpret_cast<Actor3F2CView*>(mActor)->field_3F2C == 0)
         return;
-    getCharEffect()->MoveImplNoopC();
+    getCharEffect()->vfunc14();
 }
-
-void MoveImplNoopC(void) {}
 
 // Impact/land presentation driver: resolves an effect object through the
 // bound move event (slot 0x44 refreshes the cached handle at +0x20 when it is

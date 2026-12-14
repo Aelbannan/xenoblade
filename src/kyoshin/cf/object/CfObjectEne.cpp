@@ -45,6 +45,16 @@ struct ParamCopyBlock {
 
 
 
+// Enemy downcast: bit 4 of the +0x64 flag word marks an enemy object. The
+// static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
+// carries its own null guard (the retail `beqlr cr1`).
+cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
+    if (obj != 0 && (obj->unk64 & 0x4) != 0) {
+        return static_cast<cf::CfObjectEne*>(obj);
+    }
+    return 0;
+}
+
 namespace cf {
 
 // us-800ae154. The CfResReloadImpl child is handed the CfObjectMove

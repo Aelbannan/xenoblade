@@ -470,14 +470,14 @@ kyoshin/cf/object/CfObjectColl.cpp:
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x80009480 end:0x80009584
 	extabindex  start:0x80024D10 end:0x80024E18
-	.text       start:0x800AC62C end:0x800AD888
+	.text       start:0x800AC62C end:0x800AD860
 	.data       start:0x8052C028 end:0x8052C1E8
 	.sdata2     start:0x80669220 end:0x80669230
 
 kyoshin/cf/object/CfObjectEne.cpp:
 	extab       start:0x80009584 end:0x8000964C
 	extabindex  start:0x80024E18 end:0x80024F08
-	.text       start:0x800AD888 end:0x800B06A4
+	.text       start:0x800AD860 end:0x800B06A4
 	.rodata     start:0x804F7970 end:0x804F7C70
 	.data       start:0x8052C1E8 end:0x8052C828
 	.sdata      start:0x806645B0 end:0x806645C0
@@ -942,12 +942,36 @@ kyoshin/cf/CCharEffect.cpp:
 	.sdata2     start:0x80669DF0 end:0x80669E00
 
 kyoshin/cf/CCharEffectEne.cpp:
-	extab       start:0x8000D67C end:0x8000D6AC
-	extabindex  start:0x80028988 end:0x800289D0
-	.text       start:0x8015CCBC end:0x8015D0B8
-	.rodata     start:0x804FD678 end:0x804FD838
-	.data       start:0x805335A8 end:0x80533668
-	.sdata      start:0x80664C30 end:0x80664C50
+	extab       start:0x8000D67C end:0x8000D68C
+	extabindex  start:0x80028988 end:0x800289A0
+	.text       start:0x8015CCBC end:0x8015CD9C
+	.rodata     start:0x804FD678 end:0x804FD6E8
+	.data       start:0x805335A8 end:0x805335D8
+	.sdata      start:0x80664C30 end:0x80664C38
+
+kyoshin/cf/CCharEffectNpc.cpp:
+	extab       start:0x8000D68C end:0x8000D694
+	extabindex  start:0x800289A0 end:0x800289AC
+	.text       start:0x8015CD9C end:0x8015CE44
+	.rodata     start:0x804FD6E8 end:0x804FD758
+	.data       start:0x805335D8 end:0x80533608
+	.sdata      start:0x80664C38 end:0x80664C40
+
+kyoshin/cf/CCharEffectObj.cpp:
+	extab       start:0x8000D694 end:0x8000D69C
+	extabindex  start:0x800289AC end:0x800289B8
+	.text       start:0x8015CE44 end:0x8015CED0
+	.rodata     start:0x804FD758 end:0x804FD7C8
+	.data       start:0x80533608 end:0x80533638
+	.sdata      start:0x80664C40 end:0x80664C48
+
+kyoshin/cf/CCharEffectPc.cpp:
+	extab       start:0x8000D69C end:0x8000D6AC
+	extabindex  start:0x800289B8 end:0x800289D0
+	.text       start:0x8015CED0 end:0x8015D0B8
+	.rodata     start:0x804FD7C8 end:0x804FD838
+	.data       start:0x80533638 end:0x80533668
+	.sdata      start:0x80664C48 end:0x80664C50
 
 kyoshin/CCol6System.cpp:
 	extab       start:0x8000D6AC end:0x8000DA98

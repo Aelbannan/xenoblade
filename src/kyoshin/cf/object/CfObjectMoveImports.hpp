@@ -52,44 +52,6 @@ extern "C" bool playGated(void* moveObj);
 // base call below consumes (same scheme as the CfObjectModel setAnimSubPos
 // use). C linkage keeps the call-site reloc at the unmangled retail name.
 
-// One-arg call form of the camera-event flush helper (defined in
-// kyoshin/cf/CfCamEvent.cpp, which declares it no-arg). Retail
-// CfObject_UnkVirtualFunc22 calls it with the +0x98 sub-object in r3, so the
-// arg-carrying form reproduces the null-check load landing in r3.
-// EU-named camera-time helper (retail CfObject_syncModelRate calls it
-// with the +0x38 sub-object's vtable +0xE4 query result in r3 and a float
-// in f1); the US build keeps the EU name for this reloc.
-extern "C" void CharEffSetSlotFloat(void* moveObj, float value);
-// No-arg call form of the CCharEffect slot-release helper (defined in
-// kyoshin/cf/CCharEffect.cpp with a self param). Retail
-// CfObjectMove_flushEffectSlots calls it with the vtable query result
-// leftover in r3 - the call site passes no argument.
-// Two-arg call forms of the CCharEffect slot helpers (defined in
-// kyoshin/cf/CCharEffect.cpp with (CCharEffect*, u32)). Retail
-// CfObjectMove_setEffectSlotBit/18/20 pass the +0x38 sub-object's vtable
-// +0xE4 query result leftover in r3 and the incoming r4 as the index; C
-// linkage keeps the call relocs at the unmangled retail names (same scheme
-// as the CharEffReleaseSlots0A10 no-arg form).
-// Two-arg call forms of the CCharEffect slot helpers (defined in
-// kyoshin/cf/CCharEffect.cpp). CharEffRemoveByPtr removes a pointer from the
-// effect slot lists; CharEffIsSlotOccupied returns whether a slot is occupied.
-// Retail CfObjectModel_UnkVirtualFunc18 / CfObjectMove_isEffectSlotUsed
-// forward the +0x38 sub-object's vtable +0xE4 query result leftover in r3
-// plus the incoming r4 (same scheme as the CharEffSetSlotBit family above).
-namespace cf {
-class CCharEffect;
-}
-bool CharEffIsSlotOccupied(cf::CCharEffect* moveObj, int idx);
-// CCharEffect slot-detach helper (defined in kyoshin/cf/CCharEffect.cpp
-// with (CCharEffect*, CCharEffectvtable*); CCharEffect.hpp is not
-// included here, so the canonical typed form is not visible). C linkage
-// keeps the call-site reloc at the plain retail name (same scheme as the
-// CharEffSetSlotBit family above).
-// Six-arg call form of the CCharEffect slot-register helper (defined in
-// kyoshin/cf/CCharEffect.cpp with (CCharEffect*, u32, CCharEffectSlot*,
-// u16, u16, u8); the call site only forwards register values, so the arg
-// types below reproduce the retail call exactly - the s16 fourth arg emits
-// the retail extsh at the call site).
 // CActParamAnim helpers (defined in kyoshin/action/CActParamAnim.cpp,
 // retail unmangled names). setTurnScale is the float-taking translation
 // helper; startAnimSlot is declared in CActParamAnim.hpp.

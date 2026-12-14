@@ -67,7 +67,7 @@ __declspec(section ".sdata2") __attribute__((aligned(8))) __attribute__((used)) 
     100.0f, 0.15f, -1.0f, 10.0f, 30.0f, 15.0f, -10.0f, 0.0f
 };
 
-// 0xE4 and feeds its result + sub-fields into CharEffInit, binds the +0x28
+// 0xE4 and feeds its result + sub-fields into CCharEffect::init, binds the +0x28
 // holder to the battle object's +0x3E9C sub-object, and when the +0x70 token
 // formats with entry id 7, allocates + constructs a CPcEffect07 whose +4
 // pointer becomes field_378. Finally resets the battle object's idle flag
@@ -76,7 +76,7 @@ __declspec(section ".sdata2") __attribute__((aligned(8))) __attribute__((used)) 
 void cf::CfObjectImplPc::initFields()
 {
     CfObjectImplMove::initFields();
-    CharEffInit(getCharEffect(), mDriver, (u8*)mActor);
+    getCharEffect()->init(mDriver, mActor);
     attachOwner(&mVoice, static_cast<cf::CfObjectMove*>(mActor));
     u32 out14;
     u32 out10;

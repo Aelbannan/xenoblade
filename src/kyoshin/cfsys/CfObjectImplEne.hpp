@@ -38,7 +38,6 @@ struct CfImplEnePos {
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 void* lookupCA0By45C0(void* self);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);

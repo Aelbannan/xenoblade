@@ -26,7 +26,6 @@ class CActParamAnimGame;
 // C-ABI imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 // Enum-list helper family: single canonical extern "C" void* forms
 // (CVision.hpp owner) so TUs including several of these headers see one

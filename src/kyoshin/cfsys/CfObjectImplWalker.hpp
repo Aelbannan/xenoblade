@@ -874,7 +874,6 @@ int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void BtlDmg_FilterNotifyDamage(u32 a, u32 b, u32 c);
-void evalBattleTarget(void* mgr, void* battleObj);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -888,7 +887,6 @@ int UIWin_HasPendingUpdate(int v);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);
 void UIWin_ControlWindowLists(u32 a, u32 b);
-void registerBattleActor(void* mgr, void* obj);
 void cfCam_setClear04(void* obj, u32 mask, int flag);
 
 void simSetLeafAnimTag(void* obj, u32 flags);

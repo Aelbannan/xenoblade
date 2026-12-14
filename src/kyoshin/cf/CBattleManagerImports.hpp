@@ -22,19 +22,7 @@ struct SimpleListNode {
     void* data;           // +0x08
 };
 
-// Layout for CBattleMan_NextListItem self: list sentinel ptr at +0x08
-struct Func800EA384_Self {
-    u8 pad_00[0x08];
-    SimpleListNode* listHead;
-};
-
-// Layout for CBattleMan_MarkList48Flag40 this_: list sentinel ptr at +0x48
-struct Func800F4004_Self {
-    u8 pad_00[0x48];
-    SimpleListNode* listHead;
-};
-
-// Object layout used by CBattleMan_FireActorEvent918 / CBattleMan_HandleMoveType45
+// Object layout used by CBattleManager::fireActorEvent918 / handleMoveType45
 // Has a field at +0x3f00 (flags), +0x3f10 (ptr), +0x3f28 (u16)
 struct BattleObjAccessor {
     u8 pad_00[0x3f00];
@@ -237,8 +225,6 @@ extern u32 sAttackSoundIdTable[];       // attack sound-id table (retail .rodata
 // CBattleManager.hpp so call sites in this unit emit the retail reloc names
 // instead of a namespace-mangled C++ form).
 extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
-void setupBattleMove(void* self, void* obj, void* enemy, void* move);
-extern "C" void handleBattleMoveEvent(void* self, void* obj, void* enemy, void* move);
 
 // C++-mangled retail import
 void* findObjectById(int id);

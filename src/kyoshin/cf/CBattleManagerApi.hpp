@@ -37,13 +37,11 @@ struct CBattleManagerSlot28 {
 // Per-frame battle-manager update (retail-unmangled updateBattleManager, defined
 // in kyoshin/cf/CBattleManager.cpp). One shared import; the singleton getter
 // above already returns void*, so callers bind without casts.
-void updateBattleManager(cf::CBattleManager* self);
 
 // Battle event dispatch (retail-unmangled func_800F3970, defined in
 // kyoshin/cf/CBattleManager.cpp). One shared import; params are opaque
 // pointers so caller TUs with minimal CBattleManager views bind without
 // conversions (word-sized args -> identical call-site codegen).
-extern "C" void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal);
 
 // C++-linkage battle helpers defined in CBattleManager.cpp. Their retail
 // symbols are mangled, so callers take these declarations from this owner API
@@ -52,17 +50,8 @@ struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct Func800EA9A8_Arg5;
 
-void* CBattleMan_NextListItem(void* self);
-void* CBattleMan_FindNextActorRef(void* self, void* value);
-void CBattleMan_HandleMoveType45(void* self, BattleObjAccessor* obj, void* enemy,
-                                 BattleMoveObjAccessor* move);
-void CBattleMan_FireActorEvent918(void* self, BattleObjAccessor* actor,
-                                  Func800EA9A8_Arg5* arg, void* id);
-void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
-void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members in CBattleManager.hpp.
 // (line-neutral)
 // (line-neutral)
-void CBattleMan_MarkList48Flag40(void* self);

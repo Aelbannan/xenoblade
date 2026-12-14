@@ -917,11 +917,7 @@ cf::CfObjectImplPc18* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectP
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void func_800EC918(void* mgr, void* obj, void* obj2, void* arg,
-                               u32 flag);
 extern "C" void aiRingPrepend(void* blk, void* rec);
-extern "C" void spreadChainArtsHits(void* mgr, void* obj, u32 a, u32 b);
-extern "C" void unregisterBattleActor(void* mgr, void* obj);
 extern "C" int findObjB48ById(int id);
 extern "C" void func_80084654__Q22cf13CfGameManagerFv(int flag);
 

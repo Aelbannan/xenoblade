@@ -142,7 +142,7 @@ int realtimeEventStart(VMThread* pThread) {
     }
     if (proceeding != 0) {
         cf::CfGameManager::processFieldLoad();
-        CBattleMan_MarkList48Flag40(cf::CBattleManager::getInstance());
+        cf::CBattleManager::getInstance()->markList3ActorsFlag40();
     }
     return 0;
 }

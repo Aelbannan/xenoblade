@@ -545,8 +545,7 @@ void cf::CChain::TickChain() {
         } else {
             actor = 0;
         }
-        func_800F3970(cf::CBattleManager::getInstance(), (void*)actor->unk0,
-                      0, 0, 0);
+        cf::CBattleManager::getInstance()->func_800F3970((void*)actor->unk0, 0, 0, 0);
         ChainChance_Reset((cf::CChainChance*)&mChainChance);
         CChain_ResetVoiceMgr();
         actor0->reloadVoice(0, 0);

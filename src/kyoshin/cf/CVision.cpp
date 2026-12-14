@@ -152,7 +152,6 @@ extern "C" int getAnimGate(void);
 u8* getGlobalSda();
 s32 CfRes_getE24Bit22(void);
 u32 GetItemMulti_IsActiveFlag(void);
-void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount);
 bool isVisionSlotAnimating(u32 flags);
 void restartVisionSlots(int flags);
 void Vision_CopyEngageActor(void* obj, void* dst);
@@ -186,7 +185,6 @@ void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp def
 // in the imports section of kyoshin/cf/CVision.hpp -- sibling TUs use those
 // symbols with different signatures or define stubs, so the shared decls live
 // in the common header instead of being repeated inline here.
-extern "C" void previewBattleDamage(void* a, void* b, void* c, void* d, void* e); // CBattleManager.cpp defines an empty stub
 
 // Per-battle-slot object iterated in manageVisionSlotFx (stride 0x834).
 struct CVisionBtlSlot {
@@ -789,10 +787,10 @@ void CVision::openVisionPairEngage() {
         CBattleManager::getInstance()->CBattleMan_ResetTimer();
     }
     if (isStateTimeReached(0.0f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.5f, 3);
+        CBattleManager::getInstance()->refreshBattleActors(0.5f, 3);
     }
     if (isStateTimeReached(0.5f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.0f, 3);
+        CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
     }
     if (isStateTimeReached(0.5f)) {
         this->createVisionEffect(0);
@@ -855,7 +853,7 @@ void CVision::manageVisionPlayerCallbacks() {
         // Retail materializes the equality test via mfcr/extrwi (value context).
         bool atBase = (0.0f == this->field_2619C);
         if (atBase) {
-            refreshBattleActors(CBattleManager::getInstance(), 0.01f, 3);
+            CBattleManager::getInstance()->refreshBattleActors(0.01f, 3);
         }
         if (isStateTimeReached(1.0f)) {
             CUICfManager_queueFactoryMenu(5, 1.0f);
@@ -899,10 +897,10 @@ void CVision::openVisionForPairs() {
         CTaskGame_openVision(1, 0x12f, 0.9f, (u32)mem, 2, 1);
     }
     if (isStateTimeReached(0.0f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.5f, 3);
+        CBattleManager::getInstance()->refreshBattleActors(0.5f, 3);
     }
     if (isStateTimeReached(0.5f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.0f, 3);
+        CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
     }
     if (isStateTimeReached(0.5f)) {
         this->createVisionEffect(0);
@@ -1044,7 +1042,7 @@ void CVision::checkSecondFusionVision() {
         }
     }
     if (isStateTimeReached(0.16666667f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.0f, 0x24);
+        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x24);
     }
     if (isStateTimeReached(0.16666667f)) {
         driveVisionUpdate(2);
@@ -1082,10 +1080,8 @@ void CVision::func_801A5260() {
 
 void CVision::runVisionTierWindows() {
     if (isStateTimeReached(0.0f)) {
-        refreshBattleActors((CBattleManager*)cf::CBattleManager::getInstance(),
-                      1.0f, 0x10);
-        refreshBattleActors((CBattleManager*)cf::CBattleManager::getInstance(),
-                      1.0f, 0x24);
+        cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x10);
+        cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x24);
     }
     if (isStateTimeReached(10.0f)) {
         this->checkVisionCallbackState();
@@ -1244,7 +1240,7 @@ void CVision::gateVisionByFusionParam() {
     }
     if (cv->isStateTimeReached(0.415f)) {
         if (changed) {
-            refreshBattleActors(CBattleManager::getInstance(), 0.0f, 3);
+            CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
         }
     }
     if (cv->isStateTimeReached(0.415f)) {
@@ -1361,10 +1357,10 @@ void CVision::evalVisionTrigger() {
         aiActionClearBits0006(&fr->field_3380);
     }
     if (isStateTimeReached(0.0f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 0.0f, 0x3);
+        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x3);
     }
     if (isStateTimeReached(0.0f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 1.0f, 0x13);
+        CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
         fr->field_3388 &= 0xFFFD;
         fr->field_04->clearStateFlags8(0x4000);
         if (fr != fr2) {
@@ -1412,7 +1408,7 @@ void CVision::driveSubVisionFx() {
 
     if (0.0f != this->field_2619C) {
         // Setup path: begin driving the FX on the fusion parameter block.
-        refreshBattleActors(CBattleManager::getInstance(), 0.0f, 0x13);
+        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x13);
         sub->field_824 |= 0x100000;
         aiRebootAction(&((CVisionFusion*)fu)->field_3380);
         CVisionFxParam p;
@@ -1432,7 +1428,7 @@ void CVision::driveSubVisionFx() {
         CfObjectMove_setAnimModeArgs((u8*)fu + 0x3e9c, 1, 0, -1, 1);
         if (aiFetchAction(&((CVisionFusion*)fu)->field_3380, &p) == 0) {
             aiActionClearBits0006(&((CVisionFusion*)fu)->field_3380);
-            refreshBattleActors(CBattleManager::getInstance(), 1.0f, 0x13);
+            CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
             setState(&CVision::pollVisionSlots);
             return;
         }
@@ -1450,9 +1446,9 @@ void CVision::driveSubVisionFx() {
         sub->field_0C = p.obj18;
 
         aiActionClearBits0006(&((CVisionFusion*)fu)->field_3380);
-        u32 outC;
-        u32 out8;
-        previewBattleDamage(CBattleManager::getInstance(), sub, fu, &outC, &out8);
+        f32 outC;
+        s32 out8;
+        CBattleManager::getInstance()->previewBattleDamage((ScMain*)sub, (cf::CActorParam*)fu, &outC, &out8);
         sub->field_830 = 0.0f;
 
         // Queue FX events 1..5 on the vision ring at step-increasing times.
@@ -1483,7 +1479,7 @@ void CVision::driveSubVisionFx() {
 
     // Release window check shared by the baseline path and post-setup.
     if (isStateTimeReached(2.5f)) {
-        refreshBattleActors(CBattleManager::getInstance(), 1.0f, 0x13);
+        CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
         setState(&CVision::pollVisionSlots);
     }
 }
@@ -1632,7 +1628,7 @@ int CVision::tryEngageVisionCutscene(CVisionObjV* obj, CVisionObjV* targetObj) {
     if (obj != (CVisionObjV*)target) {
         f32 total = 0.0f;
         u32 hits = 0;
-        CBattleManager_preCalcTotalDamage(cf::CBattleManager::getInstance(), obj, &total, &hits);
+        cf::CBattleManager::getInstance()->preCalcTotalDamage(obj, &total, &hits);
         if (hits != 0 && total > 0.0f) {
             f32 hpMax = target->vt128();
             if (total >= hpMax) {
@@ -1874,7 +1870,7 @@ void CVision::driveVisionFxUpdates() {
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(obj), 0x40);
         }
     }
-    refreshBattleActors(CBattleManager::getInstance(), 0.0f, 3);
+    CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
 
     // Push the five sub-item blocks onto the fusion, then copy the first
     // block back into the fusion's own second block.
@@ -1946,7 +1942,7 @@ void CVision::teardownVisionFx(int releaseFx) {
         cf::CfGameManager::lookupEffectForResource(1, 0, 0);
         cfCam_pushStateToActive((cf::CfCamFollow*)0);
     }
-    refreshBattleActors(CBattleManager::getInstance(), 1.0f, 0x13);
+    CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
     resetVisionSlots(0);
     if (sub != 0) {
         CVisionFusion* p1 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
@@ -2115,14 +2111,14 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
         restartVisionSlots(1);
         ScMain_Reset((ScMain*)slot);
         cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
-        func_800F3970(CBattleManager::getInstance(), fu, 0, 0x17, 0);
+        CBattleManager::getInstance()->func_800F3970(fu, 0, 0x17, 0);
         engaged = 1;
     case 4:
         slot->w_824 = (slot->w_824 | 0x2) & ~0x40;
         restartVisionSlots(2);
         if (engaged == 0) {
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
-            func_800F3970(CBattleManager::getInstance(), fu, 0, 0x18, 0);
+            CBattleManager::getInstance()->func_800F3970(fu, 0, 0x18, 0);
             engaged = 1;
         }
     case 3:
@@ -2130,7 +2126,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
         restartVisionSlots(4);
         if (engaged == 0) {
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
-            func_800F3970(CBattleManager::getInstance(), fu, 0, 0x19, 0);
+            CBattleManager::getInstance()->func_800F3970(fu, 0, 0x19, 0);
             engaged = 1;
         }
         if (mode < 4) {
@@ -2156,7 +2152,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
         }
         if (engaged == 0) {
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
-            func_800F3970(CBattleManager::getInstance(), fu, 0, 0x1a, 0);
+            CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1a, 0);
             engaged = 1;
         }
         if (mode < 4) {
@@ -2176,7 +2172,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
         restartVisionSlots(0x10);
         if (engaged == 0) {
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
-            func_800F3970(CBattleManager::getInstance(), fu, 0, 0x1b, 0);
+            CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1b, 0);
         }
         {
             CBattleManager::getInstance()->CBattleMan_SetTimers(0.1f, 0.5f * (f64)(s32)mode, 0x13);
@@ -2267,7 +2263,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
             // Out-params land in stack locals (retail reads sp+0x50 back).
             f32 outF;
             s32 outI;
-            previewBattleDamage(CBattleManager::getInstance(), bs, fu, &outF, &outI);
+            CBattleManager::getInstance()->previewBattleDamage((ScMain*)bs, (cf::CActorParam*)fu, &outF, &outI);
             if (ScMain_IsDistinctFrom((ScMain*)bs, (Sc46C0Other*)fu) != 0) {
                 return;
             }
@@ -2431,7 +2427,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
                 p->w_04 = res;
                 f32 outF2;
                 s32 outI2;
-                previewBattleDamage(CBattleManager::getInstance(), p, slot, &outF2, &outI2);
+                CBattleManager::getInstance()->previewBattleDamage((ScMain*)p, (cf::CActorParam*)slot, &outF2, &outI2);
             }
         } else if ((p->w_824 & 4) && (p->w_824 & 0x40)) {
             p->w_824 &= 0x1CE;

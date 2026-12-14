@@ -724,8 +724,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                     CfObjectMove_setAnimModeArgs((u8*)(&obj->mSub2), 0x31, 0, -1, 1);
                 }
             }
-            void* bm2 = cf::CBattleManager::getInstance();
-            unregisterBattleActor(bm2, obj);
+            cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
+            bm2->unregisterBattleActor(obj);
             return;
         }
         return;

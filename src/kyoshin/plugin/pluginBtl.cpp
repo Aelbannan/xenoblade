@@ -239,7 +239,7 @@ int attackEne(VMThread* pThread) {
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
         if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
-            registerBattleActor(cf::CBattleManager::getInstance(), unit);
+            cf::CBattleManager::getInstance()->registerBattleActor(unit);
         }
     }
     return 0;

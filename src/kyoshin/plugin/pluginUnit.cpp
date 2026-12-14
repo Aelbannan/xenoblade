@@ -225,7 +225,7 @@ int onPcArtsAttack(VMThread* pThread) {
 /// Script command: set a battle-state entry on an enemy actor. Resolves the
 /// actor by id (arg 2) via findObjB48ById (ENE list lookup), then populates a
 /// CBattleStateEntry struct from the remaining optional arguments and
-/// dispatches it to CBattleManager::CBattleMan_RunBattleEvent.
+/// dispatches it to CBattleManager::runBattleEvent.
 int setEneBtlState(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int state = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
@@ -268,7 +268,7 @@ int setEneBtlState(VMThread* pThread) {
     entry.unk20 = static_cast<f32>(arg7);
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    CBattleMan_RunBattleEvent((u32)bm, (u32)actor, &entry, (u32)0);
+    bm->runBattleEvent(actor, &entry, 0);
     return 0;
 }
 
@@ -378,7 +378,7 @@ int onEneArtsAttack(VMThread* pThread) {
 /// Script command: set a battle-state entry on a player character actor.
 /// Resolves the actor by id (arg 2) via findObjB28ById (PC list lookup),
 /// then populates a CBattleStateEntry struct and dispatches it to
-/// CBattleManager::CBattleMan_RunBattleEvent. When state == 0xce, the unk18 field is
+/// CBattleManager::runBattleEvent. When state == 0xce, the unk18 field is
 /// forced to 0xa.
 int setPcBtlState(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -432,7 +432,7 @@ int setPcBtlState(VMThread* pThread) {
     }
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    CBattleMan_RunBattleEvent((u32)bm, (u32)actor, &entry, (u32)0);
+    bm->runBattleEvent(actor, &entry, 0);
     return 0;
 }
 
@@ -447,7 +447,7 @@ int clearEneBtlState(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB48ById(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        CBattleMan_ClearActorStatus(bm, actor, (void*)id2);
+        bm->clearActorStatus(actor, (void*)id2);
     }
     return 0;
 }
@@ -522,7 +522,7 @@ int clearPcBtlState(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB28ById(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        CBattleMan_ClearActorStatus(bm, actor, (void*)id2);
+        bm->clearActorStatus(actor, (void*)id2);
     }
     return 0;
 }

@@ -637,9 +637,9 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         }
         flags &= ~0x1000u;
     } else if (flags & 0x4000) {
-        void* manager = cf::CBattleManager::getInstance();
+        cf::CBattleManager* manager = cf::CBattleManager::getInstance();
         cf::CfObjectActor* source =
-            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
+            manager->getFirstActor();
         object = source;
         float one = 1.0f;
         float zero = 0.0f;
@@ -649,22 +649,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+                source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info15, object);
             manager = cf::CBattleManager::getInstance();
-            source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+            source = manager->getNextActor(object);
             object = source;
         }
         flags &= ~0x4000u;
     } else if (flags & 0x8000) {
-        void* manager = cf::CBattleManager::getInstance();
+        cf::CBattleManager* manager = cf::CBattleManager::getInstance();
         cf::CfObjectActor* source =
-            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
+            manager->getFirstActor();
         object = source;
         float one = 1.0f;
         float zero = 0.0f;
@@ -677,22 +675,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+                source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info16, object);
             manager = cf::CBattleManager::getInstance();
-            source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+            source = manager->getNextActor(object);
             object = source;
         }
         flags &= ~0x8000u;
     } else if (flags & 0x10000) {
-        void* manager = cf::CBattleManager::getInstance();
+        cf::CBattleManager* manager = cf::CBattleManager::getInstance();
         cf::CfObjectActor* source =
-            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
+            manager->getFirstActor();
         object = source;
         float zero = 0.0f;
         float one = 1.0f;
@@ -705,22 +701,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+                source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT(info17, object);
             manager = cf::CBattleManager::getInstance();
-            source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+            source = manager->getNextActor(object);
             object = source;
         }
         flags &= ~0x10000u;
     } else if (flags & 0x20000) {
-        void* manager = cf::CBattleManager::getInstance();
+        cf::CBattleManager* manager = cf::CBattleManager::getInstance();
         cf::CfObjectActor* source =
-            static_cast<cf::CfObjectActor*>(CBattleMan_NextListItem(manager));
+            manager->getFirstActor();
         object = source;
         while (object != 0) {
             rejected = false;
@@ -733,15 +727,13 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
-                source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+                source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
             ENUM_ADD_OBJECT_ALT(info18, object);
             manager = cf::CBattleManager::getInstance();
-            source = static_cast<cf::CfObjectActor*>(
-                    CBattleMan_FindNextActorRef(manager, object));
+            source = manager->getNextActor(object);
             object = source;
         }
         flags &= ~0x20000u;
@@ -1872,8 +1864,8 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
 // has a partner in the battle-manager actor list: a candidate whose
 // field_3F10 differs from arg1, whose embedded sub-object (vtable 0x4C) does
 // not reference the actor's field_3F10, and who is accepted by
-// CBattleManager::listHasValue.  The list walk starts at CBattleMan_NextListItem(manager) (+0x3E9C)
-// and advances via CBattleMan_FindNextActorRef.
+// CBattleManager::listHasValue.  The list walk starts at CBattleManager::getFirstActor() (+0x3E9C)
+// and advances via CBattleManager::getNextActor.
 void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1895,16 +1887,13 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
         bool found = false;
         // Battle-manager actor list, walked through each actor's
         // CfObjectMove part (null-guarded upcast to cf::CfObject).
-        cf::CfObject* cur = static_cast<cf::CfObjectActor*>(
-            CBattleMan_NextListItem(cf::CBattleManager::getInstance()));
+        cf::CfObject* cur = cf::CBattleManager::getInstance()->getFirstActor();
         while (cur != 0) {
             cf::CfObjectActor* cand = MapFx_ResolveOwner(cur);
             if (cand == 0 || cand == actor) {
-                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur));
+                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else if (cand->field_0x74 == arg1) {
-                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur));
+                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else {
                 actorId = actor->field_0x74;
                 if (actorId == cand->CObjectParam_getSelfObjectId() &&
@@ -1912,8 +1901,7 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
                     found = true;
                     break;
                 }
-                cur = static_cast<cf::CfObjectActor*>(CBattleMan_FindNextActorRef(
-                    cf::CBattleManager::getInstance(), cur));
+                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             }
         }
         if (options & 2) {

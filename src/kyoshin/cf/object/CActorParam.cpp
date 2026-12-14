@@ -54,7 +54,6 @@ int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.
 bool isBattleStatusValid(unsigned int);
 extern void* findObjectById(int);            // C++ linkage -> findObjectById__Fi
 
-void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 // releaseVisionSlot: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
 u32 countPcEffectSlots(u32);
 // startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
@@ -700,7 +699,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
             st.unk10 = self->CActorParam_getGaugeMax();
             st.unk20 = self->CActorParam_getGaugeRateA();
             st.unk24 = 0.0f;
-            CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)self->CBattleState_getOwner(), &st, (u32)0);
+            cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
             if (!self->CBattleState_isStatusActive(0x10)) {
                 self->CActorParam_clearGauge();
             }
@@ -727,7 +726,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
                 st.unk20 = self->CActorParam_getGaugeRateB();
                 st.unk24 = 0.0f;
                 st.unk30 |= 0x80;
-                CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)self->CBattleState_getOwner(), &st, (u32)0);
+                cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
                 if (!self->CBattleState_isStatusActive(0x10)) {
                     self->CActorParam_clearSecondGauge();
                 }
@@ -1130,7 +1129,7 @@ unk28_done:
             }
             case 0xC6: {
                 void* dmgSrc = this->CBattleState_getOwner();
-                broadcastBattleDamage(cf::CBattleManager::getInstance(), dmgSrc, e->unk10, e->unk14, e->unk16, 0, 0);
+                cf::CBattleManager::getInstance()->broadcastBattleDamage(dmgSrc, e->unk10, e->unk14, e->unk16, 0, 0);
                 break;
             }
             default: break;
@@ -1227,7 +1226,7 @@ unk28_done:
                         void* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
                         if (this->CBattleState_getOwner() != actor) {
                             if (!((cf::CActorParam*)actor)->CBattleState_isStatusActive(st.unk0C)) {
-                                CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)actor, &st, (u32)0);
+                                cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
                             }
                         }
                         i2++;
@@ -1287,7 +1286,7 @@ unk28_done:
                             }
                         } else {
                             if (countPcEffectSlots(slotId)) {
-                                CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)actor, &st, (u32)0);
+                                cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
                             }
                         }
                         i2++;
@@ -2531,10 +2530,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                     cf::CBattleManager::getInstance();
                     float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                     int v = (int)((float)unk10 * rate);
-                    broadcastBattleDamage(cf::CBattleManager::getInstance(),
-                                  this->CBattleState_getOwner(),
-                                  (int)(1.5f * (float)v), 0, 0, 1,
-                                  (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
+                    cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
                     this->CActorParam_addHp((float)v);
                     if (e->unk14 > 0) {
                         e->unk14--;
@@ -2584,10 +2580,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                     int v = (int)((float)e->unk14 * this->CActorParam_getDamageScale() / 100.0f);
                     cf::CBattleManager::getInstance();
                     float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
-                    broadcastBattleDamage(cf::CBattleManager::getInstance(),
-                                  this->CBattleState_getOwner(),
-                                  (int)(1.5f * (float)v), 0, 0, 1,
-                                  (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
+                    cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
                     this->CActorParam_addHp((float)v);
                     if (e->unk10 > 0) {
                         e->unk10--;

@@ -280,7 +280,7 @@ struct CtrlActEntryObj {
 };
 
 // Effect-request block built on the stack (0x34 bytes incl. tail) and passed
-// to CBattleMan_RunBattleEvent.
+// to CBattleManager::runBattleEvent.
 struct CtrlActFxReq {
     u32 mField0;             // 0x00
     u32 mField4;             // 0x04

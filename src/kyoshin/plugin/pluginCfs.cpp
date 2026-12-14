@@ -866,7 +866,7 @@ int eventStart(VMThread* pThread) {
         vmArgOmitChk(pThread, idx)
             ? 0
             : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++)));
-    CBattleMan_MarkList48Flag40(cf::CBattleManager::getInstance());
+    cf::CBattleManager::getInstance()->markList3ActorsFlag40();
     return 0;
 }
 

@@ -1416,7 +1416,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     // updateBattleManager takes cf::CBattleManager* (decl on CBattleManager.hpp);
     // explicit cast - the singleton getter returns void* and MWCC rejects
     // the implicit void* conversion.
-    updateBattleManager((cf::CBattleManager*)cf::CBattleManager::getInstance());
+    ((cf::CBattleManager*)cf::CBattleManager::getInstance())->updateBattleManager();
     if (gmGameFlags & 0x80) {
         updateHelpManager(cf::CHelpManager::sInstance);
     }
@@ -1786,7 +1786,7 @@ void cf::CfGameManager::func_8007D1A0() {
     if (enemyCount > 0) {
         gmGameStateFlag5C = 0;
         s32 bgm = 1;
-        cf::CfObjectActor* lead = (cf::CfObjectActor*)CBattleMan_NextListItem(battle);
+        cf::CfObjectActor* lead = battle->getFirstActor();
         if (lead != nullptr && (lead->unk64 & 4) != 0) {
             bgm = 0;
         }

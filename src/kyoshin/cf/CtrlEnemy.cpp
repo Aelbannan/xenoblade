@@ -101,8 +101,7 @@ gateOk:
     if (this->field_0x80->checkStateFlags(0x200) == 0) goto L_8839C;
     if (this->field_0x80->mTarget[0] == 0) {
         if (this->field_0x80->unk3374 & 0x08000000) {
-            unregisterBattleActor(cf::CBattleManager::getInstance(),
-                          this->field_0x80);
+            cf::CBattleManager::getInstance()->unregisterBattleActor(this->field_0x80);
         }
         this->field_0x80->CObjectParam_signalActionEnd(0);
         this->field_0x80->setStateBitFlag(0x200);

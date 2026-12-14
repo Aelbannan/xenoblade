@@ -698,7 +698,7 @@ void cf::CfObjectImplMove::onBattleEntry(void* src) {
     CfActorObj* actor = mActor;
     if (actor != 0 && src == actor->sub.field_C4) {
         dispatchObjectFunc48();
-        evalBattleTarget(cf::CBattleManager::getInstance(), mActor);
+        cf::CBattleManager::getInstance()->evalBattleTarget(mActor);
     }
 }
 
@@ -1247,8 +1247,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
                             if (testActorStatus(ac4, &v8, 8) == 0) {
                                 CfActorObj* ac5 = mActor;
                                 ac5->sub.vfn00(0x200);
-                                registerBattleActor(cf::CBattleManager::getInstance(),
-                                    mActor);
+                                cf::CBattleManager::getInstance()->registerBattleActor(mActor);
                             }
                         }
                     }
@@ -1299,7 +1298,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         mActor->sub.vfn20C(0x100);
         mActor->sub.vfn20C(0x200);
         mActor->sub.vfn00(4);
-        registerBattleActor(cf::CBattleManager::getInstance(), mActor);
+        cf::CBattleManager::getInstance()->registerBattleActor(mActor);
         break;
     case 0x1f:
         dispatchItemLoad(mActor, 0x1f);
@@ -1316,7 +1315,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         a4->mst.field_214 = 0;
         a4->mst.field_210 = 0;
         rebindHandler(0);
-        unregisterBattleActor(cf::CBattleManager::getInstance(), mActor);
+        cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
         CCharVoiceMan_FlushPendingActorVoice(mActor);
         break;
     }
@@ -1397,8 +1396,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         // Knockback-strength scaling: the registered probe gates the float
         // dance driven by the slot-0x218 signed halfword.
         mActor->sub.vfn204(0, 0, -1, 0, 0);
-        initBattleActorState(cf::CBattleManager::getInstance(), mActor,
-            extraParam);
+        cf::CBattleManager::getInstance()->initBattleActorState(mActor, extraParam);
         if (mActor->vf298()->field_48 >= 0x10) {
             dispatchItemLoad(mActor, 0xa);
         } else if (mActor->vf298()->field_48 >= 7) {

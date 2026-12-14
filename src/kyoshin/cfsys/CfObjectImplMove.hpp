@@ -741,9 +741,6 @@ void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
 
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
-extern "C" void registerBattleActor(void* mgr, void* obj);
-extern "C" void unregisterBattleActor(void* mgr, void* target);
-extern "C" void initBattleActorState(void* mgr, void* actor, u32 param);
 // Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.
 void CCharVoiceMan_FlushPendingActorVoice(void* actor);
 // Vision-system refresh (code_800F42AC.cpp), called by CfObjectImplMove::driveTransition.
@@ -754,7 +751,6 @@ void ScMain_Reset(ScMain* obj);
 // (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
 // (same pattern as the other imports above).
 extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
-extern "C" void evalBattleTarget(void* mgr, void* battleObj);
 
 // getInstance__Q22cf14CBattleManagerFv: the one shared declaration lives in
 // kyoshin/cf/CBattleManager.hpp (included at the top of this header).

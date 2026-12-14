@@ -1206,7 +1206,7 @@ int invin(VMThread* pThread, int handle) {
         if (enable) {
             cf::CBattleManager::getInstance()->clearEventNotify((u32)actor, (u16)1);
         } else {
-            CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), actor, (void*)1);
+            cf::CBattleManager::getInstance()->clearActorStatus(actor, (void*)1);
         }
     }
     return 0;
@@ -1277,7 +1277,7 @@ int sendBattleEvent(VMThread* pThread, int handle) {
         data.field_14 = (u16)arg4;
         data.field_20 = arg2;
         data.field_24 = arg5;
-        CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)actor, &data, (u32)0);
+        cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, 0);
     }
     return 0;
 }
@@ -1294,7 +1294,7 @@ int delBuff(VMThread* pThread, int handle) {
                                         (void*)&__RTTI__Q22cf8CfObject, 0);
     if (actor) {
         cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
-        CBattleMan_ClearActorStatus(battleMgr, actor, (void*)index);
+        battleMgr->clearActorStatus(actor, (void*)index);
     }
     return 0;
 }

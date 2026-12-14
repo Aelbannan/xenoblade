@@ -16,8 +16,15 @@
 // kyoshin/cf/CBattleManagerImports.hpp.
 
 struct BattleObjAccessor;
+struct BattleMoveObjAccessor;
+struct BattleMoveData;
+struct E2A9C_BattleMoveData;
+struct Func800EA9A8_Arg5;
+struct ScMain;
 
 namespace cf {
+    class CfObject;
+    class CActorParam;
     class CfObjectActor;
 }
 
@@ -100,6 +107,38 @@ namespace cf{
         bool listHasValue(unsigned int value);
         void clearEventNotify(u32 id, u16 subId);
         int getUnk94Count(int key);
+        void refreshBattleActors(f32 value, int flags);
+        void processBattleMove(void* actor, void* arg5, void* move);
+        s32 func_800EC918(void* pc, void* accessor, void* event, void* target);
+        s32 applyHitStop9(BattleObjAccessor* accessor, void* event, void* targetArg);
+        s32 applyHitStop10(BattleObjAccessor* accessor, void* event, void* targetArg);
+        void runBattleEvent(void* accessor, void* event, void* target);
+        void preCalcTotalDamage(void* actor, f32* outDamage, u32* outCount);
+        void previewBattleDamage(ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
+        void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move);
+        CfObjectActor* getFirstActor();
+        CfObjectActor* getNextActor(CfObject* obj);
+        void markList3ActorsFlag40();
+        s32 emitBattleMoveEvents(void* actorA, void* actorB, void* evtArg, void* statArg);
+        void updateBattleManager();
+        void registerBattleActor(void* actorV);
+        void unregisterBattleActor(void* targetV);
+        void initBattleActorState(void* actor_, u32 param);
+        void broadcastBattleDamage(void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
+        void fireActorEvent918(BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id);
+        void clearActorStatus(void* actor, void* id);
+        void func_800F3970(void* obj1, void* obj2, s32 idx, s32 addVal);
+        void dispatchBattleAI(void* obj, void* enemy, void* arg4);
+        void setupBattleMove(void* obj, void* enemyArg, void* arg4);
+        void handleBattleMoveEvent(void* attacker, void* enemyArg, void* arg4);
+        void handleMoveType45(BattleObjAccessor* obj, void* enemy, BattleMoveObjAccessor* move);
+        void prepareBattleMove(void* obj, void* arg2, void* move_);
+        void func_800DCB54(void* attacker, void* target, BattleMoveData* move);
+        void emitBattleEvents(void* attacker_, void* target_, void* move_);
+        void dispatchBattleMove(void* actor, void* target, void* move);
+        void updateBattleAction(cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, E2A9C_BattleMoveData* move);
+        void followUpBattleMove(void* actor, void* target, void* move);
+        void evalBattleTarget(void* actor);
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
@@ -145,27 +184,16 @@ namespace cf{
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
 
 // Per-frame battle-manager update (retail-unmangled updateBattleManager).
-void updateBattleManager(cf::CBattleManager* btlMgr);
 
 // Battle event dispatch (retail-unmangled func_800F3970).
-extern "C" void func_800F3970(void* btlMgr, void* obj1, void* obj2, s32 idx, s32 addVal);
 
 struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct Func800EA9A8_Arg5;
 
-void* CBattleMan_NextListItem(void* btlMgr);
-void* CBattleMan_FindNextActorRef(void* btlMgr, void* value);
-void CBattleMan_HandleMoveType45(void* btlMgr, BattleObjAccessor* obj, void* enemy,
-                                 BattleMoveObjAccessor* move);
-void CBattleMan_FireActorEvent918(void* btlMgr, BattleObjAccessor* actor,
-                                  Func800EA9A8_Arg5* arg, void* id);
-void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
-void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members above.
 // (line-neutral)
 // (line-neutral)
-void CBattleMan_MarkList48Flag40(void* btlMgr);
 

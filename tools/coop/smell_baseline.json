@@ -1443,12 +1443,11 @@
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 40,
-   "extern_c_nonlbl_decl": 64,
-   "extern_c_nonlbl_def": 8,
-   "goto_count": 119,
-   "pseudo_member": 9,
+   "extern_c_nonlbl_decl": 51,
+   "extern_c_nonlbl_def": 1,
+   "goto_count": 102,
    "ptr_arith": 90,
-   "void_ptr": 223
+   "void_ptr": 182
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1531,11 +1530,11 @@
   },
   "src/kyoshin/cf/CVision.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 19,
+   "extern_c_nonlbl_decl": 18,
    "extern_c_nonlbl_def": 8,
    "ptr_arith": 22,
-   "self_params": 16,
-   "void_ptr": 42
+   "self_params": 15,
+   "void_ptr": 40
   },
   "src/kyoshin/cf/CfBdat.cpp": {
    "extern_c_nonlbl_decl": 7,
@@ -1662,7 +1661,7 @@
    "extern_c_nonlbl_decl": 2,
    "ptr_arith": 2,
    "self_params": 1,
-   "void_ptr": 9
+   "void_ptr": 5
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
@@ -1719,7 +1718,7 @@
    "goto_count": 3,
    "ptr_arith": 8,
    "self_params": 14,
-   "void_ptr": 26
+   "void_ptr": 24
   },
   "src/kyoshin/cf/CtrlEnemy.cpp": {
    "goto_count": 34,
@@ -1743,7 +1742,7 @@
    "pseudo_member": 13,
    "ptr_arith": 12,
    "self_params": 24,
-   "void_ptr": 17
+   "void_ptr": 16
   },
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {
    "extern_c_nonlbl_decl": 9,

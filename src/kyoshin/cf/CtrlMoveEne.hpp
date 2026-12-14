@@ -543,7 +543,6 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-extern "C" void unregisterBattleActor(void* self, void* obj);
 // CtrlMoveEne_UpdateBattleAI call site: game-flag query (C++ linkage mangles to the retail
 // isGlobalCamFlagSet__Fi).
 

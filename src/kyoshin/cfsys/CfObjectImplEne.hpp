@@ -488,7 +488,6 @@ extern "C" {
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 void* lookupCA0By45C0(void* self);
-void registerBattleActor(void* mgr, void* obj);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 void schedClearFlag15Update(CSchedule* self);
 void schedAttachChildSlot(CSchedule* self, CScheduleChild* child);
@@ -520,8 +519,6 @@ struct CEffectInst {
     /* 0x5C */ s32 mMode;
 };
 
-void spreadChainArtsHits(void* self, void* target, void* attacker, void* move);
-void unregisterBattleActor(void* mgr, void* target);
 void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 void UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9);

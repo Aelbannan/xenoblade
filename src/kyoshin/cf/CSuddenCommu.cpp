@@ -407,7 +407,7 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
                 if (spot2 != 0) other = (CSuddenCommuActor*)((char*)spot2 - 0x3E9C);
                 if (other == 0) continue;
                 if (((cf::CActorParam*)other)->CActorParam_isBattleLocked() == 0) {
-                    CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)other, (Func800EA9A8_Arg5*)&cmd, (void*)0x34);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)other, (Func800EA9A8_Arg5*)&cmd, (void*)0x34);
                 }
             }
         }
@@ -450,7 +450,7 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
     }
 
     if (self->field_C == 4) {
-        refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+        cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
         self->field_14 = 0;
         self->field_4 = -1;
         self->field_6 = -1;
@@ -516,7 +516,7 @@ __declspec(noinline) void SuddenCommuResolvePhaseState(CSuddenCommu* self) {
     if (player != 0) {
         s16 state = self->field_C;
         if (state == 4) {
-            refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+            cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
             self->field_14 = 0;
             self->field_4 = -1;
             self->field_6 = -1;
@@ -543,7 +543,7 @@ __declspec(noinline) void SuddenCommuResolvePhaseState(CSuddenCommu* self) {
                 }
             }
         } else {
-            refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+            cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
             self->field_14 = 0;
             self->field_4 = -1;
             self->field_6 = -1;
@@ -558,7 +558,7 @@ __declspec(noinline) void SuddenCommuResolvePhaseState(CSuddenCommu* self) {
             self->field_24 = 0;
         }
     } else {
-        refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+        cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
         self->field_14 = 0;
         self->field_4 = -1;
         self->field_6 = -1;
@@ -876,7 +876,7 @@ void SuddenCommuEnterBattle(CSuddenCommu* self) {
     CSuddenCommuVoiceCue* cue;
     void* player;
     SuddenCommuMarkCommuVoices(self);
-    refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), 0.2f, 0x13);
+    cf::CBattleManager::getInstance()->refreshBattleActors(0.2f, 0x13);
     CCharVoiceMan_PlayNodeById(self->field_10);
     self->field_10 = CCharVoiceMan_AllocCommuVoiceId();
     player = cf::CfGameManager::getPlayer(0);
@@ -1006,7 +1006,7 @@ void SuddenCommuVoiceEndGateB(CSuddenCommu* commu) {
 // battle-manager voice-volume call that retires cue id 0x13.
 void SuddenCommuInitResetState(CSuddenCommu* commu) {
     cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
-    refreshBattleActors(bm, lbl_eu_80667E38, 0x13);
+    bm->refreshBattleActors(lbl_eu_80667E38, 0x13);
     commu->field_14 = 0;
     commu->field_4 = -1;
     commu->field_6 = -1;
@@ -1077,8 +1077,8 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
                 // Busy actor: retire the voice, reset the commu state, and
                 // drop out of the camera path for this frame.
                 SuddenCommuClearCommuVoices(self);
-                refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
-                refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+                cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
+                cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
                 self->field_14 = 0;
                 self->field_4 = -1;
                 self->field_6 = -1;
@@ -1104,8 +1104,8 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
         if (camPass) {
             // Camera reached the commu target: full reset and mark ended.
             SuddenCommuClearCommuVoices(self);
-            refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
-            refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+            cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
+            cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
             self->field_14 = 0;
             self->field_4 = -1;
             self->field_6 = -1;
@@ -1174,7 +1174,7 @@ int SuddenCommuTickActive(CSuddenCommu* self) {
             self->field_24 |= 0x80;
         }
         SuddenCommuClearCommuVoices(self);
-        refreshBattleActors((cf::CBattleManager*)cf::CBattleManager::getInstance(), lbl_eu_80667E38, 0x13);
+        cf::CBattleManager::getInstance()->refreshBattleActors(lbl_eu_80667E38, 0x13);
         self->field_24 &= ~0x4;
         return 0;
     }

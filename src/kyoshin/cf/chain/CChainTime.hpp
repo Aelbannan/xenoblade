@@ -37,4 +37,3 @@ void tickChainTimer(cf::CChainTime*);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 namespace cf { class CBattleManager; }
-extern "C" void refreshBattleActors(cf::CBattleManager*, f32, int);

@@ -738,8 +738,8 @@ void cf::CtrlAct::parseActEntry() {
         memset(&req, 0, sizeof(req));
         req.mField20 = 60.0f;
         req.mIdC = 0x111;
-        void* bm = cf::CBattleManager::getInstance();
-        CBattleMan_RunBattleEvent((u32)bm, (u32)this->mPlayer, &req, (u32)0);
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
     case 21: {
@@ -747,8 +747,8 @@ void cf::CtrlAct::parseActEntry() {
         memset(&req, 0, sizeof(req));
         req.mField20 = 60.0f;
         req.mIdC = 0x112;
-        void* bm = cf::CBattleManager::getInstance();
-        CBattleMan_RunBattleEvent((u32)bm, (u32)this->mPlayer, &req, (u32)0);
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
     case 22: {

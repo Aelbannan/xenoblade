@@ -404,7 +404,7 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
 void cf::CfObjectImplWalker::onBattleEntry(void* src) {
     if ((u32)src == walkActor(this)->field_3F60) {
         dispatchObjectFunc48();
-        evalBattleTarget(cf::CBattleManager::getInstance(), walkActor(this));
+        cf::CBattleManager::getInstance()->evalBattleTarget(walkActor(this));
     }
 }
 
@@ -428,8 +428,7 @@ void cf::CfObjectImplWalker::driveTransition(void* src, u32 cmd, u32 a4, u32 a5,
             cf::CfWalkBattleObj* bo = walkActor(this);
             u32 v = bo->field_04->b30()->field_0;
             if (testActorStatus(bo, &v, 3) != 0) {
-                registerBattleActor(cf::CBattleManager::getInstance(),
-                              walkActor(this));
+                cf::CBattleManager::getInstance()->registerBattleActor(walkActor(this));
             }
             break;
         }
@@ -1264,11 +1263,9 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     // Notify the battle manager of the battle start (variant depends on the
     // caller's flag), then sync the battle object.
     if (flag != 0) {
-        func_800F3970(cf::CBattleManager::getInstance(), walkActor(this),
-                      0, 0, 0);
+        cf::CBattleManager::getInstance()->func_800F3970(walkActor(this), 0, 0, 0);
     } else {
-        func_800F3970(cf::CBattleManager::getInstance(), walkActor(this),
-                      0, 1, 0);
+        cf::CBattleManager::getInstance()->func_800F3970(walkActor(this), 0, 1, 0);
     }
     CCharVoiceMan_EnqueueBattleBeginVoice(walkActor(this));
 
@@ -1305,8 +1302,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
-                              (Func800EA9A8_Arg5*)&spawn, (void*)0x20);
+                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x20);
             }
         }
         sub = rec->CActorParam_getStatusTable();
@@ -1320,8 +1316,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
-                              (Func800EA9A8_Arg5*)&spawn, (void*)0x21);
+                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x21);
             }
         }
         sub = rec->CActorParam_getStatusTable();
@@ -1333,8 +1328,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
                 void* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
-                CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)item,
-                              (Func800EA9A8_Arg5*)&spawn, (void*)0x33);
+                cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)item, (Func800EA9A8_Arg5*)&spawn, (void*)0x33);
             }
         }
         sub = rec->CActorParam_getStatusTable();

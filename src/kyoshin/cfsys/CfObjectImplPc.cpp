@@ -262,7 +262,7 @@ void cf::CfObjectImplPc::onBattleChange()
         }
         if (pcActor(this)->v160() < 1.0f) {
             if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0x10a)) {
-                CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), pcActor(this), (void*)0x10a);
+                cf::CBattleManager::getInstance()->clearActorStatus(pcActor(this), (void*)0x10a);
             }
         }
         goto L_table;
@@ -294,8 +294,7 @@ L_table:
     for (u32 j = 0; j < 6; j++) {
         if (counts[j] == 0) {
             if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive((int)ids[j])) {
-                CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), pcActor(this),
-                              (void*)ids[j]);
+                cf::CBattleManager::getInstance()->clearActorStatus(pcActor(this), (void*)ids[j]);
             }
         }
     }
@@ -465,8 +464,8 @@ L_tail:
                 ob->v230();
                 ob->v17C();
                 ob->v194(0);
-                spreadChainArtsHits(cf::CBattleManager::getInstance(), ob, 0, 0);
-                unregisterBattleActor(cf::CBattleManager::getInstance(), ob);
+                cf::CBattleManager::getInstance()->spreadChainArtsHits((cf::CfObjectActor*)ob, 0, 0);
+                cf::CBattleManager::getInstance()->unregisterBattleActor(ob);
                 CfEnumListHolder h40;
                 h40.get()->startEnumObjects(0x20, 0x800);
                 cf::CActorParamStatusTable* q = ob->vf290();
@@ -509,35 +508,30 @@ L_tail:
                         eff.field_0C = 0x58;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
-                        CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
-                                      (Func800EA9A8_Arg5*)&eff, (void*)5);
+                        cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)5);
                     }
                     if (IdTable_QuerySumFloat(o2->vf290(), 8, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x58;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
-                        CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
-                                      (Func800EA9A8_Arg5*)&eff, (void*)8);
+                        cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)8);
                         eff.field_0C = 0x5b;
-                        CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
-                                      (Func800EA9A8_Arg5*)&eff, (void*)8);
+                        cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)8);
                     }
                     if (IdTable_QuerySumFloat(o2->vf290(), 0x18, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x5d;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
-                        CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
-                                      (Func800EA9A8_Arg5*)&eff, (void*)0x18);
+                        cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)0x18);
                     }
                     if (IdTable_QuerySumFloat(o2->vf290(), 0x9a, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x59;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
-                        CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)o2,
-                                      (Func800EA9A8_Arg5*)&eff, (void*)0x9a);
+                        cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)0x9a);
                     }
                     if (IdTable_GetSum(o2->vf290(), 0x62, &w38)) {
                         if (h40.get()->mObjList.mCount
@@ -949,13 +943,11 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 break;
             }
             if (res->vf308() != 0) {
-                func_800F3970(cf::CBattleManager::getInstance(), pcActor(this),
-                              res, 6, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 6, 0);
             } else {
                 res->v314();
             }
-            func_800F3970(cf::CBattleManager::getInstance(), pcActor(this),
-                          res, 6, 0);
+            cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 6, 0);
             cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
                                                    res->field_3F28, 0x14);
             u32 f6 = *res->field_04->vf30();
@@ -983,17 +975,13 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     eff.field_10 = effW;
                     eff.field_20 = effF;
                     eff.field_2E = 0x2e;
-                    CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff,
-                                  (void*)0x2e);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff, (void*)0x2e);
                     eff.field_0C = 0x58;
-                    CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff,
-                                  (void*)0);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x59;
-                    CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff,
-                                  (void*)0);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x5a;
-                    CBattleMan_FireActorEvent918(cf::CBattleManager::getInstance(), (BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff,
-                                  (void*)0);
+                    cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff, (void*)0);
                 }
             }
             if (pcActor(this)->field_3F28 == 0xb) {
@@ -1032,8 +1020,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             res->mArts.vf20(9);
             res->mArts.vf20(0xb);
             if (res->vf308() != 0) {
-                func_800F3970(cf::CBattleManager::getInstance(), pcActor(this),
-                              res, 7, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 7, 0);
             } else {
                 res->v314();
             }
@@ -1052,8 +1039,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             }
             res->v5AC();
             if (res->vf308() != 0) {
-                func_800F3970(cf::CBattleManager::getInstance(), pcActor(this),
-                              res, 7, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 7, 0);
             } else {
                 res->v314();
             }
@@ -1406,8 +1392,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         }
         break;
     case 29:
-        func_800F3970(cf::CBattleManager::getInstance(), pcActor(this), 0,
-                      0x14, 0);
+        cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x14, 0);
         break;
     case 30:
         // Only fires when flag 0x1A was clear: replay landing scale for
@@ -1423,8 +1408,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
             } else if (pcActor(this)->vf308() == 1) {
                 pcActor(this)->vf304(0);
             } else {
-                func_800F3970(cf::CBattleManager::getInstance(),
-                              pcActor(this), 0, 0x13, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x13, 0);
             }
         }
         break;
@@ -1541,7 +1525,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.field_20 = 30.0f;
         eff.field_08 = 0x8000;
         cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
-        func_800EC918(mgr, bt, bt, &eff, 0);
+        mgr->func_800EC918(bt, bt, &eff, 0);
     }
     if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xb0)) {
         u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xb0))
@@ -1555,7 +1539,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.field_20 = 30.0f;
         eff.field_08 = 0x8000;
         cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
-        func_800EC918(mgr, bt, bt, &eff, 0);
+        mgr->func_800EC918(bt, bt, &eff, 0);
     }
 
     // First gated block: a null query object aborts the whole function.
@@ -1584,7 +1568,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                             eff.field_0C = eff_;                            \
                             cf::CBattleManager* mgr =                       \
                                 cf::CBattleManager::getInstance();          \
-                            CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);                               \
+                            mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);                               \
                         }                                                   \
                     }                                                       \
                 }                                                           \
@@ -1607,7 +1591,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.field_0C = eff_;                                    \
                     cf::CBattleManager* mgr =                               \
                         cf::CBattleManager::getInstance();                  \
-                    CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);       \
+                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);       \
                 }                                                           \
             }                                                               \
         }                                                                   \
@@ -1638,7 +1622,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                             eff.field_0C = 2;
                             cf::CBattleManager* mgr =
                                 cf::CBattleManager::getInstance();
-                            CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x31);
+                            mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x31);
                         }
                     }
                 }
@@ -1679,16 +1663,16 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.field_2E = 0x2e;
                     cf::CBattleManager* mgr =
                         cf::CBattleManager::getInstance();
-                    CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x2e);
+                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x2e);
                     eff.field_0C = 0x58;
                     mgr = cf::CBattleManager::getInstance();
-                    CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x59;
                     mgr = cf::CBattleManager::getInstance();
-                    CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x5a;
                     mgr = cf::CBattleManager::getInstance();
-                    CBattleMan_FireActorEvent918(mgr, (BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
                 }
             }
         }
@@ -1776,7 +1760,7 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
     // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
     // the body when it is zero).
     if (isBattleEventKind1(evt->field_0C) != 0 && (evt->field_2E == 0 || (evt->field_30 & 2) != 0)) {
-            func_800F3970(cf::CBattleManager::getInstance(), pcActor(this), 0, 0x15, 0);
+            cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x15, 0);
     }
     if (evt->id() == 0x10a) {
         // slot 0x204: (id, 0, 0x61, 0, 0)
@@ -1818,7 +1802,7 @@ L_chainEnd:
             } else if (pcActor(this)->vf308() == 1) {
                 pcActor(this)->vf304(0);
             } else {
-                func_800F3970(cf::CBattleManager::getInstance(), pcActor(this), 0, 0x11, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x11, 0);
             }
         }
     }
@@ -1896,7 +1880,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
             cf::CBattleStateEntry copy = *param;
             copy.unk0C = 0x93;
             copy.unk20 = 15.0f;
-            CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)pcActor(this), &copy, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(pcActor(this), &copy, 0);
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
                 cf::CfObjectImplPc18* obj = pcActor(this);

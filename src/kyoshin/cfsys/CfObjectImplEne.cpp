@@ -216,8 +216,8 @@ void cf::CfObjectImplEne::onBattleChange() {
         CfObjectMove_setRegionAttached(&battleObj->mSub, 0);
         scanTimelineCount();
         cf::CBattleManager::getInstance()->bumpUnk94Key(battleObj->field_3F28);
-        spreadChainArtsHits(cf::CBattleManager::getInstance(), battleObj, 0, 0);
-        unregisterBattleActor(cf::CBattleManager::getInstance(), battleObj);
+        cf::CBattleManager::getInstance()->spreadChainArtsHits((cf::CfObjectActor*)battleObj, 0, 0);
+        cf::CBattleManager::getInstance()->unregisterBattleActor(battleObj);
         CPartsChange_ResetBattleEntry(battleObj, doReset, ((battleObj->field_3374 >> 5) & 1) ^ 1);
     }
 
@@ -279,7 +279,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;
             if (p->field_3F34 == 0) continue;
             if (p->field_3F60 == 0) continue;
-            registerBattleActor(cf::CBattleManager::getInstance(), p);
+            cf::CBattleManager::getInstance()->registerBattleActor(p);
             p->bhC4((int)src, 1.0f, 0.0f, 0.0f);
             count++;
         }

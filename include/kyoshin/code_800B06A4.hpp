@@ -17,7 +17,17 @@ void CfObjectMap_refreshRegion(void* obj);
 
 namespace cf {
 class CfMapItemManager;
-struct TboxInfo { char _pad[4]; };
+// One treasure-box record (0x1C). The CVec3 member's user ctor makes the
+// pool array a cookie'd __construct_new_array (retail allocTboxPool).
+struct TboxInfo {
+    u32 field_00;
+    ml::CVec3 field_04;
+    float field_10;
+    u32 field_14;
+    u16 field_18;
+    u8 field_1A;
+    u8 field_1B;
+};
 class CfObjectActor;
 }
 
@@ -55,19 +65,6 @@ struct FactoryPoolEntry {
     void* next; // 0x00
     void* prev; // 0x04
     void* data; // 0x08 payload copied from the source's first word
-};
-
-// Flat mirror of the reslist<cf::TboxInfo> layout (0x38 bytes) used by its
-// flattened constructor (struct-typed sentinel access reproduces the retail
-// store scheduling; see reslist<cf::TboxInfo>::reslist()).
-struct TboxInfoReslistLayout {
-    void* mVtable;               // 0x00
-    CfReslistNode* mStartNodePtr; // 0x04
-    CfReslistNode mStartNode;     // 0x08 (0xc bytes)
-    u8 _pad14[0x2c - 0x14];       // 0x14..0x2b
-    u32 field_0x2c;               // 0x2c
-    u32 field_0x30;               // 0x30
-    u8 field_0x34;                // 0x34
 };
 
 // Argument to evtTypeSlot7E: an embedded sub-object (parent offset -0x3E9C).
@@ -615,43 +612,12 @@ cf::CfObject* firstReslistC08();
 // The two retail base destructors below are out-of-line symbols, and their
 // objects use the flattened layout cast in code_800B06A4.cpp rather than the
 // real base's 0x20 member map. Specialise the real template tag for them.
-template <>
-class _reslist_base<cf::TboxInfo> {
-public:
-    ~_reslist_base();
-};
-template <>
-class _reslist_base<cf::IFactoryEvent*> {
-public:
-    ~_reslist_base();
-};
 
-// Specialization for cf::TboxInfo - adds fields at 0x10-0x37 (total 0x38).
-// Deliberately not derived from _reslist_base: deriving makes MWCC emit a call
-// to the base dtor instead of the standalone body retail uses.
+// reslist<cf::IFactoryEvent*> keeps the real _reslist_base but has its own
+// nested iterator: retail emits iterator::begin/end(const reslist&),
+// operator* and operator++ out of line.
 template <>
-class reslist<cf::TboxInfo> {
-public:
-    reslist();
-    ~reslist();
-    void destroy();
-    void* mVtbl;            // 0x00
-    CfReslistNode* mStartNodePtr; // 0x04
-    CfReslistNode mStartNode;     // 0x08 (0xc bytes)
-    u8 _pad_14[0x2c - 0x14];   // 0x14-0x2b
-    u32 field_0x2c;     // 0x2c
-    u32 field_0x30;     // 0x30
-    u8 field_0x34;      // 0x34
-    u8 _pad_35[3];      // 0x35-0x37
-    // total 0x38
-};
-
-// Specialization for cf::IFactoryEvent* - standalone (NOT derived from
-// _reslist_base, mirroring the cf::TboxInfo trick): deriving makes the
-// derived dtor emit a trailing ~_reslist_base call + delete tail, which
-// retail's __dt__30reslist<PQ22cf13IFactoryEvent>Fv copy does not have.
-template <>
-class reslist<cf::IFactoryEvent*> {
+class reslist<cf::IFactoryEvent*> : public _reslist_base<cf::IFactoryEvent*> {
 public:
     class iterator {
     public:
@@ -662,18 +628,10 @@ public:
         iterator& operator++();
         cf::IFactoryEvent*& operator*() const;
         bool operator!=(const iterator& rhs) const;
-        CfReslistNode* mNode;      // 0x00
+        _reslist_node<cf::IFactoryEvent*>* mNode; // 0x00
     };
-    reslist();
-    ~reslist();
-    void* mVtbl;                  // 0x00
-    CfReslistNode* mStartNodePtr; // 0x04
-    CfReslistNode mStartNode;     // 0x08 (0xc bytes)
-    CfReslistNode* field_0x14;    // 0x14 pool array base
-    u32 field_0x18;               // 0x18 entry count
-    u8 field_0x1c;                // 0x1c owns-pool-array flag
-    u8 _pad_1d[3];                // 0x1d-0x1f
-    // total 0x20
+    reslist() {}
+    virtual ~reslist() {}
 };
 typedef reslist<cf::IFactoryEvent*>::iterator FactoryEventIter;
 // Pool element view with a zeroing default ctor
@@ -917,38 +875,6 @@ extern "C" u16 getItemId__Q22cf13CfGameManagerFv(void* object);
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
 u32 getGlobalU32_40F4();
 extern "C" void func_800BFDE0(void* obj, u32 flag);
-
-// Payload record stored inside each 0x24-byte pool slot of the TboxInfo
-// reslist (copied wholesale by func_800B7214).
-struct TboxPayload {   // 0x1C bytes
-    u32 field_00;
-    float field_04;
-    float field_08;
-    float field_0C;
-    float field_10;
-    u32 field_14;
-    u16 field_18;
-    u8 field_1A;
-    u8 field_1B;
-};
-
-// One free-list pool slot: two link pointers followed by the payload.
-struct TboxPoolSlot {  // 0x24 bytes
-    CfReslistNode* mLink0;  // +0x00
-    CfReslistNode* mLink1;  // +0x04
-    TboxPayload mInfo;      // +0x08
-};
-
-// Slot-array view over the TboxInfo reslist used by func_800B7214.
-struct TboxInfoReslistPoolView {
-    void* mVtable;                // 0x00
-    CfReslistNode* mStartNodePtr; // 0x04
-    CfReslistNode mStartNode;     // 0x08
-    u8 _pad14[0x2c - 0x14];
-    TboxPoolSlot* mSlots;         // 0x2c pool array base
-    s32 mSlotCount;               // 0x30
-    u8 field_0x34;
-};
 
 // Selection-sort entry: 8-byte {pointer, sort-value} pair.
 // The value is accessed both as float (comparators/copies) and as a raw word
@@ -1436,7 +1362,6 @@ extern "C" void gflag_setBits__FUl(int mask);
 // Split1 .rodata string table; the compared name sits at +0x35.
 extern char lbl_eu_804FC4D8[];
 extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
-extern "C" void __dt__800B151C(FactoryPoolList* list);
 extern "C" void __dt__800B18CC(FactoryPoolList* list);
 void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
 extern "C" cf::CfObject* gmInsertObject(void* obj);

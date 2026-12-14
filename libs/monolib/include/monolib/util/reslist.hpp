@@ -306,4 +306,20 @@ public:
         }
         this->mCapacity = 0;
     }
+
+    void destroy();
 };
+
+// Same teardown as destroyList, but defined out of class (not implicitly
+// inline): -inline noauto TUs call it out of line (code_800B06A4
+// rebuildTboxPool/teardownGameMgr -> destroy__23reslist<Q22cf8TboxInfo>Fv),
+// while IResInfo (also noauto) inlines destroyList.
+template <typename T>
+void reslist<T>::destroy(){
+    this->clearList();
+    if (this->unk1C == false && this->mList != nullptr) {
+        delete[](this->mList);
+        this->mList = nullptr;
+    }
+    this->mCapacity = 0;
+}

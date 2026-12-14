@@ -174,20 +174,6 @@ struct EvtArgHeadView { u8 _00[0x3E9C]; };                                      
 struct Obj98View { u8 _00[0x98]; B5994Obj* field_98; };                          // getObjField98
 struct Obj620View { u8 _00[0x620]; int field_620; };                            // getObjField620
 
-reslist<cf::IFactoryEvent*>::reslist() {
-    extern void* lbl_eu_805290B8[];
-    extern void* lbl_eu_805290A0[];
-    CfReslistLayout* obj = (CfReslistLayout*)this;
-    *(volatile u32*)((u8*)this) = (u32)lbl_eu_805290B8;
-    obj->mList = 0;
-    obj->mCapacity = 0;
-    obj->field_0x1C = false;
-    obj->mStartNodePtr = &obj->mStartNode;
-    obj->mStartNodePtr->mNext = &obj->mStartNode;
-    obj->mStartNodePtr->mPrev = &obj->mStartNode;
-    obj->mVtable = (void*)lbl_eu_805290A0;
-}
-
 // us-800b186c - ensureFactoryPool
 void ensureFactoryPool(UnkClass_805764CC* mgr) {
     if (((UnkClass_805764CC*)&mgr->field_0xC80)->get_u32_18() == 0) {
@@ -209,34 +195,9 @@ void* node_getDataPtr(void* node){return (char*)(*(void**)node) + 8;}
 void init_14E0(){}
 void node_copyNextU32(void* dst, void* src){*(unsigned long*)dst = *(unsigned long*)((char*)src + 4);}
 void init_14FC(){}
-// Retail callers (teardownGameMgr) pass the list address in r3; the thunk
-// forwards it to __dt__800B151C, so the parameter is part of the ABI even
-// though the body ignores it.
-void factoryListDtor(void* obj){void(*dtor)() = (void(*)())__dt__800B151C; dtor();}
-// us-800b1de8 - reslist<cf::IFactoryEvent*> destructor (flattened).
-// Unlinks every chained node (each node's next is nulled as it is walked),
-// resets the sentinel links, frees the pool array when the list owns it
-// (flag at 0x1C clear), and clears the entry count.
-void __dt__800B151C(FactoryPoolList* list) {
-    CfReslistNode* cur = list->mStartNodePtr->mNext;
-    // Unlinks every chained node (each node's next is nulled as it is
-    // walked). The sentinel pointer is re-read from self each iteration
-    // (retail reloads 0x4(r3)) because the node store may alias it.
-    while (cur != list->mStartNodePtr) {
-        CfReslistNode* dead = cur;
-        cur = dead->mNext;
-        dead->mNext = 0;
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-    list->mStartNodePtr->mPrev = list->mStartNodePtr;
-    if (list->field_0x1C == 0) {
-        if (list->mList != 0) {
-            operator delete[](list->mList);
-            list->mList = 0;
-        }
-    }
-    list->mCapacity = 0;
-}
+// Tail-calls reslist<cf::CfObject*>::destroy(), which MWCC emits right after
+// this first caller.
+void factoryListDtor(reslist<cf::CfObject*>* list) { list->destroy(); }
 void init_dispatchTarget_2(){}
 extern u32 lbl_eu_80663F24;
 void gvar_clearF24(){lbl_eu_80663F24 = 0;}
@@ -245,7 +206,7 @@ void UnkClass_805764CC::set_u32_00(u32 val){*(u32*)this = val;}
 void copy_int_ptr(int* dst, int* src){*dst = *src;}
 
 void copyWordAt4(void* a, void* b) {
-    *(CfReslistNode**)a = ((reslist<cf::TboxInfo>*)b)->mStartNodePtr;
+    *(CfReslistNode**)a = (CfReslistNode*)((reslist<cf::TboxInfo>*)b)->mStartNodePtr;
 }
 void init_182C(){}
 // us-800b2198 - second reslist<cf::IFactoryEvent*> destructor,
@@ -887,11 +848,11 @@ void findListNode(void** out, void** headPtr, void** valA, void** valB) {
 // Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
 // result + handle to the forwarder (retail: handle in r4).
 reslist<cf::TboxInfo>* getReslistC48();
-extern "C" void allocTboxEntry(reslist<cf::TboxInfo>* list, TboxPayload* src);
+extern "C" void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
 
 void copyTboxFromObj(void* arg) {
     if (arg != 0) {
-        TboxPayload* v = (TboxPayload*)((UnkClass_805764CC*)arg)->getPtr_720();
+        cf::TboxInfo* v = (cf::TboxInfo*)((UnkClass_805764CC*)arg)->getPtr_720();
         allocTboxEntry(getReslistC48(), v);
     }
 }
@@ -1168,7 +1129,7 @@ void init_75EC(){}
 // higher register r5 (retail lwz r5,4(r3); lwz r4,0(r5); cmpl r4,r5).
 int reslistCount(void* list) {
     CfReslistNode* cur;
-    CfReslistNode* head = ((reslist<cf::TboxInfo>*)list)->mStartNodePtr;
+    CfReslistNode* head = (CfReslistNode*)((reslist<cf::TboxInfo>*)list)->mStartNodePtr;
     cur = head->mNext;
     int count = 0;
     while (cur != head) { cur = cur->mNext; count++; }
@@ -1676,26 +1637,6 @@ void init_99BC(){}
 void fwd_99EC_body(){}
 void init_9A30(){}
 
-// us-800b141c - reslist<cf::TboxInfo>::reslist() constructor
-// (hand specialization: base init with the _reslist_base vtable, then the derived
-// vtable install overwrites +0). Array-typed externs force absolute lis/addi
-// addressing; the base vtable store is so MWCC keeps both stores.
-// Struct-typed sentinel access reproduces the retail scheduling (same shape
-// as the CfObject/IFactoryEvent siblings, with the zeros at 0x2c/0x30/0x34).
-reslist<cf::TboxInfo>::reslist() {
-    extern void* lbl_eu_805290DC[];
-    extern void* lbl_eu_805290C4[];
-    TboxInfoReslistLayout* obj = (TboxInfoReslistLayout*)this;
-    *(volatile u32*)&obj->mVtable = (u32)lbl_eu_805290DC;
-    obj->field_0x2c = 0;
-    obj->field_0x30 = 0;
-    obj->field_0x34 = 0;
-    obj->mStartNodePtr = &obj->mStartNode;
-    obj->mStartNodePtr->mNext = &obj->mStartNode;
-    obj->mStartNodePtr->mPrev = &obj->mStartNode;
-    obj->mVtable = (void*)lbl_eu_805290C4;
-}
-void factoryCtorNop() {} // empty pool-slot ctor (allocTboxPool)
 
 // us-800b128c
 // All members are constructed implicitly in declaration order; the zeroed
@@ -1714,42 +1655,6 @@ UnkClass_805764CC::UnkClass_805764CC()
     field_0xD10 = 0;
     extern u32 gEventSequenceFlags;
     zeroFirstWord(&gEventSequenceFlags);
-}
-
-// Target us-800b145c - _reslist_base<cf::TboxInfo>::~_reslist_base()
-// Same teardown shape as the derived ~reslist (retail compiles the body into
-// both dtors independently): reinstall the base vtable, unlink every chained
-// node (nulling each node's next as walked), re-link the sentinel to itself,
-// free the pool array when the ownership flag (0x34) is clear, and clear the
-// pool pointer (0x2c, stored biased by 0x10). The deleting-dtor tail comes
-// from MWCC's member-destructor codegen.
-template <>
-_reslist_base<cf::TboxInfo>::~_reslist_base() {
-    // (the caller-side this==0 guard is MWCC-generated)
-    extern void* lbl_eu_805290DC[];
-    TboxInfoReslistLayout& obj = *(TboxInfoReslistLayout*)this;
-    // Reinstall the base vtable (nothing overwrites +0 afterwards).
-    obj.mVtable = (void*)lbl_eu_805290DC;
-    CfReslistNode* node = obj.mStartNodePtr->mNext;
-    // The sentinel pointer is re-read each iteration (the node store may
-    // alias it).
-    while (node != obj.mStartNodePtr) {
-        CfReslistNode* cur = node;
-        node = node->mNext;
-        cur->mNext = NULL;
-    }
-    obj.mStartNodePtr->mNext = obj.mStartNodePtr;
-    obj.mStartNodePtr->mPrev = obj.mStartNodePtr;
-    if (obj.field_0x34 == 0) {
-        char* pool = (char*)obj.field_0x2c;
-        // Retail emits two identical null tests around the free.
-        if (pool != 0) {
-            if (pool != 0) {
-                operator delete[](pool - 0x10);
-            }
-            obj.field_0x2c = 0;
-        }
-    }
 }
 
 // Target us-800b1780: ~UnkClass_805764CC()
@@ -1833,30 +1738,29 @@ extern "C" void walkListByItemId(u32 arg1, u32 arg2) {
 // us-800b7b34 - allocTboxEntry
 // Allocates the first free pool slot of the TboxInfo reslist (link word == 0),
 // copies the payload record in, then links the slot at the head of the list.
-void allocTboxEntry(reslist<cf::TboxInfo>* list, TboxPayload* src) {
+void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
     s32 index = 0;
     u32 off = 0;
     s32 count;
-    CfReslistNode* sentinel = list->mStartNodePtr; // r9: loaded before the loop
-    count = (s32)list->field_0x30;                 // r8: loaded once
+    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr; // r9: loaded before the loop
+    count = list->mCapacity;                 // r8: loaded once
     while (index < count) {
         // Empty slot claimed by this insert: its link word is still null.
         // Pool base re-read every iteration (retail reloads +0x2c in the loop).
-        TboxPoolSlot* slots = (TboxPoolSlot*)list->field_0x2c;
-        if (*(CfReslistNode**)((u8*)slots + off) == 0) {
+                if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
             break;
         }
         off += 0x24;
         index++;
     }
     // Base is re-read after the search (retail reloads +0x2c a second time).
-    TboxPoolSlot* slot = (TboxPoolSlot*)((u8*)list->field_0x2c + index * 0x24);
-    TboxPayload* dst = &slot->mInfo;
+    _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
+    cf::TboxInfo* dst = &slot->mItem;
     if (dst != 0) {
         dst->field_00 = src->field_00;
-        dst->field_04 = src->field_04;
-        dst->field_08 = src->field_08;
-        dst->field_0C = src->field_0C;
+        dst->field_04.x = src->field_04.x;
+        dst->field_04.y = src->field_04.y;
+        dst->field_04.z = src->field_04.z;
         dst->field_10 = src->field_10;
         dst->field_14 = src->field_14;
         dst->field_18 = src->field_18;
@@ -1868,113 +1772,16 @@ void allocTboxEntry(reslist<cf::TboxInfo>* list, TboxPayload* src) {
     // skip-label - the closest reproducible position to retail's, which
     // schedules it one slot earlier (inside the final byte store's stall).
     try {
-        slot->mLink0 = sentinel;
+        slot->mNext = sentinel;
         // Retail reloads sentinel->prev instead of CSE-ing it.
-        slot->mLink1 = sentinel->mPrev;
-        ((CfReslistNode*)sentinel->mPrev)->mNext = (CfReslistNode*)slot;
-        sentinel->mPrev = (CfReslistNode*)slot;
+        slot->mPrev = sentinel->mPrev;
+        sentinel->mPrev->mNext = slot;
+        sentinel->mPrev = slot;
     } catch (...) {
         throw;
     }
 }
 
-// us-800b1518 - reslist<cf::TboxInfo>::~reslist()
-// Reinstalls the base vtable (lbl_eu_805290DC), unlinks every chained node
-// (nulling each node's next as walked), resets the sentinel links, frees the
-// pool array when the ownership flag (0x34) is clear, and clears the pool
-// pointer (0x2c). Retail compiles this body independently of the base dtor.
-// (the visible body would otherwise be folded into the caller).
-reslist<cf::TboxInfo>::~reslist() {
-    if (this != 0) {
-    extern void* lbl_eu_805290DC[];
-    TboxInfoReslistLayout& obj = *(TboxInfoReslistLayout*)this;
-    obj.mVtable = (void*)lbl_eu_805290DC;
-    CfReslistNode* node = obj.mStartNodePtr->mNext;
-    // The sentinel pointer is re-read from the object each iteration
-    // (the node stores may alias it), so it is not cached in a local.
-    // Comparison written sentinel-first to mirror retail's cmpl operand
-    // order under MWCC's register assignment.
-    while (obj.mStartNodePtr != node) {
-        CfReslistNode* cur = node;
-        node = node->mNext;
-        cur->mNext = NULL;
-    }
-    obj.mStartNodePtr->mNext = obj.mStartNodePtr;
-    obj.mStartNodePtr->mPrev = obj.mStartNodePtr;
-    if (obj.field_0x34 == 0) {
-        char* pool = (char*)obj.field_0x2c;
-        // Pool base is stored biased by 0x10 (header before array); retail
-        // emits two identical null tests around the free.
-        if (pool != 0) {
-            if (pool != 0) {
-                operator delete[](pool - 0x10);
-            }
-            obj.field_0x2c = 0;
-        }
-    }
-    }
-}
-// us-800b1614 - _reslist_base<cf::IFactoryEvent*>::~_reslist_base()
-// Reinstalls the base vtable, unlinks every node (next=0), re-links the
-// sentinel to itself, then frees the owned pool buffer (mList) unless the
-// ownership flag at 0x1C is set. The null-check and flags-delete tails are
-// MWCC-generated for member destructors; the goto/check loop mirrors the
-// matched clearReslistLinks shape (retail re-reads field_0x04 every iteration).
-template <>
-_reslist_base<cf::IFactoryEvent*>::~_reslist_base() {
-    extern void* lbl_eu_805290B8[];
-    CfReslistLayout* obj = (CfReslistLayout*)this;
-    // Best near-miss (97.8%): stw then subf r0,r5,r5 for zero. Retail wants
-    // li r0,0 after stw; / named-NULL / TboxInfo while all schedule
-    // li before stw (95.6%). Soft-cap: one structural (li vs subf).
-    void* vt = (void*)lbl_eu_805290B8;
-    obj->mVtable = vt;
-    CfReslistNode* zero = (CfReslistNode*)((char*)obj->mVtable - (char*)vt);
-    CfReslistNode* node = obj->mStartNodePtr->mNext;
-    while (node != obj->mStartNodePtr) {
-        CfReslistNode* cur = node;
-        node = node->mNext;
-        cur->mNext = zero;
-    }
-    obj->mStartNodePtr->mNext = obj->mStartNodePtr;
-    obj->mStartNodePtr->mPrev = obj->mStartNodePtr;
-    if (!obj->field_0x1C) {
-        if (obj->mList != 0) {
-            operator delete[](obj->mList);
-            obj->mList = 0;
-        }
-    }
-}
-// reslist<cf::IFactoryEvent*>::~reslist() - retail compiles the derived
-// specialization as its own full teardown copy (not a tail-call to the base
-// dtor), identical in shape to ~_reslist_base<cf::IFactoryEvent*>.
-reslist<cf::IFactoryEvent*>::~reslist() {
-    extern void* lbl_eu_805290B8[];
-    CfReslistLayout* obj = (CfReslistLayout*)this;
-    *(void* volatile*)&obj->mVtable = (void*)lbl_eu_805290B8;
-    CfReslistNode* zero = NULL;
-    CfReslistNode* sentinel;
-    CfReslistNode* cur;
-    CfReslistNode* p;
-    sentinel = obj->mStartNodePtr;
-    cur = (CfReslistNode*)sentinel->mNext;
-    goto check;
-loop:
-    p = cur;
-    cur = (CfReslistNode*)cur->mNext;
-    p->mNext = zero;
-check:
-    sentinel = obj->mStartNodePtr;
-    if (cur != sentinel) goto loop;
-    obj->mStartNodePtr->mNext = obj->mStartNodePtr;
-    obj->mStartNodePtr->mPrev = obj->mStartNodePtr;
-    if (!obj->field_0x1C) {
-        if (obj->mList != 0) {
-            operator delete[](obj->mList);
-            obj->mList = 0;
-        }
-    }
-}
 
 // us-800ba2a8 - call47A8flag1
 // Retail is a pure GPR-rotation tail call into checkAudibleDistance with an all-GPR
@@ -2022,7 +1829,7 @@ extern "C" void sinit_800B9A40() {
 
 // us-800b1da0 - reslist<cf::IFactoryEvent*>::iterator::operator*()
 cf::IFactoryEvent*& reslist<cf::IFactoryEvent*>::iterator::operator*() const {
-    return *(cf::IFactoryEvent**)&mNode->mItem;
+    return mNode->mItem;
 }
 
 // Retail teardownGameMgr / similar loops bl this out-of-line; without the
@@ -2253,13 +2060,13 @@ cf::CfObject* gmInsertObject(void* obj) {
 // it, 112B simple loop; explicit guard+do-while - 436B, defeats unrolling.
 void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
     reslist<cf::IFactoryEvent*>* list = (reslist<cf::IFactoryEvent*>*)listv;
-    list->field_0x14 = (CfReslistNode*)mtl::MemManager::allocate_array(count * 0xc, handle);
+    list->mList = (_reslist_node<cf::IFactoryEvent*>*)mtl::MemManager::allocate_array(count * 0xc, handle);
     // Re-reads the array base through the member each iteration: the stores
     // may alias the member under MWCC's alias analysis, forcing the reload.
     for (int i = 0; i < (int)count; i++) {
-        list->field_0x14[i].mNext = 0;
+        list->mList[i].mNext = 0;
     }
-    list->field_0x18 = (u32)count;
+    list->mCapacity = count;
 }
 
 // CfGameManager / player objects whose status callback lives at vtable
@@ -2391,15 +2198,7 @@ void* findWorkById(UnkClass_805764CC* mgr, int id) {
 // (-O4,s) negotiation per walls #6/#13.
 
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count) {
-    reslist<cf::TboxInfo>* list = (reslist<cf::TboxInfo>*)tboxList;
-    TboxPoolSlot* slots = (TboxPoolSlot*)__construct_new_array(
-        mtl::MemManager::allocate_array(count * 0x24 + 0x10, handle),
-        (ConstructorDestructor)factoryCtorNop, (ConstructorDestructor)0, 0x24, count);
-    list->field_0x2c = (u32)slots;
-    for (int i = 0; i < (int)count; i++) {
-        ((TboxPoolSlot*)list->field_0x2c)[i].mLink0 = 0;
-    }
-    list->field_0x30 = (u32)count;
+    ((reslist<cf::TboxInfo>*)tboxList)->reserve((mtl::ALLOC_HANDLE)handle, count);
 }
 
 // Imports for spawnVoiceActor (voice/actor spawn path).
@@ -2541,11 +2340,11 @@ extern "C" void registerFactoryEvent__FPvPQ22cf13IFactoryEvent(UnkClass_805764CC
     // re-reads the pool base from self->[0xc94] every slot check (aliasing),
     // and keeps an explicit running byte-offset (r5) alongside the slot index
     // (r4): `lwzx r0,r3,r5` + `addi r5,r5,12` + `addi r4,r4,1`.
-    count = (int)mgr->field_0xC80.field_0x18;
+    count = (int)mgr->field_0xC80.mCapacity;
     idx = 0;
     byteOff = 0;
     while (idx < count) {
-        if (*(u32*)((u8*)mgr->field_0xC80.field_0x14 + byteOff) == 0) {
+        if (*(u32*)((u8*)mgr->field_0xC80.mList + byteOff) == 0) {
             break;
         }
         byteOff += 0xc;
@@ -3004,7 +2803,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
     factoryListDtor(&mgr->field_0xB48);
     factoryListDtor(&mgr->field_0xB28);
     factoryListDtor(&mgr->field_0xBA8);
-    factoryListDtor(mgr);
+    factoryListDtor(&mgr->mObjList);
     ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
     mgr->field_0xC48.destroy();
     gflagClearAll();
@@ -4946,7 +4745,7 @@ void* copyIterFrom(void* dst, void* src) {
     return dst;
 }
 void tboxIterBegin(void* dst, void* list) {
-    CfReslistNode* head = ((reslist<cf::TboxInfo>*)list)->mStartNodePtr;
+    CfReslistNode* head = (CfReslistNode*)((reslist<cf::TboxInfo>*)list)->mStartNodePtr;
     *(u32*)dst = (u32)head->mNext;
 }
 void* tboxIterItem(void* it) {
@@ -5098,28 +4897,6 @@ check2:
     if (cur != (CfReslistNode*)mgr->field_0xBC8.mStartNodePtr) goto loop2;
 }
 
-// us-800b2108 - reslist<cf::TboxInfo>::destroy(): unlink every node,
-// restore the sentinel, free the biased pool array and clear the pool fields.
-void reslist<cf::TboxInfo>::destroy() {
-    CfReslistNode* node = mStartNodePtr->mNext;
-    while (node != mStartNodePtr) {
-        CfReslistNode* cur = node;
-        node = cur->mNext;
-        cur->mNext = 0;
-    }
-    mStartNodePtr->mNext = mStartNodePtr;
-    mStartNodePtr->mPrev = mStartNodePtr;
-    if (field_0x34 == 0) {
-        char* pool = (char*)field_0x2c;
-        if (pool != 0) {
-            if (pool != 0) {
-                operator delete[](pool - 0x10);
-            }
-            field_0x2c = 0;
-        }
-    }
-    field_0x30 = 0;
-}
 
 
 

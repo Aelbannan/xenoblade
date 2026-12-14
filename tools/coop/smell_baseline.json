@@ -2046,10 +2046,10 @@
    "deref_arith": 8,
    "extern_c_nonlbl_decl": 33,
    "extern_c_nonlbl_def": 30,
-   "goto_count": 59,
+   "goto_count": 57,
    "pseudo_member": 5,
    "ptr_arith": 49,
-   "void_ptr": 229
+   "void_ptr": 218
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

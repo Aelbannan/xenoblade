@@ -4163,3 +4163,26 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   0x2cc vs 0x248, mostly the open-coded slot clear), about 30 open-coded `push_back` expansions on mEventQueue
   (ban:open_coded_inline), and the extab size (0x33C vs 0x380).
 
+
+## b06reslist: code_800B06A4 reslist<IFactoryEvent*>/<TboxInfo> are the real template (2026-12-15)
+- The hand `reslist<…>` ctors and dtors (vtables stored by `lbl_eu_805290A0/B8/C4/DC`) are gone. The
+  `UnkClass_805764CC` ctor/dtor already sit in a `dont_inline` block, so MWCC emits the members' template
+  ctors/dtors out of line, as it already did for `reslist<cf::CfObject*>`. Gains: both IFactoryEvent dtors,
+  `~reslist<TboxInfo>` and allocTboxPool. The vtables are now `__vt__30reslist<PQ22cf13IFactoryEvent>`,
+  `__vt__36_reslist_base<…>`, `__vt__23reslist<Q22cf8TboxInfo>` and `__vt__29_reslist_base<…>`.
+- `cf::TboxInfo` is the real 0x1C record `{u32; ml::CVec3; f32; u32; u16; u8; u8}`:
+  - The CVec3 at +4 matches the object copy at +0x720 (copyObjVec724).
+  - Its user ctor makes the pool a cookie'd `__construct_new_array`.
+  - `factoryCtorNop` is `_reslist_node<cf::TboxInfo>`'s implicit ctor, emitted after its first caller (the
+    reslist ctor).
+  - allocTboxPool is just `reserve()`. The "29 reg-swap Chaitin wall" was the hand source.
+- reslist.hpp gains an out-of-class `destroy()` with destroyList's body. Retail calls it out of line in this noauto
+  TU (`factoryListDtor` is a 4-byte tail call and destroy follows it), while IResInfo (also noauto) inlines
+  destroyList, so the header must have both. `__dt__800B151C` is `destroy__24reslist<PQ22cf8CfObject>Fv`. Both
+  destroy instances (and `__dt__800B18CC`) stay at about 80% from a pure r4/r5 swap in clearList's loop.
+- Open: `reslist<cf::IFactoryEvent*>` is still an explicit class specialization, kept only for its nested
+  `iterator` (retail `begin/end(const reslist&)`, `operator*`, `operator++`, out of line). Because of that its
+  vtables come after the implicit instantiations in .data, while retail order is IFE, TboxInfo, CfObject (reverse
+  instantiation order). So the real template's iterator is probably that nested class. Moving it into reslist.hpp
+  (about 30 includer TUs) would let the specialization go, and `__dt__800B18CC` would become `destroy<IFE*>`.
+  allocTboxEntry (84%) looks like an out-of-line push_back with the try from setItem.

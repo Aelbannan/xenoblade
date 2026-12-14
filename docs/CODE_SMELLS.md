@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1382 |
 | extern "C" definitions (forced names) | 874 |
 | `self`/register-style params | 1251 |
-| `void*` (params + locals) | 3441 |
+| `void*` (params + locals) | 3440 |
 | raw pointer offset arithmetic | 886 |
 | deref-through-cast arithmetic | 219 |
 | inline asm / `register` | 116 |
@@ -210,7 +210,7 @@ Top TUs by view debt:
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 4 | 4 | 5 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 6 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 3 | 0 | 1 | 15 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
+| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 3 | 0 | 1 | 14 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
 | libs/monolib/src/mpfsys/code_8047BB54.cpp | 13 | 1 | 10 | 30 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
 | libs/monolib/src/mpfsys/code_8047CA88.cpp | 1 | 0 | 1 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1546,7 +1546,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_params": 1,
   "view_total": 1,
-  "void_ptr": 15
+  "void_ptr": 14
  },
  "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
   "asm_insn_shim": 0,

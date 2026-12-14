@@ -501294,7 +501294,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "mpfsys::UnkClass_80471EC8::buildDisplayList()",
-      "symbol": "buildDisplayList__Q26mpfsys17UnkClass_80471EC8FPvPvUl",
+      "symbol": "buildDisplayList__Q26mpfsys17UnkClass_80471EC8FP13MpfsysMapHeadP11MpfsysDlBufUl",
       "address": "0x80476034",
       "size": "0x2A8",
       "unit": "monolib/src/mpfsys/UnkClass_80471EC8",

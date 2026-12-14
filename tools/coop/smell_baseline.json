@@ -393,14 +393,14 @@
   "libs/monolib/src/math/MathConstants.cpp": {},
   "libs/monolib/src/math/Random.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
-   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
-   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 4,
    "goto_count": 21,
    "ptr_arith": 2,
@@ -408,22 +408,21 @@
    "void_ptr": 1
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
-   "extern_c_nonlbl_decl": 13
+   "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 3,
    "ptr_arith": 6,
-   "self_params": 3,
+   "self_params": 1,
    "void_ptr": 14
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 16,
+   "extern_c_nonlbl_decl": 13,
    "extern_c_nonlbl_def": 1,
-   "self_params": 12,
-   "void_ptr": 31
+   "self_params": 10,
+   "void_ptr": 30
   },
   "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
    "deref_arith": 1,
@@ -1486,7 +1485,7 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "goto_count": 8,
-   "pseudo_member": 7,
+   "pseudo_member": 4,
    "ptr_arith": 2,
    "self_params": 1,
    "void_ptr": 5

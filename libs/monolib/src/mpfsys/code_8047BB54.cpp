@@ -464,8 +464,8 @@ extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
         layout->field_0x1C = (u8*)layout->field_0x14 + (sizeA - headerSize);
         ((UnkBuf8047BB54*)layout->field_0x1C)->field_0x0 = 0x80;
         layout->field_0x18 = (u8*)layout->field_0x14 + sizeA;
-        layout->mSub.buildDisplayList(layout->field_0xC,
-            (u8*)layout->field_0x14 + sizeA, sizeB);
+        layout->mSub.buildDisplayList((MpfsysMapHead*)layout->field_0xC,
+            (MpfsysDlBuf*)((u8*)layout->field_0x14 + sizeA), sizeB);
     }
 }
 

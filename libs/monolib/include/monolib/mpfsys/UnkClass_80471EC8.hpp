@@ -6,6 +6,8 @@
 extern const s32 MpfBillboardCount;
 
 struct MpfsysResFileHandle;
+struct MpfsysMapHead;
+struct MpfsysDlBuf;
 typedef struct _GXColor GXColor;
 class CScn;
 
@@ -40,7 +42,7 @@ public:
     bool tryAttach(void* desc, MpfsysResFileHandle* resFile, void* view, u32 arg);
     void update();
     void submitDraw(void* desc, void* arg5, void* arg6, u32 arg7);
-    void buildDisplayList(void* src, void* out, u32 total);
+    void buildDisplayList(MpfsysMapHead* src, MpfsysDlBuf* out, u32 total);
     void setLayerScale(f32 f1);
     void clearFlag(int index);
     void setFlag(int index);

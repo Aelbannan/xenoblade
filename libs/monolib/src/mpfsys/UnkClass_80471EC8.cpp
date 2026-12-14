@@ -283,9 +283,7 @@ struct MpfsysDlBuf {
 // bytes, then zero fill up to the 0x300 boundary. Finally the whole region
 // is flushed from the data cache.
 void mpfsys::UnkClass_80471EC8::buildDisplayList(
-    void* srcPtr, void* outPtr, u32 total) {
-    MpfsysMapHead* src = (MpfsysMapHead*)srcPtr;
-    MpfsysDlBuf* out = (MpfsysDlBuf*)outPtr;
+    MpfsysMapHead* src, MpfsysDlBuf* out, u32 total) {
     s32 cnt = src->field_0x10;
     out->field_08 = 0;
     out->field_0C = 0;

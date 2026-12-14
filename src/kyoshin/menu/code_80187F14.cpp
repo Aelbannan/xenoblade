@@ -24,7 +24,6 @@ extern "C" {
     float sMenuSndSeVol = 1.0f; // name-guess: MenuSnd_GetSeVol_96A0 returns this .sdata float
     float sMenuSndMasterCurVol = 1.0f; // name-guess: ramped current master volume in MenuSnd_RampMasterVol_889D0
     float sMenuSndFadeStep = 0.2f; // name-guess: per-frame fade clamp/step in MenuSnd_RampMasterVol_889D0
-    extern s32* gmSubManager60;
 }
 
 // CLibCri wrappers: retail reloc names are unmangled (C ABI), so C linkage
@@ -36,26 +35,6 @@ extern "C" s32 setStreamPanVolume__7CLibCriFv(s32, void*, s32, float, float, flo
 // The two shared name buffers are ml::FixStr<0x20> objects (defined above):
 // a char[0x20] and its byte length at +0x20, both updated through real members.
 
-struct SoundSlot {
-    s32 handle;              // 0x00
-    char name[0x40];         // 0x04
-    s32 nameLen;             // 0x44
-    float field_0x48;        // 0x48
-    float x;                 // 0x4C
-    float y;                 // 0x50
-    u16 field_0x54;          // 0x54
-    u16 field_0x56;          // 0x56
-    u16 status;              // 0x58
-    s32 backupHandle;        // 0x5C
-    char backupName[0x40];   // 0x60
-    s32 backupNameLen;       // 0xA0
-    float backupF1;          // 0xA4
-    float backupF2;          // 0xA8
-    float backupF3;          // 0xAC
-    u16 backupU16_1;         // 0xB0
-    u16 backupU16_2;         // 0xB2
-    u16 backupU16_3;         // 0xB4
-};
 
 // Reduced copy of SoundSlot used as the stack temp in MenuSnd_DispatchPlay_87F14: only
 // the fields that get swapped around are present, so the stack slot stays
@@ -74,9 +53,9 @@ struct SoundSlotTmp {
 
 // --- SIMPLE HELPERS ---
 static inline SoundSlot* sptr(s32 i) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = ((SoundSlot*)b) + i;
+    if (b != nullptr) s = b->mSlots + i;
     else s = nullptr;
     return s;
 }
@@ -101,7 +80,6 @@ struct SoundPlayParams {
 void MenuSnd_StopSlot_882AC(SoundSlot*, float, u32);
 void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
 extern "C" s32 MenuSnd_RequestPlay_88B80(s32, const char*, float, float, s32);
-void MenuSnd_RampMasterVol_889D0(SoundSlot* base);
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);
 
 extern "C" s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 flag);
@@ -116,9 +94,9 @@ float MenuSnd_GetSeVol_96A0() { return sMenuSndSeVol; }
 s32* MenuSnd_GetNameBufB_9C34() { return (s32*)&sMenuSndSeNameBuffer; }
 
 s32 MenuSnd_IsSlotFree_9BF4(s32 index) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = ((SoundSlot*)b) + index;
+    if (b != nullptr) s = b->mSlots + index;
     else s = nullptr;
     if (s != nullptr) {
         // Boolean-ize (handle == -1) so MWCC emits the addi/cntlzw/srwi idiom.
@@ -128,9 +106,9 @@ s32 MenuSnd_IsSlotFree_9BF4(s32 index) {
 }
 
 s32 MenuSnd_IsSlotLive_892C(s32 index) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = ((SoundSlot*)b) + index;
+    if (b != nullptr) s = b->mSlots + index;
     else s = nullptr;
     s32 result = 0;
     // (u32) compare: 0xFFFFFFFF cannot fit a signed 16-bit immediate, so MWCC
@@ -144,8 +122,8 @@ s32 MenuSnd_IsSlotLive_892C(s32 index) {
 // r4/r5/f1-f3 and the slot base lands in r6 (retail allocation).
 s32 MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3) {
     SoundSlot* s;
-    s32* b = gmSubManager60;
-    if (b != nullptr) s = ((SoundSlot*)b) + index;
+    MenuSndManager* b = gmSubManager60;
+    if (b != nullptr) s = b->mSlots + index;
     else s = nullptr;
     if (s == nullptr) return (s32)s;  // 0 - reuse the register so MWCC folds beq+{blr} into beqlr
     return setStreamPanVolume__7CLibCriFv(s->handle, pos, val, f1, f2, f3);
@@ -154,15 +132,15 @@ s32 MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, fl
 // vol arrives in f1 from the caller and is passed straight through to
 // MenuSnd_StopSlot_882AC - retail never reloads it (no lfs in the body).
 void MenuSnd_StopSlot1_9424(float vol) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = ((SoundSlot*)b) + 1;
+    if (b != nullptr) s = b->mSlots + 1;
     else s = nullptr;
     if (s != nullptr) MenuSnd_StopSlot_882AC(s, vol, 2);
 }
 
-void MenuSnd_StopAllSlots_8774(SoundSlot* slot) {
-    SoundSlot* s = slot;  // local copy declared before the counter -> r31, counter -> r30 (retail order)
+void MenuSndManager::stopAllSlots() {
+    SoundSlot* s = mSlots;  // local copy declared before the counter -> r31, counter -> r30 (retail order)
     for (s32 i = 0; i < 5u; i++) {
         // Volume is the global (reloaded every iteration - the call may
         // clobber it, which is why retail keeps the lfs inside the loop).
@@ -178,7 +156,7 @@ void MenuSnd_SetSlotsPause_8890(s32 active) {
     i = 0;
     off = 0;
     while (i < 5) {
-        s32* b = gmSubManager60;
+        MenuSndManager* b = gmSubManager60;
         if (b != nullptr) s = (SoundSlot*)((u8*)b + off);
         else s = nullptr;
         if (s != nullptr && (u32)s->handle != 0xFFFFFFFF) {
@@ -195,9 +173,9 @@ void MenuSnd_SetSlotsPause_8890(s32 active) {
 // vol arrives in f1 from the caller and is passed straight through to
 // MenuSnd_StopSlot_882AC - retail never reloads it (no lfs before the call).
 void MenuSnd_StopSlot0Clear_9318(s32 clearName, float vol) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = (SoundSlot*)b;
+    if (b != nullptr) s = b->mSlots;
     else s = nullptr;
     if (s != nullptr) MenuSnd_StopSlot_882AC(s, vol, 2);
     if (clearName != 0) {
@@ -209,9 +187,9 @@ void MenuSnd_StopSlot0Clear_9318(s32 clearName, float vol) {
 }
 
 void MenuSnd_StopSlot0Store_9390(const char* name) {
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = (SoundSlot*)b;
+    if (b != nullptr) s = b->mSlots;
     else s = nullptr;
     if (s != nullptr) MenuSnd_StopSlot_882AC(s, 0.0f, 2);
     if (name != nullptr) {
@@ -290,7 +268,7 @@ void MenuSnd_SetMasterAndPush_9510(float f1) {
     s32 off = 0;
     s32 i = 0;
     while (i <= 1) {
-        s32* b = gmSubManager60;
+        MenuSndManager* b = gmSubManager60;
         SoundSlot* s;
         if (b != nullptr) s = (SoundSlot*)((u8*)b + off);
         else s = nullptr;
@@ -336,7 +314,7 @@ void MenuSnd_SetSeVolPush_95F4(float f1) {
         }
         if (inRange) vol = sMenuSndMasterVol * sMenuSndPushVol;
         else vol = sMenuSndSeVol;
-        s32* b = gmSubManager60;
+        MenuSndManager* b = gmSubManager60;
         SoundSlot* s;
         if (b != nullptr) s = (SoundSlot*)((u8*)b + off);
         else s = nullptr;
@@ -380,8 +358,8 @@ void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
             if (type == 2) {
                 if ((u32)slot->backupHandle != 0xFFFFFFFF) CLibCri::stopStream(slot->backupHandle);
                 slot->backupHandle = slot->handle;
-                slot->backupNameLen = strlen(slot->name);
-                strcpy(slot->backupName, slot->name);
+                slot->backupName.mLength = strlen(slot->name.mString);
+                strcpy(slot->backupName.mString, slot->name.mString);
                 slot->backupF1 = slot->field_0x48;
                 slot->backupF2 = slot->x;
                 slot->backupF3 = slot->y;
@@ -421,110 +399,35 @@ void MenuSnd_StopAllSlots_89C88() {
 }
 
 
-extern "C" void MenuSnd_ClearSlot_88584(SoundSlot* slot) {
-    SoundSlot* start = slot + 1;
-    SoundSlot* end = slot + 5;
-    // Slot 0's live-name fields are cleared up front.
-    slot->name[0] = '\0';
-    slot->nameLen = 0;
-    slot->backupName[0] = '\0';
-    slot->backupNameLen = 0;
-    // Slots 1..4 via a typed slot loop over the real SoundSlot array.
-    for (SoundSlot* q = start; q < end; q++) {
-        q->name[0] = '\0';
-        q->nameLen = 0;
-        q->backupName[0] = '\0';
-        q->backupNameLen = 0;
-    }
-    // Reset the two stored sound names and the volume ramp state.
+MenuSndManager::MenuSndManager() {
     sMenuSndPushVol = 1.0f;
-    sMenuSndBgmNameBuffer.mString[0] = '\0';
-    sMenuSndBgmNameBuffer.mLength = 0;
-    sMenuSndSeNameBuffer.mString[0] = '\0';
-    sMenuSndSeNameBuffer.mLength = 0;
+    sMenuSndBgmNameBuffer.clear();
+    sMenuSndSeNameBuffer.clear();
     gEventWindowFlags = 0;
     sMenuSndMasterCurVol = 1.0f;
     sMenuSndFadeTarget = 0.0f;
     sMenuSndFadeStep = 0.3f;
-    // Full clear of every slot, written out longhand so MWCC emits the
-    // unrolled displaced stores off the single base pointer.
-    slot->handle = -1;
-    slot->field_0x54 = 0;
-    slot->field_0x56 = 0;
-    slot->status = 0;
-    slot->field_0x48 = 0.0f;
-    slot->backupHandle = -1;
-    slot->backupU16_1 = 0;
-    slot->backupU16_2 = 0;
-    slot->backupU16_3 = 0;
-    slot->backupF1 = 0.0f;
-    SoundSlot* s1 = slot + 1;
-    s1->handle = -1;
-    s1->field_0x54 = 0;
-    s1->field_0x56 = 0;
-    s1->status = 0;
-    s1->field_0x48 = 0.0f;
-    s1->backupHandle = -1;
-    s1->backupU16_1 = 0;
-    s1->backupU16_2 = 0;
-    s1->backupU16_3 = 0;
-    s1->backupF1 = 0.0f;
-    SoundSlot* s2 = slot + 2;
-    s2->handle = -1;
-    s2->field_0x54 = 0;
-    s2->field_0x56 = 0;
-    s2->status = 0;
-    s2->field_0x48 = 0.0f;
-    s2->backupHandle = -1;
-    s2->backupU16_1 = 0;
-    s2->backupU16_2 = 0;
-    s2->backupU16_3 = 0;
-    s2->backupF1 = 0.0f;
-    SoundSlot* s3 = slot + 3;
-    s3->handle = -1;
-    s3->field_0x54 = 0;
-    s3->field_0x56 = 0;
-    s3->status = 0;
-    s3->field_0x48 = 0.0f;
-    s3->backupHandle = -1;
-    s3->backupU16_1 = 0;
-    s3->backupU16_2 = 0;
-    s3->backupU16_3 = 0;
-    s3->backupF1 = 0.0f;
-    SoundSlot* s4 = slot + 4;
-    s4->handle = -1;
-    s4->field_0x54 = 0;
-    s4->field_0x56 = 0;
-    s4->status = 0;
-    s4->field_0x48 = 0.0f;
-    s4->backupHandle = -1;
-    s4->backupU16_1 = 0;
-    s4->backupU16_2 = 0;
-    s4->backupU16_3 = 0;
-    s4->backupF1 = 0.0f;
+    for (int i = 0; i < 5; i++) {
+        SoundSlot* s = &mSlots[i];
+        s->handle = -1;
+        s->field_0x54 = 0;
+        s->field_0x56 = 0;
+        s->status = 0;
+        s->field_0x48 = 0.0f;
+        s->backupHandle = -1;
+        s->backupU16_1 = 0;
+        s->backupU16_2 = 0;
+        s->backupU16_3 = 0;
+        s->backupF1 = 0.0f;
+    }
 }
 
 // Fade-target reset helpers sit after the slot cleanup in the retail TU.
 void MenuSnd_ResetFadeTargetA_9C70() { sMenuSndFadeTarget = -0.3f; }
 void MenuSnd_ResetFadeTargetB_9C7C() { sMenuSndFadeTarget = 0.07f; }
 
-// Deleting destructor for the 5-slot sound object (retail symbol is
-// address-named, so this is a plain free function rather than a member dtor).
-void* __dt__801886EC(SoundSlot* _this, int flags) {
-    if (_this != nullptr) {
-        // Counter declared before the slot cursor so i lands in r31 and s in
-        // r30 (retail allocation).
-        s32 i;
-        SoundSlot* s;
-        for (i = 0, s = _this; i < 5u; i++) {
-            MenuSnd_StopSlot_882AC(s, 0.0f, 2);
-            s = s + 1;
-        }
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
+MenuSndManager::~MenuSndManager() {
+    stopAllSlots();
 }
 
 // Per-frame cleanup: drop finished sounds from all 5 slots (handles whose
@@ -532,9 +435,9 @@ void* __dt__801886EC(SoundSlot* _this, int flags) {
 // target and push the new volume to the two BGM slots (0 and 1).
 // Register mapping (retail): f31=zero const, r29=slot cursor,
 // r28=temp handle, r27=loop counter, r30=-1 / r31=0 constants.
-void MenuSnd_RampMasterVol_889D0(SoundSlot* base) {
+void MenuSndManager::rampMasterVol() {
     s32 h;
-    SoundSlot* s = base;
+    SoundSlot* s = mSlots;
     u32 i = 0;
     do {
         // Ternary-as-condition reproduces retail's direct-skip branch and
@@ -625,11 +528,11 @@ extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index) {
         const char* prefix = hasSlash ? "" : "snd/adx/";
         str.format(fmt, prefix, mid, name);
         s32 i;
-        SoundSlot* cur = (SoundSlot*)gmSubManager60;
+        SoundSlot* cur = gmSubManager60->mSlots;
         if (cur == nullptr) goto notFound;
         for (i = 0; i <= 4; i++, cur++) {
             if ((u32)cur->handle == 0xFFFFFFFF) continue;
-            bool matched = (strcmp(cur->name, str.mString) == 0);
+            bool matched = (strcmp(cur->name.mString, str.mString) == 0);
             if (!matched) continue;
             goto found;
         }
@@ -662,7 +565,7 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
     if ((slot->handle == 0xFFFFFFFF)
             ? 0
             : (CLibCri::getInstance()->isStreamActive(slot->handle))) {
-        if (strcmp(slot->name, name) == 0) {
+        if (strcmp(slot->name.mString, name) == 0) {
             // Same name: restart the voice.
             if ((u32)slot->handle != 0xFFFFFFFF) {
                 CLibCri::getInstance();
@@ -678,13 +581,13 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
             slot->y = params->vol3;
             return slot->handle;
         }
-        if ((u32)slot->backupHandle != 0xFFFFFFFF && strcmp(slot->backupName, name) == 0) {
+        if ((u32)slot->backupHandle != 0xFFFFFFFF && strcmp(slot->backupName.mString, name) == 0) {
             // The backed-up name matches: pull the backup state into a temp
             // slot, silence the current voice, then swap the temp in.
             SoundSlotTmp tmp;
             tmp.handle = slot->backupHandle;
-            tmp.nameLen = strlen(slot->backupName);
-            strcpy(tmp.name, slot->backupName);
+            tmp.nameLen = strlen(slot->backupName.mString);
+            strcpy(tmp.name, slot->backupName.mString);
             tmp.field_0x48 = slot->backupF1;
             tmp.x = slot->backupF2;
             tmp.y = slot->backupF3;
@@ -702,8 +605,8 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
                 MenuSnd_StopSlot_882AC(slot, 0.0f, 2);
             }
             slot->handle = tmp.handle;
-            slot->nameLen = strlen(tmp.name);
-            strcpy(slot->name, tmp.name);
+            slot->name.mLength = strlen(tmp.name);
+            strcpy(slot->name.mString, tmp.name);
             slot->field_0x48 = tmp.field_0x48;
             slot->x = tmp.x;
             slot->y = tmp.y;
@@ -726,11 +629,11 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
         }
     }
     // No matching voice: record the new name and start playback.
-    slot->nameLen = strlen(name);
-    strcpy(slot->name, name);
+    slot->name.mLength = strlen(name);
+    strcpy(slot->name.mString, name);
     slot->x = params->vol2;
     slot->y = params->vol3;
-    s32 newHandle = CLibCri::dispatchFilePlayback(slot->name, allocHandle, 0);
+    s32 newHandle = CLibCri::dispatchFilePlayback(slot->name.mString, allocHandle, 0);
     if ((u32)newHandle != 0xFFFFFFFF) {
         slot->handle = newHandle;
         slot->field_0x54 = field14;
@@ -809,7 +712,7 @@ extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float 
         // Format the requested name into the full sound path and compare it
         // against the slot's live name.
         ml::FixStr<64> str;
-        slotName = s0->name;
+        slotName = s0->name.mString;
         // First probe picks the middle segment, second picks the directory
         // prefix. Ternaries stay inline in the format call: MWCC evaluates
         // varargs right-to-left, so the middle segment reuses the base
@@ -828,10 +731,10 @@ extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float 
         // Same name is already playing: shift it to slot 1 and clear slot 0.
         s1 = sptr(1);
         s0b = sptr(0);
-        s0name = s0b->name;
+        s0name = s0b->name.mString;
         s1->handle = s0b->handle;
-        s1->nameLen = strlen(s0name);
-        strcpy(s1->name, s0name);
+        s1->name.mLength = strlen(s0name);
+        strcpy(s1->name.mString, s0name);
         s1->field_0x48 = s0b->field_0x48;
         s1->x = s0b->x;
         s1->y = s0b->y;
@@ -839,9 +742,9 @@ extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float 
         s1->field_0x56 = s0b->field_0x56;
         s1->status = s0b->status;
         s1->backupHandle = s0b->backupHandle;
-        char* s0backup = s0b->backupName;
-        s1->backupNameLen = strlen(s0backup);
-        strcpy(s1->backupName, s0backup);
+        char* s0backup = s0b->backupName.mString;
+        s1->backupName.mLength = strlen(s0backup);
+        strcpy(s1->backupName.mString, s0backup);
         s1->backupF1 = s0b->backupF1;
         // Single load of the idle-volume constant feeds both clear stores
         // below (retail emits exactly one lfs).
@@ -911,7 +814,7 @@ common:
     s32 match;
     if (curName != nullptr && s1 != nullptr && (u32)s1->handle != 0xFFFFFFFF) {
         ml::FixStr<64> str;
-        char* slotName = s1->name;
+        char* slotName = s1->name.mString;
         bool hasDot = strstr(curName, ".") != nullptr;
         bool hasSlash = strstr(curName, "/") != nullptr;
         const char* mid = hasDot ? "" : ".adx";
@@ -927,8 +830,8 @@ common:
         SoundSlot* s1b = sptr(1);
         SoundSlot* s0 = sptr(0);
         s0->handle = s1b->handle;
-        s0->nameLen = strlen(s1b->name);
-        strcpy(s0->name, s1b->name);
+        s0->name.mLength = strlen(s1b->name.mString);
+        strcpy(s0->name.mString, s1b->name.mString);
         s0->field_0x48 = s1b->field_0x48;
         s0->x = s1b->x;
         s0->y = s1b->y;
@@ -936,8 +839,8 @@ common:
         s0->field_0x56 = s1b->field_0x56;
         s0->status = s1b->status;
         s0->backupHandle = s1b->backupHandle;
-        s0->backupNameLen = strlen(s1b->backupName);
-        strcpy(s0->backupName, s1b->backupName);
+        s0->backupName.mLength = strlen(s1b->backupName.mString);
+        strcpy(s0->backupName.mString, s1b->backupName.mString);
         s0->backupF1 = s1b->backupF1;
         s0->backupF2 = s1b->backupF2;
         s0->backupF3 = s1b->backupF3;
@@ -978,11 +881,11 @@ void MenuSnd_SilenceByName_8986C(const char* name, float vol) {
         str.format(fmt, prefix, mid, name);
         // Find the slot whose live name matches the formatted path.
         s32 i;
-        SoundSlot* cur = (SoundSlot*)gmSubManager60;
+        SoundSlot* cur = gmSubManager60->mSlots;
         if (cur == nullptr) goto notFound;
         for (i = 0; i <= 4; i++, cur++) {
             if ((u32)cur->handle == 0xFFFFFFFF) continue;
-            bool matched = (strcmp(cur->name, str.mString) == 0);
+            bool matched = (strcmp(cur->name.mString, str.mString) == 0);
             if (!matched) continue;
             goto found;
         }
@@ -1007,6 +910,8 @@ s32 MenuSnd_FindFreeSlot_87C8(u32 wantId, s32 startIdx, s32 endIdx) {
     // pass-2 cursor -> r8, cached base -> r9.
     SoundSlot* p;
     SoundSlot* q;
+    // Retail colors the base as a plain copy of the global; the member-decay
+    // form (gmSubManager60->mSlots) shifts the allocation (98.7%).
     SoundSlot* base = (SoundSlot*)gmSubManager60;
     if (base != nullptr) {
         // One shared init expression -> single mulli/add, copied into two
@@ -1044,9 +949,9 @@ void MenuSnd_PushSlotVolume_896C(s32 index, u32 type, float f1, float f2) {
     }
     if (inRange) vol = sMenuSndMasterVol * sMenuSndPushVol;
     else vol = sMenuSndSeVol;
-    s32* b = gmSubManager60;
+    MenuSndManager* b = gmSubManager60;
     SoundSlot* s;
-    if (b != nullptr) s = ((SoundSlot*)b) + index;
+    if (b != nullptr) s = b->mSlots + index;
     else s = nullptr;
     if (s != nullptr) MenuSnd_SetSlotVolume_88488(s, type, f1, vol, f2);
 }

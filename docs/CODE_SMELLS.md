@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5042 |
-| extern "C" declarations (non-lbl_*, imports) | 1795 |
-| extern "C" definitions (forced names) | 1125 |
+| extern "C" (total lines) | 5039 |
+| extern "C" declarations (non-lbl_*, imports) | 1794 |
+| extern "C" definitions (forced names) | 1124 |
 | `self`/register-style params | 1910 |
-| `void*` (params + locals) | 3980 |
+| `void*` (params + locals) | 3978 |
 | raw pointer offset arithmetic | 1077 |
 | deref-through-cast arithmetic | 239 |
 | inline asm / `register` | 116 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5665 | 941568 |
-| accepted but dirty | 2151 | 410452 |
-| accepted, body unlocated | 5052 | 597252 |
+| **clean** | 5664 | 941484 |
+| accepted but dirty | 2150 | 410316 |
+| accepted, body unlocated | 5054 | 597472 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 969 |
+| void* | 968 |
 | extC-def | 779 |
 | pseudo-member | 342 |
 | self | 281 |
@@ -449,7 +449,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCamEvent_1.cpp | 12 | 1 | 37 | 32 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 10 | 10 |
 | src/kyoshin/cf/CfCamLookatIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamTargetIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 137 | 13 | 0 | 114 | 7 | 2 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 24 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 136 | 13 | 0 | 113 | 7 | 2 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 24 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 16 | 13 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -598,7 +598,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuUpdate.cpp | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuVision.cpp | 3 | 1 | 0 | 26 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
 | src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/code_80187F14.cpp | 6 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 4 | 4 |
+| src/kyoshin/menu/code_80187F14.cpp | 6 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 5 | 1 |
 | src/kyoshin/menu/code_80272AD8.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/parts/CModelDispEquip.cpp | 1 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 4 | 0 |
@@ -4335,7 +4335,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 137,
+  "extern_c_nonlbl_decl": 136,
   "extern_c_nonlbl_def": 13,
   "goto_count": 9,
   "init_side_effect": 0,
@@ -4345,7 +4345,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
   "view_total": 3,
-  "void_ptr": 114
+  "void_ptr": 113
  },
  "src/kyoshin/cf/CfGimmick.cpp": {
   "asm_insn_shim": 0,
@@ -6046,14 +6046,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/menu/code_80187F14.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 6,
-  "extern_c_nonlbl_def": 5,
+  "extern_c_nonlbl_def": 4,
   "goto_count": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 4,
-  "schedule_pragma": 0,
-  "void_ptr": 1
+  "schedule_pragma": 0
  },
  "src/kyoshin/menu/code_8018C5FC.cpp": {
   "asm_insn_shim": 0,

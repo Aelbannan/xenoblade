@@ -562,7 +562,6 @@ void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
 extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
-extern "C" void* __dt__801886EC(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();

@@ -3393,3 +3393,13 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - setPair copies CVec3 as a block, giving paired lwz/lwz/stw/stw; retail alternates lwz/stw (91 -> 75.5 fuzzy). The old 91 came from a u32 word-copy cast.
   - The TU literal pool order: retail is 1.0, 0.0, 0.5, ...; ours starts with 0.5. setDisabled keeps the pre-existing extern lbl_eu_80667D64 until that is solved.
   - reset() uses a named mem_fun_ref local, which makes the standalone reset 100. The inlined copy in the ctor then has the two PTMF stack temps swapped.
+
+## DONE cp219
+- menusnd: gmSubManager60 (was u32 / extern "C" s32*) is `MenuSndManager*`. It is the 0x39C menu/BGM sound manager, `SoundSlot mSlots[5]` plus a trailing u32, and SoundSlot now lives in kyoshin/menu/MenuSndApi.hpp.
+  - SoundSlot's two names are ml::FixStr<64> (+0x04/+0x60). Retail's ctor opens with the peeled array-construct loop that clears name/backupName in each slot.
+  - The ctor/dtor shims are now MenuSndManager()/~MenuSndManager(): MenuSnd_ClearSlot_88584 17 -> 97, __dt__801886EC 0 -> 100. The dtor is `stopAllSlots()` inlined.
+  - The ctor's per-slot reset is a 5-iteration loop (fully unrolled by MWCC), not the old longhand.
+  - MenuSnd_StopAllSlots_8774 / MenuSnd_RampMasterVol_889D0 (whole-object callers) are the members stopAllSlots/rampMasterVol.
+  - CfGameManager uses heap new/delete. func_8007C6C0 is 90.4 -> 92.7, and all of its raw ctor shims are gone.
+- Residual: MenuSnd_FindFreeSlot_87C8 keeps the pre-existing `(SoundSlot*)gmSubManager60` copy. The member-decay form `gmSubManager60->mSlots` colors base/p/q differently (98.7).
+- Next: split SoundSlot into two 0x5C entries, cur and backup (SoundSlotTmp is exactly that entry, and DispatchPlay swaps them). Replace the raw strlen/strcpy name copies with FixStr operator=, and the sptr()/byte-offset loops with mSlots[i].

@@ -104,7 +104,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // (retail C-linkage names; signature params are informational, the emitted
 // reloc symbol is the unmangled name)
 extern "C" void* __ct__80075298(void* gmObj);
-extern "C" void MenuSnd_ClearSlot_88584(void* gmObj);
 
 extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
@@ -267,7 +266,7 @@ float gmNandFloat54;
 float gmTimeScale;
 u8 gmGameStateFlag5C;
 u8 gmVoiceFlag5D;
-u32 gmSubManager60;
+MenuSndManager* gmSubManager60;
 cf::CfSoundMan* gmSubManager64;
 float gmFloat68;
 u32 gmFrameCounter;
@@ -1353,7 +1352,7 @@ void cf::CfGameManager::resetManagerState() {
         manager->unkA8->reset();
     }
     if (gmSubManager60 != 0) {
-        MenuSnd_StopAllSlots_8774((SoundSlot*)gmSubManager60);
+        gmSubManager60->stopAllSlots();
     }
     manager->unkB0 = nullptr;
     manager->unkB4 = nullptr;
@@ -1436,13 +1435,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
 
     gmSubManager64 = new (CfRes_getAllocHandle()) cf::CfSoundMan();
 
-    heap = CfRes_getAllocHandle();
-    memory = mtl::MemManager::allocate(0x39C, heap);
-    object = memory;
-    if (memory != nullptr) {
-        MenuSnd_ClearSlot_88584(memory);
-    }
-    gmSubManager60 = reinterpret_cast<u32>(object);
+    gmSubManager60 = new (CfRes_getAllocHandle()) MenuSndManager();
 
     unkA8 = new (CfRes_getAllocHandle()) CtrlWork();
 
@@ -1459,7 +1452,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
 void* cf::CfGameManager::func_8007C8C8() {
     void* ret = (void*)this->unkAC->pumpCommands(&gmCommandBufferState);
     if (gmSubManager60 != 0) {
-        MenuSnd_RampMasterVol_889D0((SoundSlot*)gmSubManager60);
+        gmSubManager60->rampMasterVol();
     }
     // updateBattleManager takes cf::CBattleManager* (decl on CBattleManager.hpp);
     // explicit cast - the singleton getter returns void* and MWCC rejects
@@ -2346,7 +2339,7 @@ void cf::CfGameManager::teardownGameManager() {
     }
     gmTeardown();
     if (gmSubManager60 != 0) {
-        __dt__801886EC(reinterpret_cast<void*>(gmSubManager60), 1);
+        delete gmSubManager60;
         gmSubManager60 = 0;
     }
     if (gmSubManager64 != 0) {

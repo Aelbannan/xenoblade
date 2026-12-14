@@ -212,6 +212,7 @@ struct CUICfIdTable {
 };
 
 class CUICfManager;
+extern "C" int CUICfManager_isWorldMapBusy(CUICfManager* singleton);
 
 // Flat retail helper that fills the CTTask move-function words; it needs
 // member access to the protected CTTask base storage.

@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5608 | 941268 |
-| accepted but dirty | 1969 | 374268 |
+| **clean** | 5612 | 941308 |
+| accepted but dirty | 1965 | 374228 |
 | accepted, body unlocated | 5291 | 633736 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -59,11 +59,11 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 901 |
+| void* | 900 |
 | extC-def | 705 |
 | pseudo-member | 269 |
 | self | 238 |
-| extC-decl | 173 |
+| extC-decl | 163 |
 | goto | 136 |
 | ptr-arith | 95 |
 | deref-arith | 24 |
@@ -79,8 +79,8 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/code_800B06A4.cpp | 101 | 8296 | 47 | 6100 |
 | src/kyoshin/CUIWindowManager.cpp | 38 | 8096 | 7 | 748 |
-| src/kyoshin/CUICfManager.cpp | 47 | 7864 | 7 | 1152 |
 | src/kyoshin/code_800A75FC.cpp | 35 | 7864 | 11 | 2444 |
+| src/kyoshin/CUICfManager.cpp | 43 | 7824 | 11 | 1192 |
 | src/kyoshin/cf/CfRes.cpp | 82 | 6884 | 53 | 4860 |
 | src/kyoshin/CEquipItemBox.cpp | 10 | 6380 | 75 | 21400 |
 | src/kyoshin/CMainMenu.cpp | 4 | 6148 | 9 | 1108 |
@@ -94,11 +94,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1823  |  inside accepted functions: **310**  |  unmatched: 1513
+- expression sites: 1823  |  inside accepted functions: **309**  |  unmatched: 1514
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 652 | 151 |
+| `cast_byte_ptr_arith` | 652 | 150 |
 | `ptr_offset_deref` | 388 | 64 |
 | `cast_byte_offset_deref` | 357 | 31 |
 | `subscript_on_cast` | 220 | 23 |
@@ -110,7 +110,7 @@ Top TUs by raw offsets inside accepted functions:
 | TU | accepted sites |
 |---|---|
 | src/kyoshin/CUIWindowManager.cpp | 27 |
-| src/kyoshin/CUICfManager.cpp | 23 |
+| src/kyoshin/CUICfManager.cpp | 22 |
 | libs/monolib/src/core/CView.cpp | 20 |
 | src/kyoshin/cf/CfCam.cpp | 19 |
 | src/kyoshin/cf/object/CBattleState.cpp | 13 |
@@ -421,7 +421,7 @@ Top TUs by view debt:
 | src/kyoshin/CTutorial.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTutorialList.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 4 |
-| src/kyoshin/CUICfManager.cpp | 22 | 27 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 3 | 0 | 0 | 0 | 49 | 23 |
+| src/kyoshin/CUICfManager.cpp | 22 | 27 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 3 | 0 | 0 | 0 | 49 | 22 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 10 | 23 | 20 | 12 | 0 | 0 | 0 | 0 | 101 | 5 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 25 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3993,7 +3993,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 3,
   "ptr_arith": 11,
   "ptr_sites": 49,
-  "ptr_sites_accepted": 23,
+  "ptr_sites_accepted": 22,
   "schedule_pragma": 0,
   "void_ptr": 10
  },

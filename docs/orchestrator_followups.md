@@ -4186,3 +4186,31 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   instantiation order). So the real template's iterator is probably that nested class. Moving it into reslist.hpp
   (about 30 includer TUs) would let the specialization go, and `__dt__800B18CC` would become `destroy<IFE*>`.
   allocTboxEntry (84%) looks like an out-of-line push_back with the try from setItem.
+- 2026-12-15 iterator follow-up (reverted, not landable yet). Findings:
+  - With `reslist<IFE*>` as the real template, `for (it = l.begin(); it != l.end(); ++it)` loops in
+    `#pragma dont_inline` blocks (buildSingleton, teardownGameMgr, removeManagedObject) emit exactly retail's
+    out-of-line set and order: `begin__30reslist<…>CFv`, `__ml__86_reslist_iterator<…>`, `__pp__…`, `end__…CFv`,
+    `__ne__…` (wordsDiffer). `__dt__800B18CC` is `destroy<IFE*>`.
+  - Retail's begin/end return through a hidden pointer (dst r3, list r4). Scratch compiles show MWCC does that
+    only when the iterator has a user copy ctor or a user dtor; otherwise it returns in r3. Adding a copy ctor to
+    `_reslist_iterator` regresses about 10 units (CDeviceFileCri, CView, CWorkRoot, CMenuBattleMode, CProc extab…).
+    So either retail's iterator API differs (e.g. `iterator::begin(const reslist&)`), or those units' matches lean
+    on the trivial copy. Unresolved.
+  - Out-of-class iterator ops in reslist.hpp instead regress CBattleManager/CHelpManager/CDeviceFileCri (also
+    noauto, retail inlines), so a per-function no-inline context is the mechanism. The dont_inline blocks cost
+    ban:pragma +6.
+  - teardownGameMgr's frame (outer 24, it 20, mid 16, end 12, temp 8) shows `mid`/`end` are temporaries. The
+    "CfGameManager" helpers at 0x8008025C (copyItemSourceNode = begin 0x10, getObjectNodePtr = `*` 0xC,
+    linkItemNode = postfix `++(int)` 0x18, checkFlagEquality = end 0xC, compareFlagValues = `!=` 0x1C) are the
+    same ops for `reslist<cf::CfObject*>`, with about 60 call sites in code_800B06A4 and CfGameManager.
+    tboxIterBegin/copyWordAt4/iterWordsDiffer/tboxIterStep look like the TboxInfo set. The whole family should
+    convert together once the return-ABI question is settled.
+
+## 2026-12-15 uicforder (CUICfManager.cpp retail text order)
+- Function definitions reordered to retail .text order (free-slot helpers, ctor, dtor, Init/Term/Move,
+  Move states, OnFileEvent, FlagEvent1, queue family, slot wrappers, isWorldMapBusy, then the
+  CTTask<CTest>/CTTask<CUICfManager> explicit specializations); includes/decls/macros hoisted ahead
+  in their original relative order. isWorldMapBusy moved out of its extern "C" decl block (flat
+  decl added to CUICfManager.hpp). Pure ordering: no body changes. Gains: IFlagEvent dtor,
+  reslist<IUICf*> dtor, @88@ dtor thunk, queueFadeMenu, plus four ≈→✓ (rodata/pool order).
+- Remaining: retail-only weak `__dt__8012FF74` (IWorkEvent dtor) record at the head of .text.

@@ -25,9 +25,33 @@ namespace cf {
 // 0x48 is overwritten by the derived ctor). Own fields begin at 0x4C.
 // mStateFunc (0x108) is a ptmf updated on transitions and dispatched per tick.
 // Layout recovered from the retail ctor and the state update functions.
+class CfObjectActor;
+
 class CtrlMovePC : public CtrlMoveBase {
 public:
     CtrlMovePC(void* owner, void* obj);
+
+    void releaseTaskReset();
+    void condFullReset(int flag);
+    void resetAndSetPos(const ml::CVec3* pos);
+    void topTickDispatch();
+
+    // state functions (dispatched through mStateFunc)
+    int tickCounterWrap();
+    int flagTransitionReset();
+    int facingSinCosUpdate();
+    int counterFacingUpdate();
+    void func_8019A9C4();
+    int updateWalk();
+    int enterApproach();
+    int updateApproach();
+    int updateTop();
+    int steerToGoal();
+    int updateFollow();
+    int updateReposition();
+    void tickState();
+    f32 probeGoalAngle();
+    void updatePairFollow();
 
     // --- CtrlMovePC own fields ---
     u32 mFlags4C;              // 0x4C state/condition flags
@@ -44,56 +68,18 @@ public:
     ml::CVec3 mVecC0;          // 0xC0
     ml::CVec3 mVecCC;          // 0xCC
     ml::CVec3 mVecD8;          // 0xD8
-    ml::CVec3 mVecE4;          // 0xE4 (recovered from movePcSteerToGoal)
+    ml::CVec3 mVecE4;          // 0xE4 (recovered from steerToGoal)
     ml::CVec3 mVecF0;          // 0xF0 follow-mode candidate spot
     f32 mDistFC;               // 0xFC
     f32 mFloat100;             // 0x100
     char mPad104[0x4];         // 0x104..0x107
     int (CtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
-    void* mPlayer;             // 0x114 player wrapper (CfObject @ +0x3e9c)
-    void* mObject;             // 0x118 controlled object wrapper
+    CfObjectActor* mPlayer;    // 0x114 party leader actor
+    CfObjectActor* mObject;    // 0x118 controlled actor
     UnkClass_8047E064* mTask;  // 0x11C active move task (pool node)
     s16 mShort120;             // 0x120
     s16 mShort122;             // 0x122
     s16 mArr124[18];           // 0x124..0x146
-};
-
-// Move state sub-object (pointed by CfObjWrap::mSub): horizontal velocity
-// components at 0x3F0/0x3F8, condition flags at 0x4EC, anim state at 0x530.
-struct CfMoveSub {
-    u8 pad_00[0xC];
-    u32 mField0C;             // 0x0C
-    u8 pad_10[0x3E0];         // 0x10..0x3EF
-    f32 mField3F0;            // 0x3F0
-    f32 mField3F4;            // 0x3F4
-    f32 mField3F8;            // 0x3F8
-    u8 pad_3FC[0xF0];         // 0x3FC..0x4EC
-    u32 mField4EC;            // 0x4EC
-    u8 pad_4F0[0x40];         // 0x4F0..0x530
-    u16 mField530;            // 0x530
-};
-
-// Wrapper for the object referenced by mObject/mPlayer: the move-state
-// sub-object at +0x3F60 and the animation id u16 at +0x455A.
-struct CfObjWrap {
-    u8 pad_00[0x4];           // 0x00..0x03
-    void* mField04;           // +0x04 sub-object (getCtrl-style vtable)
-    u8 pad_08[0x3F20];        // 0x08..0x3F27
-    u16 mField3F28;           // +0x3F28 character id (u16)
-    u8 pad_3F2A[0x36];        // 0x3F2A..0x3F5F
-    CfMoveSub* mSub;          // +0x3F60
-    u8 pad_3F64[0x5F6];       // 0x3F64..0x455A
-    u16 mField455A;           // +0x455A
-};
-
- 
-// State sub-object returned by CfObject::UVF48 (void* at vtable 0x110 on the
-// embedded move object; f32 at +0x14, s16 at +0x1AC).
-struct CfObjState {
-    u8 pad_00[0x14];
-    f32 mField14;             // 0x14
-    u8 pad_18[0x1AC - 0x18];
-    s16 mField1AC;            // 0x1AC
 };
 
 // Object referenced by CtrlMovePC::mpSomePtr (u16 at +0x22).
@@ -102,7 +88,7 @@ struct CfBase30Obj {
     u16 mField22;             // 0x22
 };
 
-// Embedded move-object slots (object at CfObjWrap +0x3E9C, a CfObjectMove) are
+// Embedded move-object slots (CfObjectActor's CfObjectMove base at +0x3E9C) are
 // called as real virtuals; retail slot map (verified against the CfObjectPc
 // vtable group at lbl_eu_80529DA0):
 //   +0x8C CfObject::UVF15 (float)      +0xAC CfObject::UVF23 (CVec3*)
@@ -148,35 +134,16 @@ extern int (cf::CtrlMovePC::*const lbl_eu_80532CBC)();
 
 // The 20 retail functions (placeholder symbols). Implemented in CtrlMovePC.cpp.
 extern "C" {
-void movePcTopTickDispatch(cf::CtrlMovePC* self);
-void movePcReleaseTaskReset(cf::CtrlMovePC* self);
-
-void movePcResetAndSetPos(cf::CtrlMovePC* self, const Vec* pos);
 
 
 
 
 
-int  movePcFacingSinCosUpdate(cf::CtrlMovePC* self);
 
 
 
 
-int  movePcTickCounterWrap(cf::CtrlMovePC* self);
-int  movePcFlagTransitionReset(cf::CtrlMovePC* self);
-int  movePcCounterFacingUpdate(cf::CtrlMovePC* self);
+
 
 
 }
-void movePcCondFullReset(void* ctrl, int flag); // matches CfGameManager.hpp / CfGimmickObject.hpp
-int  movePcUpdateTop(cf::CtrlMovePC* self);
-void func_8019A9C4(cf::CtrlMovePC* self);
-int  movePcUpdateWalk(cf::CtrlMovePC* self);
-int  movePcEnterApproach(cf::CtrlMovePC* self);
-int  movePcUpdateApproach(cf::CtrlMovePC* self);
-int  movePcSteerToGoal(cf::CtrlMovePC* self);
-int  movePcUpdateFollow(cf::CtrlMovePC* self);
-int  movePcUpdateReposition(cf::CtrlMovePC* self);
-void movePcTickState(cf::CtrlMovePC* self);
-f32 movePcProbeGoalAngle(cf::CtrlMovePC* self);
-void movePcUpdatePairFollow(cf::CtrlMovePC* self);

@@ -18,6 +18,7 @@
 
 namespace cf {
 class CtrlAct;
+class CActParamAnimGame;
 // Forward declarations for the real slot signatures of the CfObject/CfObjectPc
 // vtables below (the owning headers are not included here).
 class CBattleState;

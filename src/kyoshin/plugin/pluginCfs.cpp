@@ -25,6 +25,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CtrlPc.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 
 // Retail passes the character id to CItemBlock_getKindSlot untruncated; the
@@ -49,11 +50,9 @@ extern "C" {
     int CItemBlock_addSlotCount(int);
     void CItemBlock_setCount(int);
     void CItem_AddBlockCountClamped(int);
-    // CItemBlock_setKindFlag / CItemBlock_getKindSlot / CItemBlock_getSlotU16 / CItem_initItemImplInstances /
-    // movePcCondFullReset: declared by kyoshin/cf/CfGameManager.hpp above - local
+    // CItemBlock_setKindFlag / CItemBlock_getKindSlot / CItemBlock_getSlotU16 / CItem_initItemImplInstances:
+    // declared by kyoshin/cf/CfGameManager.hpp above - local
     // re-declarations with different types trip MWCC 10197.
-    // (Header decl moved to kyoshin/cf/CtrlMovePC.hpp by a concurrent
-    // rename; spell the canonical (void*, int) form locally.)
 
     void CItem_clearCharSubSlot(int, int, void*);
     void CItemData_initFromFamily(void*, int, int);
@@ -100,7 +99,6 @@ int scanBattleReady();
 void resetTboxThenMask(void*);
 void CtrlObjectParam_RefreshAllEquipImpls();
 void CItemBlock_clearSlotCnt();
-void movePcCondFullReset(void*, int);
 void UIBattleReleaseAll();
 
 
@@ -1126,11 +1124,10 @@ int makeParty(VMThread* pThread) {
     for (int i = 0; i < 3; i++) {
         pos[i] = ml::CVec3::zero;
         scale[i] = zeroF;
-        cf::unkPartyPlayerDispatch* player =
-            (cf::unkPartyPlayerDispatch*)cf::CfGameManager::getPlayer(i);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            pos[i] = *player->getPosPtr();
-            scale[i] = player->getScale();
+            pos[i] = *player->CfObject_getPosVector();
+            scale[i] = player->CfObject_getMoveHeadAngle();
         }
     }
 
@@ -1147,11 +1144,10 @@ int makeParty(VMThread* pThread) {
     }
 
     for (int i = 0; i < 3; i++) {
-        cf::unkPartyPlayerDispatch* player =
-            (cf::unkPartyPlayerDispatch*)cf::CfGameManager::getPlayer(i);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            player->setPos(&pos[i]);
-            player->setScale(scale[i]);
+            player->CfObject_setMoveTargetVec(&pos[i]);
+            player->CfObject_setMoveHeadAngle(scale[i]);
         }
     }
 
@@ -1806,12 +1802,11 @@ int waitPop(VMThread* vmThread) {
 // --- partyWarp (us-8004b154) ---
 int partyWarp(VMThread* vmThread) {
     for (int i = 1; i < 3; i++) {
-        cf::unkPartyPlayerDispatch* player =
-            (cf::unkPartyPlayerDispatch*)cf::CfGameManager::getPlayer(i);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            CTaskGame* task = player->getTask();
-            if (task != NULL) {
-                movePcCondFullReset(&task->unk8C, 1);
+            cf::CtrlPc* ctrl = (cf::CtrlPc*)player->CfObject_getCurrentTarget();
+            if (ctrl != NULL) {
+                ctrl->mMovePc.condFullReset(1);
             }
         }
     }

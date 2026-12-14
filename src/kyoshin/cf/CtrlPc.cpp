@@ -196,7 +196,7 @@ cf::CtrlPc::CtrlPc(void* owner, int arg)
 }
 
 cf::CtrlPc::~CtrlPc() {
-    movePcReleaseTaskReset(&mMovePc);
+    mMovePc.releaseTaskReset();
 }
 
 // Retail CtrlPc_UpdatePadState (0x80097B0C): per-frame player pad-state maintenance.
@@ -295,7 +295,7 @@ probe100:
             goto tail;
         }
     }
-    movePcTopTickDispatch(&mMovePc);
+    mMovePc.topTickDispatch();
     mField10 = mFieldC;
     if (player()->CBattleState_isStatusActive(6) != 0 ||
         (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0)) {
@@ -305,7 +305,7 @@ tail:
     updateBattleState();
     emptyHook();
     if (dispatched != 0) {
-        func_8019A9C4(&mMovePc);
+        mMovePc.func_8019A9C4();
     }
 }
 

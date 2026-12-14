@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/cf/CtrlPc.hpp"
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
@@ -26,7 +27,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
 void setChildB59__(void* obj, s8 val);
 int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
-void movePcResetAndSetPos(u8* record, const ml::CVec3* pos);
 void cfCam_syncFollowD(void);
 extern f32 lbl_eu_8066AF20;
 }
@@ -50,13 +50,6 @@ static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
 };
 
 namespace cf {
-
-// Target object handed back by the player's move sub-object; its +0x8C
-// block is the move-reset record.
-struct WarpMoveTarget {
-    u8 pad00[0x8C];
-    u8 record[4];
-};
 
 static inline CfObjectEff*& warpEffect0(CfGimmickWarp* self) {
     return self->field_78;
@@ -453,9 +446,9 @@ void CfGimmickWarp::doWarp() {
                     if (CPartsChange_ProcessPartyInfo(&record, &dest) != 0) {
                         actor->CfObject_syncMoveTarget(&dest);
                         actor->CfObject_setMoveYaw(yaw);
-                        WarpMoveTarget* target = (WarpMoveTarget*)actor->CfObject_getCurrentTarget();
-                        if (target != 0) {
-                            movePcResetAndSetPos(target->record, &pos);
+                        cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->CfObject_getCurrentTarget();
+                        if (ctrl != 0) {
+                            ctrl->mMovePc.resetAndSetPos(&pos);
                         }
                     }
                 }

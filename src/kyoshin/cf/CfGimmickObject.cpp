@@ -19,6 +19,7 @@ static float delta = 0.0f;
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/CtrlPc.hpp"
 
 // .data 0xD8: PMF dispatch tables and column-name pointer tables (the
 // column names are unpooled literals: long ones in .rodata 80507AA0-80507B3C,
@@ -723,7 +724,7 @@ int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self) {
 // field_188, 16 bytes per entry) drives: a +0x170 activation countdown,
 // camera events (CamEvtProgramEventCam), per-LOD frame updates (GimObjApplyLodFrame), the
 // +0x68 map-object status (CfObjectMove_setAnimModeArgs), a player-control reset (getPlayer
-// slot 0x110 -> movePcCondFullReset), the area-manager attach (createBattleActor with
+// slot 0x110 -> CtrlMovePC::condFullReset), the area-manager attach (createBattleActor with
 // vtable slots 0x9C/0xC4) and the step sound (CfSoundMan_ApplySlotStop / playActorSound /
 // CfGimmick_PlaySoundAtPosScaled / CfGimmick_PlaySoundAtPos, plus the CfSoundMan_TouchSlotById volume slot).
 
@@ -767,9 +768,9 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
             if (pc != NULL) {
-                void* task = pc->CfObject_getCurrentTarget();
-                if (task != NULL)
-                    movePcCondFullReset(&static_cast<CTaskGame*>(task)->unk8C, 1);
+                cf::CtrlPc* ctrl = (cf::CtrlPc*)pc->CfObject_getCurrentTarget();
+                if (ctrl != NULL)
+                    ctrl->mMovePc.condFullReset(1);
             }
         }
     }

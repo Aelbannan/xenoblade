@@ -13,8 +13,6 @@
 namespace cf { class CtrlMovePC; }
 // Declared fully in CtrlMovePC.hpp (not includable here - conflicting views);
 // retail C-ABI names for the CtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
-extern "C" void movePcTopTickDispatch(cf::CtrlMovePC* self);
-void func_8019A9C4(cf::CtrlMovePC* self);
 
 // ---------------------------------------------------------------------------
 // Small layout views shared by the pad-handler functions (defined before the

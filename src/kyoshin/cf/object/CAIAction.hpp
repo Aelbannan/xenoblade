@@ -84,6 +84,17 @@ public:
     u32 dispatchAct(const void* cmd);
     void clearTrailer();
     void updateEntriesDelta(f32 delta);
+    u32 ringPrepend(const CAIActionSlot* in);
+    void ringCompact();
+    int ringAppend(const CAIActionSlot* in);
+    void storeEntry(int index, int b0, int b1, int b2, int b3, int b4, int b5, int b6, int b7,
+                    int b8, int b9, int b10, int flags);
+    void clearRingBits0006();
+    void resetEntries();
+    int fetchAction(CAIActionSlot* out);
+    void rebootAction();
+    // Every retail caller passes a second word (0 or 0xD); the body never reads it.
+    void installArts(u32 sel, u32 unused);
 
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
@@ -104,11 +115,6 @@ inline CAIAction::~CAIAction() {}
 
 } // namespace cf
 
-// (The former C++-linkage forward decls of aiRebootAction / aiAppendToRing /
-// aiRingPrepend were removed: they overloaded the extern "C" forms on
-// CVision.hpp / chain/CChain.hpp (MWCC 10197) in every TU that includes
-// both headers. The definitions in CAIAction.cpp are marked extern "C"
-// directly; callers use the canonical extern "C" header decls.)
 
 extern void initAIActionTable(void*);
 extern void clearAIActionTable();
@@ -192,17 +198,6 @@ struct CAIActionQuery {
 // other ~30 TU-local declarations (divergent extern "C" type lists for one
 // symbol break every TU whose include chain pulls two of them together with
 // "illegal function overloading" 10197).
-// Canonical family form (void*, int*, int) - MUST match CfObjectPc.hpp:77 /
-// code_802B8A3C.hpp / the other ~30 TU-local declarations (divergent extern
-// "C" type lists for one symbol break every TU whose include chain pulls two
-// of them together with "illegal function overloading" 10197).
-// NOTE (agent pi-019fef06, 2026-08-11): the two declarations below were
-// changed from CAIActionEnumHolder* to void* to match the identical extern
-// "C" declarations already in CVision.hpp (included alongside this header
-// by CBattleManager.hpp). With both typed pointers visible in one TU, MWCC
-// reports (10197) illegal function overloading, breaking every TU that
-// includes both headers. ABI is unchanged (opaque pointer).
-extern "C" int aiFetchAction(void* a, void* b);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }
@@ -217,5 +212,3 @@ extern "C" void* findObjB28ById(s32);
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 extern "C" int rand(void);
 
-// C++-linkage helpers owned by kyoshin/cf/object/CAIAction.
-void aiActionClearBits0006(void* self);

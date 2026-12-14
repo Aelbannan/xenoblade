@@ -868,7 +868,7 @@ void walkReslistByName(UnkClass_805764CC* mgr, const char* name) {
         cur = cur->mNext;
 
         if (data->type94 == 2) {
-            if (name == NULL || strcmp((const char*)data->buf120, name) == 0) {
+            if (name == NULL || strcmp(data->name120, name) == 0) {
                 removeManagedObject(mgr, (cf::CfObject*)data);
             }
         }
@@ -4865,8 +4865,8 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                 s32 ty = item->type94;
                 if (ty == 3) {
                     if (eligible == 0) {
-                        func_8008372C__Q22cf13CfGameManagerFv(
-                            item->buf120, item->buf120 + 0x14, item->field74);
+                        cf::CfGameManager::func_8008372C(
+                            item->name120, item->name134, item->field74);
                     }
                     b62 = 1;
                 }
@@ -4935,7 +4935,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                             float fv = item->field148;
                             cf::CfGameManager::queueSceneEventB(
                                 lo, hi, (u32)(unsigned long)out30,
-                                (u32)(unsigned long)item->buf120, fv);
+                                (u32)(unsigned long)item->name120, fv);
                         }
                     } else if (ty == 6) {
                         if (gate69 == 0 && gate13 == 0) {
@@ -4956,7 +4956,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                                 float fv = item->field148;
                                 cf::CfGameManager::queueSceneEventC(
                                     lo, hi, (u32)(unsigned long)out24,
-                                    (u32)(unsigned long)item->buf120,
+                                    (u32)(unsigned long)item->name120,
                                     item->h15C, item->h15A, item->h160, item->h15E,
                                     fv);
                             }

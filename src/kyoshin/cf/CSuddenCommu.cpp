@@ -40,10 +40,6 @@
 // Battle-actor base pointer: CfGameManager::getPlayer(i) returns the embedded
 // CfObjectMove at base+0x3E9C; subtracting 0x3E9C recovers the base used by
 // the sudden-commu functions. Only the touched fields are declared.
-struct CSuddenCommuVoiceAct {
-    u8 pad_00[0x8];
-    u16 field_3388;   // 0x3388 relative to the actor base
-};
 
 // Sub-object at actor+0x04: virtual slot 0x30 returns the object-list head
 // (its first word is read as u32 and handed to testActorStatus).
@@ -66,9 +62,7 @@ struct CSuddenCommuActor {
     CSuddenCommuSub4* field_4;      // 0x04 (sub-object, vtable slot 0x30)
     u8 pad_08[0x15E0 - 0x08];
     cf::CActorParamStatusTable* field_15E0;              // 0x15E0 (battle-object handle probed via IdTable_QuerySumFloat)
-    u8 pad_15E4[0x3380 - 0x15E4];
-    CSuddenCommuVoiceAct voiceAct;  // 0x3380 (handed to aiActionClearBits0006)
-    u8 pad_338A[0x3E9C - 0x338A];
+    u8 pad_15E4[0x3E9C - 0x15E4];
     void* moveSpot;                 // 0x3E9C (getPlayer() points here)
     u8 pad_3EA0[0x3ED4 - 0x3EA0];
     CSuddenCommuBody36C* field_3ED4;  // 0x3ED4
@@ -1196,9 +1190,9 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
         holder.get()->startEnumObjects(0x100, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
-            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
-            actor->voiceAct.field_3388 |= 0x2;
+            cf::CfObjectActor* actor =
+                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+            actor->ring.unk4 |= 0x2;
         }
     }
     {
@@ -1206,9 +1200,9 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
         holder.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
-            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
-            actor->voiceAct.field_3388 |= 0x2;
+            cf::CfObjectActor* actor =
+                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+            actor->ring.unk4 |= 0x2;
         }
     }
     // Split RMW so the last store is a plain stw (ctor epilogue shape):
@@ -1219,7 +1213,7 @@ void SuddenCommuMarkCommuVoices(CSuddenCommu* commu) {
 }
 
 // Sudden-commu flag-clear sweep: when field_24 bit 0x2 is set, clear it and
-// call aiActionClearBits0006 on every battle actor's voice-act sub-object (+0x3380)
+// clear ring bits 0x6 on every battle actor's CAIAction (+0x3380)
 // across both enum lists.
 void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
     if (!(commu->field_24 & 0x2)) return;
@@ -1229,9 +1223,9 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
         holder.get()->startEnumObjects(0x100, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
-            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
-            aiActionClearBits0006(&actor->voiceAct);
+            cf::CfObjectActor* actor =
+                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+            actor->clearRingBits0006();
         }
     }
     {
@@ -1239,9 +1233,9 @@ void SuddenCommuClearCommuVoices(CSuddenCommu* commu) {
         holder.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
-            CSuddenCommuActor* actor = (CSuddenCommuActor*)list->getObjectAt(i);
-            if (actor != 0) actor = (CSuddenCommuActor*)((CSuddenCommuActorHead*)actor - 1);
-            aiActionClearBits0006(&actor->voiceAct);
+            cf::CfObjectActor* actor =
+                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+            actor->clearRingBits0006();
         }
     }
 }

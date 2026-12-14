@@ -51,7 +51,6 @@ extern "C" int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, 
 // Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.
 // (testActorStatus comes from CtrlMovePC.hpp.)
 extern "C" void clrAnimEff(void* obj);
-extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" void* __dynamic_cast(void* src, long offset, const void* src_type,
                                 const void* dst_type, void* src2dst);
 // Declared by kyoshin/CMainMenu.hpp.

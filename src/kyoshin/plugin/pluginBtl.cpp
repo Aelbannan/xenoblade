@@ -104,7 +104,6 @@ extern "C" {
 
 
     // Voice / action helpers
-    void aiRebootAction(void* self);
 
     // PTG / tension helpers
     void* ArtsSelect_GetContainer();
@@ -378,17 +377,14 @@ int breakVision(VMThread* pThread) {
     cf::CVisionSub* visionList = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
     if (visionList != 0) {
         cf::CfObject* actor = (cf::CfObject*)findObjectById__Fi(visionList->field_00);
-        cf::CActorParam* voiceAction = (cf::CActorParam*)MapFx_ResolveOwner(actor);
+        cf::CfObjectActor* voiceAction = MapFx_ResolveOwner(actor);
         // Retail re-fetches the manager here instead of caching it across the
         // intervening calls (keeps the frame small).
         bm = cf::CBattleManager::getInstance();
         bm->mVision.routeVisionSlotFx(visionList, 5, 1, 0);
         if (voiceAction != 0) {
-            // Different syntax families stop MWCC from CSE-ing the address
-            // into an in-place update of voiceAction (retail recomputes the
-            // addi per call).
-            aiRebootAction((u8*)voiceAction + 0x3380);
-            aiActionClearBits0006(&((u8*)voiceAction)[0x3380]);
+            voiceAction->rebootAction();
+            voiceAction->clearRingBits0006();
         }
     }
     return 0;

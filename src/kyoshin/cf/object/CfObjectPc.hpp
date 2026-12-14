@@ -29,8 +29,6 @@ extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* self, cf::CfOb
 // unmangled names, so the declarations need C linkage to emit the exact
 // reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
 extern "C" void __ct__8009F8B8(u8* obj);   // CtrlObjectParam.cpp (arts/param ctor)
-void aiResetTables(void* self);                  // CAIAction.cpp
-extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);    // CAIAction.cpp
 
 void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 extern "C" void ColiSetMoveVec2(void* region, int param, float a, float b);
@@ -41,8 +39,6 @@ unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: the real definition is CActorParam_copyAll(CActorParam* dst, CActorParam*
 // src) - the write target comes FIRST.
 void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // CActorParam.cpp
-void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
-    int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13);
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

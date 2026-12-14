@@ -143,7 +143,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             mst.ring.queue.mSize = 0;
             mst.ring.queue.mFront = 0;
         }
-        aiRingCompact(&static_cast<cf::CAIAction&>(*mActor));
+        mActor->ringCompact();
         mActor->unkB18 = 0;
         mActor->ring.unk4 &= ~0x10;
         // Retail caches the actor in r29 for exactly this probe pair.
@@ -325,7 +325,7 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             req.entry.flags = 0;
             req.entry.b2 = 6;
         }
-        aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
+        mActor->ringPrepend(&req);
         break;
     }
     case 0x10: {
@@ -372,7 +372,7 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
                 req.entry.flags = 0;
                 req.entry.b2 = 6;
             }
-            aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
+            mActor->ringPrepend(&req);
         }
         // Handler probes (ids 0x805/0x1a/0x19), then a conditional 0x31
         // move-state request gated on the driver flag word.

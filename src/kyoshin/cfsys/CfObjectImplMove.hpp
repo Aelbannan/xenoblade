@@ -211,7 +211,6 @@ void updatePosition(void* self);
 
 // Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
 
-void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void stopVoiceA(void* self);
@@ -285,7 +284,6 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 extern const char* sMoveNeckJoint;
 
 // Presentation / sound / effect helpers used by the move-event dispatchers.
-extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CVision.hpp/CtrlPc.hpp)
 #include <string.h>
 // Single shared flat-name form (CfGimmickEne/CfGimmickObject/CVision/
 // CfMapMineManager/CPartsChange convention).

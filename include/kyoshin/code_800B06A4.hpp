@@ -1016,7 +1016,6 @@ extern const float lbl_eu_806669DC;
 // CfGameManager imports (retail mangled names).
 extern "C" u32 isPlayerInEventRange__Q22cf13CfGameManagerFv(void* gm);
 // Imports used by func_800B7AF0.
-extern "C" void func_8008372C__Q22cf13CfGameManagerFv(void* a, void* b, u32 c);
 extern "C" void func_800ABB9C(void* out, void* item);
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 extern "C" int func_800AC470(void* item);
@@ -1038,7 +1037,8 @@ struct B7AF0Obj {
     u8 _pad98[0x9C - 0x98];
     u32 field9C;                 // +0x9C (low halfword tested)
     u8 _padA0[0x120 - 0xA0];
-    u8 buf120[0x148 - 0x120];    // +0x120 record span (sub-span at +0x134)
+    char name120[0x14];          // +0x120 script name (controller ready)
+    char name134[0x14];          // +0x134 script name (controller not ready)
     float field148;              // +0x148
     u8 _pad14C[0x158 - 0x14C];
     u16 h158;                    // +0x158 (bits 8/9/10 tested)

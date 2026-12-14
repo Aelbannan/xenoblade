@@ -262,17 +262,13 @@ void cf::CfObjectPc::dispatchPlayerBranch() {
 // subobject: clear it, then install entries 0 and 1 (both 6-frame, kinds
 // 7 and 0xE, gauge 100).
 void cf::CfObjectPc::resetActionTable() {
-    u8* self = (u8*)this;
-    aiResetTables(self + 0x3380);
-    aiActionStoreIndexedBytes(self + 0x3380, 0, 1, 0, 6, 0, 0, 7, 0, 0, 0, 2, 100, 0);
-    aiActionStoreIndexedBytes(self + 0x3380, 1, 1, 0, 6, 0, 0, 0xE, 0, 0, 0, 2, 100, 0);
+    resetEntries();
+    storeEntry(0, 1, 0, 6, 0, 0, 7, 0, 0, 0, 2, 100, 0);
+    storeEntry(1, 1, 0, 6, 0, 0, 0xE, 0, 0, 0, 2, 100, 0);
 }
 
 void cf::CfObjectPc::setupActionTable() {
-    // The three uses of this+0x3380 are written in different syntaxes so MWCC
-    // does not CSE the address into a callee-saved register (retail recomputes
-    // addi r3, r31, 0x3380 at each call site).
-    aiResetTables((u8*)&static_cast<cf::CAIAction&>(*this));
+    resetEntries();
     if (((CfObjectPcSubFields*)this)->field_0x3F28 == 4) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
@@ -281,11 +277,11 @@ void cf::CfObjectPc::setupActionTable() {
         u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
             (const char*)lbl_eu_804FC5EC + 0x24, artsData->field_02[5]);
         if (*(s8*)&val == 1) {
-        aiInstallArts((u8*)&static_cast<cf::CAIAction&>(*this), 0x70, 0xd);
+        installArts(0x70, 0xd);
             return;
         }
     }
-    aiInstallArts((u8*)&static_cast<cf::CAIAction&>(*this), 0, 0);
+    installArts(0, 0);
 }
 
 

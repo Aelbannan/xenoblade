@@ -28,7 +28,6 @@ extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
 // CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
 // (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
 
-extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);
 
 // Copy block: 0x00-0x78 (120 bytes), loaded from r4 then stored to self+0x17E4/0x1650
 struct ParamCopyBlock {
@@ -442,11 +441,8 @@ void cf::CfObjectEne::initEnemyBdatParams() {
     this->CActorParam_setStatScale(scaled * base);
     for (int i = 0; i < 6; i++)
         this->CActorParam_getArtsSlotIds();
-    // Different syntax families (pointer-add vs &subscript) stop MWCC from
-    // CSE-ing the subobject address into a callee-saved register - retail
-    // re-materializes addi r3, rX, 0x3380 at each call (cf. pluginBtl.cpp).
-    aiResetTables((u8*)this + 0x3380);
-    aiInstallArts(&((u8*)this)[0x3380], 0, 0);
+    resetEntries();
+    installArts(0, 0);
 }
 
 

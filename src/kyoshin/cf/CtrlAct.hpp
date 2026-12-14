@@ -162,7 +162,6 @@ extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
-extern "C" int aiFetchAction(void* obj, void* out);
 void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);

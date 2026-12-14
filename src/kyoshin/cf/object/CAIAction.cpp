@@ -80,11 +80,11 @@ void cf::CAIAction::CAIAction_setOwner(cf::CfObjectActor* owner) {
 // already matches bytes [0x5..0xD] of `in`, returns 0 (duplicate); otherwise
 // stores the slot, increments ring.queue.mSize, sets bit 0x8 in the new slot's flags,
 // and returns 1.
-extern "C" u32 aiRingPrepend(cf::CAIAction* action, const cf::CAIActionSlot* in) {
-    u32 count = action->ring.queue.mSize;
+u32 cf::CAIAction::ringPrepend(const cf::CAIActionSlot* in) {
+    u32 count = ring.queue.mSize;
     for (u32 i = 0; i < count; i++) {
-        u32 ringIdx = (action->ring.queue.mFront + i) % action->ring.queue.mCapacity;
-        const cf::CAIActionSlot* sb = &action->ring.queue.mArrayPtr[ringIdx];
+        u32 ringIdx = (ring.queue.mFront + i) % ring.queue.mCapacity;
+        const cf::CAIActionSlot* sb = &ring.queue.mArrayPtr[ringIdx];
         // Byte-wise duplicate test over [0x5..0xD]; retail materializes each
         // comparison into a "duplicate" flag via an if/else-if chain.
         u32 dup;
@@ -100,26 +100,26 @@ extern "C" u32 aiRingPrepend(cf::CAIAction* action, const cf::CAIActionSlot* in)
         if (dup)
             return 0;
     }
-    action->ring.queue.push_front(*in);
-    action->ring.queue.front().entry.flags |= 0x8;
+    ring.queue.push_front(*in);
+    ring.queue.front().entry.flags |= 0x8;
     return 1;
 }
 // Erases every queued slot whose flag bit 0x8 is set (fixed_ring::erase, so
 // the loop re-examines the offset that now holds the next entry).
-extern "C" void aiRingCompact(cf::CAIAction* self) {
-    for (u32 i = 0; i < self->ring.queue.size(); i++) {
-        if (self->ring.queue[i].entry.flags & 0x8) {
-            self->ring.queue.erase(i);
+void cf::CAIAction::ringCompact() {
+    for (u32 i = 0; i < ring.queue.size(); i++) {
+        if (ring.queue[i].entry.flags & 0x8) {
+            ring.queue.erase(i);
             i--;
         }
     }
 }
-extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) {
+int cf::CAIAction::ringAppend(const cf::CAIActionSlot* in) {
     u32 i;
-    for (i = 0; i < self->ring.queue.mSize; i++) {
-        u32 pos = self->ring.queue.mFront + i;
-        u32 cap = self->ring.queue.mCapacity;
-        const cf::CAIActionSlot* sb = &self->ring.queue.mArrayPtr[pos % cap];
+    for (i = 0; i < ring.queue.mSize; i++) {
+        u32 pos = ring.queue.mFront + i;
+        u32 cap = ring.queue.mCapacity;
+        const cf::CAIActionSlot* sb = &ring.queue.mArrayPtr[pos % cap];
         // Byte-wise duplicate test over [0x5..0xD].
         u32 dup;
         if (sb->entry.b1 != in->entry.b1) dup = 0;
@@ -134,7 +134,7 @@ extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) 
         if (dup)
             return 0;
     }
-    self->ring.queue.push_back(*in);
+    ring.queue.push_back(*in);
     return 1;
 }
 void cf::CAIAction::clearTrailer() {
@@ -184,11 +184,26 @@ void cf::CAIAction::ringConsume(u32 index) {
 
 
 }
-// extern "C" per the CfObjectPc.hpp declaration (retail symbol is unmangled;
-// CfObjectPc.cpp imports it under that exact name).
-void aiActionStoreIndexedBytes(unsigned char* self, int index, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13) { unsigned char* base = self + index * 14; base[0x21c] = a2; base[0x21d] = a3; base[0x21e] = a4; base[0x21f] = a5; base[0x220] = a6; base[0x221] = a7; base[0x222] = a8; base[0x223] = a9; base[0x224] = a10; base[0x225] = a11; base[0x226] = a12; ((cf::CAIAction*)self)->entries[index].flags = a13; if (a7 == 11 || a9 == 11) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 10 || a9 == 10) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 7 || a9 == 7) ((cf::CAIAction*)self)->entries[index].flags |= 2; }
-void aiActionClearBits0006(void* action) {
-    static_cast<cf::CAIAction*>(action)->ring.unk4 &= ~0x0006;
+void cf::CAIAction::storeEntry(int index, int b0, int b1, int b2, int b3, int b4, int b5, int b6,
+                               int b7, int b8, int b9, int b10, int flags) {
+    entries[index].b0 = b0;
+    entries[index].b1 = b1;
+    entries[index].b2 = b2;
+    entries[index].b3 = b3;
+    entries[index].b4 = b4;
+    entries[index].b5 = b5;
+    entries[index].b6 = b6;
+    entries[index].b7 = b7;
+    entries[index].b8 = b8;
+    entries[index].b9 = b9;
+    entries[index].b10 = b10;
+    entries[index].flags = flags;
+    if (b5 == 11 || b7 == 11) entries[index].flags |= 1;
+    if (b5 == 10 || b7 == 10) entries[index].flags |= 1;
+    if (b5 == 7 || b7 == 7) entries[index].flags |= 2;
+}
+void cf::CAIAction::clearRingBits0006() {
+    ring.unk4 &= ~0x0006;
 }
 
 // Loads the AI config table pointer into gAIActionTable and walks the
@@ -213,14 +228,14 @@ void initAIActionTable(void* tableArg) {
     }
 }
 // memset the 160-element x 14-byte action table at +0x21C.
-void aiResetTables(void* action) {
-    u8* p = (u8*)((cf::CAIAction*)action)->entries;
+void cf::CAIAction::resetEntries() {
+    u8* p = (u8*)entries;
     for (int i = 0; i < 160; i++) {
         memset(p, 0, sizeof(cf::CAIActionEntry));
         p = (u8*)p + sizeof(cf::CAIActionEntry);
     }
 }
-void aiFetchAction(){}
+int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) { return 0; }
 
 
 
@@ -2260,44 +2275,44 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
 // Resets the action ring (count/start/trailer), then queries the party's
 // current state via three tagged probes (3 / 0x1c / 0x805); if none hits,
 // queues action 0x31 and refreshes the battle-object handle.
-extern "C" void aiRebootAction(cf::CAIAction* action) {
+void cf::CAIAction::rebootAction() {
     // Reset the ring; retail computes ring.unk4|4 between clearing ring.queue.mSize/ring.queue.mFront.
-    action->ring.unk4 = action->ring.unk4 | 4;
-    action->ring.queue.mSize = 0;
-    action->ring.queue.mFront = 0;
-    std::memset(&action->trailer, 0, 0x20);
+    ring.unk4 = ring.unk4 | 4;
+    ring.queue.mSize = 0;
+    ring.queue.mFront = 0;
+    std::memset(&trailer, 0, 0x20);
 
     // Three tagged probes on the party's state sub-object (vt slot 0x30).
-    // Retail re-reads action->unkB14 before every probe and caches the party
+    // Retail re-reads unkB14 before every probe and caches the party
     // pointer in a callee-saved reg only within each probe block.
     u32 tagA;
     u32 tagB;
     u32 tagC;
     {
-        cf::CfObjectActor* pr1 = action->unkB14;
+        cf::CfObjectActor* pr1 = unkB14;
         tagA = *(u32*)pr1->CActorState::unk4->getStateData();
         if (testActorStatus(pr1, &tagA, 3) == 0) {
-            cf::CfObjectActor* pr2 = action->unkB14;
+            cf::CfObjectActor* pr2 = unkB14;
             tagB = *(u32*)pr2->CActorState::unk4->getStateData();
             if (testActorStatus(pr2, &tagB, 0x1c) == 0) {
-                cf::CfObjectActor* pr3 = action->unkB14;
+                cf::CfObjectActor* pr3 = unkB14;
                 tagC = *(u32*)pr3->CActorState::unk4->getStateData();
                 if (testActorStatus(pr3, &tagC, 0x805) == 0) {
-                    action->unkB14->setAnimModeArgs(0x31, 0, -1, 1);
+                    unkB14->setAnimModeArgs(0x31, 0, -1, 1);
                 }
             }
         }
     }
 
     // Resolve the battle object from the move sub-object's vt slot 0x4C;
-    // clear its action when it matches this party (or the party reports an
+    // clear its this when it matches this party (or the party reports an
     // active battle via vt slot 0x5C0, probed with the resolved object).
-    cf::CfObjectActor* cur = action->unkB14;
+    cf::CfObjectActor* cur = unkB14;
     int src = cur->CObjectParam_getSelfObjectId();
     cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(MapFx_ResolveOwner(findObjectById(src)));
-    cur = action->unkB14;
+    cur = unkB14;
     if (obj == cur || cur->CfObjectActor_sharesMoveFlags(obj) != 0) {
-        action->unkB14->CObjectParam_signalActionEnd(0);
+        unkB14->CObjectParam_signalActionEnd(0);
     }
 }
 // Walks the AI config table (*gAIActionTable): finds the entry whose id
@@ -2309,7 +2324,7 @@ extern "C" void aiRebootAction(cf::CAIAction* action) {
 // entry's 0xC-byte action sub-entries are installed via aiActionStoreIndexedBytes.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
-extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
+void cf::CAIAction::installArts(u32 sel, u32 unused) {
     cf::CAIActionTable* table = gAIActionTable;
     u32 want;
     u32 raw = table->count;
@@ -2317,7 +2332,7 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
     const u8* cur = (const u8*)table + 2;
 
     if (sel == 0) {
-        u32 flags = self->unkB14->unk64;
+        u32 flags = unkB14->unk64;
         if (flags & 0x2)
             sel = 0x70;
         else if (flags & 0x4)
@@ -2326,7 +2341,7 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
             // Declared index-first: MWCC hands the pointer the lower
             // callee-saved register this way (retail r25=ptr, r26=idx).
             u32 i = 0;
-            u8* p = (u8*)self->entries;
+            u8* p = (u8*)entries;
             while (i < 0xA0) {
                 std::memset(p, 0, 0xE);
                 p += 0xE;
@@ -2339,17 +2354,17 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
                 const cf::CAIActionTableEntry* e = (const cf::CAIActionTableEntry*)cur;
                 if (e->id == sel &&
                     (u32)aiSwap16(e->artsId) ==
-                        (u32)self->unkB14->unk8C_3) {
+                        (u32)unkB14->unk8C_3) {
                     char name[0x11];
                     std::memcpy(name, e->name, 0x10);
                     sel = 0;
                     name[0x10] = (u8)sel;
-                    self->unkB10 = (u32)std::strlen(name);
-                    std::strcpy((char*)&self->unkB00, name);
+                    unkB10 = (u32)std::strlen(name);
+                    std::strcpy((char*)&unkB00, name);
                     {
                         const cf::CAIActionSubEntry* s = e->actions;
                         for (s32 j = 0; j < e->actionCount; j++) {
-                            aiActionStoreIndexedBytes((unsigned char*)self, j, s->b0, s->b2, s->b3,
+                            storeEntry(j, s->b0, s->b2, s->b3,
                                           s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
                                           s->b10, s->b11, (int)sel);
                             s++;
@@ -2379,12 +2394,12 @@ extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
                 std::memcpy(name, p->name, 0x10);
                 sel = 0;
                 name[0x10] = (u8)sel;
-                self->unkB10 = (u32)std::strlen(name);
-                std::strcpy((char*)&self->unkB00, name);
+                unkB10 = (u32)std::strlen(name);
+                std::strcpy((char*)&unkB00, name);
                 {
                     const cf::CAIActionSubEntry* s = p->actions;
                     for (s32 j = 0; j < p->actionCount; j++) {
-                        aiActionStoreIndexedBytes((unsigned char*)self, j, s->b0, s->b2, s->b3,
+                        storeEntry(j, s->b0, s->b2, s->b3,
                                       s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
                                       s->b10, s->b11, (int)sel);
                         s++;

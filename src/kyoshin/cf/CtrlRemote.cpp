@@ -1444,7 +1444,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     // when a voice id was selected, then notify the voice owner.
     player()->mSubObj38->toggleObjectMask8(0x800, 1);
     if (prm.entry.b9 != 0) {
-        aiRingPrepend(&static_cast<cf::CAIAction&>(*player()), &prm);
+        player()->ringPrepend(&prm);
     }
     player()->setStateBitMask(0x800);
     battleCommuDisableAnims();

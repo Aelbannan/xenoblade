@@ -337,11 +337,11 @@ void cf::CChainState::Tmr_SetActive(int val) {
     if (this->field_4 != 0) {
         if (val != 0) {
             dispatchItemLoad(this->field_4, 0x4000);
-            aiRebootAction(&static_cast<cf::CAIAction&>(*this->field_4));
+            this->field_4->rebootAction();
             if (((cf::CChainField3F60*)this->field_4->mTarget[0]) != 0)
                 ((cf::CChainField3F60*)this->field_4->mTarget[0])->field_4EC |= 0x1000;
         } else {
-            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*this->field_4));
+            this->field_4->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_4->cf::CActorState::unk4)->clearStateFlags8(0x4000);
         }
     }
@@ -354,7 +354,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->field_8), 0x40);
             dispatchItemLoad(this->field_8, 0x4000);
             this->field_8->CBattleState_clearStatusId(0xeb);
-            aiRebootAction(&static_cast<cf::CAIAction&>(*this->field_8));
+            this->field_8->rebootAction();
 
             // Warn when the voice actor drifts beyond the chain range: the
             // squared distance between the chain target and the voice actor's
@@ -389,7 +389,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             if (((cf::CChainField3F60*)this->field_8->mTarget[0]) != 0)
                 ((cf::CChainField3F60*)this->field_8->mTarget[0])->field_4EC |= 0x1000;
         } else {
-            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*this->field_8));
+            this->field_8->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);
             if (this->field_10 != 0)
                 CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*this->field_10), lbl_eu_80656C40);

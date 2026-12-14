@@ -523,7 +523,7 @@ void cf::CtrlAct::parseActEntry() {
     // Retail constructs (and never reads) a second action record here.
     cf::CAIActionEntry unusedEntry;
 
-    if (aiFetchAction(&static_cast<cf::CAIAction&>(*this->mPlayer), &entry) == 0) {
+    if (this->mPlayer->fetchAction(&entry) == 0) {
         // No fresh entry: re-validate the current action state.
         if (!(entry.entry.flags & 0x20)) {
             // L_3460: compare the owner's id probe against the stale entry.

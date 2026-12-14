@@ -53,8 +53,6 @@ extern "C" void UIWin_FlagBufClear();
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // getObjectAt
 
-extern "C" void aiRebootAction(void* obj);
-extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" void setChildF50G_(void* self, float v);
 // findObjectById(int) comes from kyoshin/cf/CfSoundMan.hpp.
 
@@ -130,9 +128,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 // Other units' functions without an includable owner declaration; sibling
 // TUs declare several of them with different parameter types.
 extern "C" void setChildF50G_(void* self, float v);
-extern "C" void aiRebootAction(void* obj);
-extern "C" void aiRingPrepend(void* a, void* b);
-extern "C" int aiFetchAction(void* a, void* b);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
@@ -816,7 +811,7 @@ void CVision::evalVisionTrigger() {
     // Retail materializes the equality test via mfcr/extrwi (value context).
     bool atBase = (0.0f == this->field_2619C);
     if (atBase) {
-        aiActionClearBits0006(&static_cast<cf::CAIAction&>(*fr));
+        fr->clearRingBits0006();
     }
     if (isStateTimeReached(0.0f)) {
         CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x3);
@@ -872,7 +867,7 @@ void CVision::driveSubVisionFx() {
         // Setup path: begin driving the FX on the fusion parameter block.
         CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x13);
         sub->field_824 |= 0x100000;
-        aiRebootAction(&static_cast<cf::CAIAction&>(*fu));
+        fu->rebootAction();
         cf::CAIActionSlot p;
         cf::CAttackParam* src = sub->field_0C;
         if (src != 0) {
@@ -889,10 +884,10 @@ void CVision::driveSubVisionFx() {
             p.entry.flags = 0;
             p.entry.b2 = 6;
         }
-        aiRingPrepend(&static_cast<cf::CAIAction&>(*fu), &p);
+        fu->ringPrepend(&p);
         fu->setAnimModeArgs(1, 0, -1, 1);
-        if (aiFetchAction(&static_cast<cf::CAIAction&>(*fu), &p) == 0) {
-            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*fu));
+        if (fu->fetchAction(&p) == 0) {
+            fu->clearRingBits0006();
             CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
             setState(&CVision::pollVisionSlots);
             return;
@@ -910,7 +905,7 @@ void CVision::driveSubVisionFx() {
         sub->field_04 = p.unk00;
         sub->field_0C = p.unk18;
 
-        aiActionClearBits0006(&static_cast<cf::CAIAction&>(*fu));
+        fu->clearRingBits0006();
         f32 outC;
         s32 out8;
         CBattleManager::getInstance()->previewBattleDamage(sub, fu, &outC, &out8);

@@ -116,18 +116,6 @@ void cf::CfObjectImplPc::resetFull()
 // Second-call-site hack removed: __declspec(noinline) on ObjPc_BattleStartEffects_891C
 // keeps the retail out-of-line `bl`.
 
-// 0x20-byte status-effect record built on the stack for aiRingPrepend.
-struct CfObjectImplPcRec90 {
-    u8 _pad00[0x06];
-    u8 field_06;
-    u8 _pad07[0x0D - 0x07];
-    u8 field_0D;
-    u16 field_10;
-    u16 field_12;
-    f32 field_14;
-    u8 _pad18[0x20 - 0x18];
-};
-
 // Retail never caches field_18 across calls: every access reloads it
 // (lwz 0x18(r30)). Textually expand every reference so MWCC allocates a
 // fresh reload per use.
@@ -187,15 +175,13 @@ void cf::CfObjectImplPc::onBattleChange()
             if (mActor->CBattleState_isStatusActive(0xf1) == 0) {
                 u32 id = *mActor->CActorState::unk4->getStateData();
                 if (testActorStatus(mActor, &id, 6) != 0) {
-                    CfObjectImplPcRec90 rec;
-                    memset((u8*)&rec + 4, 0, 0xe);
-                    memset(&rec, 0, sizeof(rec));
-                    rec.field_06 = 6;
-                    rec.field_0D = 6;
-                    rec.field_10 = 0;
-                    rec.field_12 = 0;
-                    rec.field_14 = 0.0f;
-                    aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &rec);
+                    cf::CAIActionSlot rec;
+                    rec.entry.b2 = 6;
+                    rec.entry.b9 = 6;
+                    rec.entry.flags = 0;
+                    rec.unk12 = 0;
+                    rec.unk14 = 0.0f;
+                    mActor->ringPrepend(&rec);
                 }
             }
         }

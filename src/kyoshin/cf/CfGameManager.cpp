@@ -819,7 +819,6 @@ DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectObjFv)
 DEFINE_POD_DTOR(__dt__14CScheduleChildFv)  // weak ~CScheduleChild, kept from __ct__80081B80 (+0x68 base)
 DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectEneFv)
 #undef DEFINE_POD_DTOR
-extern "C" bool isAllEventsDone__Q22cf13CfGameManagerFv();
 
 
 extern "C" void cfCam_zeroVec3(void* gmObj);
@@ -920,10 +919,8 @@ void cfResNopValueSink(u32 value);
 // anti-inline wrap alias used while this header is #included.
 
 extern "C" s32 gmDeferredFileEventId;
-extern "C" int isManagerInitialized__Q22cf13CfGameManagerFv();
 
 
-extern "C" bool isFlag010000Set__Q22cf13CfGameManagerFv();
 class UnkClass_80113E1C;
 UnkClass_80113E1C* getFadeMenu();
 extern "C" void triggerFadeMenu(UnkClass_80113E1C* object);
@@ -951,15 +948,9 @@ VoiceList* getGameMgr();
 
 extern "C" u32 gmQueuedEventCount;
 bool CfRes_checkFlags_2000400();
-extern "C" bool isFlag20Set__Q22cf13CfGameManagerFv();
-extern "C" bool isFlag10Set__Q22cf13CfGameManagerFv();
-extern "C" void enableFlag10__Q22cf13CfGameManagerFv();
-extern "C" void func_80084CA4__Q22cf13CfGameManagerFv(u32 first, u32 second,
-                                                        u32 third, bool enable);
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 extern "C" int CfRes_callFunc_67E78();
 void CfRes_callFunc_67FE0();
-extern "C" void enableFlag20__Q22cf13CfGameManagerFv();
 
 
 
@@ -1005,8 +996,6 @@ extern "C" int cfCam_getE24Bit6();
 // Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
 extern "C" void CfScript_LoadSlot1(const char* name);
 extern "C" void CfScript_FlagSlot1();
-extern "C" bool isControllerReady__Q22cf13CfGameManagerFv();
-extern "C" void enableFlag40__Q22cf13CfGameManagerFv();
 // name-guess: retail keeps the branchy `li 2 / beq / li 1` select for
 // field_0x86 (MWCC only does that for enum-typed operands; plain literals are
 // if-converted to neg/or/srawi/addi).
@@ -3629,7 +3618,7 @@ u32 cf::CfGameManager::getQueuedFileEventCount() { return CtrlRemote_TouchBitByA
 
 void cf::CfGameManager::clearQueuedEvents(u32 value, bool makeCurrent) {
     CtrlRemote_SetSharedBit(0x20, value);
-    if (!isManagerInitialized__Q22cf13CfGameManagerFv() || makeCurrent) gmDeferredFileEventId = value;
+    if (!isManagerInitialized() || makeCurrent) gmDeferredFileEventId = value;
 }
 
 u32 cf::CfGameManager::getResourceFromTable(u32 resourceId) {
@@ -3711,7 +3700,7 @@ u32 cf::CfGameManager::isEventFlagActive(u32 data) { return CtrlRemote_TouchBitB
 void cf::CfGameManager::setEventFlag(u32 value, bool enable) {
     if (cf::CfGameManager::getQueuedFileEventCount() > 3 ||
         cf::CfGameManager::isVisionPackLoaded()) {
-        if (!isAllEventsDone__Q22cf13CfGameManagerFv()) {
+        if (!isAllEventsDone()) {
             CtrlRemote_SetSharedBit(value + 0x312C, enable);
         }
     }
@@ -3726,7 +3715,7 @@ u32 cf::CfGameManager::getEventValue40(u32 id) { return CtrlRemote_TouchBitByArg
 
 
 void cf::CfGameManager::setEventManagerValue(u32 id, u32 value) {
-    if (value <= 0xFFFF && !isAllEventsDone__Q22cf13CfGameManagerFv()) {
+    if (value <= 0xFFFF && !isAllEventsDone()) {
         CtrlRemote_SetSharedBit(id + 0x40, value);
     }
 }
@@ -4087,7 +4076,7 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
     }
     u32 packed = Tok_Pack08(first, second);
     KyoshinHeap_Reset58Stage();
-    func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);
+    func_80084CA4(first, second, 1, false);
     CfRes_clearE28Mask(0x2000);
     cf::CfGameManager::queueCameraRequest(0x27, 0, packed, 0, 0);
     cf::CfGameManager::queueCameraRequest(1, 0, packed, 0, 0);
@@ -4119,19 +4108,19 @@ void cf::CfGameManager::setGlobalByte64298(u32 value) {
 
 void cf::CfGameManager::clearGlobalState(u32 first, u32 second, bool special) {
     if (getInstance()->getE24Bit18() || CfRes_checkFlags_2000400() ||
-        isFlag20Set__Q22cf13CfGameManagerFv()) {
+        isFlag20Set()) {
         return;
     }
     if (special && gmGlobalFlag42 == 24 && gmGlobalFlag44 == 1) {
         return;
     }
-    bool active = isFlag10Set__Q22cf13CfGameManagerFv();
+    bool active = isFlag10Set();
     if (!active || special) {
         CfRes_callFunc_67E78();
-        func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);
+        func_80084CA4(first, second, 1, false);
         cf::CfGameManager::togglePauseFlag(0x10000, special);
     }
-    enableFlag10__Q22cf13CfGameManagerFv();
+    enableFlag10();
 }
 
 
@@ -4152,8 +4141,8 @@ void cf::CfGameManager::enableFlag10() {
 
 void cf::CfGameManager::toggleFlag10(u32 first, u32 second, u32 third) {
     cf::CfGameManager::getInstance();
-    if (!isFlag20Set__Q22cf13CfGameManagerFv()) {
-        func_80084CA4__Q22cf13CfGameManagerFv(first, second, third, true);
+    if (!isFlag20Set()) {
+        func_80084CA4(first, second, third, true);
     }
     u32 packed = CfRes_packThreeFields(first, second, third);
     if (gmQueuedEventCount != 0 && gmQueuedEventCount != packed) {
@@ -4161,7 +4150,7 @@ void cf::CfGameManager::toggleFlag10(u32 first, u32 second, u32 third) {
         CfRes_callFunc_67FE0();
     }
     gmQueuedEventCount = packed;
-    enableFlag20__Q22cf13CfGameManagerFv();
+    enableFlag20();
 }
 
 
@@ -4217,8 +4206,7 @@ u32 cf::CfGameManager::packTwoFieldIds(u32 first, u32 second) {
 }
 
 
-extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
-    void* first, void* second, u32 value) {
+void cf::CfGameManager::func_8008372C(const char* first, const char* second, u32 value) {
     // OR-combined guard: reproduces retail's beq-over-b on the second disjunct
     // (MWCC_CASES CTutorialList/rfc-port pattern; goto-gate form folds to bne).
     if (CfRes_checkFlags_2000400() || cf::CfGameManager::getE24Bit18()) {
@@ -4233,32 +4221,32 @@ extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
         }
 
         cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-        if (isControllerReady__Q22cf13CfGameManagerFv() &&
+        if (isControllerReady() &&
             manager->field_0x86 != 1) {
             cf::CfGameManager::clearFieldFlagsA();
             manager->field_0x86 = 1;
-        } else if (!isControllerReady__Q22cf13CfGameManagerFv() &&
+        } else if (!isControllerReady() &&
                    manager->field_0x86 != 2) {
             cf::CfGameManager::clearFieldFlagsA();
             manager->field_0x86 = 2;
             first = second;
         } else if (value != gmGlobalFlag50) {
             cf::CfGameManager::clearFieldFlagsA();
-            first = isControllerReady__Q22cf13CfGameManagerFv() ? first : second;
-            manager->field_0x86 = isControllerReady__Q22cf13CfGameManagerFv()
+            first = isControllerReady() ? first : second;
+            manager->field_0x86 = isControllerReady()
                                       ? CF_PAD_SYNC_READY
                                       : CF_PAD_SYNC_NOT_READY;
         } else {
-            first = isControllerReady__Q22cf13CfGameManagerFv() ? first : second;
+            first = isControllerReady() ? first : second;
         }
 
         if (cfCam_getE24Bit6() == 0) {
             gmGlobalFlag50 = value;
-            CfScript_LoadSlot1(reinterpret_cast<const char*>(first));
+            CfScript_LoadSlot1(first);
             CfScript_FlagSlot1();
             cf::CfGameManager::enableGameFlag(8);
         }
-        enableFlag40__Q22cf13CfGameManagerFv();
+        enableFlag40();
     }
 }
 
@@ -4269,7 +4257,7 @@ void cf::CfGameManager::enableFlag40() {
 
 void cf::CfGameManager::notifyFieldChange(const char* text) {
     writeBdatTextEntry__Q22cf13CfGameManagerFv(&gmBdatNameText, text);
-    if (!isFlag010000Set__Q22cf13CfGameManagerFv() && text != nullptr && CfScript_LoadSlot2(text)) {
+    if (!isFlag010000Set() && text != nullptr && CfScript_LoadSlot2(text)) {
         CfScript_FlagSlot2();
         cf::CfGameManager::enableGameFlag(0x8000);
     }
@@ -4286,7 +4274,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     if (mgr->isGlobalCamFlagSet(4)) {
         return;
     }
-    func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);
+    func_80084CA4(first, second, 1, false);
     if (cf::CBattleManager::getInstance() != nullptr) {
         if (((cf::CBattleManager*)nullptr)->CBattleMan_FetchVisionObj() != nullptr) {
             // battle+0x219C is CBattleManager::mVision (CBattleManager.hpp).

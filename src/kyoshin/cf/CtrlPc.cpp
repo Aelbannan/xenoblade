@@ -625,7 +625,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     if (src == self->player() || self->player()->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)src) != 0) {
         self->player()->CObjectParam_signalActionEnd(0);
     }
-    aiRingPrepend(&static_cast<cf::CAIAction&>(*self->player()), &slot);
+    self->player()->ringPrepend(&slot);
 }
 
 // CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this

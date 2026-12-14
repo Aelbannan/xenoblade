@@ -625,7 +625,7 @@ void cf::CChain::TickChain() {
         slot.unk14 = 0.0f;
         slot.entry.flags = 0;
         slot.entry.b2 = 6;
-        aiAppendToRing(&static_cast<cf::CAIAction&>(*actor->unk0), &slot);
+        actor->unk0->ringAppend(&slot);
         {
             u8 state = mHead.field_2;
             u8 next = (u8)(state + 1);
@@ -979,7 +979,7 @@ void cf::CChain::TickChain() {
             }
             cf::CfObjectActor* b2 =
                 (actor != 0) ? (cf::CfObjectActor*)actor->unk0 : 0;
-            aiRebootAction(&static_cast<cf::CAIAction&>(*b2));
+            b2->rebootAction();
         }
         mHead.field_2 = 0xd;
         break;
@@ -1672,7 +1672,7 @@ void cf::CChainActor::update() {
     if (unk6C & 1) {
         cf::CAIAction& ai = *unk0;
         if ((ai.ring.unk4 & 4) == 0) {
-            aiRebootAction(&ai);
+            ai.rebootAction();
         }
     }
     if (unk6C & 2) {
@@ -1712,12 +1712,12 @@ void cf::CChainActor::setChainMode(u32 param) {
             if (unk0->CBattleState_isStatusActive(0x11) != 0) {
                 unk0->CBattleState_clearStatusId(0x11);
             }
-            aiRebootAction(&static_cast<cf::CAIAction&>(*unk0));
+            unk0->rebootAction();
             unk0->CActorParam_setupActorState();
         } else {
             ChainMusic_RestoreSlots((cf::CChainMusic*)&mChainTemp, (cf::CfObjectActor*)unk0);
-            aiRingCompact(&static_cast<cf::CAIAction&>(*unk0));
-            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*unk0));
+            unk0->ringCompact();
+            unk0->clearRingBits0006();
             unk0->CBattleState_clearStatusId(0x2e);
         }
         if (param != 0) {
@@ -1737,7 +1737,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
             unk0->ring.unk4 |= 2;
             dispatchItemLoad((void*)unk0, 0x4000);
         } else {
-            aiActionClearBits0006(&static_cast<cf::CAIAction&>(*unk0));
+            unk0->clearRingBits0006();
             static_cast<cf::CObjectState*>(unk0->cf::CActorState::unk4)->clearStateFlags8(0x4000);
         }
         if (param != 0) {

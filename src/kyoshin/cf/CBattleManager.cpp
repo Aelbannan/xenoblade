@@ -885,7 +885,7 @@ static inline void installSlot(cf::CfObjectActor* obj, u32 unk00, u8 typeByte) {
     slot.entry.flags = 0;
     slot.unk12 = -1;
     slot.unk14 = 0.0f;
-    aiRingPrepend(&static_cast<cf::CAIAction&>(*obj), &slot);
+    obj->ringPrepend(&slot);
 }
 
 // retail int->double helper (emits xoris/lfd/fsubs 2^52)
@@ -2297,7 +2297,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
 
     s32 res = 0;
     if (sub->unk78 & 0x8) res = 2;
-    if ((arg1->unk64 & 0x4) && (sub->unk78 & 0x1)) res = 2;
+    if ((arg1->unk64 & 0x4) && (sub->unk78 & 0x80000000)) res = 2;
     if (move->mFlagsArray[1].flags & 0x1000) res = 2;
 
     s32 hitVal = 0;
@@ -2496,7 +2496,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
     if (res2 == 0 && sub->unk3C != 1) res2 = 1;
     if (res2 == 0 && arg2->CBattleState_isStatusActive(0xeb) && !(move->mFlagsArray[1].flags & 0x800)) res2 = 2;
     if (res2 == 0 && arg2->CBattleState_isStatusActive(0x10c) && !(move->mFlagsArray[1].flags & 0x800)) res2 = 2;
-    if (res2 == 0 && (arg1->unk64 & 0x4) && (sub->unk78 & 0x1)) res2 = 1;
+    if (res2 == 0 && (arg1->unk64 & 0x4) && (sub->unk78 & 0x80000000)) res2 = 1;
     if (sub->unk78 & 0x8) res2 = 1;
     if (res2 == 0) {
         s32 thr;
@@ -4660,7 +4660,7 @@ skipScan:
                         slot.entry.flags = 0;
                         slot.unk12 = 0;
                         slot.unk14 = 5.0f;
-                        aiRingPrepend(static_cast<cf::CAIAction*>(actor), &slot);
+                        actor->ringPrepend(&slot);
                     }
                 }
             }
@@ -4752,7 +4752,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if (local.mFlagsArray[1].flags & 0xC00) {                            // 0x800E3334
         bool canCounter = false;
         if (sub != nullptr) {
-            if (((cf::CAttackParam*)sub)->unk78 & 0x1) {
+            if (((cf::CAttackParam*)sub)->unk78 & 0x80000000) {
                 u16 id28 = ((cf::CAttackParam*)sub)->unk28;
                 if ((u16)(id28 - 0x2A) <= 2 || (u16)(id28 - 0x3D) <= 1 || id28 == 1) {
                     canCounter = true;

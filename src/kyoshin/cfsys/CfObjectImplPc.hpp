@@ -79,7 +79,6 @@ cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectPc__FPQ
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void aiRingPrepend(void* blk, void* rec);
 extern "C" int findObjB48ById(int id);
 extern "C" void func_80084654__Q22cf13CfGameManagerFv(int flag);
 

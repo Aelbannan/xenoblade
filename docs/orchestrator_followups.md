@@ -3754,3 +3754,28 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Still open, outside the TU: the `aiRebootAction/aiRingPrepend/aiFetchAction/aiActionClearBits0006/
   aiAppendToRing` void* extern "C" decls in CVision.cpp (CAIAction pseudo-members); the ChainTmr_*
   free functions on `unk20C8`; CMenuVision (next TU).
+
+## cp241 (2026-12-14) — CAIAction pseudo-members, CfGameManager flag statics, unk78 MSB
+
+- CAIAction's free-function family are now members: `ringPrepend`, `ringCompact`, `ringAppend`,
+  `storeEntry` (typed entry fields, still 100), `resetEntries`, `fetchAction` (stub, unmatched),
+  `clearRingBits0006`, `rebootAction`, `installArts(u32 sel, u32 unused)`. Every retail caller of
+  installArts passes a second word (0 or 0xD) that the body never reads. All the void*/extern "C"
+  declarations in ~10 headers are gone. The "different syntax families stop MWCC from CSE-ing
+  +0x3380" tricks in CfObjectPc/CfObjectEne/pluginBtl were not needed: implicit base conversion
+  per member call reproduces retail's recomputed `addi r3, rX, 0x3380`.
+- CfObjectImplPcRec90 was a CAIActionSlot view (its two memsets are the entry/slot ctors).
+  CSuddenCommu's voice loops de-bias with `static_cast<CfObjectActor*>(static_cast<CfObjectMove*>(…))`
+  (retail inlines the de-bias, so MapFx_ResolveOwner would add a call). The rest of the
+  CSuddenCommuActor view (58 uses) is still open.
+- CfGameManager: isFlag20Set/isFlag10Set/enableFlag10/enableFlag20/enableFlag40/isFlag010000Set/
+  isControllerReady/isAllEventsDone are static (no retail caller passes an instance). The extern "C"
+  `…__Q22cf13CfGameManagerFv` shims are gone. `func_8008372C(const char*, const char*, u32)` and
+  `func_80084CA4(u32, u32, u32, bool)` got their real manglings; code_800B06A4's `buf120` is two
+  0x14 script names. `CfRes_checkFlags_2000400` stays a free function (no getInstance evidence).
+- `CAttackParam::unk78` bit-0 tests in CArtsParam/CBattleManager were MSB tests (retail `clrrwi.`).
+- Still open in CfGameManager.cpp: about 30 more extern "C" mangled-name shims. The
+  setObjectFlags64/setObjectFieldA8 family are CfObject/CfObjectEff setters. They are emitted after
+  their first caller (the TU builds with `-inline noauto`), and are reached through the
+  `Unk80EE4Data` fake-vtable shim and the `spawnFromRecord`/`mapKindToSpawn` return-type mismatch.
+  That needs the spawn path typed (spawnMaskedObject's return type) first.

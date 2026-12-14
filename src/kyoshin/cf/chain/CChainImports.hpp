@@ -116,8 +116,6 @@ extern "C" {
     // Voice-act / chain arts-combo helpers. aiRebootAction lives in
     // CVision.hpp (same signature, no clash); aiRingCompact and
     // updateChainCombo have no header declaration, so they are declared here.
-    void aiRebootAction(void* self);
-    void aiRingCompact(void* self);
 
     // Same-TU helper (defined in CChain.cpp after its first caller).
     // Same-TU chain-voice reset (defined in CChain.cpp); used by the ctor.

@@ -346,7 +346,7 @@ public:
     static void addTableValueWithClamp(s32 first, s32 second, s32 increment);
     static u32 isEventFlagActive(u32 data);
     static void setEventFlag(u32 value, bool enable);
-    bool isAllEventsDone();
+    static bool isAllEventsDone();
     static u32 getEventValue40(u32 id);
     static void setEventManagerValue(u32 id, u32 value);
     static void queueEventId(u32 id);
@@ -374,15 +374,15 @@ public:
     static u32 getGlobalWord64184();
     static void setGlobalByte64298(u32 value);
     static void clearGlobalState(u32 first, u32 second, bool special);
-    bool isFlag20Set();
-    bool isFlag10Set();
-    void enableFlag10();
+    static bool isFlag20Set();
+    static bool isFlag10Set();
+    static void enableFlag10();
     static void toggleFlag10(u32 first, u32 second, u32 third);
-    void enableFlag20();
+    static void enableFlag20();
     static void func_8008360C();
     static u32 packTwoFieldIds(u32 first, u32 second);
-    void func_8008372C();
-    void enableFlag40();
+    static void func_8008372C(const char* first, const char* second, u32 value);
+    static void enableFlag40();
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
     void* getDataArray219C();
@@ -403,7 +403,7 @@ public:
     bool isFieldBlockedByFlag();
     static int isAnyFieldFlagSet();
     static void clearFieldFlagsA();
-    void func_80084CA4();
+    static void func_80084CA4(u32 first, u32 second, u32 third, bool enable);
     static void resetBattlePresentation();
     static void setPresentationFlag(bool enable);
 
@@ -444,7 +444,7 @@ public:
     static void setClockHour(u16 hour);
     static void setClockMinute(u16 minute);
     static void getClockTime(u16* hour, u16* minute);
-    bool isControllerReady();
+    static bool isControllerReady();
     static u32 getControllerWordA33C();
     static u32 getControllerWordA37C();
     void getControllerWordA3BC();
@@ -453,7 +453,7 @@ public:
     static u32 getFieldD90Value();
     static u32 getCurrentSlotIndex();
     static void setInputMaskByAmount(float amount);
-    bool isFlag010000Set();
+    static bool isFlag010000Set();
     static bool isVisionPackLoaded();
     void updateVisionState();
     }; //size = 0xB8

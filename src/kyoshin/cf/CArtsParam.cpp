@@ -419,7 +419,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
     if (!(flags & 0x20)) {
         if (obj->unk64 & 2) {
             if (obj->unk8C_3 == 7) {
-                if ((p->unk78 & 1) && p->unk77 == 0x10) {
+                if ((p->unk78 & 0x80000000) && p->unk77 == 0x10) {
                     if (hasAnyActiveSlot() == 0) {
                         result |= 0x80;
                     } else {
@@ -690,7 +690,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
             if (0x10 <= st && st <= 0x1f && st - 0x10 == (int)p->unk76) {
                 result |= 0x100;
             }
-        } else if ((p->unk78 & 1) && 7 <= st && st <= 0xe && st - 7 == (int)p->unk76) {
+        } else if ((p->unk78 & 0x80000000) && 7 <= st && st <= 0xe && st - 7 == (int)p->unk76) {
             result |= 0x100;
         }
     }
@@ -698,7 +698,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
     // Gate: arts-hold flag (0x200) - arts-id specific checks.
     if (!(flags & 0x200)) {
         if ((obj->unk64 & 2) && obj->unk8C_3 == 1) {
-            if (p->unk78 & 1) {
+            if (p->unk78 & 0x80000000) {
                 if (p->unk48 == 0xea) {
                     if (a->CActorParam_getArtsGauge() < 100.0f) result |= 0x80;
                     int kind = CtrlRemote_TouchBitByArg(0x20);
@@ -739,7 +739,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
             if (p->unk48 == 0x119 && obj->CActorParam_getStatusCount() < 3) result |= 0x80;
         }
         if ((obj->unk64 & 2) && obj->unk8C_3 == 7) {
-            if (p->unk78 & 1) {
+            if (p->unk78 & 0x80000000) {
                 u32 sv3;
                 if (testActorStatus(obj, (int*)&sv3, 0xb) != 0) result |= 0x80;
                 if (hasAnyActiveSlot() == 0) result |= 0x80;

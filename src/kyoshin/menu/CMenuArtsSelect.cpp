@@ -1379,7 +1379,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 // Retail funnels both guard failures into one shared
                 // playUISound(5) tail (no early sound calls here).
                 if (testActorStatus(actor, &v11, 11) != 0 &&
-                    (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) != 0 ||
+                    (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                      ((v18 = *reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (self->unk328) {
                 case 0:
@@ -1398,7 +1398,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                     self->unk328 = 2;
                     void* sub4 = actor->mSecondaryVtable;
                     int v29 = *reinterpret_cast<cf::CObjectState*>(sub4)->getStateData();
-                    if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) != 0 ||
+                    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (self->unk320 == 0) self->unk328 = 3;
                     }
@@ -1499,7 +1499,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 int v18;
                 // Same shared-tail funnel as the b1 block.
                 if (testActorStatus(actor, &v11, 11) != 0 &&
-                    (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) != 0 ||
+                    (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                      ((v18 = *reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (self->unk328) {
                 case 0:
@@ -1518,7 +1518,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                     self->unk328 = 0;
                     void* sub4 = actor->mSecondaryVtable;
                     int v29 = *reinterpret_cast<cf::CObjectState*>(sub4)->getStateData();
-                    if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) != 0 ||
+                    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (self->unk320 == 0) self->unk328 = 1;
                     }

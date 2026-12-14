@@ -3479,3 +3479,9 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   duplicate CfCamEvent view; fold that view onto `CfCamEvent : CfCamFollow` first).
 
 ## DONE cp224 (2026-12-14)
+
+## cp225 (2026-12-14)
+
+- CtrlMovePC memberization (11 state fns -> CtrlMovePC members) backed out 2026-12-14: as members, `(char*)self->mPlayer + 0x3e9c` becomes `(char*)mPlayer + 0x3e9c`, which the offset_cast regex counts (+57). The casts already existed; they were hidden. Blocked on typing mPlayer/mObject as the real player actor class (CfObject base at +0x3e9c, second base at +0x44a8; CfObjectPc vtable group lbl_eu_80529DA0) so calls this-adjust implicitly. Also: offset_cast misses `self->x + 0x` forms (measurement gap).
+- CAIAction: ringConsume/judgeAction/tagDispatch/targetQuery/queryHandle are members (cp225). aiDispatchAct stays free: as a member its two `(u8*)unkB14 + 0x3E9C` move-base casts become visible to offset_cast (+2). Same blocker as CtrlMovePC: unkB14 is the party actor (CfObject/CObjectParam base at +0x3E9C).
+- CBattleManager: sendActorEvent/refreshChainEnum/onActorsEmpty/listHasValue/clearEventNotify/getUnk94Count are members (listHasValue walks mActorList1, getUnk94Count reads unk94.unk0 instead of the local Node/Manager views and the +0x94 byte walk). Memberizing exposed block-scope `extern` redecls inside member bodies: they bind to namespace cf (`lbl_eu_80573EEC__2cf`, `CfRes_getE24Bit22__2cfFv`); keep such imports at file scope.

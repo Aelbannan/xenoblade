@@ -1204,7 +1204,7 @@ int invin(VMThread* pThread, int handle) {
     cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf13CfObjectActor, (void*)&__RTTI__Q22cf8CfObject, 0);
     if (actor) {
         if (enable) {
-            CBattleMan_ClearEventNotify(cf::CBattleManager::getInstance(), (u32)actor, (u16)1);
+            cf::CBattleManager::getInstance()->clearEventNotify((u32)actor, (u16)1);
         } else {
             CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), actor, (void*)1);
         }

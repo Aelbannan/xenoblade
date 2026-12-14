@@ -221,7 +221,7 @@ ml::CVec3* spot);
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x2000) &&                          \
-            !CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor_)) { \
+            !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor_)) { \
             (rejected_) = true;                                               \
         }                                                                     \
     } while (false)
@@ -429,7 +429,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
-                !CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor)) {
+                !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -467,7 +467,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
-                !CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor)) {
+                !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -1787,7 +1787,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
 
 // filterNotTargeting: rebuild the object list keeping only entries whose actor's
 // embedded move sub-object (vtable 0x4C) does NOT reference the given spot
-// AND that the battle manager rejects (CBattleMan_ListHasValue == 0).
+// AND that the battle manager rejects (CBattleManager::listHasValue == 0).
 void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1805,7 +1805,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
         bool rejected = false;
         u32 subId = actor->CObjectParam_getSelfObjectId();
         if (subId != spotId ||
-            CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)actor) == 0) {
+            cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) == 0) {
             rejected = true;
         }
         if (options & 2) {
@@ -1872,7 +1872,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
 // has a partner in the battle-manager actor list: a candidate whose
 // field_3F10 differs from arg1, whose embedded sub-object (vtable 0x4C) does
 // not reference the actor's field_3F10, and who is accepted by
-// CBattleMan_ListHasValue.  The list walk starts at CBattleMan_NextListItem(manager) (+0x3E9C)
+// CBattleManager::listHasValue.  The list walk starts at CBattleMan_NextListItem(manager) (+0x3E9C)
 // and advances via CBattleMan_FindNextActorRef.
 void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
     if (mObjList.mCount == 0) {
@@ -1908,7 +1908,7 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             } else {
                 actorId = actor->field_0x74;
                 if (actorId == cand->CObjectParam_getSelfObjectId() &&
-                    CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)cand) != 0) {
+                    cf::CBattleManager::getInstance()->listHasValue((unsigned int)cand) != 0) {
                     found = true;
                     break;
                 }

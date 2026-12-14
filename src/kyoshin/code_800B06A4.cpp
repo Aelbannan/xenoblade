@@ -976,10 +976,10 @@ extern const float lbl_eu_806669D8;
 s32 hudCtrlSlot46(Func4CA0Obj* obj) {
     // Battle-state gate: returns 0 when the slot-0xAF callback reports set or
     // the +0x3F08 bit-4 flag is on; otherwise requires the battle manager,
-    // membership via CBattleMan_ListHasValue, and the sub-record's bit 18 before firing
+    // membership via CBattleManager::listHasValue, and the sub-record's bit 18 before firing
     // the slot-0x46 float callback and returning 1.
     s32 flag;
-    void* mgr = cf::CBattleManager::getInstance();
+    cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
     flag = 0;
     if (obj->unkAF() != 0 || (obj->field_3F08 & 0x08000000) != 0) {
         flag = 1;
@@ -987,7 +987,7 @@ s32 hudCtrlSlot46(Func4CA0Obj* obj) {
     if (flag == 0) {
         if ((obj->field_3F00 & 0x08000000) == 0) {
             if (mgr != 0) {
-if (CBattleMan_ListHasValue(mgr, (unsigned int)obj) != 0) {
+if (mgr->listHasValue((unsigned int)obj) != 0) {
                     Func4CA0Sub* sub = (Func4CA0Sub*)obj->field_3F60;
                     s32 bit = 0;
                     if (sub != 0) {

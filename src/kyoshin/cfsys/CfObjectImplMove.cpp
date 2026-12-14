@@ -1237,7 +1237,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
                     dispatchItemLoad(ac2, 0x10);
                     goto tail;
                 }
-                if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)ac2) == 0) {
+                if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)ac2) == 0) {
                     CfActorObj* ac3 = mActor;
                     if ((ac3->field_3374 & 8) == 0) {
                         u32 v1d = ac3->field_04->b30()->field_0;

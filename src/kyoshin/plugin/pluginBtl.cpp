@@ -153,7 +153,7 @@ int defeatingCount(VMThread* pThread) {
     VMArg arg;
     arg.type = 3;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    arg.value.uintVal = CBattleMan_GetUnk94Count(bm, key);
+    arg.value.uintVal = bm->getUnk94Count(key);
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -189,7 +189,7 @@ int isEnd(VMThread* pThread) {
 
 int end(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    CBattleMan_RefreshChainEnum(bm);
+    bm->refreshChainEnum();
     return 0;
 }
 

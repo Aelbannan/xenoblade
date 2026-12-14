@@ -351,7 +351,6 @@ extern "C" void SuddenCommuDispatchAttacker(void*, void*, void*, void*);
 void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 s32 CBattleMan_ApplyHitStop9(void*, BattleObjAccessor*, void*, void*);
 s32 CBattleMan_ApplyHitStop10(void*, BattleObjAccessor*, void*, void*);
-void CBattleMan_SendActorEvent(cf::CBattleManager*, BattleObjAccessor*);
 extern "C" void BtlDmg_FilterNotifyDamage(void*, u32, int);
 void BtlDmg_SetField779(u8);
 void BtlDmg_SetByte778(u8);
@@ -954,7 +953,7 @@ extern void BtlDmg_SetByte777(u8 val);
 extern void BtlDmg_SetDamageType(u8 val);
 extern void BtlDmg_SetDamageDir(u8 val);
 extern void BtlDmg_NotifyDamage(void* ptr, u32 val);
-// Stack buffer for CBattleMan_ClearEventNotify: 0x34 bytes, accessed as:
+// Stack buffer for CBattleManager::clearEventNotify: 0x34 bytes, accessed as:
 // +0x00: padding
 // +0x0C: u16 (stores arg3)
 // +0x30: u32 (bit 0 set)
@@ -975,10 +974,11 @@ struct Func800F38E0_StackBuf {
 extern BattleTableEntry f3970_tbl[];
 // Performs battle cleanup: chain maintenance, enum list iteration with virtual calls,
 // actor list flag updates, and action cleanup.
-// Retail linker names for helpers called from CBattleMan_RefreshChainEnum / CBattleMan_OnActorsEmpty.
+// Retail linker names for helpers called from CBattleManager::refreshChainEnum / CBattleManager::onActorsEmpty.
 extern "C" void CPartsChange_ResetBattleEntry(void*, u32, u32);
 void CItem_clearSharedBox();
 s32 CfRes_checkFlags_48000();
+s32 CfRes_getE24Bit22();
 class IUIWindow;
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32, u32);
 extern "C" void CCharVoiceMan_EnqueueItemVoice(void*);
@@ -999,13 +999,11 @@ unsigned int lbl_eu_80663F00_tail[1];
 namespace cf {
 void applyBattleDamage(CfObjectPc* pObjectPc, CfObjectEne* pObjectEne);
 }
-bool CBattleMan_ListHasValue(void* mgr, unsigned int value);
 void* CBattleMan_NextListItem(void* listHolder);
 void* CBattleMan_FindNextActorRef(void* listHolder, void* val);
 void CBattleMan_RunBattleEvent(u32 mgr, u32 accessor, void* event, u32 target);
 extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event, void* target);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* id);
-int CBattleMan_GetUnk94Count(void* mgr, int key);
 void CBattleMan_MarkList48Flag40(void* holder);
 s32 findFreeBattleSlot(D7D24_Obj* obj);
 f32 CBattleMan_ApplyStatusRate(u8* obj, void* target);
@@ -1029,17 +1027,13 @@ void CBattleManager_preCalcTotalDamage(void* mgr, void* actor, f32* outDamage, u
 extern "C" void spreadChainArtsHits(cf::CBattleManager* mgr, cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move);
 void dispatchBattleMove(void* btlMgr, void* actor, void* target, void* move);
 void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
-void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1);
 extern "C" void refreshBattleActors(cf::CBattleManager* mgr, f32 value, int flags);
 void CBattleMan_FireActorEvent918(void* ignored, BattleObjAccessor* actor, Func800EA9A8_Arg5* event, void* id);
 s32 emitBattleMoveEvents(void* mgr , void* actorA , void* actorB , void* evtArg , void* statArg );
 s32 CBattleMan_ApplyHitStop9(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg);
 s32 CBattleMan_ApplyHitStop10(void* ignored, BattleObjAccessor* accessor, void* event, void* targetArg);
-void CBattleMan_ClearEventNotify(void* mgr, u32 arg2, u16 arg3);
 void func_800F3970(void* btlMgr, void* obj1, void* obj2, s32 idx, s32 addVal);
 // CBattleMan_SetPartyFlagReset..DropBattleFlag10 are now cf::CBattleManager members.
-void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
-void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr);
 
 
 // Re-arm every enumerated kind-0x20 object (battle-capable actors) once the
@@ -2500,7 +2494,7 @@ namespace cf {
             }
 
             if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList3.size() != 0) return;
-            CBattleMan_OnActorsEmpty(this);
+            onActorsEmpty();
             if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList1.size() != 0) return;
 
             for(int i = 0; i < 3; i++){
@@ -2628,9 +2622,9 @@ void unregisterBattleActor(void* mgrV, void* targetV){
         while(cur != head) cur = cur->mNext;
     }
 
-    // Global list state gates (sequential, with CBattleMan_OnActorsEmpty between)
+    // Global list state gates (sequential, with CBattleManager::onActorsEmpty between)
     if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList3.size() != 0) return;
-    CBattleMan_OnActorsEmpty(mgr);
+    mgr->onActorsEmpty();
     if(!(target->unk64 & 0x04)){
         if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList1.size() != 0) return;
     }
@@ -2658,7 +2652,14 @@ void unregisterBattleActor(void* mgrV, void* targetV){
     resetEnumeratedBattleActors();
 }
 
-bool CBattleMan_ListHasValue(void* mgr, unsigned int value) { struct Node { Node* next; unsigned int unused; unsigned int value; }; struct Manager { unsigned char unused[8]; Node* list; }; Manager* manager = static_cast<Manager*>(mgr); Node* sentinel = manager->list; Node* current = sentinel->next; while (current != sentinel && current->value != value) current = current->next; return current != sentinel; }
+// True when value is an actor in mActorList1 (the battle participants).
+bool cf::CBattleManager::listHasValue(unsigned int value) {
+    _reslist_node<CfObjectActor*>* sentinel = mActorList1.mStartNodePtr;
+    _reslist_node<CfObjectActor*>* current = sentinel->mNext;
+    while (current != sentinel && (unsigned int)current->mItem != value)
+        current = current->mNext;
+    return current != sentinel;
+}
 
 extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     cf::CBattleManager* mgr = (cf::CBattleManager*)self_;
@@ -7711,7 +7712,7 @@ void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4
 // called - only the 0x2C8 slot is used, against the actor's real vtable.
 // Iterates through a list of actors based on flags in arg1.
 // For each actor not matching arg1, calls vtable[0x2C8] with arg1->+0x3f10.
-void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1) {
+void cf::CBattleManager::sendActorEvent(BattleObjAccessor* arg1) {
     if (arg1 == nullptr) return;
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return;
@@ -7720,8 +7721,8 @@ void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1)
     // actor that doesn't match arg1, with arg1->field_3f10 as the argument.
     // The list choice depends on arg1->field_3f00 bit 0x02.
     if (arg1->field_3f00 & 0x02) {
-        _reslist_node<cf::CfObjectActor*>* cur = mgr->mActorList3.mStartNodePtr->mNext;
-        while (cur != mgr->mActorList3.mStartNodePtr) {
+        _reslist_node<cf::CfObjectActor*>* cur = mActorList3.mStartNodePtr->mNext;
+        while (cur != mActorList3.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
             if (actor != (cf::CfObjectActor*)arg1) {
                 // Direct vtable[0x2C8] dispatch so MWCC uses r12 (retail order).
@@ -7730,8 +7731,8 @@ void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1)
             cur = cur->mNext;
         }
     } else {
-        _reslist_node<cf::CfObjectActor*>* cur = mgr->mActorList2.mStartNodePtr->mNext;
-        while (cur != mgr->mActorList2.mStartNodePtr) {
+        _reslist_node<cf::CfObjectActor*>* cur = mActorList2.mStartNodePtr->mNext;
+        while (cur != mActorList2.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
             if (actor != (cf::CfObjectActor*)arg1) {
                 // Direct vtable[0x2C8] dispatch so MWCC uses r12 (retail order).
@@ -9741,7 +9742,7 @@ extern "C" s32 func_800EC918(void* btlMgr, void* pc, void* accessor, void* event
             }
         } else {
             // .L_800EFD60: field_10 == 0 path
-            CBattleMan_SendActorEvent((cf::CBattleManager*)btlMgr, (BattleObjAccessor*)pc);                // mr r3,r22; mr r4,r23; bl
+            ((cf::CBattleManager*)btlMgr)->sendActorEvent((BattleObjAccessor*)pc);                // mr r3,r22; mr r4,r23; bl
         }
         break;                                      // b .L_800F4000
     }
@@ -11352,12 +11353,12 @@ s32 CBattleMan_ApplyHitStop10(void* ignored, BattleObjAccessor* accessor, void* 
     return 0;
 }
 
-void CBattleMan_ClearEventNotify(void* mgr, u32 id, u16 subId) {
+void cf::CBattleManager::clearEventNotify(u32 id, u16 subId) {
     Func800F38E0_StackBuf buf;
     std::memset(&buf, 0, sizeof(buf));
     buf.field_0C = subId;
     buf.field_30 |= 1;
-    func_800EC918(mgr, 0, (void*)id, &buf, 0);
+    func_800EC918(this, 0, (void*)id, &buf, 0);
 }
 
 // Thunk: dispatch through secondary vtable at +0x8, calling vtable[0x20] on
@@ -11479,7 +11480,15 @@ void cf::CBattleManager::bumpUnk94Key(s32 key) {
     chosen->key = key;
     chosen->count++;
 }
-int CBattleMan_GetUnk94Count(void* mgr, int key) { const unsigned char* item = static_cast<const unsigned char*>(mgr) + 0x94; for (int i = 0; i < 32; ++i) { if (*reinterpret_cast<const int*>(item) == key) return item[4]; item += 8; } return 0; }
+// Count recorded for key in the unk94 table (see bumpUnk94Key), or 0.
+int cf::CBattleManager::getUnk94Count(int key) {
+    const CBattleManager_Struct1* item = unk94.unk0;
+    for (int i = 0; i < 32; ++i) {
+        if (item->key == key) return item->count;
+        item++;
+    }
+    return 0;
+}
 // Searches for an actor with field_0x15F0 matching arg1.
 // Pass 1 scans mActorList3 directly; pass 2 counts mActorList3 (empty list
 // falls through); pass 3 scans mActorList1, resolving each actor's move
@@ -11553,10 +11562,9 @@ void CBattleMan_MarkList48Flag40(void* holder) {
 }
 
 
-void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
+void cf::CBattleManager::refreshChainEnum() {
     // Chain maintenance
-    extern void CChain_ForwardVoiceClear(cf::CChain*);
-    CChain_ForwardVoiceClear(&mgr->mChain);
+    CChain_ForwardVoiceClear(&mChain);
 
     // Setup enum list holder
     {
@@ -11584,8 +11592,8 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
     // Retail: stores flags unconditionally, then checks null for moveBase calc
     {
         _reslist_node<cf::CfObjectActor*>* cur =
-            mgr->mActorList3.mStartNodePtr->mNext;
-        while (cur != mgr->mActorList3.mStartNodePtr) {
+            mActorList3.mStartNodePtr->mNext;
+        while (cur != mActorList3.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
             // Retail: store flags first, then the null-checked
             // CfObjectActor -> CfObjectMove base conversion.
@@ -11606,8 +11614,8 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
     // Iterate through mActorList2 (sentinel at offset 0x28)
     {
         _reslist_node<cf::CfObjectActor*>* cur =
-            mgr->mActorList2.mStartNodePtr->mNext;
-        while (cur != mgr->mActorList2.mStartNodePtr) {
+            mActorList2.mStartNodePtr->mNext;
+        while (cur != mActorList2.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
             CfObjectMove_setAnimModeArgs((u8*)actor + 0x3e9c, 0x31, 0, -1, 1);
             cur = cur->mNext;
@@ -11616,8 +11624,7 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr) {
 }
 // Handles battle finish / state transition logic.
 // Checks various battle state flags and performs cleanup.
-void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
-    extern u8 lbl_eu_80573EEC[];
+void cf::CBattleManager::onActorsEmpty() {
     struct EECView { u8 _pad[0xD0]; u32 field_d0; };
     struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
     if (reinterpret_cast<EECView*>(lbl_eu_80573EEC)->field_d0 == 0) return;
@@ -11626,7 +11633,6 @@ void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
         cf::CfGameManager::getInstance();
         if (!CfRes_checkFlags_48000()) {
             cf::CfGameManager::getInstance();
-            extern s32 CfRes_getE24Bit22();
             if (!CfRes_getE24Bit22()) {
                 // Main path: set up enum list and iterate
                 {

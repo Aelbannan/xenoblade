@@ -256,7 +256,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 if (pcActor(this)->mPendingArtsCommand != 0) {
                     pcActor(this)->mArts.vf20(pcActor(this)->mPendingArtsCommand);
                 }
-                CBattleMan_ClearEventNotify(cf::CBattleManager::getInstance(), (u32)pcActor(this), (u16)0x10a);
+                cf::CBattleManager::getInstance()->clearEventNotify((u32)pcActor(this), (u16)0x10a);
                 goto L_table;
             }
         }
@@ -1160,7 +1160,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 obj->vf2C4((u8*)pcActor(this), 10.0f,
                            0.0f, 0.0f);
             }
-            if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)obj) == 0) {
+            if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
                 obj->mSub.v08(0x100);
             }
             u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};

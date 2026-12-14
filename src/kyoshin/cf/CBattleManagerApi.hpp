@@ -52,7 +52,6 @@ struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct Func800EA9A8_Arg5;
 
-bool CBattleMan_ListHasValue(void* mgr, unsigned int value);
 void* CBattleMan_NextListItem(void* self);
 void* CBattleMan_FindNextActorRef(void* self, void* value);
 void CBattleMan_HandleMoveType45(void* self, BattleObjAccessor* obj, void* enemy,
@@ -60,13 +59,10 @@ void CBattleMan_HandleMoveType45(void* self, BattleObjAccessor* obj, void* enemy
 void CBattleMan_FireActorEvent918(void* self, BattleObjAccessor* actor,
                                   Func800EA9A8_Arg5* arg, void* id);
 void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
-void CBattleMan_ClearEventNotify(void* self, u32 id, u16 subId);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
-int CBattleMan_GetUnk94Count(void* self, int key);
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members in CBattleManager.hpp.
 // (line-neutral)
 // (line-neutral)
 void CBattleMan_MarkList48Flag40(void* self);
-void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);

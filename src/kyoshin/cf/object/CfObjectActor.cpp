@@ -281,7 +281,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0x100);
                     this->CActorParam_addArtsGauge(50.0f);
-                    CBattleMan_ClearEventNotify(cf::CBattleManager::getInstance(), (u32)this, (u16)0x93);
+                    cf::CBattleManager::getInstance()->clearEventNotify((u32)this, (u16)0x93);
                 }
             }
         }

@@ -276,7 +276,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
                 (cf::CfImplEneBattleObj*)getEffOwner____FPv((void*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
             if (p == 0) continue;
             if (p == (cf::CfImplEneBattleObj*)mActor) continue;
-            if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)(void*)p) != 0) continue;
+            if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;
             if (p->field_3F34 == 0) continue;
             if (p->field_3F60 == 0) continue;
             registerBattleActor(cf::CBattleManager::getInstance(), p);
@@ -297,7 +297,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
     if (battleObj->bhBC() != 0) goto fail;
     if (battleObj->field_3374 & 0x800) goto fail;
-    if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)(void*)battleObj) == 0) goto fail;
+    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)battleObj) == 0) goto fail;
 
     cf::CfImplEneBattleObj* enemy = (cf::CfImplEneBattleObj*)MapFx_ResolveOwner(
         findObjectById((int)battleObj->mSub.sf4C()));

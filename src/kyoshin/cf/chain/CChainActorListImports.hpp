@@ -32,7 +32,7 @@ extern "C" int GetZealResult(int);
 extern "C" void SysWinLog_QueueEvent(u32 self);
 extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 // Chain-activation dice roll (defined in this TU). Retail callers emit a
-// real bl to the unmangled label Chain_CheckChanceRoll (MWCC_CASES CBattleMan_OnActorsEmpty
+// real bl to the unmangled label Chain_CheckChanceRoll (MWCC_CASES CBattleManager::onActorsEmpty
 // record), so it keeps C linkage here like the other imports above; the
 // definition in the .cpp inherits it from this declaration.
 extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,

@@ -15,6 +15,8 @@
 // CBattleManager.cpp-only views and C-linkage imports live in
 // kyoshin/cf/CBattleManagerImports.hpp.
 
+struct BattleObjAccessor;
+
 namespace cf {
     class CfObjectActor;
 }
@@ -92,6 +94,12 @@ namespace cf{
         s32 findActorByKind(s32 kind);
         void raiseBattleFlag10();
         void dropBattleFlag10();
+        void sendActorEvent(BattleObjAccessor* arg1);
+        void refreshChainEnum();
+        void onActorsEmpty();
+        bool listHasValue(unsigned int value);
+        void clearEventNotify(u32 id, u16 subId);
+        int getUnk94Count(int key);
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
@@ -146,7 +154,6 @@ struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct Func800EA9A8_Arg5;
 
-bool CBattleMan_ListHasValue(void* mgr, unsigned int value);
 void* CBattleMan_NextListItem(void* btlMgr);
 void* CBattleMan_FindNextActorRef(void* btlMgr, void* value);
 void CBattleMan_HandleMoveType45(void* btlMgr, BattleObjAccessor* obj, void* enemy,
@@ -154,14 +161,11 @@ void CBattleMan_HandleMoveType45(void* btlMgr, BattleObjAccessor* obj, void* ene
 void CBattleMan_FireActorEvent918(void* btlMgr, BattleObjAccessor* actor,
                                   Func800EA9A8_Arg5* arg, void* id);
 void CBattleMan_RunBattleEvent(u32 a, u32 b, void* c, u32 d);
-void CBattleMan_ClearEventNotify(void* btlMgr, u32 id, u16 subId);
 void CBattleMan_ClearActorStatus(void* ignored, void* actor, void* arg);
-int CBattleMan_GetUnk94Count(void* btlMgr, int key);
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members above.
 // (line-neutral)
 // (line-neutral)
 void CBattleMan_MarkList48Flag40(void* btlMgr);
-void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
 

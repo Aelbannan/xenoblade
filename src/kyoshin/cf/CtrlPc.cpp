@@ -245,7 +245,7 @@ void cf::CtrlPc::updateInput() {
     if (testActorStatus(obj, &v5, 0x800000) != 0) {
         goto probe100;
     }
-    if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)obj) == 0) {
+    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
         goto probe100;
     }
     player()->setStateBitMask(0x100);

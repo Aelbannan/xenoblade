@@ -601,7 +601,7 @@ extern "C" int Chain_RollActivation(cf::CChainMsg* msg) {
 // 0x14-byte record when the step flag at +0xC is consumed, and scaled by the
 // pair value capped at 5000. Succeeds when mtRand(100) exceeds the score.
 // C linkage comes from the Chain_CheckChanceRoll declaration in the TU header
-// (retail callers bl the unmangled label; MWCC_CASES CBattleMan_OnActorsEmpty record).
+// (retail callers bl the unmangled label; MWCC_CASES CBattleManager::onActorsEmpty record).
 int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
                   cf::CfObjectActor* objA,
                   cf::CfObjectActor* objB) {

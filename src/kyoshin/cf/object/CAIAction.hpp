@@ -3,6 +3,8 @@
 #include <types.h>
 #include "kyoshin/code_8025FB10.hpp"
 
+struct CAIActionQuery;
+
 namespace cf {
 
 // 0x20-byte AI action slot (slots[] / trailer / export buffer)
@@ -117,6 +119,13 @@ public:
     virtual void CAIAction_UnkVirtualFunc2(CAIActionSlot* inA, CAIActionExport* inB);
     void CAIAction_setOwner(u32 owner);
 
+    // AI action evaluation / dispatch (CAIAction.cpp).
+    void ringConsume(u32 index);
+    int judgeAction(const u8* e, CAIActionSlot* out);
+    int tagDispatch(CAIActionQuery* in);
+    u32 targetQuery(CAIActionQuery* in);
+    u32 queryHandle(CAIActionQuery* q);
+
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
     CAIActionEntry entries[160]; // 0x21C .. 0xADC (160 * 0xE)
@@ -162,7 +171,7 @@ struct CAIPartyMoveObj {
 };
 
 // Party/battle object stored in CAIAction::unkB14 (used by aiRebootAction /
-// aiTargetQuery). Real class is CfObjectActor/CfObjectPc/CActorParam; state sub-object at +4 is CObjectState (slot 0x30 = getStateData).
+// CAIAction::targetQuery). Real class is CfObjectActor/CfObjectPc/CActorParam; state sub-object at +4 is CObjectState (slot 0x30 = getStateData).
 struct CAIPartyObj {
     void* vtable;        // 0x00 (slot 0x5C0 used - real CfObjectActor_sharesMoveFlags)
     cf::CObjectState* unk04;   // 0x04 state sub-object (slot 0x30 = getStateData)
@@ -189,7 +198,7 @@ struct CAIChDataView {
     u16 field45C0;
 };
 
-// Imports used by aiJudgeAction
+// Imports used by CAIAction::judgeAction
 long testActorStatus(void* p, void* out, u32 arg);
 extern "C" int canAIUseArts(void* param, void* actor, int flags);
 extern "C" void* lookupArtsParamById(void* artsSet, int idx);
@@ -223,7 +232,7 @@ struct CAIQueryTarget {
     u16 unk5C;                // 0x5C dispatch selector (1/2/3)
 };
 
-// 0x20-byte query struct passed to aiQueryHandle / aiTargetQuery.
+// 0x20-byte query struct passed to CAIAction::queryHandle / CAIAction::targetQuery.
 struct CAIActionQuery {
     u32 unk00;                // 0x00
     u8 unk04;                 // 0x04
@@ -256,12 +265,8 @@ struct CAIActionQuery {
 // by CBattleManager.hpp). With both typed pointers visible in one TU, MWCC
 // reports (10197) illegal function overloading, breaking every TU that
 // includes both headers. ABI is unchanged (opaque pointer).
-u32 aiQueryHandle(cf::CAIAction*, CAIActionQuery*);
-u32 aiTargetQuery(cf::CAIAction*, CAIActionQuery*);
 extern "C" int aiFetchAction(void* a, void* b);
 u32 aiDispatchAct(cf::CAIAction*, const void*);
-int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
-void aiRingConsume(cf::CAIAction*, u32);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }

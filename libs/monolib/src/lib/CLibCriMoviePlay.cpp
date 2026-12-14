@@ -85,7 +85,7 @@ CLibCriMoviePlay::~CLibCriMoviePlay() {
 // passes (GX_TEXMAP0, GX_TEXMAP1). The TEVREG1/KColor structs are filled
 // with direct word copies from the sdata2 pool.
 // ============================================================================
-extern "C" void setupMovieGfx__16CLibCriMoviePlayFv(unsigned int texMapStage1, unsigned int texMapStage02) {
+void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int texMapStage02) {
     GXSetNumTexGens(2);
 
     // Tex coord gen 0 and 1
@@ -187,7 +187,7 @@ MovieEntry* CLibCriMoviePlay::findFreeMovieEntry() {
 // Starts movie playback with given parameters
 // Returns stream ID on success, -1 on failure
 // ============================================================================
-extern "C" int startMovie__16CLibCriMoviePlayFv(const char* filename, u32 allocHandle,
+int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
                                   u32 allocHandle2, bool globalPause,
                                   bool waitFinish) {
     if (sInstance == nullptr) return -1;
@@ -307,7 +307,7 @@ extern "C" int startMovie__16CLibCriMoviePlayFv(const char* filename, u32 allocH
 // Renders the movie frame matching id as a textured quad spanning rect.
 // Retail ABI passes id in r3 and the destination rectangle in r4 despite the
 // Fv mangling.
-extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rect) {
+bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
     if (sInstance == nullptr) return false;
 
     MovieEntry* entry = sInstance->mEntries;
@@ -324,7 +324,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
         GXLoadTexObj(&entry->mTexObjCbCr, GX_TEXMAP1);
 
         // YUV->RGB TEV setup (stage-1 map = Y, stage-0/2 map = CbCr)
-        setupMovieGfx__16CLibCriMoviePlayFv(GX_TEXMAP0, GX_TEXMAP1);
+        CLibCriMoviePlay::setupMovieGfx(GX_TEXMAP0, GX_TEXMAP1);
 
         cacheInstance__9CDeviceGX->setBlendState(0, 0);
         GXSetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
@@ -726,23 +726,11 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
 }
 
 
-// ============================================================================
-// External linkage wrappers (called from CLibCri forwarding stubs)
-// ============================================================================
-extern "C" {
-    // Forward declarations (definitions below, in retail order)
-    // releaseMovieEntry is a real static CLibCriMoviePlay member (see .hpp).
-
-
-// Finds the movie entry whose player ID matches id (id == -1 matches none).
-// The singleton pointer is tested twice (duplicated guard) so MWCC emits the
-// retail cmp + beq/bne pair with the null-assignment block in between.
-
 // Finds the movie entry whose player ID matches id (id == -1 matches none).
 // The search peeks entry[1] then advances, matching the retail load schedule
 // (constant 0x220 offset per stage with the stride addi hoisted above cmpl).
 
-    void stopMovie__16CLibCriMoviePlayFv(int id) {
+void CLibCriMoviePlay::stopMovie(int id) {
         MovieEntry* entry;
 
         if (sInstance == nullptr) {
@@ -817,7 +805,7 @@ stop:
     }
 
     // Returns true if any active movie matches id (id == -1 matches any).
-    bool isMoviePlaying__16CLibCriMoviePlayFv(u32 id) {
+    bool CLibCriMoviePlay::isMoviePlaying(u32 id) {
         if (sInstance == nullptr) return false;
 
         MovieEntry* cur = &sInstance->mEntries[0];
@@ -836,7 +824,7 @@ stop:
     // the resulting pause state to every active entry (the matched entry's
     // pause-override flag is fanned out to all entries before evaluating the
     // per-entry pause conditions).
-    void clearMovieGlobalPause__16CLibCriMoviePlayFv(int id) {
+    void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
         MovieEntry* entry;
 
         if (sInstance == nullptr) {
@@ -881,7 +869,7 @@ stop:
     }
 
     // Returns true if the movie matching id is globally paused.
-    bool isMovieGlobalPaused__16CLibCriMoviePlayFv(int id) {
+    bool CLibCriMoviePlay::isMovieGlobalPaused(int id) {
         if (sInstance == nullptr) return false;
 
         for (int i = 0; i < 4; i++) {
@@ -900,7 +888,7 @@ stop:
     // conditions so the call argument is ready ahead of the branches.
     // Sets the pause override flag on the movie matching id (id == -1
     // matches none).
-    void setMoviePause__16CLibCriMoviePlayFv(bool pause, u32 id) {
+    void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
         if (sInstance == nullptr) return;
 
         u32 i;
@@ -921,8 +909,6 @@ stop:
             entry++;
         }
     }
-
-}
 
 void CLibCriMoviePlay::viAfterDrawDone() {
 }

@@ -7,12 +7,11 @@ class CWorkThread;
 class CView;
 class CDrawGX;
 
+#include "monolib/math/CRect16.hpp"
+
 namespace ml {
 // Distinct from CRect16 in MWCC mangling (Q22ml5CRect); same 8-byte layout.
-struct CRect {
-    CPnt16 mPos;
-    CPnt16 mSize;
-};
+struct CRect : public CRect16 {};
 } // namespace ml
 
 // size: 0x5C

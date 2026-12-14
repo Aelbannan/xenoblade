@@ -47,36 +47,6 @@ CLibCri* CLibCri::spInstance;
 extern "C" void (*sOldAXCallback)(void);
 void (*sOldAXCallback)(void);
 
-// Forwarding stubs to CLibCriStreamingPlay.
-// Retail CLibCri.o still relocates these callers to the pre-recovery
-// func_* linker names; keep those spellings on the call reloc.
-extern "C" {
-    bool isStreamActive__20CLibCriStreamingPlayFv(u32 id);
-    void stopStream__20CLibCriStreamingPlayFv(int id);
-    void stopAllStreams__20CLibCriStreamingPlayFv();
-    void setStreamPause__20CLibCriStreamingPlayFv();
-    void fadeStreamVolume__20CLibCriStreamingPlayFv();
-    float getStreamVolume__20CLibCriStreamingPlayFv(int id);
-    void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume);
-    void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float volume);
-    int getStreamPosition__20CLibCriStreamingPlayFv(int id);
-    void setStreamPanVolume__20CLibCriStreamingPlayFv();
-    int calcStreamBufferSize__20CLibCriStreamingPlayFv(int ch);
-    void isStreamPaused__20CLibCriStreamingPlayFv();
-}
-
-// Forwarding stubs to CLibCriMoviePlay
-extern "C" {
-    void startMovie__16CLibCriMoviePlayFv();
-    void stopMovie__16CLibCriMoviePlayFv();
-    void setMoviePause__16CLibCriMoviePlayFv(int, int);
-    void clearMovieGlobalPause__16CLibCriMoviePlayFv();
-    void isMovieGlobalPaused__16CLibCriMoviePlayFv();
-    void isMoviePlaying__16CLibCriMoviePlayFv();
-    void renderMovie__16CLibCriMoviePlayFv();
-    void getMovieWorkSize__16CLibCriMoviePlayFv();
-}
-
 // Empty error callback (free function)
 void handleCriError() {}
 
@@ -122,45 +92,49 @@ int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fil
         int out1, out2, out3, out4;
         if (func_804DDD54(ext, filename, &out1, &out2, &out3, &out4) != 0) {
             bool hasPrefix = (strstr(filename, ".ahx") != nullptr);
-            return startStream__20CLibCriStreamingPlayFv((const char*)out1, allocHandle, fileHandle, out2, out3, hasPrefix);
+            return CLibCriStreamingPlay::startStream((const char*)out1, allocHandle, fileHandle, out2, out3, hasPrefix);
         }
     }
 
-    return startStream__20CLibCriStreamingPlayFv(filename, allocHandle, fileHandle, -1, -1, false);
+    return CLibCriStreamingPlay::startStream(filename, allocHandle, fileHandle, -1, -1, false);
 }
 
 // ============================================================================
 // Forwarding stubs to CLibCriStreamingPlay
 // ============================================================================
-bool CLibCri::isStreamActive(int id) { return isStreamActive__20CLibCriStreamingPlayFv(id); }
-void CLibCri::stopStream(int id) { stopStream__20CLibCriStreamingPlayFv(id); }
-void CLibCri::stopAllStreams() { stopAllStreams__20CLibCriStreamingPlayFv(); }
-void CLibCri::setStreamPause() { setStreamPause__20CLibCriStreamingPlayFv(); }
-void CLibCri::fadeStreamVolume() { fadeStreamVolume__20CLibCriStreamingPlayFv(); }
-float CLibCri::getStreamVolume(int id) { return getStreamVolume__20CLibCriStreamingPlayFv(id); }
-void CLibCri::setStreamVolume(int id, float volume) { setStreamVolume__20CLibCriStreamingPlayFv(id, volume); }
-void CLibCri::setStreamVolumeScale(int id, float scale) { setStreamVolumeScale__20CLibCriStreamingPlayFv(id, scale); }
-int CLibCri::getStreamPosition(int id) { return getStreamPosition__20CLibCriStreamingPlayFv(id); }
-void CLibCri::setStreamPanVolume() { setStreamPanVolume__20CLibCriStreamingPlayFv(); }
-int CLibCri::calcStreamBufferSize(int ch) { return calcStreamBufferSize__20CLibCriStreamingPlayFv(ch); }
-void CLibCri::isStreamPaused() { isStreamPaused__20CLibCriStreamingPlayFv(); }
+bool CLibCri::isStreamActive(int id) { return CLibCriStreamingPlay::isStreamActive(id); }
+void CLibCri::stopStream(int id) { CLibCriStreamingPlay::stopStream(id); }
+void CLibCri::stopAllStreams() { CLibCriStreamingPlay::stopAllStreams(); }
+void CLibCri::setStreamPause(int id, int pause) { CLibCriStreamingPlay::setStreamPause(id, pause); }
+void CLibCri::fadeStreamVolume(int id, float volume, float fadeTime, int action) {
+    CLibCriStreamingPlay::fadeStreamVolume(id, volume, fadeTime, action);
+}
+float CLibCri::getStreamVolume(int id) { return CLibCriStreamingPlay::getStreamVolume(id); }
+void CLibCri::setStreamVolume(int id, float volume) { CLibCriStreamingPlay::setStreamVolume(id, volume); }
+void CLibCri::setStreamVolumeScale(int id, float scale) { CLibCriStreamingPlay::setStreamVolumeScale(id, scale); }
+int CLibCri::getStreamPosition(int id) { return CLibCriStreamingPlay::getStreamPosition(id); }
+void CLibCri::setStreamPanVolume(int id, const u8* in2, const u8* in1, float a, float b, float c) {
+    CLibCriStreamingPlay::setStreamPanVolume(id, in2, in1, a, b, c);
+}
+int CLibCri::calcStreamBufferSize(int ch) { return CLibCriStreamingPlay::calcStreamBufferSize(ch); }
+bool CLibCri::isStreamPaused(u32 id) { return CLibCriStreamingPlay::isStreamPaused(id); }
 
 // ============================================================================
 // Forwarding stubs to CLibCriMoviePlay
 // ============================================================================
-void CLibCri::startMovie() { startMovie__16CLibCriMoviePlayFv(); }
-void CLibCri::stopMovie() { stopMovie__16CLibCriMoviePlayFv(); }
-void CLibCri::clearMoviePause() { clearMovieGlobalPause__16CLibCriMoviePlayFv(); }
-void CLibCri::isMovieGlobalPaused() { isMovieGlobalPaused__16CLibCriMoviePlayFv(); }
-void CLibCri::isMoviePlaying() { isMoviePlaying__16CLibCriMoviePlayFv(); }
-void CLibCri::renderMovie() { renderMovie__16CLibCriMoviePlayFv(); }
-void CLibCri::getMovieWorkSize() { getMovieWorkSize__16CLibCriMoviePlayFv(); }
+int CLibCri::startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
+                        bool globalPause, bool waitFinish) {
+    return CLibCriMoviePlay::startMovie(filename, allocHandle, allocHandle2, globalPause, waitFinish);
+}
+void CLibCri::stopMovie(int id) { CLibCriMoviePlay::stopMovie(id); }
+void CLibCri::clearMoviePause(int id) { CLibCriMoviePlay::clearMovieGlobalPause(id); }
+bool CLibCri::isMovieGlobalPaused(int id) { return CLibCriMoviePlay::isMovieGlobalPaused(id); }
+bool CLibCri::isMoviePlaying(u32 id) { return CLibCriMoviePlay::isMoviePlaying(id); }
+bool CLibCri::renderMovie(int id, const ml::CRect16& rect) { return CLibCriMoviePlay::renderMovie(id, rect); }
+int CLibCri::getMovieWorkSize() { return CLibCriMoviePlay::getMovieWorkSize(); }
 
-// Parameter swap adapter (free-function form: the retail body swaps the two
-// incoming register args before tail-calling, which a no-arg member cannot
-// spell). Incoming r3=a, r4=b are forwarded as f(b, a).
-extern "C" void setMoviePause__7CLibCriFv(int a, int b) {
-    setMoviePause__16CLibCriMoviePlayFv(b, a);
+void CLibCri::setMoviePause(u32 id, bool pause) {
+    CLibCriMoviePlay::setMoviePause(pause, id);
 }
 
 // Empty virtual override
@@ -234,5 +208,5 @@ bool CLibCri::wkStandbyLogout() {
 // IErrorWii virtual override
 // ============================================================================
 void CLibCri::errorWiiCB() {
-    stopAllStreams__20CLibCriStreamingPlayFv();
+    CLibCriStreamingPlay::stopAllStreams();
 }

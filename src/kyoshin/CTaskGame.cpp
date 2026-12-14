@@ -1623,7 +1623,7 @@ void CTaskGame::updateStream() {
                 // mr r30, r3), then the gate returns in r3 and the OR is
                 // r3 | r30 (retail or r4, r3, r30) before the subic/subfe
                 // bool conversion (size-opt idiom).
-                setStreamPause__7CLibCriFv(unkD8,
+                CLibCri::setStreamPause(unkD8,
                                           (cf::CfGameManager::isSceneLoading() | EvtSeqGetStateBit19()) != 0);
             }
         }
@@ -1948,7 +1948,7 @@ void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 
     gTaskGameInstance->unkDC = a4;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         if ((gTaskGameInstance->unk68 & 0x40) == 0) {
-            setStreamPause__7CLibCriFv(gTaskGameInstance->unkD8, cf::CfGameManager::isSceneLoading());
+            CLibCri::setStreamPause(gTaskGameInstance->unkD8, cf::CfGameManager::isSceneLoading());
         }
         if ((gTaskGameInstance->unk68 & 0x80) != 0) {
             MenuSnd_ResetFadeTargetA_9C70();
@@ -2037,9 +2037,8 @@ s32 CTaskGame_getStreamPos() {
 }
 extern "C" int CTaskGame_isStreamPaused() {
     extern CTaskGame* gTaskGameInstance;
-    extern int isStreamPaused__7CLibCriFv(unsigned int arg);
     if (gTaskGameInstance == nullptr) return 0;
-    return isStreamPaused__7CLibCriFv(static_cast<unsigned int>(gTaskGameInstance->unkD8));
+    return CLibCri::isStreamPaused(static_cast<unsigned int>(gTaskGameInstance->unkD8));
 }
 // Target us-80044160: shared reset helper (CTaskGame_stopVision calls it first).
 // When the CTaskGame singleton is live: stop the CRI stream while the unkD8
@@ -2088,7 +2087,7 @@ void CTaskGame_stopVision() {
 // CRI streaming-play setter. The global instance is re-read for the handle.
 void CTaskGame_fadeStream(int frames, float volume) {
     if (gTaskGameInstance != nullptr && (u32)gTaskGameInstance->unkD8 != 0xFFFFFFFFu) {
-        fadeStreamVolume__7CLibCriFv(gTaskGameInstance->unkD8, volume,
+        CLibCri::fadeStreamVolume(gTaskGameInstance->unkD8, volume,
                                   (float)frames * CDeviceVI::getSecPerFrame(), 2);
     }
 }

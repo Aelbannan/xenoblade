@@ -1,5 +1,7 @@
 #pragma once
 
+#include "monolib/lib/CLibCri.hpp"
+
 /**
  * @file CREvtMovie.hpp
  * CREvtMovie -- realtime event movie (SFD) playback class.
@@ -75,7 +77,6 @@ void evtStartMoviePlayback(const char* path, int flag, void* handle);
 // EvtSeqGetCounter100 is declared in kyoshin/cf/EvtSeqApi.hpp.
 
 // Memory availability probe (CLibCri member, defined in the CLibCri TU).
-void* getMovieWorkSize__7CLibCriFv(void);
 
 // Targets defined in this TU (declared here so the definitions keep C
 // linkage and emit the retail unmangled symbol names).

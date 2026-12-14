@@ -56,7 +56,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     field_0x1D4 = -1;
     field_0x1D8 = 0;
     field_0x1DC = 0;
-    mCri = (CLibCri*)-1;
+    mCri = -1;
     field_0x1E4 = 0.0f;
     field_0x1E8 = 0.0f;
     field_0x1EC = 0;
@@ -515,7 +515,7 @@ void cf::CTaskREvent::Init() {
 // handle vs the scene alloc handle (gmScene->getBaseHandle()). The
 // finished player is stored back through the global, re-read after the call
 // because it may have been replaced.
-void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
+void evtStartMoviePlayback(const char* path, bool flag, u8* handle) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0 && (u32)mgr->mCri == 0xFFFFFFFF) {
         u32 buffer;
@@ -524,8 +524,8 @@ void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
         } else {
             buffer = gmScene->getBaseHandle();
         }
-        CLibCri* cri = startMovie__7CLibCriFv(
-            path, mtl::MemManager::getHandleMEM2(), buffer, flag, 0);
+        s32 cri = CLibCri::startMovie(
+            path, mtl::MemManager::getHandleMEM2(), buffer, flag, false);
         gEventMgr->mCri = cri;
     }
 }
@@ -533,12 +533,12 @@ void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
 void evtStopMoviePlayback() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == nullptr) return;
-    CLibCri* cri = mgr->mCri;
+    s32 cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) return;
-    cri->stopMovie();
+    CLibCri::stopMovie(cri);
     // Store through the global again: the call above may have changed it,
     // so retail re-reads gEventMgr instead of reusing the local.
-    gEventMgr->mCri = (CLibCri*)-1;
+    gEventMgr->mCri = -1;
 }
 
 int evtIsMoviePaused() {
@@ -546,26 +546,26 @@ int evtIsMoviePaused() {
     if (mgr == 0) {
         return 0;
     }
-    CLibCri* cri = mgr->mCri;
+    s32 cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) {
         return 0;
     }
-    return isMovieGlobalPaused__7CLibCriFv(cri);
+    return CLibCri::isMovieGlobalPaused(cri);
 }
 
 int evtHasMoviePlayer(void) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return 0;
-    int val = (int)mgr->mCri;
+    int val = mgr->mCri;
     return (unsigned)((-1 - val) | (val + 1)) >> 31;
 }
 
 void evtClearMoviePause() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
-    CLibCri* cri = mgr->mCri;
+    s32 cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) return;
-    cri->clearMoviePause();
+    CLibCri::clearMoviePause(cri);
 }
 
 void evtClearSeqStateBit9() { EvtSeqClearStateBit9(); }
@@ -619,8 +619,8 @@ void cf::CTaskREvent::Term() {
     // Re-read the global (not the local) after the manager section: the calls
     // above may have replaced the manager object.
     if (gEventMgr != 0 && (u32)gEventMgr->mCri != 0xFFFFFFFF) {
-        gEventMgr->mCri->stopMovie();
-        gEventMgr->mCri = (CLibCri*)-1;
+        CLibCri::stopMovie(gEventMgr->mCri);
+        gEventMgr->mCri = -1;
     }
     if (this->mBuf != 0) {
         mtl::MemManager::deallocate(this->mBuf);
@@ -684,12 +684,12 @@ void cf::CTaskREvent::Move() {
 
     // CRI movie controller upkeep: drop a finished player, tick a live one.
     if ((u32)this->mCri != 0xFFFFFFFF &&
-        isMoviePlaying__7CLibCriFv(this->mCri) == 0) {
-        this->mCri = (CLibCri*)-1;
+        CLibCri::isMoviePlaying(this->mCri) == 0) {
+        this->mCri = -1;
     }
     if ((u32)this->mCri != 0xFFFFFFFF) {
-        setMoviePause__7CLibCriFv(this->mCri,
-                                  cf::CfGameManager::isSceneLoading());
+        CLibCri::setMoviePause(this->mCri,
+                               cf::CfGameManager::isSceneLoading());
     }
 
     if (this->field_0x1D4 >= 0) {
@@ -832,7 +832,7 @@ void cf::CTaskREvent::Move() {
         if (m2 == 0 || (u32)m2->mCri == 0xFFFFFFFF) {
             st = 0;
         } else {
-            st = isMovieGlobalPaused__7CLibCriFv(m2->mCri);
+            st = CLibCri::isMovieGlobalPaused(m2->mCri);
         }
         playing = (st != 0) ? 1 : 0;
     }
@@ -1126,12 +1126,12 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
     } else if ((u32)mgr->mCri == 0xFFFFFFFF) {
         result = 0;
     } else {
-        result = isMovieGlobalPaused__7CLibCriFv(mgr->mCri);
+        result = CLibCri::isMovieGlobalPaused(mgr->mCri);
     }
     if (result != 0) return;
     ml::CRect rect;
     CView::fitRectToView(rect, view);
-    renderMovie__7CLibCriFv(this->mCri, rect);
+    CLibCri::renderMovie(this->mCri, rect);
 }
 
 // CDeviceVICb begin-frame callback. Throttles the task-manager update count toward the PAL/NTSC

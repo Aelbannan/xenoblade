@@ -137,7 +137,7 @@ CLibCriStreamingPlay::~CLibCriStreamingPlay() {
 // Returns the stream id, or -1 on failure.
 // The shadow locals are declared in retail's colouring order (first-declared
 // gets the highest callee-saved register): slot=r31 .. forceAhx=r24.
-extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int param2, int loopFlag,
+int CLibCriStreamingPlay::startStream(const char* filename, int param2, int loopFlag,
                   int afsId, int afsSubId, bool forceAhx) {
     StreamEntry* slot;
     int subId = afsSubId;
@@ -285,7 +285,7 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
 // isStreamActive - Check if stream ID is active.
 // Unrolled-by-MWCC 5-slot scan: id == -1 (id+0x10000 wraps to 0xFFFF)
 // matches any slot that is itself not unused (-1).
-extern "C" bool isStreamActive__20CLibCriStreamingPlayFv(u32 id) {
+bool CLibCriStreamingPlay::isStreamActive(u32 id) {
     StreamEntry* entries = spStreamingPlay->mEntries;
 
     for (int i = 0; i < 5; i++) {
@@ -300,7 +300,7 @@ extern "C" bool isStreamActive__20CLibCriStreamingPlayFv(u32 id) {
 // stopStream - Stop a specific stream.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" void stopStream__20CLibCriStreamingPlayFv(int id) {
+void CLibCriStreamingPlay::stopStream(int id) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -350,7 +350,7 @@ void CLibCriStreamingPlay::stopAllStreams() {
 // Retail has no `this`: r3 = stream id, r4 = pause flag.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" void setStreamPause__20CLibCriStreamingPlayFv(int id, bool pause) {
+void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -392,7 +392,7 @@ extern "C" void setStreamPause__20CLibCriStreamingPlayFv(int id, bool pause) {
 // The search must stay a conditional-expression chain: if/else and loop forms
 // fuse the match exit into a single branch, while this shape reproduces
 // retail's per-stage "bne next / b done" pair and chained pointer advance.
-extern "C" int getStreamPosition__20CLibCriStreamingPlayFv(int id) {
+int CLibCriStreamingPlay::getStreamPosition(int id) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -636,7 +636,7 @@ void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
 // getStreamVolume - Get current volume for stream.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" float getStreamVolume__20CLibCriStreamingPlayFv(int id) {
+float CLibCriStreamingPlay::getStreamVolume(int id) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -653,7 +653,7 @@ extern "C" float getStreamVolume__20CLibCriStreamingPlayFv(int id) {
 // setStreamVolume - Set volume immediately.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume) {
+void CLibCriStreamingPlay::setStreamVolume(int id, float volume) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -687,7 +687,7 @@ extern "C" void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume) 
 // setStreamVolumeScale - Set volume multiplier.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float volume) {
+void CLibCriStreamingPlay::setStreamVolumeScale(int id, float volume) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
@@ -729,7 +729,7 @@ static StreamEntry* findSlotById(u32 id) {
 // fadeStreamVolume - Start a volume fade.
 // Retail has no `this`: r3 = stream id, r4 = fade-end action, f1 = volume,
 // f2 = fade time (see the CLibCri forwarding trampoline fadeStreamVolume).
-extern "C" void fadeStreamVolume__20CLibCriStreamingPlayFv(int id, int action, float volume, float fadeTime) {
+void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime, int action) {
     // Immediate volume change when the fade time is <= 0.
     if (fadeTime <= 0.0f) {
         StreamEntry* entry = findSlotById((u32)id);
@@ -775,7 +775,7 @@ extern "C" void fadeStreamVolume__20CLibCriStreamingPlayFv(int id, int action, f
 // setStreamPanVolume - Set pan/volume from a 3D position pair.
 // Retail has no `this`: r3 = stream id, r4/r5 = position pointers,
 // f1/f2/f3 = the pan/volume parameters (see CamMan_ComputeViewFalloff).
-extern "C" void setStreamPanVolume__20CLibCriStreamingPlayFv(int id, const u8* in2, const u8* in1,
+void CLibCriStreamingPlay::setStreamPanVolume(int id, const u8* in2, const u8* in1,
                    float a, float b, float c) {
     // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
     // per-stage "bne next / b done" pairs and chained pointer advance.
@@ -860,7 +860,7 @@ void CLibCriStreamingPlay::onException() {
 
 // calcStreamBufferSize - Calculate buffer size for stream.
 // Retail entry takes the channel flag directly in r3 (see also func_8045B5AC).
-extern "C" int calcStreamBufferSize__20CLibCriStreamingPlayFv(int ch) {
+int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
     // Channel count: 1 when ch is non-zero (AHX/mono flag), else 2.
     int neg = -ch;
     ch = neg | ch;
@@ -875,18 +875,18 @@ extern "C" int calcStreamBufferSize__20CLibCriStreamingPlayFv(int ch) {
 // isStreamPaused - Check if stream is playing/paused.
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
-extern "C" bool isStreamPaused__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self) {
+bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
     CLibCriStreamingPlay* inst = spStreamingPlay;
     if (inst == NULL) return false;
 
     StreamEntry* entry = inst->mEntries;
 
     entry =
-        (u32)entry->id == (u32)self ? entry :
-        (u32)(++entry)->id == (u32)self ? entry :
-        (u32)(++entry)->id == (u32)self ? entry :
-        (u32)(++entry)->id == (u32)self ? entry :
-        (u32)(++entry)->id == (u32)self ? entry :
+        (u32)entry->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
         (entry = NULL);
 
     if (entry == NULL) return false;

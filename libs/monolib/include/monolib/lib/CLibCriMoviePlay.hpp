@@ -6,6 +6,10 @@
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/work/CWorkUtil.hpp"
 
+namespace ml {
+struct CRect16;
+}
+
 // Singleton instance pointer (retail .sbss: lbl_eu_806656E0).
 // Declared at global scope so MWCC emits the unmangled retail name.
 class CLibCriMoviePlay;
@@ -108,9 +112,18 @@ public:
     virtual void viAfterDrawDone();
 
     // Movie player methods (defined in CLibCriMoviePlay.cpp).
+    static void setupMovieGfx(unsigned int texMapStage1, unsigned int texMapStage02);
     static MovieEntry* findFreeMovieEntry();
+    static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
+                          bool globalPause, bool waitFinish);
+    static void stopMovie(int id);
     static void releaseMovieEntry(MovieEntry* entry, int flags);
-    int getMovieWorkSize();
+    static bool isMoviePlaying(u32 id);
+    static void clearMovieGlobalPause(int id);
+    static bool isMovieGlobalPaused(int id);
+    static void setMoviePause(bool pause, u32 id);
+    static bool renderMovie(int id, const ml::CRect16& rect);
+    static int getMovieWorkSize();
 
     static CLibCriMoviePlay* getInstance() { return lbl_eu_806656E0; }
 

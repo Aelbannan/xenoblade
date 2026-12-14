@@ -28,9 +28,7 @@ extern "C" {
 
 // CLibCri wrappers: retail reloc names are unmangled (C ABI), so C linkage
 // is required for the call-site reloc names to match.
-extern "C" void setStreamPause__7CLibCriFv(s32, s32);
-extern "C" void fadeStreamVolume__7CLibCriFv(s32, float, float, s32);
-extern "C" s32 setStreamPanVolume__7CLibCriFv(s32, void*, s32, float, float, float);
+#include "monolib/lib/CLibCri.hpp"
 
 // The two shared name buffers are ml::FixStr<0x20> objects (defined above):
 // a char[0x20] and its byte length at +0x20, both updated through real members.
@@ -106,13 +104,13 @@ s32 MenuSnd_IsSlotLive_892C(s32 index) {
 // Callers pass a position pointer (r4), a value (r5) and three floats; they
 // are forwarded unchanged to setStreamPanVolume, so the extra params stay live in
 // r4/r5/f1-f3 and the slot base lands in r6 (retail allocation).
-s32 MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3) {
+void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3) {
     SoundSlot* s;
     MenuSndManager* b = gmSubManager60;
     if (b != nullptr) s = b->mSlots + index;
     else s = nullptr;
-    if (s == nullptr) return (s32)s;  // 0 - reuse the register so MWCC folds beq+{blr} into beqlr
-    return setStreamPanVolume__7CLibCriFv(s->live.handle, pos, val, f1, f2, f3);
+    if (s == nullptr) return;
+    CLibCri::setStreamPanVolume(s->live.handle, (const u8*)pos, (const u8*)val, f1, f2, f3);
 }
 
 // vol arrives in f1 from the caller and is passed straight through to
@@ -147,7 +145,7 @@ void MenuSnd_SetSlotsPause_8890(s32 active) {
         else s = nullptr;
         if (s != nullptr && (u32)s->live.handle != 0xFFFFFFFF) {
             CLibCri::getInstance();
-            setStreamPause__7CLibCriFv(s->live.handle, active);
+            CLibCri::setStreamPause(s->live.handle, active);
             if (active != 0) s->live.status = 5;
             else s->live.status = 2;
         }
@@ -204,7 +202,7 @@ void MenuSnd_SetSlotVolume_88488(SoundSlot* slot, u32 type, float f1, float f2, 
         slot->live.y = f2;
         return;
     }
-    fadeStreamVolume__7CLibCriFv(h, prod, f3, type);
+    CLibCri::fadeStreamVolume(h, prod, f3, type);
     slot->live.x = f1;
     slot->live.y = f2;
     if (type == 2) {
@@ -323,7 +321,7 @@ void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
             CLibCri::stopStream(slot->live.handle);
             slot->live.reset();
         } else {
-            fadeStreamVolume__7CLibCriFv(slot->live.handle, 0.0f, vol, type);
+            CLibCri::fadeStreamVolume(slot->live.handle, 0.0f, vol, type);
             if (type == 2) {
                 if ((u32)slot->backup.handle != 0xFFFFFFFF) CLibCri::stopStream(slot->backup.handle);
                 slot->backup = slot->live;
@@ -504,14 +502,14 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
             // Same name: restart the voice.
             if ((u32)slot->live.handle != 0xFFFFFFFF) {
                 CLibCri::getInstance();
-                setStreamPause__7CLibCriFv(slot->live.handle, 0);
+                CLibCri::setStreamPause(slot->live.handle, false);
                 slot->live.status = 2;
             }
             if ((u32)slot->live.handle != 0xFFFFFFFF) {
                 CLibCri::getInstance();
                 CLibCri::getStreamVolume(slot->live.handle);
             }
-            fadeStreamVolume__7CLibCriFv(slot->live.handle, product, vol, 0);
+            CLibCri::fadeStreamVolume(slot->live.handle, product, vol, 0);
             slot->live.x = params->vol2;
             slot->live.y = params->vol3;
             return slot->live.handle;
@@ -531,7 +529,7 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
                 CLibCri::getInstance();
                 CLibCri::getStreamVolume(slot->live.handle);
             }
-            fadeStreamVolume__7CLibCriFv(slot->live.handle, product, vol, 0);
+            CLibCri::fadeStreamVolume(slot->live.handle, product, vol, 0);
             slot->live.x = params->vol2;
             slot->live.y = params->vol3;
             return slot->live.handle;
@@ -556,7 +554,7 @@ s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 fla
         slot->live.status = 0;
         if (vol > 0.0f && product > 0.0f) {
             CLibCri::setStreamVolume(slot->live.handle, 0.0f);
-            fadeStreamVolume__7CLibCriFv(slot->live.handle, product, vol, 0);
+            CLibCri::fadeStreamVolume(slot->live.handle, product, vol, 0);
             if ((u32)slot->live.handle != 0xFFFFFFFF) {
                 CLibCri::getInstance();
                 CLibCri::getStreamVolume(slot->live.handle);

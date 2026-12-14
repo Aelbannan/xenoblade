@@ -55,7 +55,21 @@ public:
     // IException: stops every stream before the fatal-error screen.
     virtual void onException();
 
-    void stopAllStreams();
+    static int startStream(const char* filename, int allocHandle, int loopFlag,
+                           int afsId, int afsSubId, bool forceAhx);
+    static bool isStreamActive(u32 id);
+    static void stopStream(int id);
+    static void stopAllStreams();
+    static void setStreamPause(int id, int pause);
+    static void fadeStreamVolume(int id, float volume, float fadeTime, int action);
+    static float getStreamVolume(int id);
+    static void setStreamVolume(int id, float volume);
+    static void setStreamVolumeScale(int id, float volume);
+    static int getStreamPosition(int id);
+    static void setStreamPanVolume(int id, const u8* in2, const u8* in1,
+                                   float a, float b, float c);
+    static int calcStreamBufferSize(int ch);
+    static bool isStreamPaused(u32 id);
 
     StreamEntry mEntries[5]; //0x1C8
     u32 mStreamCounter;      //0x4AC

@@ -90,7 +90,7 @@ void cf::CREvtMovie::vfunc_1C() {
     if (elapsed >= 25) return;  // too early
 
     // Check memory availability
-    u32 criSize = (u32)getMovieWorkSize__7CLibCriFv();
+    u32 criSize = (u32)CLibCri::getMovieWorkSize();
     if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM2()) + 0x200 <= criSize)
         return;
 

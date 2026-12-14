@@ -5,6 +5,10 @@
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/util/CErrorWii.hpp"
 
+namespace ml {
+struct CRect16;
+}
+
 //size: 0x1d0
 // IErrorWii is an interface base, inherited privately: MWCC lists only public
 // bases in the class's RTTI base list, and retail's list has no IErrorWii entry.
@@ -34,25 +38,25 @@ public:
     static bool isStreamActive(int id);
     static void stopStream(int id);
     static void stopAllStreams();
-    void setStreamPause();
-    void fadeStreamVolume();
+    static void setStreamPause(int id, int pause);
+    static void fadeStreamVolume(int id, float volume, float fadeTime, int action);
     static float getStreamVolume(int id);
     static void setStreamVolume(int id, float volume);
     static void setStreamVolumeScale(int id, float scale);
     static int getStreamPosition(int id);
-    void setStreamPanVolume();
+    static void setStreamPanVolume(int id, const u8* in2, const u8* in1,
+                                   float a, float b, float c);
     static int calcStreamBufferSize(int ch);
-    void isStreamPaused();
-    void startMovie();
-    void stopMovie();
-    // Defined in CLibCri.cpp as the retail flat symbol (the retail body swaps
-    // its two incoming register args, which a no-arg member cannot express).
-    void setMoviePause();
-    void clearMoviePause();
-    void isMovieGlobalPaused();
-    void isMoviePlaying();
-    void renderMovie();
-    void getMovieWorkSize();
+    static bool isStreamPaused(u32 id);
+    static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
+                          bool globalPause, bool waitFinish);
+    static void stopMovie(int id);
+    static void setMoviePause(u32 id, bool pause);
+    static void clearMoviePause(int id);
+    static bool isMovieGlobalPaused(int id);
+    static bool isMoviePlaying(u32 id);
+    static bool renderMovie(int id, const ml::CRect16& rect);
+    static int getMovieWorkSize();
 
     static inline CLibCri* create(const char* pName, CWorkThread* pParent){
         CLibCri* lib = new (CWorkThreadSystem::getWorkMem()) CLibCri(pName, pParent);
@@ -66,15 +70,3 @@ public:
     //0x1c8-1cc: IErrorWii
     u32 unk1CC; //0x1cc
 };
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// CLibCriStreamingPlay factory (static, 8 args; member-flavoured retail name
-// on a free function).
-extern "C" int startStream__20CLibCriStreamingPlayFv(
-    const char* filename,
-    int allocHandle,
-    int loopFlag,
-    int afsId,
-    int afsSubId,
-    bool forceAhx
-);

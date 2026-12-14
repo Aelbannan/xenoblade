@@ -197,19 +197,11 @@ extern "C" {
     int evtIsMoviePaused();
     void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg);
     // Value-returning tail call through the CRI movie controller: CLibCri.hpp
-    // declares isMovieGlobalPaused as void, but retail evtIsMoviePaused performs a
-    // value tail call through it, so import the mangled symbol with an
-    // explicit value signature.
-    u32 isMovieGlobalPaused__7CLibCriFv(CLibCri* self);
     void evtStopMoviePlayback();
     void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg);
     void evtSyncBusyDimming(cf::CTaskREvent* task, int arg);
     void evtFillCharEntry(u32 index);
-    // CRI movie-player setup: retail evtStartMoviePlayback passes 4 extra words even
-    // though the retail symbol is Fv; declared here with the caller's shape.
-    CLibCri* startMovie__7CLibCriFv(const char* self, u32 memHandle, u32 buffer, int flag, int zero);
-
-    void evtStartMoviePlayback(const char* path, int flag, u8* handle);
+    void evtStartMoviePlayback(const char* path, bool flag, u8* handle);
     int evtIsFullyIdle();
     void evtTeardownActive();
     void evtInitDataTable(CEventDataTable* self);
@@ -228,7 +220,6 @@ extern "C" {
     // Imports for cf::CTaskREvent::cbRenderBefore
     // (CView::getCurrentView() is the real member, declared by CView.hpp.)
 
-    void renderMovie__7CLibCriFv(CLibCri* self, ml::CRect& rect);
 
     // Imports for evtStartSeqFromPath
     // Spawns the realtime-event task for `name` under `parent` and returns
@@ -243,8 +234,6 @@ extern "C" {
     bool TalkWin_IsActive_CD24();
     // Imports for Move (CRI player state / frame timing / object lists)
 
-    u32 isMoviePlaying__7CLibCriFv(CLibCri* self);
-    void setMoviePause__7CLibCriFv(CLibCri* self, u32 arg);
     REvtMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
     REvtMgrView* getGimmickList__Q22cf13CfGameManagerFv();
     REvtActor* getCfObjectPc__FPQ22cf12CfObjectMove(REvtActor* obj);
@@ -316,7 +305,7 @@ namespace cf{
         s32 field_0x1D4;            //0x1D4
         u32 field_0x1D8;            //0x1D8
         u32 field_0x1DC;            //0x1DC
-        CLibCri* mCri;              //0x1E0 CRI movie-play controller, or (CLibCri*)-1
+        s32 mCri;                   //0x1E0 CRI movie-play handle, or -1
         f32 field_0x1E4;            //0x1E4
         f32 field_0x1E8;            //0x1E8
         u16 field_0x1EC;            //0x1EC

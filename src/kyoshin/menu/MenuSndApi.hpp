@@ -63,6 +63,6 @@ void MenuSnd_StopSlot1_9424(float vol);
 float MenuSnd_GetMasterVol_95EC();
 float MenuSnd_GetSeVol_96A0();
 void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2);
-s32 MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3);
+void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3);
 void MenuSnd_ResetFadeTargetA_9C70();
 void MenuSnd_ResetFadeTargetB_9C7C();

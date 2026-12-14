@@ -45,11 +45,9 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 // verbatim symbol (C++ linkage would append an __F-arg mangling suffix).
 // CRI streaming-play volume/rate setter (4-arg form; same caller-shape scheme
 // as the members above).
-extern "C" void fadeStreamVolume__7CLibCriFv(s32 handle, float volume, float time, s32 mode);
 // CRI handle-state query / active-set (caller-shape scheme as above; retail
 // CTaskGame::updateStream branches on the query result and forwards the booleanized OR
 // of two gates as the active flag).
-extern "C" void setStreamPause__7CLibCriFv(int handle, bool active);
 
 
 

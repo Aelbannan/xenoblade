@@ -64,16 +64,6 @@ extern "C" {
 
     MPFDrawBillLayer* getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(void*, u8);
     void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(s16, f32);
-    void setupLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(s16, f32);
-    void setupGfxMode0__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(u8);
-    void resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void disableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
-    void enableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
 }
 
 namespace mpfsys {
@@ -290,22 +280,22 @@ void drawBillPaired(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillPairL
 void mpfsys::MPFDrawBillboard::drawIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list) {
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
-        setupGfxMode0__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode0();
         bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
     if (billboard->flags & 1) {
-        enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     } else {
-        disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::disableZMode();
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
     drawBillIndexed(billboard, positions, list);
 }
@@ -313,26 +303,26 @@ void mpfsys::MPFDrawBillboard::drawIndexed(MPFDrawBillData* billboard, MPFDrawBi
 void mpfsys::MPFDrawBillboard::drawPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list) {
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
-        setupGfxMode0__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode0();
         bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
-    loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::loadTevKColor();
 }
 
 void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
     bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
-    setupGfxMode0__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::setupGfxMode0();
 
     Vec vertex0;
     Vec vertex1;
@@ -478,17 +468,17 @@ void mpfsys::MPFDrawCross::submitBillIndexed(MPFDrawBillData* billboard, MPFDraw
     if (!(billboard->flags & 2) && billboard->layerDepth == 0.0f) {
         mask = 0;
     }
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::disableZMode();
     if (billboard->flags & 1) {
-        enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     } else {
-        disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
 
     GXBegin(GX_QUADS, GX_VTXFMT0, (list->count - 1) * 8);
@@ -561,14 +551,14 @@ void mpfsys::MPFDrawCross::submitBillPaired(MPFDrawBillData* billboard, MPFDrawB
     if (!(billboard->flags & 2) && billboard->layerDepth == 0.0f) {
         mask = 0;
     }
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
 
     MPFDrawBillPair* pair = list->pairs;
     s32 count = (s32)(list->count >> 1);
@@ -629,38 +619,38 @@ void mpfsys::MPFDrawCross::submitBillPaired(MPFDrawBillData* billboard, MPFDrawB
         GXTexCoord1u16(sBillboardTexCoordTable[value]);
         GXColor1x8(billboard->colors[3]);
     }
-    loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::loadTevKColor();
 }
 
 void mpfsys::MPFDrawBillLayTex::drawIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list) {
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
-        setupLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texIndex, billboard->texScale);
+        mpfsys::UnkClass_80471EC8::setupLayerDraw(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
     if (billboard->flags & 1) {
-        enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     } else {
-        disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::disableZMode();
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
     drawBillIndexed(billboard, positions, list);
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)1, (GXLogicOp)5);
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)1, (GXChannelID)4);
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xC, (GXTevColorArg)8, (GXTevColorArg)0xF);
     GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)1, (GXTevRegID)0);
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(0);
+    mpfsys::UnkClass_80471EC8::setFogIndex(0);
     drawBillIndexed(billboard, positions, list);
-    disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xA, (GXTevColorArg)8, (GXTevColorArg)0xF);
     GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2, (GXBool)1, (GXTevRegID)0);
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)0, (GXChannelID)4);
@@ -669,30 +659,30 @@ void mpfsys::MPFDrawBillLayTex::drawIndexed(MPFDrawBillData* billboard, MPFDrawB
 void mpfsys::MPFDrawBillLayTex::drawPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list) {
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
-        setupLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texIndex, billboard->texScale);
+        mpfsys::UnkClass_80471EC8::setupLayerDraw(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboard;
     }
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(billboard->texMap);
+    mpfsys::UnkClass_80471EC8::setFogIndex(billboard->texMap);
     if (billboard->flags & 8) {
-        applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::applyAmbient();
     } else {
-        resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::resetAmbient();
     }
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
     GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)1, (GXLogicOp)5);
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)1, (GXChannelID)4);
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xC, (GXTevColorArg)8, (GXTevColorArg)0xF);
     GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)1, (GXTevRegID)0);
-    setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(0);
+    mpfsys::UnkClass_80471EC8::setFogIndex(0);
     drawBillPaired(billboard, positions, list);
     GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)5, (GXLogicOp)0);
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xA, (GXTevColorArg)8, (GXTevColorArg)0xF);
     GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2, (GXBool)1, (GXTevRegID)0);
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)0, (GXChannelID)4);
-    loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::loadTevKColor();
 }
 
 // [.rodata] 0x80523E00-0x80523E20: blend-order tables.  The RTTI name strings

@@ -81,19 +81,7 @@ extern MPFDrawMdlData* sLastBillDrawData;          // last draw data handed to t
 // TEV / texture pipeline helpers implemented by mpfsys::UnkClass_80471EC8.
 // Retail mangles them as Fv members but they are invoked with the arguments
 // below (see the dispatch comment at the top of this file).
-void setupGfxMode1__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void setupGfxMode2__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void setupGfxMode3__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void setupGfxMode4__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
 void loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* group, s32 tevStage, f32 scale, u8 mtxSelect);
-void loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(u8 texMapId);
-void resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void disableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void enableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
 
 } // extern "C"
 
@@ -124,20 +112,20 @@ void mpfsys::MPFDrawMdlNoColor::drawAllNoColor(MPFDrawMdlData* data, const MPFDr
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        setupGfxMode3__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode3();
         tevStage = 3;
     } else {
-        setupGfxMode1__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode1();
         tevStage = 0;
     }
 
     if (data->flags & 1) {
-        enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     } else {
-        disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
 
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::disableZMode();
 
     slot = list->groups;
     for (i = 1; i < list->count; slot++, i++) {
@@ -146,11 +134,11 @@ void mpfsys::MPFDrawMdlNoColor::drawAllNoColor(MPFDrawMdlData* data, const MPFDr
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(mats[poly->matIdx].texMapId);
+            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
@@ -180,15 +168,15 @@ void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFD
     sLastBillDrawData = data;
 
     if (data->flags & 2) {
-        setupGfxMode3__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode3();
         tevStage = 3;
     } else {
-        setupGfxMode1__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode1();
         tevStage = 0;
     }
 
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
@@ -199,11 +187,11 @@ void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFD
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(mats[poly->matIdx].texMapId);
+            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
@@ -212,7 +200,7 @@ void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFD
         }
     }
 
-    loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::loadTevKColor();
     GXSetCurrentMtx(0);
 }
 
@@ -233,19 +221,19 @@ void mpfsys::MPFDrawMdlColor::drawAllWithColor(MPFDrawMdlData* data, const MPFDr
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        setupGfxMode4__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode4();
         tevStage = 3;
     } else {
-        setupGfxMode2__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode2();
         tevStage = 0;
     }
 
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::disableZMode();
 
     if (data->flags & 1) {
-        enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
     } else {
-        disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
 
     slot = list->groups;
@@ -255,11 +243,11 @@ void mpfsys::MPFDrawMdlColor::drawAllWithColor(MPFDrawMdlData* data, const MPFDr
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(mats[poly->matIdx].texMapId);
+            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
@@ -290,15 +278,15 @@ void mpfsys::MPFDrawMdlColor::drawHalfWithColor(MPFDrawMdlData* data, const MPFD
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        setupGfxMode4__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode4();
         tevStage = 3;
     } else {
-        setupGfxMode2__Q26mpfsys17UnkClass_80471EC8Fv();
+        mpfsys::UnkClass_80471EC8::setupGfxMode2();
         tevStage = 0;
     }
 
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::enableZMode();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
@@ -309,11 +297,11 @@ void mpfsys::MPFDrawMdlColor::drawHalfWithColor(MPFDrawMdlData* data, const MPFD
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(mats[poly->matIdx].texMapId);
+            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
@@ -323,6 +311,6 @@ void mpfsys::MPFDrawMdlColor::drawHalfWithColor(MPFDrawMdlData* data, const MPFD
         }
     }
 
-    loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::loadTevKColor();
     GXSetCurrentMtx(0);
 }

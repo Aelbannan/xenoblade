@@ -11,10 +11,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4275 |
-| extern "C" declarations (non-lbl_*, imports) | 1416 |
-| extern "C" definitions (forced names) | 876 |
-| `self`/register-style params | 1255 |
+| extern "C" (total lines) | 4230 |
+| extern "C" declarations (non-lbl_*, imports) | 1382 |
+| extern "C" definitions (forced names) | 874 |
+| `self`/register-style params | 1251 |
 | `void*` (params + locals) | 3441 |
 | raw pointer offset arithmetic | 886 |
 | deref-through-cast arithmetic | 219 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5755 | 967296 |
-| accepted but dirty | 1753 | 333396 |
+| **clean** | 5756 | 967344 |
+| accepted but dirty | 1752 | 333348 |
 | accepted, body unlocated | 5360 | 648580 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -62,7 +62,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | void* | 865 |
 | extC-def | 578 |
 | pseudo-member | 212 |
-| self | 180 |
+| self | 179 |
 | extC-decl | 150 |
 | goto | 136 |
 | ptr-arith | 94 |
@@ -207,11 +207,11 @@ Top TUs by view debt:
 | libs/monolib/src/lod/code_80468434.cpp | 13 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | libs/monolib/src/lod/code_8046A530.cpp | 1 | 2 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 13 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 12 | 4 | 5 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 6 | 1 |
-| libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 4 | 2 | 3 | 14 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
-| libs/monolib/src/mpfsys/code_8047BB54.cpp | 16 | 1 | 12 | 31 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
+| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 4 | 4 | 5 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 6 | 1 |
+| libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 3 | 0 | 1 | 15 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
+| libs/monolib/src/mpfsys/code_8047BB54.cpp | 13 | 1 | 10 | 30 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
 | libs/monolib/src/mpfsys/code_8047CA88.cpp | 1 | 0 | 1 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1489,7 +1489,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 13,
+  "extern_c_nonlbl_decl": 3,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
@@ -1510,7 +1510,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 12,
+  "extern_c_nonlbl_decl": 4,
   "extern_c_nonlbl_def": 4,
   "goto_count": 21,
   "init_side_effect": 0,
@@ -1524,7 +1524,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 13,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0
@@ -1537,30 +1537,29 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 2,
+  "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 6,
   "ptr_sites": 15,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
-  "self_params": 3,
+  "self_params": 1,
   "view_total": 1,
-  "void_ptr": 14
+  "void_ptr": 15
  },
  "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 3,
-  "extern_c_nonlbl_decl": 16,
+  "extern_c_nonlbl_decl": 13,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 17,
   "schedule_pragma": 0,
-  "self_params": 12,
+  "self_params": 10,
   "view_total": 1,
-  "void_ptr": 31
+  "void_ptr": 30
  },
  "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
   "asm_insn_shim": 0,

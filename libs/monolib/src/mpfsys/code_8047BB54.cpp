@@ -147,13 +147,8 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
 // ---------------------------------------------------------------------------
 // mpfsys::UnkClass_80471EC8::submitDraw: member (monolib/mpfsys/UnkClass_80471EC8.hpp).
 
-extern "C" void buildDisplayList__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, void* a4, void* a5, u32 a6);
-extern "C" void setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, f32 f1);
 extern "C" void drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv(
     void* self, void* a4, void* a5, void* a6, void* a7, u32 a8);
-extern "C" void resetTevSwap__Q26mpfsys17UnkClass_80471EC8Fv();
 extern "C" void setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
     mpfsys::MPFDrawDisplayList* self, void* arg);
 extern "C" void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
@@ -307,8 +302,7 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
         field_0xC = desc;
         field_0x10 = 0x15;
         __dt__8047BC74(this, 0x96000, 0x64000);
-        setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(
-            &mSub, 4.0);
+        mSub.setLayerScale(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             (MEMAllocator*)getScnRoot45C(cscn), &size,
@@ -470,8 +464,7 @@ extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
         layout->field_0x1C = (u8*)layout->field_0x14 + (sizeA - headerSize);
         ((UnkBuf8047BB54*)layout->field_0x1C)->field_0x0 = 0x80;
         layout->field_0x18 = (u8*)layout->field_0x14 + sizeA;
-        buildDisplayList__Q26mpfsys17UnkClass_80471EC8Fv(
-            &layout->mSub, layout->field_0xC,
+        layout->mSub.buildDisplayList(layout->field_0xC,
             (u8*)layout->field_0x14 + sizeA, sizeB);
     }
 }
@@ -543,7 +536,7 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
         setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
             dl, (u8*)obj->field_0x0 + dlNode);
     }
-    resetTevSwap__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::resetTevSwap();
 }
 
 // --- Target 5: us-80480558 ---------------------------------------------------

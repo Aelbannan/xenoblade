@@ -40,8 +40,8 @@ public:
     bool tryAttach(void* desc, MpfsysResFileHandle* resFile, void* view, u32 arg);
     void update();
     void submitDraw(void* desc, void* arg5, void* arg6, u32 arg7);
-    void buildDisplayList();
-    void setLayerScale();
+    void buildDisplayList(void* src, void* out, u32 total);
+    void setLayerScale(f32 f1);
     void clearFlag(int index);
     void setFlag(int index);
     void getLayerColors(GXColor* outMat, GXColor* outFog);
@@ -51,28 +51,28 @@ public:
     void simulateLayer(MpfsysLayerRec* rec, f32 dt);
     void updateLayers();
     void* getLayerRecord(u8 layerIndex);
-    void setupLayerDraw();
+    static void setupLayerDraw(s32 index, f32 scale);
     void drawMapLayer();
     void pushLayerDraw(void* viewMtx, void* arg5, void* arg6, f32 fovScale);
-    void setupGfxMode0();
-    void setupGfxMode1();
-    void setupGfxMode2();
-    void setupGfxMode3();
-    void setupGfxMode4();
-    void setupGfxMode5();
-    void enableAlphaBlend();
-    void disableAlphaBlend();
+    static void setupGfxMode0();
+    static void setupGfxMode1();
+    static void setupGfxMode2();
+    static void setupGfxMode3();
+    static void setupGfxMode4();
+    static void setupGfxMode5();
+    static void enableAlphaBlend();
+    static void disableAlphaBlend();
     void loadLayerMatrix();
-    void loadTevKColor();
+    static void loadTevKColor();
     void applyMatColor();
     void applyTevColor();
     static void setKeyAlpha(f32 value);
-    void setFogIndex();
-    void resetAmbient();
-    void applyAmbient();
-    void resetTevSwap();
-    void disableZMode();
-    void enableZMode();
+    static void setFogIndex(u8 fogIdx);
+    static void resetAmbient();
+    static void applyAmbient();
+    static void resetTevSwap();
+    static void disableZMode();
+    static void enableZMode();
 
     // 64 per-layer animation records (64 x 0xB4 = 0x2D00).
     MpfsysLayerRec mLayers[64]; // +0x0000

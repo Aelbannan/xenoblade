@@ -440,14 +440,6 @@ extern const f32 lbl_eu_8066A840;  // mid-path probe radius
 // (memberized: bindTexture__Q26mpfsys17UnkClass_80471EC8Fif -> mpfsys::UnkClass_80471EC8::bindTexture; declaration moved into class mpfsys::UnkClass_80471EC8)
 
 void* Coli_GetBitTable_5A68(void);
-void setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(u8 texMapId);
-void resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void disableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
-void enableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
 
 // Sibling draw walkers (drawPlainList / drawColoredList): real
 // MPFDrawDisplayList members, declared in the class header.
@@ -1076,9 +1068,9 @@ void mpfsys::MPFDrawDisplayList::drawPlainList() {
     }
     if (count == 0) return;
 
-    setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv();
-    disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
-    disableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::setupGfxMode5();
+    mpfsys::UnkClass_80471EC8::disableAlphaBlend();
+    mpfsys::UnkClass_80471EC8::disableZMode();
 
     off = 0;
     entry = entries;
@@ -1089,11 +1081,11 @@ void mpfsys::MPFDrawDisplayList::drawPlainList() {
             // The per-item data address is recomputed at every use (matches retail).
             mpfsys::UnkClass_80471EC8::bindTexture(
                 dataBase[entry->field_0x0].field_0x14, dataBase[entry->field_0x0].field_0x1c);
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(dataBase[entry->field_0x0].field_0x19);
+            mpfsys::UnkClass_80471EC8::setFogIndex(dataBase[entry->field_0x0].field_0x19);
             if (dataBase[entry->field_0x0].field_0x10 & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             GXSetArray(GX_VA_POS, (u8*)entries + posOff, 12);
             GXSetArray(GX_VA_CLR0, (u8*)entries + clrOff, 3);
@@ -1136,9 +1128,9 @@ void mpfsys::MPFDrawDisplayList::drawColoredList() {
     }
     if (count == 0) return;
 
-    setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv();
-    enableZMode__Q26mpfsys17UnkClass_80471EC8Fv();
+    mpfsys::UnkClass_80471EC8::setupGfxMode5();
+    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
+    mpfsys::UnkClass_80471EC8::enableZMode();
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
 
     i = 0;
@@ -1152,11 +1144,11 @@ void mpfsys::MPFDrawDisplayList::drawColoredList() {
             // The per-item data address is recomputed at every use (matches retail).
             mpfsys::UnkClass_80471EC8::bindTexture(
                 dataBase[entry->field_0x0].field_0x14, dataBase[entry->field_0x0].field_0x1c);
-            setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(dataBase[entry->field_0x0].field_0x19);
+            mpfsys::UnkClass_80471EC8::setFogIndex(dataBase[entry->field_0x0].field_0x19);
             if (dataBase[entry->field_0x0].field_0x10 & 8) {
-                applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::applyAmbient();
             } else {
-                resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv();
+                mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             GXSetArray(GX_VA_POS, (u8*)(entriesAddr + posOff), 12);
             GXSetArray(GX_VA_CLR0, (u8*)(entriesAddr + clrOff), 3);

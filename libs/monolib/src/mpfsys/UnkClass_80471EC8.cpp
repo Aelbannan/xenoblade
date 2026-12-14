@@ -282,9 +282,10 @@ struct MpfsysDlBuf {
 // interleaving two running index counters with the block's four palette
 // bytes, then zero fill up to the 0x300 boundary. Finally the whole region
 // is flushed from the data cache.
-void buildDisplayList__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, MpfsysMapHead* src, MpfsysDlBuf* out,
-    u32 total) {
+void mpfsys::UnkClass_80471EC8::buildDisplayList(
+    void* srcPtr, void* outPtr, u32 total) {
+    MpfsysMapHead* src = (MpfsysMapHead*)srcPtr;
+    MpfsysDlBuf* out = (MpfsysDlBuf*)outPtr;
     s32 cnt = src->field_0x10;
     out->field_08 = 0;
     out->field_0C = 0;
@@ -1046,12 +1047,8 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
     }
     GXLoadTexObj(&texObj, (GXTexMapID)texMap);
 }
-extern "C" {
-void setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* self, f32 f1) {
-    // Layer-scale setter. The retail symbol is annotated Fv but the function
-    // actually takes (self, f32) - see the caller in code_8047BB54.cpp.
-    // Stores the raw scale at 0x2DFC and the folded scale at 0x2E00.
-    MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)self;
+void mpfsys::UnkClass_80471EC8::setLayerScale(f32 f1) {
+    MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)this;
     f32 limit = lbl_eu_8066A734;
     state->field_0x2DFC = f1;
     if (f1 < limit) {
@@ -1059,7 +1056,6 @@ void setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* se
     } else {
         state->field_0x2E00 = f1 - lbl_eu_8066A73C;
     }
-}
 }
 
 // Static member definition (declared in UnkClass_80471EC8.hpp).
@@ -1088,7 +1084,7 @@ struct MpfsysTevEntry {
     u32 ofs;
 };
 
-void setupLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(s32 index, f32 scale) {
+void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
     // Per-layer textured-draw setup: invalidate the cached texture index,
     // lazily install the fullscreen TEV/vertex-desc state for mode 6, then
     // feed every item of display-list entry `index` to setupMapTexture with
@@ -1715,17 +1711,13 @@ void mpfsys::UnkClass_80471EC8::setKeyAlpha(f32 value) {
     GXSetTevKColor(GX_KCOLOR0, color);
 }
 
-void mpfsys::UnkClass_80471EC8::setFogIndex() {
-    // Fog-index setter. The retail symbol is annotated Fv (no args), so this
-    // is written as a no-arg member: r3 (this) itself carries the new fog
-    // index value and is compared/stored/loaded without ever being
-    // dereferenced.
-    if ((s32)MpfFogIndex == (s32)(u32)this) {
+void mpfsys::UnkClass_80471EC8::setFogIndex(u8 fogIdx) {
+    if ((s32)MpfFogIndex == (s32)fogIdx) {
         return;
     }
-    MpfFogIndex = (s16)(u32)this;
-    if ((u32)this != 0) {
-        nw4r::g3d::G3DState::LoadFog((s32)(u32)this - 1);
+    MpfFogIndex = (s16)fogIdx;
+    if (fogIdx != 0) {
+        nw4r::g3d::G3DState::LoadFog((s32)fogIdx - 1);
     } else {
         nw4r::g3d::G3DState::LoadFog(0x40);
     }

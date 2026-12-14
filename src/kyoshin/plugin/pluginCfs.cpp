@@ -1778,7 +1778,7 @@ int clearPartyGauge(VMThread* vmThread) {
     cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
     if (battleMgr != NULL) {
         cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
-        cf::PartyGaugeSetClamped(&gauge->unk194, 0);
+        gauge->unk194.setClamped(0);
     }
     return 0;
 }

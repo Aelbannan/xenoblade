@@ -617,17 +617,15 @@ void cf::CChain::TickChain() {
              i++) {
             ((cf::CChainMemberListMirror*)this)->mChainMember.mActors[i]->setRunKey(runKey);
         }
-        cf::CChainScratch20 scratchB;
-        memset(&scratchB.mScratch, 0, 0xe);
-        memset(&scratchB, 0, sizeof(scratchB));
-        // Retail loads 0xe / -1 / 0 / 6 then stores D, 12, float, 10, 6
-        // (float is hoisted). Assignment order must match that birth order.
-        scratchB.mFields.field_D = 0xe;
-        scratchB.field_12 = -1;
-        scratchB.field_14 = 0.0f;
-        scratchB.mFields.field_10 = 0;
-        scratchB.mFields.field_6 = 6;
-        aiAppendToRing((u8*)&static_cast<cf::CAIAction&>(*actor->unk0), &scratchB);
+        cf::CAIActionSlot slot;
+        // Retail loads 0xe / -1 / 0 / 6 then stores b9, unk12, unk14, flags,
+        // b2 (the float is hoisted); assignment order follows that.
+        slot.entry.b9 = 0xe;
+        slot.unk12 = -1;
+        slot.unk14 = 0.0f;
+        slot.entry.flags = 0;
+        slot.entry.b2 = 6;
+        aiAppendToRing(&static_cast<cf::CAIAction&>(*actor->unk0), &slot);
         {
             u8 state = mHead.field_2;
             u8 next = (u8)(state + 1);
@@ -666,8 +664,8 @@ void cf::CChain::TickChain() {
             {
                 cf::CfObjectActor* cleared =
                     (cf::CfObjectActor*)actor->unk0;
-                cleared->ring.queue.count = 0;
-                cleared->ring.queue.head = 0;
+                cleared->ring.queue.mSize = 0;
+                cleared->ring.queue.mFront = 0;
             }
             mHead.field_2 = 0xd;
         } else {
@@ -1361,10 +1359,10 @@ void cf::CChain::DriveChainExtend() {
     }
     cf::CfObjectActor* battleObj =
         (cf::CfObjectActor*)(actor != 0 ? actor->unk0 : 0);
-    if (battleObj->ring.queue.count != 0) {
-        u32 rem = battleObj->ring.queue.head % battleObj->ring.queue.capacity;
+    if (battleObj->ring.queue.mSize != 0) {
+        u32 rem = battleObj->ring.queue.mFront % battleObj->ring.queue.mCapacity;
         cf::CChainArt214Entry* entry =
-            (cf::CChainArt214Entry*)(((u8*)battleObj->ring.queue.buffer) + rem * 32);
+            (cf::CChainArt214Entry*)(((u8*)battleObj->ring.queue.mArrayPtr) + rem * 32);
         if (entry->field_0xD != 1) {
             if (mChainTimer2.unk0 <= 0) goto setTimer;
             return;

@@ -1,0 +1,58 @@
+#pragma once
+
+#include <types.h>
+#include <string.h>
+#include "monolib/util/fixed_ring.hpp"
+
+namespace cf {
+
+class CAttackParam;
+
+// One 0xE-byte action record in CAIAction::entries (12 action bytes plus the
+// flag halfword the store helper maintains). Declaring the array with its real
+// element type removes the offset overlay otherwise used for the flag word.
+// Retail clears each record with memset(p, 0, 0xE) (CAIAction ctor loop and
+// every slot embedding), likely an inline constructor; see the CAIAction ctor.
+struct CAIActionEntry {
+    CAIActionEntry() {
+        memset(this, 0, sizeof(CAIActionEntry));
+    }
+
+    // Action bytes written by aiActionStoreIndexedBytes (+0x0..+0xA; retail
+    // copies them one at a time, +0xB is padding).
+    u8 b0;   // 0x00
+    u8 b1;   // 0x01
+    u8 b2;   // 0x02
+    u8 b3;   // 0x03
+    u8 b4;   // 0x04
+    u8 b5;   // 0x05
+    u8 b6;   // 0x06
+    u8 b7;   // 0x07
+    u8 b8;   // 0x08
+    u8 b9;   // 0x09
+    u8 b10;  // 0x0A
+    u16 flags;                // 0x0C
+};
+
+// 0x20-byte AI action slot (slots[] / trailer / export buffer). The action
+// record at +0x04 is a CAIActionEntry: retail clears a slot with its memset
+// (+0x04, 0xE) then the slot's own memset (0x20), and slot assignment is the
+// retail memberwise copy (0x00, 0x08/0x04 pair, 0x0C, 0x10 flags, ...).
+struct CAIActionSlot {
+    CAIActionSlot() {
+        memset(this, 0, sizeof(CAIActionSlot));
+    }
+
+    u32 unk00;            // 0x00
+    CAIActionEntry entry; // 0x04 .. 0x11
+    s16 unk12;            // 0x12
+    f32 unk14;            // 0x14
+    CAttackParam* unk18;  // 0x18 selected arts record (judgeAction)
+    u32 unk1C;            // 0x1C
+};
+
+// Fixed 16-slot queue embedded in CAIAction (+0xC) and CVisionSlot (+0x3D8C); retail keeps the
+// out-of-line weak destructor in CfObjectEne.cpp.
+typedef mtl::fixed_ring<CAIActionSlot, 16> CAIActionSlotQueue;
+
+} // namespace cf

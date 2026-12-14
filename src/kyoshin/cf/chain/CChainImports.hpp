@@ -149,7 +149,6 @@ extern "C" {
 
 
     extern "C++" void ErrWin_ResetRecord_4B84(CErrMesEntry* self);
-    void aiAppendToRing(u8* self, cf::CChainScratch20* scratch);
 
 }
 void Chain_TickChanceCount(cf::CChainChanceS* self);

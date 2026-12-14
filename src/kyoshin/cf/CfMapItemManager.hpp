@@ -4,9 +4,11 @@
 
 class CfMapItemLoader;
 
-// 0x14-byte sub-object initialized by initItemWorkState and embedded in
-// CVisionSlot at +0x47EC.
+// 0x14-byte item work state (CVisionSlot +0x47EC). The ctor is defined in
+// CActorParam.cpp.
 struct ItemWorkState {
+    ItemWorkState();
+
     u16 field_00;              // 0x00
     u16 field_02;              // 0x02
     u32 field_04;              // 0x04
@@ -16,10 +18,6 @@ struct ItemWorkState {
     f32 field_10;              // 0x10
 };
 
-// Owner declaration: the definition in CfMapItemManager.cpp has this exact
-// typed signature. Callers include this header instead of keeping local
-// void* / byte-array copies.
-extern "C" void* initItemWorkState(ItemWorkState* state);
 
 // Real C++ entry points defined in this TU
 void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);

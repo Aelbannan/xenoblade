@@ -1284,7 +1284,6 @@ void cf::CtrlRemote::artsWindowDispatch()
     CtrlRemoteSub374View* obj374;
     s32 page;
     u32 gateVal;
-    cf::CAIActionSlot prm;
 
     sub = reinterpret_cast<CtrlSub3ED4Remote*>(player()->mSubObj38);
     mode = CfCmd_PickChain(&sub->mResult368, sub->mActor18, 0, 0);
@@ -1348,18 +1347,17 @@ void cf::CtrlRemote::artsWindowDispatch()
     }
 
     obj374 = sub->mField374;
-    memset(&prm.entry, 0, 0xE);
-    memset(&prm, 0, sizeof(prm));
+    cf::CAIActionSlot prm;
 
     switch (mode) {
     case 1:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.action.b9 = 0x35;
-        prm.entry.action.b10 = 100;
+        prm.entry.b9 = 0x35;
+        prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.action.b2 = 0x25;
+        prm.entry.b2 = 0x25;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1367,12 +1365,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 2:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.action.b9 = 0x36;
-        prm.entry.action.b10 = 100;
+        prm.entry.b9 = 0x36;
+        prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.action.b2 = 0x25;
+        prm.entry.b2 = 0x25;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1380,12 +1378,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 3:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.action.b9 = 0x37;
-        prm.entry.action.b10 = 100;
+        prm.entry.b9 = 0x37;
+        prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.action.b2 = 0x25;
+        prm.entry.b2 = 0x25;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1393,12 +1391,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 7:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.action.b9 = 0x3B;
-        prm.entry.action.b10 = 100;
+        prm.entry.b9 = 0x3B;
+        prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.action.b2 = 0x25;
+        prm.entry.b2 = 0x25;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1406,12 +1404,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 8:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.action.b9 = 0x3C;
-        prm.entry.action.b10 = 100;
+        prm.entry.b9 = 0x3C;
+        prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.action.b2 = 0x25;
+        prm.entry.b2 = 0x25;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1434,9 +1432,7 @@ void cf::CtrlRemote::artsWindowDispatch()
                               chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);
                 gaugeBase[0x261a4] = 1;
-                cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(
-                    (u8*)cf::CBattleManager::getInstance() + 0x194),
-                    -100);
+                cf::CBattleManager::getInstance()->unk194.addClamped(-100);
             }
         }
         break;
@@ -1447,7 +1443,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     // Common tail: re-arm the 0x800 flag range, install the command block
     // when a voice id was selected, then notify the voice owner.
     player()->mSubObj38->toggleObjectMask8(0x800, 1);
-    if (prm.entry.action.b9 != 0) {
+    if (prm.entry.b9 != 0) {
         aiRingPrepend(&static_cast<cf::CAIAction&>(*player()), &prm);
     }
     player()->setStateBitMask(0x800);

@@ -54,7 +54,6 @@ float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // CfCamFollow::selectCamTarget callees (flat retail names, same naming class)
 extern "C" int cfCam_testPad100(void* self);
-int CfRes_getE24Bit22();
 extern "C" int cfCam_getE28Bit24();
 
 extern "C" int cfCam_maskUnk1D4(int self, int mask);        // CfCam sibling flag probe (0x1D4 word)

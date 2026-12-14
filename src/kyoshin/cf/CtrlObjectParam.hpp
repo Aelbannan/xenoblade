@@ -348,7 +348,7 @@ namespace cf {
         // Party-member arts/level flow (rank/level output block).
         void runPartyArtsFlow(int arg4, int arg5, int arg6, int arg7, int arg8, int arg9);
         // Arts row selector of the arts item (wpn_list column, byte).
-        u8 getRowColumnByte();
+        int getRowColumnByte();
         // Equip-slot setters for slots 2/3 and the equip-id getter.
         void setEquipSlot2(s32 arg);
         void setEquipSlot3(s32 arg);

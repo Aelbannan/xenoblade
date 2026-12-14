@@ -1372,7 +1372,6 @@ extern "C" void* getPtr_1A8__17UnkClass_805764CCFv();
 extern "C" void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor,
                               void* list, SpeedSortBuffer* buf, float f);
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf);
-int CfRes_getE24Bit22();
 extern float gmFieldCountdown;
 extern float sReslistGaugeA;
 extern float sFactoryEventBaseReslistSize;
@@ -1391,7 +1390,7 @@ void tickSpeedPass(UnkClass_805764CC* mgr, void* arg) {
         }
     }
     int result = 0;
-    if (CfRes_getE24Bit22() == 0 && cf::CBattleManager::getInstance() != 0) {
+    if (cf::CfGameManager::getE24Bit22() == 0 && cf::CBattleManager::getInstance() != 0) {
         void* candidate = getPtr_1A8__17UnkClass_805764CCFv();
         result = isTypeId1to24(candidate);
     }
@@ -2269,7 +2268,6 @@ void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
 bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
 extern "C" int testResInfoFlag(unsigned long mask);
-bool CfRes_getE24Bit18();
 
 // us-800b25a8 - syncPlayerSubMgr
 // Per-frame state driver: on a resource-reload flag, kick the reload helpers
@@ -2299,7 +2297,7 @@ void syncPlayerSubMgr(UnkClass_805764CC* mgr) {
     }
     // Retail forwards only mgr (r4 keeps the stale virtual-call result).
     ((void (*)(UnkClass_805764CC*))notifyObjCFC5b4)(mgr);
-    if (CfRes_getE24Bit18()) {
+    if (cf::CfGameManager::getE24Bit18()) {
         CPartsChange_SetLoadFlag(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mgr->field_0xD0E = 0;
@@ -4432,7 +4430,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
     }
     int scaleBase = scaleAboveZero();
     int resFlag20 = (testResInfoFlag(0x20) != 0);
-    int resE24 = CfRes_getE24Bit22();
+    int resE24 = cf::CfGameManager::getE24Bit22();
 
     // Ramp counter: counts up while the speed-up gates hold, then drains
     // driving the reslist speed side effects.
@@ -4451,7 +4449,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, void* list
             mgr->field_0xD10 = 0;
         } else if (mgr->field_0xD10 >= 8) {
             int sub = 0;
-            if (CfRes_getE24Bit22() != 0 && testResInfoFlag(0x30) != 0) {
+            if (cf::CfGameManager::getE24Bit22() != 0 && testResInfoFlag(0x30) != 0) {
                 sub = 1;
             }
             CfRes_callFunc_68110(sub);

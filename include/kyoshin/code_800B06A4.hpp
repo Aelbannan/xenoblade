@@ -1371,7 +1371,6 @@ extern "C" void func_8004B0B0(void* dst);
 extern "C" void func_8004B3F0(void* dst, const B47Vec3* src);
 extern "C" int testResInfoFlag(unsigned long mask);
 int scaleAboveZero();
-int CfRes_getE24Bit22();
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
 extern float sFactoryEventBaseReslistSize;

@@ -134,7 +134,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     }
 L2DBC:
     if (cf::CBattleManager::getInstance() != 0) {
-        cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)cf::CBattleManager::getInstance() + 0x194), 0);
+        cf::CBattleManager::getInstance()->unk194.setClamped(0);
     }
     func_80084654__Q22cf13CfGameManagerFv(1);
 L2DE0:

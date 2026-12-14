@@ -1,11 +1,15 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CObjectState.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 #include "monolib/core/CSchedule.hpp"
 
 namespace cf{
@@ -30,46 +34,23 @@ namespace cf{
 
     // {u32, f32, u32} entry repeated 8 times in UnkClass_801A3728 (0xC stride).
     struct CVisionU32F32U32 {
-        u32 a;   // 0x00
+        CVisionU32F32U32() {
+            a = 0;
+            b = 0.0f;
+            c = 0;
+        }
+        CVisionU32F32U32(int a_, f32 b_, u32 c_) {
+            a = a_;
+            b = b_;
+            c = c_;
+        }
+
+        int a;   // 0x00 (event id)
         f32 b;   // 0x04
         u32 c;   // 0x08
     };
 
-    class UnkClass_801A3728 {
-    public:
-        UnkClass_801A3728(){}
-        ~UnkClass_801A3728(){}
 
-        u32 w0;             // 0x00
-        f32 f4;             // 0x04
-        u32 w8;             // 0x08
-        CVisionU32F32U32 arr[7]; // 0x0C (7 x 0xC = 0x54, ends 0x60)
-        u32 w60;            // 0x60 (= this)
-        u32 field_64;       // 0x64 (cleared by dtor)
-        u32 field_68;       // 0x68 (cleared by dtor)
-        u32 w6C;            // 0x6C (= 8)
-        u16 unk70;          // 0x70
-        u8 unk72[2];        // 0x72
-        float unk74;        // 0x74
-    };
-
-    // Sub-object embedded at CVisionBattleObj+0x8 (its vtable is at +0x8,
-    // slot 0x30 used by driveVisionFxUpdates). Never instantiated -> no vtable
-    // emitted. With -RTTI on, declared index N lands at vtable offset (N+2)*4.
-    class CVisionBattleSub8 {
-    public:
-        virtual void s00();
-        virtual void s04();
-        virtual void s08();
-        virtual void s0C();
-        virtual void s10();
-        virtual void s14();
-        virtual void s18();
-        virtual void s1C();
-        virtual void s20();
-        virtual void s24();
-        virtual void s30(u32 a);   // declared index 10 -> vtable 0x30
-    };
 
     // Enumeration element dispatched by teardownVisionFx through vtable slot
     // 0x190 (declared index 98 -> (98+2)*4). Never instantiated -> no
@@ -108,39 +89,9 @@ namespace cf{
 
 
 
-    // 0xBC-byte init block shared by the 10-entry CVisionSub::items array
-    // (at +0xCC) and the CVisionSlot item array at +0x3FC8 (the CVisionSlot
-    // +0x4720 struct is one of these blocks followed by a 0x2C-byte tail).
-    // The constructors zero every field in this exact order; the two w_74/
-    // w_78 stores at the end repeat the pair cleared near the start.
-    class CVisionInitBlock {
-    public:
-        u32 w_00;           // 0x00
-        u32 w_04;           // 0x04
-        u8 unk_08[0x40];    // 0x08 (memset 0x40)
-        u32 w_48;           // 0x48
-        u32 w_4C;           // 0x4C (= -1)
-        u32 w_50;           // 0x50
-        f32 f_54;           // 0x54
-        f32 f_58;           // 0x58
-        f32 f_5C;           // 0x5C
-        f32 f_60;           // 0x60
-        f32 f_64;           // 0x64
-        f32 f_68;           // 0x68
-        f32 f_6C;           // 0x6C
-        s16 h_70;           // 0x70 (s16: struct-copy emits lha)
-        s16 h_72;           // 0x72 (s16: struct-copy emits lha)
-        u32 w_74pair[2];    // 0x74 (array pair: struct-copy merges into one quad)
-        u32 w_7C;           // 0x7C
-        u16 h_80;           // 0x80
-        // 0x82-0x83 are implicit padding: retail's struct copy skips them, so
-        // the tail block must be a 4-aligned array (no named member at 0x82).
-        u32 unk_84[0xD];    // 0x84 (memset 0x34)
-        u32 w_B8;           // 0xB8
-    };
 
-    // 5-float argument block passed by value to CVisionBattleObj::vf1E8;
-    // f[4] is also the scale in routeVisionSlotFx's player loop.
+    // 5-float argument block; f[4] is also the scale in routeVisionSlotFx's
+    // player loop.
     struct CVisionArg5 {
         f32 f[5];
     };
@@ -220,77 +171,6 @@ namespace cf{
 
 
 
-    // Large per-model battle object (MapFx_ResolveOwner result). Never
-    // instantiated, so no vtable is emitted; filler virtuals keep the named
-    // slots at their retail vtable offsets (declared index N -> (N+2)*4).
-    class CVisionBattleObj {
-    public:
-        virtual void f000();   virtual void f001();   virtual void f002();   virtual void f003();
-        virtual void f004();   virtual void f005();   virtual void f006();   virtual void f007();
-        virtual void f008();   virtual void f009();   virtual void f010();   virtual void f011();
-        virtual void f012();   virtual void f013();   virtual void f014();   virtual void f015();
-        virtual void f016();   virtual void f017();   virtual void f018();   virtual void f019();
-        virtual void f020();   virtual void f021();   virtual void f022();   virtual void f023();
-        virtual void f024();   virtual void f025();   virtual void f026();   virtual void f027();
-        virtual void f028();   virtual void f029();   virtual void f030();   virtual void f031();
-        virtual void f032();   virtual void f033();   virtual void f034();   virtual void f035();
-        virtual void f036();   virtual void f037();   virtual void f038();   virtual void f039();
-        virtual void f040();   virtual void f041();   virtual void f042();   virtual void f043();
-        virtual void f044();   virtual void f045();   virtual void f046();   virtual void f047();
-        virtual void f048();   virtual void f049();   virtual void f050();   virtual void f051();
-        virtual void f052();   virtual void f053();   virtual void f054();   virtual void f055();
-        virtual void f056();   virtual void f057();   virtual void f058();   virtual void f059();
-        virtual void f060();   virtual void f061();   virtual void f062();   virtual void f063();
-        virtual void* vf108();   // index 64 -> vtable 0x108
-        virtual void f065();   virtual void f066();   virtual void f067();   virtual void f068();
-        virtual void f069();   virtual void f070();   virtual void f071();   virtual void f072();
-        virtual void f073();   virtual void f074();   virtual void f075();   virtual void f076();
-        virtual void f077();   virtual void f078();   virtual void f079();   virtual void f080();
-        virtual void f081();   virtual void f082();   virtual void f083();   virtual void f084();
-        virtual void f085();   virtual void f086();   virtual void f087();   virtual void f088();
-        virtual void f089();   virtual void f090();   virtual void f091();   virtual void f092();
-        virtual void f093();   virtual void f094();   virtual void f095();   virtual void f096();
-        virtual void f097();   virtual void f098();   virtual void f099();   virtual void f100();
-        virtual void f101();   virtual void f102();
-        virtual int vf1A4(u32 a);   // index 103 -> vtable 0x1a4
-        virtual void f104();
-        virtual void f105();   virtual void f106();   virtual void f107();   virtual void f108();
-        virtual void f109();   virtual void f110();   virtual void f111();   virtual void f112();
-        virtual void f113();   virtual void f114();   virtual void f115();   virtual void f116();
-        virtual void f117();   virtual void f118();   virtual void f119();
-        virtual void* vf1E8(CVisionArg5 a5);  // index 120 -> vtable 0x1e8
-        virtual void f121();   virtual void f122();   virtual void f123();   virtual void f124();
-        virtual void f125();   virtual void f126();   virtual void f127();   virtual void f128();
-        virtual void f129();   virtual void f130();   virtual void f131();   virtual void f132();
-        virtual void f133();   virtual void f134();   virtual void f135();   virtual void f136();
-        virtual void f137();   virtual void f138();   virtual void f139();   virtual void f140();
-        virtual void f141();   virtual void f142();   virtual void f143();   virtual void f144();
-        virtual void f145();   virtual void f146();   virtual void f147();   virtual void f148();
-        virtual void f149();   virtual void f150();   virtual void f151();   virtual void f152();
-        virtual void f153();   virtual void f154();   virtual void f155();   virtual void f156();
-        virtual void f157();   virtual void f158();   virtual void f159();   virtual void f160();
-        virtual void f161();
-        virtual cf::CActorParamStatusTable* vf290();     // index 162 -> vtable 0x290 (CActorParam_getStatusTable)
-        virtual void f163();
-        virtual CActorParam_UnkStruct1* vf298();        // index 164 -> vtable 0x298
-        virtual CActorParam_UnkStruct1* vf29C(u32 idx); // index 165 -> vtable 0x29c
-        virtual void f166();
-        virtual CActorParam_UnkStruct1* vf2A4();        // index 167 -> vtable 0x2a4
-        virtual int vf2A8();                      // index 168 -> vtable 0x2a8
-        virtual void f169();   virtual void f170();   virtual void f171();   virtual void f172();
-        virtual int vf2BC();   // index 173 -> vtable 0x2bc
-        virtual void f174();
-        virtual void vf2C4(void* a, f32 x, f32 y, f32 z);  // index 175 -> vtable 0x2c4
-        virtual void f176();   virtual void f177();   virtual void f178();   virtual void f179();
-        virtual void f180();   virtual void f181();   virtual void f182();   virtual void f183();
-        virtual void f184();   virtual void f185();   virtual void f186();   virtual void f187();
-        virtual void f188();   virtual void f189();   virtual void f190();
-        virtual void vf304(u32 a);  // index 191 -> vtable 0x304
-        virtual int vf308();        // index 192 -> vtable 0x308
-
-        u32 field_04;             // 0x04
-        CVisionBattleSub8 sub8;   // 0x08
-    };
 
     class CVisionSub {
     public:
@@ -327,72 +207,69 @@ namespace cf{
         u32 mDelta;  // 0x08
     };
 
-    // View of the CVision tail block as addressed by retail driveVisionRingFx:
-    // every field is reached through a base pointer anchored at CVision+0x20000
-    // (the compiler hoists `self + 0x20000` into a saved GPR).
-    class CVisionRingBase {
-    public:
-        u8 unk0[0x6194];       // 0x00 (= CVision+0x20000 .. 0x26194)
-        f32 f_6194;            // 0x6194 (= CVision::field_26194)
-        f32 f_6198;            // 0x6198
-        f32 f_619C;            // 0x619C
-        f32 f_61A0;            // 0x61A0
-        u8 b_61A4;             // 0x61A4 (= CVision::field_261A4)
-        u8 unkA5[3];
-        u8 unkA8[0x61B8 - 0x61A8];
-        CVisionPtmf mPtmf;     // 0x61B8 (= CVision::mPtmf)
-        UnkClass_801A3728 ring; // 0x61C4 (= CVision::unk261C4)
-    };
 
-    // One of the 0x4818-byte members of CVision::unk20D4. The constructor
-    // (retail __ct__801A33AC) runs the CBattleState / sub-object ctors and
-    // the memset / word-clear loops below, then resets the tail fields.
+    // One of the 0x4818-byte members of CVision::unk20D4: a standalone copy
+    // of an actor's battle parameters (the same component types as
+    // CActorParam). Its members construct in declaration order.
     class CVisionSlot {
     public:
-        u32 field_00;       // 0x00 vtable (lbl_eu_8052813C)
-        u32 field_04;       // 0x04
-        u32 field_08;       // 0x08
-        u32 field_0C;       // 0x0C
-        u8 unk10[0x15D8];   // 0x10 CBattleState ctor region (0x15D8 bytes)
-        float f_15E8;   // 0x15E8
-        u16 h_15EC;     // 0x15EC
-        u16 h_15EE;     // 0x15EE
-        u8 unk15F0[0x78];   // 0x15F0 resetMapMarker sub-object
-        u8 unk1668[0x78];   // 0x1668 resetMapMarker sub-object
-        u8 unk16E0[0x1520]; // 0x16E0 (memset 0x1520, ends 0x2C00)
-        u8 blocks2C00[0xC0];    // 0x2C00 (8 x 0x18 memset loop, ends 0x2CC0)
-        u32 w_2CC0;     // 0x2CC0
-        u32 w_2CC4;     // 0x2CC4
-        u8 unk2CC8[0x34];   // 0x2CC8 cf::_sArtsSet ctor region (ends 0x2CFC)
-        u32 field_2CFC; // 0x2CFC CArtsSet vtable (lbl_eu_8052F5C0)
-        u8 unk2D00[0xD20];  // 0x2D00 24 x 0x8C CArtsParam region (ends 0x3A20)
-        u8 unk3A20[0xC];    // 0x3A20
-        u32 field_3A2C; // 0x3A2C CAttackSet vtable (lbl_eu_8052F5A8)
-        u8 unk3A30[0x330];  // 0x3A30 6 x 0x88 CAttackParam region (ends 0x3D60)
-        u8 unk3D60[0xC];    // 0x3D60
-        float f_3D6C;   // 0x3D6C
-        u8 unk3D70[0x1C];   // 0x3D70
-        u8 unk3D8C[0x200];  // 0x3D8C 16 x 0x20 double-memset loop (ends 0x3F8C)
-        u32 field_3F8C; // 0x3F8C (= this + 0x3D8C)
-        u32 field_3F90; // 0x3F90
-        u32 field_3F94; // 0x3F94
-        u32 field_3F98; // 0x3F98 (= 0x10)
-        u8 unk3F9C[4];  // 0x3F9C
-        u8 unk3FA0[0xE];    // 0x3FA0 (memset 0xe)
-        u8 unk3FAE[0xE];    // 0x3FAE
-        u32 w_3FBC;     // 0x3FBC
-        float f_3FC0;   // 0x3FC0
-        u8 unk3FC4[4];  // 0x3FC4
-        CVisionInitBlock items[10]; // 0x3FC8 (10 x 0xBC, ends 0x4720)
-        CVisionInitBlock block4720; // 0x4720
-        u8 unk47DC[0x10];   // 0x47DC
-        ItemWorkState unk47EC; // 0x47EC initItemWorkState sub-object (ends 0x4800)
-        u32 w_4800;     // 0x4800
-        u32 w_4804;     // 0x4804
-        float f_4808;   // 0x4808
-        float f_480C;   // 0x480C
-        u32 w_4810;     // 0x4810
-        u32 w_4814;     // 0x4814
+        // us-801a4acc / us-801a4df0: inline; retail emits both right after
+        // CVision::CVision (their first use, the unk20D4 array ctor), ahead of
+        // the fixed_ring dtor.
+        CVisionSlot() {
+            reset();
+        }
+        ~CVisionSlot() {}
+
+        void reset() {
+            f_15E8 = 0.0f;
+            h_15EE = 0;
+            h_15EC = 0;
+            w_2CC4 = 0;
+            w_2CC0 = 0;
+            f_3D6C = 0.0f;
+            w_3FBC = 0;
+            f_3FC0 = 0.0f;
+            w_4800 = 0;
+            f_4808 = 0.0f;
+            w_4810 = 0;
+            w_4804 = 0;
+            f_480C = 0.0f;
+            w_4814 = 0;
+        }
+
+        CObjectState mState;            // 0x00
+        CBattleState mBattleState;      // 0x10
+        u32 unk15E4;                    // 0x15E4
+        float f_15E8;                   // 0x15E8
+        u16 h_15EC;                     // 0x15EC
+        u16 h_15EE;                     // 0x15EE
+        CActorParam_UnkStruct3 unk15F0; // 0x15F0
+        CActorParam_UnkStruct3 unk1668; // 0x1668
+        CBattleStateEntryList unk16E0;  // 0x16E0
+        CActorParam_UnkStruct5 blocks2C00[8]; // 0x2C00
+        u32 w_2CC0;                     // 0x2CC0
+        u32 w_2CC4;                     // 0x2CC4
+        CArtsSet mArtsSet;              // 0x2CC8
+        CAttackSet mAttackSet;          // 0x3A20
+        u8 unk3D60[0xC];                // 0x3D60
+        float f_3D6C;                   // 0x3D6C
+        u8 unk3D70[0x1C];               // 0x3D70
+        CAIActionSlotQueue unk3D8C;     // 0x3D8C queued AI action slots
+        CAIActionSlot unk3F9C;          // 0x3F9C
+        u32 w_3FBC;                     // 0x3FBC
+        float f_3FC0;                   // 0x3FC0
+        u8 unk3FC4[4];                  // 0x3FC4
+        CActorParam_UnkStruct1 items[10]; // 0x3FC8
+        CActorParam_UnkStruct1 block4720; // 0x4720
+        u8 unk47DC[0x10];               // 0x47DC
+        ItemWorkState unk47EC;          // 0x47EC
+        u32 w_4800;                     // 0x4800
+        u32 w_4804;                     // 0x4804
+        float f_4808;                   // 0x4808
+        float f_480C;                   // 0x480C
+        u32 w_4810;                     // 0x4810
+        u32 w_4814;                     // 0x4814
     };
 
     //size: 0x2623C
@@ -416,6 +293,9 @@ namespace cf{
         virtual void clearVisionEffect(int index);                                  //0x30
         virtual void clearAllVisionEffects();                                       //0x34
         void setEffectScale(u32 r4);
+        int installVisionStateCallback(CfObjectActor* obj);
+        void routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, int voiceArg);
+        void driveVisionRingFx();
         // The engaged pair record, or NULL when no vision is active.
         CVisionSub* getActiveSub();
         CVisionSub* findSub(u32 id) {
@@ -446,6 +326,8 @@ namespace cf{
 
         // name-guess: setState. Switches the state handler and restarts the
         // state clock from the current time.
+        void reset();
+
         void setState(StateFunc state) {
             mState = state;
             field_2619C = 0.0f;
@@ -478,7 +360,10 @@ namespace cf{
         u8 unk261A5[3]; //0x261A5
         CVisionEffect* effectArray[4]; //0x261A8 (four pointed-to effect objects)
         StateFunc mState; //0x261B8
-        UnkClass_801A3728 unk261C4; //0x261C4 (size 0x78, ends 0x2623C)
+        mtl::fixed_ring<CVisionU32F32U32, 8> unk261C4; //0x261C4 (size 0x70)
+        u16 unk26234; //0x26234 (battle-move serial)
+        u8 unk26236[2]; //0x26236
+        f32 unk26238; //0x26238 (ends 0x2623C)
     };
 
 }

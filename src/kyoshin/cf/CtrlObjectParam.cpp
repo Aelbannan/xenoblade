@@ -2153,7 +2153,7 @@ u32 cf::CtrlObjectParamEntry::getCurrentRowKey() {
     return equip.stats[5].field_1C;
 }
 
-u8 cf::CtrlObjectParamEntry::getRowColumnByte() {
+int cf::CtrlObjectParamEntry::getRowColumnByte() {
     // bdat column lookup: item/weapon table (::cf::CfBdat::spItmWpnListFileData), column name
     // at lbl_eu_804FBCB0+0x58, row key at +0xC of the object; the returned
     // column value is truncated to a byte via a memory round-trip (retail

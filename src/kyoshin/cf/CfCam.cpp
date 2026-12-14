@@ -2180,7 +2180,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
 // return value), and - when the cfCam_testPad100 gate is clear - picks out1 from
 // the 0x1/0x4 flag + camera-register matrix (scaled by |sub+0x68| on a classic
 // pad) and out2 from the 0x2/0x8 flag + move-register matrix (scaled by
-// |sub+0x6C|). The flag-word OR of CfRes_getE24Bit22/cfCam_testGlobalE24/
+// |sub+0x6C|). The flag-word OR of CfGameManager::getE24Bit22/cfCam_testGlobalE24/
 // cfCam_getE28Bit24 drives a delayed reset path (0x254 countdown, isSceneActive /
 // CfCamFollow::tuneZoomDist) and finally zeroes both outputs when set.
 int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
@@ -2231,7 +2231,7 @@ int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
             }
         }
     }
-    int flags = CfRes_getE24Bit22() | (int)cfCam_testGlobalE24() |
+    int flags = cf::CfGameManager::getE24Bit22() | (int)cfCam_testGlobalE24() |
                 (int)cfCam_getE28Bit24();
     int uiBusy = 1;
     if (battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
@@ -2258,7 +2258,7 @@ int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
             }
         }
     }
-    int flags2 = CfRes_getE24Bit22() | (int)cf::CfGameManager::isGlobalCamFlagSet(0xABA40000) |
+    int flags2 = cf::CfGameManager::getE24Bit22() | (int)cf::CfGameManager::isGlobalCamFlagSet(0xABA40000) |
                  (int)cfCam_getE28Bit24();
     if (cfCam_testUnk04M(reinterpret_cast<int>(this), 0xC10) == 0 && uiBusy == 0) {
         if (unk254 != 0) {

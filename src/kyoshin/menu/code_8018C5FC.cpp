@@ -24,7 +24,7 @@ void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b);
 
 namespace cf {
 
-// --- linked-list / battle-object types used by PartyGaugeTickDecay ---
+// --- linked-list / battle-object types used by UnkClass_8018C5FC::tickDecay ---
 
 struct CMB_CfObjEnt_8018C5FC; // fwd
 
@@ -73,14 +73,14 @@ UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
 // Timer-based counter decrement: decreases the party gauge over time.
 // When the timer elapses and there are no active battles, the counter
 // decrements by 1 (if a qualifying party member is present) or by 2.
-void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
+void UnkClass_8018C5FC::tickDecay() {
     if (PartyGaugeLocked()) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
 
     f32 scale = gmScene->getFrameDelta();
-    if ((_this->tickAccum += CDeviceVI::getSecPerFrame() * scale) >= lbl_eu_80667A34) {
-        _this->tickAccum = lbl_eu_80667A30;
+    if ((this->tickAccum += CDeviceVI::getSecPerFrame() * scale) >= lbl_eu_80667A34) {
+        this->tickAccum = lbl_eu_80667A30;
 
         // Count active battles by walking the battle manager's actor list.
         s32 adjust = 0;
@@ -127,21 +127,21 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
             // newVal is computed before the re-check guard (retail loads
             // gaugeValue+adjust into a reg ahead of the call); oldVal is reloaded
             // only after the guard passes.
-            s32 newVal = _this->gaugeValue + adjust;
+            s32 newVal = this->gaugeValue + adjust;
             if (PartyGaugeLocked()) return;
 
-            s32 oldVal = _this->gaugeValue;
-            _this->gaugeValue = newVal;
+            s32 oldVal = this->gaugeValue;
+            this->gaugeValue = newVal;
 
             if (newVal < 0) {
-                _this->gaugeValue = 0;
+                this->gaugeValue = 0;
             } else if (newVal > 0x12c) {
-                _this->gaugeValue = 0x12c;
+                this->gaugeValue = 0x12c;
             }
 
-            CCharVoiceMan_EnqueuePartyGageVoice(_this->gaugeValue, oldVal);
+            CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
 
-            s32 clamped = _this->gaugeValue;
+            s32 clamped = this->gaugeValue;
             if ((oldVal < 0x64 && clamped >= 0x64) ||
                 (oldVal < 0xc8 && clamped >= 0xc8))
             {
@@ -152,55 +152,55 @@ void PartyGaugeTickDecay(UnkClass_8018C5FC* _this) {
 }
 
 // Add a delta to the party gauge counter, clamp to [0, 300], and return the new value.
-s32 PartyGaugeAddClamped(UnkClass_8018C5FC* _this, s32 delta) {
-    s32 newVal = _this->gaugeValue + delta;
+s32 UnkClass_8018C5FC::addClamped(s32 delta) {
+    s32 newVal = this->gaugeValue + delta;
 
-    if (PartyGaugeLocked()) return _this->gaugeValue;
+    if (PartyGaugeLocked()) return this->gaugeValue;
 
-    s32 oldVal = _this->gaugeValue;
-    _this->gaugeValue = newVal;
+    s32 oldVal = this->gaugeValue;
+    this->gaugeValue = newVal;
 
     if (newVal < 0) {
-        _this->gaugeValue = 0;
+        this->gaugeValue = 0;
     } else if (newVal > 0x12c) {
-        _this->gaugeValue = 0x12c;
+        this->gaugeValue = 0x12c;
     }
 
-    CCharVoiceMan_EnqueuePartyGageVoice(_this->gaugeValue, oldVal);
+    CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
 
-    s32 clamped = _this->gaugeValue;
+    s32 clamped = this->gaugeValue;
     if ((oldVal < 0x64 && clamped >= 0x64) ||
         (oldVal < 0xc8 && clamped >= 0xc8))
     {
         cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
     }
 
-    return _this->gaugeValue;
+    return this->gaugeValue;
 }
 
 // Set the party gauge counter
-s32 PartyGaugeSetClamped(UnkClass_8018C5FC* _this, s32 val) {
-    if (PartyGaugeLocked()) return _this->gaugeValue;
+s32 UnkClass_8018C5FC::setClamped(s32 val) {
+    if (PartyGaugeLocked()) return this->gaugeValue;
 
-    s32 oldVal = _this->gaugeValue;
-    _this->gaugeValue = val;
+    s32 oldVal = this->gaugeValue;
+    this->gaugeValue = val;
 
     if (val < 0) {
-        _this->gaugeValue = 0;
+        this->gaugeValue = 0;
     } else if (val > 0x12c) {
-        _this->gaugeValue = 0x12c;
+        this->gaugeValue = 0x12c;
     }
 
-    CCharVoiceMan_EnqueuePartyGageVoice(_this->gaugeValue, oldVal);
+    CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
 
-    s32 clamped = _this->gaugeValue;
+    s32 clamped = this->gaugeValue;
     if ((oldVal < 0x64 && clamped >= 0x64) ||
         (oldVal < 0xc8 && clamped >= 0xc8))
     {
         cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
     }
 
-    return _this->gaugeValue;
+    return this->gaugeValue;
 }
 
 } // namespace cf

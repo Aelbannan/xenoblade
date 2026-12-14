@@ -27,18 +27,10 @@ extern void* getEffOwner__(void* obj);
 extern "C" void ColiSetMoveEnableFlag(void*, int);
 int findChainBattleActor(cf::CChainActorPc*);
 
-// View of the party-gauge word inside cf::CBattleManager (+0x194, the
-// UnkClass_8018C5FC sub-object head): getInstance returns void*, so the
-// meter is reached through this TU-local view instead of raw u8 arithmetic.
-struct BattleMeterView {
-    u8 _pad00[0x194];
-    int meter;
-};
-
 // Fills the party gauge to its 300 cap (the stock hasStock tests and
 // clearStock empties).
 void fillChainStock() {
-    cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter), 0x12c);
+    cf::CBattleManager::getInstance()->unk194.setClamped(0x12c);
 }
 
 // testActorStatus against the actor's current state word (the CfObjectMove
@@ -219,11 +211,11 @@ int CChainActorPc::isPrimary() const {
 
 // True once the party gauge (CBattleManager+0x194) reaches 300.
 int CChainActorPc::hasStock() const {
-    return reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter >= 0x12c;
+    return cf::CBattleManager::getInstance()->unk194.gaugeValue >= 0x12c;
 }
 
 void CChainActorPc::clearStock() const {
-    PartyGaugeSetClamped(reinterpret_cast<UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(cf::CBattleManager::getInstance())->meter), 0);
+    cf::CBattleManager::getInstance()->unk194.setClamped(0);
 }
 
 // Battle-member slot (0..2) of this actor's character id in the party

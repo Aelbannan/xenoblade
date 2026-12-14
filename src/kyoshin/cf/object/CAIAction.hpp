@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include <string.h>
+#include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
 struct CAIActionQuery;
@@ -25,37 +27,6 @@ struct CAIActionSubEntry {
     u8 b11;  // 0x0B -> a12
 };
 
-// One 0xE-byte action record in CAIAction::entries (12 action bytes plus the
-// flag halfword the store helper maintains). Declaring the array with its real
-// element type removes the offset overlay otherwise used for the flag word.
-// Retail clears each record with memset(p, 0, 0xE) (CAIAction ctor loop and
-// every slot embedding), likely an inline constructor; see the CAIAction ctor.
-struct CAIActionEntry {
-    CAIActionSubEntry action; // 0x00 .. 0x0B
-    u16 flags;                // 0x0C
-};
-
-// 0x20-byte AI action slot (slots[] / trailer / export buffer). The action
-// record at +0x04 is a CAIActionEntry: retail clears a slot with its memset
-// (+0x04, 0xE) then the slot's own memset (0x20), and slot assignment is the
-// retail memberwise copy (0x00, 0x08/0x04 pair, 0x0C, 0x10 flags, ...).
-struct CAIActionSlot {
-    u32 unk00;            // 0x00
-    CAIActionEntry entry; // 0x04 .. 0x11
-    s16 unk12;            // 0x12
-    f32 unk14;            // 0x14
-    CAttackParam* unk18;  // 0x18 selected arts record (judgeAction)
-    u32 unk1C;            // 0x1C
-};
-
-// symbols.txt mangles Fv; retail passes out buffers in r4/r5
-struct CAIActionExport {
-    u8 pad[0x200];
-    CAIActionSlot* buffer; // 0x200
-    u32 unk204;            // 0x204
-    u32 unk208;            // 0x208
-    u32 unk20C;            // 0x20C - column stride
-};
 
 
 // Variable-length AI config table entry (stride 0x16 + actionCount * 0xC).
@@ -76,25 +47,11 @@ struct CAIActionTable {
     CAIActionTableEntry entries[1]; // 0x02 - variable
 };
 
-// Fixed 16-slot queue embedded in CAIAction (+0xC): 0x200 bytes of slots, a
-// pointer to them, then head / count / capacity. Its destructor clears the
-// count and head words; retail keeps the out-of-line weak copy in
-// CfObjectEne.cpp (and CVision.cpp destroys another instance through it).
-struct CAIActionSlotQueue {
-    ~CAIActionSlotQueue() {
-        count = 0;
-        head = 0;
-    }
-
-    CAIActionSlot slots[16]; // 0x000
-    CAIActionSlot* buffer;   // 0x200 -> slots
-    u32 head;        // 0x204
-    u32 count;       // 0x208
-    u32 capacity;    // 0x20C (0x10)
-};
 
 // Ring header at CAIAction+4 that owns the slot queue (implicit destructor).
 struct CAIActionRing {
+    CAIActionRing() : unk4(0) {}
+
     u32 unk0;                 // 0x0 
     u16 unk4;                 // 0x4 
     CAIActionSlotQueue queue; // 0x8
@@ -113,9 +70,9 @@ public:
     ~CAIAction();
 
     // 0x8: export the trailer slot to outA and the ring entries to outB.
-    virtual void CAIAction_UnkVirtualFunc1(CAIActionSlot* outA, CAIActionExport* outB);
+    virtual void CAIAction_UnkVirtualFunc1(CAIActionSlot* outA, CAIActionSlotQueue* outB);
     // 0xC: inverse of 0x8 (import trailer from inA, ring entries from inB).
-    virtual void CAIAction_UnkVirtualFunc2(CAIActionSlot* inA, CAIActionExport* inB);
+    virtual void CAIAction_UnkVirtualFunc2(CAIActionSlot* inA, CAIActionSlotQueue* inB);
     void CAIAction_setOwner(CfObjectActor* owner);
 
     // AI action evaluation / dispatch (CAIAction.cpp).

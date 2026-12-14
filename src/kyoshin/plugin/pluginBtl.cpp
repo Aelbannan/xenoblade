@@ -77,13 +77,11 @@ struct BtlRingNode {
 }
 
 // TU-local data views over foreign words (no owning header in this pass):
-// battle-manager party-gauge word (+0x194), battle-object id half (+0x3F28),
+// battle-object id half (+0x3F28),
 // lookup-slot pointer (+0x74), manager ring sentinel (+0x08). Per-statement use.
-struct BtlGaugeView { u8 _00[0x194]; u32 gauge194; };
 struct BtlSlot74View { u8 _00[0x74]; void* ptr74; };
 struct BtlRing8View { u8 _00[8]; cf::BtlRingNode* ring8; };
 struct BtlSlotIdView { u8 _00[4]; u32 slotId4; };
-struct BtlVisionSlotView { u8 _00[0x219C]; u8 visionSlot; };
 
 // (Actor slots now fold onto their owners: tension 0x304 ->
 // cf::CActorParam::CActorParam_resetTensionState, TP 0x150 ->
@@ -104,8 +102,6 @@ extern "C" {
 
     // Camera / selector helpers
 
-    // Vision
-    void routeVisionSlotFx(void* vision, void* visionList, int a, int b, int c);
 
     // Voice / action helpers
     void aiRebootAction(void* self);
@@ -386,7 +382,7 @@ int breakVision(VMThread* pThread) {
         // Retail re-fetches the manager here instead of caching it across the
         // intervening calls (keeps the frame small).
         bm = cf::CBattleManager::getInstance();
-        routeVisionSlotFx(&((BtlVisionSlotView*)bm)->visionSlot, visionList, 5, 1, 0);
+        bm->mVision.routeVisionSlotFx(visionList, 5, 1, 0);
         if (voiceAction != 0) {
             // Different syntax families stop MWCC from CSE-ing the address
             // into an in-place update of voiceAction (retail recomputes the
@@ -403,7 +399,7 @@ int setPTG(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm != 0) {
         bm = cf::CBattleManager::getInstance();
-        cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)&((BtlGaugeView*)bm)->gauge194), ptg);
+        bm->unk194.setClamped(ptg);
     }
     return 0;
 }
@@ -413,7 +409,7 @@ int getPTG(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm != 0) {
         bm = cf::CBattleManager::getInstance();
-        ptg = ((BtlGaugeView*)bm)->gauge194;
+        ptg = bm->unk194.gaugeValue;
     }
     VMArg arg;
     arg.type = 3;

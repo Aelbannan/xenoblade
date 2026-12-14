@@ -61,12 +61,6 @@ extern "C" void setChildF50G_(void* self, float v);
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
-// Forward decls for the slot-array construction in CVision::CVision(). The
-// retail names are address-mangled (__ct__801A33AC / __dt__801A36D0), so they
-// are kept as C-linkage free functions with typed pointer params (same idiom
-// as __dt__801A3728 below) to keep the __construct_array reloc names exact.
-extern "C" void* __ct__801A33AC(cf::CVisionSlot* self);
-extern "C" cf::CVisionSlot* __dt__801A36D0(cf::CVisionSlot* slot, int deleting);
 
 // ---------------------------------------------------------------------------
 // Include-order workarounds (CMenuArtsSelect.cpp idiom: rename the later
@@ -132,9 +126,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 // same retail symbols with different signatures or stub definitions -- moving
 // them here would break those TUs' builds (see the task report).
 
-// Fragment-anchored destructors for the UnkClass_801A36D0 / UnkClass_801A3728
-// sub-objects are defined below and passed by address to __destroy_arr.
-
 // ---- TU imports (formerly kyoshin/cf/CVisionImports.hpp) ----
 // Other units' functions without an includable owner declaration; sibling
 // TUs declare several of them with different parameter types.
@@ -149,7 +140,6 @@ extern "C" void cfCam_copySavedState(int id);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
 extern "C" int getAnimGate(void);
 u8* getGlobalSda();
-s32 CfRes_getE24Bit22(void);
 u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
 void restartVisionSlots(int flags);
@@ -158,18 +148,7 @@ void Vision_CopyFxActor(void* self, void* dst);
 extern u8 visionSharedStateFlags;
 extern u32 gmPauseFlags;
 
-// Same-TU siblings defined below with C linkage.
-extern "C" void routeVisionSlotFx(cf::CVision* self, cf::CVisionSub* slot, int mode, int voiceEnabled, int voiceArg);
 
-// Slot sub-object constructors and vtables used by the slot constructor
-// (retail __ct__801A33AC). resetMapMarker is a C-linkage constructor in
-// CfMapItemManager.cpp. The vtables are declared larger than the 8-byte SDA
-// threshold so MWCC addresses them with lis/addi like retail.
-extern "C" void resetMapMarker(void* self);
-extern "C" u8 lbl_eu_8052813C[0x40];
-extern "C" u8 lbl_eu_8052F5C0[0x40];
-extern "C" u8 lbl_eu_8052F5A8[0x40];
-#include "kyoshin/cf/CVisionImports.hpp"
 
 // Kept inline (not moved to CVision.hpp): sibling TUs that include this
 // header declare the same retail symbols with conflicting signatures/stubs.
@@ -210,34 +189,10 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
 
 cf::CVision::CVision() {
     // The four CVisionSub battle slots are constructed implicitly.
+    // The eight 0x4818-byte vision slots and the FX ring are constructed
+    // implicitly.
 
-    // The eight 0x4818-byte vision slots, via the retail slot ctor/dtor.
-    __construct_array(&this->unk20D4[0], (void*)&__ct__801A33AC,
-                      (void*)&__dt__801A36D0, sizeof(CVisionSlot), 8);
-
-    // unk261C4 head (u32/f32/u32 triplet) plus seven more at 0xC stride.
-    // The entry-testing for-loop matches the retail cmplw/bge + mtctr/bdnz.
-    CVisionU32F32U32* upEnd = &this->unk261C4.arr[7];
-    f32 zero261 = 0.0f;
-    this->unk261C4.w0 = 0;
-    this->unk261C4.f4 = zero261;
-    this->unk261C4.w8 = 0;
-    for (CVisionU32F32U32* up = this->unk261C4.arr; up != upEnd; up++) {
-        up->a = 0;
-        up->b = zero261;
-        up->c = 0;
-    }
-    // NOTE (repo-proven): a `<` pointer-walk over this member array makes
-    // MWCC emit its unknown-count memset template WITH an 8x-unroll fast path
-    // (+0xF8 bytes, retail has none); an `!=` walk emits the plain loop that
-    // matches retail's shape much more closely (26% vs 19.8%).
-
-    // unk261C4 tail (this pointer / count) then the vision field resets.
     f32 zeroFields = 0.0f;
-    this->unk261C4.w6C = 8;
-    *(u32*)upEnd = (u32)&this->unk261C4; // w60: retail reuses the loop-end pointer
-    this->unk261C4.field_68 = 0;
-    this->unk261C4.field_64 = 0;
     this->field_26194 = zeroFields;
     this->field_26198 = zeroFields;
     this->field_2619C = zeroFields;
@@ -249,275 +204,33 @@ cf::CVision::CVision() {
 }
 
 
-// ---------------------------------------------------------------------------
-// us-801a4acc: CVisionSlot constructor (retail __ct__801A33AC).
-// Each 0x4818-byte vision slot carries a CBattleState, two resetMapMarker
-// sub-objects, a CArtsSet (vtable at +0x34) and CAttackSet (vtable at +0x0),
-// plus the same 0xBC-byte init blocks as CVisionSub. Member construction is
-// manual (placement new / direct calls) so the retail call order is kept.
-// ---------------------------------------------------------------------------
-extern "C" void* __ct__801A33AC(CVisionSlot* self) {
-    self->field_00 = (u32)&lbl_eu_8052813C[0];
-    self->field_04 = 0;
-    self->field_08 = 0;
-    self->field_0C = 0;
-    __ct__Q22cf12CBattleStateFv(&self->unk10[0]);
-    resetMapMarker(self->unk15F0);
-    resetMapMarker(self->unk1668);
-    memset(self->unk16E0, 0, 0x1520);
-    // One cursor/end pair drives every sub-object loop (retail reuses the
-    // same register pair throughout).
-    u8* ptr;
-    u8* end;
-    end = self->blocks2C00 + 0xC0;
-    ptr = self->blocks2C00;
-    do {
-        memset(ptr, 0, 0x18);
-        ptr += 0x18;
-    } while (ptr < end);
-    __ct__Q22cf9_sArtsSetFv(&self->unk2CC8[0]);
-    self->field_2CFC = (u32)&lbl_eu_8052F5C0[0];
-    ptr = self->unk2D00;
-    end = self->unk2D00 + 0xD20;
-    do {
-        __ct__Q22cf10CArtsParamFv((cf::CArtsParam*)ptr);
-        ptr += 0x8C;
-    } while (ptr < end);
-    self->field_3A2C = (u32)&lbl_eu_8052F5A8[0];
-    ptr = self->unk3A30;
-    end = self->unk3A30 + 0x330;
-    do {
-        __ct__Q22cf12CAttackParamFv((cf::CAttackParam*)ptr);
-        ptr += 0x88;
-    } while (ptr < end);
-    // One zero variable spans the tail; MWCC splits its live range like
-    // retail (r28 for the item array loop, r30 from block4720 on).
-    u32 zero = 0;
-    u8* q = self->unk3D8C, *qEnd = self->unk3D8C + 0x200;
-    do {
-        memset(q + 4, 0, 0xe);
-        memset(q, 0, 0x20);
-        q += 0x20;
-    } while (q < qEnd);
-    self->field_3F98 = 0x10;
-    *(u32*)qEnd = (u32)self->unk3D8C; // qEnd == &field_3F8C; retail reuses the loop-end reg
-    self->field_3F94 = zero;
-    self->field_3F90 = zero;
-    memset(self->unk3FA0, 0, 0xe);
-    memset(self->unk3F9C, 0, 0x20);
-    // Item array: retail hoists one sdata2 zero load into a saved FPR.
-    f32 zeroItems = 0.0f;
-    ptr = (u8*)self->items, end = (u8*)self->items + 10 * 0xBC;
-    do {
-        CVisionInitBlock& it = *(CVisionInitBlock*)ptr;
-        it.w_74pair[0] = zero;
-        for (u32* wp = &it.w_74pair[1]; wp < &it.w_7C; wp++) *wp = 0;
-        it.w_00 = 0;
-        it.w_04 = 0;
-        it.w_48 = 0;
-        it.w_4C = -1;
-        it.w_50 = 0;
-        it.f_54 = zeroItems; it.f_58 = zeroItems; it.f_5C = zeroItems;
-        it.f_60 = zeroItems; it.f_64 = zeroItems;
-        it.w_7C = 0;
-        it.h_80 = 0;
-        it.w_B8 = 0;
-        it.f_68 = zeroItems; it.f_6C = zeroItems;
-        it.h_70 = 0; it.h_72 = 0;
-        memset(it.unk_08, 0, 0x40);
-        memset(it.unk_84, 0, 0x34);
-        it.w_74pair[0] = zero;
-        it.w_74pair[1] = 0;
-        ptr += 0xBC;
-    } while (ptr < end);
-    CVisionInitBlock& b = self->block4720;
-    // Fresh literal zero here: retail rematerialises (r3) after the loop.
-    b.w_74pair[0] = 0;
-    for (u32* wp = &b.w_74pair[1]; wp < &b.w_7C; wp++) *wp = 0;
-    // Fresh sdata2 load (volatile f0 in retail); zt is the tail zero (r30).
-    f32 zeroBlock = 0.0f;
-    b.w_00 = zero;
-    b.w_04 = zero;
-    b.w_48 = zero;
-    b.w_4C = -1;
-    b.w_50 = zero;
-    b.f_54 = zeroBlock; b.f_58 = zeroBlock; b.f_5C = zeroBlock;
-    b.f_60 = zeroBlock; b.f_64 = zeroBlock;
-    b.w_7C = zero;
-    b.h_80 = 0;
-    b.w_B8 = zero;
-    b.f_68 = zeroBlock; b.f_6C = zeroBlock;
-    b.h_70 = 0; b.h_72 = 0;
-    memset(&b.unk_08, 0, 0x40);
-    memset(&b.unk_84, 0, 0x34);
-    b.w_74pair[0] = zero;
-    b.w_74pair[1] = zero;
-    ItemWorkState* state = &self->unk47EC;
-    initItemWorkState(state);
-    // Slot tail resets (retail reloads the sdata2 zero after the call and
-    // stores f_15E8, h_15EE, h_15EC, ... in that order).
-    f32 zeroTail = 0.0f;
-    self->f_15E8 = zeroTail;
-    self->h_15EE = zero;
-    self->h_15EC = zero;
-    self->w_2CC4 = zero;
-    self->w_2CC0 = zero;
-    self->f_3D6C = zeroTail;
-    self->w_3FBC = zero;
-    self->f_3FC0 = zeroTail;
-    self->w_4800 = zero;
-    self->f_4808 = zeroTail;
-    self->w_4810 = zero;
-    self->w_4804 = zero;
-    self->f_480C = zeroTail;
-    self->w_4814 = zero;
-    return self;
-}
-
-
-
-// ---------------------------------------------------------------------------
-// us-801a4df0: UnkClass_801A36D0 deleting destructor (__dt__801A36D0).
-// Clears the sub-object at +0x3d8c (fields at +0x3f90/+0x3f94), then frees.
-// ---------------------------------------------------------------------------
-extern "C" CVisionSlot* __dt__801A36D0(CVisionSlot* slot, int deleting) {
-    if (slot != 0) {
-        if (&slot->unk3D8C[0] != 0) {
-            slot->field_3F94 = 0;
-            slot->field_3F90 = 0;
-        }
-        if (deleting > 0) {
-            operator delete(slot);
-        }
-    }
-    return slot;
-}
-
-
-
-// ---------------------------------------------------------------------------
-// us-801a4e48: UnkClass_801A3728 deleting destructor (__dt__801A3728).
-// Clears field_68/field_64, then frees when the deleting flag is set.
-// ---------------------------------------------------------------------------
-extern "C" void* __dt__801A3728(UnkClass_801A3728* self, int deleting) {
-    if (self != 0) {
-        self->field_68 = 0;
-        self->field_64 = 0;
-        if (deleting > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-
-
 cf::CVision::~CVision() {
     clearAllVisionEffects();
-    if (&this->unk261C4 != NULL) {
-        this->unk261C4.field_68 = 0;
-        this->unk261C4.field_64 = 0;
-    }
-    __destroy_arr(&this->unk20D4[0],
-                  reinterpret_cast<ConstructorDestructor*>(
-                      const_cast<void*>(reinterpret_cast<const void*>(&__dt__801A36D0))),
-                  sizeof(CVisionSlot), 8);
 }
 
 
 
 // ---------------------------------------------------------------------------
-// us-801a4f2c: Initialise all vision slots / effects (retail initVisionSlots).
-// Retail keeps self+0x20000 hoisted into a saved GPR for the tail fields and
-// resets the eight vision slots via a 2-iteration loop whose body covers four
-// slots each (trio + mid-field group per slot, in ctor store order).
+// us-801a4f2c: Resets the vision state, effects, battle subs and slots.
 // ---------------------------------------------------------------------------
-extern "C" void initVisionSlots(CVision* self) {
+void cf::CVision::reset() {
     f32 zero = 0.0f;
-    self->field_26194 = zero;
-    self->field_26198 = zero;
-    self->field_2619C = zero;
-    self->field_261A0 = zero;
-    self->field_261A4 = 0;
+    this->field_26194 = zero;
+    this->field_26198 = zero;
+    this->field_2619C = zero;
+    this->field_261A0 = zero;
+    this->field_261A4 = 0;
 
-    self->setState(NULL);
+    this->setState(NULL);
 
-    self->clearAllVisionEffects();
+    this->clearAllVisionEffects();
 
-    // Reset the four CVisionSub battle slots (0x834 stride).
-    CVisionSub* pSub = &self->sub[0];
     for (int i = 0; i < 4; i++) {
-        pSub->reset();
-        pSub++;
+        this->sub[i].reset();
     }
 
-    // Reset the eight vision slots: two iterations x four slots.
-    f32 zSlot = 0.0f;
-    CVisionSlot* s = self->unk20D4;
-    for (int k = 0; k < 2; k++) {
-        // Four slots per iteration, written out so MWCC emits the same
-        // straight-line store run (moving base pointer) as retail.
-        CVisionSlot* c = s;
-        c->f_15E8 = zSlot;
-        c->h_15EE = 0;
-        c->h_15EC = 0;
-        c->w_2CC4 = 0;
-        c->w_2CC0 = 0;
-        c->f_3D6C = zSlot;
-        c->w_3FBC = 0;
-        c->f_3FC0 = zSlot;
-        c->w_4800 = 0;
-        c->f_4808 = zSlot;
-        c->w_4810 = 0;
-        c->w_4804 = 0;
-        c->f_480C = zSlot;
-        c->w_4814 = 0;
-        c++;
-        c->f_15E8 = zSlot;
-        c->h_15EE = 0;
-        c->h_15EC = 0;
-        c->w_2CC4 = 0;
-        c->w_2CC0 = 0;
-        c->f_3D6C = zSlot;
-        c->w_3FBC = 0;
-        c->f_3FC0 = zSlot;
-        c->w_4800 = 0;
-        c->f_4808 = zSlot;
-        c->w_4810 = 0;
-        c->w_4804 = 0;
-        c->f_480C = zSlot;
-        c->w_4814 = 0;
-        c++;
-        c->f_15E8 = zSlot;
-        c->h_15EE = 0;
-        c->h_15EC = 0;
-        c->w_2CC4 = 0;
-        c->w_2CC0 = 0;
-        c->f_3D6C = zSlot;
-        c->w_3FBC = 0;
-        c->f_3FC0 = zSlot;
-        c->w_4800 = 0;
-        c->f_4808 = zSlot;
-        c->w_4810 = 0;
-        c->w_4804 = 0;
-        c->f_480C = zSlot;
-        c->w_4814 = 0;
-        c++;
-        c->f_15E8 = zSlot;
-        c->h_15EE = 0;
-        c->h_15EC = 0;
-        c->w_2CC4 = 0;
-        c->w_2CC0 = 0;
-        c->f_3D6C = zSlot;
-        c->w_3FBC = 0;
-        c->f_3FC0 = zSlot;
-        c->w_4800 = 0;
-        c->f_4808 = zSlot;
-        c->w_4810 = 0;
-        c->w_4804 = 0;
-        c->f_480C = zSlot;
-        c->w_4814 = 0;
-        s = c + 1;
+    for (int i = 0; i < 8; i++) {
+        this->unk20D4[i].reset();
     }
 }
 
@@ -536,91 +249,59 @@ f32 getVisionFaderRate(CAttackParam* ref) {
 // (shifting whichever half of the ring is shorter), then the installed
 // callback is dispatched and its fade progress advanced.
 // ---------------------------------------------------------------------------
-extern "C" void driveVisionRingFx(CVision* self) {
-    CVisionSub* sub = (self->sub[0].field_00 == 0) ? 0 : &self->sub[0];
+void CVision::driveVisionRingFx() {
+    CVisionSub* sub = getActiveSub();
     if (sub == 0) {
-        // Null path goes through CVision's own members (each address is
-        // recomputed from self, matching retail's addis/addi pairs).
-        if (self->unk261C4.field_68 != 0) {
-            self->unk261C4.field_68 = 0;
-            self->unk261C4.field_64 = 0;
+        if (!unk261C4.empty()) {
+            unk261C4.clear();
         }
-        if (self->mState) {
-            self->checkVisionCallbackState();
+        if (mState) {
+            checkVisionCallbackState();
         }
-        self->field_261A4 = 0;
+        field_261A4 = 0;
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0) {
         return;
     }
-    cf::CfGameManager::getInstance();
-    switch (CfRes_getE24Bit22()) {
+    switch (cf::CfGameManager::getInstance()->getE24Bit22()) {
     case 0: {
-    // All tail-block state is addressed as direct CVision members; MWCC hoists
-    // the shared high base (self+0x20000) into a register itself.
-    // Per-frame constants cached in registers across the update loop.
-    f32 decay = 0.033333335f;
-    f32 zero = 0.0f;
-    u32 i = 0;
-    while (i < self->unk261C4.field_68) {
-        // Ring slot for element i, offset by the write cursor field_64.
-        CVisionU32F32U32* el =
-            &((CVisionU32F32U32*)self->unk261C4.w60)[(self->unk261C4.field_64 + i) % self->unk261C4.w6C];
-        el->b -= decay * gmScene->getFrameDelta();
-        if (!(zero < el->b)) {
-            i++;
-            continue;
-        }
-        switch (el->a) {
-        case 1: driveVisionUpdate(1); sub->field_824 |= 0x20; break;
-        case 2: driveVisionUpdate(2); sub->field_824 |= 0x40; break;
-        case 3: driveVisionUpdate(4); sub->field_824 |= 0x80; break;
-        case 4: driveVisionUpdate(8); sub->field_824 |= 0x100; break;
-        case 5: driveVisionUpdate(0x10); sub->field_824 |= 0x200; break;
-        }
-        // Re-read the ring state after the calls above (they may repoint it).
-        CVisionU32F32U32* es = (CVisionU32F32U32*)self->unk261C4.w60;
-        int cnt = self->unk261C4.field_68;
-        int n = self->unk261C4.w6C;
-        int cursor = self->unk261C4.field_64;
-        CVisionU32F32U32 removed = es[(cursor + i) % n];
-        self->unk261C4.field_68 = cnt - 1;
-        // Remove element i by shifting the shorter side of the ring over it:
-        // past the midpoint shift the tail up (gap falls off the end), before
-        // it shift the head up and advance the cursor instead.
-        if ((int)i >= (cnt - 1) / 2) {
-            for (int j = i; j < cnt - 1; j++) {
-                es[(cursor + j) % n] = es[((cursor + j) % n + 1) % n];
+    for (u32 i = 0; i < unk261C4.size(); i++) {
+        CVisionU32F32U32& el = unk261C4[i];
+        el.b -= 0.033333335f * gmScene->getFrameDelta();
+        if (el.b <= 0.0f) {
+            switch (el.a) {
+            case 1: driveVisionUpdate(1); sub->field_824 |= 0x20; break;
+            case 2: driveVisionUpdate(2); sub->field_824 |= 0x40; break;
+            case 3: driveVisionUpdate(4); sub->field_824 |= 0x80; break;
+            case 4: driveVisionUpdate(8); sub->field_824 |= 0x100; break;
+            case 5: driveVisionUpdate(0x10); sub->field_824 |= 0x200; break;
             }
-        } else {
-            for (int j = i - 1; j >= 0; j--) {
-                es[(cursor + j) % n] = es[((cursor + j) % n + 1) % n];
-            }
-            self->unk261C4.field_64 = (cursor + 1) % n;
+            unk261C4.erase(i);
+            i--;
         }
     }
 
-    if (self->mState) {
+    if (mState) {
         f32 step = 0.033333335f * gmScene->getFrameDelta();
-        self->field_26198 = self->field_26194;
-        self->field_26194 += step;
-        (self->*self->mState)();
+        field_26198 = field_26194;
+        field_26194 += step;
+        (this->*mState)();
 
         // In the poll state, play a sound each time the state clock crosses
         // an integer boundary.
-        if (self->mState == &CVision::pollVisionSlots) {
-            if ((int)self->field_26198 != (int)self->field_26194) {
+        if (isState(&CVision::pollVisionSlots)) {
+            if ((int)field_26198 != (int)field_26194) {
                 cf::CfSoundMan::playActorSound(0, 0x1c1, 0, 0,
                                                0.6f);
             }
         }
-        if (self->field_261A0 != self->field_26194) {
-            self->field_2619C += step;
+        if (field_261A0 != field_26194) {
+            field_2619C += step;
         }
     }
 
-    CVisionSub* subEnd = (self->sub[0].field_00 != 0) ? &self->sub[0] : 0;
+    CVisionSub* subEnd = getActiveSub();
     if (subEnd == 0) {
         for (int pi = 0; pi < 3; pi++) {
             cf::CfObjectActor* p =
@@ -630,7 +311,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
                 p->ring.unk4 &= ~0x8u;
             }
         }
-        self->setState(NULL);
+        setState(NULL);
     }
     }
     break;
@@ -640,12 +321,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
 
 
 void CVision::openVisionPairEngage() {
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
     CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
@@ -709,12 +385,7 @@ void CVision::openVisionPairEngage() {
 // us-801a5c98: Per-player vision callback management (retail manageVisionPlayerCallbacks).
 // ---------------------------------------------------------------------------
 void CVision::manageVisionPlayerCallbacks() {
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     if (sub->field_824 & 0x40000) {
         CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
         CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
@@ -750,12 +421,7 @@ void CVision::openVisionForPairs() {
     u32* src;
     CActorParam* p1 = 0;
     CActorParam* p2 = 0;
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
     p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
@@ -836,7 +502,7 @@ void CVision::runVisionIdleWindows() {
 
 
 void CVision::resumeVisionFromFader() {
-    CVisionSub* sub = (this->sub[0].field_00 == 0) ? 0 : &this->sub[0];
+    CVisionSub* sub = getActiveSub();
     if (sub == 0) {
         this->teardownVisionFx(1);
         return;
@@ -901,12 +567,7 @@ void CVision::resumeVisionFromFader() {
 // windows (retail checkSecondFusionVision).
 // ---------------------------------------------------------------------------
 void CVision::checkSecondFusionVision() {
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
     if (p2->unk64 & 0x2) {
         if (isFusionHpLagging(p2)) {
@@ -958,12 +619,7 @@ void CVision::matchVisionModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor
     if (!state) {
         return;
     }
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
     if (fu == 0) {
         this->teardownVisionFx(1);
@@ -1019,12 +675,7 @@ void CVision::gateVisionByFusionParam() {
     CVision* cv;
     u8 byte;
     int changed;
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     // Retail dereferences the conditional sub pointer unconditionally
     // (field_00 != 0 guarantees it is valid in practice).
     cf::CfObjectActor* p = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
@@ -1078,14 +729,9 @@ void CVision::gateVisionByFusionParam() {
 // forwardVisionShowRequests).
 // ---------------------------------------------------------------------------
 void CVision::forwardVisionShowRequests() {
-    CVisionSub* sub;
+    CVisionSub* sub = getActiveSub();
     CActorParam* p;
     int i;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
     if (isStateTimeReached(0.0f)) {
         f32 scl = 8.0f;
         if (sub->getSubObject() != 0) {
@@ -1164,7 +810,7 @@ void CVision::runVisionResetWindows() {
 
 
 void CVision::evalVisionTrigger() {
-    CVisionSub* sub = (this->sub[0].field_00 == 0) ? 0 : &this->sub[0];
+    CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* fr = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
     cf::CfObjectActor* fr2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
     // Retail materializes the equality test via mfcr/extrwi (value context).
@@ -1205,15 +851,14 @@ void CVision::pollVisionSlots() {
 
 
 
-// us-801a7c60: Manage vision FX on the sub-object. When the fade timer is at
-// baseline (field_2619C == 0) only the D48 release-window check runs;
-// otherwise the FX setup path drives the fusion's parameter block and either
-// finishes immediately (B8BC == 0) or programs the battle object state and
-// queues ring events 1..5 before falling into the same window check.
+// us-801a7c60: Manage vision FX on the sub-object. On the first frame of the
+// state (field_2619C == 0) the setup path drives the fusion's parameter block
+// and either finishes immediately (no action fetched) or programs the battle
+// object state and queues ring events (1 only when slot 1 is idle, then 2..5).
+// Every frame then runs the 2.5s release-window check.
 void CVision::driveSubVisionFx() {
-    CVisionSub* sub = (this->sub[0].field_00 != 0) ? &this->sub[0] : 0;
+    CVisionSub* sub = getActiveSub();
     if (sub == 0) {
-        this->teardownVisionFx(1);
         return;
     }
     cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
@@ -1222,24 +867,28 @@ void CVision::driveSubVisionFx() {
         return;
     }
 
-    if (0.0f != this->field_2619C) {
+    bool atBase = (0.0f == this->field_2619C);
+    if (atBase) {
         // Setup path: begin driving the FX on the fusion parameter block.
         CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x13);
         sub->field_824 |= 0x100000;
         aiRebootAction(&static_cast<cf::CAIAction&>(*fu));
         cf::CAIActionSlot p;
-        memset(&p.entry, 0, sizeof(p.entry));
-        memset(&p, 0, sizeof(p));
-        if (sub->field_0C != 0) {
-            p.entry.action.b9 = 0x5a;
-            p.unk12 = sub->field_0C->unk77;
+        cf::CAttackParam* src = sub->field_0C;
+        if (src != 0) {
+            u8 id = src->unk77;
+            p.entry.b9 = 0x5a;
+            p.unk12 = id;
+            p.unk14 = 0.0f;
+            p.entry.flags = 0;
+            p.entry.b2 = 6;
         } else {
-            p.entry.action.b9 = 0xd;
+            p.entry.b9 = 0xd;
             p.unk12 = -1;
+            p.unk14 = 0.0f;
+            p.entry.flags = 0;
+            p.entry.b2 = 6;
         }
-        p.unk14 = 0.0f;
-        p.entry.flags = 0;
-        p.entry.action.b2 = 6;
         aiRingPrepend(&static_cast<cf::CAIAction&>(*fu), &p);
         fu->setAnimModeArgs(1, 0, -1, 1);
         if (aiFetchAction(&static_cast<cf::CAIAction&>(*fu), &p) == 0) {
@@ -1253,7 +902,7 @@ void CVision::driveSubVisionFx() {
         fu->CActorParam_getBattleStats()->unk4 = p.unk00;
         fu->CActorParam_getBattleStats()->unk50 = p.unk18;
         fu->CActorParam_getBattleStats()->mFlagsArray[1].flags &= ~0xC00u;
-        if (p.unk18->unk78 & 1) {
+        if (p.unk18->unk78 & 0x80000000) {
             fu->CActorParam_getBattleStats()->mFlagsArray[1].flags |= 0x40000000 | 0x800;
         } else {
             fu->CActorParam_getBattleStats()->mFlagsArray[1].flags |= 0x40000000 | 0x400;
@@ -1267,30 +916,20 @@ void CVision::driveSubVisionFx() {
         CBattleManager::getInstance()->previewBattleDamage(sub, fu, &outC, &out8);
         sub->field_830 = 0.0f;
 
-        // Queue FX events 1..5 on the vision ring at step-increasing times.
-        // The time accumulator deliberately lives across the isVisionSlotAnimating
-        // call (retail keeps it in f31).
+        // Queue FX events on the vision ring at step-increasing times; event 1
+        // is skipped while slot 1 is still animating.
         f32 t = 0.5f;
         if (isVisionSlotAnimating(1) == 0) {
-            // Build the five ring events (ids 1..5 at step-increasing times),
-            // then enqueue them; MWCC fuses the two loops. Ring fields are
-            // reached as far-offset CVision members (retail emits a fresh
-            // addis/lwz pair per access, no cached base pointer).
-            CVisionU32F32U32 ev[5];
-            int k;
-            for (k = 0; k < 5; k++) {
-                ev[k].a = k + 1;
-                ev[k].b = t;
-                ev[k].c = 0;
-                t += 0.0f;
-            }
-            for (k = 0; k < 5; k++) {
-                CVisionU32F32U32* el = &this->unk261C4.arr[
-                    (this->unk261C4.field_64 + this->unk261C4.field_68) % this->unk261C4.w6C];
-                *el = ev[k];
-                this->unk261C4.field_68 = this->unk261C4.field_68 + 1;
-            }
+            this->unk261C4.push_back(CVisionU32F32U32(1, t, 0));
+            t += 0.5f;
         }
+        this->unk261C4.push_back(CVisionU32F32U32(2, t, 0));
+        t += 0.5f;
+        this->unk261C4.push_back(CVisionU32F32U32(3, t, 0));
+        t += 0.5f;
+        this->unk261C4.push_back(CVisionU32F32U32(4, t, 0));
+        t += 0.5f;
+        this->unk261C4.push_back(CVisionU32F32U32(5, t, 0));
     }
 
     // Release window check shared by the baseline path and post-setup.
@@ -1304,16 +943,16 @@ void CVision::driveSubVisionFx() {
 
 // ---------------------------------------------------------------------------
 // us-801a819c: Validate a battle object / slot and, when it passes, install
-// the state-change callback (retail installVisionStateCallback).
+// the driveSubVisionFx state callback.
 // ---------------------------------------------------------------------------
-extern "C" int installVisionStateCallback(CVision* vision, cf::CfObjectActor* obj) {
-    if (!vision->mState) {
+int CVision::installVisionStateCallback(cf::CfObjectActor* obj) {
+    if (!mState) {
         return 0;
     }
     if ((obj->unk64 & 0x4) == 0) {
         return 0;
     }
-    CVisionSub* sub = (vision->sub[0].field_00 == 0) ? 0 : &vision->sub[0];
+    CVisionSub* sub = getActiveSub();
     if (sub == 0) {
         return 0;
     }
@@ -1328,7 +967,7 @@ extern "C" int installVisionStateCallback(CVision* vision, cf::CfObjectActor* ob
     if ((sub->field_824 & 0x4000) == 0) {
         return 0;
     }
-    vision->setState(&CVision::driveSubVisionFx);
+    setState(&CVision::driveSubVisionFx);
     return 1;
 }
 
@@ -1347,21 +986,14 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     if (getAnimGate() != 0) {
         return 0;
     }
-    u32 nc = *((u8*)CBattleManager::getInstance() + 0x1aa);
-    // Bitwise AND of bools keeps the closest-to-retail two-compare shape.
-    bool hi = nc <= 0x18;
-    bool outOfRange = (nc >= 1) & hi;
-    if (outOfRange) {
+    if (CBattleManager::getInstance()->isChainActive()) {
         return 0;
     }
-    if (*(s16*)((u8*)CBattleManager::getInstance() + 0x20c8) != 0) {
+    if (CBattleManager::getInstance()->unk20C8.unk0 != 0) {
         return 0;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000)) {
-        return 0;
-    }
-    cf::CfGameManager::getInstance();
-    if (CfRes_getE24Bit22() != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||
+        cf::CfGameManager::getInstance()->getE24Bit22()) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) {
@@ -1374,11 +1006,13 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
         return 0;
     }
 
-    // Active-callback gate: retail normalizes each runtime-helper result via
-    // '!' (cntlzw), and rejects only callbacks matching NEITHER known identity.
-    if (mState && mState != &CVision::pollVisionSlots &&
-        mState != &CVision::driveSubVisionFx) {
-        return 0;
+    // Busy gate: a running state other than the two vision handlers blocks.
+    StateFunc state = mState;
+    if (state) {
+        bool busy = !isState(&CVision::pollVisionSlots) && !isState(&CVision::driveSubVisionFx);
+        if (busy) {
+            return 0;
+        }
     }
 
     // Target actor (move record id) and the selected arts.
@@ -1387,15 +1021,20 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     if (target == NULL || arts == NULL) {
         return 0;
     }
-    if (MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)) == NULL) {
+    cf::CfObjectActor* player = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    if (player == NULL) {
+        return 0;
+    }
+    if (player->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
     int engage = 0;
     if (CBattleManager::getInstance()->CheckUnk84Flag(0x100) == 0) {
-        // Movie/dialogue mode gates: the pending-event id must be clear and the
+        // Movie/dialogue mode gates: shared bit 0x335e must be set and the
         // current event must be an accepted type (or the damage preview failed).
-        if (CtrlRemote_TouchBitByArg(0x335e) != 0) {
+        bool bitClear = CtrlRemote_TouchBitByArg(0x335e) == 0;
+        if (bitClear) {
             return 0;
         }
         s32 mode = CtrlRemote_TouchBitByArg(0x20);
@@ -1411,11 +1050,11 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
         if (mode <= 0x1f) {
             return 0;
         }
-        if (mode > 0x16a && mode < 0x178) {
+        if (!(mode <= 0x16a || mode >= 0x178)) {
             return 0;
         }
     } else {
-        if (arts->unk3C != 0) {
+        if (!arts->unk3C == true) {
             return 0;
         }
     }
@@ -1427,16 +1066,11 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
         }
     }
 
-    if ((arts->unk78 & 0x1000) != 0) {
+    // Forced arts, a forced battle mode, or the active vision slot already
+    // holding this model id.
+    if ((arts->unk78 & 0x1000) || CBattleManager::getInstance()->CheckUnk84Flag(0x100) ||
+        (getActiveSub() && getActiveSub()->field_00 == obj->field_0x74)) {
         engage = 1;
-    } else if (CBattleManager::getInstance()->CheckUnk84Flag(0x100) != 0) {
-        engage = 1;
-    } else {
-        // The active vision slot (if any) must already hold this model id.
-        CVisionSub* active = this->sub[0].field_00 != 0 ? &this->sub[0] : NULL;
-        if (active != NULL && active->field_00 == obj->field_0x74) {
-            engage = 1;
-        }
     }
 
     // Damage timing: engage when incoming damage would exceed max HP or drop
@@ -1479,12 +1113,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     }
     // Active vision slot (or none): if one exists it must either be fading
     // out (0x8000) or already own this model id.
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     if (sub != 0) {
         if (eff->unk78 & 0x8000) {
             this->checkVisionCallbackState();
@@ -1590,12 +1219,7 @@ void CVision::checkVisionCallbackState() {
     visionSharedStateFlags = da0 & 0xFE;
     u32 e24 = gmGameFlags;
     gmGameFlags = e24 & 0xFBFFFFFF;
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     if (sub->field_824 & 0x20000) {
         CtrlRemote_SetSharedBit(0x30e3, 1);
     }
@@ -1619,12 +1243,7 @@ void CVision::checkVisionCallbackState() {
 // us-801a8e38: Drive vision FX updates on the two sub-object fusions and on
 // every other in-play actor, then run the per-slot FX / flag management.
 void CVision::driveVisionFxUpdates() {
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* p1 = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
     cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
     if (p1 == 0) {
@@ -1703,12 +1322,7 @@ void CVision::driveVisionFxUpdates() {
 
 
 void CVision::teardownVisionFx(int releaseFx) {
-    CVisionSub* sub;
-    if (this->sub[0].field_00 == 0) {
-        sub = 0;
-    } else {
-        sub = &this->sub[0];
-    }
+    CVisionSub* sub = getActiveSub();
     CfEnumListHolder vdlist;
     vdlist.get()->startEnumObjects(0x328, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
@@ -1844,12 +1458,12 @@ void CVision::detachVisionEffect(CVisionEffect* value) {
 // r26 is the vision mode: 0 = refresh only, 1..5 = escalating FX tiers with
 // fall-through (tier N also re-arms every lower tier). `stage` tracks how
 // many element-array pushes have happened so far; each push appends a
-// {tag, scaled stage, 0} entry to the ring at unk261C4.w60.
-void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabled, int voiceArg) {
+// {tag, scaled stage, 0} entry to the unk261C4 ring.
+void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, int voiceArg) {
     cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(slot->field_00));
     MapFx_ResolveOwner((void*)findObjectById(slot->field_04));
     if (fu == 0) {
-        self->teardownVisionFx(1);
+        teardownVisionFx(1);
         return;
     }
     int engaged = 0;
@@ -1867,8 +1481,7 @@ void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabl
         break;
     }
     if (mode != 0) {
-        self->unk261C4.field_68 = 0;
-        self->unk261C4.field_64 = 0;
+        unk261C4.clear();
     }
     if (mode != 0) {
         CfEnumListHolder vdlist;
@@ -1891,20 +1504,20 @@ void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabl
 
     // Per-mode FX routing. Cases fall through; each block sets its flag bit
     // (and clears the bit the next tier owns), lazily engages the gauge once,
-    // then pushes a ring entry while r26 < 4.
+    // then pushes a ring entry while mode < 4.
     switch (mode) {
     case 5:
         slot->field_824 |= 0x1;
         restartVisionSlots(1);
         slot->reset();
-        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
+        CBattleManager::getInstance()->unk194.addClamped(0);
         CBattleManager::getInstance()->func_800F3970(fu, 0, 0x17, 0);
         engaged = 1;
     case 4:
         slot->field_824 = (slot->field_824 | 0x2) & ~0x40;
         restartVisionSlots(2);
         if (engaged == 0) {
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
+            CBattleManager::getInstance()->unk194.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x18, 0);
             engaged = 1;
         }
@@ -1912,22 +1525,13 @@ void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabl
         slot->field_824 = (slot->field_824 | 0x4) & ~0x80;
         restartVisionSlots(4);
         if (engaged == 0) {
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
+            CBattleManager::getInstance()->unk194.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x19, 0);
             engaged = 1;
         }
         if (mode < 4) {
-            u32 sum = self->unk261C4.field_64 + self->unk261C4.field_68;
-            u32 idx = sum % self->unk261C4.w6C;
-            CVisionU32F32U32* arr = (CVisionU32F32U32*)self->unk261C4.w60;
-            CVisionU32F32U32 e;
-            e.a = 3;
-            e.b = 0.5f * stage + 1.0f;
-            e.c = 0;
-            arr[idx] = e;
-            self->unk261C4.field_68++;
+            unk261C4.push_back(CVisionU32F32U32(3, 0.5f * stage++ + 1.0f, 0));
         }
-        stage = 1;
     case 2:
         slot->field_824 = (slot->field_824 | 0x8) & ~0x100;
         restartVisionSlots(8);
@@ -1938,42 +1542,25 @@ void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabl
             slot->field_824 &= ~0x400;
         }
         if (engaged == 0) {
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
+            CBattleManager::getInstance()->unk194.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1a, 0);
             engaged = 1;
         }
         if (mode < 4) {
-            u32 sum = self->unk261C4.field_64 + self->unk261C4.field_68;
-            u32 idx = sum % self->unk261C4.w6C;
-            CVisionU32F32U32* arr = (CVisionU32F32U32*)self->unk261C4.w60;
-            CVisionU32F32U32 e;
-            e.a = 4;
-            e.b = 0.5f * stage + 1.0f;
-            e.c = 0;
-            arr[idx] = e;
-            self->unk261C4.field_68++;
+            unk261C4.push_back(CVisionU32F32U32(4, 0.5f * stage++ + 1.0f, 0));
         }
-        stage = stage + 1;
     case 1:
         slot->field_824 = ((slot->field_824 | 0x10) & ~0x200) | 0x4000;
         restartVisionSlots(0x10);
         if (engaged == 0) {
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)CBattleManager::getInstance() + 0x194), 0);
+            CBattleManager::getInstance()->unk194.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1b, 0);
         }
         {
-            CBattleManager::getInstance()->CBattleMan_SetTimers(0.1f, 0.5f * (f64)(s32)mode, 0x13);
+            CBattleManager::getInstance()->CBattleMan_SetTimers(0.1f, 0.5f * mode, 0x13);
         }
         if (mode < 4) {
-            u32 sum = self->unk261C4.field_64 + self->unk261C4.field_68;
-            u32 idx = sum % self->unk261C4.w6C;
-            CVisionU32F32U32* arr = (CVisionU32F32U32*)self->unk261C4.w60;
-            CVisionU32F32U32 e;
-            e.a = 5;
-            e.b = 0.5f * stage + 1.0f;
-            e.c = 0;
-            arr[idx] = e;
-            self->unk261C4.field_68++;
+            unk261C4.push_back(CVisionU32F32U32(5, 0.5f * stage + 1.0f, 0));
         }
     default:
         break;
@@ -1986,16 +1573,16 @@ void routeVisionSlotFx(CVision* self, CVisionSub* slot, int mode, int voiceEnabl
     // Full-tier engage: fire vf1E8 on the slot and spawn a vision effect for
     // each player whose fusion state passes the Counter_TestBit probe.
     {
+        CVisionArg5 rates;
         CVisionArg5 data = {0.03f, 0.06f, 0.09f, 0.12f, 0.15f};
         for (int i = 0; i < 3; i++) {
             cf::CfObjectActor* pl = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (pl == 0) continue;
             if (pl->CActorParam_getStatusTable() == 0) continue;
             if (Counter_TestBit(pl->CActorParam_getStatusTable(), 0x8c) == 0) continue;
-            u16 objId = pl->unk8C_3;
-            CVisionArg5 rates = data;
+            rates = data;
             s32 n = (s32)(rates.f[mode - 1] * fu->CActorParam_getSpentCurrency());
-            cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(objId);
+            cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->unk8C_3);
             handle->runPartyArtsFlow(n, 0, fu->CActorParam_getActorLevel(), 0, 0, 1);
         }
     }
@@ -2059,12 +1646,8 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
             int r = (int)(f1 + adj);
             if (summed != r || ((bs->field_824 >> 10) & 1) != ((bs->unk10.mFlagsArray[1].flags >> 12) & 1) ||
                 v26 != bs->field_828[0] || v25 != bs->field_828[1]) {
-                // Retail recomputes the rounded value and derives the rounding
-                // direction via the sign-bit abs-diff idiom.
-                int rc = (int)outF;
-                int xorv = summed ^ rc;
-                u32 bump = (u32)((xorv >> 1) - (xorv & summed)) >> 31;
-                routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 2, bump, 0);
+                bool dropped = (int)outF < summed;
+                CBattleManager::getInstance()->mVision.routeVisionSlotFx(bs, 2, dropped, 0);
                 return;
             }
             if (fu != actor) {
@@ -2075,108 +1658,108 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
             }
             if (entry->unk0C == 0x10) {
                 if (actor->CBattleState_isStatusActive(0x10) != 0) {
-                    routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 1, 1, 0);
+                    CBattleManager::getInstance()->mVision.routeVisionSlotFx(bs, 1, 1, 0);
                     return;
                 }
                 if (entry->unk20 > 0.0f) {
-                    routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 1, 1, 0);
+                    CBattleManager::getInstance()->mVision.routeVisionSlotFx(bs, 1, 1, 0);
                     return;
                 }
             }
         } else if (fu == actor && entry != 0 &&
                    entry->unk0C == 0x9 &&
                    actor->CBattleState_isStatusActive(0x9) != 0) {
-            routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 4, 1, 0);
+            CBattleManager::getInstance()->mVision.routeVisionSlotFx(bs, 4, 1, 0);
             return;
         }
-        return;
-    }
-
-    // r4 == 0 path: walk the four 0x834-strided vision slots. The zero
-    // constant stays hoisted in a saved FPR across the whole loop.
-    f32 f31 = 0.0f;
-    CVisionSub* p = &this->sub[0];
-    for (u32 i = 0; i < 4; i++, p++) {
-        if (p->field_00 == 0) {
-            continue;
-        }
-        cf::CfObjectActor* obj = MapFx_ResolveOwner((void*)findObjectById(p->field_00));
-        // Second id lookup result is discarded (presence check only).
-        MapFx_ResolveOwner((void*)findObjectById(p->field_04));
-        if (obj == 0) {
-            this->teardownVisionFx(1);
-            continue;
-        }
-        u32 local0 = *obj->CActorState::unk4->getStateData();
-        if (testActorStatus(obj, (int*)&local0, 0x802) != 0) {
-            this->teardownVisionFx(1);
-            continue;
-        }
-        if (p->field_824 & 0x10000) {
-            // Five independent gates; passing all of them cancels the vision.
-            u32 m0 = *obj->CActorState::unk4->getStateData();
-            if (testActorStatus(obj, (int*)&m0, 0x801) == 0) {
-                u32 m1 = *obj->CActorState::unk4->getStateData();
-                if (testActorStatus(obj, (int*)&m1, 0x13) == 0) {
-                    u32 m2 = *obj->CActorState::unk4->getStateData();
-                    if (testActorStatus(obj, (int*)&m2, 0x12) == 0) {
-                        u32 m3 = *obj->CActorState::unk4->getStateData();
-                        if (testActorStatus(obj, (int*)&m3, 0x800) == 0) {
-                            u32 m4 = *obj->CActorState::unk4->getStateData();
-                            if (testActorStatus(obj, (int*)&m4, 0x6) == 0) {
-                                this->teardownVisionFx(1);
-                                continue;
+    } else {
+        // No actor: walk the four vision slots.
+        f32 outF2;
+        s32 outI2;
+        CVisionSub* p = &this->sub[0];
+        for (int i = 0; i < 4; i++, p++) {
+            if (p->field_00 == 0) {
+                continue;
+            }
+            cf::CfObjectActor* obj = MapFx_ResolveOwner((void*)findObjectById(p->field_00));
+            // Second id lookup result is discarded (presence check only).
+            MapFx_ResolveOwner((void*)findObjectById(p->field_04));
+            u32 local0;
+            if (obj == 0 ||
+                (obj != 0 &&
+                 testActorStatus(obj, (int*)&(local0 = *obj->CActorState::unk4->getStateData()), 0x802) != 0)) {
+                this->teardownVisionFx(1);
+                continue;
+            }
+            if (p->field_824 & 0x10000) {
+                // Five independent gates; passing all of them cancels the vision.
+                u32 m0 = *obj->CActorState::unk4->getStateData();
+                if (testActorStatus(obj, (int*)&m0, 0x801) == 0) {
+                    u32 m1 = *obj->CActorState::unk4->getStateData();
+                    if (testActorStatus(obj, (int*)&m1, 0x13) == 0) {
+                        u32 m2 = *obj->CActorState::unk4->getStateData();
+                        if (testActorStatus(obj, (int*)&m2, 0x12) == 0) {
+                            u32 m3 = *obj->CActorState::unk4->getStateData();
+                            if (testActorStatus(obj, (int*)&m3, 0x800) == 0) {
+                                u32 m4 = *obj->CActorState::unk4->getStateData();
+                                if (testActorStatus(obj, (int*)&m4, 0x6) == 0) {
+                                    this->teardownVisionFx(1);
+                                    continue;
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        if (p->getRatio() == f31) {
-            // Timer expired: re-arm unless a pair of progress bits is half-set
-            // (started but not finished) or the effect flag is already up.
-            u32 flags = p->field_824;
-            if ((((flags & 1) && !(flags & 0x20)) || ((flags & 2) && !(flags & 0x40)) ||
-                 ((flags & 4) && !(flags & 0x80)) || ((flags & 8) && !(flags & 0x100)) ||
-                 ((flags & 0x10) && !(flags & 0x200)))) {
-                // fall through to the refresh flow below
-            } else if (!(flags & 0x10000)) {
-                resetVisionSlots(0);
-                p->field_824 |= 0x10000;
-                if (p->field_824 & 0x20000) {
-                    CtrlRemote_SetSharedBit(0x30e3, 0);
-                    UIWin_BuildFlagBuf(0x375);
-                    UIWin_FlagBufClear();
+            if (p->getRatio() == 0.0f) {
+                // Timer expired: re-arm unless a pair of progress bits is half-set
+                // (started but not finished) or the effect flag is already up.
+                u32 flags = p->field_824;
+                if ((((flags & 1) && !(flags & 0x20)) || ((flags & 2) && !(flags & 0x40)) ||
+                     ((flags & 4) && !(flags & 0x80)) || ((flags & 8) && !(flags & 0x100)) ||
+                     ((flags & 0x10) && !(flags & 0x200)))) {
+                    // fall through to the refresh flow below
+                } else if (!(flags & 0x10000)) {
+                    resetVisionSlots(0);
+                    p->field_824 |= 0x10000;
+                    if (p->field_824 & 0x20000) {
+                        CtrlRemote_SetSharedBit(0x30e3, 0);
+                        UIWin_BuildFlagBuf(0x375);
+                        UIWin_FlagBufClear();
+                    }
+                    continue;
                 }
-                continue;
             }
-        }
-        u32 kind = 0;
-        if (!(p->field_824 & 1) && obj->CActorParam_isBattleLocked() != 0) {
-            kind = 5;
-        }
-        if (!(p->field_824 & 2) && kind == 0) {
-            // Nine gate reads, each fetched and tested immediately (each
-            // result lives in its own stack word); all passing selects 4.
-            u32 n0 = *obj->CActorState::unk4->getStateData();
-            if (testActorStatus(obj, (int*)&n0, 0x806) == 0) {
-                u32 n1 = *obj->CActorState::unk4->getStateData();
-                if (testActorStatus(obj, (int*)&n1, 0x800) == 0) {
-                    u32 n2 = *obj->CActorState::unk4->getStateData();
-                    if (testActorStatus(obj, (int*)&n2, 0x805) == 0) {
-                        u32 n3 = *obj->CActorState::unk4->getStateData();
-                        if (testActorStatus(obj, (int*)&n3, 0x18) == 0) {
-                            u32 n4 = *obj->CActorState::unk4->getStateData();
-                            if (testActorStatus(obj, (int*)&n4, 0x6) == 0) {
-                                u32 n5 = *obj->CActorState::unk4->getStateData();
-                                if (testActorStatus(obj, (int*)&n5, 0x801) == 0) {
-                                    u32 n6 = *obj->CActorState::unk4->getStateData();
-                                    if (testActorStatus(obj, (int*)&n6, 0x13) == 0) {
-                                        u32 n7 = *obj->CActorState::unk4->getStateData();
-                                        if (testActorStatus(obj, (int*)&n7, 0x12) == 0) {
-                                            u32 n8 = *obj->CActorState::unk4->getStateData();
-                                            if (testActorStatus(obj, (int*)&n8, 0x19) == 0) {
-                                                kind = 4;
+            u32 kind = 0;
+            if (!(p->field_824 & 1) && obj->CActorParam_isBattleLocked() != 0) {
+                kind = 5;
+            }
+            // Each progress bit A pairs with a done bit B: while A is clear (and
+            // nothing is selected yet) the stage runs; once both are set they are
+            // collapsed back to zero.
+            if (!(p->field_824 & 0x2) && kind == 0) {
+                // Nine gate reads, each fetched and tested immediately (each
+                // result lives in its own stack word); all passing selects 4.
+                u32 n0 = *obj->CActorState::unk4->getStateData();
+                if (testActorStatus(obj, (int*)&n0, 0x806) == 0) {
+                    u32 n1 = *obj->CActorState::unk4->getStateData();
+                    if (testActorStatus(obj, (int*)&n1, 0x800) == 0) {
+                        u32 n2 = *obj->CActorState::unk4->getStateData();
+                        if (testActorStatus(obj, (int*)&n2, 0x805) == 0) {
+                            u32 n3 = *obj->CActorState::unk4->getStateData();
+                            if (testActorStatus(obj, (int*)&n3, 0x18) == 0) {
+                                u32 n4 = *obj->CActorState::unk4->getStateData();
+                                if (testActorStatus(obj, (int*)&n4, 0x6) == 0) {
+                                    u32 n5 = *obj->CActorState::unk4->getStateData();
+                                    if (testActorStatus(obj, (int*)&n5, 0x801) == 0) {
+                                        u32 n6 = *obj->CActorState::unk4->getStateData();
+                                        if (testActorStatus(obj, (int*)&n6, 0x13) == 0) {
+                                            u32 n7 = *obj->CActorState::unk4->getStateData();
+                                            if (testActorStatus(obj, (int*)&n7, 0x12) == 0) {
+                                                u32 n8 = *obj->CActorState::unk4->getStateData();
+                                                if (testActorStatus(obj, (int*)&n8, 0x19) == 0) {
+                                                    kind = 4;
+                                                }
                                             }
                                         }
                                     }
@@ -2185,44 +1768,45 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
                         }
                     }
                 }
+                if (obj->CBattleState_isStatusActive(0xf) != 0 ||
+                    obj->CBattleState_isStatusActive(0x9) != 0 ||
+                    obj->CBattleState_isStatusActive(0xb) != 0) {
+                    kind = 4;
+                }
+                if (obj->CBattleState_isStatusActive(0xc) != 0 &&
+                    (p->getSubObject() == 0 ||
+                     !(p->getSubObject()->unk78 & 0x80000000))) {
+                    kind = 4;
+                }
+            } else if ((p->field_824 & 0x2) && (p->field_824 & 0x40)) {
+                p->field_824 &= ~0x2;
+                p->field_824 &= ~0x40;
             }
-        }
-        if (obj->CBattleState_isStatusActive(0xf) != 0 ||
-            obj->CBattleState_isStatusActive(0x9) != 0 ||
-            obj->CBattleState_isStatusActive(0xb) != 0) {
-            kind = 4;
-        }
-        if (obj->CBattleState_isStatusActive(0xc) != 0 &&
-            (p->getSubObject() == 0 ||
-             !(p->getSubObject()->unk78 & 1))) {
-            kind = 4;
-        }
-        if (!(p->field_824 & 4) && kind == 0) {
-            // Fusion hand-off: run the embedded sub-object's slot-0x4C call
-            // and feed the result plus both actors to the battle manager.
-            if (p->isDistinctFrom(obj) != 0 && !(p->field_824 & 0x20000)) {
-                kind = 3;
-                p->field_04 = obj->CObjectParam_getSelfObjectId();
-                f32 outF2;
-                s32 outI2;
-                CBattleManager::getInstance()->previewBattleDamage(p, obj, &outF2, &outI2);
+            if (!(p->field_824 & 0x4) && kind == 0) {
+                // Fusion hand-off: run the embedded sub-object's slot-0x4C call
+                // and feed the result plus both actors to the battle manager.
+                if (p->isDistinctFrom(obj) != 0 && !(p->field_824 & 0x20000)) {
+                    kind = 3;
+                    p->field_04 = obj->CObjectParam_getSelfObjectId();
+                    CBattleManager::getInstance()->previewBattleDamage(p, obj, &outF2, &outI2);
+                }
+            } else if ((p->field_824 & 0x4) && (p->field_824 & 0x80)) {
+                p->field_824 &= ~0x4;
+                p->field_824 &= ~0x80;
             }
-        } else if ((p->field_824 & 4) && (p->field_824 & 0x40)) {
-            p->field_824 &= 0x1CE;
-        }
-        // Each finished progress pair collapses its mask down (the st guard
-        // only suppresses the collapse while a refresh is pending).
-        if ((p->field_824 & 2) && (p->field_824 & 0x40)) {
-            p->field_824 &= 0xE7;
-        }
-        if ((p->field_824 & 8) && kind != 0 && (p->field_824 & 0x100)) {
-            p->field_824 &= 0x39C;
-        }
-        if ((p->field_824 & 0x10) && kind != 0 && (p->field_824 & 0x200)) {
-            p->field_824 &= 0x738;
-        }
-        if (kind != 0) {
-            routeVisionSlotFx(this, p, kind, 1, 0);
+            if (!(p->field_824 & 0x8) && kind == 0) {
+            } else if ((p->field_824 & 0x8) && (p->field_824 & 0x100)) {
+                p->field_824 &= ~0x8;
+                p->field_824 &= ~0x100;
+            }
+            if (!(p->field_824 & 0x10) && kind == 0) {
+            } else if ((p->field_824 & 0x10) && (p->field_824 & 0x200)) {
+                p->field_824 &= ~0x10;
+                p->field_824 &= ~0x200;
+            }
+            if (kind != 0) {
+                routeVisionSlotFx(p, kind, 1, 0);
+            }
         }
     }
 }

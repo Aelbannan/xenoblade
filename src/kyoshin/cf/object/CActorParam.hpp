@@ -192,15 +192,9 @@ namespace cf {
     // declared field with its own width and skips the three interior padding
     // holes (0x22, 0x3D, 0x59), which is exactly the retail load/store set.
     struct CActorParam_UnkStruct3 {
-        CActorParam_UnkStruct3() {
-            field_74 = 0;
-
-            std::memset(this, 0, sizeof(*this)); //wtf??
-
-            field_5C = 1.0f;
-            unk38 = 5;
-            unk3A = 5;
-        }
+        // Out of line in CActorParam.cpp (inlined into the CActorParam ctor
+        // there, called from CVisionSlot's).
+        CActorParam_UnkStruct3();
 
         u32 field_00;   // 0x00 (CActorParam_getActorLevel)
         float field_04; // 0x04 (CActorParam_getHp)

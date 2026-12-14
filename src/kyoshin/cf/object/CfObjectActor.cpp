@@ -265,7 +265,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0xFC);
-                    cf::PartyGaugeAddClamped(&cf::CBattleManager::getInstance()->unk194, 0x32);
+                    cf::CBattleManager::getInstance()->unk194.addClamped(0x32);
                 }
             }
         }

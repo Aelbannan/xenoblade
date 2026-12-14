@@ -78,12 +78,9 @@ void* getEffOwner__(void* obj);
 // MWCC from double-mangling it to isGlobalCamFlagSet__Fi__Fi).
 
 
-// Initialise all vision slots/effects (retail initVisionSlots). Free function,
-// not a CVision member - declared here because CVision.hpp stays opaque.
 // C linkage: the retail symbols for these reset helpers are unmangled, and
 // they are called as free functions (not member calls) so the call relocs
 // keep the retail names.
-extern "C" void initVisionSlots(cf::CVision* btlMgr);
 extern "C" void __ct__80192C10(cf::UnkClass_80192BF4* btlMgr);
 extern "C" void ChainTmr_Reset_D1A4(cf::UnkClass_800D8DBC* btlMgr);
 extern "C" void SuddenCommuResetPairingState(cf::CSuddenCommu* btlMgr);
@@ -298,7 +295,6 @@ int isBattleEventKind3(int);
 // 0.01f (existing lbl_80666DD8 without eu_ is a different symbol)
 
 // --- updateBattleManager imports (retail-unmangled names) ---
-extern "C" void driveVisionRingFx(cf::CVision* btlMgr);
 void updatePtStateTimer(cf::UnkClass_80192BF4* btlMgr);
 extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* btlMgr);
 // (memberized: CChain_UpdatePerFrame -> CChain::UpdatePerFrame; declaration moved into class CChain)
@@ -585,8 +581,6 @@ extern BattleTableEntry f3970_tbl[];
 // Retail linker names for helpers called from CBattleManager::refreshChainEnum / CBattleManager::onActorsEmpty.
 extern "C" void CPartsChange_ResetBattleEntry(void*, u32, u32);
 void CItem_clearSharedBox();
-s32 CfRes_checkFlags_48000();
-s32 CfRes_getE24Bit22();
 class IUIWindow;
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32, u32);
 extern "C" void CCharVoiceMan_EnqueueItemVoice(void*);
@@ -884,11 +878,10 @@ static inline void emitEvent(cf::CBattleManager* btlMgr, cf::CfObjectActor* atta
 }
 static inline void installSlot(cf::CfObjectActor* obj, u32 unk00, u8 typeByte) {
     cf::CAIActionSlot slot;
-    std::memset(&slot, 0, sizeof(slot));
     slot.unk00 = unk00;
-    slot.entry.action.b2 = 0x25;
-    slot.entry.action.b9 = typeByte;
-    slot.entry.action.b10 = 0x64;
+    slot.entry.b2 = 0x25;
+    slot.entry.b9 = typeByte;
+    slot.entry.b10 = 0x64;
     slot.entry.flags = 0;
     slot.unk12 = -1;
     slot.unk14 = 0.0f;
@@ -1405,7 +1398,7 @@ namespace cf {
         UnkClass_805764CC* classPtr = getInstance__Fv();
         registerFactoryEvent__FPvPQ22cf13IFactoryEvent(classPtr, (cf::IFactoryEvent*)this);
         // Retail tail of the ctor: zero the trailing f32 timer slot.
-        mVision.unk261C4.unk74 = 0.0f;
+        mVision.unk26238 = 0.0f;
     }
 
     // CChainCombo's dtor is inline in CChainCombo.hpp: retail only keeps the
@@ -1451,7 +1444,7 @@ CBattleManager* CBattleManager::getInstance() {
         mActorList1.clear();
         mActorList2.clear();
         mActorList3.clear();
-        initVisionSlots(&mVision);
+        mVision.reset();
         __ct__80192C10(&unk19C);
         mChain.CChain_ResetChainState();
         ChainTmr_Reset_D1A4(&unk20C8);
@@ -1464,7 +1457,7 @@ CBattleManager* CBattleManager::getInstance() {
         unk88 = 0.0f;
         unk8C = 0;
         unk90 = 0.0f;
-        mVision.unk261C4.unk70 = 0;
+        mVision.unk26234 = 0;
         unk94.clear();
         setPartyMaskFlag(2, 0);
     }
@@ -1482,8 +1475,8 @@ void cf::CBattleManager::updateBattleManager() {
         gmGameFlags |= 0x10000000;
     }
 
-    driveVisionRingFx(&mVision);
-    PartyGaugeTickDecay(&unk194);
+    mVision.driveVisionRingFx();
+    unk194.tickDecay();
     updatePtStateTimer(&unk19C);
     mChain.UpdatePerFrame();
     ChainTmr_Update_D20C(&unk20C8);
@@ -1503,8 +1496,8 @@ void cf::CBattleManager::updateBattleManager() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
         // Once per second, drop actors that left the field and hand dead
         // actors to unregisterBattleActor (one per sweep; the list mutates).
-        mVision.unk261C4.unk74 += delta;
-        if (mVision.unk261C4.unk74 >= 1.0f) {
+        mVision.unk26238 += delta;
+        if (mVision.unk26238 >= 1.0f) {
             _reslist_node<cf::CfObjectActor*>* node = mActorList1.mStartNodePtr->mNext;
             while (node != mActorList1.mStartNodePtr) {
                 cf::CfObjectActor* obj = node->mItem;
@@ -1536,7 +1529,7 @@ void cf::CBattleManager::updateBattleManager() {
                 }
                 node = node->mNext;
             }
-            mVision.unk261C4.unk74 = 0.0f;
+            mVision.unk26238 = 0.0f;
         }
     }
 }
@@ -2126,8 +2119,8 @@ void cf::CBattleManager::dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectAc
 
     move->mFlagsArray[1].flags |= 0x40000010;
     // u16 dispatch counter at +0x80 of the move block.
-    move->unk80 = mVision.unk261C4.unk70;
-    mVision.unk261C4.unk70++;
+    move->unk80 = mVision.unk26234;
+    mVision.unk26234++;
 }
 
 // Battle move/arts setup: initialises the move block, routes to prepareBattleMove
@@ -2477,7 +2470,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
         move->unk5C = move->unk54 * move->unk58;
         if (arg2->CBattleState_isStatusActive(0x1)) move->unk5C = 0.0f;
         move->mFlagsArray[1].flags |= 0x40000020;
-        move->unk80 = mVision.unk261C4.unk70++;
+        move->unk80 = mVision.unk26234++;
         return;
     }
 
@@ -4660,12 +4653,10 @@ skipScan:
                 if (targetPtr != nullptr) {
                     if ((targetPtr->unk78 & 0x40000000) && targetPtr->unk48 == 9) {
                         cf::CAIActionSlot slot;
-                        std::memset(&slot.entry, 0, 0xE);
-                        std::memset(&slot, 0, sizeof(slot));
                         slot.unk00 = actor->field_0x74;
-                        slot.entry.action.b2 = 0x25;
-                        slot.entry.action.b9 = 1;
-                        slot.entry.action.b10 = 0x64;
+                        slot.entry.b2 = 0x25;
+                        slot.entry.b9 = 1;
+                        slot.entry.b10 = 0x64;
                         slot.entry.flags = 0;
                         slot.unk12 = 0;
                         slot.unk14 = 5.0f;
@@ -5184,7 +5175,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                 if (target->CActorParam_isBattleLocked() != 0) {
                     if (!(move->mFlagsArray[1].flags & 0x1)) dispatchItemLoad(attacker, 0x400000);
                     if (mChain.mHead.field_2 >= 1 && mChain.mHead.field_2 <= 0x18) {
-                        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&unk194), 0x64);
+                        unk194.addClamped(0x64);
                     }
 SysWinLog_DrivePair(target, attacker);
                     isSelfTarget = false;
@@ -5219,12 +5210,12 @@ SysWinLog_DrivePair(target, attacker);
                             s32 v = 0;
                             if (attacker->CActorParam_getStatusTable()) IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x3A, &v);
                             cf::CBattleManager::spInstance->func_800F3970(attacker, target, 3, (s32)v);
-                            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&unk194), 0xA);
+                            unk194.addClamped(0xA);
                         }
                     }
                     if (attacker->unk64 & 0x2) {
                         if ((localMove.mFlagsArray[0].flags & 0x2) || (localMove.mFlagsArray[0].flags & 0x40)) {
-                            if ((u32)(attacker)->CActorParam_getStatusCount() == 4) cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&unk194), 0xA);
+                            if ((u32)(attacker)->CActorParam_getStatusCount() == 4) unk194.addClamped(0xA);
                         }
                     }
                     if (localMove.mFlagsArray[1].flags & 0xC00) {
@@ -5993,7 +5984,7 @@ postLoop:
 
         if (hit != 0) {                               // 0x8304-0x836C
             if ((actor->unk64 & 0x2) && sub->unk66 != 0) {
-                cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)&unk194), 0x14);   // 0x8324-0x833C
+                unk194.addClamped(0x14);   // 0x8324-0x833C
             }
             if (sub->unk67 == 9) {                  // 0x8340-0x836C
                 f24 += (f32)(s32)sub->unk68 / 10.0f;   // 10.0f
@@ -9674,7 +9665,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     }
 
     case 281: {
-        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((void*)&unk194), evt->unk10);
+        unk194.addClamped(evt->unk10);
         break; // b .L_800F4000 (shared tail)
     }
 
@@ -10572,10 +10563,8 @@ void cf::CBattleManager::onActorsEmpty() {
     if (reinterpret_cast<EECView*>(lbl_eu_80573EEC)->field_d0 == 0) return;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
-        cf::CfGameManager::getInstance();
-        if (!CfRes_checkFlags_48000()) {
-            cf::CfGameManager::getInstance();
-            if (!CfRes_getE24Bit22()) {
+        if (!cf::CfGameManager::getInstance()->checkFlags_48000()) {
+            if (!cf::CfGameManager::getInstance()->getE24Bit22()) {
                 // Main path: set up enum list and iterate
                 {
                     // __ct__16CfEnumListHolderFv / get__16CfEnumListHolderFv / __dt__16CfEnumListHolderFv come from

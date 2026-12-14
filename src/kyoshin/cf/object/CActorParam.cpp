@@ -89,21 +89,12 @@ const float cf::CActorParam_UnkStruct5::sDefaultRate = 1.0f;
 // precede the ctor at 0x80176660 and use this TU's .sdata2 pool, incl. the
 // int->float conversion magic). testActorStatus's switch jump table opens
 // this TU's .data.
-// Init: zero the +0/+2 pair, memset the +4..+9 region, and load the two
-// +0xC/+0x10 floats from the constants.
-void* initItemWorkState(ItemWorkState* self) {
-    self->field_00 = 0;
-    self->field_02 = 2;
-    memset(&self->field_04, 0, 5);
-    // E4 is held in a temp across the mr r3,r31 self copy; E8 is consumed
-    // directly. This is the closest shape to retail: loads land E4->f1 then
-    // E8->f0, but MWCC's scheduler insists on emitting the f0 store first
-    // (retail stores f1,0xC before f0,0x10); 10+ source shapes tried.
-    f32 e4 = 0.0f;
-    ItemWorkState* ret = self;
-    self->field_10 = 1.0f;
-    ret->field_0C = e4;
-    return ret;
+ItemWorkState::ItemWorkState() {
+    field_00 = 0;
+    field_02 = 2;
+    memset(&field_04, 0, 5);
+    field_0C = 0.0f;
+    field_10 = 1.0f;
 }
 
 // Retail resolves this helper's calls through the unmangled symbol.
@@ -357,43 +348,17 @@ s32 testActorStatus(void* obj, void* outFlagsV, u32 id) {
 #undef LOW6
 }
 
-// Reset a 0x78-byte map marker record: clear tail flags, wipe the record,
-// then restore the default scale (+0x5c) and counts (+0x38/+0x3a).
-class CfMapMarker {
-public:
-    u8 field_00[0x38];
-    u16 field_38;                 // 0x38
-    u16 field_3A;                 // 0x3a
-    u8 pad_3C[0x5C - 0x3C];
-    f32 field_5C;                 // 0x5c
-    u8 pad_60[0x70 - 0x60];
-    u8 field_70;                  // 0x70
-    u8 field_71[3];               // 0x71: cleared individually
-    u32 field_74;                 // 0x74
-};
+// The +0x70 flag bytes are an array of byte records with their own ctor, so
+// they are cleared (one by one) before the whole-record memset.
+cf::CActorParam_UnkStruct3::CActorParam_UnkStruct3() {
+    field_74 = 0;
 
-// Retail keeps the tail clear as a rolled guarded bdnz byte walk; under
-// unit -O4 the fill recognizer rewrites it into the aligned expansion, so
-// force the size-optimized rolled form for this function only.
-#pragma push
-#pragma optimize_for_size on
-extern "C" void resetMapMarker(CfMapMarker* self) {
-    self->field_70 = 0;
-    u8* p = self->field_71;
-    u8* e = reinterpret_cast<u8*>(&self->field_74);
-    if (p < e) {
-        for (u32 n = (u32)(e - p); n != 0; --n) {
-            *p = 0;
-            p++;
-        }
-    }
-    self->field_74 = 0;
-    memset(self, 0, 0x78);
-    self->field_5C = 1.0f;
-    self->field_38 = 5;
-    self->field_3A = 5;
+    std::memset(this, 0, sizeof(*this));
+
+    field_5C = 1.0f;
+    unk38 = 5;
+    unk3A = 5;
 }
-#pragma pop
 
 namespace cf {
     CActorParam::CActorParam(UNKTYPE* stateData, UNKTYPE* statusTable) : CActorState(stateData),

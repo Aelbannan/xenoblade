@@ -482,10 +482,9 @@ int CfRes_resolveSelfPacked(void* packed, int arg2) {
 }
 
 // CfRes_runUpdatePipeline: run the update pipeline only while neither busy flag is set
-int CfRes_checkFlags_48000();
 int CfRes_checkFlags_2000400();
 void CfRes_runUpdatePipeline() {
-    if (CfRes_checkFlags_48000() == 0 && CfRes_checkFlags_2000400() == 0) goto run;
+    if (cf::CfGameManager::checkFlags_48000() == 0 && CfRes_checkFlags_2000400() == 0) goto run;
     return;
 run:
     KyoshinHeap_HasActive54();
@@ -494,7 +493,7 @@ run:
     KyoshinHeap_GetField54();
 }
 
-int CfRes_checkFlags_48000() {
+int cf::CfGameManager::checkFlags_48000() {
     return (gmGameFlags & 0x00048000) != 0 ? 1 : 0;
 }
 
@@ -1375,11 +1374,11 @@ int CfRes_streq(const char* s1, const char* s2) {
     return strcmp(s1, s2) == 0 ? 1 : 0;
 }
 
-unsigned long CfRes_getE24Bit22() {
+u32 cf::CfGameManager::getE24Bit22() {
     return (gmGameFlags >> 22) & 1;
 }
 
-int CfRes_getE24Bit18() {
+int cf::CfGameManager::getE24Bit18() {
     return (gmGameFlags >> 18) & 1;
 }
 
@@ -1658,7 +1657,7 @@ int CfRes_dispatchLoad(void* self, u32 packed, int flag, int kind) {
     // memory-probe result (retail keeps both in one register).
     queued = 0;
     check = CfRes_isPackedMarker(packed);
-    e24bit = CfRes_getE24Bit18();
+    e24bit = cf::CfGameManager::getE24Bit18();
 
     if (bits == 0) {
         if (low != 9) {

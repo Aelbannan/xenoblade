@@ -11,11 +11,13 @@ namespace cf {
 class UnkClass_8018C5FC {
 public:
     UnkClass_8018C5FC();
+
+    void tickDecay();
+    s32 addClamped(s32 delta);
+    s32 setClamped(s32 value);
+
     s32 gaugeValue;   // +0x00: party gauge counter, clamped to [0, 0x12c] // name-guess: gaugeValue
     f32 tickAccum;    // +0x04: accumulated scaled frame time until next tick // name-guess: tickAccum
 };
 
-s32 PartyGaugeAddClamped(UnkClass_8018C5FC* self, s32 delta);
-s32 PartyGaugeSetClamped(UnkClass_8018C5FC* self, s32 value);
-extern "C" void PartyGaugeTickDecay(UnkClass_8018C5FC* self);
 }

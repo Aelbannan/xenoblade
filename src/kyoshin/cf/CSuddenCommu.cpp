@@ -123,12 +123,6 @@ struct CSuddenCommuBmView {
 };
 
 
-// CBattleManager sub-object at +0x194 (party gauge), handed to PartyGaugeAddClamped.
-struct CSuddenCommuBmGauge {
-    u8 pad_00[0x194];
-    u32 field_194;                  // 0x194
-};
-
 // Forward decls for the C-linkage imports below, matching the types the chain
 // / scene headers use for the same retail symbols (CChain.hpp takes
 // CChainBattleObjTail*, CfObjectMove.hpp / CTaskGame.hpp take CScn*).
@@ -435,7 +429,7 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
 
     if (total != 0) {
         if (self->field_24 & 0x4) total += 0x19;
-        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&((CSuddenCommuBmGauge*)cf::CBattleManager::getInstance())->field_194), total);
+        cf::CBattleManager::getInstance()->unk194.addClamped(total);
     }
 
     if (self->field_C == 4) {

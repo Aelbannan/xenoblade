@@ -585,8 +585,6 @@ usable:
 // source is cleared when it no longer points elsewhere.
 void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     cf::CAIActionSlot slot;
-    std::memset(&slot.entry, 0, 0xE);
-    std::memset(&slot, 0, sizeof(slot));
 
     u16 artsBase = self->player()->CActorParam_getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
@@ -605,21 +603,21 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
         slot.unk00 = holder.get()->findFirstCleanObjectId();
-        slot.entry.action.b9 = artsIdx;
-        slot.entry.action.b10 = 0x64;
+        slot.entry.b9 = artsIdx;
+        slot.entry.b10 = 0x64;
         slot.unk12 = 0;
         slot.unk14 = 0.0f;
         slot.entry.flags = mask;
-        slot.entry.action.b2 = 0x25;
+        slot.entry.b2 = 0x25;
     } else {
-        slot.entry.action.b9 = artsIdx;
+        slot.entry.b9 = artsIdx;
         slot.unk12 = 0;
         slot.unk14 = 0.0f;
         slot.entry.flags = mask;
         if (!(mask & 0x200)) {
-            slot.entry.action.b2 = 6;
+            slot.entry.b2 = 6;
         } else {
-            slot.entry.action.b2 = 0x25;
+            slot.entry.b2 = 0x25;
         }
     }
 

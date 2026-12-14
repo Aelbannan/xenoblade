@@ -30,7 +30,6 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 // C linkage keeps the call relocs carrying the retail unmangled names).
 void CfRes_clearE28Mask(u32 mask);
 void CfRes_setE28Mask(u32 mask);
-int CfRes_getE24Bit18();
 CScn* CfRes_getGameScene();
 int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);

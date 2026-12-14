@@ -138,6 +138,11 @@ namespace cf{
         // Presentation/event flag probe on gmGameFlags (defined in CfCam.cpp).
         // Retail callers evaluate getInstance() first, then pass only the mask.
         static bool isGlobalCamFlagSet(int mask);
+        // gmGameFlags probes (defined in CfRes.cpp); like isGlobalCamFlagSet,
+        // retail callers often evaluate getInstance() first.
+        static int checkFlags_48000();
+        static u32 getE24Bit22();
+        static int getE24Bit18();
         static CfGameManager* init(CScnNw4r* spSene, CView* pView, bool arg3);
 
         static void func_80086B5C(int arg1, int arg2, int arg3);

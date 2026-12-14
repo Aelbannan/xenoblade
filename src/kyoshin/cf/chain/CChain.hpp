@@ -123,31 +123,6 @@ namespace cf {
         u8 unk1EB4[0x1F0C - 0x1EB4];
     };
 
-    // 0x20-byte stack scratch written by CChain_TickChain case 5: the 0xe-byte
-    // memset target at +0x4 (retail 0x1c absolute) overlaps the field bytes
-    // written after both memsets (+0x6/+0xD/+0x10 are inside it, +0x12 and
-    // +0x14 just past), so the scratch is one local, not two.
-    struct CChainScratch20 {
-        u8 field_0[0x4]; //0x0
-        union {
-            u8 mScratch[0xE]; //0x4 (memset target)
-            struct {
-                u8 field_4[2]; //0x4
-                u8 field_6;    //0x6
-                u8 field_7[6]; //0x7
-                u8 field_D;    //0xD
-                u8 field_E[2]; //0xE
-                s16 field_10;  //0x10
-            } mFields;
-        };
-        s16 field_12;     //0x12
-        f32 field_14;     //0x14
-        u8 field_18[0x8]; //0x18
-    };
-    // 0xe-byte sub-region of CChainScratch20 at +0x4 (standalone view).
-    struct CChainScratch0E {
-        u8 bytes[0xe];
-    };
 }
 
 #include "kyoshin/cf/chain/CChainApi.hpp"

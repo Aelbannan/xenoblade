@@ -27,7 +27,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/code_8028130C.hpp"   // SysWinLog_GateOwner
-#include "kyoshin/menu/code_8018C5FC.hpp" // cf::PartyGaugeSetClamped
+#include "kyoshin/menu/code_8018C5FC.hpp" // UnkClass_8018C5FC::setClamped
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
@@ -140,8 +140,8 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
         // mActor for each of these stores).
         {
             cf::CAIAction& mst = *mActor;
-            mst.ring.queue.count = 0;
-            mst.ring.queue.head = 0;
+            mst.ring.queue.mSize = 0;
+            mst.ring.queue.mFront = 0;
         }
         aiRingCompact(&static_cast<cf::CAIAction&>(*mActor));
         mActor->unkB18 = 0;
@@ -311,21 +311,19 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             break;
         cf::CAttackParam* src = bmId->getSubObject();
         cf::CAIActionSlot req;
-        memset(&req.entry, 0, 0xe);
-        memset(&req, 0, sizeof(req));
         if (src != nullptr) {
             u8 id = src->unk77;
-            req.entry.action.b9 = 0x5a;
+            req.entry.b9 = 0x5a;
             req.unk12 = id;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
-            req.entry.action.b2 = 6;
+            req.entry.b2 = 6;
         } else {
-            req.entry.action.b9 = 4;
+            req.entry.b9 = 4;
             req.unk12 = -1;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
-            req.entry.action.b2 = 6;
+            req.entry.b2 = 6;
         }
         aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
         break;
@@ -360,21 +358,19 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             mActor->field_0x74 == bmId->field_00) {
             cf::CAttackParam* src = bmId->getSubObject();
             cf::CAIActionSlot req;
-            memset(&req.entry, 0, 0xe);
-            memset(&req, 0, sizeof(req));
             if (src != nullptr) {
                 u8 id = src->unk77;
-                req.entry.action.b9 = 0x5a;
+                req.entry.b9 = 0x5a;
                 req.unk12 = id;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;
-                req.entry.action.b2 = 6;
+                req.entry.b2 = 6;
             } else {
-                req.entry.action.b9 = 4;
+                req.entry.b9 = 4;
                 req.unk12 = -1;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;
-                req.entry.action.b2 = 6;
+                req.entry.b2 = 6;
             }
             aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
         }
@@ -517,8 +513,8 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         } else if (actorHasStatus(mActor, 0x806) != 0) {
             // No targets left: clear the driver state and re-register the sub-object.
             cf::CAIAction& mst = *mActor;
-            mst.ring.queue.count = 0;
-            mst.ring.queue.head = 0;
+            mst.ring.queue.mSize = 0;
+            mst.ring.queue.mFront = 0;
             mActor->clearTrailer();
             mActor->setAnimModeArgs(0x31, 0, -1, 1);
         } else {
@@ -643,7 +639,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                             cf::CfGameManager::queueEventId(0x82);
                         }
                         if (cf::CBattleManager::getInstance() != nullptr) {
-                            cf::PartyGaugeSetClamped(&cf::CBattleManager::getInstance()->unk194, 0);
+                            cf::CBattleManager::getInstance()->unk194.setClamped(0);
                         }
                     }
                 }
@@ -664,7 +660,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                        cf::CfGameManager::getPlayerContainerForCam()) {
             mActor->unk3374 |= 0x2000000;
             if (cf::CBattleManager::getInstance() != nullptr) {
-                cf::PartyGaugeSetClamped(&cf::CBattleManager::getInstance()->unk194, 0);
+                cf::CBattleManager::getInstance()->unk194.setClamped(0);
             }
         }
     }
@@ -1297,8 +1293,8 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         mActor->CfObjectMove_transferSlotBits(0x200);
         mActor->CfObjectMove_transferSlotBits(0x100);
         cf::CfObjectActor* a4 = mActor;
-        a4->ring.queue.count = 0;
-        a4->ring.queue.head = 0;
+        a4->ring.queue.mSize = 0;
+        a4->ring.queue.mFront = 0;
         rebindHandler(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
         CCharVoiceMan_FlushPendingActorVoice(mActor);
@@ -1363,8 +1359,8 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         mActor->CfObjectMove_attachEffectSlot(2, 0, -1, 0, 0);
         mActor->clearStateWord4();
         cf::CfObjectActor* ab = mActor;
-        ab->ring.queue.count = 0;
-        ab->ring.queue.head = 0;
+        ab->ring.queue.mSize = 0;
+        ab->ring.queue.mFront = 0;
         dispatchItemLoad(mActor, 0x1c);
         mActor->unkB18 = 0;
         mActor->ring.unk4 &= ~0x10;
@@ -1541,8 +1537,8 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mst.ring.unk0 = 1;
     mst.clearTrailer();
     cf::CfObjectActor* actor = mActor;
-    actor->ring.queue.count = 0;
-    actor->ring.queue.head = 0;
+    actor->ring.queue.mSize = 0;
+    actor->ring.queue.mFront = 0;
     mActor->CActorParam_reinitBattleStats();
 }
 

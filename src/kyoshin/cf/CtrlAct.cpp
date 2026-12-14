@@ -144,14 +144,14 @@ void cf::CtrlAct::updateActMain() {
         f32 pf;
         f32 f27;
         if (srcFlag != 0) {
-            if (this->mPlayer->ring.queue.count != 0) {
+            if (this->mPlayer->ring.queue.mSize != 0) {
                 // Retail reuses the source-flag register (r30) as the battle
                 // list loop counter, so both roles share one variable here.
-                for (srcFlag = 0; srcFlag < this->mPlayer->ring.queue.count; srcFlag++) {
-                    cf::CAIActionSlot* e = &this->mPlayer->ring.queue.buffer[(this->mPlayer->ring.queue.head + srcFlag) %
-                                                             this->mPlayer->ring.queue.capacity];
+                for (srcFlag = 0; srcFlag < this->mPlayer->ring.queue.mSize; srcFlag++) {
+                    cf::CAIActionSlot* e = &this->mPlayer->ring.queue.mArrayPtr[(this->mPlayer->ring.queue.mFront + srcFlag) %
+                                                             this->mPlayer->ring.queue.mCapacity];
                     if (e->unk18 != 0) {
-                        if (e->entry.action.b9 == 3) {
+                        if (e->entry.b9 == 3) {
                             float* h = this->mPlayer->CActorParam_UnkVirtualFunc75();
                             if (f30 > h[0]) {
                                 f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
@@ -164,7 +164,7 @@ void cf::CtrlAct::updateActMain() {
                             }
                         }
                     } else {
-                        u8 kind = e->entry.action.b9;
+                        u8 kind = e->entry.b9;
                         if ((u8)(kind + 0xcb) <= 2 || kind == 0x3b) {
                             f32 h = CfCmd_GetThreshold();
                             if (f30 > h) {
@@ -508,7 +508,7 @@ void cf::CtrlAct::parseActEntry() {
                             if (testActorStatus(p, &gate14, 0x14) == 0) {
                                 u32 gate1F = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
                                 if (testActorStatus(p, &gate1F, 0x1f) == 0 &&
-                                    p->ring.queue.count == 0) {
+                                    p->ring.queue.mSize == 0) {
                                     return;
                                 }
                             }
@@ -519,12 +519,9 @@ void cf::CtrlAct::parseActEntry() {
         }
     }
 
-    u8 buf4C[0xE];
     cf::CAIActionSlot entry;
-    u8 buf34[0xE];
-    memset(buf4C, 0, sizeof(buf4C));
-    memset(&entry, 0, sizeof(entry));
-    memset(buf34, 0, sizeof(buf34));
+    // Retail constructs (and never reads) a second action record here.
+    cf::CAIActionEntry unusedEntry;
 
     if (aiFetchAction(&static_cast<cf::CAIAction&>(*this->mPlayer), &entry) == 0) {
         // No fresh entry: re-validate the current action state.
@@ -570,7 +567,7 @@ void cf::CtrlAct::parseActEntry() {
 
         cf::CAttackParam* ap = sub->unk50;
         if (this->mPlayer->unk64 & 2) {
-            if (entry.entry.action.b9 >= 5 && entry.entry.action.b9 <= 0xc) {
+            if (entry.entry.b9 >= 5 && entry.entry.b9 <= 0xc) {
                 sub->unk48 = ap->unk76 + 7;
                 sub->mFlagsArray[1].flags |= 0x40000800;
             } else {
@@ -602,10 +599,10 @@ void cf::CtrlAct::parseActEntry() {
         return;
     }
 
-    if (entry.entry.action.b9 > 0x58) {
+    if (entry.entry.b9 > 0x58) {
         return;
     }
-    switch (entry.entry.action.b9) {
+    switch (entry.entry.b9) {
     case 0:
     case 1:
         this->dispatchEntry(&entry);
@@ -642,7 +639,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 9:
         dispatchItemLoad(this->mPlayer, 0xc0);
-        ctrlActSetupActionKind(this, 2, entry.entry.action.b9);
+        ctrlActSetupActionKind(this, 2, entry.entry.b9);
         break;
     case 10:
         dispatchItemLoad(this->mPlayer, 0x100);
@@ -764,7 +761,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     sub->unk4 = entry->unk00;
     int kind = 0;
     cf::CfObjectActor* p;
-    u8 b = entry->entry.action.b9;
+    u8 b = entry->entry.b9;
     s16 atkIndex = entry->unk12;
     if (b == 2 || b == 3 || (u8)(b + 0xac) <= 1) {
         kind = b;
@@ -862,7 +859,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) {
         if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0
-            && installVisionStateCallback(&cf::CBattleManager::getInstance()->mVision, this->mPlayer) != 0) {
+            && cf::CBattleManager::getInstance()->mVision.installVisionStateCallback(this->mPlayer) != 0) {
             return 0;
         }
     }
@@ -876,8 +873,8 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     sub->unk50 = entry->unk18;
     sub->unk4 = entry->unk00;
-    if ((this->mPlayer->unk64 & 2) && 5 <= entry->entry.action.b9
-        && entry->entry.action.b9 <= 0xc) {
+    if ((this->mPlayer->unk64 & 2) && 5 <= entry->entry.b9
+        && entry->entry.b9 <= 0xc) {
         int count = atk->unk76 + 7;
         this->mField18 = count;
         sub->unk48 = count;

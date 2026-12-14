@@ -950,7 +950,6 @@ extern "C" void CfRes_rolloverResFields();
 VoiceList* getGameMgr();
 
 extern "C" u32 gmQueuedEventCount;
-bool CfRes_getE24Bit18();
 bool CfRes_checkFlags_2000400();
 extern "C" bool isFlag20Set__Q22cf13CfGameManagerFv();
 extern "C" bool isFlag10Set__Q22cf13CfGameManagerFv();
@@ -4119,8 +4118,7 @@ void cf::CfGameManager::setGlobalByte64298(u32 value) {
 
 
 void cf::CfGameManager::clearGlobalState(u32 first, u32 second, bool special) {
-    cf::CfGameManager::getInstance();
-    if (CfRes_getE24Bit18() || CfRes_checkFlags_2000400() ||
+    if (getInstance()->getE24Bit18() || CfRes_checkFlags_2000400() ||
         isFlag20Set__Q22cf13CfGameManagerFv()) {
         return;
     }
@@ -4223,7 +4221,7 @@ extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
     void* first, void* second, u32 value) {
     // OR-combined guard: reproduces retail's beq-over-b on the second disjunct
     // (MWCC_CASES CTutorialList/rfc-port pattern; goto-gate form folds to bne).
-    if (CfRes_checkFlags_2000400() || CfRes_getE24Bit18()) {
+    if (CfRes_checkFlags_2000400() || cf::CfGameManager::getE24Bit18()) {
         return;
     }
     {
@@ -4578,7 +4576,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     // Only the last getInstance result is kept in a saved register (live
     // across the memset); the first two are consumed in scratch.
     if (cf::CBattleManager::getInstance() != nullptr) {
-        cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>((u8*)&((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk194), 0);
+        cf::CBattleManager::getInstance()->unk194.setClamped(0);
         cf::CBattleManager* battle = (cf::CBattleManager*)cf::CBattleManager::getInstance();
         memset(&battle->unk94, 0, 0x100);
         battle->setPartyMaskFlag(2, 0);

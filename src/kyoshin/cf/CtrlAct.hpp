@@ -159,7 +159,6 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
 extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
-extern "C" int installVisionStateCallback(cf::CVision* vision, cf::CfObjectActor* obj);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.

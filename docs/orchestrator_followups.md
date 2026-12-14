@@ -3709,3 +3709,48 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - `getActiveSub()` callers before its out-of-line definition keep the hand-inlined form (MWCC cannot
   inline a later definition).
 - CMenuVision still has the CVisionObjV `field_3F28` views and raw-vtable helpers (next TU).
+
+## cp240 (2026-12-14) — CVision TU (fixed_ring, members, semantic fixes)
+
+- `mtl::fixed_ring<T, N>` (`libs/monolib/include/monolib/util/fixed_ring.hpp`) is the shared ring:
+  CVision's `unk261C4` (`fixed_ring<CVisionU32F32U32, 8>`, emitted dtor 100) and CAIAction's slot queue
+  (`CAIActionSlot.hpp`) use it. Evidence: identical `{T data[N]; T* ptr; front; count; capacity}` layout
+  and the same erase-at-index body (shift the shorter half) in driveVisionRingFx and ringConsume.
+  CMsgParamRing (monolib) still needs converting.
+- CVisionSlot ctor/dtor are inline class members: retail emits them right after `CVision::CVision`
+  (first use), ahead of the fixed_ring dtor (text-order gate).
+- Regain item: `__ct__Q22cf9CAIActionFv` lost ✓ on the fixed_ring conversion (user-approved loss).
+  CVisionSlot ctor sits at 99.88.
+- Members now: `installVisionStateCallback`, `routeVisionSlotFx`, `driveVisionRingFx` (CVision);
+  `checkFlags_48000`, `getE24Bit22`, `getE24Bit18` are `CfGameManager` statics. Evidence: every
+  caller evaluates `getInstance()` first and discards it. Still to fold: `CfRes_checkFlags_2000400`
+  and the extern "C" `isFlag20Set__Q22cf13CfGameManagerFv` hack in CfGameManager.cpp.
+- Correction to cp239: MWCC *does* auto-inline `getActiveSub()` at call sites before its out-of-line
+  definition, so every hand-inlined `sub[0].field_00 == 0 ? 0 : &sub[0]` select is now a
+  `getActiveSub()` call.
+- `isState()` matters: it takes the StateFunc by value, so retail copies the ptmf to the stack and
+  materializes the bool (cntlzw). The raw `mState == &X` compare in driveVisionRingFx was the cause of
+  the 16-byte frame gap (97.93 -> 99.77).
+- Semantic bugs fixed in this TU (they were not just matching noise):
+  - driveSubVisionFx: setup runs when `field_2619C == 0` (was inverted); a null active sub returns
+    without teardown; only event 1 is guarded by `isVisionSlotAnimating(1)`; the time step is `t += 0.5f`.
+  - tryEngageVisionCutscene: the arts gate returns 0 when `unk3C == 0` (was inverted); added the
+    missing player-0 battle-lock check; shared bit 0x335e must be *set* (was inverted; retail
+    `cntlzw; rlwinm.; beq`).
+  - manageVisionSlotFx: progress-bit pairs clear only their own bits (the old `&= 0x1CE` masks also
+    wiped the high flags); the 0xf/0x9/0xb/0xc status checks belong inside the 0x2 block.
+  - `CAttackParam::unk78` "first flag" tests are `& 0x80000000` (MSB), not `& 1`. Check CArtsParam.cpp
+    for other `unk78 & 1` tests.
+  - ringConsume clears with `&= ~1`; the ring trigger/head shift was fixed with the fixed_ring move.
+- Open in CVision:
+  - routeVisionSlotFx 97.36 (case-3 stage constant-prop, the `rates.f[mode-1]` index fold).
+  - matchVisionModelCallback 97.88 (struct copy schedule).
+  - tryEngage 98.67: MWCC folds `mode > 0x16a && mode < 0x178` into `subi; cmplwi 12`, but retail
+    keeps two signed compares. Tried `!(a||b)`, nested ifs, `else if`, and a bool local; none worked.
+  - setupVisionEngagement 99.34 (findSub reg swap; `getVisionFaderRate` compare order).
+    `getVisionFaderRate` is still a free function and is probably a CAttackParam inline.
+  - driveVisionRingFx 99.77: retail has `beq +8; b end` after getE24Bit22. Tried switch label and
+    if-form variants.
+- Still open, outside the TU: the `aiRebootAction/aiRingPrepend/aiFetchAction/aiActionClearBits0006/
+  aiAppendToRing` void* extern "C" decls in CVision.cpp (CAIAction pseudo-members); the ChainTmr_*
+  free functions on `unk20C8`; CMenuVision (next TU).

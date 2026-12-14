@@ -736,7 +736,6 @@ u16 NandPackEntry(u8* dst) {
         if (bp->p08 <= out->f190) out->f184 = bp->p08;
 
         ItemWorkState scratch;
-        initItemWorkState(&scratch);
         scratch.field_00 = src->f34D4;
         scratch.field_02 = src->f34D6;
         scratch.field_04 = src->f34D8;

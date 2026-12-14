@@ -506,9 +506,7 @@ L_tail:
                     if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
                         if (h40.get()->mObjList.mCount
                             == 1) {
-                            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(
-                                &cf::CBattleManager::getInstance()->unk194),
-                                (s32)w38);
+                            cf::CBattleManager::getInstance()->unk194.addClamped((s32)w38);
                         }
                     }
                 }
@@ -622,8 +620,8 @@ L_reset:
             battle = mActor;
             f806b = *battle->CActorState::unk4->getStateData();
             if (testActorStatus(battle, &f806b, 0x806) != 0) {
-                battle->ring.queue.count = 0;
-                battle->ring.queue.head = 0;
+                battle->ring.queue.mSize = 0;
+                battle->ring.queue.mFront = 0;
                 mActor->clearTrailer();
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
@@ -1017,7 +1015,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     dmg = 100 - o18;
                 }
             }
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), -dmg);
+            cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
             cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
                                                    res->unk8C_3, 0x14);
             CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
@@ -1656,8 +1654,8 @@ void cf::CfObjectImplPc::resetStateDriver()
     blk->clearTrailer();
     // One reload for both stores (retail shares the field_18 load here).
     cf::CAIAction& blk2 = *mActor;
-    blk2.ring.queue.count = cleared;
-    blk2.ring.queue.head = cleared;
+    blk2.ring.queue.mSize = cleared;
+    blk2.ring.queue.mFront = cleared;
     mActor->CActorParam_reinitBattleStats();
     if (mActor->unk8C_3 == 7) {
         dropPendingFx(0);
@@ -1739,7 +1737,7 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
     s32 gauge;
     if (mActor->CActorParam_getStatusTable() != 0 && IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x63, &gauge) != 0 &&
         isBattleEventKind3(param->unk0C)) {
-        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), gauge);
+        cf::CBattleManager::getInstance()->unk194.addClamped(gauge);
     }
     CfObjectImplMove::dispatchStart(param);
 }

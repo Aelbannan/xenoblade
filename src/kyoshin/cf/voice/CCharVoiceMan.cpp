@@ -3,6 +3,8 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp"
@@ -262,10 +264,10 @@ void CCharVoiceMan_Tick(){
         // battle object and, if its browse gate passes, voice the pending
         // action source (mPendingActionId) as a node.
         if (!(gmGameFlags & 0x00400000)) {
-            cf::CfObjectImplPc18* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
+            cf::CfObjectPc* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
             if (br != 0) {
-                cf::CfObjectImplPcED4* edge = br->field_3ED4;
-                if (edge != 0 && edge->vf40(0x800) == 0) {
+                cf::CfObjectImpl* edge = br->mSubObj38;
+                if (edge != 0 && edge->hasAnyFlags(0x800) == 0) {
                     if (m->mPendingActionId != 0) {
                         void* src = MapFx_ResolveOwner(findObjectById((BOOL)m->mPendingActionId));
                         if (src != 0) {

@@ -49,8 +49,7 @@ namespace ml { struct CMat34; }
 //   defined at the same place in CfGameManager.cpp.
 
 // Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
-class CfObjectImplMoveSubObj;
-namespace cf { class CfObjectActor; }
+namespace cf { class CfObjectActor; class CfObjectMove; }
 struct CfMoveContact;
 
 namespace cf {
@@ -169,7 +168,7 @@ public:
     void groundProbeA(CfMoveContact* contact);
     void groundProbeB(CfMoveContact* contact);
 
-    CfObjectImplMoveSubObj* mDriver; // 0x14 (resolved from the bound object)
+    cf::CfObjectMove* mDriver;       // 0x14 (bound object's move part, func_800BBC0C)
     cf::CfObjectActor* mActor;              // 0x18 (owning actor, when the driver has one)
     CfObjectEff* mLinkEff;           // 0x1C (attached effect; releaseEffect drops it)
     u32 mField20;                    // 0x20

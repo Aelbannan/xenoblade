@@ -8,110 +8,11 @@ namespace cf { class CfObjectMove; }
 // CfSoundMan is included by the .cpp; keeping it out of this widely-included
 // header avoids pulling real nw4r/ut headers into TU-local ut:: color views.
 
-
-// Internal driver struct for CfObjectImplMove.
-// Function CfObjectImplMove::matchIdSetRegion accesses a sub-object at +0x14 and reads a uint at +0xc4.
-struct CfObjectImplMoveSubObj;
 namespace cf { class CActParamAnimGame; }
-struct CfObjectImplMoveData {
-    u8 _00_13[0x14];              // 0x00-0x13
-    CfObjectImplMoveSubObj* mSubObj;                // 0x14, sub-object with field at +0xc4
 
-};
-
-class CfMoveFieldE4;
 // Forward views used by the class declarations below.
 struct CfVf218Result;
 struct CfBoundObj;
-
-// Vtable-view replacement for the driver sub-object dispatch: genuine virtual
-// calls reproduce retail's r12 dispatch (lwz r12,0(rX); lwz r12,slot(r12)).
-// Slots 0xAC/0x128 return position objects, slot 0x220 takes the move id.
-class CfObjectImplMoveSubObj {
-public:
-    virtual void* f00(); virtual u32 f01(u32 a); virtual void* f02(u32 a); virtual void* f03();
-    virtual void* f04(u32 a); virtual void* f05(); virtual void* f06(u32 a);
-    virtual void* f07(u32 a);
-    virtual void* f08(); virtual void* f09(); virtual void* f10(); virtual void* f11();
-    virtual void* f12(); virtual void* f13(); virtual void* f14(); virtual void* f15();
-    virtual void* f16(); virtual void* f17(); virtual void* f18(); virtual void* f19();
-    virtual void* f20(); virtual void* f21(); virtual void* f22(); virtual void* f23();
-    virtual void* f24(); virtual void* f25(); virtual void* f26(); virtual void* f27();
-    virtual void* f28(); virtual void* f29(); virtual void* f30(); virtual void* f31();
-    virtual void* f32(); virtual void* f33(); virtual void* f34(); virtual void* f35();
-    virtual void* f36(); virtual void* f37(); virtual void* f38(); virtual void* f39();
-    virtual void* f40();
-    virtual void* vfnAC();            // index 41 -> vtable 0xac
-    virtual void* f42(); virtual void* f43(); virtual void* f44(); virtual void* f45();
-    virtual void* f46(); virtual void* f47(); virtual void* f48(); virtual void* f49();
-    virtual void* f50(); virtual void* f51(); virtual void* f52(); virtual void* f53();
-    virtual void* f54();
-    virtual CfMoveFieldE4* vfnE4();   // index 55 -> vtable 0xe4 (returns the field-E4 object)
-    virtual void* f56(); virtual void* f57();
-    virtual void* f58(); virtual void* f59(); virtual void* f60(); virtual void* f61();
-    virtual void* f62(); virtual void* f63(); virtual void* f64(); virtual void* f65();
-    virtual void* f66(); virtual void* f67(); virtual void* f68(); virtual void* f69();
-    virtual void* f70(); virtual void* f71();
-    virtual void* vfn128();           // index 72 -> vtable 0x128
-    virtual void* f73(); virtual void* f74(); virtual void* f75(); virtual void* f76();
-    virtual void* f77(); virtual void* f78(); virtual void* f79(); virtual void* f80();
-    virtual void* f81(); virtual void* f82(); virtual void* f83(); virtual void* f84();
-    virtual void* f85(); virtual void* f86(); virtual void* f87(); virtual void* f88();
-    virtual void* f89(); virtual void* f90(); virtual void* f91(); virtual void* f92();
-    virtual void* f93(); virtual void* f94(); virtual void* f95(); virtual void* f96();
-    virtual void* f97(); virtual void* f98(); virtual void* f99(); virtual void* f100();
-    virtual void* f101(); virtual void* f102(); virtual void* f103(); virtual void* f104();
-    virtual void* f105(); virtual void* f106(); virtual void* f107(); virtual void* f108();
-    virtual void* f109(); virtual void* f110(); virtual void* f111(); virtual void* f112();
-    virtual void* f113(); virtual void* f114(); virtual void* f115(); virtual void* f116();
-    virtual void* f117(); virtual void* f118(); virtual void* f119(); virtual void* f120();
-    virtual void* f121(); virtual void* f122(); virtual void* f123(); virtual void* f124();
-    virtual void* f125();
-    virtual void* vfn200();           // index 126 -> vtable 0x200
-    virtual void vfn204(u32 cmd, int a, int b, int c, int d); // index 127 -> vtable 0x204
-    virtual void vfn208(u32 cmd);     // index 128 -> vtable 0x208
-    virtual void vfn20C(u32 cmd);     // index 129 -> vtable 0x20c
-    virtual u32 vfn210(u32 cmd);      // index 130 -> vtable 0x210
-    virtual void* f131(); virtual void* f132();
-    virtual void* f133();
-    virtual void* vfn220(u16 id);     // index 134 -> vtable 0x220
-
-    // vptr occupies 0x00-0x03; fields keep their absolute retail offsets.
-    u8 _04_63[0x60];              // 0x04-0x63
-    u32 field_0x64;               // 0x64 (flags: bit 1 = 0x2, bit 7 = 0x80)
-    u8 _68_6B[0x6c - 0x68];       // 0x68-0x6b
-    u32 mPresentFlags;            // 0x6c (presentation flag word)
-    u32 field_0x70;               // 0x70 (packed resource token)
-    u32 field_0x74;               // 0x74 (sound-arg handle word)
-    u8 _78_8B[0x8c - 0x78];       // 0x78-0x8b
-    u16 field_0x8C;               // 0x8c (halfword compared against 6)
-    u8 _8E_8F[2];                 // 0x8e-0x8f
-    u32 field_0x90;               // 0x90 (status word)
-    u8 _94_97[0x98 - 0x94];       // 0x94-0x97
-    unsigned int field_0x98;      // 0x98 (event / handle id; also an object ptr in CfObjectImplMove::syncEffectState)
-    u8 _9C_C3[0x28];              // 0x9c-0xc3
-    cf::CActParamAnimGame* mSomeId; // 0xc4 primary anim target (CfObjectMove::mTarget[0]); events are matched against it
-    u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
-    void* field_0x6F8;            // 0x6f8 (partner object, vtable slot 0xa8)
-    void* field_0x6FC;            // 0x6fc (partner object, vtable slot 0xa8)
-};
-
-// Partner objects at driver +0x6F8 / +0x6FC: slot 0xA8 returns the object
-// handed to bindPartnerO_.
-class CfMoveDriverSubObj {
-public:
-    virtual void* f00(); virtual void* f01(); virtual void* f02(); virtual void* f03();
-    virtual void* f04(); virtual void* f05(); virtual void* f06(); virtual void* f07();
-    virtual void* f08(); virtual void* f09(); virtual void* f10(); virtual void* f11();
-    virtual void* f12(); virtual void* f13(); virtual void* f14(); virtual void* f15();
-    virtual void* f16(); virtual void* f17(); virtual void* f18(); virtual void* f19();
-    virtual void* f20(); virtual void* f21(); virtual void* f22(); virtual void* f23();
-    virtual void* f24(); virtual void* f25(); virtual void* f26(); virtual void* f27();
-    virtual void* f28(); virtual void* f29(); virtual void* f30(); virtual void* f31();
-    virtual void* f32(); virtual void* f33(); virtual void* f34(); virtual void* f35();
-    virtual void* f36(); virtual void* f37(); virtual void* f38(); virtual void* f39();
-    virtual void* vfnA8();            // index 40 -> vtable 0xa8
-};
 
 // Move/effect object returned by the driver dispatch (CfObjectEff family):
 // slot 0x9C receives a position vector, slot 0x194 a flag word; +0x94 holds
@@ -190,16 +91,6 @@ struct CfMoveVf29CItem {
     u8 _54_73[0x74 - 0x54];
     u32 field_0x74;               // 0x74 (flag word; dispatchEvent clears bit groups)
     u32 field_0x78;               // 0x78 (flag word)
-};
-
-// Result of the actor vtable slot 0xe4: vtable slot 0x10 (index 2)
-// called with no args (CfObjectImplMove::updateState).
-class CfMoveFieldE4 {
-public:
-    virtual void e00();           // index 0
-    virtual void e04();           // index 1
-    virtual void e10();           // index 2 -> vtable 0x10
-    virtual void e14();           // index 3 -> vtable 0x14
 };
 
 // Request parameter consumed by CfObjectImplMove::driveRequest: mode byte at +0xA, move id at
@@ -335,30 +226,6 @@ struct CfMoveContact {
     u8 _1D_20[3];
 };
 
-// Driver sub-object view for slot 0x120 (index 70).
-class CfDriverSlot120 {
-public:
-    virtual void* d00(); virtual void* d01(); virtual void* d02(); virtual void* d03();
-    virtual void* d04(); virtual void* d05(); virtual void* d06(); virtual void* d07();
-    virtual void* d08(); virtual void* d09(); virtual void* d10(); virtual void* d11();
-    virtual void* d12(); virtual void* d13(); virtual void* d14(); virtual void* d15();
-    virtual void* d16(); virtual void* d17(); virtual void* d18(); virtual void* d19();
-    virtual void* d20(); virtual void* d21(); virtual void* d22(); virtual void* d23();
-    virtual void* d24(); virtual void* d25(); virtual void* d26(); virtual void* d27();
-    virtual void* d28(); virtual void* d29(); virtual void* d30(); virtual void* d31();
-    virtual void* d32(); virtual void* d33(); virtual void* d34(); virtual void* d35();
-    virtual void* d36(); virtual void* d37(); virtual void* d38(); virtual void* d39();
-    virtual void* d40(); virtual void* d41(); virtual void* d42(); virtual void* d43();
-    virtual void* d44(); virtual void* d45(); virtual void* d46(); virtual void* d47();
-    virtual void* d48(); virtual void* d49(); virtual void* d50(); virtual void* d51();
-    virtual void* d52(); virtual void* d53(); virtual void* d54(); virtual void* d55();
-    virtual void* d56(); virtual void* d57(); virtual void* d58(); virtual void* d59();
-    virtual void* d60(); virtual void* d61(); virtual void* d62(); virtual void* d63();
-    virtual void* d64(); virtual void* d65(); virtual void* d66(); virtual void* d67();
-    virtual void* d68(); virtual void* d69();
-    virtual void* vfn120(void* a);   // index 70 -> vtable 0x120
-};
-
 // 0x20-byte request buffer built on the stack by CfObjectImplMove::dispatchEvent and handed to
 // aiRingPrepend. Bytes 0x04-0x11 are cleared by one memset, then individual
 // fields are stored.
@@ -420,7 +287,6 @@ extern void* findObjectById(int id);
 
 // isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
 
-
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus / requestItemLoad (owner decl)
 
 // C-linkage imports (retail symbol names are unmangled - keep verbatim).
@@ -436,7 +302,6 @@ void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void stopVoiceA(void* self);
 }
 void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
-
 
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
@@ -482,7 +347,6 @@ struct CfMoveCd460Pose {
     u8 _00_10B[0x10c];
     CfMoveVec3f pos;                // 0x10c
 };
-
 
 // Retail float constants (sdata2 pool) used by CfObjectImplMove::driveRequest.
 extern const f32 lbl_eu_80666C88;   // event-object f17() comparison threshold

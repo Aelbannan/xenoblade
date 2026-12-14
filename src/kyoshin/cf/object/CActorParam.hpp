@@ -59,7 +59,9 @@ namespace cf {
         u8 pad6C[2];
         u8 field_6E;
         u8 field_6F;
-        u8 pad70[0x78 - 0x70];
+        u8 pad70[0x76 - 0x70];
+        u8 field_76;   // 0x76 stage byte
+        u8 pad77;
         u32 unk78;
         u8 pad7C[4];
         f32 field_80;
@@ -91,7 +93,7 @@ namespace cf {
             struct {
                 u32 unk0;
                 u32 unk4;
-                u8 unk8[0x40];
+                u32 unk8[16]; // 0x08: participant actor ids
                 u32 unk48;
                 int unk4C;
                 CActorParam_UnkStruct2* unk50;

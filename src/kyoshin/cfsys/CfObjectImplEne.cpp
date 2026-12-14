@@ -31,7 +31,7 @@ void cf::CfObjectImplEne::initFields() {
 
     if (mDriver != 0) {
         ml::FixStr<64> buf(true);
-        if (Tok_FormatStr(buf, mDriver->field_0x70, 0, 0) != 0) {
+        if (Tok_FormatStr(buf, mDriver->mTarget70, 0, 0) != 0) {
             if (strstr(buf.mString, sEneTokenName) != 0) {
                 toggleObjectMask8(0x400, true);
             }
@@ -87,21 +87,21 @@ void cf::CfObjectImplEne::updateState() {
     }
 
     syncEffectState(syncOk);
-    if (syncOk != 0 || mDriver->mSomeId == 0) {
+    if (syncOk != 0 || mDriver->mTarget[0] == 0) {
         if (mArrowEffect != 0) {
             schedClearFlag15Update(mArrowEffect);
             mArrowEffect = 0;
         }
     }
-    if (mDriver->mSomeId != 0) {
+    if (mDriver->mTarget[0] != 0) {
         cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
-        mDriver->mSomeId->field50C = battleObj->bfD8();
+        mDriver->mTarget[0]->field50C = battleObj->bfD8();
     }
     getCharEffect()->CharEffUpdateAll();
     updatePosition(&mVoice);
     if (mDriver->field_0x90 != 0) {
         if (hasAnyFlags(0x400)) {
-            ((CfMoveEventObj*)mDriver->field_0x98)->setTalkLevel(0.02f);
+            ((CfMoveEventObj*)mDriver->mSubObj98)->setTalkLevel(0.02f);
         }
     }
     syncTargetArrow(1);
@@ -302,10 +302,10 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         findObjectById((int)battleObj->mSub.sf4C()));
     if (enemy == 0) goto fail;
     if (enemy->field_3F34 == 0) goto fail;
-    if (mDriver->field_0x98 == 0) goto fail;
+    if (mDriver->mSubObj98 == 0) goto fail;
 
     cf::CfImplEnePos* t1 = (cf::CfImplEnePos*)enemy->mSub.sg28();
-    cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)mDriver->vfn128();
+    cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)mDriver->CfObject_getSubPosWord();
     if (t1 == 0 || t2 == 0) goto fail;
 
     // Positions of both targets, then the horizontal direction t2 -> t1.
@@ -340,7 +340,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     f32 angle = 0.024543693f * nw4r::math::Atan2FIdx(dir.x, dir.z);
 
     // Create the direction-arrow effect once per engagement.
-    if (mArrowEffect == 0 && flag != 0 && mDriver->mSomeId != 0) {
+    if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
         CSchedule* effect = (CSchedule*)EffRoot_AddSchedReq(gEffectSystem,
                                      CfRes_findEntryById(CfRes_getInstPtr224(), 0x70100000),
                                      gmScene, 0xa5, 0, 0);

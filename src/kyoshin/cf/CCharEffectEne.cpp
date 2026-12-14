@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CCharEffectEne.hpp"
 #include "kyoshin/cf/CCharEffect.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -117,27 +117,25 @@ cf::CfObjectEff* ChEff_LoadNpcBind_CED0(CCharEffectEne* effect, u32 index, s32 m
 
 void ChEff_Dispatch_CF90(CCharEffectEne* effect, void* target, u32 type, u32 flags) {
     cf::CfObjectMove* mgr;
-    cf::CfObjectImplPcTgt* data;
-    u32 dataSrc;
+    CScnItemModel* data;
+    IEffectAct* dataSrc;
     u32 bitFlag, subtype;
     mgr = effect->mManager;
     if (mgr->mSubObj98 == nullptr) return;
     bitFlag = (flags >> 7) & 1;
     subtype = flags & 0x7F;
     dataSrc = 0;
-    if (mgr != nullptr) {
-        mgr = (cf::CfObjectMove*)((u8*)mgr - 0x3E9C);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(mgr);
     data = nullptr;
     if (type == 0xA || type == 0xC || type == 0xE || type == 0x19 || subtype == 2) {
-        data = ((cf::CfObjectImplPc18*)mgr)->field_4594;
+        data = actor->mField6F8[0];
     } else if (type == 0xB || type == 0xD || type == 0xF || subtype == 3) {
-        data = ((cf::CfObjectImplPc18*)mgr)->field_4598;
+        data = actor->mField6F8[1];
     }
     if (data != nullptr) {
-        dataSrc = data->vfA8();
+        dataSrc = data->vfuncA8();
     }
-    bindPartnerO_((cf::CfObjectEff*)target, (cf::CfObjectModel*)effect->mManager, (IEffectAct*)dataSrc);
+    bindPartnerO_((cf::CfObjectEff*)target, (cf::CfObjectModel*)effect->mManager, dataSrc);
     reinterpret_cast<cf::CfObjectEff*>(target)->setEffLockFg_(bitFlag);
     setChild34Sc_(target, &effect->mManager->mSubObj98->mScale);
     setChildF50G_(target, simGetLeafDist7B0((CScnItemModel*)effect->mManager->mSubObj98));

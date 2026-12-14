@@ -2063,7 +2063,7 @@
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "extern_c_nonlbl_decl": 1,
    "goto_count": 9,
-   "ptr_arith": 3,
+   "ptr_arith": 2,
    "void_ptr": 19
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
@@ -2074,8 +2074,8 @@
   },
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
    "goto_count": 39,
-   "ptr_arith": 12,
-   "void_ptr": 5
+   "ptr_arith": 2,
+   "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {

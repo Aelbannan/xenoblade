@@ -5,6 +5,8 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
@@ -39,12 +41,6 @@ extern "C" {
 // one actor class behind these members; the per-TU views are not unified yet,
 // so each use goes through a cast (no caching: retail reloads the member per
 // use).
-static inline cf::CfObjectImplPc14* pcDriver(cf::CfObjectImplMove* impl) {
-    return (cf::CfObjectImplPc14*)impl->mDriver;
-}
-static inline cf::CfObjectImplPc18* pcActor(cf::CfObjectImplMove* impl) {
-    return (cf::CfObjectImplPc18*)impl->mActor;
-}
 
 // .sdata2 0x40: battle float/double pool in retail order. Elv-style struct so
 // MWCC cannot reorder by first use; the explicit pad word mirrors retail +0xC.
@@ -80,35 +76,28 @@ __declspec(section ".sdata2") __attribute__((aligned(8))) __attribute__((used)) 
 void cf::CfObjectImplPc::initFields()
 {
     CfObjectImplMove::initFields();
-    CharEffInit(getCharEffect(), (u8*)pcDriver(this), (u8*)pcActor(this));
-    u8* owner = (u8*)pcActor(this);
-    if (owner != 0) {
-        owner = (u8*)&pcActor(this)->mSub;
-    }
-    attachOwner(&mVoice, owner);
+    CharEffInit(getCharEffect(), mDriver, (u8*)mActor);
+    attachOwner(&mVoice, static_cast<cf::CfObjectMove*>(mActor));
     u32 out14;
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(pcDriver(this)->field_70, &out14, &out10, &outC, &out8);
+    Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
         u8* mem = (u8*)mtl::MemManager::allocate(0x64, CfRes_getHeapHandle());
         if (mem != 0) {
-            u8* actor = (u8*)pcDriver(this);
-            if (actor != 0) {
-                actor -= 0x3e9c;
-            }
-            mem = __ct__cf_CPcEffect07(mem, actor);
+            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(mDriver);
+            mem = __ct__cf_CPcEffect07(mem, (u8*)actor);
         }
         if (mem != 0) {
             mem = (u8*)mem + 4;
         }
         mField378 = (cf::CfObjectImplPcSub*)mem;
     }
-    if (pcActor(this)->field_3F28 == 1) {
-        cf::CfObjectImplPc27C* p = pcActor(this)->vf27C();
-        p->field_00 = 0;
-        pcActor(this)->mSub.sf20C(0x27);
+    if (mActor->unk8C_3 == 1) {
+        cf::CArtsSet* p = mActor->CActorParam_getArtsSet();
+        p->unk0 = 0;
+        mActor->CfObjectMove_transferSlotBits(0x27);
     }
 }
 
@@ -159,13 +148,13 @@ void cf::CfObjectImplPc::onBattleChange()
     CfObjectImplMove::onBattleChange();
     // Retail reads the battle id once and dispatches with an unsigned
     // equality chain (cmplwi), not a jump table.
-    u16 mode = pcActor(this)->field_3F28;
+    u16 mode = mActor->unk8C_3;
     if (mode == 1) {
         // Battle start: replay arts 0xea while the state word (slot 0x160)
         // is still below the idle threshold.
-        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xea)) {
-            if (pcActor(this)->v160() < 1.0f) {
-                pcActor(this)->mArts.vf20(0xea);
+        if (mActor->CBattleState_isStatusActive(0xea)) {
+            if (mActor->CActorParam_UnkVirtualFunc51() < 1.0f) {
+                mActor->CBattleState_clearStatusId(0xea);
             }
         }
         goto L_tail;
@@ -193,18 +182,18 @@ void cf::CfObjectImplPc::onBattleChange()
         if (n != 0) {
             goto L_tail;
         }
-        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xeb)) {
-            pcActor(this)->mArts.vf20(0xeb);
+        if (mActor->CBattleState_isStatusActive(0xeb)) {
+            mActor->CBattleState_clearStatusId(0xeb);
         }
         goto L_tail;
     } else if (mode == 5) {
         // Multi battle: once the state word passes the threshold, register
         // the arts-0xf1 status record, gate the lists, replay arts 0xef,
         // then run the shared setup-effect table below.
-        if (pcActor(this)->v160() >= 1.0f) {
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf1) == 0) {
-                u32 id = *pcActor(this)->field_04->vf30();
-                if (testActorStatus(pcActor(this), &id, 6) != 0) {
+        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f) {
+            if (mActor->CBattleState_isStatusActive(0xf1) == 0) {
+                u32 id = *mActor->CActorState::unk4->getStateData();
+                if (testActorStatus(mActor, &id, 6) != 0) {
                     CfObjectImplPcRec90 rec;
                     memset((u8*)&rec + 4, 0, 0xe);
                     memset(&rec, 0, sizeof(rec));
@@ -213,7 +202,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     rec.field_10 = 0;
                     rec.field_12 = 0;
                     rec.field_14 = 0.0f;
-                    aiRingPrepend(&pcActor(this)->field_3380, &rec);
+                    aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &rec);
                 }
             }
         }
@@ -240,8 +229,8 @@ void cf::CfObjectImplPc::onBattleChange()
                 goto L_tail;
             }
         }
-        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xef)) {
-            pcActor(this)->mArts.vf20(0xef);
+        if (mActor->CBattleState_isStatusActive(0xef)) {
+            mActor->CBattleState_clearStatusId(0xef);
         }
         goto L_table;
     } else if (mode == 7) {
@@ -249,20 +238,20 @@ void cf::CfObjectImplPc::onBattleChange()
         // forward the arts container's pending flag and notify the manager;
         // otherwise only when the state word is still low does a present
         // 0x10a entry get reported.
-        if (pcActor(this)->v160() >= 1.0f) {
-            u32 id = *pcActor(this)->field_04->vf30();
-            if (testActorStatus(pcActor(this), &id, 6) != 0 &&
-                ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0x10a) == 0) {
-                if (pcActor(this)->mPendingArtsCommand != 0) {
-                    pcActor(this)->mArts.vf20(pcActor(this)->mPendingArtsCommand);
+        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f) {
+            u32 id = *mActor->CActorState::unk4->getStateData();
+            if (testActorStatus(mActor, &id, 6) != 0 &&
+                mActor->CBattleState_isStatusActive(0x10a) == 0) {
+                if (mActor->unk1528 != 0) {
+                    mActor->CBattleState_clearStatusId(mActor->unk1528);
                 }
-                cf::CBattleManager::getInstance()->clearEventNotify((u32)pcActor(this), (u16)0x10a);
+                cf::CBattleManager::getInstance()->clearEventNotify((u32)mActor, (u16)0x10a);
                 goto L_table;
             }
         }
-        if (pcActor(this)->v160() < 1.0f) {
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0x10a)) {
-                cf::CBattleManager::getInstance()->clearActorStatus(pcActor(this), (void*)0x10a);
+        if (mActor->CActorParam_UnkVirtualFunc51() < 1.0f) {
+            if (mActor->CBattleState_isStatusActive(0x10a)) {
+                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (void*)0x10a);
             }
         }
         goto L_table;
@@ -293,20 +282,20 @@ L_table:
     }
     for (u32 j = 0; j < 6; j++) {
         if (counts[j] == 0) {
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive((int)ids[j])) {
-                cf::CBattleManager::getInstance()->clearActorStatus(pcActor(this), (void*)ids[j]);
+            if (mActor->CBattleState_isStatusActive((int)ids[j])) {
+                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (void*)ids[j]);
             }
         }
     }
 }
 L_tail:
-    if (pcActor(this)->v12C() == 0.0f) {
+    if (mActor->CActorParam_getDamageScale() == 0.0f) {
         goto L_end;
     }
     {
-        u32 f1c = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &f1c, 0x1c)) {
-            pcActor(this)->v234();
+        u32 f1c = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &f1c, 0x1c)) {
+            mActor->CActorParam_UnkVirtualFunc104();
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
                 if (findObjB48ById(0x9c5)) {
                     CfEnumListHolder h58;
@@ -317,13 +306,13 @@ L_tail:
                         // battle-start state.
                         func_80084654__Q22cf13CfGameManagerFv(0);
                         for (u32 i = 0; i < 3; i++) {
-                            cf::CfObjectImplPc18* pl =
-                                reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner(
-                                    (u8*)cf::CfGameManager::getPlayer(i)));
+                            cf::CfObjectActor* pl =
+                                MapFx_ResolveOwner(
+                                    (u8*)cf::CfGameManager::getPlayer(i));
                             if (pl != 0) {
-                                u32 pid = *pl->field_04->vf30();
+                                u32 pid = *pl->CActorState::unk4->getStateData();
                                 if (testActorStatus(pl, &pid, 0x1c) == 0) {
-                                    reinterpret_cast<cf::CfObjectMove*>(&pl->mSub)->setAnimModeArgs(5, 0, -1, 1);
+                                    pl->setAnimModeArgs(5, 0, -1, 1);
                                 }
                             }
                         }
@@ -346,24 +335,20 @@ L_tail:
                     goto L_end;
                 }
             }
-            cf::CfObjectImplPcSub3E9C* me =
-                pcActor(this) != 0 ? &pcActor(this)->mSub : (cf::CfObjectImplPcSub3E9C*)0;
+            cf::CfObjectMove* me = mActor;
             if ((void*)me == (void*)cf::CfGameManager::getPlayer(0)) {
                 goto L_end;
             }
-            if (pcActor(this)->field_3F60 == 0) {
+            if (mActor->mTarget[0] == 0) {
                 goto L_end;
             }
-            if (reinterpret_cast<cf::CfObjectImplPc3F60V80*>(pcActor(this)->field_3F60)
-                    ->vf80(0)
-                == 0) {
+            if (mActor->mTarget[0]->calcAnimBlendWeight(0) == 0) {
                 goto L_end;
             }
-            cf::CfObjectImplPc18* act = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(0)));
-            u32 aid = *act->field_04->vf30();
+            cf::CfObjectActor* act = MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(0));
+            u32 aid = *act->CActorState::unk4->getStateData();
             if (testActorStatus(act, &aid, 0x802) == 0) {
-                u32 aid2 = *act->field_04->vf30();
+                u32 aid2 = *act->CActorState::unk4->getStateData();
                 if (testActorStatus(act, &aid2, 0x1d) == 0) {
                     goto L_end;
                 }
@@ -378,53 +363,53 @@ L_tail:
                 CfEnumListHolder h50;
                 h50.get()->startEnumObjects(0x20, 0x1000);
                 if (h50.get()->mObjList.mCount != 0) {
-                    pcActor(this)->v11C(1.0f);
-                    pcActor(this)->v314();
-                    reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x2f, 1, -1, 1);
-                    pcActor(this)->mSub.v08(0x200);
+                    mActor->CActorParam_addHp(1.0f);
+                    mActor->CActorParam_initStatusCounter();
+                    mActor->setAnimModeArgs(0x2f, 1, -1, 1);
+                    mActor->setStateBitMask(0x200);
                 }
             }
             goto L_end;
         }
         // 0x1c clear path: four more flags must pass before either the
         // raise or the reset branch runs.
-        if (!(pcActor(this)->v128() <= 0.0f)) {
+        if (!(mActor->CActorParam_getHp() <= 0.0f)) {
             goto L_end;
         }
-        u32 a = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &a, 0x1c) == 0) {
+        u32 a = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &a, 0x1c) == 0) {
             goto L_end;
         }
-        u32 b = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &b, 0x1d) == 0) {
+        u32 b = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &b, 0x1d) == 0) {
             goto L_end;
         }
-        u32 c = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &c, 0x1a) == 0) {
+        u32 c = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &c, 0x1a) == 0) {
             goto L_end;
         }
-        u32 d = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &d, 0x19) == 0) {
+        u32 d = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &d, 0x19) == 0) {
             goto L_end;
         }
-        u32 e = *pcActor(this)->field_04->vf30();
-        if (testActorStatus(pcActor(this), &e, 0x04000000) == 0) {
+        u32 e = *mActor->CActorState::unk4->getStateData();
+        if (testActorStatus(mActor, &e, 0x04000000) == 0) {
             // Raise: push the battle-start state; when nothing is paired,
             // also arm the 0x1c flag for next time.
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(5, 0, -1, 1);
-            if (pcActor(this)->field_3F60 == 0) {
-                dispatchItemLoad(pcActor(this), 0x1c);
+            mActor->setAnimModeArgs(5, 0, -1, 1);
+            if (mActor->mTarget[0] == 0) {
+                dispatchItemLoad(mActor, 0x1c);
             }
             return;
         }
-        dispatchItemLoad(pcActor(this), 0x04000000);
+        dispatchItemLoad(mActor, 0x04000000);
         {
-            cf::CActorParamStatusTable* q = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
             if (q != 0) {
-                q = pcActor(this)->vf290();
+                q = mActor->CActorParam_getStatusTable();
                 if (q != 0) {
                     if (Counter_TestBit(q, 0x65) == 0) {
-                        pcActor(this)->vf304(0);
+                        mActor->CActorParam_resetTensionState(0);
                     }
                 }
             }
@@ -436,56 +421,53 @@ L_tail:
             h48.get()->startEnumObjects(0x20, 0);
             cf::CfObjEnumList* list = h48.get();
             for (u32 i = 0; i < list->mObjList.mCount; i++) {
-                cf::CfObjectImplPc18* o2 = reinterpret_cast<cf::CfObjectImplPc18*>(
-                    MapFx_ResolveOwner(
-                        h48.get()->getObjectAt(i)));
-                if (o2 != pcActor(this) && o2->vf308() == 4) {
-                    o2->vf304(1);
-                    cf::CfObjectImplPc2F4* t = o2->vf2F4();
-                    u8* pb = (u8*)t + t->field_02;
-                    o2->vf2FC((s32)(t->field_10 * pb[4]) / 2);
+                cf::CfObjectActor* o2 = MapFx_ResolveOwner(
+                        h48.get()->getObjectAt(i));
+                if (o2 != mActor && o2->CActorParam_getStatusCount() == 4) {
+                    o2->CActorParam_resetTensionState(1);
+                    CfMapItem* t = (CfMapItem*)o2->CActorParam_getTensionStatus();
+                    o2->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
                 }
             }
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(5, 0, -1, 1);
+            mActor->setAnimModeArgs(5, 0, -1, 1);
             CfObjectImplPcEA444* res = reinterpret_cast<CfObjectImplPcEA444*>(
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
             cf::CfGameManager::getInstance();
             bool runRest = false;
             if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && res != 0) {
-                u32 own = pcActor(this)->field_3F10;
+                u32 own = mActor->field_0x74;
                 if (res->field_04 != own && res->field_00 != own) {
                     runRest = true;
                 }
             }
             if (runRest) {
-                cf::CfObjectImplPc18* ob = pcActor(this);
-                ob->vC8();
-                ob->v230();
-                ob->v17C();
-                ob->v194(0);
+                cf::CfObjectActor* ob = mActor;
+                ob->CActorParam_resetGaugesAndRefresh();
+                ob->CActorParam_refreshBattleAction();
+                ob->CActorParam_clearGauge();
+                ob->CActorParam_clearSecondGauge();
                 cf::CBattleManager::getInstance()->spreadChainArtsHits((cf::CfObjectActor*)ob, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(ob);
                 CfEnumListHolder h40;
                 h40.get()->startEnumObjects(0x20, 0x800);
-                cf::CActorParamStatusTable* q = ob->vf290();
+                cf::CActorParamStatusTable* q = ob->CActorParam_getStatusTable();
                 s32 w38 = 0;
                 f32 fv34 = 0.0f;
                 cf::CfObjectImplPcEffArg eff;
                 if (q != 0) {
-                    q = ob->vf290();
+                    q = ob->CActorParam_getStatusTable();
                     if (q != 0) {
                         if (IdTable_GetSum(q, 0x48, &w38)) {
                             cf::CfObjEnumList* list2 = h40.get();
                             for (u32 i = 0; i < list2->mObjList.mCount; i++) {
-                                cf::CfObjectImplPc18* o2 =
-                                    reinterpret_cast<cf::CfObjectImplPc18*>(
-                                        MapFx_ResolveOwner(h40.get()->getObjectAt(i)));
+                                cf::CfObjectActor* o2 =
+                                    MapFx_ResolveOwner(h40.get()->getObjectAt(i));
                                 calcBattleDamage(0, o2, 0);
                                 // Rebase the stored gauge off the magic
                                 // double bias, then rescale by BD0.
                                 s32 amt =
                                     (s32)(((f64)(u32)w38 - sdata2_ImplPc.d_BE0));
-                                o2->v124(0.01f * (f32)amt);
+                                o2->CActorParam_UnkVirtualFunc36(0.01f * (f32)amt);
                             }
                         }
                     }
@@ -493,23 +475,23 @@ L_tail:
                 for (u32 i = 0;
                      i < h40.get()->mObjList.mCount;
                      i++) {
-                    cf::CfObjectImplPc18* o2 =
-                        reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner(
-                            h40.get()->getObjectAt(i)));
-                    if (o2->vf290() == 0) {
+                    cf::CfObjectActor* o2 =
+                        MapFx_ResolveOwner(
+                            h40.get()->getObjectAt(i));
+                    if (o2->CActorParam_getStatusTable() == 0) {
                         continue;
                     }
-                    if (o2->vf290() == 0) {
+                    if (o2->CActorParam_getStatusTable() == 0) {
                         continue;
                     }
-                    if (IdTable_QuerySumFloat(o2->vf290(), 5, &w38, &fv34)) {
+                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 5, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x58;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
                         cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)5);
                     }
-                    if (IdTable_QuerySumFloat(o2->vf290(), 8, &w38, &fv34)) {
+                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 8, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x58;
                         eff.field_10 = w38;
@@ -518,21 +500,21 @@ L_tail:
                         eff.field_0C = 0x5b;
                         cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)8);
                     }
-                    if (IdTable_QuerySumFloat(o2->vf290(), 0x18, &w38, &fv34)) {
+                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x18, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x5d;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
                         cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)0x18);
                     }
-                    if (IdTable_QuerySumFloat(o2->vf290(), 0x9a, &w38, &fv34)) {
+                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x9a, &w38, &fv34)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.field_0C = 0x59;
                         eff.field_10 = w38;
                         eff.field_20 = fv34;
                         cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)o2, (Func800EA9A8_Arg5*)&eff, (void*)0x9a);
                     }
-                    if (IdTable_GetSum(o2->vf290(), 0x62, &w38)) {
+                    if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
                         if (h40.get()->mObjList.mCount
                             == 1) {
                             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(
@@ -567,24 +549,23 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     // NOTE: field_18 is deliberately never cached in a local - retail
     // reloads it (lwz 0x18(r31)) at every use and consumes the embedded
     // mSub via update-form loads.
-    if (pcActor(this)->mSub.sf4C() != 0) {
+    if (mActor->CObjectParam_getSelfObjectId() != 0) {
         // Current target invalid: fall back to the actor behind its id.
         // Sync proceeds silently only when the actor exists, its validity
         // word (slot 0x160) is set, and either its state machine is idle
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
-        cf::CfObjectImplPc18* obj = reinterpret_cast<cf::CfObjectImplPc18*>(
-            MapFx_ResolveOwner((u8*)findObjectById((int)pcActor(this)->mSub.sf4C())));
-        if (obj != 0 && obj->mSub.v160() != 0 &&
-        (obj->v2BC() == 0 || (obj->field_3F00 & 2) != 0)) {
+        cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
+        if (obj != 0 && obj->CfObject_checkSubReady() != 0 &&
+        (obj->CActorParam_isBattleLocked() == 0 || (obj->unk64 & 2) != 0)) {
         goto L_flags;
     }
         // vtable offset 0x70 (declared index 26).
         rebindHandler(0);
-        dispatchItemLoad(pcActor(this), 0x800000);
+        dispatchItemLoad(mActor, 0x800000);
     } else {
-        if (pcActor(this)->mSub.sf4C() == 0) {
-            dispatchItemLoad(pcActor(this), 0x800000);
+        if (mActor->CObjectParam_getSelfObjectId() == 0) {
+            dispatchItemLoad(mActor, 0x800000);
         }
     }
 
@@ -592,23 +573,23 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     // Each check keeps its own id local (retail uses a distinct stack slot
     // per store) and re-reads field_18 into a callee-saved local per use.
 L_flags:
-    cf::CfObjectImplPc18* battle;
+    cf::CfObjectActor* battle;
     u32 f803;
     u32 f400;
     u32 f800;
     u32 f806a;
     u32 f806b;
     u32 f803b;
-    battle = pcActor(this);
-    f803 = *battle->field_04->vf30();
+    battle = mActor;
+    f803 = *battle->CActorState::unk4->getStateData();
     if (testActorStatus(battle, &f803, 0x803) == 0) {
         return;
     }
-    battle = pcActor(this);
-    f400 = *battle->field_04->vf30();
+    battle = mActor;
+    f400 = *battle->CActorState::unk4->getStateData();
     if (testActorStatus(battle, &f400, 0x400000) == 0) {
-        battle = pcActor(this);
-        f800 = *battle->field_04->vf30();
+        battle = mActor;
+        f800 = *battle->CActorState::unk4->getStateData();
         if (testActorStatus(battle, &f800, 0x800000) == 0) {
             return;
         }
@@ -627,23 +608,20 @@ L_flags:
         if (target != 0) {
             target -= 0x3e9c;  // back up from the embedded mSub to the owner
         }
-        pcActor(this)->vf2C4(target, 0.0f, 0.0f,
+        mActor->CActorParam_addHate(target, 0.0f, 0.0f,
                               0.0f);
     } else {
         // Empty list: chase the player's current target instead.
-        cf::CfObjectImplPc18* player =
-            reinterpret_cast<cf::CfObjectImplPc18*>(
-                getCfObjectPc(cf::CfGameManager::getPlayer(0)));
-        cf::CfObjectImplPc18* tgt = reinterpret_cast<cf::CfObjectImplPc18*>(
-            MapFx_ResolveOwner((u8*)findObjectById((int)player->mSub.sf4C())));
-        if (tgt != 0 && tgt->v2BC() == 0) {
-            u32 tid = *tgt->field_04->vf30();
+        cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* tgt = MapFx_ResolveOwner((u8*)findObjectById((int)player->CObjectParam_getSelfObjectId()));
+        if (tgt != 0 && tgt->CActorParam_isBattleLocked() == 0) {
+            u32 tid = *tgt->CActorState::unk4->getStateData();
             if (testActorStatus(tgt, &tid, 0x100000) != 0) {
-                rebindHandler(player->mSub.sf4C());
-                battle = pcActor(this);
-                f806a = *battle->field_04->vf30();
+                rebindHandler(player->CObjectParam_getSelfObjectId());
+                battle = mActor;
+                f806a = *battle->CActorState::unk4->getStateData();
                 if (testActorStatus(battle, &f806a, 0x806) == 0) {
-                    aiActionClearBlockADC(&pcActor(this)->field_3380);
+                    aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
                 }
             } else {
                 goto L_reset;
@@ -652,18 +630,18 @@ L_flags:
             // Shared tail: 0x806 picks a full state reset + target bounce,
             // otherwise 0x803 replays the landing dispatch.
 L_reset:
-            battle = pcActor(this);
-            f806b = *battle->field_04->vf30();
+            battle = mActor;
+            f806b = *battle->CActorState::unk4->getStateData();
             if (testActorStatus(battle, &f806b, 0x806) != 0) {
-                battle->field_3380.field_3594 = 0;
-                battle->field_3380.field_3590 = 0;
-                aiActionClearBlockADC(&pcActor(this)->field_3380);
-                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+                battle->ring.queue.count = 0;
+                battle->ring.queue.head = 0;
+                aiActionClearBlockADC(&static_cast<cf::CAIAction&>(*mActor));
+                mActor->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
-                battle = pcActor(this);
-                f803b = *battle->field_04->vf30();
+                battle = mActor;
+                f803b = *battle->CActorState::unk4->getStateData();
                 if (testActorStatus(battle, &f803b, 0x803) != 0) {
-                    pcActor(this)->mSub.v08(0x200);
+                    mActor->setStateBitMask(0x200);
                 }
             }
         }
@@ -672,7 +650,7 @@ L_reset:
 
 void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
 {
-    if (mField378 != 0 && pcActor(this)->field_3F2C != 0) {
+    if (mField378 != 0 && mActor->field_0x90 != 0) {
         mField378->vf10();
     }
     CfObjectImplMove::runEffectVirtuals(arg);
@@ -684,12 +662,10 @@ void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
 // original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void cf::CfObjectImplPc::actParamNop0(CModelDispParent* parent, int arg3, int arg4)
 {
-    if (parent != 0 && (u32)parent != (u32)pcActor(this)->field_3F60) {
+    if (parent != 0 && (u32)parent != (u32)mActor->mTarget[0]) {
         return;
     }
-    cf::CfObjectImplPc18* battleObj = getCfObjectPc((cf::CfObjectMove*)(
-        pcActor(this) != 0 ? (cf::CfObjectImplPc18*)((u8*)pcActor(this) + 0x3E9C)
-                            : (cf::CfObjectImplPc18*)0));
+    cf::CfObjectPc* battleObj = getCfObjectPc(mActor);
     const char* name = 0;
     int flag = 0;
     switch (arg3) {
@@ -699,17 +675,17 @@ void cf::CfObjectImplPc::actParamNop0(CModelDispParent* parent, int arg3, int ar
         // slot-0 body, jump, slot-1 body, then the shared name check.
         if (arg4 == 0) {
             flag = 0;
-            name = ((cf::CfObjectMove*)&battleObj->mSub)->getBdatNameCol11(0);
+            name = battleObj->getBdatNameCol11(0);
         } else if (arg4 == 1) {
             flag = 1;
-            name = ((cf::CfObjectMove*)&battleObj->mSub)->getBdatNameCol11(1);
+            name = battleObj->getBdatNameCol11(1);
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            battleObj->mSub.sf104(name, flag);
-            battleObj->field_45B0 = 1;
+            battleObj->CfObject_rearmAnimSlot((u32)name, flag);
+            battleObj->_714 = 1;
         }
         break;
     }
@@ -717,17 +693,17 @@ void cf::CfObjectImplPc::actParamNop0(CModelDispParent* parent, int arg3, int ar
     {
         if (arg4 == 0) {
             flag = 0;
-            name = ((cf::CfObjectMove*)&battleObj->mSub)->getBdatNameCol7(0);
+            name = battleObj->getBdatNameCol7(0);
         } else if (arg4 == 1) {
             flag = 1;
-            name = ((cf::CfObjectMove*)&battleObj->mSub)->getBdatNameCol7(1);
+            name = battleObj->getBdatNameCol7(1);
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            battleObj->mSub.sf104(name, flag);
-            battleObj->field_45B0 = 0;
+            battleObj->CfObject_rearmAnimSlot((u32)name, flag);
+            battleObj->_714 = 0;
         }
         break;
     }
@@ -749,18 +725,18 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
     // Carried through the whole call: starts as the battle object, is
     // advanced onto its embedded +0x3E9C sub-object when attached, and is
     // finally reassigned to the resolved action-target actor.
-    cf::CfObjectImplPc18* actor = pcActor(this);
+    cf::CfObjectActor* actor = mActor;
 
     u8 type7 = param->field_0E & 0x7F;    // low 7 bits: effect type
     u8 bit7 = (param->field_0E >> 7) & 1; // bit 7: flag passed to slot 0x194
 
-    cf::CfObjectImplPcTgt* tgt = 0;
+    CScnItemModel* tgt = 0;
     if (type7 == 2 || type7 == 5 || type7 == 0x85 ||
-        (u32)src == (u32)actor->field_3F64) {
-        tgt = actor->field_4594;
+        (u32)src == (u32)actor->mTarget[1]) {
+        tgt = actor->mField6F8[0];
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86 ||
-               (u32)src == (u32)actor->field_3F68) {
-        tgt = actor->field_4598;
+               (u32)src == (u32)actor->mTarget[2]) {
+        tgt = actor->mField6F8[1];
     }
 
     u8 mode = param->field_0A;
@@ -770,10 +746,10 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL, (IEffectAct*)child);
+        bindPartnerO_((cf::CfObjectEff*)mgr, actor, (IEffectAct*)child);
         mgr->vf194(bit7);
-        if (pcDriver(this)->field_98 != 0) {
-            setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
+        if (mDriver->mSubObj98 != 0) {
+            setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
         }
     } else if (mode == 2) {
         cf::CfObjectImplPcEffObj* mgr = (cf::CfObjectImplPcEffObj*)
@@ -781,58 +757,49 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         if (mgr == 0) {
             return;
         }
-        bindPartnerO_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL, (IEffectAct*)child);
+        bindPartnerO_((cf::CfObjectEff*)mgr, actor, (IEffectAct*)child);
         mgr->vf194(bit7);
-        if (pcDriver(this)->field_98 != 0) {
-            setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
+        if (mDriver->mSubObj98 != 0) {
+            setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
         }
     } else if (mode == 1) {
         cf::CfObjectImplPcEffObj* mgr = 0;
         if (type7 == 1) {
-            pcActor(this)->v2A8();
-            cf::CfObjectImplPc2A4Res* res = pcActor(this)->v29C(0);
+            mActor->CActorParam_getStatsSlot();
+            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
             // Dispatch when the target query flags an active/queued state,
             // or - with no query result - for the 0x6b event on battle 6.
-            if (res != 0 && (((res->field_74 & 1) != 0) ||
-                             ((res->field_78 & 0x80) != 0))) {
-                mgr = (cf::CfObjectImplPcEffObj*)actor->mSub.sf220(param->field_0C);
+            if (res != 0 && (((res->mFlagsArray[0].flags & 1) != 0) ||
+                             ((res->mFlagsArray[1].flags & 0x80) != 0))) {
+                mgr = (cf::CfObjectImplPcEffObj*)actor->CfObjectMove_loadResourceById(param->field_0C);
                 if (mgr != 0) {
                     // Advance the carrier onto the embedded sub-object.
-                    if (actor != 0) {
-                        actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
-                    }
-                    bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
+                    bindPartnerO_((cf::CfObjectEff*)mgr, actor, (IEffectAct*)child);
                     mgr->vf194(bit7);
-                    if (pcDriver(this)->field_98 != 0) {
-                        setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
+                    if (mDriver->mSubObj98 != 0) {
+                        setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
                     }
                 }
-            } else if (res == 0 && actor->field_3F28 == 6 &&
+            } else if (res == 0 && actor->unk8C_3 == 6 &&
                        param->field_0C == 0x6b) {
-                mgr = (cf::CfObjectImplPcEffObj*)actor->mSub.sf220(param->field_0C);
+                mgr = (cf::CfObjectImplPcEffObj*)actor->CfObjectMove_loadResourceById(param->field_0C);
                 if (mgr != 0) {
-                    if (actor != 0) {
-                        actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
-                    }
-                    bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
+                    bindPartnerO_((cf::CfObjectEff*)mgr, actor, (IEffectAct*)child);
                     mgr->vf194(bit7);
-                    if (pcDriver(this)->field_98 != 0) {
-                        setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
+                    if (mDriver->mSubObj98 != 0) {
+                        setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
                     }
                 }
             } else {
                 return;
             }
         } else {
-            mgr = (cf::CfObjectImplPcEffObj*)actor->mSub.sf220(param->field_0C);
+            mgr = (cf::CfObjectImplPcEffObj*)actor->CfObjectMove_loadResourceById(param->field_0C);
             if (mgr != 0) {
-                if (actor != 0) {
-                    actor = (cf::CfObjectImplPc18*)((u8*)actor + 0x3E9C);
-                }
-                bindPartnerO_((cf::CfObjectEff*)mgr, (cf::CfObjectModel*)actor, (IEffectAct*)child);
+                bindPartnerO_((cf::CfObjectEff*)mgr, actor, (IEffectAct*)child);
                 mgr->vf194(bit7);
-                if (pcDriver(this)->field_98 != 0) {
-                    setChild34Sc_(mgr, (u8*)pcDriver(this)->field_98 + 0x304);
+                if (mDriver->mSubObj98 != 0) {
+                    setChild34Sc_(mgr, &mDriver->mSubObj98->mScale);
                 }
             }
         }
@@ -842,14 +809,13 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
 
         // Re-resolve the action target: an entry equal to the table's id
         // word wins outright; otherwise the first non-null entry is used.
-        cf::CfObjectImplPc298Res* list = pcActor(this)->v298();
+        cf::CActorParam_UnkStruct1* list = mActor->CActorParam_getBattleStats();
         bool resolved = false;
-        u32* p = list->entries;
+        u32* p = list->unk8;
         for (u32 i = 0; i < 2 && !resolved; i++) {
             for (u32 j = 0; j < 8; j++) {
-                if (p[j] == (u32)list->field_04) {
-                    actor = (cf::CfObjectImplPc18*)
-                        MapFx_ResolveOwner((u8*)findObjectById((int)list->field_04));
+                if (p[j] == (u32)list->unk4) {
+                    actor = MapFx_ResolveOwner((u8*)findObjectById((int)list->unk4));
                     resolved = true;
                     break;
                 }
@@ -858,9 +824,8 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         }
         if (!resolved) {
             for (u32 i = 0; i < 16; i++) {
-                if (list->entries[i] != 0) {
-                    actor = (cf::CfObjectImplPc18*)
-                        MapFx_ResolveOwner((u8*)findObjectById((int)list->entries[i]));
+                if (list->unk8[i] != 0) {
+                    actor = MapFx_ResolveOwner((u8*)findObjectById((int)list->unk8[i]));
                     break;
                 }
             }
@@ -875,9 +840,9 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
             }
         }
         if (actor != 0) {
-            setTargetObj_((cf::CfObjectEff*)mgr, actor != 0 ? (cf::CfObjectModel*)&actor->mSub : NULL);
-            if (actor->field_3F34 != 0) {
-                setChild34Sc_(mgr, (u8*)actor->field_3F34 + 0x304);
+            setTargetObj_((cf::CfObjectEff*)mgr, actor);
+            if (actor->mSubObj98 != 0) {
+                setChild34Sc_(mgr, &actor->mSubObj98->mScale);
             }
         }
         mgr->vf194(bit7);
@@ -895,7 +860,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
 {
     cf::CfObjectImplPcEvtCmd* evt = (cf::CfObjectImplPcEvtCmd*)reqParam;
     CfObjectImplMove::dispatchRequest(src, reqParam);
-    if ((u32)src != pcDriver(this)->field_C4) {
+    if (src != mDriver->mTarget[0]) {
         return;
     }
     if (evt->field_0A != 0x12) {
@@ -903,71 +868,69 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
     }
     do {
         // Fired for every mode-0x12 event regardless of which command matches.
-        reinterpret_cast<cf::CfObjectImplPcSubV10*>(&pcActor(this)->mSub)
-            ->vf10(0xFFFFFDFF);
+        mActor->setStateBitFlag(0xFFFFFDFF);
         const char* cmd = evt->cmd;
 
         if (strcmp(cmd, "INPUT") == 0) {
             // Self-target guard: the embedded sub-object must not be player 0.
-            cf::CfObjectImplPc18* owner = pcActor(this);
-            cf::CfObjectImplPcSub3E9C* me = owner != 0 ? &owner->mSub : 0;
+            cf::CfObjectActor* owner = mActor;
+            cf::CfObjectMove* me = owner;
             if ((void*)me == (void*)cf::CfGameManager::getPlayer(0)) {
                 break;
             }
             // State machine must sit in states 7..9 and no cancel flags set.
-            cf::CfObjectImplPc298Res* res = pcActor(this)->v298();
-            if (pcActor(this)->v298()->field_48 < 7) {
+            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
+            if (mActor->CActorParam_getBattleStats()->unk48 < 7) {
                 break;
             }
-            if (pcActor(this)->v298()->field_48 > 9) {
+            if (mActor->CActorParam_getBattleStats()->unk48 > 9) {
                 break;
             }
-            if ((res->field_74 & 0x62) != 0) {
+            if ((res->mFlagsArray[0].flags & 0x62) != 0) {
                 break;
             }
-            CtrlPc_DispatchPadAction(pcActor(this)->mSub.v110(), 5);
+            CtrlPc_DispatchPadAction(mActor->CfObject_getCurrentTarget(), 5);
             break;
         }
 
         if (strcmp(cmd, "ENCO") == 0) {
             // Actor refresh; retail duplicates the F3970 notify (once in the
             // non-idle branch, once unconditionally).
-            cf::CfObjectImplPc18* res = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)pcActor(this)->field_3380.field_ADC)));
-            if (res == 0 || (res->field_3F00 & 0x40000000) == 0) {
+            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                    (int)mActor->trailer.unk00));
+            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
                 break;
             }
-            if (res->vf308() >= 2) {
+            if (res->CActorParam_getStatusCount() >= 2) {
                 break;
             }
-            if (res->vf308() != 0) {
-                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 6, 0);
+            if (res->CActorParam_getStatusCount() != 0) {
+                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
             } else {
-                res->v314();
+                res->CActorParam_initStatusCounter();
             }
-            cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 6, 0);
-            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
-                                                   res->field_3F28, 0x14);
-            u32 f6 = *res->field_04->vf30();
+            cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
+            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                   res->unk8C_3, 0x14);
+            u32 f6 = *res->CActorState::unk4->getStateData();
             bool hit = testActorStatus(res, &f6, 6) != 0;
             if (!hit) {
-                u32 f9 = *res->field_04->vf30();
+                u32 f9 = *res->CActorState::unk4->getStateData();
                 hit = testActorStatus(res, &f9, 9) != 0;
             }
             if (hit) {
-                reinterpret_cast<cf::CfObjectMove*>(&res->mSub)->setAnimModeArgs(0x1b, 0, 6, 1);
+                res->setAnimModeArgs(0x1b, 0, 6, 1);
             }
-            if (pcActor(this)->vf290() == 0) {
+            if (mActor->CActorParam_getStatusTable() == 0) {
                 break;
             }
             // Battle 1: build the 0x34-byte status-effect request and fire it
             // four times with ids 0x5f/0x58/0x59/0x5a.
-            if (pcActor(this)->field_3F28 == 1 && res->vf290() != 0 &&
-                res->vf290() != 0) {
+            if (mActor->unk8C_3 == 1 && res->CActorParam_getStatusTable() != 0 &&
+                res->CActorParam_getStatusTable() != 0) {
                 s32 effW;
                 f32 effF;
-                if (IdTable_QuerySumFloat(res->vf290(), 0x2f, &effW, &effF)) {
+                if (IdTable_QuerySumFloat(res->CActorParam_getStatusTable(), 0x2f, &effW, &effF)) {
                     cf::CfObjectImplPcEffArg eff;
                     memset(&eff, 0, sizeof(eff));
                     eff.field_0C = 0x5f;
@@ -983,25 +946,25 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     cf::CBattleManager::getInstance()->fireActorEvent918((BattleObjAccessor*)res, (Func800EA9A8_Arg5*)&eff, (void*)0);
                 }
             }
-            if (pcActor(this)->field_3F28 == 0xb) {
-                res->vf154(100.0f);
+            if (mActor->unk8C_3 == 0xb) {
+                res->CActorParam_addArtsGauge(100.0f);
             }
-            cf::CActorParamStatusTable* q43 = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q43 = mActor->CActorParam_getStatusTable();
             s32 out43;
             if (q43 != 0 && IdTable_GetSum(q43, 0x43, &out43)) {
-                if (res->v2BC() == 0) {
+                if (res->CActorParam_isBattleLocked() == 0) {
                     // Damage amount scaled by the idle rate, then fed back
                     // through v11C after the D81A8 cancel.
                     s32 amt = (s32)((f64)out43 *
-                                    (res->v12C() / 100.0f));
+                                    (res->CActorParam_getDamageScale() / 100.0f));
                     calcBattleDamage(0, res, 0);
-                    res->v11C((f32)((f64)amt * sdata2_ImplPc.d_BE0));
+                    res->CActorParam_addHp((f32)((f64)amt * sdata2_ImplPc.d_BE0));
                 }
             }
             s32 out60;
-            if (IdTable_GetSum(pcActor(this)->vf290(), 0x60, &out60)) {
+            if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x60, &out60)) {
                 cf::CfGameManager::addTableValueWithClamp(
-                    pcActor(this)->field_3F28, res->field_3F28, (u32)out60);
+                    mActor->unk8C_3, res->unk8C_3, (u32)out60);
             }
             break;
         }
@@ -1009,41 +972,39 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
         if (strcmp(cmd, "AWAKE") == 0) {
             // Like +7 but drives the arts container with ids 9 / 0xb and
             // notifies with kind 7 (no duplicated call, no query ladder).
-            cf::CfObjectImplPc18* res = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)pcActor(this)->field_3380.field_ADC)));
-            if (res == 0 || (res->field_3F00 & 0x40000000) == 0) {
+            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                    (int)mActor->trailer.unk00));
+            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
                 break;
             }
-            res->v5A8();
-            res->mArts.vf20(9);
-            res->mArts.vf20(0xb);
-            if (res->vf308() != 0) {
-                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 7, 0);
+            res->CfObjectActor_clearStatusPair();
+            res->CBattleState_clearStatusId(9);
+            res->CBattleState_clearStatusId(0xb);
+            if (res->CActorParam_getStatusCount() != 0) {
+                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
             } else {
-                res->v314();
+                res->CActorParam_initStatusCounter();
             }
-            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
-                                                   res->field_3F28, 0x14);
+            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                   res->unk8C_3, 0x14);
             break;
         }
 
         if (strcmp(cmd, "HELP") == 0) {
             // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
-            cf::CfObjectImplPc18* res = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)pcActor(this)->field_3380.field_ADC)));
-            if (res == 0 || (res->field_3F00 & 0x40000000) == 0) {
+            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                    (int)mActor->trailer.unk00));
+            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
                 break;
             }
-            res->v5AC();
-            if (res->vf308() != 0) {
-                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), res, 7, 0);
+            res->CfObjectActor_flushStatusPair();
+            if (res->CActorParam_getStatusCount() != 0) {
+                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
             } else {
-                res->v314();
+                res->CActorParam_initStatusCounter();
             }
-            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
-                                                   res->field_3F28, 0x14);
+            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                   res->unk8C_3, 0x14);
             break;
         }
 
@@ -1053,29 +1014,28 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 break;
             }
-            cf::CfObjectImplPc18* res = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)pcActor(this)->field_3380.field_ADC)));
-            if (res == 0 || (res->field_3F00 & 0x40000000) == 0) {
+            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                    (int)mActor->trailer.unk00));
+            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
                 break;
             }
-            u32 w = *res->field_04->vf30();
+            u32 w = *res->CActorState::unk4->getStateData();
             if (testActorStatus(res, &w, 0x1c) == 0) {
                 break;
             }
-            reinterpret_cast<cf::CfObjectMove*>(&res->mSub)->setAnimModeArgs(0x2f, 1, -1, 1);
+            res->setAnimModeArgs(0x2f, 1, -1, 1);
             s32 dmg = 100;
-            cf::CActorParamStatusTable* q7a = pcActor(this)->vf290();
+            cf::CActorParamStatusTable* q7a = mActor->CActorParam_getStatusTable();
             if (q7a != 0) {
                 s32 o18;
-                if (IdTable_GetSum(pcActor(this)->vf290(), 0x7a, &o18)) {
+                if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x7a, &o18)) {
                     dmg = 100 - o18;
                 }
             }
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), -dmg);
-            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
-                                                   res->field_3F28, 0x14);
-            CCharVoiceMan_EnqueueGaugeResultVoice(pcActor(this), res);
+            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                   res->unk8C_3, 0x14);
+            CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
             SysWinLog_TickCounter23();
             break;
         }
@@ -1086,30 +1046,29 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
 
         if (strcmp(cmd, "REVIVE_END") == 0) {
             // Chain-gauge accumulation over all three players.
-            if ((pcActor(this)->field_3374 & 0x02000000) != 0) {
+            if ((mActor->unk3374 & 0x02000000) != 0) {
                 break;
             }
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 break;
             }
             f32 total = 0.15f;
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xc4)) {
-                cf::CfObjectImplPc149154* p =
-                    (cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xc4);
-                total = 0.01f * (f64)p->field_10 + total;
+            if (mActor->CBattleState_isStatusActive(0xc4)) {
+                cf::CBattleStateEntry* p = mActor->CBattleState_findStatusEntry(0xc4);
+                total = 0.01f * (f64)p->unk10 + total;
             }
-            if (pcActor(this)->vf290() != 0) {
+            if (mActor->CActorParam_getStatusTable() != 0) {
                 // Retail pins the rate divisor in a callee-saved FPR across
                 // the whole player loop.
                 f32 scale = 100.0f;
                 for (s32 i = 0; i < 3; i++) {
-                    cf::CfObjectImplPc18* pl =
-                        reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner(
-                            (u8*)cf::CfGameManager::getPlayer(i)));
+                    cf::CfObjectActor* pl =
+                        MapFx_ResolveOwner(
+                            (u8*)cf::CfGameManager::getPlayer(i));
                     if (pl == 0) {
                         continue;
                     }
-                    cf::CActorParamStatusTable* pq = pl->vf290();
+                    cf::CActorParamStatusTable* pq = pl->CActorParam_getStatusTable();
                     if (pq == 0) {
                         continue;
                     }
@@ -1119,7 +1078,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     }
                 }
             }
-            pcActor(this)->v11C(total * pcActor(this)->v12C());
+            mActor->CActorParam_addHp(total * mActor->CActorParam_getDamageScale());
             break;
         }
 
@@ -1128,33 +1087,31 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             // gauge display, then pick a handler from the copied entry table
             // indexed by the current battle id.
             cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
-                (cf::CfObjectImpl*)pcActor(this)->field_3ED4);
+                (cf::CfObjectImpl*)mActor->mSubObj38);
             if (dc == 0) {
                 break;
             }
-            cf::CfObjectImplPc18* obj = reinterpret_cast<cf::CfObjectImplPc18*>(
-                MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380())));
+            cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380()));
             if (obj == 0) {
                 break;
             }
-            if (((cf::CBattleState*)(&obj->mArts))->CBattleState_isStatusActive(0x116) == 0) {
-                obj->v11C(-1.0f);
+            if (obj->CBattleState_isStatusActive(0x116) == 0) {
+                obj->CActorParam_addHp(-1.0f);
             }
-            if (pcActor(this)->field_3F10 == 0) {
-                obj->mSub.sf50(pcActor(this)->field_3F10);
-                obj->vf2C4((u8*)pcActor(this), 10.0f,
+            if (mActor->field_0x74 == 0) {
+                obj->CObjectParam_signalActionEnd(mActor->field_0x74);
+                obj->CActorParam_addHate((u8*)mActor, 10.0f,
                            0.0f, 0.0f);
             }
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
-                obj->mSub.v08(0x100);
+                obj->setStateBitMask(0x100);
             }
             u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
-            if (pcActor(this)->field_3F28 > 8) {
+            if (mActor->unk8C_3 > 8) {
                 break;
             }
-            cf::CfObjectImplPcSub3E9C* tgt =
-                obj != 0 ? &obj->mSub : (cf::CfObjectImplPcSub3E9C*)0;
-            bindIndexedEffect(tbl[pcActor(this)->field_3F28], tgt);
+            cf::CfObjectMove* tgt = obj;
+            bindIndexedEffect(tbl[mActor->unk8C_3], tgt);
             break;
         }
         break;
@@ -1163,8 +1120,8 @@ L_tail:
     // Shared tail: when the event targets the player's own battle object in
     // mode 0x12 with command +1 while battle state is 4, replay the landing
     // sound through the resolved actor info record.
-    cf::CfObjectImplPc18* owner = pcActor(this);
-    cf::CfObjectImplPcSub3E9C* me = owner != 0 ? &owner->mSub : 0;
+    cf::CfObjectActor* owner = mActor;
+    cf::CfObjectMove* me = owner;
     if ((void*)me != (void*)cf::CfGameManager::getPlayer(0)) {
         return;
     }
@@ -1174,24 +1131,24 @@ L_tail:
     if (strcmp(evt->cmd, "INPUT") != 0) {
         return;
     }
-    cf::CfObjectImplPc18* bt = pcActor(this);
-    if (bt->field_3F28 != 4) {
+    cf::CfObjectActor* bt = mActor;
+    if (bt->unk8C_3 != 4) {
         return;
     }
-    cf::CfObjectImplPc298Res* res = bt->v298();
-    bt = pcActor(this);
-    cf::CfObjectImplPc2A4Sub* sub = res->field_50;
-    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(bt->field_3F28)->equip.getStats(5);
+    cf::CActorParam_UnkStruct1* res = bt->CActorParam_getBattleStats();
+    bt = mActor;
+    cf::CActorParam_UnkStruct2* sub = res->unk50;
+    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(bt->unk8C_3)->equip.getStats(5);
     if (info->field_1C != 0) {
         return;
     }
-    if ((res->field_78 & 0x800) == 0) {
+    if ((res->mFlagsArray[1].flags & 0x800) == 0) {
         return;
     }
     if (sub->field_76 >= 3) {
         return;
     }
-    if ((res->field_74 & 0x62) != 0) {
+    if ((res->mFlagsArray[0].flags & 0x62) != 0) {
         return;
     }
     CUICfManager_queueFactoryMenu(4, 1.0f);
@@ -1206,68 +1163,68 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
 {
     // Retail hoists the mSub address into a volatile reg before the gate
     // (addi r3, r9, 0x3E9C sits above the arg copies).
-    cf::CfObjectImplPcSub3E9C* sub = &pcActor(this)->mSub;
+    cf::CfObjectMove& sub = *mActor;
     // Retail reloads field_18 per use; the gate shares one load (r9) for
     // both the +0x3F60 word and the mSub address.
-    if ((u32)src != (u32)pcActor(this)->field_3F60) {
+    if ((u32)src != (u32)mActor->mTarget[0]) {
         return;
     }
     if (a5 == 0x2f) {
         // Flag word 0x200000 (retail: lis r4, 0x20).
-        if (sub->v0C(0x200000) != 0) {
-            pcActor(this)->mSub.v10();
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x1b, 0, 6, 1);
+        if (sub.checkStateFlags(0x200000) != 0) {
+            mActor->setStateBitFlag(0x200000);
+            mActor->setAnimModeArgs(0x1b, 0, 6, 1);
             return;
         }
     }
 
     // Flag ladder entry 0x1A; result gates case 30.
-    u32 flagWord = *pcActor(this)->field_04->vf30();
-    int flagged = testActorStatus(pcActor(this), &flagWord, 0x1a);
+    u32 flagWord = *mActor->CActorState::unk4->getStateData();
+    int flagged = testActorStatus(mActor, &flagWord, 0x1a);
 
     // Sync both battle-id objects against their source: refresh the cached
     // word and re-run the pairing; when the source moved to a new state,
     // reset through setAnimCount and pair again. field_18 is reloaded per
     // access (no cached pointers - retail holds none).
-    if (pcActor(this)->field_3F64 != 0) {
-        pcActor(this)->field_3F64->field4B4 =
-            pcActor(this)->field_3F60->getAnimChain();
-        startAnimSlot(pcActor(this)->field_3F64, a3,
+    if (mActor->mTarget[1] != 0) {
+        mActor->mTarget[1]->field4B4 =
+            mActor->mTarget[0]->getAnimChain();
+        startAnimSlot(mActor->mTarget[1], a3,
                       0,
-                      pcActor(this)->field_3F60
+                      mActor->mTarget[0]
                           ->field4C8,
                       0);
-        if (pcActor(this)->field_3F60->field374 !=
-            pcActor(this)->field_3F64->field374) {
-            setAnimCount(pcActor(this)->field_3F64,
-                          pcActor(this)->field_3F60
+        if (mActor->mTarget[0]->field374 !=
+            mActor->mTarget[1]->field374) {
+            setAnimCount(mActor->mTarget[1],
+                          mActor->mTarget[0]
                               ->field374);
-            pcActor(this)->field_3F64->field4B4 =
-                pcActor(this)->field_3F60->getAnimChain();
+            mActor->mTarget[1]->field4B4 =
+                mActor->mTarget[0]->getAnimChain();
             startAnimSlot(
-                pcActor(this)->field_3F64, a3, 0,
-                pcActor(this)->field_3F60->field4C8,
+                mActor->mTarget[1], a3, 0,
+                mActor->mTarget[0]->field4C8,
                 0);
         }
     }
-    if (pcActor(this)->field_3F68 != 0) {
-        pcActor(this)->field_3F68->field4B4 =
-            pcActor(this)->field_3F60->getAnimChain();
-        startAnimSlot(pcActor(this)->field_3F68, a3,
+    if (mActor->mTarget[2] != 0) {
+        mActor->mTarget[2]->field4B4 =
+            mActor->mTarget[0]->getAnimChain();
+        startAnimSlot(mActor->mTarget[2], a3,
                       0,
-                      pcActor(this)->field_3F60
+                      mActor->mTarget[0]
                           ->field4C8,
                       0);
-        if (pcActor(this)->field_3F60->field374 !=
-            pcActor(this)->field_3F68->field374) {
-            setAnimCount(pcActor(this)->field_3F68,
-                          pcActor(this)->field_3F60
+        if (mActor->mTarget[0]->field374 !=
+            mActor->mTarget[2]->field374) {
+            setAnimCount(mActor->mTarget[2],
+                          mActor->mTarget[0]
                               ->field374);
-            pcActor(this)->field_3F68->field4B4 =
-                pcActor(this)->field_3F60->getAnimChain();
+            mActor->mTarget[2]->field4B4 =
+                mActor->mTarget[0]->getAnimChain();
             startAnimSlot(
-                pcActor(this)->field_3F68, a3, 0,
-                pcActor(this)->field_3F60->field4C8,
+                mActor->mTarget[2], a3, 0,
+                mActor->mTarget[0]->field4C8,
                 0);
         }
     }
@@ -1326,8 +1283,8 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         // in states 0xC/0xD/0xE and the battle phase matches. Bodies are
         // duplicated via gotos so MWCC keeps four separate BE12C sites
         // (retail does not tail-merge them).
-        s32 st = pcActor(this)->field_3F60 != 0
-                     ? pcActor(this)->field_3F60
+        s32 st = mActor->mTarget[0] != 0
+                     ? mActor->mTarget[0]
                            ->field374
                      : 0;
         if (st == 0xc) {
@@ -1339,28 +1296,28 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         if (st != 0xe) {
             goto L_case_end;
         }
-        if (pcActor(this)->field_3F28 == 5 &&
-            ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf1) == 0) {
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+        if (mActor->unk8C_3 == 5 &&
+            mActor->CBattleState_isStatusActive(0xf1) == 0) {
+            mActor->setAnimModeArgs(0x31, 0, -1, 1);
         }
         goto L_case_end;
     L_st_c:
-        if (pcActor(this)->field_3F28 == 2) {
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xeb) == 0) {
-                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+        if (mActor->unk8C_3 == 2) {
+            if (mActor->CBattleState_isStatusActive(0xeb) == 0) {
+                mActor->setAnimModeArgs(0x31, 0, -1, 1);
             }
             goto L_case_end;
         }
-        if (pcActor(this)->field_3F28 == 5) {
-            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xef) == 0) {
-                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+        if (mActor->unk8C_3 == 5) {
+            if (mActor->CBattleState_isStatusActive(0xef) == 0) {
+                mActor->setAnimModeArgs(0x31, 0, -1, 1);
             }
         }
         goto L_case_end;
     L_st_d:
-        if (pcActor(this)->field_3F28 == 5 &&
-            ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf0) == 0) {
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+        if (mActor->unk8C_3 == 5 &&
+            mActor->CBattleState_isStatusActive(0xf0) == 0) {
+            mActor->setAnimModeArgs(0x31, 0, -1, 1);
         }
     L_case_end:
         break;
@@ -1383,31 +1340,30 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     case 6:
-        if (pcActor(this)->field_3F60 != 0 &&
-            (pcActor(this)->field_3F60->field4EC &
+        if (mActor->mTarget[0] != 0 &&
+            (mActor->mTarget[0]->field4EC &
              0x40000000) == 0) {
-            dispatchItemLoad(pcActor(this), 4);
-            CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner((u8*)pcDriver(this)));
+            dispatchItemLoad(mActor, 4);
+            CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner(mDriver));
         }
         break;
     case 29:
-        cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x14, 0);
+        cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x14, 0);
         break;
     case 30:
         // Only fires when flag 0x1A was clear: replay landing scale for
         // state 4, drop to state 0 for state 1, otherwise notify 0x13.
         if (flagged == 0) {
-            if (pcActor(this)->vf308() == 4) {
-                pcActor(this)->vf304(3);
-                cf::CfObjectImplPc2F4* t = pcActor(this)->vf2F4();
+            if (mActor->CActorParam_getStatusCount() == 4) {
+                mActor->CActorParam_resetTensionState(3);
+                CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
                 // Scale byte selected by t's s16 offset, converted via
                 // MWCC's implicit uint->double path, halved toward zero.
-                u8* p = (u8*)t + t->field_02;
-                pcActor(this)->vf2FC((s32)(t->field_10 * p[4]) / 2);
-            } else if (pcActor(this)->vf308() == 1) {
-                pcActor(this)->vf304(0);
+                                mActor->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
+            } else if (mActor->CActorParam_getStatusCount() == 1) {
+                mActor->CActorParam_resetTensionState(0);
             } else {
-                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x13, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x13, 0);
             }
         }
         break;
@@ -1422,8 +1378,8 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
 // "return" value, hence void.
 void cf::CfObjectImplPc::sweepReposition()
 {
-    pcActor(this)->field_04->vf20(0x400000);
-    pcActor(this)->field_04->vf20(0x800000);
+    mActor->CActorState::unk4->clearStateFlags8(0x400000);
+    mActor->CActorState::unk4->clearStateFlags8(0x800000);
     u32 listId;
     {
         CfEnumListHolder holder;
@@ -1434,27 +1390,27 @@ void cf::CfObjectImplPc::sweepReposition()
         // while since MWCC emits identical bytes either way.
         u32 i = 0;
         while (i < holder.get()->mObjList.mCount) {
-            cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
+            cf::CfObjectActor* obj = MapFx_ResolveOwner(
                 holder.get()->getObjectAt(i));
-            pcActor(this)->vf2C4((u8*)obj, 0.0f, 0.0f, 0.0f);
+            mActor->CActorParam_addHate((u8*)obj, 0.0f, 0.0f, 0.0f);
             i++;
         }
         listId = holder.get()->findFirstCleanObjectId();
     }
-    if (pcActor(this)->mSub.sf4C() == 0) {
-        pcActor(this)->mSub.sf50(listId);
-        if (pcActor(this)->mSub.sf4C() == 0) {
-            cf::CfObjectImplPc18* pobj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
-                (u8*)findObjectById((int)getCfObjectPc(cf::CfGameManager::getPlayer(0))->mSub.sf4C()));
+    if (mActor->CObjectParam_getSelfObjectId() == 0) {
+        mActor->CObjectParam_signalActionEnd(listId);
+        if (mActor->CObjectParam_getSelfObjectId() == 0) {
+            cf::CfObjectActor* pobj = MapFx_ResolveOwner(
+                (u8*)findObjectById((int)getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId()));
             if (pobj == 0) {
                 return;
             }
-            u32 id = *pobj->field_04->vf30();
+            u32 id = *pobj->CActorState::unk4->getStateData();
             if (testActorStatus((u8*)pobj, &id, 0x100000) == 0) {
                 return;
             }
-            pcActor(this)->mSub.sf50(pobj->field_3F10);
-            pcActor(this)->vf2C4((u8*)pobj, 0.0f, 0.0f, 0.0f);
+            mActor->CObjectParam_signalActionEnd(pobj->field_0x74);
+            mActor->CActorParam_addHate((u8*)pobj, 0.0f, 0.0f, 0.0f);
         }
     }
     battleStartEffects();
@@ -1472,12 +1428,12 @@ void cf::CfObjectImplPc::battleStartEffects()
 {
     // Retail caches field_18 in r28 only for the opening flag gate, then
     // reloads it per use.
-    cf::CfObjectImplPc18* gate = pcActor(this);
-    u32 f80000000 = *gate->field_04->vf30();
+    cf::CfObjectActor* gate = mActor;
+    u32 f80000000 = *gate->CActorState::unk4->getStateData();
     if (testActorStatus((u8*)gate, &f80000000, 0x80000000) != 0) {
         return;
     }
-    dispatchItemLoad(pcActor(this), 0x80000000);
+    dispatchItemLoad(mActor, 0x80000000);
 
     // Shared status-effect request buffer (retail keeps one 0x34-byte
     // stack record at sp+0xC and refills it with memset per request).
@@ -1490,35 +1446,32 @@ void cf::CfObjectImplPc::battleStartEffects()
 
     // Resolve the current action target's actor; when missing, fall back to
     // the id stored in the global record returned by Selector_GetInstance.
-    cf::CfObjectImplPc18* actor = reinterpret_cast<cf::CfObjectImplPc18*>(
-        MapFx_ResolveOwner(
-            (u8*)findObjectById((int)pcActor(this)->mSub.sf4C())));
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(
+            (u8*)findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
     if (actor == 0) {
-        actor = reinterpret_cast<cf::CfObjectImplPc18*>(MapFx_ResolveOwner((u8*)
+        actor = MapFx_ResolveOwner((u8*)
             findObjectById(
-                (int)Selector_GetInstance()->mPrimary.mResult)));
+                (int)Selector_GetInstance()->mPrimary.mResult));
         if (actor == 0) {
             return;
         }
     }
 
     // Arts entry 0xae present: forward its magnitude through slot 0x2F8.
-    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xae)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xae))
-                      ->field_10;
-        pcActor(this)->w2F8(mag);
+    if (mActor->CBattleState_isStatusActive(0xae)) {
+        u32 mag = mActor->CBattleState_findStatusEntry(0xae)->unk10;
+        mActor->CActorParam_accumulateTension(mag);
     }
 
     // Arts entries 0xaf / 0xb0 each build a fresh 0x34-byte status-effect
     // request (battle id, flag word 0x8000, payload from the arts magnitude)
     // and dispatch it twice (source + target both set to the battle object).
-    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xaf)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xaf))
-                      ->field_10;
+    if (mActor->CBattleState_isStatusActive(0xaf)) {
+        u32 mag = mActor->CBattleState_findStatusEntry(0xaf)->unk10;
         cf::CfObjectImplPcEffArg eff;
         memset(&eff, 0, sizeof(eff));
-        cf::CfObjectImplPc18* bt = pcActor(this);
-        eff.field_00 = bt->field_3F10;
+        cf::CfObjectActor* bt = mActor;
+        eff.field_00 = bt->field_0x74;
         eff.field_0C = 0x44;
         eff.field_10 = mag;
         eff.field_20 = 30.0f;
@@ -1526,13 +1479,12 @@ void cf::CfObjectImplPc::battleStartEffects()
         cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
         mgr->func_800EC918(bt, bt, &eff, 0);
     }
-    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xb0)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xb0))
-                      ->field_10;
+    if (mActor->CBattleState_isStatusActive(0xb0)) {
+        u32 mag = mActor->CBattleState_findStatusEntry(0xb0)->unk10;
         cf::CfObjectImplPcEffArg eff;
         memset(&eff, 0, sizeof(eff));
-        cf::CfObjectImplPc18* bt = pcActor(this);
-        eff.field_00 = bt->field_3F10;
+        cf::CfObjectActor* bt = mActor;
+        eff.field_00 = bt->field_0x74;
         eff.field_0C = 0x45;
         eff.field_10 = mag;
         eff.field_20 = 30.0f;
@@ -1542,7 +1494,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     }
 
     // First gated block: a null query object aborts the whole function.
-    cf::CActorParamStatusTable* q = pcActor(this)->vf290();
+    cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
     if (q == 0) {
         return;
     }
@@ -1552,13 +1504,13 @@ void cf::CfObjectImplPc::battleStartEffects()
     // result before firing the paired effect id.
 #define PC891C_ROLL(id_, eff_)                                              \
     do {                                                                    \
-        q = pcActor(this)->vf290();                                        \
+        q = mActor->CActorParam_getStatusTable();                                        \
         if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues(pcActor(this)->vf290(), id_);               \
+            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), id_);               \
             if (wA != 0) {                                                  \
-                wB = IdTable_MaxValueC(pcActor(this)->vf290(), id_);           \
+                wB = IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), id_);           \
                 if (wB != 0) {                                              \
-                    fv = IdTable_MaxValue10(pcActor(this)->vf290(), id_);       \
+                    fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), id_);       \
                     if (fv != 0.0f) {                            \
                         if ((s16)ml::math::mtRand(100) < (s16)wB) {         \
                             memset(&eff, 0, sizeof(eff));                   \
@@ -1567,7 +1519,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                             eff.field_0C = eff_;                            \
                             cf::CBattleManager* mgr =                       \
                                 cf::CBattleManager::getInstance();          \
-                            mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);                               \
+                            mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)id_);                               \
                         }                                                   \
                     }                                                       \
                 }                                                           \
@@ -1578,11 +1530,11 @@ void cf::CfObjectImplPc::battleStartEffects()
     // Fixed blocks (ids 7/0xf/0x19/0x9b): same ladder but no random roll.
 #define PC891C_FIXED(id_, eff_)                                             \
     do {                                                                    \
-        q = pcActor(this)->vf290();                                        \
+        q = mActor->CActorParam_getStatusTable();                                        \
         if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues(pcActor(this)->vf290(), id_);               \
-            if (wA != 0 && IdTable_MaxValueC(pcActor(this)->vf290(), id_) != 0) { \
-                fv = IdTable_MaxValue10(pcActor(this)->vf290(), id_);           \
+            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), id_);               \
+            if (wA != 0 && IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), id_) != 0) { \
+                fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), id_);           \
                 if (fv != 0.0f) {                                \
                     memset(&eff, 0, sizeof(eff));                           \
                     eff.field_10 = wA;                                      \
@@ -1590,7 +1542,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.field_0C = eff_;                                    \
                     cf::CBattleManager* mgr =                               \
                         cf::CBattleManager::getInstance();                  \
-                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)id_);       \
+                    mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)id_);       \
                 }                                                           \
             }                                                               \
         }                                                                   \
@@ -1606,13 +1558,13 @@ void cf::CfObjectImplPc::battleStartEffects()
     // Block 0x31 swaps the two query results (FB10 lands at +0x1C, FDB8 is
     // the roll threshold) and overrides the effect id with 2.
     do {
-        q = pcActor(this)->vf290();
+        q = mActor->CActorParam_getStatusTable();
         if (q != 0 && Counter_TestBit(q, 0x31) != 0) {
-            wB = IdTable_SumValues(pcActor(this)->vf290(), 0x31);
+            wB = IdTable_SumValues(mActor->CActorParam_getStatusTable(), 0x31);
             if (wB != 0) {
-                wA = IdTable_MaxValueC(pcActor(this)->vf290(), 0x31);
+                wA = IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), 0x31);
                 if (wA != 0) {
-                    fv = IdTable_MaxValue10(pcActor(this)->vf290(), 0x31);
+                    fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), 0x31);
                     if (fv != 0.0f) {
                         if ((s16)ml::math::mtRand(100) < (s16)wA) {
                             memset(&eff, 0, sizeof(eff));
@@ -1621,7 +1573,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                             eff.field_0C = 2;
                             cf::CBattleManager* mgr =
                                 cf::CBattleManager::getInstance();
-                            mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x31);
+                            mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)0x31);
                         }
                     }
                 }
@@ -1632,12 +1584,12 @@ void cf::CfObjectImplPc::battleStartEffects()
     // Slot 0x5C0 on the battle object consumes the resolved actor; a nonzero
     // result aborts. Then both the actor and the battle object report their
     // chain counts (slot 0x108); fewer than 3 apart also aborts.
-    if (pcActor(this)->v368(actor) != 0) {
+    if (mActor->CfObjectActor_sharesMoveFlags(actor) != 0) {
         return;
     }
-    void* cntA = actor->v100();
-    void* cntB = pcActor(this)->v100();
-    if ((int)((char*)cntA - (char*)cntB) < 3) {
+    u32 lvA = actor->CActorParam_getActorLevel();
+    u32 lvB = mActor->CActorParam_getActorLevel();
+    if ((int)(lvA - lvB) < 3) {
         return;
     }
 
@@ -1649,11 +1601,11 @@ void cf::CfObjectImplPc::battleStartEffects()
     // Final 0x2e block: like FIXED plus a kind byte at +0x3A, then the same
     // buffer replays effect ids 0x58/0x59/0x5a with kind 0.
     do {
-        q = pcActor(this)->vf290();
+        q = mActor->CActorParam_getStatusTable();
         if (q != 0 && Counter_TestBit(q, 0x2e) != 0) {
-            wA = IdTable_SumValues(pcActor(this)->vf290(), 0x2e);
-            if (wA != 0 && IdTable_MaxValueC(pcActor(this)->vf290(), 0x2e) != 0) {
-                fv = IdTable_MaxValue10(pcActor(this)->vf290(), 0x2e);
+            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), 0x2e);
+            if (wA != 0 && IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), 0x2e) != 0) {
+                fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), 0x2e);
                 if (fv != 0.0f) {
                     memset(&eff, 0, sizeof(eff));
                     eff.field_10 = wA;
@@ -1662,16 +1614,16 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.field_2E = 0x2e;
                     cf::CBattleManager* mgr =
                         cf::CBattleManager::getInstance();
-                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0x2e);
+                    mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)0x2e);
                     eff.field_0C = 0x58;
                     mgr = cf::CBattleManager::getInstance();
-                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x59;
                     mgr = cf::CBattleManager::getInstance();
-                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)0);
                     eff.field_0C = 0x5a;
                     mgr = cf::CBattleManager::getInstance();
-                    mgr->fireActorEvent918((BattleObjAccessor*)pcActor(this), (Func800EA9A8_Arg5*)&eff, (void*)0);
+                    mgr->fireActorEvent918((BattleObjAccessor*)mActor, (Func800EA9A8_Arg5*)&eff, (void*)0);
                 }
             }
         }
@@ -1686,63 +1638,63 @@ void cf::CfObjectImplPc::battleStartEffects()
 // target, and replays the landing scale when the state machine is idle.
 void cf::CfObjectImplPc::resetStateDriver()
 {
-    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xea) != 0) {
-        pcActor(this)->mArts.vf20(0xea);
+    if (mActor->CBattleState_isStatusActive(0xea) != 0) {
+        mActor->CBattleState_clearStatusId(0xea);
     }
-    if (pcActor(this)->v29C(0)->field_50 != 0) {
-        if (pcActor(this)->v29C(0)->field_50->field_48 != 0) {
+    if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50 != 0) {
+        if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50->field_48 != 0) {
             // Named local forces retail's mr-copy of the fresh query result.
-            cf::CfObjectImplPc2A4Res* res = pcActor(this)->v29C(0);
-            gatePresent(res->field_50->field_48);
+            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
+            gatePresent(res->unk50->field_48);
         }
     }
-    if ((pcActor(this)->v29C(0)->field_78 & 0x400) != 0) {
+    if ((((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->mFlagsArray[1].flags & 0x400) != 0) {
         // Target vanished while the retry flag is set: re-dispatch its id.
-        if (pcActor(this)->v2A8() == 0) {
-            cf::CfObjectImplPc2A4Res* res = pcActor(this)->v29C(0);
-            CfObjectImplMove::gateEventCmd(res->field_50->field_48);
+        if (mActor->CActorParam_getStatsSlot() == 0) {
+            cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
+            CfObjectImplMove::gateEventCmd(res->unk50->field_48);
         }
     }
-    pcActor(this)->mArts.vf20(0xf);
-    pcActor(this)->mArts.vf30(0x100);
+    mActor->CBattleState_clearStatusId(0xf);
+    mActor->CBattleState_clearEntriesByMask(0x100);
     // Retail loads lis r4, 0x40 / 0x80 -> flag words 0x400000 / 0x800000.
-    pcActor(this)->field_04->vf20(0x400000);
-    pcActor(this)->field_04->vf20(0x800000);
-    pcActor(this)->mSub.sf50(0);
+    mActor->CActorState::unk4->clearStateFlags8(0x400000);
+    mActor->CActorState::unk4->clearStateFlags8(0x800000);
+    mActor->CObjectParam_signalActionEnd(0);
 
     // Zero held in a local: retail keeps it in r30 across the three stores.
     s32 cleared = 0;
     s32 enable = 1;
-    pcActor(this)->field_3E98 = cleared;
-    pcActor(this)->field_3380.field_08 &= 0xFFEF;
-    cf::CfObjectImplPc3380* blk = &pcActor(this)->field_3380;
-    blk->field_AFC = enable;
-    blk->field_04 = enable;
+    mActor->unkB18 = cleared;
+    mActor->ring.unk4 &= 0xFFEF;
+    cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
+    blk->unkAFC = enable;
+    blk->ring.unk0 = enable;
     aiActionClearBlockADC(blk);
     // One reload for both stores (retail shares the field_18 load here).
-    cf::CfObjectImplPc3380& blk2 = pcActor(this)->field_3380;
-    blk2.field_3594 = cleared;
-    blk2.field_3590 = cleared;
-    pcActor(this)->v2B0();
-    if (pcActor(this)->field_3F28 == 7) {
+    cf::CAIAction& blk2 = *mActor;
+    blk2.ring.queue.count = cleared;
+    blk2.ring.queue.head = cleared;
+    mActor->CActorParam_reinitBattleStats();
+    if (mActor->unk8C_3 == 7) {
         dropPendingFx(0);
     }
-    if (pcActor(this)->v2BC() == 0) {
+    if (mActor->CActorParam_isBattleLocked() == 0) {
         // Landing/state change: rescale via the table entry selected by the
         // s16 offset, converted through MWCC's uint->double path.
-        if (pcActor(this)->vf308() == 4) {
-            pcActor(this)->vf304(3);
-            cf::CfObjectImplPc2F4* t = pcActor(this)->vf2F4();
+        if (mActor->CActorParam_getStatusCount() == 4) {
+            mActor->CActorParam_resetTensionState(3);
+            CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
             // Scale byte selected by t's s16 offset into the table at +0x04,
             // scaled by the entry's own factor and truncated (MWCC's 2^52
             // conversion bias is the compiler's own pooled double).
-            s32 scaled = (s32)(t->field_10 * ((u8*)t + t->field_02)[4]);
-            pcActor(this)->vf2FC(scaled);
-        } else if (pcActor(this)->vf308() == 0) {
-            pcActor(this)->vf304(1);
-            cf::CfObjectImplPc2F4* t = pcActor(this)->vf2F4();
-            s32 scaled = (s32)(t->field_10 * ((u8*)t + t->field_02)[4]);
-            pcActor(this)->vf2FC(scaled);
+            s32 scaled = (s32)(t->field_10_f * t->data[t->field_02]);
+            mActor->CActorParam_raiseTensionValue(scaled);
+        } else if (mActor->CActorParam_getStatusCount() == 0) {
+            mActor->CActorParam_resetTensionState(1);
+            CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
+            s32 scaled = (s32)(t->field_10_f * t->data[t->field_02]);
+            mActor->CActorParam_raiseTensionValue(scaled);
         }
     }
 }
@@ -1759,11 +1711,11 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
     // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
     // the body when it is zero).
     if (isBattleEventKind1(evt->field_0C) != 0 && (evt->field_2E == 0 || (evt->field_30 & 2) != 0)) {
-            cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x15, 0);
+            cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x15, 0);
     }
     if (evt->id() == 0x10a) {
         // slot 0x204: (id, 0, 0x61, 0, 0)
-        pcActor(this)->mSub.sf204(0x1a, 0, 0x61, 0, 0);
+        mActor->CfObjectMove_attachEffectSlot(0x1a, 0, 0x61, 0, 0);
     }
     // Retail lowers this as a linear equality chain whose three identical
     // bodies are appended after the tests (KB §1379): express it as an
@@ -1779,36 +1731,35 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
     }
     goto L_chainEnd;
 L_ea:
-    ((cf::CfObjectMove*)&pcActor(this)->mSub)->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+    mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
     goto L_chainEnd;
 L_f0:
-    ((cf::CfObjectMove*)&pcActor(this)->mSub)->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+    mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
     goto L_chainEnd;
 L_10a:
-    ((cf::CfObjectMove*)&pcActor(this)->mSub)->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+    mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
 L_chainEnd:
-    if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry((cf::CfObjectActor*)pcActor(this)) == 0) {
+    if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry((cf::CfObjectActor*)mActor) == 0) {
         if ((u32)(evt->id() - 0xF) <= 1 || evt->id() == 9 || evt->id() == 0xB) {
-            if (pcActor(this)->vf308() == 4) {
-                pcActor(this)->vf304(3);
-                cf::CfObjectImplPc2F4* t = pcActor(this)->vf2F4();
+            if (mActor->CActorParam_getStatusCount() == 4) {
+                mActor->CActorParam_resetTensionState(3);
+                CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
                 // Scale byte selected by t's s16 offset, converted through
                 // MWCC's implicit uint->double path (0x43300000 magic),
                 // single-precision scale, fctiwz, halved toward zero.
-                u8* p = (u8*)t + t->field_02;
-                s32 half = (s32)(t->field_10 * p[4]) / 2;
-                pcActor(this)->vf2FC(half);
-            } else if (pcActor(this)->vf308() == 1) {
-                pcActor(this)->vf304(0);
+                                s32 half = (s32)(t->field_10_f * t->data[t->field_02]) / 2;
+                mActor->CActorParam_raiseTensionValue(half);
+            } else if (mActor->CActorParam_getStatusCount() == 1) {
+                mActor->CActorParam_resetTensionState(0);
             } else {
-                cf::CBattleManager::getInstance()->func_800F3970(pcActor(this), 0, 0x11, 0);
+                cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x11, 0);
             }
         }
     }
     // Chain-gauge accounting is independent of the chain-membership test:
     // retail's skip for "already in chain" lands on this block, not past it.
     s32 gauge;
-    if (pcActor(this)->vf290() != 0 && IdTable_GetSum(pcActor(this)->vf290(), 0x63, &gauge) != 0 &&
+    if (mActor->CActorParam_getStatusTable() != 0 && IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x63, &gauge) != 0 &&
         isBattleEventKind3(evt->field_0C)) {
         cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), gauge);
     }
@@ -1821,89 +1772,85 @@ L_chainEnd:
 // ids 0xEA/0xF0/0x10A and chains to CfObjectImplMove::dispatchEvent.
 void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
 {
-    if (pcActor(this)->field_3F60 == 0) {
+    if (mActor->mTarget[0] == 0) {
         return;
     }
     gateEventCmd(param->unk0C);
     switch (param->unk0C) {
     case 0xea:
         // Battle start: clear the idle flag word via vtable 0x27C.
-        if (pcActor(this)->field_3F28 == 1) {
-            pcActor(this)->vf27C()->field_00 = 0;
+        if (mActor->unk8C_3 == 1) {
+            mActor->CActorParam_getArtsSet()->unk0 = 0;
         }
         break;
     case 0xeb:
-        if (reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)->field_8C == 2 &&
-            reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)
-                ->field_C4->field374 != 0xb) {
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
+        if (mActor->unk8C_3 == 2 &&
+            mActor->mTarget[0]->field374 != 0xb) {
+            mActor->setAnimModeArgs(0x31, 0, -1, 1);
         }
         break;
     case 0xef: {
-        cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
-            &pcActor(this)->mSub);
-        if (sub->field_8C == 5) {
-            s32 state = sub->field_C4->field374;
+        cf::CfObjectMove& sub = *mActor;
+        if (sub.unk8C_3 == 5) {
+            s32 state = sub.mTarget[0]->field374;
             if (state != 0xb) {
                 if (state == 0xc) {
-                    reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
+                    sub.setAnimModeArgs(0x31, 0, -1, 1);
                 } else {
-                    setAnimCount(sub->field_C4, 0xb);
+                    setAnimCount(sub.mTarget[0], 0xb);
                 }
             }
         }
         break;
     }
     case 0xf0: {
-        cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
-            &pcActor(this)->mSub);
-        if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
-            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
-            CCharVoiceMan_EnqueuePcStateVoice(pcActor(this));
+        cf::CfObjectMove& sub = *mActor;
+        if (sub.unk8C_3 == 5 && sub.mTarget[0]->field374 != 0xb) {
+            sub.setAnimModeArgs(0x31, 0, -1, 1);
+            CCharVoiceMan_EnqueuePcStateVoice(mActor);
         }
         break;
     }
     case 0xf1: {
-        cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
-            &pcActor(this)->mSub);
-        if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
-            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
+        cf::CfObjectMove& sub = *mActor;
+        if (sub.unk8C_3 == 5 && sub.mTarget[0]->field374 != 0xb) {
+            sub.setAnimModeArgs(0x31, 0, -1, 1);
         }
         break;
     }
     case 0xf8:
-        if (pcActor(this)->v2BC() == 0) {
-            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x2f, 0, -1, 1);
+        if (mActor->CActorParam_isBattleLocked() == 0) {
+            mActor->setAnimModeArgs(0x2f, 0, -1, 1);
             // Re-dispatch a synthetic 0x93 event (float payload swapped)
             // into the battle manager.
             cf::CBattleStateEntry copy = *param;
             copy.unk0C = 0x93;
             copy.unk20 = 15.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(pcActor(this), &copy, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, 0);
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
-                cf::CfObjectImplPc18* obj = pcActor(this);
-                cf::CfObjectImplPcSub3E9C* me = obj ? &obj->mSub : 0;
+                cf::CfObjectActor* obj = mActor;
+                cf::CfObjectMove* me = obj;
                 if (cf::CfGameManager::getPlayer(0) ==
                     reinterpret_cast<cf::CfObjectMove*>(me)) {
-                    pcActor(this)->mSub.v08(0x200);
+                    mActor->setStateBitMask(0x200);
                 }
             }
         }
         break;
     case 0x10a:
-        pcActor(this)->vf154(-10.0f);
+        mActor->CActorParam_addArtsGauge(-10.0f);
         break;
     }
     switch (param->unk0C) {
     case 0xea:
-        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
         break;
     case 0xf0:
-        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
         break;
     case 0x10a:
-        CfObjectMove_relaySubB0Slot58(&pcActor(this)->mSub, 0x66, 0);
+        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
         break;
     }
     CfObjectImplMove::dispatchEvent(param);
@@ -1914,10 +1861,10 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
 // container holds the id; when missing, bounces to the object's vtable[0x94].
 void cf::CfObjectImplPc::gatePresent(u32 param)
 {
-    if (param == 0xcf && (pcActor(this)->field_3374 & 0x8000) != 0) {
+    if (param == 0xcf && (mActor->unk3374 & 0x8000) != 0) {
         param = 0xd0;
     }
-    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive((int)param) == 0) {
+    if (mActor->CBattleState_isStatusActive((int)param) == 0) {
         gateEventCmd(param);
     }
 }
@@ -1933,35 +1880,35 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
     }
     switch (param - 0xea) {
     case 0:
-        pcActor(this)->mSub.sf20C(0x15);
+        mActor->CfObjectMove_transferSlotBits(0x15);
         break;
     case 1:
-        pcActor(this)->mSub.sf20C(0x16);
+        mActor->CfObjectMove_transferSlotBits(0x16);
         break;
     case 2:
-        pcActor(this)->mSub.sf20C(0x18);
+        mActor->CfObjectMove_transferSlotBits(0x18);
         break;
     case 3:
-        pcActor(this)->mSub.sf20C(0x17);
+        mActor->CfObjectMove_transferSlotBits(0x17);
         break;
     case 4:
-        pcActor(this)->mSub.sf20C(0x19);
+        mActor->CfObjectMove_transferSlotBits(0x19);
         break;
     case 5:
-        pcActor(this)->mSub.sf20C(0x1a);
+        mActor->CfObjectMove_transferSlotBits(0x1a);
         break;
     case 6:
-        pcActor(this)->mSub.sf20C(0x1b);
+        mActor->CfObjectMove_transferSlotBits(0x1b);
         break;
     case 7:
-        pcActor(this)->mSub.sf20C(0x16);
+        mActor->CfObjectMove_transferSlotBits(0x16);
         break;
     // Grouping 0x22 with case 8 raises the jump-table bounds to retail's
     // 35-entry table without emitting an extra block (an empty case would be
     // folded into default).
     case 8:
     case 0x22:
-        pcActor(this)->mSub.sf20C(0x27);
+        mActor->CfObjectMove_transferSlotBits(0x27);
         break;
     }
     CfObjectImplMove::gateEventCmd(param);
@@ -1969,9 +1916,9 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
 
 void cf::CfObjectImplPc::syncBattleRoster(u32 id)
 {
-    cf::CfObjectImplPc18* actor = pcActor(this);
-    if (actor->field_3E98 != 0 && id != 0) {
-        actor->field_3E98 = id;
+    cf::CfObjectActor* actor = mActor;
+    if (actor->unkB18 != 0 && id != 0) {
+        actor->unkB18 = id;
     }
     CfObjectImplMove::syncBattleRoster(id);
 }
@@ -1991,25 +1938,25 @@ int cf::CfObjectImplPc::battleActorRecount()
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0x800);
     for (i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CfObjectImplPc18* obj = (cf::CfObjectImplPc18*)MapFx_ResolveOwner(
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(
             holder.get()->getObjectAt(i));
-        targetId = pcActor(this)->field_3F10;
-        u32 res = obj->mSub.sf4C();
+        targetId = mActor->field_0x74;
+        u32 res = obj->CObjectParam_getSelfObjectId();
         if (res == targetId) {
             mField37C++;
         }
     }
     if (mField37C > prev) {
-        v = pcActor(this)->mSub.sf210(0x11);
-        pcActor(this)->mSub.sf208(0x11);
-        pcActor(this)->mSub.sf204(0x11, 0, -1, 0, 0);
+        v = mActor->CfObjectMove_isEffectSlotUsed(0x11);
+        mActor->CfObjectMove_setEffectSlotBit(0x11);
+        mActor->CfObjectMove_attachEffectSlot(0x11, 0, -1, 0, 0);
         if (v == 0) {
             cf::CfSoundMan::playActorSound(0, 0x5c, 0, 0, 1.0f);
         }
         return 1;
     }
     if (mField37C == 0) {
-        pcActor(this)->mSub.sf208(0x11);
+        mActor->CfObjectMove_setEffectSlotBit(0x11);
     }
     return 0;
 }
@@ -2029,10 +1976,10 @@ void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();
-    pcActor(this)->field_3F60->field0C |= 0x400000;
-    if (pcDriver(this)->field_8C == 8) {
+    mActor->mTarget[0]->field0C |= 0x400000;
+    if (mDriver->unk8C_3 == 8) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-            pcDriver(this)->field_98->vf28("core", 0);
+            mDriver->mSubObj98->vfunc28("core", 0);
         }
     }
 }

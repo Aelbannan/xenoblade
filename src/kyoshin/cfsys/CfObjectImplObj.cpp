@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <stdlib.h> // atoi
 
 #include "kyoshin/cfsys/CfObjectImplObj.hpp"
@@ -19,7 +20,7 @@ cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
 // driver's +0x98 event object.
 void cf::CfObjectImplObj::pushEventId() {
     CfObjectImplMove::pushEventId();
-    CPartsChange_ResolveSlotNames(&mPartsChange, 0, (PartsChangeIf*)mDriver->field_0x98);
+    CPartsChange_ResolveSlotNames(&mPartsChange, 0, (PartsChangeIf*)mDriver->mSubObj98);
 }
 
 extern "C" void CPartsChange_SyncSlotState(cf::CPartsChange* partsChange, u32 idx, int flag);
@@ -32,7 +33,7 @@ void cf::CfObjectImplObj::onBattleChange() {}
 // Requests addressed to this driver with mode 0x10 or 0x11 carry a digit
 // ('0'-'9', else -1) that is forwarded as driver command 0x23.
 void cf::CfObjectImplObj::dispatchRequest(void* src, const CfMoveReqParam* param) {
-    if (src != mDriver->mSomeId) {
+    if (src != mDriver->mTarget[0]) {
         return;
     }
     u8 mode = param->field_A;
@@ -42,14 +43,14 @@ void cf::CfObjectImplObj::dispatchRequest(void* src, const CfMoveReqParam* param
         if ((u8)(c - '0') <= 9) {
             val = atoi(param->field_1C);
         }
-        mDriver->vfn204(0x23, 0, val, 0, 0);
+        mDriver->CfObjectMove_attachEffectSlot(0x23, 0, val, 0, 0);
     } else if (mode == 0x11) {
         u8 c = param->field_1C[0];
         int val = -1;
         if ((u8)(c - '0') <= 9) {
             val = atoi(param->field_1C);
         }
-        mDriver->vfn204(0x23, 0, val, 0, 0);
+        mDriver->CfObjectMove_attachEffectSlot(0x23, 0, val, 0, 0);
     }
 }
 

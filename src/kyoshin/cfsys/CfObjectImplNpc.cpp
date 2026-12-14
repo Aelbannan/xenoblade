@@ -1,4 +1,5 @@
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cfsys/CfObjectImplNpc.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -25,11 +26,11 @@ void cf::CfObjectImplNpc::initFields()
 {
     mTalkIndex = -1;
     CfObjectImplMove::initFields();
-    if ((mDriver->field_0x64 & 0x80000000) != 0) {
+    if ((mDriver->unk64 & 0x80000000) != 0) {
         attachOwner(&mVoice, mDriver);
     }
     if (mDriver != 0) {
-        char* name = Tok_FormatRes((void*)mDriver->field_0x70);
+        char* name = Tok_FormatRes((void*)mDriver->mTarget70);
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
                 toggleObjectMask8(0x400, true);
@@ -49,9 +50,9 @@ void cf::CfObjectImplNpc::updateState()
         if (mDriver->field_0x90 != 0) {
             s16 idx = mTalkIndex;
             if (idx >= 0) {
-                ((CfMoveEventObj*)mDriver->field_0x98)->setTalkLevel(sNpcTalkValues[idx]);
+                ((CfMoveEventObj*)mDriver->mSubObj98)->setTalkLevel(sNpcTalkValues[idx]);
             }
-            if ((mDriver->field_0x64 & 0x80000000) != 0) {
+            if ((mDriver->unk64 & 0x80000000) != 0) {
                 updatePosition(&mVoice);
             }
         }
@@ -69,10 +70,10 @@ void cf::CfObjectImplNpc::startDispatch()
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(mDriver->field_0x70, &out14, &out10, &outC, &out8);
+    Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-            ((CfMoveEventObj*)mDriver->field_0x98)->notify("core", 0);
+            ((CfMoveEventObj*)mDriver->mSubObj98)->notify("core", 0);
         }
     }
 }

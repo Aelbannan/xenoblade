@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4522 |
-| extern "C" declarations (non-lbl_*, imports) | 1494 |
+| extern "C" (total lines) | 4516 |
+| extern "C" declarations (non-lbl_*, imports) | 1489 |
 | extern "C" definitions (forced names) | 1021 |
-| `self`/register-style params | 1391 |
-| `void*` (params + locals) | 3507 |
+| `self`/register-style params | 1386 |
+| `void*` (params + locals) | 3504 |
 | raw pointer offset arithmetic | 887 |
 | deref-through-cast arithmetic | 220 |
 | inline asm / `register` | 116 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5614 | 942612 |
-| accepted but dirty | 1910 | 360036 |
+| **clean** | 5615 | 942864 |
+| accepted but dirty | 1909 | 359784 |
 | accepted, body unlocated | 5344 | 646624 |
 
 - Clean TUs (every target clean): **74** / 665
@@ -61,7 +61,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 891 |
 | extC-def | 704 |
-| self | 237 |
+| self | 235 |
 | pseudo-member | 224 |
 | extC-decl | 160 |
 | goto | 136 |
@@ -155,7 +155,7 @@ Top TUs by view debt:
 | libs/monolib/src/core/CFontLayer.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPackItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CRsrc.cpp | 10 | 4 | 0 | 9 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CRsrc.cpp | 6 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CSchedule.cpp | 0 | 7 | 2 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -204,7 +204,7 @@ Top TUs by view debt:
 | libs/monolib/src/lod/LODMemMan.cpp | 13 | 1 | 0 | 14 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 25 | 8 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 16 | 8 | 1 | 5 | 1 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 6 | 0 |
 | libs/monolib/src/lod/code_804645CC.cpp | 5 | 3 | 0 | 3 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/lod/code_80468434.cpp | 13 | 1 | 13 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
+| libs/monolib/src/lod/code_80468434.cpp | 13 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | libs/monolib/src/lod/code_8046A530.cpp | 1 | 2 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 13 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -608,7 +608,7 @@ Top TUs by view debt:
 | src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 8 | 0 | 0 | 26 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 7 | 0 | 0 | 25 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelObj.cpp | 7 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelPc.cpp | 6 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtMovie.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -806,13 +806,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CRsrc.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 10,
+  "extern_c_nonlbl_decl": 6,
   "extern_c_nonlbl_def": 4,
   "goto_count": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0,
-  "void_ptr": 9
+  "void_ptr": 7
  },
  "libs/monolib/src/core/CRsrcData.cpp": {
   "asm_insn_shim": 0,
@@ -1377,7 +1377,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 15,
   "ptr_sites": 20,
   "schedule_pragma": 0,
-  "self_params": 13
+  "self_params": 8
  },
  "libs/monolib/src/lod/code_8046A530.cpp": {
   "asm_insn_shim": 0,
@@ -6243,14 +6243,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 8,
+  "extern_c_nonlbl_decl": 7,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 5,
   "schedule_pragma": 0,
-  "void_ptr": 26
+  "void_ptr": 25
  },
  "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
   "asm_insn_shim": 0,

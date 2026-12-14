@@ -81,7 +81,6 @@ s32 REvtCam_IsMode2B0Eq2();
 void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* pData, void* resource);
 void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* pData, void* pFile, int flags);
 mtl::ALLOC_HANDLE getScnCounter__Fv();
-extern void* getMapEffectManager__Q22cf13CfGameManagerFv();
 
 }
 u32 EvtSeqGetStateBit5();
@@ -141,8 +140,8 @@ CREvtModelMap::~CREvtModelMap()
             }
         }
         sLoadingGuest = 0;
-        if (getMapEffectManager__Q22cf13CfGameManagerFv()) {
-            getMapEffectManager__Q22cf13CfGameManagerFv();
+        if (cf::CfGameManager::getMapEffectManager()) {
+            cf::CfGameManager::getMapEffectManager();
             cf::CfMapEffectManager::setPointEnabled(1);
         }
     }
@@ -394,8 +393,8 @@ void CREvtModelMap::onEvent(u32 visible)
                 sVisibleModel = 0;
             }
         }
-        if (getMapEffectManager__Q22cf13CfGameManagerFv()) {
-            getMapEffectManager__Q22cf13CfGameManagerFv();
+        if (cf::CfGameManager::getMapEffectManager()) {
+            cf::CfGameManager::getMapEffectManager();
             cf::CfMapEffectManager::setPointEnabled(visible);
         }
         s32 i = 0;

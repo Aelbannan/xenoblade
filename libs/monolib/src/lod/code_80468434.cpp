@@ -334,11 +334,11 @@ void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx,
 // corners are the scaled direction normal spread around two base vectors
 // (record +0x10 / +0x18 heights) and the position base is record +0x0.
 // ===========================================================================
-u16* drawLodBillView48__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
-    LodDrawHeader* h = (LodDrawHeader*)self;
+u16* LOD::UnkClass_80468434::drawLodBillView48() {
+    LodDrawHeader* h = (LodDrawHeader*)this;
     // Integer-sum form keeps (idx * 0x2C) as the add's first operand
     // (retail: add r4, r4, r3; addi r31, r4, 0x48).
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)self + 0x48);
+    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x48);
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
@@ -397,7 +397,7 @@ u16* drawLodBillView48__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
     }
 
     // Record billboard loop (records start at self + 0x48).
-    LodDrawRec* recs = (LodDrawRec*)((u8*)self + 0x48);
+    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x48);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
@@ -441,10 +441,10 @@ namespace LOD {
 // Same guard chain as drawLodBillView48; the quad uses two transformed direction
 // normals (X and Y axes) so the billboard can orient freely.
 // ===========================================================================
-u16* drawLodBillNorm__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
-    LodDrawHeader* h = (LodDrawHeader*)self;
+u16* UnkClass_80468434::drawLodBillNorm() {
+    LodDrawHeader* h = (LodDrawHeader*)this;
     // Integer-sum form keeps (idx * 0x2C) as the add's first operand.
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)self + 0x48);
+    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x48);
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
@@ -516,7 +516,7 @@ u16* drawLodBillNorm__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
     }
 
     // Record billboard loop (records start at self + 0x48).
-    LodDrawRec* recs = (LodDrawRec*)((u8*)self + 0x48);
+    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x48);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
@@ -560,10 +560,10 @@ u16* drawLodBillNorm__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
 // each record either dispatches through sLodBillboardPosFuncTable (bit 0 of +0x2B) or
 // copies its position base directly.
 // ===========================================================================
-u16* drawLodBillView1C__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
-    LodDrawHeader* h = (LodDrawHeader*)self;
+u16* UnkClass_80468434::drawLodBillView1C() {
+    LodDrawHeader* h = (LodDrawHeader*)this;
     // Integer-sum form keeps (idx * 0x2C) as the add's first operand.
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)self + 0x1c);
+    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x1c);
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
@@ -625,7 +625,7 @@ u16* drawLodBillView1C__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
 
     // Record billboard loop (records start at self + 0x1C).
     GXBegin(GX_QUADS, GX_VTXFMT0, (u16)(count * 4));
-    LodDrawRec* recs = (LodDrawRec*)((u8*)self + 0x1c);
+    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x1c);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
 
@@ -826,36 +826,36 @@ s32 dispatchLodRecords__Q23LOD17UnkClass_80468434Fv(u8* self) {
 // the distance/fade helpers gate an early return of self+0x24; otherwise the
 // record's display list is submitted.  Bit 7 gates a group fade check.
 // ===========================================================================
-u8* renderLodBatch__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
-    u8* result = &self->records[0].field_0x24;
-    if ((self->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
-        if ((self->records[0].field_0x16 & 2) != 0) {
-            if (applyLodRangeFade(self->records[0].field_0x2 * 0x3c,
-                              self->records[0].field_0x4 * 0x3c,
-                              self->records[0].field_0x6 * 0x3c,
-                              self->records[0].field_0x7 * 0x3c) != 0) {
+u8* UnkClass_80468434::renderLodBatch() {
+    u8* result = &this->records[0].field_0x24;
+    if ((this->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
+        if ((this->records[0].field_0x16 & 2) != 0) {
+            if (applyLodRangeFade(this->records[0].field_0x2 * 0x3c,
+                              this->records[0].field_0x4 * 0x3c,
+                              this->records[0].field_0x6 * 0x3c,
+                              this->records[0].field_0x7 * 0x3c) != 0) {
                 return result;
             }
         } else {
             resetLodFlags__Q23LOD17UnkClass_804645CCFv();
         }
-        if (updateLodFade(self->records[0].field_0x16) != 0) {
+        if (updateLodFade(this->records[0].field_0x16) != 0) {
             return result;
         }
-        if ((self->records[0].field_0x16 & 0x80) != 0) {
-            if (getLodFadeRatio(*(u16*)&self->records[0].field_0x18,
-                              self->records[0].field_0x1A) != 0) {
+        if ((this->records[0].field_0x16 & 0x80) != 0) {
+            if (getLodFadeRatio(*(u16*)&this->records[0].field_0x18,
+                              this->records[0].field_0x1A) != 0) {
                 return result;
             }
         }
     } else {
         resetLodFlags__Q23LOD17UnkClass_804645CCFv();
     }
-    selectLodTexCoord(self->records[0].field_0x8);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(self->records[0].field_0xA);
-    setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(self->records[0].field_0x14 + 3);
-    GXCallDisplayList(LodCurrentObject + self->records[0].field_0xC,
-                      self->records[0].field_0x10);
+    selectLodTexCoord(this->records[0].field_0x8);
+    applyLodRecState__Q23LOD17UnkClass_804645CCFv(this->records[0].field_0xA);
+    setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(this->records[0].field_0x14 + 3);
+    GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
+                      this->records[0].field_0x10);
     return result;
 }
 
@@ -866,38 +866,38 @@ u8* renderLodBatch__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
 // from bytes at self+0x18/0x19, and resets the cached-matrix sentinel
 // (sCachedCurrentMtx) to -1 after submitting the display list.
 // ===========================================================================
-u8* renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self) {
-    u8* result = &self->records[2].field_0x0;
-    if ((self->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
-        if ((self->records[0].field_0x16 & 2) != 0) {
-            if (applyLodRangeFade(self->records[0].field_0x2 * 0x3c,
-                              self->records[0].field_0x4 * 0x3c,
-                              self->records[0].field_0x6 * 0x3c,
-                              self->records[0].field_0x7 * 0x3c) != 0) {
+u8* UnkClass_80468434::renderLodBatchAlt() {
+    u8* result = &this->records[2].field_0x0;
+    if ((this->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
+        if ((this->records[0].field_0x16 & 2) != 0) {
+            if (applyLodRangeFade(this->records[0].field_0x2 * 0x3c,
+                              this->records[0].field_0x4 * 0x3c,
+                              this->records[0].field_0x6 * 0x3c,
+                              this->records[0].field_0x7 * 0x3c) != 0) {
                 return result;
             }
         } else {
             resetLodFlags__Q23LOD17UnkClass_804645CCFv();
         }
-        if (updateLodFade(self->records[0].field_0x16) != 0) {
+        if (updateLodFade(this->records[0].field_0x16) != 0) {
             return result;
         }
-        if ((self->records[0].field_0x16 & 0x80) != 0) {
-            if (getLodFadeRatio(self->records[1].field_0x20,
-                              self->records[1].field_0x22) != 0) {
+        if ((this->records[0].field_0x16 & 0x80) != 0) {
+            if (getLodFadeRatio(this->records[1].field_0x20,
+                              this->records[1].field_0x22) != 0) {
                 return result;
             }
         }
     } else {
         resetLodFlags__Q23LOD17UnkClass_804645CCFv();
     }
-    uploadLodMatrix((s32)self->records[0].field_0x18 >> 1,
-                  self->records[0].field_0x19,
-                  (const f32 (*)[3][4])&self->records[0].field_0x1C);
-    selectLodTexCoord(self->records[0].field_0x8);
-    applyLodRecState__Q23LOD17UnkClass_804645CCFv(self->records[0].field_0xA);
-    GXCallDisplayList(LodCurrentObject + self->records[0].field_0xC,
-                      self->records[0].field_0x10);
+    uploadLodMatrix((s32)this->records[0].field_0x18 >> 1,
+                  this->records[0].field_0x19,
+                  (const f32 (*)[3][4])&this->records[0].field_0x1C);
+    selectLodTexCoord(this->records[0].field_0x8);
+    applyLodRecState__Q23LOD17UnkClass_804645CCFv(this->records[0].field_0xA);
+    GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
+                      this->records[0].field_0x10);
     sCachedCurrentMtx = (u32)-1;
     return result;
 }

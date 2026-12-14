@@ -24,15 +24,10 @@ s16 g_CRsrcSbssPad3;
 CRsrcData* sRsrcPointerList__5CRsrc[16];
 
 CRsrcData* convertToRsrcData__5CRsrcFP11CWorkThread(CWorkThread* pThread);
-void build__9CRsrcDataFPvPCcPvPvUlb(void* parent, const char* name, void* arg2, void* data, u32 length,
-                                    bool flag);
-bool releaseCache__9CRsrcDataFPCv(CRsrcData* ths, const void* data);
-int isSameName__9CRsrcDataCFPCc(const CRsrcData* ths, const char* name);
 bool isExistData__5CRsrcFPCv(const void* data);
 bool releaseCache__5CRsrcFPCv(const void* data);
 size_t strlen(const char* str);
 char* strcpy(char* dst, const char* src);
-UnkStruct_80438AF0* getData__9CWorkUtilFP18UnkStruct_80438AF0(UnkStruct_80438AF0* p);
 }
 
 CRsrcData* CRsrc::convertToRsrcData(CWorkThread* pThread) {
@@ -55,8 +50,7 @@ extern "C" bool releaseCacheLocal__5CRsrcFPCv(CWorkThread* parent, const void* d
     node = parent->mChildren.mStartNodePtr->mNext;
     goto check;
 loop:
-    if (releaseCache__9CRsrcDataFPCv(convertToRsrcData__5CRsrcFP11CWorkThread(node->mItem),
-                                      data)) {
+    if (CRsrc::convertToRsrcData(node->mItem)->releaseCache(data)) {
         return true;
     }
     node = node->mNext;
@@ -74,7 +68,7 @@ bool CRsrc::entry(void* parent, const char* name, void* arg2, void* data, u32 le
         return true;
     }
 
-    build__9CRsrcDataFPvPCcPvPvUlb(parent, name, arg2, data, length, flag);
+    CRsrcData::build(parent, name, arg2, data, length, flag);
     RsrcNameOverlay* rsrc = (RsrcNameOverlay*)parent;
     rsrc->nameLen = strlen(name);
     strcpy(rsrc->name, name);
@@ -93,7 +87,7 @@ extern "C" bool isExistFile__5CRsrcFPCcPPvPUi(CWorkThread* parent, const char* n
         rsrcData = convertToRsrcData__5CRsrcFP11CWorkThread(node->mItem);
 
         if ((rsrcData->mFlags & CWorkThread::THREAD_FLAG_NO_EVENT) == 0) {
-            if (isSameName__9CRsrcDataCFPCc(rsrcData, name)) {
+            if (rsrcData->isSameName(name)) {
                 if (outData != nullptr) {
                     *outData = rsrcData->mCacheData;
                 }
@@ -194,11 +188,10 @@ extern "C" bool isExistDataLocal__5CRsrcFPCv(CWorkThread* parent, const void* da
     int flag;
 
     node = reinterpret_cast<_reslist_node<CWorkThread*>*>(
-        getData__9CWorkUtilFP18UnkStruct_80438AF0(
-            reinterpret_cast<UnkStruct_80438AF0*>(&parent->mChildren)));
+        CWorkUtil::getData(reinterpret_cast<UnkStruct_80438AF0*>(&parent->mChildren)));
     goto check;
 loop:
-    rsrcData = convertToRsrcData__5CRsrcFP11CWorkThread(node->mItem);
+    rsrcData = CRsrc::convertToRsrcData(node->mItem);
     if (rsrcData->mCacheData == data) {
         // Retail: match when cache==data and NOT (non-null && refCount==0).
         flag = 0;

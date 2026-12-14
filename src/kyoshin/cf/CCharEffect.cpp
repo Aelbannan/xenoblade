@@ -263,12 +263,8 @@ void CCharEffect::releaseSlots0A10() {
 // Sets the colour alpha of every loaded effect's schedule.
 void CCharEffect::setSlotAlpha(f32 alpha) {
     for (u32 i = 0; i < 44; i++) {
-        CfObjectEff* eff = mEffects[i];
-        if (eff != NULL) {
-            CSchedule* sched = eff->mChildEff;
-            if (sched != NULL) {
-                sched->mColor.a = alpha;
-            }
+        if (mEffects[i] != NULL && mEffects[i]->mChildEff != NULL) {
+            mEffects[i]->mChildEff->mColor.a = alpha;
         }
     }
 }

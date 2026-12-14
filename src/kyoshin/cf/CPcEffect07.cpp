@@ -399,27 +399,15 @@ extern "C" void dropPendingFx(CPcEffect07* data) {
         data = bank;
     if (data == 0)
         return;
-
-    // Retail unrolls this 3-slot loop inline (single hoisted zero, bnelr on
-    // the final slot's guard).
-    int i;
-    for (i = 0; i < 2; i++) {
-        if (data->mEntries[i].mActive != 1)
-            continue;
-        data->mEntries[i].mObj->mFieldB0 = 0;
-        data->mEntries[i].mObj->mFlags68 |= 0x40;
-        data->mEntries[i].mObj = NULL;
-        data->mEntries[i].mActive = 0;
-        data->mEntries[i].mField06 = 0;
+    for (s16 i = 0; i < 3; i++) {
+        if (data->mEntries[i].mActive == 1) {
+            data->mEntries[i].mObj->mFieldB0 = 0;
+            data->mEntries[i].mObj->mFlags68 |= 0x40;
+            data->mEntries[i].mObj = NULL;
+            data->mEntries[i].mActive = 0;
+            data->mEntries[i].mField06 = 0;
+        }
     }
-    // Peeled third slot: retail ends with a bnelr guard + straight-line body.
-    if (data->mEntries[2].mActive != 1)
-        return;
-    data->mEntries[2].mObj->mFieldB0 = 0;
-    data->mEntries[2].mObj->mFlags68 |= 0x40;
-    data->mEntries[2].mObj = NULL;
-    data->mEntries[2].mActive = 0;
-    data->mEntries[2].mField06 = 0;
 }
 
 // Effect-bank byte, zero default (retail func_801B1CB0): 0 when the global

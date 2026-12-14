@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 5071 |
-| extern "C" declarations (non-lbl_*, imports) | 1813 |
+| extern "C" (total lines) | 5062 |
+| extern "C" declarations (non-lbl_*, imports) | 1804 |
 | extern "C" definitions (forced names) | 1136 |
 | `self`/register-style params | 1915 |
-| `void*` (params + locals) | 4001 |
+| `void*` (params + locals) | 3995 |
 | raw pointer offset arithmetic | 1078 |
 | deref-through-cast arithmetic | 239 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2319 |
-| member functions written as free `Owner_name(Owner*)` functions | 619 |
+| member functions written as free `Owner_name(Owner*)` functions | 616 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -38,7 +38,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 473 |
 | src/kyoshin/code_800B06A4.cpp | 436 |
-| src/kyoshin/cf/CfRes.cpp | 411 |
+| src/kyoshin/cf/CfRes.cpp | 405 |
 | src/kyoshin/cf/object/CAIAction.cpp | 398 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 383 |
 
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5705 | 946932 |
-| accepted but dirty | 2164 | 412116 |
-| accepted, body unlocated | 4999 | 590224 |
+| **clean** | 5668 | 942044 |
+| accepted but dirty | 2161 | 411860 |
+| accepted, body unlocated | 5039 | 595368 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -59,11 +59,11 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 978 |
+| void* | 976 |
 | extC-def | 784 |
 | pseudo-member | 342 |
 | self | 282 |
-| extC-decl | 177 |
+| extC-decl | 176 |
 | goto | 138 |
 | ptr-arith | 109 |
 | deref-arith | 25 |
@@ -449,7 +449,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCamEvent_1.cpp | 12 | 1 | 37 | 32 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 10 | 10 |
 | src/kyoshin/cf/CfCamLookatIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamTargetIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 148 | 13 | 0 | 123 | 7 | 2 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 24 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 143 | 13 | 0 | 118 | 7 | 2 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 24 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 16 | 13 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -465,8 +465,8 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 20 | 28 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 47 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 9 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfRes.cpp | 6 | 23 | 72 | 73 | 16 | 0 | 0 | 0 | 2 | 49 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/CfResPcImpl.cpp | 1 | 2 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfRes.cpp | 6 | 23 | 72 | 73 | 16 | 0 | 0 | 0 | 2 | 46 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cf/CfResPcImpl.cpp | 0 | 2 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 3 | 4 | 8 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfResTboxImpl.cpp | 135 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 4 | 19 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -494,7 +494,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/code_800C17DC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_800F42AC.cpp | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8016F2E0.cpp | 1 | 5 | 3 | 8 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_8018F8D8.cpp | 13 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_8018F8D8.cpp | 10 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 25 | 72 | 80 | 23 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 79 | 6 |
@@ -4335,7 +4335,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 148,
+  "extern_c_nonlbl_decl": 143,
   "extern_c_nonlbl_def": 13,
   "goto_count": 9,
   "init_side_effect": 0,
@@ -4345,7 +4345,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
   "view_total": 3,
-  "void_ptr": 123
+  "void_ptr": 118
  },
  "src/kyoshin/cf/CfGimmick.cpp": {
   "asm_insn_shim": 0,
@@ -4518,7 +4518,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 23,
   "goto_count": 2,
   "init_side_effect": 0,
-  "pseudo_member": 49,
+  "pseudo_member": 46,
   "ptr_arith": 16,
   "ptr_sites": 3,
   "schedule_pragma": 0,
@@ -4533,7 +4533,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfResPcImpl.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 23,
@@ -4831,12 +4830,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/code_8018F8D8.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 13,
+  "extern_c_nonlbl_decl": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/cf/code_80194310.cpp": {
   "asm_insn_shim": 0,

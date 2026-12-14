@@ -4,12 +4,7 @@
 #include <monolib/work/CProcess.hpp>
 #include <monolib/scn/CScn.hpp>
 #include "kyoshin/cf/CfGameManager.hpp"
-// Container used by the catalog helper functions CfCmd_Call86778 / CfCmd_Call82C48.
-// The hosting object keeps a cf::CfGameManager* reference at offset 0x408.
-struct CFuncHost {
-    u8 _0[0x408];
-    cf::CfGameManager* manager;  // 0x408
-};
+#include "kyoshin/cf/CfResBuffer.hpp"
 
 
 // 4-float value type used by func_8008566C.
@@ -104,18 +99,13 @@ extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
 // See code_8018F8D8.cpp.)
 
 
-// Opaque receiver type for the menu-command handler table dispatched by
-// CfCmd_PumpRingBuf through member-function pointers.
-class MenuCmdHost;
-typedef int (MenuCmdHost::*MenuCmdHandler)(u16, u32, u32*, u32);
+// Command handler table dispatched by CfResBuffer::pumpCommands through
+// member-function pointers.
+typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 
 // 0x29-entry handler table indexed by the popped command byte (lbl_eu_80532838).
 extern MenuCmdHandler lbl_eu_80532838[];
 
-// CfRes ring-buffer pump used by CfCmd_FadeColor-era dispatchers (defined in
-// CfRes.cpp); the ring object is the real CfResBuffer (CfRes.hpp) and the
-// record pop is its popRecord() member.
-struct CfResBuffer;
 
 // Party-slot character-data lookups used by CfCmd_PartyRebuild.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

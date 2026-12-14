@@ -109,79 +109,13 @@ struct CfResPcPosTable {
 };
 
 
-// Per-slot record of the manager slot table: 8-byte stride; the first word
-// is the slot handle (null-checked by CfResPcImpl_cleanupMgrSlots).
-struct CfResPcSlotEntry {
-    /* 0x00 */ u8* field_00;
-    /* 0x04 */ u32 field_04;
-};
 
-// Slot table anchored at inner+0x834: per-slot records whose handle words
-// sit at +0x610 relative to the anchor (absolute inner+0xE44); the u16 slot
-// count is at +0x622 (absolute inner+0xE56).
-struct CfResPcSlotTable {
-    u8 field_00[0x610];
-    /* 0x610 */ CfResPcSlotEntry field_610[2];   // records 0..1
-    /* 0x620 */ u8 field_620[2];                 // record 2 first word, low half
-    /* 0x622 */ u16 field_622;                   // slot count
-    /* 0x624 */ u32 field_624;                   // record 2 second word
-    u8 field_628[0x40];                          // remaining records
-};
 
-// Inner object behind the manager's +0x00 slot (walked by CfResPcImpl_cleanupMgrSlots):
-// +0x82C flag word (bit 2 gates the slot-cleanup loop) and the +0x834 slot
-// table.
-struct CfResPcMgrInner {
-    u8 field_00[0x82C];
-    /* 0x82C */ u32 field_82C;
-    u8 field_830[0x834 - 0x830];
-    /* 0x834 */ CfResPcSlotTable field_834;
-};
 
-// Per-slot record of the second manager's slot table: 8-byte stride; the
-// first word is the slot handle (null-checked by CfResPcImpl_cleanupMgrSlotTable2).
-struct CfResPcSlotEntry2 {
-    /* 0x00 */ u8* field_00;
-    /* 0x04 */ u32 field_04;
-};
 
-// Slot table walked by CfResPcImpl_cleanupMgrSlotTable2 (anchored at inner2+0x834): three
-// 8-byte-stride record groups (handles at +0x000/+0x100/+0x200 relative to
-// the anchor, i.e. absolute inner2+0x834/+0x934/+0xA34) with u16 counts at
-// +0x618/+0x61A/+0x61C (absolute inner2+0xE4C..0xE50).
-struct CfResPcSlotTable2 {
-    /* 0x000 */ CfResPcSlotEntry2 field_000[32];
-    /* 0x100 */ CfResPcSlotEntry2 field_100[32];
-    /* 0x200 */ CfResPcSlotEntry2 field_200[32];
-    u8 field_300[0x618 - 0x300];
-    /* 0x618 */ u16 field_618;
-    /* 0x61A */ u16 field_61A;
-    /* 0x61C */ u16 field_61C;
-};
 
-// Inner object behind the manager's +0x04 slot (walked by CfResPcImpl_cleanupMgrSlotTable2):
-// +0x82C flag word (bit 2 gates the whole cleanup), the +0x830 word compared
-// against the caller's 3rd argument, then the three-group slot table.
-struct CfResPcMgrInner2 {
-    u8 field_00[0x82C];
-    /* 0x82C */ u32 field_82C;
-    /* 0x830 */ u32 field_830;
-    /* 0x834 */ CfResPcSlotTable2 field_834;
-};
 
-// Manager byte-view for CfResPcImpl_cleanupMgrSlots / CfResPcImpl_refreshMapAreaEvents / CfResPcImpl_cleanupMgrSlotTable2:
-// +0x00 points at the first inner object (slot cleanup), +0x04 at the second
-// inner object (three-group slot cleanup); the host object stores the
-// manager at +0x408.
-struct CfResPcMgrView {
-    /* 0x00 */ CfResPcMgrInner* field_00;
-    /* 0x04 */ CfResPcMgrInner2* field_04;
-};
 
-struct CfResPcMgrHost {
-    u8 field_00[0x408];
-    /* 0x408 */ CfResPcMgrView* field_408;
-};
 
 // Byte view of the object returned by CtrlObjectParam_GetCharEntry: +0x18 holds the text
 // id (u16) read by CfResPcImpl_lookupPackedToken.
@@ -204,7 +138,6 @@ class __declspec(novtable) CfResPcImpl : public CfResPcImplPrefix {
 public:
     CfResPcImpl();
     int requestResourceByBits(u32 arg2, u32 arg3);
-    int requestResourceLoad(int arg2, int arg3);
     void loadPcState(int arg2);
     virtual ~CfResPcImpl();                 // 0x08
     virtual void CfResPcImpl_dispatchReloadHandler();           // 0x0C
@@ -243,52 +176,11 @@ public:
     /* 0x40 */ u16 field_40;
 };
 
-// File-event archive pair referenced by CfResPcImpl_loadFileEventArchive through the object at
-// +0x408: which slot is used depends on a flag.
-struct CfResPcFilePair {
-    /* 0x00 */ class CfTFile* field_00;  // used when flag == 0
-    /* 0x04 */ class CfTFile* field_04;  // used when flag != 0
-};
 
-// Host view for CfResPcImpl_handleFileEventLoad: +0x408 points at the file-event archive pair
-// (field_04 selected when arg2 != 0, field_00 otherwise).
-struct CfResPcFileHost {
-    u8 field_00[0x408];
-    /* 0x408 */ CfResPcFilePair* field_408;
-};
 
-// Byte view of the object at host+0x408 used by CfResPcImpl_refreshMapAreaEvents: the +0x00 and
-// +0x08 CfTFile slots are the copy pair for CfTFile_CopyPayload (the same +0x408
-// slot that CfResPcImpl_cleanupMgrSlots views as CfResPcMgrView).
-struct CfResPcMgrFileView {
-    /* 0x00 */ class CfTFile* field_00;
-    u8 field_04[4];
-    /* 0x08 */ class CfTFile* field_08;
-};
 
-// Host view for CfResPcImpl_refreshMapAreaEvents: +0x408 points at the file view above.
-struct CfResPcMgrFileHost {
-    u8 field_00[0x408];
-    /* 0x408 */ CfResPcMgrFileView* field_408;
-};
 
-class UnkClass_8018EF3C {
-public:
-    UnkClass_8018EF3C();
-    ~UnkClass_8018EF3C();
 
-    u8 field_00[0x400];       // 0x000..0x3FF (bulk-cleared by the dtor)
-    /* 0x400 */ u32 field_400;
-    /* 0x404 */ u32 field_404;
-    /* 0x408 */ CfResPcFilePair* field_408;  // file-event archive pair
-};
-
-// Manager-typed view of the +0x408 slot (used by CfResPcImpl_reloadMapSection /
-// loadFileEventTable / loadPlayerOrEvent2).
-struct CfResPcHostGM {
-    u8 field_00[0x408];
-    /* 0x408 */ CfGameManager* field_408;
-};
 
 } // namespace cf
 
@@ -362,7 +254,6 @@ extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
-extern "C" void CfResPcImpl_refreshMapAreaEvents(cf::CfResPcMgrFileHost* impl);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 
@@ -388,7 +279,6 @@ char* CfRes_getInstPtr170();
 u8* CfRes_getInstanceField();
 void CfRes_tryReregisterSlot(int index, u8* ptr);
 int CfRes_resolveSelfPacked(void* self, int arg2);
-extern "C" int pushBackwards(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 
 // C-ABI imports used by CfResPcImpl_reloadMapSection (defined in CfGameManager.cpp / the
 // CfGameManagerUnityHelpers.hpp wrappers / code_80187F14.cpp). The Fv-mangled
@@ -410,7 +300,6 @@ extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloa
 // layer). extern "C" keeps the call-site relocs at the plain retail names.
 u32 CfTFile_TestField828(u8* self);
 void CfRes_runUpdatePipeline();
-extern "C" u32 CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);
 extern "C" void CfScript_FlagSlot0();

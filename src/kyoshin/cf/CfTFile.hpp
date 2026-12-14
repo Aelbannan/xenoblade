@@ -23,13 +23,15 @@ struct CfTFileData {
     CfTFileEntry mEntries1[0x20];  // 0x100
     CfTFileEntry mEntries2[0x40];  // 0x200
     CfTFileEntry mEntries3[0x40];  // 0x400
-    CfTFileEntry mEntries4[0x03];  // 0x600
+    CfTFileEntry mEntries4[0x02];  // 0x600
+    CfTFileEntry mEntries5[0x01];  // 0x610 (walked by CfResBuffer::cleanupMgrSlots)
     u16 mCount0;                   // 0x618
     u16 mCount1;                   // 0x61A
     u16 mCount2;                   // 0x61C
     u16 mCount3;                   // 0x61E
     u16 mCount4;                   // 0x620
-    u8 mPad[0x628 - 0x622];        // 0x622
+    u16 mCount5;                   // 0x622
+    u8 mPad[0x628 - 0x624];        // 0x624
 };  // size 0x628
 
 // The retail RTTI (__RTTI__Q22cf7CfTFile) and deleting destructor

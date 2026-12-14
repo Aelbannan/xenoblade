@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"
+#include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 // NOTE:
@@ -1118,37 +1119,37 @@ void CfResPcImpl_dispatchReloadHandler(cf::CfResPcImpl* impl)
 
 
 
-cf::UnkClass_8018EF3C::UnkClass_8018EF3C()
+CfResBuffer::CfResBuffer()
 {
     field_400 = 0;
     field_404 = 0;
 }
 
-cf::UnkClass_8018EF3C::~UnkClass_8018EF3C()
+CfResBuffer::~CfResBuffer()
 {
     field_404 = 0;
     field_400 = 0;
     memset(this, 0, 0x400);
 }
 
-extern "C" void CfResPcFileHost_clear(unsigned char* p)
+void CfResBuffer::clear()
 {
-    *reinterpret_cast<unsigned int*>(p + 0x404) = 0;
-    *reinterpret_cast<unsigned int*>(p + 0x400) = 0;
-    memset(p, 0, 0x400);
+    field_404 = 0;
+    field_400 = 0;
+    memset(buffer, 0, 0x400);
 }
 
-int CfResPcImpl_isLoadReady() { return 1; }
+int CfResBuffer::isLoadReady() { return 1; }
 
 // Load the file-event archive for `param` through the archive pair at +0x408
 // (slot chosen by `flag`), then always report success.
-int CfResPcImpl_loadFileEventArchive(cf::UnkClass_8018EF3C* impl, int flag, u32 param)
+int CfResBuffer::loadFileEventArchive(int flag, u32 param)
 {
     cf::CfTFile* file;
     if (flag != 0) {
-        file = impl->field_408->field_04;
+        file = mManager->mFiles[1];
     } else {
-        file = impl->field_408->field_00;
+        file = mManager->mFiles[0];
     }
     CfTFile_LoadEventArchive(file, param);
     return 1;
@@ -1159,12 +1160,12 @@ int CfResPcImpl_loadFileEventArchive(cf::UnkClass_8018EF3C* impl, int flag, u32 
 // archive state (CfTFile_TestField828), either clears the event flags and cancels
 // the archive (CfTFile_CancelResetNibble), runs the 9-event, the 0xa-event or the
 // 0x26-event.
-int CfResPcImpl_handleFileEventLoad(cf::CfResPcFileHost* impl, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
+int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     cf::CfTFile* file;
     if (arg2 != 0) {
-        file = impl->field_408->field_04;
+        file = mManager->mFiles[1];
     } else {
-        file = impl->field_408->field_00;
+        file = mManager->mFiles[0];
     }
     int result = 0;
     if (CfTFile_TestField828((u8*)file) == 0) {
@@ -1176,11 +1177,11 @@ int CfResPcImpl_handleFileEventLoad(cf::CfResPcFileHost* impl, u32 arg2, u32 arg
             gmPauseFlags &= ~0x10000;
             CfTFile_CancelResetNibble(file);
         } else {
-            pushBackwards((u32)impl, 9, arg2, arg3, arg4, arg5);
+            pushBackwards(9, arg2, arg3, arg4, arg5);
             result = 1;
         }
     } else if (arg2 != 0) {
-        CfRes_pushRec((u32)impl, 0xa, arg2, arg3, 0, 0);
+        pushRec(0xa, arg2, arg3, 0, 0);
     } else {
         // Retail loads the flag word twice for the two bit pairs; the volatile
         // first read keeps MWCC from CSE-merging the second pair's load.
@@ -1192,7 +1193,7 @@ int CfResPcImpl_handleFileEventLoad(cf::CfResPcFileHost* impl, u32 arg2, u32 arg
             if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
                 gmPauseFlags &= ~0x10000;
             } else {
-                pushBackwards((u32)impl, 0x26, 0, arg3, 0, 0);
+                pushBackwards(0x26, 0, arg3, 0, 0);
             }
         }
     }
@@ -1202,12 +1203,12 @@ int CfResPcImpl_handleFileEventLoad(cf::CfResPcFileHost* impl, u32 arg2, u32 arg
 // CfResPcImpl::requestResourceLoad - PC resource load request: when CfRes_resolveSelfPacked(arg3, 5)
 // succeeds, clears the game-manager mode flag bit 16 (0x10000); otherwise
 // runs the 0x26 event with (arg2+1, arg3) and reports success.
-int cf::CfResPcImpl::requestResourceLoad(int arg2, int arg3) {
+int CfResBuffer::requestResourceLoad(int arg2, int arg3) {
     int result = 0;
     if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
         gmPauseFlags &= ~0x10000;
     } else {
-        pushBackwards((u32)this, 0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
+        pushBackwards(0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
         result = 1;
     }
     return result;
@@ -1218,23 +1219,23 @@ int cf::CfResPcImpl::requestResourceLoad(int arg2, int arg3) {
 // 19/20), reloads the map bdat pointers, detaches the active lookup entry,
 // then requests the section via the manager and re-enables pads. Always
 // returns 1.
-int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* impl, u32 arg2, u32 arg3) {
+int CfResBuffer::reloadMapSection(u32 arg2, u32 arg3) {
     cf::CfGameManager::stubEmptyC(0);
     setMgrFixStrName(0);
-    impl->field_408->func_8007D84C();
+    mManager->func_8007D84C();
     u32 v = gmGameFlags;
     gmGlobalFlag42 = arg2;
     v &= ~0x1800;
     gmGlobalFlag44 = arg3;
     gmGameFlags = v;
-    impl->field_408->unkA0->releaseHandle();
-    ArtsSelect_FreeSlots(impl->field_408->field_0xA4);
+    mManager->unkA0->releaseHandle();
+    ArtsSelect_FreeSlots(mManager->field_0xA4);
     cf::CfBdat::resetMapBdatFileDataPointers();
     cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
     CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
     cf::CfGameManager::loadPartyResources(1);
-    impl->field_408->syncGameTime(arg2, (u16)arg3);
-    impl->field_408->clearPartyMaskFlag();
+    mManager->syncGameTime(arg2, (u16)arg3);
+    mManager->clearPartyMaskFlag();
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
     if (MenuSnd_IsSlotLive_892C(1) != 0) {
         cf::CfGameManager::resetGameFlags(1);
@@ -1247,7 +1248,7 @@ int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* impl, u32 arg2, u32 arg3) {
 // flag bit 22 (0x400000) is clear, runs the event (arg2, 1), enables the
 // pad mask 0x1FE01EFF and seeds the event timer to 0x5A; then stops voice
 // id 4 and pokes character slots 1..13.
-int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
+int CfResBuffer::handleMapChangeEvent(u16 arg2) {
     if (!(gmGameFlags & 0x400000)) {
         cf::CfGameManager::func_8008413C(arg2, 1);
         cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
@@ -1267,24 +1268,24 @@ int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
 // is reset via CfRes_tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
 // register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
 // own cond through the tail call). Returns 0.
-int CfResPcImpl_cleanupMgrSlotTable2(cf::CfResPcMgrHost* impl, u32 arg2, u32 arg3) {
-    cf::CfResPcMgrInner2* inner = impl->field_408->field_04;
-    if (!(inner->field_82C & 0x4) && (gmGameFlags & 0x20) && arg3 == inner->field_830) {
-        cf::CfResPcSlotTable2* tab = &inner->field_834;
-        for (int i = 0; i < tab->field_618; i++) {
-            u8* handle = tab->field_000[i].field_00;
+int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
+    cf::CfTFile* file = mManager->mFiles[1];
+    if (!(file->mField82C & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mField830) {
+        cf::CfTFileData* tab = &file->mData;
+        for (int i = 0; i < tab->mCount0; i++) {
+            u32 handle = tab->mEntries0[i].mField00;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1((int)handle, 4);
             }
         }
-        for (int i = 0; i < tab->field_61A; i++) {
-            u8* handle = tab->field_100[i].field_00;
+        for (int i = 0; i < tab->mCount1; i++) {
+            u32 handle = tab->mEntries1[i].mField00;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1((int)handle, 4);
             }
         }
-        for (int i = 0; i < tab->field_61C; i++) {
-            u8* handle = tab->field_200[i].field_00;
+        for (int i = 0; i < tab->mCount2; i++) {
+            u32 handle = tab->mEntries2[i].mField00;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1((int)handle, 4);
             }
@@ -1299,12 +1300,12 @@ int CfResPcImpl_cleanupMgrSlotTable2(cf::CfResPcMgrHost* impl, u32 arg2, u32 arg
 // (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
 // the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
 // manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0.
-int CfResPcImpl_cleanupMgrSlots(cf::CfResPcMgrHost* impl) {
-    cf::CfResPcMgrInner* inner = impl->field_408->field_00;
-    if (!(inner->field_82C & 0x4)) {
-        cf::CfResPcSlotTable* tab = &inner->field_834;
-        for (int i = 0; i < tab->field_622; i++) {
-            u8* obj = tab->field_610[i].field_00;
+int CfResBuffer::cleanupMgrSlots() {
+    cf::CfTFile* file = mManager->mFiles[0];
+    if (!(file->mField82C & 0x4)) {
+        cf::CfTFileData* tab = &file->mData;
+        for (int i = 0; i < tab->mCount5; i++) {
+            u32 obj = tab->mEntries5[i].mField00;
             if (obj != 0) {
                 if (KyoshinHeap_GetField34() == 0) {
                     KyoshinHeap_AllocFld34(0x200000);
@@ -1313,17 +1314,17 @@ int CfResPcImpl_cleanupMgrSlots(cf::CfResPcMgrHost* impl) {
             }
         }
     }
-    CfResPcImpl_refreshMapAreaEvents((cf::CfResPcMgrFileHost*)impl);
-    ((cf::CfResPcHostGM*)impl)->field_408->notifyObjectMapChange();
+    refreshMapAreaEvents();
+    mManager->notifyObjectMapChange();
     runMgrTeardownSeq();
     return 0;
 }
 
-void CfResPcImpl_dispatchSlotCleanup(cf::CfResPcMgrHost* impl, unsigned long cond, unsigned long arg3){
+void CfResBuffer::dispatchSlotCleanup(u32 cond, u32 arg3){
     if (cond != 0)
-        CfResPcImpl_cleanupMgrSlotTable2(impl, cond, arg3);
+        cleanupMgrSlotTable2(cond, arg3);
     else
-        CfResPcImpl_cleanupMgrSlots(impl);
+        cleanupMgrSlots();
 }
 
 // CfResPcImpl_loadFileEventTable - file-event loader: queries the file-event table
@@ -1331,11 +1332,11 @@ void CfResPcImpl_dispatchSlotCleanup(cf::CfResPcMgrHost* impl, unsigned long con
 // into the manager name buffer at +0x28 (func_8009EB2C), re-opens it
 // (loadBdatTableCache) with the result's two u16 ids, runs the script slot and
 // latches the game-manager event flag bit 13 (0x2000).
-int CfResPcImpl_loadFileEventTable(cf::CfResPcHostGM* impl, u32 arg1, u32 arg2) {
+int CfResBuffer::loadFileEventTable(u32 arg1, u32 arg2) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, impl->field_408->mScriptName.c_str());
-    impl->field_408->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
-    CfScript_LoadSlot0(impl->field_408->mScriptName.c_str());
+    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
+    mManager->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
+    CfScript_LoadSlot0(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
 }
@@ -1344,12 +1345,12 @@ int CfResPcImpl_loadFileEventTable(cf::CfResPcHostGM* impl, u32 arg1, u32 arg2) 
 // (vtable slot +0x74 returns 0), runs the 0x2 event with four caller args
 // and reports success; otherwise falls back to loadPlayerResources with
 // (arg2, arg3).
-int CfResPcImpl_loadPlayerOrEvent2(cf::CfResPcHostGM* impl, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
+int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     int result = 0;
-    cf::CfGameManager* manager = impl->field_408;
+    cf::CfGameManager* manager = mManager;
     UnkClass_80083298* obj = manager->unk90;
     if (obj != 0 && reinterpret_cast<cf::CfObject*>(obj)->CfObject_isMoveActiveNow() == 0) {
-        pushBackwards((u32)impl, 2, arg2, arg3, arg4, arg5);
+        pushBackwards(2, arg2, arg3, arg4, arg5);
         result = 1;
     } else {
         cf::CfGameManager::loadPlayerResources(arg2, (u16)arg3);
@@ -1363,21 +1364,21 @@ int CfResPcImpl_loadPlayerOrEvent2(cf::CfResPcHostGM* impl, u32 arg2, u32 arg3, 
 // resets the three handler slots, checks a set of area/event conditions
 // against the static table and finally copies the file pair and syncs the
 // area ids.
-void CfResPcImpl_refreshMapAreaEvents(cf::CfResPcMgrFileHost* impl) {
+void CfResBuffer::refreshMapAreaEvents() {
     CamEvtSearchStateVal(0);
     loadLayoutScales();
     if (gmGameFlags & 0x80000) {
 CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)4);
-        CfRes_pushRec((u32)impl, 0x1b, 0,
+        pushRec(0x1b, 0,
                       ((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 0, 0);
     } else {
 CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)5);
     }
     if (!(gmPauseFlags & 0x2000000)) {
         CfScript_FlagSlot0();
-        CfRes_pushRec((u32)impl, 6, 2, 0, 0, 0);
-        CfRes_pushRec((u32)impl, 0x19, 0, 0, 0, 0);
-        CfRes_pushRec((u32)impl, 0x1a, 0, 0, 0, 0);
+        pushRec(6, 2, 0, 0, 0);
+        pushRec(0x19, 0, 0, 0, 0);
+        pushRec(0x1a, 0, 0, 0, 0);
         if (CtrlRemote_TouchBitByArg(0x3520) != 0) {
             gmPauseFlags |= 0x2;
         } else if (gmPauseFlags & 0x8000) {
@@ -1406,8 +1407,7 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
         }
     }
     gmGameFlags |= 0x800;
-    CfTFile_CopyPayload(impl->field_408->field_08,
-                  impl->field_408->field_00);
+    CfTFile_CopyPayload(mManager->mFiles[2], mManager->mFiles[0]);
     if (((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
         updateReloadTypeState(gmGlobalFlag42, gmGlobalFlag44);
     }

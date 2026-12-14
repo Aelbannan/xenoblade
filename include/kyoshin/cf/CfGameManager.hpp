@@ -20,7 +20,7 @@ struct VoiceSource;
 class UnkClass_80186D20;
 class CfCamEventManager;
 class UnkClass_800821F8;
-class UnkClass_80085334;
+struct CfResBuffer;
 class UnkClass_8007E864;
 class CSysWinBuff;
 class Unk80EE4Data;
@@ -202,7 +202,7 @@ namespace cf{
         // func_80186D20 helper also takes void*), so keep the member as u8*.
         u8* field_0xA4;
         UnkClass_8007E864* unkA8;
-        UnkClass_80085334* unkAC;
+        CfResBuffer* unkAC;
         UnkClass_800821F8* unkB0;
         CfCamEventManager* unkB4;
 
@@ -270,7 +270,7 @@ public:
     static void func_8007F9C4();
     static void refreshCameraIfCurrentView();
     static void resetCameraIfCurrentView();
-    static u32 queueCameraRequest(u32 first, u32 second, u32 third, u32 fourth, u32 fifth);
+    static u32 queueCameraRequest(u8 first, u32 second, u32 third, u32* fourth, int fifth);
     static bool checkAvailableValue(u32 mode);
     static bool processBattleQueue(u32 mode);
     static void stubEmptyC(int flag);
@@ -564,7 +564,6 @@ extern "C" void* __dt__801A9F78(void* gmObj, s32 deleteFlag);
 extern "C" void* __dt__801865C4(void* gmObj, int flags);
 extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
 extern "C" void* __dt__801886EC(void* gmObj, s32 deleteFlag);
-extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();
@@ -664,7 +663,6 @@ int CCharVoiceMan_EnqueueFaintVoice(void);
 
 extern "C" void func_8011C2FC();
 void CfRes_callFunc_67F10(s32 value);
-extern "C" bool func_80061D2C(UnkClass_80085334* object, u32 mode);
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 class CItemImplInstances;
 struct CItemData;

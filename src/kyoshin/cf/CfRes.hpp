@@ -10,19 +10,11 @@ class CScn;
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
 
-struct CfResBuffer {
-    u8 buffer[0x400]; // 0x400-byte ring (indexed as u32 words)
-    u32 field_400;    // ring read index (byte 0-255)
-    u32 field_404;    // remaining word count
-
-    int pushBackwards(unsigned char byte1, unsigned short halfword, unsigned int dataVal, unsigned int* src, int count, unsigned int headerBits);
-    int popRecord(u32* headerOut, u32* dataOut);
-};
+#include "kyoshin/cf/CfResBuffer.hpp"
 
 // Ring-record appender; the scratch header word is an intentionally
 // uninitialized local (retail reads the raw frame slot).
-int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfword,
-                  unsigned int dataVal, unsigned int* src, int count);
+
 
 // Entry-table helpers shared across CfRes (defined in CfRes.cpp).
 void CfRes_clearField4(u8* self);

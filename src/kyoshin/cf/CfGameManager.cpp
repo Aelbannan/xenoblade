@@ -1,4 +1,3 @@
-// The header declares the 2-arg (delete-flag) form of the UnkClass_8018EF3C
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfSpawnRecord.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -7,9 +6,7 @@
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/code_8025FB10.hpp"
-// ctor for teardownGameManager; init() calls the 1-arg placement form. Rename the
-// 2-arg copy away while including the header, then declare the 1-arg form.
-#define __ct__Q22cf17UnkClass_8018EF3CFv ct_UnkClass_8018EF3C_2arg
+#include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -23,7 +20,6 @@
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
-#undef __ct__Q22cf17UnkClass_8018EF3CFv
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/cf/CfTaskMain.hpp"
@@ -128,7 +124,6 @@ extern "C" void UIWin_SweepQueue(u32 value);
 extern "C" void CfScript_SleepReq2();
 extern "C" void evtUpdateSequenceKick();
 
-extern "C" void* __ct__Q22cf17UnkClass_8018EF3CFv(void* gmObj);
 
 // Real cf::CfObjectColl tree for func_80085978's copyCollPosition (+0xB8 Fv)
 // call: Coll's no-arg override of that slot, shared with the main object tree.
@@ -518,7 +513,6 @@ extern "C" u8 gmGlobalFlag34;
 extern "C" void BattleWork_TickDriver(UnkClass_8007E864* object);
 
 #include "kyoshin/code_801A929C.hpp"
-extern "C" void CfResPcFileHost_clear(UnkClass_80085334* object);
 void gmResetSubMgrs();
 
 // Canonical decl: ml::CVec3 (defined in CActParamAnimGame.cpp, declared in
@@ -966,8 +960,6 @@ extern "C" cf::CfObjectMove* getPlayer__Q22cf13CfGameManagerFi(s32 index);
 extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
 void CfRes_callFunc_68110(u32 value);
 extern "C" float lbl_eu_8066656C;
-extern "C" u32 CfRes_pushRec(u32 object, u32 mode, u32 value,
-                                u32 fourth, u32 fifth, u32 sixth);
 
 extern "C" float lbl_eu_8066653C;
 extern "C" void ArtsSelect_NotifyAll(void* object);
@@ -981,8 +973,6 @@ struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child,
 extern "C" void CfRes_rolloverResFields();
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
 
-extern "C" bool CfRes_markKey(UnkClass_80085334* object, u32 mode);
-extern "C" bool CfRes_findKey(UnkClass_80085334* object, u32 mode);
 
 VoiceList* getGameMgr();
 
@@ -1128,12 +1118,10 @@ extern u16 gNandTeardownFlag;
 extern "C" void* bdatFetchCache(cf::CfGameManager* manager);
 
 // cf::CfGameManager::func_8007C8C8 - per-frame scene/presentation tick and
-// the scene-load / object-queue dump. Returns the CfCmd_PumpRingBuf result.
+// the scene-load / object-queue dump. Returns the CfResBuffer::pumpCommands result.
 // Flag bits use the local convention (value bit = 31 - PPC bit): E24 0x80,
 // 0x1000, 0x400000, 0x40000|0x8000, 0x2000000|0x400; E28 0x1000000, 0x200,
 // 0x8000000.
-struct CfResBuffer;
-int CfCmd_PumpRingBuf(CfResBuffer* buf, u32* outFlag);
 void NpcMove_ClearRowBmp();
 extern "C" void gmNotifyCA0(void* object);
 void gmCallInit1120();
@@ -1173,10 +1161,6 @@ extern u32 gmPauseFlags;
 
 // Heap object allocated for the manager's unkAC slot; the manager back-
 // pointer lives at +0x408.
-struct UnkClass_8018EF3CObj {
-    u8 field_0x0[0x408];
-    cf::CfGameManager* field_0x408;
-};
 // Battle BGM priority table: a running track whose 3-character stem ranks
 // higher is not interrupted by a lower-ranked battle theme.
 struct BattleBgmRank {
@@ -1380,9 +1364,9 @@ void cf::CfGameManager::resetManagerState() {
     manager->unkB4 = nullptr;
     manager->unk8C = 0;
     memset(manager->unk94, 0, sizeof(manager->unk94));
-    UnkClass_80085334* object = manager->unkAC;
+    CfResBuffer* object = manager->unkAC;
     *reinterpret_cast<ml::CVec3*>(&manager->field_0x18) = ml::CVec3::zero;
-    CfResPcFileHost_clear(object);
+    object->clear();
     gmResetSubMgrs();
     Selector_GetInstance()->resetState();
     gmEnabledPadFlags |= 0xFFFFFFFF;
@@ -1440,13 +1424,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
     cf::CfBdat::loadBdatFileTable();
 
     for (s32 i = 0; i < 3; ++i) {
-        u32 heap = CfRes_getAllocHandle();
-        void* memory = mtl::MemManager::allocate(0xE5C, heap);
-        void* object = memory;
-        if (memory != nullptr) {
-            object = new (memory) CfTFile();
-        }
-        mFiles[i] = static_cast<CfTFile*>(object);
+        mFiles[i] = new (CfRes_getAllocHandle()) CfTFile();
     }
 
     u32 heap = CfRes_getAllocHandle();
@@ -1457,9 +1435,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
     }
     unkB4 = static_cast<CfCamEventManager*>(object);
 
-    heap = CfRes_getAllocHandle();
-    memory = mtl::MemManager::allocate(0x13C, heap);
-    unkA0 = new (memory) cf::CfMapEffectManager;
+    unkA0 = new (CfRes_getAllocHandle()) cf::CfMapEffectManager;
 
     heap = CfRes_getAllocHandle();
     memory = mtl::MemManager::allocate(0x180, heap);
@@ -1469,13 +1445,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
     }
     field_0xA4 = static_cast<u8*>(object);
 
-    heap = CfRes_getAllocHandle();
-    memory = mtl::MemManager::allocate(0x2944, heap);
-    object = memory;
-    if (memory != nullptr) {
-        object = new (memory) cf::CfSoundMan();
-    }
-    gmSubManager64 = static_cast<cf::CfSoundMan*>(object);
+    gmSubManager64 = new (CfRes_getAllocHandle()) cf::CfSoundMan();
 
     heap = CfRes_getAllocHandle();
     memory = mtl::MemManager::allocate(0x39C, heap);
@@ -1504,7 +1474,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
 
 
 void* cf::CfGameManager::func_8007C8C8() {
-    void* ret = (void*)CfCmd_PumpRingBuf((CfResBuffer*)this->unkAC, &gmCommandBufferState);
+    void* ret = (void*)this->unkAC->pumpCommands(&gmCommandBufferState);
     if (gmSubManager60 != 0) {
         MenuSnd_RampMasterVol_889D0((SoundSlot*)gmSubManager60);
     }
@@ -2106,7 +2076,7 @@ void cf::CfGameManager::func_8007D84C() {
         CamEvtReleaseAllSlots(camManager);
     }
     unkB0 = nullptr;
-    CfResPcFileHost_clear(unkAC);
+    unkAC->clear();
     gmResetSubMgrs();
     gmCallInit1954();
     void* resetObject = gEffectSystem;
@@ -2154,15 +2124,10 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     __dt__801570F0();
     gmCommandBufferState = 0;
     if (mgr->unkAC == nullptr) {
-        void* memory = mtl::MemManager::allocate(0x40C, CfRes_getAllocHandle());
-        void* object = memory;
-        if (memory != nullptr) {
-            object = __ct__Q22cf17UnkClass_8018EF3CFv(memory);
-        }
-        mgr->unkAC = static_cast<UnkClass_80085334*>(object);
-        static_cast<UnkClass_8018EF3CObj*>(object)->field_0x408 = mgr;
+        mgr->unkAC = new (CfRes_getAllocHandle()) CfResBuffer();
+        mgr->unkAC->mManager = mgr;
     } else {
-        CfResPcFileHost_clear(mgr->unkAC);
+        mgr->unkAC->clear();
     }
     cf::CfGameManager::getInstance();
     if (!(gmGameFlags & 0x10000)) {
@@ -2425,7 +2390,7 @@ void cf::CfGameManager::teardownGameManager() {
         }
     }
     if (manager->unkAC != nullptr) {
-        __dt__Q22cf17UnkClass_8018EF3CFv(manager->unkAC, 1);
+        delete manager->unkAC;
         manager->unkAC = nullptr;
     }
     gmCommandBufferState = 0;
@@ -2528,7 +2493,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
         CTutorial::Tutorial_ResetSharedFlags(true);
     }
     manager->syncGameTime(mapId, mapSub);
-    CfCmd_PumpRingBuf((CfResBuffer*)manager->unkAC, &gmCommandBufferState);
+    manager->unkAC->pumpCommands(&gmCommandBufferState);
     ml::CVec3 pos(0.0f, 1.5f, 1.0f);
     spawnPartyActor(&pos, 0.0f);
     cf::CfGameManager::queueCameraRequest(0xF, 0, 0, 0, 0);
@@ -2966,28 +2931,27 @@ void cf::CfGameManager::resetCameraIfCurrentView() {
 }
 
 
-inline u32 cf::CfGameManager::queueCameraRequest(u32 first, u32 second, u32 third, u32 fourth,
-                                                 u32 fifth) {
+inline u32 cf::CfGameManager::queueCameraRequest(u8 first, u32 second, u32 third, u32* fourth,
+                                                 int fifth) {
     CfGameManager* manager = getInstance();
     u32 result;
     if (manager->unkAC == nullptr) {
         result = 0;
     } else {
-        result = CfRes_pushRec(reinterpret_cast<u32>(manager->unkAC), first, second, third,
-                               fourth, fifth);
+        result = manager->unkAC->pushRec(first, second, third, fourth, fifth);
     }
     return result;
 }
 
 inline bool cf::CfGameManager::checkAvailableValue(u32 mode) {
     CfGameManager* manager = getInstance();
-    return manager->unkAC != nullptr ? CfRes_markKey(manager->unkAC, mode) : false;
+    return manager->unkAC != nullptr ? manager->unkAC->markKey(mode) : false;
 }
 
 
 bool cf::CfGameManager::processBattleQueue(u32 mode) {
     CfGameManager* manager = getInstance();
-    return manager->unkAC != nullptr ? CfRes_findKey(manager->unkAC, mode) : false;
+    return manager->unkAC != nullptr ? manager->unkAC->findKey(mode) : false;
 }
 
 void cf::CfGameManager::stubEmptyC(int flag) {}
@@ -4846,8 +4810,7 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
     rgba[3] = (u8)(s32)(scale * vec->a);
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
     if (mgr->unkAC != nullptr) {
-        CfRes_pushRec(reinterpret_cast<u32>(mgr->unkAC), 0x10, first,
-                      *reinterpret_cast<const u32*>(rgba), 0, 0);
+        mgr->unkAC->pushRec(0x10, first, *reinterpret_cast<const u32*>(rgba), 0, 0);
     }
 }
 
@@ -4975,14 +4938,11 @@ void cf::CfGameManager::func_80085978(int param) {
         cf::CfGameManager* gm = cf::CfGameManager::getInstance();
         if (param != 0) {
             if (gm->unkAC != nullptr) {
-                CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(
-                                  gm->unkAC),
-                              0x1c);
+                gm->unkAC->markKey(0x1c);
             }
         } else {
             if (gm->unkAC != nullptr) {
-                CfRes_pushRec(reinterpret_cast<u32>(gm->unkAC), 0x1c,
-                              0x28, 0, 0, 0);
+                gm->unkAC->pushRec(0x1c, 0x28, 0, 0, 0);
             }
         }
     }
@@ -5104,7 +5064,7 @@ void cf::CfGameManager::processFieldLoad() {
     cf::CfGameManager::getInstance();
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     if (manager->unkAC != nullptr) {
-        CfRes_pushRec(reinterpret_cast<u32>(manager->unkAC), 0x13, 2, 0, 0, 0);
+        manager->unkAC->pushRec(0x13, 2, 0, 0, 0);
     }
     if (getUnk80664658() != 0) {
         GimDeactivateLocks(getUnk80664658());

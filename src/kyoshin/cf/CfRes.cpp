@@ -41,33 +41,32 @@ void CfRes_vcall38(void* self);
 // Returns 0 when the record would overflow the 0x100-word budget.
 #pragma push
 #pragma optimization_level 1
-int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfword,
-                  unsigned int dataVal, unsigned int* src, int count) {
-    if (buffer->field_404 + count + 2 >= 0x100) {
+int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, u32* src, int count) {
+    if (field_404 + count + 2 >= 0x100) {
         return 0;
     }
 
     // Stores index through a u32 view of the buffer; the potential aliasing
     // with the record pair below (and field_400/field_404) keeps everything
     // memory-resident in retail.
-    u32* words = (u32*)buffer->buffer;
+    u32* words = (u32*)buffer;
 
     // Header/data record (retail frame slots 0x8/0xC). The header's previous
     // contents are unspecified (retail reads the raw frame slot).
     u32 rec[2];
     rec[1] = dataVal;
 
-    words[buffer->field_400 + buffer->field_404] =
+    words[field_400 + field_404] =
         rec[0] = (((rec[0] & 0xFFFFF0FFu) | ((u32)byte1 << 24) | (u32)halfword) &
                   0xFFFFEFFFu) |
                  (((u32)count << 20) & 0xF00u); // key byte, halfword, count nibble
-    buffer->field_404 = buffer->field_404 + 1;
-    words[buffer->field_400 + buffer->field_404] = rec[1];
-    buffer->field_404 = buffer->field_404 + 1;
+    field_404 = field_404 + 1;
+    words[field_400 + field_404] = rec[1];
+    field_404 = field_404 + 1;
 
     for (int j = 0; j < count; j++) {
-        words[buffer->field_400 + buffer->field_404] = src[j];
-        buffer->field_404 = buffer->field_404 + 1;
+        words[field_400 + field_404] = src[j];
+        field_404 = field_404 + 1;
     }
     return 1;
 }
@@ -76,14 +75,12 @@ int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfw
 // Backward-write variant of CfRes_pushRec: the record ends at the current
 // field_400, so the write index walks backwards (field_400 - count - 2).
 // Header layout: key byte at bits 24-31, payload halfword at bits 16-31,
-// count nibble at bits 8-11; bits 12-19 come from the caller's headerBits
+// count nibble at bits 8-11; bits 12-19 of the scratch header word
 // and survive. Each ring store indexes through the u32* view, whose potential
 // aliasing with field_400 forces retail to reload it for every word.
 #pragma push
 #pragma optimization_level 1
-int CfResBuffer::pushBackwards(unsigned char byte1, unsigned short halfword,
-                               unsigned int dataVal, unsigned int* src, int count,
-                               unsigned int headerBits) {
+int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, u32* src, int count) {
     unsigned int total = field_404 + count + 2;
     if (total >= 0x100) {
         return 0;
@@ -178,27 +175,27 @@ static inline CfResRingPair CfRes_popPair(CfResBuffer* buffer) {
 // exit, so the scan never consumes the ring.
 #pragma push
 #pragma optimization_level 1
-bool CfRes_markKey(CfResBuffer* buffer, u32 mode) {
+bool CfResBuffer::markKey(u32 mode) {
     bool found = false;
-    u32 saved400 = buffer->field_400;
-    u32 saved404 = buffer->field_404;
-    while (buffer->field_404 != 0) {
-        u32 oldIdx = buffer->field_400;
-        CfResRingPair pr = CfRes_popPair(buffer);
+    u32 saved400 = field_400;
+    u32 saved404 = field_404;
+    while (field_404 != 0) {
+        u32 oldIdx = field_400;
+        CfResRingPair pr = CfRes_popPair(this);
         if ((pr.header >> 24) == mode) {
-            ((u32*)buffer->buffer)[oldIdx] |= 0x00080000;
+            ((u32*)buffer)[oldIdx] |= 0x00080000;
             found = true;
         }
         // count nibble lives at header bits 16-19; the (h<<12)>>28 form makes
         // MWCC emit the same extrwi-shaped rlwinm as retail
         u32 count = (pr.header << 12) >> 28;
         for (u32 i = 0; i < count; i++) {
-            buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
-            buffer->field_404 = buffer->field_404 - 1;
+            field_400 = (field_400 + 1) & 0xFF;
+            field_404 = field_404 - 1;
         }
     }
-    buffer->field_400 = saved400;
-    buffer->field_404 = saved404;
+    field_400 = saved400;
+    field_404 = saved404;
     return found;
 }
 #pragma pop
@@ -210,12 +207,12 @@ bool CfRes_markKey(CfResBuffer* buffer, u32 mode) {
 // index), then skips its payload words (count nibble at bits 16-19 of the
 // header). Ring indices are saved at entry and restored at exit, so the scan
 // never consumes the ring.
-bool CfRes_findKey(CfResBuffer* buffer, u32 mode) {
+bool CfResBuffer::findKey(u32 mode) {
     bool found = false;
-    u32 saved400 = buffer->field_400;
-    u32 saved404 = buffer->field_404;
-    while (buffer->field_404 != 0) {
-        CfResRingPair pr = CfRes_popPair(buffer);
+    u32 saved400 = field_400;
+    u32 saved404 = field_404;
+    while (field_404 != 0) {
+        CfResRingPair pr = CfRes_popPair(this);
         if ((pr.header >> 24) == mode) {
             found = true;
             break;
@@ -225,12 +222,12 @@ bool CfRes_findKey(CfResBuffer* buffer, u32 mode) {
         // as retail
         u32 count = (pr.header << 12) >> 28;
         for (u32 i = 0; i < count; i++) {
-            buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
-            buffer->field_404 = buffer->field_404 - 1;
+            field_400 = (field_400 + 1) & 0xFF;
+            field_404 = field_404 - 1;
         }
     }
-    buffer->field_400 = saved400;
-    buffer->field_404 = saved404;
+    field_400 = saved400;
+    field_404 = saved404;
     return found;
 }
 

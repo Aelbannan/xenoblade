@@ -21,7 +21,7 @@ class PaneComponent;
  * Interface
  *
  ******************************************************************************/
-class __declspec(novtable) Interface {
+class Interface {
 public:
     Interface() {}
     virtual void create() {}              // at 0x8

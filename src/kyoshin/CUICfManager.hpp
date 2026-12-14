@@ -3,6 +3,7 @@
 #include "kyoshin/cf/IFlagEvent.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work.hpp"
+#include "monolib/util/reslist.hpp"
 
 #include <nw4r/lyt.h>
 #include <types.h>
@@ -35,15 +36,6 @@ private:
 } // namespace ut
 } // namespace nw4r
 
-// reslist<...>-shaped event queue vtable (retail .data, 0xC bytes). Restored
-// by the queue clear in CUICfManager::~CUICfManager.
-extern u8 lbl_eu_8052E3B0[];
-// Derived event-queue vtable (retail .data) installed by the ctor after the
-// reslist base vtable.
-extern u8 lbl_eu_8052E398[];
-// CTTask vtable / CProcess vtable constants used by the ctor's base setup.
-extern u8 lbl_eu_8052E2A0[];
-extern u8 lbl_eu_8052E444[];
 
 // --- imports for the free menu-create / probe helpers (CUICfManager.cpp) ---
 // Signature choices match co-included headers (CTaskGame.hpp, CMenuQstCnt.hpp,
@@ -208,26 +200,10 @@ struct CUICfInitTemplates {
     CUICfInitTail tail;
 };
 
-// 0xC-byte pool node for eventDispatch's event queue - same layout as
-// `_reslist_node<u32>` (mNext@0, mPrev@4, mItem@8). Empty slots have mNext==0.
-struct CUICfListNode {
-    CUICfListNode* next; // 0x0
-    CUICfListNode* prev; // 0x4
-    u32 item;            // 0x8
-};
+class IUICf;
 
-// reslist<...>-shaped event queue view at CUICfManager +0x124 (same layout as
-// ResListIUIBattle: vtable, sentinel-head ptr, embedded sentinel node, slot
-// array, capacity, owns-flag). The dtor inlines the reslist clear+free.
-struct CUICfEventQueue {
-    u8* vtable;             // +0x00 (0x124)
-    CUICfListNode* head;    // +0x04 (0x128)
-    CUICfListNode startNode;// +0x08 (0x12C)
-    CUICfListNode* nodes;   // +0x14 (0x138)
-    int count;              // +0x18 (0x13C)
-    u8 ownsList;            // +0x1C (0x140)
-    ~CUICfEventQueue();
-};
+// Pool node of the menu queue (reslist<IUICf*>, manager +0x124).
+typedef _reslist_node<IUICf*> CUICfListNode;
 
 // 27-entry, 0-terminated id table copied onto the stack by eventDispatch
 // (retail: sp+0x28..0x5D, matches lbl_eu_804FFFDC minus its trailing entry).
@@ -237,19 +213,8 @@ struct CUICfIdTable {
 
 class CUICfManager;
 
-// Retail flat (unmangled) ctor symbol; the placement-new shim in the .cpp.
-extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, class CScnNw4r* pScene,
-                                    unsigned long mHandle);
-
-// Same hidden-arg ABI: the retail OnFileEvent symbol is a no-arg member
-// (`Fv`) but the body reads r4 as the CEventFile* from the IWorkEvent
-// dispatcher (see the onFileEventThunk thunk). Declared extern "C" before the
-// class so the in-class friend binds to this same C linkage.
-extern "C" bool OnFileEvent__12CUICfManagerFv(CUICfManager* uiMgr, CEventFile* evt);
-
 // Flat retail helper that fills the CTTask move-function words; it needs
 // member access to the protected CTTask base storage.
-extern "C" void CUICfManager_initEventTriplet(CUICfManager* uiMgr);
 
 struct CUICfInitSlot {
     u8 unk00[4];
@@ -278,11 +243,11 @@ public:
     // at the 30-char mangling); the bodies match CTTask<CUICfManager>.
     class CTest : public CTTask<CTest> {
     public:
-        ~CTest();
-        void Init();
-        void Term();
-        void Move();
-        void Draw();
+        virtual ~CTest() {}
+        virtual void Init() {}
+        virtual void Term() {}
+        virtual void Move() {}
+        virtual void Draw() {}
     };
 
     static CUICfManager* spInstance;
@@ -292,10 +257,16 @@ public:
     }
     static CUICfManager* create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle);
 
-    void Init();
-    void Term();
-    void Move();
-    void eventDispatch(int id, int a1, int a2);
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    // Overrides of the secondary bases; retail appends their primary slots
+    // after the sub-vtables in this order.
+    virtual bool OnFileEvent(CEventFile* pEventFile);
+    virtual void FlagEvent1(int id, int a1, int a2);
+
+    void MoveWaitFile();
+    void MoveIdle();
 
     void setTimeout30() { unk120 = 30; }
     void setFlagState(bool value) {
@@ -326,11 +297,7 @@ public:
     }
 
 private:
-    // placement-new ctor shim (retail flat symbol) in the .cpp
-    friend void* __ct__CUICfManager(CUICfManager*, CScnNw4r*,
-                                    mtl::ALLOC_HANDLE);
     friend int CUICfManager_prepareMenus();
-    friend void CUICfManager_initEventTriplet(CUICfManager*);
 
     // 0x054-0x058 IWorkEvent
     // 0x058-0x05C cf::IFlagEvent
@@ -343,7 +310,7 @@ public:
     int unk118;                                          // 0x118
     CScn* unk11C;                                        // 0x11C owning scene
     u32 unk120;                                          // 0x120 - Move countdown
-    CUICfEventQueue mEventQueue;                         // 0x124 - event queue (reslist)
+    reslist<IUICf*> mEventQueue;                         // 0x124 - queued menus
     CProcess* unk144;                                    // 0x144
     CUICfInitSlot mInitSlots[8];                         // 0x148
     // Slot0.unk00[0]/[1] are manager-wide clear/mark flags (0x148/0x149).
@@ -351,22 +318,8 @@ public:
     u16 mFlags;                                          // 0xC90 - Move bitflags
     u8 unkC92[2];                                        // 0xC92
 
-private:
     CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle);
     virtual ~CUICfManager();
-    void OnFileEvent();
-    void onFileEventThunk();
-    void dtorThunk54();
-    // Retail symbol mangles `Fv` but the vtable thunk passes its three hidden
-    // args (r4/r5/r6) through to eventDispatch after adjusting `this`; body
-    // is emitted under the extern "C" flat name (see .cpp).
-    void eventDispatchThunk();
-    void dtorThunk58();
-    IWorkEvent* cfWorkEvent();
-
-    // The retail OnFileEvent body is emitted under this extern "C" free
-    // function (Fv name + real CEventFile* arg); grant it member access.
-    friend bool OnFileEvent__12CUICfManagerFv(CUICfManager* uiMgr, CEventFile* evt);
 }; // size = 0xC94
 
 // Canonical C++ declarations for this unit's exported free functions.

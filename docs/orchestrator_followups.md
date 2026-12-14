@@ -2009,6 +2009,15 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
     and leaves call sites inlined.
 - Open question: the per-TU mechanism retail used (a per-function `#pragma inline off` region? a different
   header for scn?). Same family as CScnItemPool's `__ct__IWorkEvent` and CScnFilterMan's flattened ctors.
+- 2026-12-15 retry (reverted): with the real class, `CCol4 mColor`, `f32 mScale` and `CVirtualLightObj`+0x1C as
+  `ml::CCol4 mScale`, the ctor and `~reslist` reach ✓. But pushBack sits at 69.7% (pure regalloc: the startNode vreg
+  is numbered after the loop temps because of the inline nesting depth; `push_back(const&)`, an own scan loop and
+  `insert(end())` don't help), applyScaledColor at 35.3% and ~CTimeLightGrp at 89.4%. CScnVirtualLight's
+  `__ct__80492074`/`__ct__804920B0`/`__dt__16CScnVirtualLightFv` go ✗ because they store `lbl_eu_80526430/48` by
+  name. Retail RTTI strings are `reslist<CVirtualLightObj *>` / `_reslist_base<CVirtualLightObj *>`. Retail .data
+  order: CTimeLightGrp vt, base list, reslist vt, base list, _reslist_base vt. CScnFilterMan (noauto, flattened
+  reslist ctors) is in the same blocked family. All three stay parked until the noauto out-of-line ctor mechanism
+  is found.
 
 ## FVT-MCA (2026-12-12) — parked: caller construction shape
 - CMcaFile as a real class (`CMcaFile(void*)` ctor → `__ct__8CMcaFileFPv`, virtual dtor, compiler
@@ -4132,3 +4141,25 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     evtStartSeqFromPath, evtUpdateBusyDimming, evtSyncBusyDimming, evtSetAutoSleepFlag) are
     likely members. Memberize them when their bodies match.
   - The `CTaskREventFileEvent` / REvt* view structs in OnFileEvent remain.
+
+## uicfreal: CUICfManager real class (2026-12-15)
+- Composite vtable: `__vt__12CUICfManager` = primary (CTTask<CUICfManager>), then IWorkEvent and IFlagEvent
+  sub-vtables, then appended slots for the secondary-base overrides (OnFileEvent, FlagEvent1) in declaration
+  order. The old hand thunks are the compiler's adjustor thunks `@84@`/`@88@` (OnFileEvent, ~CUICfManager,
+  FlagEvent1), emitted at the TU end as in retail. `eventDispatch` is `FlagEvent1` (the IFlagEvent slot).
+- The event queue is a real `reslist<IUICf*>`: retail emits `__vt__16reslist<P5IUICf>`,
+  `__vt__22_reslist_base<P5IUICf>` and both dtors in this TU (`~reslist` is now ✓). CTest is an inline-virtual
+  nested `CTTask<CTest>`. `CTTASK_INLINE_DTOR`/`IWORK_EVENT_INLINE_DTOR` are set per TU, as in the other
+  CTTask/IWorkEvent TUs.
+- Move states: retail .data starts with two PTMF constants, `{0,-1,fn@80133C20}` (installed at the end of the ctor)
+  and `{0,-1,fn@80133C4C}` (installed by the first one once mFileHandle is NULL). These are member move states
+  (`MoveWaitFile`/`MoveIdle`, descriptive names; retail names unknown). The US .data split was 0xC late: the first
+  PTMF (0x8052E288) belongs to CUICfManager, not CUIBattleManager, and JP already had the boundary there. The PTMF
+  constants are emitted in first-use order, so `MoveWaitFile` must follow the ctor in the source (it does in retail).
+  This change gave +992 .data bytes.
+- Open: the TU's source order differs a lot from retail's text order. Retail order: free-slot helpers,
+  sortSlotList, ctor, base dtors, ~CUICfManager, Init, Term, Move, MoveWaitFile, MoveIdle, OnFileEvent,
+  FlagEvent1, createInstance, the queue* menus, …. A full reorder is still to do. Also open: the ctor (✗, size
+  0x2cc vs 0x248, mostly the open-coded slot clear), about 30 open-coded `push_back` expansions on mEventQueue
+  (ban:open_coded_inline), and the extab size (0x33C vs 0x380).
+

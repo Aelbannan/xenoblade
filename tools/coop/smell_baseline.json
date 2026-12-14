@@ -1399,12 +1399,12 @@
    "void_ptr": 31
   },
   "src/kyoshin/CUICfManager.cpp": {
-   "extern_c_nonlbl_decl": 24,
-   "extern_c_nonlbl_def": 32,
+   "extern_c_nonlbl_decl": 22,
+   "extern_c_nonlbl_def": 27,
    "goto_count": 199,
-   "pseudo_member": 4,
+   "pseudo_member": 3,
    "ptr_arith": 11,
-   "void_ptr": 16
+   "void_ptr": 10
   },
   "src/kyoshin/CUIErrMesWin.cpp": {
    "extern_c_nonlbl_def": 1,

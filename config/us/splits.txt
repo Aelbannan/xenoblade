@@ -799,7 +799,7 @@ kyoshin/CUIBattleManager.cpp:
 	extabindex  start:0x800277B4 end:0x800278D4
 	.text       start:0x8012EA60 end:0x80130A48
 
-	.data        start:0x8052e0a8 end:0x8052e294
+	.data        start:0x8052e0a8 end:0x8052e288
 	.rodata        start:0x804ffe90 end:0x804fffc8
 	.sbss        start:0x80664048 end:0x80664050
 	.sdata        start:0x80662178 end:0x806621a8
@@ -808,7 +808,7 @@ kyoshin/CUICfManager.cpp:
 	extabindex  start:0x800278D4 end:0x80027BD4
 	.text       start:0x80130A48 end:0x80136AB0
 
-	.data        start:0x8052e294 end:0x8052e488
+	.data        start:0x8052e288 end:0x8052e488
 	.rodata        start:0x804fffc8 end:0x80500108
 	.sbss        start:0x80664050 end:0x80664058
 	.sdata        start:0x806621a8 end:0x806621f0

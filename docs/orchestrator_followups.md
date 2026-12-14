@@ -3508,3 +3508,16 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - CREvtLight_DistToTarget/CREvtLight_AngleState are `cf::CfObject::getDistTo/getAngleState(CfObject* target)` (the CREvtLightPose view is gone). Retail asm proves it: the self side is an un-null-checked `addi 0x3e9c` (this-adjust on a member call), the argument side is null-checked (implicit upcast), and the swapped-argument cases have the checks swapped too. judgeAction +1.2.
 - Null-check rule for actor->CfObjectMove upcasts: retail shows `cmpwi; beq; addi 0x3e9c` for implicit/static_cast conversions (getEffOwner's argument, call arguments) and a bare `addi` for member calls and reference binding. One aiDispatchAct site caches the base in a register without a check: `cf::CfObjectMove& move = *unkB14;` reproduces it (the direct `unkB14->unk64` form lost 0.46).
 - Open (CAIAction API): aiRingPrepend/aiRingCompact/aiAppendToRing/aiRebootAction are CAIAction members in retail shape (callers already write `&static_cast<cf::CAIAction&>(*actor)`), but callers pass views: CVision `CVisionFusion::field_3380` / `CVisionFxParam`, CChain `CChainScratch20` (= CAIActionSlot), CfObjectImplMove `mst.buf`, and CBattleManager installSlot `(u8*)obj + 0x3380`. Fold those views first. aiInstallArts callers pass 3 args (CfObjectPc/CfObjectEne decls `(u8*, u32, u32)`) but the definition takes (self, sel); check the retail r5 use before memberizing.
+- CAIActionSlot +0x04..+0x11 is NOT a plain struct copy. UnkVirtualFunc1/2 copy +0x04/+0x08/+0x0C as words (two loads, two stores, then the third word), then `lhz/sth` +0x10, `lha/sth` +0x12. A u8-only 0xE or 0xC `cmd` sub-struct (align 1) copies bytewise and drops UnkVirtualFunc1/2 from ~95 to 35-41 and ringConsume/aiRingCompact by half, so it was reverted. A 12-byte align-4 block would need a real u32/pointer member in +0x04..+0x0F; no builder TU shows one yet. Do not force alignment with a union.
+
+## cp229 (2026-12-14) — CfObjectMove::setAnimModeArgs
+
+- `CfObjectMove_setAnimModeArgs` (0x800BEA98) is the member `cf::CfObjectMove::setAnimModeArgs(int anim, int noBlend, int tag, int seed)`. The old name was a decomp placeholder, not a retail mangled name. The retail neighbour at 0x800BEB10 is the member resetAnimModeArgs, and the body is a pure this-object routine. The four divergent extern "C" declarations (CfObjectMove.hpp, CtrlRemote.hpp, CtrlPlayerObj.hpp, CChain.cpp) and the thin CfObjectMoveApi.hpp are gone. ocUnit's function-pointer-cast call is a plain member call.
+- Call-site shapes were preserved, with zero score delta. `(u8*)static_cast<CfObjectMove*>(X)` stays a pointer static_cast, because retail null-checks those. `&static_cast<CfObjectMove&>(*X)` and `(u8*)X + 0x3e9c` become `X->setAnimModeArgs` (bare addi). CtrlMoveBase::mPosObj receivers are `static_cast<CfObjectMove*>` downcasts.
+- Open: receivers that are still views carry a `reinterpret_cast<cf::CfObjectMove*>`. Retype each view to CfObjectActor/CfObjectMove in its own TU's landing:
+  - the `mSub` at +0x3E9C views: CfObjectImplPc pcActor/res/pl, CfObjectImplWalker walkActor, CfObjectImplMove mActor->sub/other->sub, CfObjectImplEne battleObj
+  - CtrlMoveEne obj->mSub2 / sub / sub2 / moveSub
+  - CfResReloadImpl field_00
+  - CfGimmickObject CfMapObjList entries
+  - code_801862C0 mObjects[]
+  - CfObjectImplWalker CfWalkActorObj

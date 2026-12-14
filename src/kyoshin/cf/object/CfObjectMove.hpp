@@ -104,16 +104,11 @@ void CfModel_SyncVisFlag(cf::CfObjectModel* moveObj, u32 flag);
 // (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 // TU-private imports of CfObjectMove.cpp live in CfObjectMoveImports.hpp.
 
-// Battle-status setter (retail unmangled C symbol; canonical 5-arg form
-// matching CfObjectActor.hpp / CtrlNpc.hpp / all call sites; the retail
-// body only consumes r3-r6). Declared here so the CfObjectMove.cpp
-// definition inherits C linkage without a local extern "C".
-extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
 
 namespace cf {
     // Byte view of CfObjectMove::mFlags6C9 as bitfields (MWCC lays out the
     // first-declared field at the MSB). top3 spans word bits 24-26; clearing
-    // it emits the retail rlwinm r0,r0,0,27,23 that CfObjectMove_setAnimModeArgs keeps (a
+    // it emits the retail rlwinm r0,r0,0,27,23 that CfObjectMove::setAnimModeArgs keeps (a
     // plain byte AND folds the mask to 27,31 via range analysis). mid4 spans
     // word bits 27-30 and b0 is word bit 31: the ctor's flag init assigns
     // mid4 = 10 and b0 = 0, which MWCC decomposes into the retail
@@ -237,6 +232,7 @@ namespace cf {
         void updateSpeedA8(u32 arg);
         void ensureAnimTargets();
         void* getSubObj54();
+        void setAnimModeArgs(int anim, int noBlend, int tag, int seed);
         void resetAnimModeArgs();
         void forwardNpcSignal(u8 enable);
         void setModelDisplayFlag(int flag);

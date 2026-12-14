@@ -415,7 +415,7 @@ int CfResBuffer::fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4) {
 int CfResBuffer::setPAnimMode(void* p1) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
-        CfObjectMove_setAnimModeArgs((u8*)player, (int)p1, 0, 0, 1);
+        player->setAnimModeArgs((int)p1, 0, 0, 1);
     }
     return 0;
 }

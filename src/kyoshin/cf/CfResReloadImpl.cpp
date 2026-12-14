@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // CActorParam_getScale on the owning actor
@@ -496,7 +495,7 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
         self->field_00->field_68 |= 0x00100000;
     }
     if (self->field_00->field_64 & 0x8) {
-        CfObjectMove_setAnimModeArgs((u8*)self->field_00, self->field_00->field_6C4, 0, -1, 1);
+        reinterpret_cast<cf::CfObjectMove*>(self->field_00)->setAnimModeArgs(self->field_00->field_6C4, 0, -1, 1);
     }
     // x & -3 lowers to the retail wrap-mask rlwinm(0,31,29)
     self->field_00->field_6C &= -3;

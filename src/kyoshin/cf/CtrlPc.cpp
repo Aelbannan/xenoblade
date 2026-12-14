@@ -401,7 +401,7 @@ void cf::CtrlPc::decideAction() {
     }
     mField14 = lbl_eu_80666720;
     player()->CfObject_setMoveHeadAngle(mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*player()), 3, 0, -1, 1);
+    player()->setAnimModeArgs(3, 0, -1, 1);
     player()->setStateBitFlag(4);
 }
 

@@ -85686,7 +85686,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CfObjectMove_setAnimModeArgs",
-      "symbol": "CfObjectMove_setAnimModeArgs",
+      "symbol": "setAnimModeArgs__Q22cf12CfObjectMoveFiiii",
       "address": "0x800BEA98",
       "size": "0x78",
       "unit": "kyoshin/cf/object/CfObjectMove",

@@ -29,7 +29,6 @@ int sChainVoiceIdMode2Default[3] = { 0x7DB, 0x7DC, 0x7DF };
 // CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
 // CBattleManager.hpp - keep it out of the header like the trio above.
 // (func_800F3970: single shared decl on kyoshin/cf/CBattleManager.hpp.)
-extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -536,8 +535,7 @@ void cf::CChain::TickChain() {
         } else {
             actor = 0;
         }
-        CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*actor->unk0), 0x1b, 0,
-                      3, 1);
+        actor->unk0->setAnimModeArgs(0x1b, 0, 3, 1);
         if ((int)(s8)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -1017,8 +1015,8 @@ void cf::CChain::TickChain() {
                 } else {
                     actor = 0;
                 }
-                u32 battleObj = (actor != 0) ? (u32)actor->unk0 : 0;
-                CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*(cf::CfObjectActor*)battleObj), 0x1b, 0, 5, 1);
+                cf::CfObjectActor* battleObj = (actor != 0) ? actor->unk0 : 0;
+                battleObj->setAnimModeArgs(0x1b, 0, 5, 1);
             }
             mHead.field_5 =
                 (u8)(ml::math::mtRand(2) != 0);

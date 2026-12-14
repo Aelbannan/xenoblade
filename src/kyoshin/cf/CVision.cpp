@@ -7,7 +7,6 @@
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <types.h>
 #include "monolib/scn/CScn.hpp"
@@ -995,14 +994,14 @@ void CVision::resumeVisionFromFader() {
         ((cf::CfObjectActor*)p1)->CfObject_pushRefreshValue(1.0f);
         if (sub->field_824 & 0x20000) {
             ((cf::CfObjectActor*)p1)->CfObjectMove_setTargetC4Arg(1);
-            CfObjectMove_setAnimModeArgs((u8*)p1 + 0x3e9c, 0x11, 1, -1, 1);
+            ((cf::CfObjectActor*)p1)->setAnimModeArgs(0x11, 1, -1, 1);
         } else {
-            CfObjectMove_setAnimModeArgs((u8*)p1 + 0x3e9c, 0x1, 1, -1, 1);
+            ((cf::CfObjectActor*)p1)->setAnimModeArgs(0x1, 1, -1, 1);
         }
         dispatchItemLoad(p1, 0x4000);
         if (p1 != p2) {
             ((cf::CfObjectActor*)p2)->CfObject_pushRefreshValue(1.0f);
-            CfObjectMove_setAnimModeArgs((u8*)p2 + 0x3e9c, 0x1, 1, -1, 1);
+            ((cf::CfObjectActor*)p2)->setAnimModeArgs(0x1, 1, -1, 1);
             dispatchItemLoad(p2, 0x4000);
             p2->field_3388 |= 0x2;
         }
@@ -1425,7 +1424,7 @@ void CVision::driveSubVisionFx() {
         p.mid.h_10 = 0;
         p.mid.b_06 = 6;
         aiRingPrepend(&((CVisionFusion*)fu)->field_3380, &p);
-        CfObjectMove_setAnimModeArgs((u8*)fu + 0x3e9c, 1, 0, -1, 1);
+        ((cf::CfObjectActor*)fu)->setAnimModeArgs(1, 0, -1, 1);
         if (aiFetchAction(&((CVisionFusion*)fu)->field_3380, &p) == 0) {
             aiActionClearBits0006(&((CVisionFusion*)fu)->field_3380);
             CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);

@@ -5,7 +5,6 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 // Owner-header decls for imports whose copies were removed from CAIAction.hpp:
@@ -2627,8 +2626,7 @@ extern "C" void aiRebootAction(cf::CAIAction* action) {
                 cf::CfObjectActor* pr3 = action->unkB14;
                 tagC = *(u32*)pr3->CActorState::unk4->getStateData();
                 if (testActorStatus(pr3, &tagC, 0x805) == 0) {
-                    CfObjectMove_setAnimModeArgs(
-                        (u8*)action->unkB14 + 0x3E9C, 0x31, 0, -1, 1);
+                    action->unkB14->setAnimModeArgs(0x31, 0, -1, 1);
                 }
             }
         }

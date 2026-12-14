@@ -16,7 +16,7 @@
 #include "kyoshin/cfsys/CfObjectImplWalker.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp" // CfObjectMove_setAnimModeArgs (owner decl)
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <monolib/device/CDeviceVI.hpp>
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -201,7 +201,7 @@ L2EE8:
         ((cf::CfWalkBattleObjSync*)(uintptr_t)walkActor(this))
             ->vf11C(1.0f);
         ((cf::CfWalkBattleObjSync*)(uintptr_t)walkActor(this))->vf314();
-        CfObjectMove_setAnimModeArgs((u8*)&walkActor(this)->mSub, 0x2f, 1, -1, 1);
+        reinterpret_cast<cf::CfObjectMove*>(&walkActor(this)->mSub)->setAnimModeArgs(0x2f, 1, -1, 1);
         walkActor(this)->mSub.m08(0x200);
         handleFieldTransition__Q22cf13CfGameManagerFv();
         goto L313C;
@@ -316,7 +316,7 @@ L3360:
             cf::CfWalkBattleObj* battleObj = walkActor(this);
             v4 = battleObj->field_04->b30()->field_0;
             if (testActorStatus(battleObj, &v4, 0x806) != 0) {
-                CfObjectMove_setAnimModeArgs((u8*)&walkActor(this)->mSub, 0x31, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&walkActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
                 cf::CfWalkBattleObj* battleObj2 = walkActor(this);
                 v5 = battleObj2->field_04->b30()->field_0;
@@ -1403,7 +1403,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     if (sub != 0) {
         sub->vf88(0);
     }
-    CfObjectMove_setAnimModeArgs((u8*)actor, 0x21, 0, -1, 1);
+    reinterpret_cast<cf::CfObjectMove*>(actor)->setAnimModeArgs(0x21, 0, -1, 1);
     CfObjectTbox_ForwardToImpl(actor, 1);
     UIWin_ControlWindowLists(1, 0);
     gmGameFlags |= 0x200000;

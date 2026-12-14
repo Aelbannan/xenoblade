@@ -132,7 +132,7 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
         if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf1) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
-        CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
+        reinterpret_cast<cf::CfObjectMove*>(&mActor->sub)->setAnimModeArgs(0xb, 0, -1, 1);
         break;
     case 0xf:
         if ((param->unk30 & 8) == 0)
@@ -154,10 +154,10 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
                 // reports 5.
             CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
             if (sub->field_C4->field374 != 5) {
-                CfObjectMove_setAnimModeArgs((u8*)sub, 0xc, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0xc, 0, -1, 1);
                 sub = &mActor->sub;
                 if (sub->field_C4->field374 != 5)
-                    CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
             }
             } else {
                 aiActionClearBlockADC(mActor->mst.buf);
@@ -210,14 +210,14 @@ void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
             CfActorObj* ac = mActor;
             if ((ac->sub.field_64 & 2) != 0) {
                 if (actorHasStatus(ac, 0xa) != 0)
-                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(&mActor->sub)->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
                 if (actorHasStatus(ac, 0xa) != 0)
-                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(&mActor->sub)->setAnimModeArgs(0x31, 0, -1, 1);
             }
         } else {
             if (actorHasStatus(mActor, 0x805) == 0)
-                CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&mActor->sub)->setAnimModeArgs(0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
         if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xee) != 0)
@@ -345,10 +345,10 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
         if ((sub->field_64 & 2) != 0) {
             if ((sub->field_C4->field4EC & 2) == 0) {
-                CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x30, 0, -1, 1);
             }
         } else {
-            CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x30, 0, -1, 1);
         }
         break;
     }
@@ -392,7 +392,7 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             break;
         CfEmbeddedSubObj_3E9C* subF = &mActor->sub;
         if ((subF->field_64 & 2) != 0)
-            CfObjectMove_setAnimModeArgs((u8*)subF, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(subF)->setAnimModeArgs(0x31, 0, -1, 1);
         break;
     }
     case 0x33:
@@ -522,7 +522,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             mst->field_214 = 0;
             mst->field_210 = 0;
             aiActionClearBlockADC(mActor->mst.buf);
-            CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&mActor->sub)->setAnimModeArgs(0x31, 0, -1, 1);
         } else {
             dispatchItemLoad(mActor, 5);
             mActor->f138();
@@ -1484,7 +1484,7 @@ tail:
                 cf::CActParamAnimGame* oEvt = other->sub.field_C4;
                 cf::CActParamAnimGame* sEvt = aT2->sub.field_C4;
                 setAnimCount(oEvt, (sEvt != nullptr) ? sEvt->field374 : 0);
-                CfObjectMove_setAnimModeArgs((u8*)&other->sub, kind, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&other->sub)->setAnimModeArgs(kind, 0, -1, 1);
                 aT2->vf5d0();
             } else {
                 aT2->sub.field_71C = 0;

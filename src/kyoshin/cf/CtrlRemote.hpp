@@ -244,7 +244,6 @@ struct CtrlEnumListSweep {
 
 extern "C" int CfCmd_PickChain(void* res, void* actor, int mode, void* filter);
 extern "C" void AddZealEffect(void* obj, int arg);
-extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
 void CCharVoiceMan_PushChainVoiceNode(void* a, void* b);
 
 namespace cf {

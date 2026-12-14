@@ -5,7 +5,6 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "monolib/scn/CScn.hpp"
 
 #include <cstdio>
@@ -114,7 +113,7 @@ reinterpret_cast<cf::CfObjectMove*>(npc->mField28)->CfObjectMove_setTargetC4Arg(
         }
     }
     if (param <= 3) {
-        CfObjectMove_setAnimModeArgs((u8*)npc->mField28, 1, 1, -1, 1);
+        npc->mField28->setAnimModeArgs(1, 1, -1, 1);
     }
     npc->field_174 = 0;
     npc->field_172 = 0;
@@ -186,7 +185,7 @@ bodyStart:
                 goto tail;
             if (this->field_170 < 1)
                 goto tail;
-            CfObjectMove_setAnimModeArgs((u8*)this->mField28, this->field_170, 1, -1, 1);
+            this->mField28->setAnimModeArgs(this->field_170, 1, -1, 1);
             this->mField2C |= 0x10;
             goto tail;
         }
@@ -313,7 +312,7 @@ bodyStart:
             return;
         this->mField14 = lbl_eu_80666698;
         reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_setMoveHeadAngle(this->mFieldC);
-        CfObjectMove_setAnimModeArgs((u8*)this->mField28, 3, 0, -1, 1);
+        this->mField28->setAnimModeArgs(3, 0, -1, 1);
         reinterpret_cast<cf::CObjectState*>(this->mField28)->setStateBitFlag(4);
             return;
     }
@@ -407,7 +406,7 @@ void cf::CtrlNpc::updateTalk() {
                     f32 h = 0.024543693f *
                             nw4r::math::Atan2FIdx(diffCopy.x, diffCopy.z);
                     reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_setMoveHeadAngle(h);
-                    CfObjectMove_setAnimModeArgs((u8*)this->mField28, 3, 0, -1, 1);
+                    this->mField28->setAnimModeArgs(3, 0, -1, 1);
                 } else {
                     this->field_174 = 0;
                 }
@@ -424,15 +423,15 @@ void cf::CtrlNpc::updateTalk() {
         if (reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags(1) == 0) {
             if (reinterpret_cast<cf::CObjectState*>(this->mField28)->setStateBitMask0(1, 0) != 0 && this->field_174 != 0) {
                 reinterpret_cast<cf::CfObject*>(this->mField28)->CfObject_setMoveHeadAngle(this->field_178);
-                CfObjectMove_setAnimModeArgs((u8*)this->mField28, 3, 0, -1, 1);
+                this->mField28->setAnimModeArgs(3, 0, -1, 1);
                 if (reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags8(0x1000) == 0) {
-                    CfObjectMove_setAnimModeArgs((u8*)this->mField28, this->field_174, 0, -1, 1);
+                    this->mField28->setAnimModeArgs(this->field_174, 0, -1, 1);
                     this->field_174 = 0;
                 }
             }
             if (this->field_174 != 0 && reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags8(0x1000) == 0 &&
                 reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags8(1) == 0) {
-                CfObjectMove_setAnimModeArgs((u8*)this->mField28, this->field_174, 0, -1, 1);
+                this->mField28->setAnimModeArgs(this->field_174, 0, -1, 1);
                 this->field_174 = 0;
             }
         }
@@ -652,7 +651,7 @@ void CtrlNpcSetupMoveAction(cf::CtrlNpc* npc,
     if (npc->mField28 != 0) {
         reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_setMoveHeadAngle(heading);
         if (reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_isMoveActiveNow() != 0)
-            CfObjectMove_setAnimModeArgs((u8*)npc->mField28, 3, 0, -1, 1);
+            npc->mField28->setAnimModeArgs(3, 0, -1, 1);
     }
 }
 #define lbl_eu_80666698 sdata2_CtrlNpc.f0
@@ -785,7 +784,7 @@ float cf::CfObjectModel::CfObject_getProgressLow() { return static_cast<cf::CfOb
 void CtrlNpcFireAnimMode16C(cf::CtrlNpc* npc) {
     cf::CfObjectMove* obj = npc->mField28;
     if (NpcCharView(obj)->field_C4 != 0) {
-        CfObjectMove_setAnimModeArgs((u8*)obj, npc->field_16C, 0, -1, 1);
+        obj->setAnimModeArgs(npc->field_16C, 0, -1, 1);
         npc->field_BE += 1;
     }
 }
@@ -797,9 +796,9 @@ void CtrlNpcFireAnimMode16CorE(cf::CtrlNpc* npc) {
     cf::CfObjectMove* obj = npc->mField28;
     if (NpcCharView(obj)->field_C4 != 0) {
         if (npc->field_16C != 0) {
-            CfObjectMove_setAnimModeArgs((u8*)obj, npc->field_16C, 1, -1, 1);
+            obj->setAnimModeArgs(npc->field_16C, 1, -1, 1);
         } else {
-            CfObjectMove_setAnimModeArgs((u8*)obj, npc->field_16E, 1, -1, 1);
+            obj->setAnimModeArgs(npc->field_16E, 1, -1, 1);
             npc->field_BE += 1;
         }
         npc->field_BE += 1;
@@ -815,7 +814,7 @@ void CtrlNpcFireAnimModeIdleE(cf::CtrlNpc* npc) {
     if (flag != 0 && (obj->CfObject_queryTargetState() != 0 || flag->getAnimModelId() == 1)) {
         if (npc->field_16E != 0) {
             int zero = (npc->mField28->CfObject_getNpcTargetAction() == 0);
-            CfObjectMove_setAnimModeArgs((u8*)npc->mField28, npc->field_16E, zero, -1, 1);
+            npc->mField28->setAnimModeArgs(npc->field_16E, zero, -1, 1);
         }
         npc->field_BE += 1;
     }
@@ -883,7 +882,7 @@ void CtrlNpcTurnToTarget(cf::CtrlNpc* npc) {
     if (npc->mField28 != 0) {
         reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_setMoveHeadAngle(f1);
         if (reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_isMoveActiveNow() != 0)
-            CfObjectMove_setAnimModeArgs((u8*)npc->mField28, 3, 0, -1, 1);
+            npc->mField28->setAnimModeArgs(3, 0, -1, 1);
     }
     npc->field_BE = 2;
     npc->field_B8 = (s16)(ml::math::mtRand(128) + 64);
@@ -1128,7 +1127,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
                 if (ch != 0) {
                     reinterpret_cast<cf::CfObject*>(ch)->CfObject_setMoveHeadAngle(npc->mFieldC);
                     if (reinterpret_cast<cf::CfObject*>(ch)->CfObject_isMoveActiveNow() != 0)
-                        CfObjectMove_setAnimModeArgs((u8*)ch, 3, 0, -1, 1);
+                        ch->setAnimModeArgs(3, 0, -1, 1);
                 }
             }
         } else {
@@ -1140,7 +1139,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
                 if (ch != 0) {
                     reinterpret_cast<cf::CfObject*>(ch)->CfObject_setMoveHeadAngle(npc->mFieldC);
                     if (reinterpret_cast<cf::CfObject*>(ch)->CfObject_isMoveActiveNow() != 0)
-                        CfObjectMove_setAnimModeArgs((u8*)ch, 3, 0, -1, 1);
+                        ch->setAnimModeArgs(3, 0, -1, 1);
                 }
             }
             npc->field_C4 = nextWp;
@@ -1275,7 +1274,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* npc) {
                 if (obj2 != 0) {
                     reinterpret_cast<cf::CfObject*>(obj2)->CfObject_setMoveHeadAngle(npc->mFieldC);
                     if (reinterpret_cast<cf::CfObject*>(obj2)->CfObject_isMoveActiveNow() != 0)
-                        CfObjectMove_setAnimModeArgs((u8*)obj2, 3, 0, -1, 1);
+                        obj2->setAnimModeArgs(3, 0, -1, 1);
                 }
             }
             if ((gmPauseFlags & 0x20) != 0)
@@ -1362,7 +1361,7 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* npc) {
         if (npc->mField28 != 0) {
             reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_setMoveHeadAngle(npc->mFieldC);
             if (reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_isMoveActiveNow() != 0)
-                CfObjectMove_setAnimModeArgs((u8*)npc->mField28, 3, 0, -1, 1);
+                npc->mField28->setAnimModeArgs(3, 0, -1, 1);
         }
     }
     return 0;

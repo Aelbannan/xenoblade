@@ -1419,25 +1419,24 @@ void cf::CfObjectMove::setMoveModeField(u32 value) {
     }
 }
 
-void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
-    // Store the two 6C4/6C8 fields and merge `b` into the top bits of
+void cf::CfObjectMove::setAnimModeArgs(int anim, int noBlend, int tag, int seed) {
+    // Store the two 6C4/6C8 fields and merge `noBlend` into the top bits of
     // mFlags6C9 (rlwimi), then when a C4 target exists forward the incoming
     // args to the CActParamAnim reset helper and, unless the +0x64 flag bit
     // 3 is set, reset 6C4/6C8 to 1/-1 and clear the merged bits.
-    cf::CfObjectMove* moveObj = (cf::CfObjectMove*)obj;
-    ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
-    moveObj->mField6C4 = a;
-    moveObj->mField6C8 = c;
-    moveObj->mMode6C9.top3 = b;
+    ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
+    mField6C4 = anim;
+    mField6C8 = tag;
+    mMode6C9.top3 = noBlend;
     if (target != 0) {
-        startAnimSlot(target, a, b, c, d);
-        if ((moveObj->unk64 & 0x8) == 0) {
-            moveObj->mField6C4 = 1;
-            moveObj->mField6C8 = -1;
+        startAnimSlot(target, anim, noBlend, tag, seed);
+        if ((unk64 & 0x8) == 0) {
+            mField6C4 = 1;
+            mField6C8 = -1;
             // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23
             // directly (a plain `& ~0xE0` on the byte field folds the mask
             // to 27,31 via byte-range analysis).
-            moveObj->mMode6C9.top3 = 0;
+            mMode6C9.top3 = 0;
         }
     }
 }

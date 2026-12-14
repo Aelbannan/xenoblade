@@ -5,7 +5,6 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -200,12 +199,12 @@ void cf::CfObjectImplEne::onBattleChange() {
     if (testActorStatus(battleObj, &idG, 0x1a) != 0) return;
     if (testActorStatus(battleObj, &idH, 0x19) != 0) return;
     if (testActorStatus(battleObj, &idI, 0x04000000) != 0) {
-        CfObjectMove_setAnimModeArgs((u8*)&battleObj->mSub, 5, 0, -1, 1);
+        reinterpret_cast<cf::CfObjectMove*>(&battleObj->mSub)->setAnimModeArgs(5, 0, -1, 1);
         if (battleObj->field_3F60 == 0) dispatchItemLoad(battleObj, 0x1c);
         return;
     }
     dispatchItemLoad(battleObj, 0x04000000);
-    CfObjectMove_setAnimModeArgs((u8*)&battleObj->mSub, 5, 0, -1, 1);
+    reinterpret_cast<cf::CfObjectMove*>(&battleObj->mSub)->setAnimModeArgs(5, 0, -1, 1);
     if (battleObj->field_3F60 == 0) dispatchItemLoad(battleObj, 0x1c);
 
     // If a live vision target matches, run the removal sequence.

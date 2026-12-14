@@ -15,7 +15,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/plugin/pluginCfs.hpp"
@@ -1726,7 +1725,7 @@ int setActMapObj(VMThread* vmThread) {
     cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(mapObjId & 0xFFFF));
     if (mapObj != NULL) {
         if (mapObj->mTarget[0] != 0) {
-            CfObjectMove_setAnimModeArgs((u8*)mapObj, state, 0, -1, 1);
+            mapObj->setAnimModeArgs(state, 0, -1, 1);
         }
     }
 

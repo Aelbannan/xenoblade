@@ -948,9 +948,7 @@ int setAct(VMThread* pThread, int handle) {
     }
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
-    // CfObjectMove_setAnimModeArgs is header-declared as the 4-arg form; retail call sites
-    // pass a 5th arg (r7=1) the callee ignores -- cast to keep the r3-r7 setup.
-    ((void (*)(void*, int, int, int, int))&CfObjectMove_setAnimModeArgs)(obj, actionId, 0, -1, 1);
+    obj->setAnimModeArgs(actionId, 0, -1, 1);
     if (fixedParam != 1) {
         float f = (float)(s32)fixedParam / 4096.0f;
         obj->CfObject_pushRefreshValue(f);
@@ -1049,12 +1047,10 @@ int turn(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int angle = vmArgIntGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     float f = (float)(s32)angle * ml::deg2rad;
     obj->CfObject_setMoveHeadAngle(f);
-    // CfObjectMove_setAnimModeArgs is header-declared as the 4-arg form; retail call sites
-    // pass a 5th arg (r7=1) the callee ignores -- cast to keep the r3-r7 setup.
-    ((void (*)(void*, int, int, int, int))&CfObjectMove_setAnimModeArgs)(obj, 3, 0, -1, 1);
+    obj->setAnimModeArgs(3, 0, -1, 1);
     return 0;
 }
 

@@ -6,7 +6,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfTFile.hpp" // CfT_FrameCountA (owner)
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -394,9 +393,9 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
                 u32 f = gimObj->field_74;
                 if ((f & 0x10000) != 0 && (f & 0x8000) != 0 &&
                     (f & 0x01000000) != 0)
-                    CfObjectMove_setAnimModeArgs(obj, 0x24, 0, lodId, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(0x24, 0, lodId, 1);
                 else
-                    CfObjectMove_setAnimModeArgs(obj, statusId, 0, lodId, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(statusId, 0, lodId, 1);
             }
         }
     }
@@ -751,7 +750,7 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
     if (step->field_04 != 0 && self->field_68 != 0) {
         u8* obj = (u8*)cf::CfMapObjList::getEntry(self->field_68);
         if (obj != 0)
-            CfObjectMove_setAnimModeArgs(obj, step->field_04, 0, step->field_06, 1);
+            reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(step->field_04, 0, step->field_06, 1);
     }
 
     if (step->field_08 & 0x4) {

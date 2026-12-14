@@ -488,7 +488,7 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
         if (testActorStatus(this, (int*)&state, 6) ||
             ((state2 = *(void**)(*(cf::CObjectState**)((u8*)this + 4))->getStateData()),
                 testActorStatus(this, (int*)&state2, 9))) {
-            CfObjectMove_setAnimModeArgs((u8*)this + 0x3E9C, 0x1B, 0, 6, 1);
+            setAnimModeArgs(0x1B, 0, 6, 1);
         }
     actedDone:;
     }

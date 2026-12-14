@@ -94,7 +94,6 @@ struct ArtsSelStateViewPc {
 };
 ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
 
-extern "C" void CfObjectMove_setAnimModeArgs(u8* owner, int a, int b, int c, int d); // u8* (not void*) to match CfObjectMove.hpp/CfObjectMoveApi.hpp - distinct extern "C" first-param types are an illegal overload when co-visible
 // void* parameter form matches CAIAction.hpp's declaration (two extern "C"
 // overloads of the same name are illegal).
 // C-linkage so call relocs keep the retail unmangled names (and MWCC does

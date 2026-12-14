@@ -3,7 +3,6 @@
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -212,7 +211,7 @@ L_887F4:
     }
     this->mField14 = 0.0f;
     this->field_0x80->CfObject_setMoveHeadAngle(this->mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>(this->field_0x80), 0x3, 0, -0x1, 0x1);
+    static_cast<cf::CfObjectMove*>(this->field_0x80)->setAnimModeArgs(0x3, 0, -0x1, 0x1);
     this->field_0x80->setStateBitFlag(0x4);
 end:
     return;

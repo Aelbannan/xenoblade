@@ -5844,14 +5844,14 @@ SysWinLog_DrivePair((cf::CfObjectActor*)target, (cf::CfObjectActor*)attacker);
                 // -> 0x6360
             } else if (localMove.field_74 & 0x2) {
                 if (!hasStatus(target, 0xA) && !hasStatus(target, 0xB)) {
-                    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)attacker), 0x2D, 0, -1, 1);
+                    static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)attacker)->setAnimModeArgs(0x2D, 0, -1, 1);
                     if (mChain.HasMemberEntry((cf::CfObjectActor*)target) == 0) {
-                        CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x2E, 0, -1, 1);
+                        static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x2E, 0, -1, 1);
                     }
                 }
             } else if (localMove.field_74 & 0x60) {
                 if (!hasStatus(target, 0xA) && !hasStatus(target, 0xB)) {
-                    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)attacker), 0x2D, 0, -1, 1);
+                    static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)attacker)->setAnimModeArgs(0x2D, 0, -1, 1);
                     if (localMove.field_74 & 0x40) {
                         bindIndexedEffect(0xB0, (int)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target));
                     }
@@ -5881,7 +5881,7 @@ SysWinLog_DrivePair((cf::CfObjectActor*)target, (cf::CfObjectActor*)attacker);
                             } else {
                                 st2->field468 = 0.0f;
                             }
-                            CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1D, 0, -1, 1);
+                            static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x1D, 0, -1, 1);
                         }
                     } else if (localMove.field_74 & 0x20000) {
                         // ether hit
@@ -5920,13 +5920,13 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
                                     ((cf::CActorParam*)target)->CActorParam_addSecondGauge(1);
                                 }
                             }
-                            CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1E, 0, -1, 1);
+                            static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x1E, 0, -1, 1);
                         }
                     } else {
                         if (!hasStatus(target, 0x800) && !hasStatus(target, 0x1D) &&
                             !hasStatus(target, 0x801)) {
                             if (appliedDamage > 0) {
-                                CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x4, 0, -1, 1);
+                                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x4, 0, -1, 1);
                             }
                         }
                     }
@@ -6012,7 +6012,7 @@ f32 c0 = getArtsScaledSpeed((const u8*)sub);
                     }
                     *(s32*)((u8*)((cf::CfObjectActor*)target)->CfObject_getCurrentTarget() + 0x1C) = chainSlot;
                     if (!hasStatus(target, 0x802)) {
-                        CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x2C, 0, -1, 1);
+                        static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x2C, 0, -1, 1);
                     }
                 }
             }
@@ -6569,11 +6569,11 @@ postLoop:
             }
 
             if (bm->mFlags74 & 0x2) {               // 0x8AEC
-                CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x2D, 0, -1, 1);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->setAnimModeArgs(0x2D, 0, -1, 1);
                 if (mChain.HasMemberEntry((cf::CfObjectActor*)target) == 0)
-                    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x2E, 0, -1, 1);
+                    static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x2E, 0, -1, 1);
             } else if (bm->mFlags74 & 0x60) {       // 0x8B40
-                CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor), 0x2D, 0, -1, 1);
+                static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor)->setAnimModeArgs(0x2D, 0, -1, 1);
                 if (bm->mFlags74 & 0x40)
                     bindIndexedEffect(0xB0, (u32)(target ? (size_t)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target) : 0));
             } else {
@@ -6611,7 +6611,7 @@ postLoop:
                             md2->field468 = getArtsFacing(sub);   // 0x8D48
                         }
                     }
-                    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1D, 0, -1, 1);   // 0x8D68
+                    static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x1D, 0, -1, 1);   // 0x8D68
                 } else if (bm->mFlags74 & 0x4000) { // 0x8D84
                     cf::CActParamAnimGame* md = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                     if (!(md->field530 & 1)) {
@@ -6646,7 +6646,7 @@ md2->field474 = getArtsScaledSpeed((const u8*)sub);
                         ((cf::CActorParam*)target)->CActorParam_setGaugeRateB(getArtsGaugeRate(sub));
                         ((cf::CActorParam*)target)->CActorParam_addSecondGauge(1);
                     }
-                    CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1E, 0, -1, 1);   // 0x8F3C
+                    static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target)->setAnimModeArgs(0x1E, 0, -1, 1);   // 0x8F3C
                 } else {
                     void* sub4 = reinterpret_cast<cf::CActorState*>(target)->unk4;
                     int v = *(u32*)((cf::CObjectState*)(sub4))->getStateData();
@@ -10994,7 +10994,7 @@ void cf::CBattleManager::refreshChainEnum() {
             mActorList2.mStartNodePtr->mNext;
         while (cur != mActorList2.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
-            CfObjectMove_setAnimModeArgs((u8*)actor + 0x3e9c, 0x31, 0, -1, 1);
+            actor->setAnimModeArgs(0x31, 0, -1, 1);
             cur = cur->mNext;
         }
     }

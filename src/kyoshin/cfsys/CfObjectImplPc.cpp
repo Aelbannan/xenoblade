@@ -323,8 +323,7 @@ L_tail:
                             if (pl != 0) {
                                 u32 pid = *pl->field_04->vf30();
                                 if (testActorStatus(pl, &pid, 0x1c) == 0) {
-                                    CfObjectMove_setAnimModeArgs((u8*)&pl->mSub,
-                                        5, 0, -1, 1);
+                                    reinterpret_cast<cf::CfObjectMove*>(&pl->mSub)->setAnimModeArgs(5, 0, -1, 1);
                                 }
                             }
                         }
@@ -381,7 +380,7 @@ L_tail:
                 if (h50.get()->mObjList.mCount != 0) {
                     pcActor(this)->v11C(1.0f);
                     pcActor(this)->v314();
-                    CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x2f, 1, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x2f, 1, -1, 1);
                     pcActor(this)->mSub.v08(0x200);
                 }
             }
@@ -412,7 +411,7 @@ L_tail:
         if (testActorStatus(pcActor(this), &e, 0x04000000) == 0) {
             // Raise: push the battle-start state; when nothing is paired,
             // also arm the 0x1c flag for next time.
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 5, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(5, 0, -1, 1);
             if (pcActor(this)->field_3F60 == 0) {
                 dispatchItemLoad(pcActor(this), 0x1c);
             }
@@ -447,7 +446,7 @@ L_tail:
                     o2->vf2FC((s32)(t->field_10 * pb[4]) / 2);
                 }
             }
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 5, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(5, 0, -1, 1);
             CfObjectImplPcEA444* res = reinterpret_cast<CfObjectImplPcEA444*>(
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
             cf::CfGameManager::getInstance();
@@ -659,7 +658,7 @@ L_reset:
                 battle->field_3380.field_3594 = 0;
                 battle->field_3380.field_3590 = 0;
                 aiActionClearBlockADC(&pcActor(this)->field_3380);
-                CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
             } else {
                 battle = pcActor(this);
                 f803b = *battle->field_04->vf30();
@@ -957,7 +956,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 hit = testActorStatus(res, &f9, 9) != 0;
             }
             if (hit) {
-                CfObjectMove_setAnimModeArgs((u8*)&res->mSub, 0x1b, 0, 6, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&res->mSub)->setAnimModeArgs(0x1b, 0, 6, 1);
             }
             if (pcActor(this)->vf290() == 0) {
                 break;
@@ -1064,7 +1063,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             if (testActorStatus(res, &w, 0x1c) == 0) {
                 break;
             }
-            CfObjectMove_setAnimModeArgs((u8*)&res->mSub, 0x2f, 1, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&res->mSub)->setAnimModeArgs(0x2f, 1, -1, 1);
             s32 dmg = 100;
             cf::CActorParamStatusTable* q7a = pcActor(this)->vf290();
             if (q7a != 0) {
@@ -1217,7 +1216,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         // Flag word 0x200000 (retail: lis r4, 0x20).
         if (sub->v0C(0x200000) != 0) {
             pcActor(this)->mSub.v10();
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x1b, 0, 6, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x1b, 0, 6, 1);
             return;
         }
     }
@@ -1342,26 +1341,26 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         }
         if (pcActor(this)->field_3F28 == 5 &&
             ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf1) == 0) {
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
         }
         goto L_case_end;
     L_st_c:
         if (pcActor(this)->field_3F28 == 2) {
             if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xeb) == 0) {
-                CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
             }
             goto L_case_end;
         }
         if (pcActor(this)->field_3F28 == 5) {
             if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xef) == 0) {
-                CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+                reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
             }
         }
         goto L_case_end;
     L_st_d:
         if (pcActor(this)->field_3F28 == 5 &&
             ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf0) == 0) {
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
         }
     L_case_end:
         break;
@@ -1837,7 +1836,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
         if (reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)->field_8C == 2 &&
             reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(&pcActor(this)->mSub)
                 ->field_C4->field374 != 0xb) {
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x31, 0, -1, 1);
         }
         break;
     case 0xef: {
@@ -1847,7 +1846,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
             s32 state = sub->field_C4->field374;
             if (state != 0xb) {
                 if (state == 0xc) {
-                    CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
                 } else {
                     setAnimCount(sub->field_C4, 0xb);
                 }
@@ -1859,7 +1858,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
-            CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
             CCharVoiceMan_EnqueuePcStateVoice(pcActor(this));
         }
         break;
@@ -1868,13 +1867,13 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
         cf::CfObjectImplPcSub3E9CData* sub = reinterpret_cast<cf::CfObjectImplPcSub3E9CData*>(
             &pcActor(this)->mSub);
         if (sub->field_8C == 5 && sub->field_C4->field374 != 0xb) {
-            CfObjectMove_setAnimModeArgs((u8*)sub, 0x31, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x31, 0, -1, 1);
         }
         break;
     }
     case 0xf8:
         if (pcActor(this)->v2BC() == 0) {
-            CfObjectMove_setAnimModeArgs((u8*)&pcActor(this)->mSub, 0x2f, 0, -1, 1);
+            reinterpret_cast<cf::CfObjectMove*>(&pcActor(this)->mSub)->setAnimModeArgs(0x2f, 0, -1, 1);
             // Re-dispatch a synthetic 0x93 event (float payload swapped)
             // into the battle manager.
             cf::CBattleStateEntry copy = *param;

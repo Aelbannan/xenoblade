@@ -897,7 +897,7 @@ impl->field_00->CfObject_syncModelRate(1.0f);
     impl->field_00->CfObject_setMoveValue(lbl_eu_80666B08);
     impl->field_00->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
     if (impl->field_00->unk64 & 0x2) {
-        CfObjectMove_setAnimModeArgs((u8*)impl->field_00, 1, 0, -1, 1);
+        impl->field_00->setAnimModeArgs(1, 0, -1, 1);
         if (flag != 0) {
             if (impl->field_00->mTarget[0] != 0) {
                 ((cf::CfResPcC4Obj*)impl->field_00->mTarget[0])->field_4EC =

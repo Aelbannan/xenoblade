@@ -1446,7 +1446,7 @@
    "extern_c_nonlbl_decl": 51,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
-   "ptr_arith": 90,
+   "ptr_arith": 89,
    "void_ptr": 182
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
@@ -1532,7 +1532,7 @@
    "deref_arith": 3,
    "extern_c_nonlbl_decl": 18,
    "extern_c_nonlbl_def": 8,
-   "ptr_arith": 22,
+   "ptr_arith": 18,
    "self_params": 15,
    "void_ptr": 40
   },
@@ -1798,7 +1798,6 @@
   },
   "src/kyoshin/cf/chain/CChain.cpp": {
    "asm_code": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "goto_count": 5,
    "pseudo_member": 2,
@@ -1862,7 +1861,7 @@
    "deref_arith": 23,
    "extern_c_nonlbl_def": 5,
    "goto_count": 20,
-   "ptr_arith": 33,
+   "ptr_arith": 32,
    "self_params": 13,
    "void_ptr": 50
   },
@@ -1939,7 +1938,7 @@
    "deref_arith": 1,
    "goto_count": 3,
    "pseudo_member": 3,
-   "ptr_arith": 11,
+   "ptr_arith": 10,
    "self_params": 4,
    "void_ptr": 8
   },

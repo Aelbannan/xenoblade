@@ -5245,7 +5245,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
             // (CObjectState::clearStateFlags8).
             cf::CfObjectMove* container = reinterpret_cast<cf::CfObjectMove*>(
                 reinterpret_cast<u8*>(rawObj) + 0x3E9C);
-            CfObjectMove_setAnimModeArgs(reinterpret_cast<u8*>(container), 1, 0, -1, 1);
+            container->setAnimModeArgs(1, 0, -1, 1);
             container->setStateBitFlag(4);
             container->clearStateFlags8(0x1000);
         }
@@ -5265,7 +5265,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         // Same +0x3E9C CfObjectMove subobject refresh as above.
         cf::CfObjectMove* container = reinterpret_cast<cf::CfObjectMove*>(
             reinterpret_cast<u8*>(rawObj) + 0x3E9C);
-        CfObjectMove_setAnimModeArgs(reinterpret_cast<u8*>(container), 1, 0, -1, 1);
+        container->setAnimModeArgs(1, 0, -1, 1);
         container->setStateBitFlag(4);
         container->clearStateFlags8(0x1000);
     }

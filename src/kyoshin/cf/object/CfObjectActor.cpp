@@ -379,7 +379,7 @@ void CfObjectActor::CActorParam_UnkVirtualFunc6(int val) {
             ->getStateData());
     u32 id = *idPtr;
     if (testActorStatus(this, (int*)&id, 0x1c) != 0) {
-        CfObjectMove_setAnimModeArgs((u8*)this + 16028, 0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
+        setAnimModeArgs(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
     }
 }
 

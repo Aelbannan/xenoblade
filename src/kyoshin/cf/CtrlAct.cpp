@@ -6,7 +6,6 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 // harness_catalog.hpp pulls CTaskGameEff.hpp -> CfObjectImplMove/Walker.hpp,
 // whose C++-linkage typed __ct__16CfEnumListHolderFv / ScnRes_VertRayForward_E398 decls clash with the
@@ -456,7 +455,7 @@ void cf::CtrlAct::aimVoiceOwner() {
                 ml::CVec3 d = diff;
                 f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
                 ((cf::CfObjectActor*)this->mPlayer)->CfObject_setMoveHeadAngle(0.024543693f * ang);
-                CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 3, 0, -1, 1);
+                ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(3, 0, -1, 1);
             }
         }
     }
@@ -563,7 +562,7 @@ void cf::CtrlAct::parseActEntry() {
             // L_3370: cancel the action.
             this->mPlayer->mField3E6C &= ~0x20;
             ((CtrlActEntryObj*)entry.mPtr18)->mField7C = 0.0f;
-            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x31, 0, -1, 1);
+            ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x31, 0, -1, 1);
             aiActionClearBlockADC(&this->mPlayer->mField3380);
         } else if (st == 2) {
             // L_33B8: restart via command gates 0x806/0x10/0x18.
@@ -572,7 +571,7 @@ void cf::CtrlAct::parseActEntry() {
                 ((cf::CfObjectActor*)this->mPlayer)->CBattleState_isStatusActive(0x10) == 0) {
                 u32 c2 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
                 if (testActorStatus(this->mPlayer, &c2, 0x18) == 0) {
-                    CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x11, 0, -1, 1);
+                    ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x11, 0, -1, 1);
                 }
             }
         }
@@ -635,7 +634,7 @@ void cf::CtrlAct::parseActEntry() {
         }
         u32 g806 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
-            CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x11, 0, -1, 1);
+            ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x11, 0, -1, 1);
             CtrlActEntryObj* eo = (CtrlActEntryObj*)entry.mPtr18;
             eo->mField7C = eo->mField2C;
             void* bm = cf::CBattleManager::getInstance();
@@ -658,23 +657,23 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 4:
         MapFx_ResolveOwner(findObjectById((int)entry.mField0));
-        CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x1b, 0, 4, 1);
+        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 4, 1);
         break;
     case 5: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
-        CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x1b, 0, 1, 1);
+        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 1, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
         break;
     }
     case 6: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
-        CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x1b, 0, 0, 1);
+        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 0, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
         break;
     }
     case 7: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
-        CfObjectMove_setAnimModeArgs((u8*)&static_cast<cf::CfObjectMove&>(*((cf::CfObjectActor*)this->mPlayer)), 0x1b, 0, 2, 1);
+        ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 2, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
         break;
     }

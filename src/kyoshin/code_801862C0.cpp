@@ -5,7 +5,7 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp" // lookupWorkAtAddr / gmFileObject
-#include "kyoshin/cf/object/CfObjectMoveApi.hpp" // CfObjectMove_setAnimModeArgs
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -394,7 +394,7 @@ void cf::CfMapObjList::syncRows() {
                                   cols + 0x6b, cols + 0x78, cols + 0x82,
                                   cols + 0x8c, cols + 0x96) != 0 &&
                     stateId != mStates[row]) {
-                    CfObjectMove_setAnimModeArgs((u8*)mObjects[row], stateId, 1, -1, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(mObjects[row])->setAnimModeArgs(stateId, 1, -1, 1);
                     mStates[row] = stateId;
                 }
             }

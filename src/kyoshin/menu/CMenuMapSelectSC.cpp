@@ -15,12 +15,7 @@
 // types are int (not u8) so callers compare with cmpwi directly (no byte
 // mask), matching retail.
 
-int CFade_IsReady(CFade* self);
-int CFade_IsVisible(CFade* self);
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
-void CFade_FadeOut(CFade* self);
-void CFade_StartLoad(CFade* self);
-void CFade_Update(CFade* self);
 
 // func_8008413C is declared in CfGameManager.hpp with its retail (u16,u32) form.
 
@@ -43,7 +38,6 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 // CFloorMap helpers (retail unmangles these member helpers).
 // (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
 // CTitleAHelp / CFade draw + reset helpers.
-void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 // UI/sound + scene-active helpers.
 extern "C" void UIWin_ControlWindowLists(u32 a, u32 b);
@@ -119,7 +113,7 @@ void CMenuMapSelectSC::Init() {
         mFade.mVisible = tmpFade.mVisible;
     }
 
-    CFade_StartLoad(&mFade);
+    mFade.StartLoad();
 
     // --- Re-initialise the embedded CFloorMap via a temporary ---
     mFloorMap = CFloorMap();
@@ -156,7 +150,7 @@ void CMenuMapSelectSC::Move() {
         MapSelectSCShowMapText(this);
         break;
     case 3:
-        if (CFade_IsVisible(&mFade) != 0) {
+        if (mFade.IsVisible() != 0) {
             mState = 4;
         }
         break;
@@ -174,7 +168,7 @@ void CMenuMapSelectSC::Move() {
         break;
     }
     mTitleAHelp.updateHelp();
-    CFade_Update(&mFade);
+    mFade.Update();
     mFloorMap.UpdateFrame();
 }
 
@@ -187,7 +181,7 @@ void CMenuMapSelectSC::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mFloorMap.Draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
-    CFade_Draw(&mFade, &drawInfo);
+    mFade.Draw(&drawInfo);
 }
 
 CMenuMapSelectSC* CMenuMapSelectSC::sInstance;
@@ -213,7 +207,7 @@ bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0; }
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.
 void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
-    if (menu->mTitleAHelp.isInitialized() && CFade_IsReady(&menu->mFade)) {
+    if (menu->mTitleAHelp.isInitialized() && menu->mFade.IsReady()) {
         (&menu->mFade)->In();
         menu->mState = 1;
     }
@@ -223,7 +217,7 @@ void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
 // for the current map id, start its file loads, advance to phase 3 and play
 // the confirm sound.
 void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
-    if (CFade_IsVisible(&menu->mFade) != 0) {
+    if (menu->mFade.IsVisible() != 0) {
         (reinterpret_cast<CScn*>(menu->mParentRef))->setPauseFlag(0);
         (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         menu->mFloorMap.LoadMapFiles();
@@ -246,7 +240,7 @@ void MapSelectSCShowMapText(CMenuMapSelectSC* menu) {
         menu->mTitleAHelp.func_801C412C();
         menu->mFloorMap.LoadStageLayout();
         playUISound(0x6d);
-        CFade_FadeOut(&menu->mFade);
+        menu->mFade.FadeOut();
         menu->mState = 3;
     }
 }
@@ -453,7 +447,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu) {
 // World-map phase 6: wait for the fade to finish hiding, then reset the
 // floor map and move to phase 7 (idle).
 void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* menu) {
-    if (CFade_IsVisible(&menu->mFade)) {
+    if (menu->mFade.IsVisible()) {
         menu->mFloorMap.Teardown();
         menu->mState = 7;
     }
@@ -462,7 +456,7 @@ void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* menu) {
 // World-map phase 6 variant: after the fade completes, hand the selected
 // floor-map cursor index to the game manager and move to phase 7 (idle).
 void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* menu) {
-    if (CFade_IsVisible(&menu->mFade)) {
+    if (menu->mFade.IsVisible()) {
         cf::CfGameManager::func_8008413C(menu->mFloorMap.GetU16Field5A(), 0);
         menu->mState = 7;
     }

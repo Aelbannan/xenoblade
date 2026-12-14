@@ -22,8 +22,17 @@ public:
     CFade();
     virtual ~CFade();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+    void StartLoad();
+    void Update();
+    void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Unload();
+    int IsReady();
+    int IsVisible();
     void In();
+    void FadeOut();
+    void StepFadeIn();
+    void StepFadeOut();
+    void MarkLoaded();
 
     UnkClass_8045F564 mMemRegion;            // 0x04
     CFileHandle* mFileHandle;                // 0x14
@@ -36,13 +45,3 @@ public:
     u8 mReady;      // 0x26 - true after layout is attached and visible
     u8 mVisible;    // 0x27 - visibility flag (toggled during fade animation)
 };
-
-// Retail-unmangled fade helpers
-int CFade_IsReady(CFade* self);
-// C-linkage symbols (verbatim CFade_StepFadeIn/CFade_StepFadeOut/CFade_MarkLoaded).
-// Mark the overlay loaded/ready once the layout is attached.
-void CFade_MarkLoaded(CFade* self);
-// Animation-end handlers: fade-in reached target -> faded-in;
-// fade-out rewound -> idle.
-void CFade_StepFadeIn(CFade* self);
-void CFade_StepFadeOut(CFade* self);

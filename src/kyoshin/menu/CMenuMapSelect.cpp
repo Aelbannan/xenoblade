@@ -19,7 +19,6 @@
 #include "kyoshin/CBgTexApi.hpp"
 
 extern u32 gmPauseFlags; // .sbss global busy-flag word (bit 21)
-extern void CFade_StartLoad(CFade* fade);
 
 void setupFloorMapPhase(CMenuMapSelect* menu);
 void handleFloorMapInput(CMenuMapSelect* menu);
@@ -43,9 +42,6 @@ void UIWin_ControlWindowLists(u32, u32);
 
 }
 int CMainMenu_IsOpen();
-void CFade_Update(CFade* self);
-void CFade_FadeOut(CFade* self);
-void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 
 extern "C" {
 
@@ -59,7 +55,6 @@ void ArtsInfo_SetReadyFlag();
 
 // CTitleAHelp help-bar id setter (retail-unmangled).
 }
-int CFade_IsVisible(CFade* self);
 
 
 // Declared by kyoshin/CMainMenu.hpp.
@@ -94,7 +89,7 @@ void CMenuMapSelect::Init() {
     mMapSel.startLoad();
 
     mFade = CFade();
-    CFade_StartLoad(&mFade);
+    mFade.StartLoad();
 
     mFloorMap = CFloorMap();
 
@@ -173,12 +168,12 @@ void CMenuMapSelect::Move() {
         mTitleAHelp.layoutHelpRow(0);
         mFloorMap.LoadStageLayout();
         playUISound(0x6d);
-        CFade_FadeOut(&mFade);
+        mFade.FadeOut();
         mState = 6;
         break;
 
     case 6:
-        if (CFade_IsVisible(&mFade) == 0) break;
+        if (mFade.IsVisible() == 0) break;
         mState = 7;
         break;
 
@@ -187,23 +182,23 @@ void CMenuMapSelect::Move() {
         break;
 
     case 8:
-        if (CFade_IsVisible(&mFade) == 0) break;
+        if (mFade.IsVisible() == 0) break;
         mFloorMap.Teardown();
         mTitleAHelp.setTitleVisible(true);
         mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
         mTitleAHelp.setCautionVisible(false);
         mTitleAHelp.layoutHelpRow(0x4a);
-        CFade_FadeOut(&mFade);
+        mFade.FadeOut();
         mState = 9;
         break;
 
     case 9:
-        if (CFade_IsVisible(&mFade) == 0) break;
+        if (mFade.IsVisible() == 0) break;
         mState = 2;
         break;
 
     case 10:
-        if (CFade_IsVisible(&mFade) == 0) break;
+        if (mFade.IsVisible() == 0) break;
         cf::CfGameManager::func_8008413C(mFloorMap.GetU16Field5A(), 0);
         mState = 0xb;
         if (CMainMenu_IsOpen()) {
@@ -222,7 +217,7 @@ void CMenuMapSelect::Move() {
         mMapSel.update();
     }
     mTitleAHelp.updateHelp();
-    CFade_Update(&mFade);
+    mFade.Update();
     mFloorMap.UpdateFrame();
 }
 
@@ -245,7 +240,7 @@ void CMenuMapSelect::cbRenderBefore(CScn*) {
     }
     mFloorMap.Draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
-    CFade_Draw(&mFade, &drawInfo);
+    mFade.Draw(&drawInfo);
 }
 
 // ---------------------------------------------------------------------------
@@ -339,7 +334,7 @@ void CMenuMapSelect::handleWorldMapInput() {
 // current map and advance to phase 5.
 // ---------------------------------------------------------------------------
 void setupFloorMapPhase(CMenuMapSelect* menu) {
-    if (CFade_IsVisible(&menu->mFade) != 0) {
+    if (menu->mFade.IsVisible() != 0) {
         menu->mFloorMap = CFloorMap();
 
         u8 sel = menu->mMapSel.getMapGridCell();

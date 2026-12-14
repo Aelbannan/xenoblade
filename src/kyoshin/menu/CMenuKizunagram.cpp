@@ -44,8 +44,6 @@ class CTaskGame;
 // helpers (same scheme as CMenuMapSelectSC / CMakeCrystalWin). Return types
 // are int where retail compares r3 with cmpwi directly (no byte mask);
 // kizChartStatus returns int; callers mask its result where retail does.
-int CFade_IsVisible(CFade* self);
-void CFade_FadeOut(CFade* self);
 // memberized: extern "C" int kizChartReady(CKizunagram* self);
 // memberized: extern "C" void kizStartChart(CKizunagram* self);
 
@@ -64,7 +62,6 @@ extern "C" void CUICfManager_createQueuedMenus();
 
 // CTitleAHelp / CFade helpers used by Term / cbRenderBefore (retail strips
 // the mangling for these member helpers).
-void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 
 // CLoad draw/reset helpers.
@@ -101,7 +98,6 @@ extern "C" void KizunagramReopenCharWindow(CMenuKizunagram* self);
 // Move() per-frame sub-object refresh helpers (retail-unmangled).
 // memberized: extern "C" void tickKizMain(CKizunagram* self);
 extern "C" void CLoadUpdateLayout(CLoad* self);
-void CFade_Update(CFade* self);
 
 // Sound helpers used by Move() (retail-unmangled).
 // Declared by kyoshin/CMainMenu.hpp.
@@ -221,7 +217,7 @@ body:
     mKizunagram.tickKizMain();
     KizunagramUpdateMainState(&mPcKizunagram);
     CLoadUpdateLayout(&mLoad);
-    CFade_Update(&mFade);
+    mFade.Update();
 }
 
 void CMenuKizunagram::cbRenderBefore(CScn*) {
@@ -240,7 +236,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     if (field_0x21D != 0 || field_0x21C >= 8) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
-    CFade_Draw(&mFade, &drawInfo);
+    mFade.Draw(&drawInfo);
     CLoadDrawIfVisible(&mLoad, &drawInfo);
 }
 
@@ -269,7 +265,7 @@ extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, i
 // and start the fade-in animation.
 // ---------------------------------------------------------------------------
 void KizunagramBeginFadeIn(CMenuKizunagram* self) {
-    if (CFade_IsReady(&self->mFade) != 0) {
+    if (self->mFade.IsReady() != 0) {
         self->field_0x21C = 1;
         self->mFade.In();
     }
@@ -280,7 +276,7 @@ void KizunagramBeginFadeIn(CMenuKizunagram* self) {
 // both ready, start the fade-out (state 2) and dismiss the overlay.
 // ---------------------------------------------------------------------------
 void func_80257360(CMenuKizunagram* self) {
-    if (CLoadIsLoadReady(&self->mLoad) != 0 && CFade_IsVisible(&self->mFade) != 0) {
+    if (CLoadIsLoadReady(&self->mLoad) != 0 && self->mFade.IsVisible() != 0) {
         self->field_0x21C = 2;
         CLoadStartFadeInStep(&self->mLoad);
     }
@@ -297,7 +293,7 @@ void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
         self->mTitleAHelp.func_801C412C();
         self->mKizunagram.kizStartChart();
         CLoadStartRetryStep(&self->mLoad);
-        CFade_FadeOut(&self->mFade);
+        self->mFade.FadeOut();
         self->field_0x21C = 3;
         playUISound(0x6d);
     }

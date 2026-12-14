@@ -32,36 +32,36 @@ CFade::~CFade() {}
 #pragma pop
 
 // start an async read of the fade layout arc.
-void CFade_StartLoad(CFade* fade) {
-    fade->mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-        lbl_eu_8050B5A0, fade, 0, 0);
-    CDeviceFile::setHandleFlag2(fade->mFileHandle);
+void CFade::StartLoad() {
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+        lbl_eu_8050B5A0, this, 0, 0);
+    CDeviceFile::setHandleFlag2(mFileHandle);
 }
 
 // per-frame update. Drive the fade-in/out animations, then refresh
 // the layout's animation once loaded and not idle. The s32 copy of the byte
 // state makes MWCC emit signed cmpi (retail), and the sparse switch gives the
 // beq/fallthrough dispatch shape (if/else-if would invert the branches).
-void CFade_Update(CFade* fade) {
-    if (fade->mIsLoaded == 0) return;
-    s32 state = fade->mFadeState;
+void CFade::Update() {
+    if (mIsLoaded == 0) return;
+    s32 state = mFadeState;
     if (state == 0) return;
     switch (state) {
     case 1:
-        CFade_StepFadeIn(fade);
+        StepFadeIn();
         break;
     case 3:
-        CFade_StepFadeOut(fade);
+        StepFadeOut();
         break;
     }
-    fade->mLayout->Animate(0);
+    mLayout->Animate(0);
 }
 
 // render the fade layout once loaded and fading.
-void CFade_Draw(CFade* fade, nw4r::lyt::DrawInfo* drawInfo) {
-    if (fade->mIsLoaded == 0) return;
-    if (fade->mFadeState == 0) return;
-    drawLayout(fade->mLayout, drawInfo, 0, 1);
+void CFade::Draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mIsLoaded == 0) return;
+    if (mFadeState == 0) return;
+    drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 // unload, freeing the file handle, layout and arc resources.
@@ -78,9 +78,9 @@ void CFade::Unload() {
     mMemRegion.deleteRegion();
 }
 
-int CFade_IsReady(CFade* fade) { return fade->mReady; }
+int CFade::IsReady() { return mReady; }
 
-int CFade_IsVisible(CFade* fade) { return fade->mVisible; }
+int CFade::IsVisible() { return mVisible; }
 
 // start fading in if currently idle.
 void CFade::In() {
@@ -91,37 +91,32 @@ void CFade::In() {
 }
 
 // start fading out if fully faded in.
-void CFade_FadeOut(CFade* fade) {
-    if (fade->mFadeState == 2) {
-        fade->mFadeState = 3;
-        fade->mVisible = 0;
+void CFade::FadeOut() {
+    if (mFadeState == 2) {
+        mFadeState = 3;
+        mVisible = 0;
     }
 }
 // once the fade-in animation reaches the target frame, mark faded-in.
 // once the fade-out animation rewinds, return to idle.
-// noinline keeps the retail `bl` instead of inlining the body into
-// CFade_Update. C linkage via CFade.hpp declarations (see above).
-void CFade_StepFadeIn(CFade* fade) {
-    if (advanceAnimTransform(fade->mAnimTrans, lbl_eu_80668750) == 0) return;
-    fade->mFadeState = 2;
-    fade->mVisible = 1;
+void CFade::StepFadeIn() {
+    if (advanceAnimTransform(mAnimTrans, lbl_eu_80668750) == 0) return;
+    mFadeState = 2;
+    mVisible = 1;
 }
 
-void CFade_StepFadeOut(CFade* fade) {
-    if (AnimRewindFrame(fade->mAnimTrans, lbl_eu_80668750) != 0) {
-        fade->mFadeState = 0;
-        fade->mVisible = 1;
+void CFade::StepFadeOut() {
+    if (AnimRewindFrame(mAnimTrans, lbl_eu_80668750) != 0) {
+        mFadeState = 0;
+        mVisible = 1;
     }
 }
 
 // Retail marks the fade overlay loaded/ready once the layout is attached.
-// noinline: retail keeps these as standalone `bl` targets (CFade_MarkLoaded is
-// called from OnFileEvent; the others from CFade_Update). C linkage comes
-// from the extern "C" declarations in CFade.hpp (unmangled retail reloc names).
-void CFade_MarkLoaded(CFade* fade) {
-    if (fade->mLayout != nullptr) {
-        fade->mReady = 1;
-        fade->mIsLoaded = 1;
+void CFade::MarkLoaded() {
+    if (mLayout != nullptr) {
+        mReady = 1;
+        mIsLoaded = 1;
     }
 }
 
@@ -166,7 +161,7 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
         mLayout->Animate(0);
 
         // Mark the fade overlay loaded/ready now that the layout is attached.
-        CFade_MarkLoaded(this);
+        MarkLoaded();
 
         mFileHandle = nullptr;
         mMemRegion.validateHeap();

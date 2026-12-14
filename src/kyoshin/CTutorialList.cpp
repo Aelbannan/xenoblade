@@ -134,11 +134,11 @@ u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
 // Tutorial list constructor (retail __ct__13CTutorialListFUs). Members are
 // constructed in declaration order from the init list; the body then rebuilds
 // the scrollbar, sort menu and id table by assigning from temporaries.
-CTutorialList::CTutorialList(u16 count)
+CTutorialList::CTutorialList(u16 targetId)
     : mRegion(), mFileHandle0(0), mFileHandle1(0), mAccessor(0), mLayout(0),
       mAnim24(0), mAnim28(0), mCursor(0), mScrollBar(0), mSortMenu(),
-      mField174(0), mState175(0), mField176(0), mInitialized(1),
-      mField178(0), mField17A(0), mField17C(count), mField17E(0), mIdTable() {
+      mActive(0), mState175(0), mListVisible(0), mInitialized(1),
+      mSelRow(0), mScrollBase(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
     mScrollBar = CScrollBar(1);
     mSortMenu = CSortMenu();
     mIdTable = CTutorialIdTable();
@@ -156,13 +156,13 @@ void CTutorialList::TutorialList_LoadLayoutFiles() {
         "/common/jp/bdat_menu_ttrl.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();
-    mField176 = 0;
+    mListVisible = 0;
 }
 
 // Per-frame update: dispatch on the anim state byte, animate the layout, then
 // move the cursor, scrollbar and sort-menu sub-object.
 void CTutorialList::TutorialList_UpdatePerFrame() {
-    if (mField174 == 0) return;
+    if (mActive == 0) return;
     switch (mState175) {
     case 1:
         TutorialList_OnOpenAnimDone();
@@ -186,7 +186,7 @@ void CTutorialList::TutorialList_UpdatePerFrame() {
 // Render the tutorial list when the visible gate byte is set: draw the
 // layout, scrollbar, sort menu and cursor with the given draw info.
 void CTutorialList::TutorialList_DrawVisible(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mField174 != 0) {
+    if (mActive != 0) {
         drawLayout(mLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mSortMenu.Draw(drawInfo);
@@ -201,7 +201,7 @@ void CTutorialList::TutorialList_ReleaseResources() {
     CBdat::getEntry(4);
     closeFileHandle(&mFileHandle0);
     closeFileHandle(&mFileHandle1);
-    mField174 = 0;
+    mActive = 0;
     if (mLayout != 0) {
         delete mLayout;
         mLayout = 0;
@@ -219,7 +219,7 @@ int CTutorialList::TutorialList_IsListVisible() {
     if (mScrollBar.isVisible() == 0)
         return 0;
     if (mSortMenu.IsReady() != 0)
-        return mField176;
+        return mListVisible;
     return 0;
 }
 
@@ -240,7 +240,7 @@ void CTutorialList::TutorialList_OpenListInit() {
     v[2] = 0.0f;
     mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(v));
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
-    mScrollBar.PlaceThumb(mField17A);
+    mScrollBar.PlaceThumb(mScrollBase);
     TutorialList_UpdateRowTexts();
     TutorialList_MoveCursorToRow();
 }
@@ -271,31 +271,31 @@ void CTutorialList::TutorialList_PageUpIdle() {
         mCursor.setRootPaneTranslate(&pos);
     } else {
         // idle page-up: wrap to the previous 10-row block of the content
-        u8 page = mField178;
+        u8 page = mSelRow;
         u16 content = mIdTable.mCount;
         u8 cnt8 = (u8)content;
-        mField178 = page - 1;
+        mSelRow = page - 1;
         if ((s8)(u8)(page - 1) < 0) {
-            mField178 = 0;
-            s16 sel = mField17A;
-            mField17A = sel - 1;
+            mSelRow = 0;
+            s16 sel = mScrollBase;
+            mScrollBase = sel - 1;
             // explicit (s16) conversion -> separate subi + extsh. like retail
             if ((s16)(sel - 1) < 0) {
                 if (cnt8 >= 10) {
-                    mField178 = 9;
-                    mField17A = cnt8 - 10;
+                    mSelRow = 9;
+                    mScrollBase = cnt8 - 10;
                 } else {
                     // retail reuses the zero reg here: both stores are 0
-                    mField178 = cnt8 - 1;
-                    mField17A = 0;
+                    mSelRow = cnt8 - 1;
+                    mScrollBase = 0;
                     if ((s8)(u8)(cnt8 - 1) < 0)
-                        mField178 = 0;
+                        mSelRow = 0;
                 }
             }
         }
         TutorialList_UpdateRowTexts();
         TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mField17A);
+        mScrollBar.PlaceThumb(mScrollBase);
     }
     playUISound(1);
 }
@@ -313,26 +313,26 @@ void CTutorialList::TutorialList_PageUpWrap() {
         // idle page-up: step the page byte and wrap to the previous block
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
-            mField178 = mField178 + 1;
-            if ((s8)mField178 >= 10) {
+            mSelRow = mSelRow + 1;
+            if ((s8)mSelRow >= 10) {
                 int limit = count - 10;
-                mField178 = 9;
-                mField17A = (s16)mField17A + 1;
-                if ((int)(s16)mField17A > limit) {
-                    mField178 = 0;
-                    mField17A = 0;
+                mSelRow = 9;
+                mScrollBase = (s16)mScrollBase + 1;
+                if ((int)(s16)mScrollBase > limit) {
+                    mSelRow = 0;
+                    mScrollBase = 0;
                 }
             }
         } else {
-            mField178 = mField178 + 1;
-            if ((s8)(u8)mField178 >= count) {
-                mField178 = 0;
-                mField17A = 0;
+            mSelRow = mSelRow + 1;
+            if ((s8)(u8)mSelRow >= count) {
+                mSelRow = 0;
+                mScrollBase = 0;
             }
         }
         TutorialList_UpdateRowTexts();
         TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mField17A);
+        mScrollBar.PlaceThumb(mScrollBase);
     }
     playUISound(1);
 }
@@ -349,24 +349,24 @@ void CTutorialList::TutorialList_PageDownStep() {
     } else {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
-            s16 sel = mField17A;
+            s16 sel = mScrollBase;
             s16 v = sel - 10;
-            mField17A = v;
+            mScrollBase = v;
             if (v < 0) {
                 // page byte = last row of the previous block; clamp when negative
                 int b = v + 9;
-                mField178 = b;
-                mField17A = 0;
+                mSelRow = b;
+                mScrollBase = 0;
                 if ((s8)(u8)b < 0)
-                    mField178 = 0;
+                    mSelRow = 0;
             }
         } else {
-            mField178 = 0;
-            mField17A = 0;
+            mSelRow = 0;
+            mScrollBase = 0;
         }
         TutorialList_UpdateRowTexts();
         TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mField17A);
+        mScrollBar.PlaceThumb(mScrollBase);
     }
     playUISound(1);
 }
@@ -385,33 +385,33 @@ void CTutorialList::TutorialList_PageDownBlock() {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
             int limit = count - 10;
-            s16 v = (s16)mField17A + 10;
-            mField17A = v;
+            s16 v = (s16)mScrollBase + 10;
+            mScrollBase = v;
             if ((int)v > limit) {
                 u8 d = (u8)((int)v - limit);
-                mField178 = d;
-                mField17A = limit;
+                mSelRow = d;
+                mScrollBase = limit;
                 if ((s8)d >= 10)
-                    mField178 = 9;
+                    mSelRow = 9;
             }
         } else {
             // keep the decrement unmasked in an int so retail's single-reg
             // subi/stb/extsb shape is reproduced
             int last = count - 1;
-            mField178 = last;
-            mField17A = 0;
+            mSelRow = last;
+            mScrollBase = 0;
             if ((s8)(u8)last < 0)
-                mField178 = 0;
+                mSelRow = 0;
         }
         TutorialList_UpdateRowTexts();
         TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mField17A);
+        mScrollBar.PlaceThumb(mScrollBase);
     }
     playUISound(1);
 }
 
 u16 CTutorialList::TutorialList_GetSelectedEntryId() {
-    return mIdTable.GetEntryIdAt((u16)((s8)mField178 + (s16)mField17A));
+    return mIdTable.GetEntryIdAt((u16)((s8)mSelRow + (s16)mScrollBase));
 }
 
 void CTutorialList::TutorialList_RefreshRowTexts() { TutorialList_UpdateRowTexts(); }
@@ -474,12 +474,12 @@ void CTutorialList::TutorialList_RebuildAfterLoad() {
     if (mSortMenu.IsOpen() == 0) return;
     if (mSortMenu.IsIdle() == 0) return;
     u8 page = mSortMenu.GetCursor();
-    mField17E = page;
+    mSortCategory = page;
     mIdTable.Rebuild(0, page);
-    mField178 = 0;
-    mField17A = 0;
+    mSelRow = 0;
+    mScrollBase = 0;
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
-    mScrollBar.PlaceThumb(mField17A);
+    mScrollBar.PlaceThumb(mScrollBase);
     TutorialList_AdvanceSelection(1);
     TutorialList_UpdateRowTexts();
     playUISound(3);
@@ -543,9 +543,9 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
     for (u32 i = 0; i < 10; i++) {
         char buf[0x20];
         // Retail computes the id-table index early (live across the layout
-        // calls, kept in callee-saved r28); the mField17A read sign-extends
+        // calls, kept in callee-saved r28); the mScrollBase read sign-extends
         // (lha).
-        u8 idx = (u8)(i + (s16)mField17A);
+        u8 idx = (u8)(i + (s16)mScrollBase);
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane();
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
@@ -574,7 +574,7 @@ void CTutorialList::TutorialList_MoveCursorToRow() {
     // Retail frame: pos at sp+0x08 (16-byte slot), name buffer at sp+0x18.
     char name[0x28];
     f32 pos[4];
-    sprintf(name, "nul_tit%02d", (int)mField178 + 1);
+    sprintf(name, "nul_tit%02d", (int)mSelRow + 1);
     mCursor.SetVisible(1);
     nw4r::lyt::Pane* pagePane =
         mLayout->GetRootPane()->FindPaneByName(name, true);
@@ -593,11 +593,11 @@ void CTutorialList::TutorialList_RebuildSortEntries() {
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x26));
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x27));
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x28));
-    mSortMenu.SetSelect(mField17E);
+    mSortMenu.SetSelect(mSortCategory);
 }
 
 void CTutorialList::TutorialList_UpdateTitleText() {
-    char* text = BdatTouchStringCell("MNU_main", "name", mField17E + 0x25);
+    char* text = BdatTouchStringCell("MNU_main", "name", mSortCategory + 0x25);
     LayoutSetTextBoxFmtValue(mLayout, "txt_btn", text, 0);
 }
 
@@ -606,11 +606,11 @@ void CTutorialList::TutorialList_UpdateTitleText() {
 // the per-frame helper.
 void CTutorialList::TutorialList_OpenAfterFilesReady() {
     if (mAccessor == 0 || mFileHandle1 != 0) return;
-    mField176 = 1;
-    mField174 = 1;
-    mIdTable.Rebuild(mField17C, 0);
-    mField178 = (s8)mIdTable.mSelRow;
-    mField17A = mIdTable.mScrollBase;
+    mListVisible = 1;
+    mActive = 1;
+    mIdTable.Rebuild(mTargetId, 0);
+    mSelRow = (s8)mIdTable.mSelRow;
+    mScrollBase = mIdTable.mScrollBase;
     TutorialList_UpdateRowTexts();
 }
 

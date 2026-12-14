@@ -39,7 +39,7 @@ struct CTutorialIdTable {
    | +0x288 total size (the embedded object in CMenuTutorialList). */
 class CTutorialList : public IWorkEvent {
 public:
-    CTutorialList(u16 count);
+    CTutorialList(u16 targetId);
     virtual ~CTutorialList();
     virtual bool OnFileEvent(CEventFile* event);
 
@@ -86,13 +86,13 @@ public:
     CCur18 mCursor;                       // 0x2C
     CScrollBar mScrollBar;                // 0x44
     CSortMenu mSortMenu;                  // 0x84
-    u8 mField174;                         // 0x174: run/visible gate byte
+    u8 mActive;                           // 0x174: active byte (gates update/draw; set on open, cleared on release)
     u8 mState175;                         // 0x175: anim/state byte
-    u8 mField176;                         // 0x176: visible-selection byte
+    u8 mListVisible;                      // 0x176: list-visible byte (returned by TutorialList_IsListVisible once ready)
     u8 mInitialized;                      // 0x177: non-zero after construction
-    s8 mField178;                         // 0x178: sign-extended page byte
-    s16 mField17A;                        // 0x17A: selection id (halfword)
-    u16 mField17C;                        // 0x17C: count/limit (halfword)
-    s8 mField17E;                         // 0x17E: sign-extended counter base
+    s8 mSelRow;                           // 0x178: selected row within the current 10-row block (0-9)
+    s16 mScrollBase;                      // 0x17A: index of the first row of the current 10-row block
+    u16 mTargetId;                        // 0x17C: tutorial id to locate on the first id-table rebuild
+    s8 mSortCategory;                     // 0x17E: sort-menu category (BDAT type_cat filter / selected label)
     CTutorialIdTable mIdTable;            // 0x180: id table (0x106 bytes, padded to 0x288 total)
 };

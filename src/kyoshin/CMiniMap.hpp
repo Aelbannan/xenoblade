@@ -95,11 +95,11 @@ public:
     nw4r::lyt::Layout* mLayout;                 // 0x0C - loaded layout
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x10 - animation transform 0
     nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x14 - animation transform 1
-    u8 field_0x18;                              // 0x18
-    u8 field_0x19;                              // 0x19
+    u8 mState;                                  // 0x18 - layout animation state
+    u8 mTransDone;                              // 0x19 - animation transition finished
     u8 mReady;                                  // 0x1A - load-complete flag
     u8 pad_0x1B;                                // 0x1B
-    UnkClass_8045F564 mUnk1C;   // 0x1C..0x2C
+    UnkClass_8045F564 mScratchHeap;   // 0x1C..0x2C - MEM2 scratch heap for the layout load
 };
 
 class CMMTex : public IWorkEvent {
@@ -160,21 +160,21 @@ struct CMMMapImg {
 
 // name-guess: embedded gimmick table at CMiniMap+0x178; retail name not recovered.
 struct CMiniMapGimmickData {
-    const char* field_0x00;            // 0x00 - bdat table pointer
-    u32 field_0x04;                    // 0x04
-    f32 field_0x08;                    // 0x08
-    s32 field_0x0C;                    // 0x0C - row budget (signed)
-    s32 field_0x10;                    // 0x10 - fill cursor (signed)
-    u32 field_0x14;                    // 0x14
-    u8 field_0x18[0xE0 - 0x18];        // 0x18..0xE0 - per-row enable flags
-    s16 field_0xE0[25];                 // 0xE0..0x112 - per-row display ids
+    const char* mBdatTable;            // 0x00 - gimmick BDAT table pointer
+    u32 mLayout;                    // 0x04 - layout pointer (stored as u32)
+    f32 mScale;                    // 0x08 - marker grid scale
+    s32 mRowCount;                    // 0x0C - BDAT row count (signed)
+    s32 mFillCursor;                    // 0x10 - FillMarkerEntry cursor (signed)
+    u32 mMarkerParentPane;                    // 0x14 - 'txt_qst3' marker parent pane (stored as u32)
+    u8 mRowTypes[0xE0 - 0x18];        // 0x18..0xE0 - per-row BDAT "type" values
+    s16 mMarkerIds[25];                 // 0xE0..0x112 - per-row BDAT "marker" display ids
     u8 field_0x112[0x270 - 0x112];      // 0x112..0x270
-    u8 field_0x270[25];                 // 0x270..0x289 - per-row valid flags
+    u8 mQuestValidFlags[25];                 // 0x270..0x289 - per-row quest-valid flags
     u8 field_0x289[0x338 - 0x289];      // 0x289..0x338
-    u8 field_0x338[25 * 8];             // 0x338..0x400
-    u8 field_0x400[25 * 8];             // 0x400..0x4C8
+    u8 mEnableTableA[25 * 8];             // 0x338..0x400 - per-row enable table A
+    u8 mEnableTableB[25 * 8];             // 0x400..0x4C8 - per-row enable table B
     u8 field_0x4C8[0x590 - 0x4C8];     // 0x4C8..0x590
-    u32 field_0x590;                   // 0x590
+    u32 mEnableTableIndex;                   // 0x590 - selects the active enable table
     // Per-row working set (0x594..0x6A4). Three interleaved views over the
     // same storage: pane-entry pointers stride 4 from 0x594, marker world
     // positions stride 0xC from 0x5D4, and per-row flags stride 1 from 0x694.
@@ -182,14 +182,14 @@ struct CMiniMapGimmickData {
         u8 field_0x594[0x110];                 // 0x594..0x6A4 raw view
         struct {
             u8 pad_0x594[0x40];
-            ml::CVec3 field_0x5D4[17];         // 0x5D4.. per-row world positions
+            ml::CVec3 mRowPositions[17];         // 0x5D4.. per-row world positions
         };
         struct {
             nw4r::lyt::Pane* field_0x594_entries[64]; // 0x594.. per-row pane records
-            u8 field_0x694[16];                // 0x694.. per-row update flags
+            u8 mUpdateFlags[16];                // 0x694.. per-live-row update flags
         };
     };
-    u32 field_0x6A4;                   // 0x6A4 - live row count
+    u32 mLiveRowCount;                   // 0x6A4 - live row count
     u32 FillMarkerEntry();
     void InitGimmickTables(u32 table, void* layout, f32 scale);
 };
@@ -211,18 +211,18 @@ public:
     nw4r::lyt::Layout* mLayout0C;          // 0x0C..0x10 (drawn by cbRenderBefore)
     nw4r::lyt::AnimTransform* mAnimTrans0; // 0x10 - animation transform 0
     nw4r::lyt::AnimTransform* mAnimTrans1; // 0x14 - animation transform 1
-    u8 field_0x18;                         // 0x18
-    u8 field_0x19;                         // 0x19
+    u8 mState;                         // 0x18 - layout animation state
+    u8 mTransDone;                         // 0x19 - animation transition finished
     u8 mReady;                             // 0x1A - load-complete flag
     u8 mFlag1B;                            // 0x1B
-    u16 field_0x1C;                        // 0x1C - BDAT pane id (BdatGetS16Direct)
-    u16 field_0x1E;                        // 0x1E - BDAT pane id (BdatGetS16Direct)
-    f32 mField20;                          // 0x20 - marker grid scale
-    char* mField24;                        // 0x24 - getFP-resolved pane name
-    u32 mField28;                          // 0x28 - getFP-resolved layout name
+    u16 mMinimapX;                        // 0x1C - BDAT "minimap_x" value
+    u16 mMinimapY;                        // 0x1E - BDAT "minimap_y" value
+    f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)
+    char* mMarkerListTable;                        // 0x24 - getFP("scmarkerlist") BDAT table
+    u32 mGimmickTable;                          // 0x28 - getFP-resolved gimmick BDAT table
     CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
-    CMMTableBlock mField3C;                // 0x38..0x178 (marker-table region, MiniMapBuildMarkerPanes)
-    CMMViewBlock mField17C;                // 0x178..0x820 (gimmick-view region, MiniMapInitGimmickTables)
+    CMMTableBlock mMarkerTable;                // 0x38..0x178 (marker-table region, MiniMapBuildMarkerPanes)
+    CMMViewBlock mGimmickData;                // 0x178..0x820 (gimmick-view region, MiniMapInitGimmickTables)
     u32 mPad820;                           // 0x820..0x824
     // Raw UnkClass_8045F564 storage: retail constructs these mid-ctor body
     // (after the table init calls), so they are placement-new'd there instead

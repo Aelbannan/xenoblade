@@ -47,7 +47,7 @@ public:
 
     SymbolMarkEntry mEntries[16]; // 0x74-0x273
 
-    u8 mField_274; // 0x274
+    u8 mInitialized; // 0x274 (name-guess: cleared by ctor, set by Init after layouts are built)
     u8 mEntryCount; // 0x275
     u8 _pad276[2]; // 0x276
     f32 mTimer; // 0x278
@@ -59,14 +59,14 @@ public:
     u32 mSomeValue3; // 0x290
     u32 mSomeValue4; // 0x294
     u32 mBuffer[0x80]; // 0x298-0x497
-    u32 mField_498; // 0x498
-    f32 mField_49C; // 0x49C
+    u32 mBufferCount; // 0x498 (entries used in mBuffer)
+    f32 mBufferTimer; // 0x49C (accumulates sMarkStep toward sMarkTimerLimit)
     u32 mArray4A0[0x80]; // 0x4A0-0x69F
-    u32 mField_6A0; // 0x6A0
-    f32 mField_6A4; // 0x6A4
+    u32 mIdsACount; // 0x6A0 (entries used in mArray4A0)
+    f32 mIdsATimer; // 0x6A4 (accumulates sMarkStep toward sMarkTimerLimit)
     u32 mArray6A8[0x80]; // 0x6A8-0x8A7
-    u32 mField_8A8; // 0x8A8
-    f32 mField_8AC; // 0x8AC
+    u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
+    f32 mIdsBTimer; // 0x8AC (accumulates sMarkStep toward sMarkTimerLimit)
     SymbolMarkRenderItem* mRenderItem; // 0x8B0
     void SymMark_RebuildEntryBuf();
     void SymMark_RebuildIdsA();
@@ -176,10 +176,10 @@ struct SymbolMarkRenderItem {
     u32 ptmfDraw[3];       // 0x48
     void* vt54;            // 0x54: second interface vtable
     u8 pad58[0x60 - 0x58];
-    u32 field60;           // 0x60
-    u32 field64;           // 0x64
-    u32 field68;           // 0x68
-    u8 field6C;            // 0x6C: live flag
+    u32 posX;            // 0x60 (anchor position x, copied as raw word)
+    u32 posY;            // 0x64 (anchor position y, copied as raw word)
+    u32 posZ;            // 0x68 (anchor position z, copied as raw word)
+    u8 liveFlag;         // 0x6C: live flag
     u8 pad6D[0x70 - 0x6D];
     u32 state70;           // 0x70 (compared against 0x1A by SymMark_Store)
     u8 field74;            // 0x74
@@ -197,7 +197,7 @@ struct SymbolMarkRenderItem {
 // Fixed 0x4C-byte row of the scene menu table; measured-id halfword at 0x1C.
 struct MenuTableRow {
     u8 pad00[0x1C];
-    u16 field1C;
+    u16 measuredId; // measured-id halfword at 0x1C
     u8 pad1E[0x4C - 0x1E];
 };
 

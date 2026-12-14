@@ -17,13 +17,13 @@ public:
     CtrlMoveNpc(void* owner);
 
     int (CtrlMoveNpc::*mStateFunc)();  // 0x4C state dispatch ptmf (12 bytes)
-    ml::CVec3 mField58;     // 0x58 movement target (raw-copied from vec)
+    ml::CVec3 mTargetPos;   // 0x58 movement target (raw-copied from vec) // name-guess: mTargetPos
     u32 mField64;           // 0x64
-    f32 mField68;           // 0x68
-    f32 mField6C;           // 0x6C
-    f32 mField70;           // 0x70
-    f32 mField74;           // 0x74
-    u32 mField78;           // 0x78
+    f32 mMoveScale;         // 0x68 scale param of beginNpcMove // name-guess: mMoveScale
+    f32 mHeadAngleDeg;      // 0x6C paramB of beginNpcMove; tickNpcMove passes it * ml::deg2rad to CommitHeadAngle // name-guess: mHeadAngleDeg
+    f32 mApproachSpeed;     // 0x70 rate computed in beginNpcMove, clamped to [0.1,1.0]; tickNpcMove's local `speed` // name-guess: mApproachSpeed
+    f32 mMoveRateScale;     // 0x74 from CfObject_getMoveRateScale() in beginNpcMove // name-guess: mMoveRateScale
+    u32 mStartFrame;        // 0x78 gCfTEventFrameCounter copied in beginNpcMove // name-guess: mStartFrame
 };
 
 } // namespace cf

@@ -282,9 +282,9 @@ void CSLSub::bindPane() {
 CSaveLoad::CSaveLoad(u8 load, u8 arg)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCur40(nullptr), mScrollBar(0), mSysWin98(0),
-      mSysWinD4(0), mSub(nullptr), mField120(0), mField121(0), mField122(0), mField123(1),
-      mField124(0), mField126(0), mField128(1), mField129(load), mField12A(0), mField12B(arg),
-      mField12C(0), mField12D(0), mField12E(0), mField12F(0) {
+      mSysWinD4(0), mSub(nullptr), mField120(0), mState(0), mReady(0), mIdle(1),
+      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mField12B(arg),
+      mDeleteMode(0), mField12D(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
     mSlotTex[1] = nullptr;
     mSlotTex[2] = nullptr;
@@ -310,17 +310,17 @@ void CSaveLoad::loadSaveData() {
     mScrollBar.loadLayoutArc();
     mSysWin98.loadSystemArc();
     mSysWinD4.loadSystemArc();
-    mField122 = 0;
+    mReady = 0;
     gCSaveLoadInstance = this;
     gSaveLoadOperation = -1;
 }
 
-// Per-frame update: dispatch on mField121 state, then refresh layout,
+// Per-frame update: dispatch on mState state, then refresh layout,
 // cursor, scrollbar, both syswins and the sub-cursor.
 void CSaveLoad::update() {
     if (mField120 == 0) return;
 
-    switch (mField121) {
+    switch (mState) {
     case 0:
         tickOpenA();
         break;
@@ -342,7 +342,7 @@ void CSaveLoad::update() {
     case 6:
         // Second window finished: drop back to the selection state
         if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive() != 0) {
-            mField121 = 3;
+            mState = 3;
         }
         break;
     case 7:
@@ -379,7 +379,7 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
     // Cursor pane is only drawn while both windows are idle
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() == 0 && reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() == 0 &&
-        mSub.mShown == 0 && mField121 <= 5) {
+        mSub.mShown == 0 && mState <= 5) {
         mCur.draw(drawInfo);
     }
 
@@ -437,25 +437,25 @@ int CSaveLoad::isReady() {
     if (!reinterpret_cast<CSysWin*>(&mSysWinD4)->isReady()) return 0;
     if (!mData.isReady()) return 0;
     if (mSub.mShown != 0) return 0;
-    return mField122;
+    return mReady;
 }
 
-int CSaveLoad::getIdle() { return mField123; }
+int CSaveLoad::getIdle() { return mIdle; }
 
 // Check save window state: returns 1 if window is active/accessible,
 // or mSub.mShown if both windows are idle
 int CSaveLoad::isBusy() {
-    if (mField121 != 3) return 1;
+    if (mState != 3) return 1;
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return 1;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return 1;
     return mSub.mShown;
 }
 
 void CSaveLoad::open() {
-    if (mField121 != 0) return;
+    if (mState != 0) return;
 
-    mField121 = 1;
-    mField123 = 0;
+    mState = 1;
+    mIdle = 0;
     enAnimA();
     bestSlot();
     refresh();
@@ -474,9 +474,9 @@ void CSaveLoad::open() {
 }
 
 void CSaveLoad::close() {
-    if (mField121 != 3) return;
-    mField121 = 4;
-    mField123 = 0;
+    if (mState != 3) return;
+    mState = 4;
+    mIdle = 0;
     enAnimB();
     mCur.mVisible = 0;
     mScrollBar.requestScrollOut();
@@ -486,18 +486,18 @@ void CSaveLoad::close() {
 // Handle cursor up/left movement in save/load screen.
 // Decrements cursor position with wrap-around logic for both rows and columns.
 void CSaveLoad::curUp() {
-    if (mField121 != 3) return;
+    if (mState != 3) return;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
         
-        // Decrement mField128 with wrap from 0 to 1
-        u8 val = mField128 - 1;
-        mField128 = val;
+        // Decrement mConfirmCursor with wrap from 0 to 1
+        u8 val = mConfirmCursor - 1;
+        mConfirmCursor = val;
         if ((s8)val < 0) {
-            mField128 = 1;
+            mConfirmCursor = 1;
         }
         
         refresh();
@@ -505,54 +505,54 @@ void CSaveLoad::curUp() {
         return;
     }
     
-    // Decrement mField124
-    u8 f124 = mField124 - 1;
-    mField124 = f124;
+    // Decrement mCursorRow
+    u8 f124 = mCursorRow - 1;
+    mCursorRow = f124;
     if ((s8)f124 >= 0) goto normalPath;
     
     // Underflow: move to previous row
     // Signed predecrement of the field: MWCC loads with lha, decrements in
     // place, stores, and sign-extends into a scratch reg for the test
     // (subi/extsh./sth on one register), matching retail.
-    mField124 = 0;
-    if (--mField126 >= 0) goto normalPath;
+    mCursorRow = 0;
+    if (--mScrollTop >= 0) goto normalPath;
     
     // Underflow again: wrap to last row
     {
         s32 maxRows = (s32)gSaveSlotCount;
         if (maxRows >= 3) {
-            mField124 = 2;
-            mField126 = (u16)((s32)gSaveSlotCount - 3);
+            mCursorRow = 2;
+            mScrollTop = (u16)((s32)gSaveSlotCount - 3);
         } else {
             u8 prev = (u8)(maxRows - 1);
-            mField124 = prev;
-            mField126 = 0;
+            mCursorRow = prev;
+            mScrollTop = 0;
             if ((s8)prev < 0) {
-                mField124 = 0;
+                mCursorRow = 0;
             }
         }
     }
     
 normalPath:
     refresh();
-    mScrollBar.PlaceThumb(mField126);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
 // Handle cursor down/right movement in save/load screen.
 // Increments cursor position with wrap-around logic.
 void CSaveLoad::curDown() {
-    if (mField121 != 3) return;
+    if (mState != 3) return;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
         
-        u8 val = mField128 + 1;
-        mField128 = val;
+        u8 val = mConfirmCursor + 1;
+        mConfirmCursor = val;
         if ((s8)val > 1) {
-            mField128 = 0;
+            mConfirmCursor = 0;
         }
         
         refresh();
@@ -563,98 +563,98 @@ void CSaveLoad::curDown() {
     // Main scrollbar path
     if (gSaveSlotCount >= 3) {
         u8 f124;
-        f124 = mField124 + 1;
-        mField124 = f124;
+        f124 = mCursorRow + 1;
+        mCursorRow = f124;
         if ((s8)f124 >= 3) {
             s16 row;
-            mField124 = 2;
-            row = (s16)mField126 + 1;
-            mField126 = (u16)row;
+            mCursorRow = 2;
+            row = (s16)mScrollTop + 1;
+            mScrollTop = (u16)row;
             if (row > (gSaveSlotCount - 3)) {
-                mField124 = 0;
-                mField126 = 0;
+                mCursorRow = 0;
+                mScrollTop = 0;
             }
             goto updatePath;
         }
     } else {
         u8 f124;
-        f124 = mField124 + 1;
-        mField124 = f124;
+        f124 = mCursorRow + 1;
+        mCursorRow = f124;
         if ((s8)f124 >= gSaveSlotCount) {
-            mField124 = 0;
-            mField126 = 0;
+            mCursorRow = 0;
+            mScrollTop = 0;
         }
     }
 
 updatePath:
     refresh();
-    mScrollBar.PlaceThumb(mField126);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
 // Handle cursor movement: if global count >= 3, move cursor back by 3 positions
 // with underflow handling. Otherwise reset cursor to 0.
 void CSaveLoad::pageUp() {
-    if (mField121 != 3) return;
+    if (mState != 3) return;
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if ((s32)gSaveSlotCount >= 3) {
-        s16 sval = (s16)mField126;
+        s16 sval = (s16)mScrollTop;
         s16 newVal = sval - 3;
-        mField126 = (u16)newVal;
+        mScrollTop = (u16)newVal;
         if (newVal < 0) {
             int adj = (int)newVal + 2;
-            mField124 = (u8)adj;
-            mField126 = 0;
+            mCursorRow = (u8)adj;
+            mScrollTop = 0;
             if ((s8)(u8)adj < 0) {
-                mField124 = 0;
+                mCursorRow = 0;
             }
         }
     } else {
-        mField124 = 0;
-        mField126 = 0;
+        mCursorRow = 0;
+        mScrollTop = 0;
     }
 
     refresh();
-    mScrollBar.PlaceThumb(mField126);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
 // Page-down / advance the save-slot cursor by one entry (wraps every 3 rows).
 void CSaveLoad::pageDown() {
-    if (mField121 != 3) return;
+    if (mState != 3) return;
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if ((s32)gSaveSlotCount >= 3) {
         // Advance row cursor by 3; clamp/wrap when past the last page
-        s16 newVal = (s16)mField126 + 3;
-        mField126 = (u16)newVal;
+        s16 newVal = (s16)mScrollTop + 3;
+        mScrollTop = (u16)newVal;
         if ((int)newVal > gSaveSlotCount - 3) {
             // Wrapped past the final row: derive column and clamp to 2
             u8 diff = (u8)(newVal - (gSaveSlotCount - 3));
-            mField124 = diff;
-            mField126 = (u16)(gSaveSlotCount - 3);
+            mCursorRow = diff;
+            mScrollTop = (u16)(gSaveSlotCount - 3);
             if ((s8)diff >= 3) {
-                mField124 = 2;
+                mCursorRow = 2;
             }
         }
     } else {
         // Decrement last column; wrap to previous row on underflow
         int prev = gSaveSlotCount - 1;
         u8 prevU8 = prev;
-        mField124 = prev;
-        mField126 = 0;
+        mCursorRow = prev;
+        mScrollTop = 0;
         if ((s8)prevU8 < 0) {
-            mField124 = 0;
+            mCursorRow = 0;
         }
     }
 
     refresh();
-    mScrollBar.PlaceThumb(mField126);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
@@ -667,15 +667,15 @@ void CSaveLoad::confirm() {
 
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() != 0) {
-            if ((s8)mField128 == 0) {
+            if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
                 playUISound(6);
-                mField12C = 0;
+                mDeleteMode = 0;
             }
             reinterpret_cast<CSysWin*>(&mSysWin98)->advancePhase3();
             mCur40.SetVisible(0);
-            mField121 = 7;
+            mState = 7;
         }
         return;
     }
@@ -683,20 +683,20 @@ void CSaveLoad::confirm() {
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive() != 0) {
             reinterpret_cast<CSysWin*>(&mSysWinD4)->advancePhase3();
-            mField121 = 9;
-            if (mField12C != 0) {
-                mField12C = 0;
+            mState = 9;
+            if (mDeleteMode != 0) {
+                mDeleteMode = 0;
             }
             playUISound(3);
         }
         return;
     }
 
-    if (mField121 != 3) return;
+    if (mState != 3) return;
 
-    if (mData.getSlot(mField124) == 0) goto noCursor;
+    if (mData.getSlot(mCursorRow) == 0) goto noCursor;
 
-    if (mField129 != 0) {
+    if (mLoadMode != 0) {
         s1 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x43);
         s2 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x44);
         s3 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x45);
@@ -709,7 +709,7 @@ void CSaveLoad::confirm() {
     goto common;
 
 noCursor:
-    if (mField129 != 0) return;
+    if (mLoadMode != 0) return;
     s1 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x38);
     s2 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x39);
     s3 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x3a);
@@ -719,8 +719,8 @@ common:
     reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
     reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
     reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
-    mField128 = 1;
-    mField121 = 6;
+    mConfirmCursor = 1;
+    mState = 6;
     playUISound(3);
 }
 
@@ -733,20 +733,20 @@ void CSaveLoad::cancel() {
     reinterpret_cast<CSysWin*>(&mSysWin98)->advancePhase3();
     mCur40.SetVisible(0);
 
-    mField121 = 7;
-    mField128 = 1;
-    mField12C = 0;
+    mState = 7;
+    mConfirmCursor = 1;
+    mDeleteMode = 0;
 }
 
-int CSaveLoad::getDone() { return mField12A; }
+int CSaveLoad::getDone() { return mDone; }
 
 // Open the delete-confirm window for the selected slot.
 void CSaveLoad::openDel() {
-    if (mField121 != 3) return;
+    if (mState != 3) return;
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
-    if (mData.getSlot(mField124) == 0) return;
+    if (mData.getSlot(mCursorRow) == 0) return;
 
     char* s1 = BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x3b);
     char* s2 = BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x3c);
@@ -755,28 +755,28 @@ void CSaveLoad::openDel() {
     reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
     reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
     reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
-    mField128 = 1;
-    mField12C = 1;
-    mField121 = 6;
+    mConfirmCursor = 1;
+    mDeleteMode = 1;
+    mState = 6;
     playUISound(3);
 }
 
 // Check save/load state and return a status code:
 // 0 = not ready (state mismatch, window active, or sub-window active)
-// 0x69 = ready (no cursor) - mField129 == 0, CSLData::getSlot returns 0
-// 0x6A = ready (has cursor) - mField129 == 0, CSLData::getSlot returns > 0
-// 0x6B = ready (has cursor, mField129 != 0) - CSLData::getSlot returns > 0
+// 0x69 = ready (no cursor) - mLoadMode == 0, CSLData::getSlot returns 0
+// 0x6A = ready (has cursor) - mLoadMode == 0, CSLData::getSlot returns > 0
+// 0x6B = ready (has cursor, mLoadMode != 0) - CSLData::getSlot returns > 0
 u8 CSaveLoad::getHelpKind() {
-    if (mField121 != 3) return 0;
+    if (mState != 3) return 0;
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return 0;
     if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return 0;
     if (mSub.mShown != 0) return 0;
 
     u8 kind;
-    if (mField129 != 0) {
+    if (mLoadMode != 0) {
         // Cursor active: 0x6B if a slot exists, 0 otherwise
-        kind = mData.getSlot(mField124) != nullptr ? 0x6B : 0;
-    } else if (mData.getSlot(mField124) != nullptr) {
+        kind = mData.getSlot(mCursorRow) != nullptr ? 0x6B : 0;
+    } else if (mData.getSlot(mCursorRow) != nullptr) {
         // Cursor inactive: 0x6A if a slot exists, 0x69 otherwise
         kind = 0x6A;
     } else {
@@ -787,37 +787,37 @@ u8 CSaveLoad::getHelpKind() {
 
 void CSaveLoad::tickOpenA() {
     if (advanceAnimTransform(mAnimTransA, 1.0f) != 0) {
-        mField121 = 2;
+        mState = 2;
         enAnimB();
     }
 }
 
 void CSaveLoad::tickOpenB() {
     if (advanceAnimTransform(mAnimTransB, 1.0f) != 0) {
-        mField121 = 3;
+        mState = 3;
         mCur.mVisible = 1;
         refresh();
-        mField123 = 1;
+        mIdle = 1;
     }
 }
 
 void CSaveLoad::tickCloseB() {
     if (AnimRewindFrame(mAnimTransB, 1.0f) != 0) {
-        mField121 = 5;
+        mState = 5;
         enAnimA();
     }
 }
 
 void CSaveLoad::tickCloseA() {
     if (AnimRewindFrame(mAnimTransA, 1.0f) != 0) {
-        mField121 = 0;
-        mField123 = 1;
+        mState = 0;
+        mIdle = 1;
     }
 }
 
 void CSaveLoad::tickConf() {
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() != 0) {
-        mField121 = 3;
+        mState = 3;
         mCur40.SetVisible(1);
         refresh();
     }
@@ -828,12 +828,12 @@ void CSaveLoad::tickConf() {
 void CSaveLoad::execOp() {
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
 
-    mField121 = 3;
-    if ((s8)mField128 != 0) return;
+    mState = 3;
+    if ((s8)mConfirmCursor != 0) return;
 
-    mField121 = 10;
+    mState = 10;
 
-    if (mField12C != 0) {
+    if (mDeleteMode != 0) {
         // Delete/overwrite path
         CWorkSystem::setSaveLoadInvalidReset(true);
         DevFile_SetByteA9(0);
@@ -844,24 +844,24 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueChk860((s8)mField124 + 1, (void*)onFile);
+        NandQueueChk860((s8)mCursorRow + 1, (void*)onFile);
 
         gSaveLoadOperation = 0;
-    } else if (mField129 != 0) {
+    } else if (mLoadMode != 0) {
         // Load path
         char* msgText = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x46);
         LayoutSetTextBoxFmtValue(mSub.mLayout, (char*)&lbl_eu_8050F7CC[0x85], msgText, 0u);
 
         mSub.setBusy();
 
-        NandQueueLoadCk((s8)mField124 + 1, (void*)onFile);
+        NandQueueLoadCk((s8)mCursorRow + 1, (void*)onFile);
 
         gSaveLoadOperation = 2;
 
         // Retail runs the slot update only when the presentation bit is CLEAR
         // (rlwinm./bne skips over it otherwise).
         if ((gmPauseFlags & 0x01000000u) == 0) {
-            CSLSaveSlot* result = mData.getSlot(mField124);
+            CSLSaveSlot* result = mData.getSlot(mCursorRow);
             cf::CfGameManager::clearGlobalState(result->mStartPlace, result->mGender, 1);
         }
     } else {
@@ -879,7 +879,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueSaveCk((s8)mField124 + 1, (void*)onFile, mField12B);
+        NandQueueSaveCk((s8)mCursorRow + 1, (void*)onFile, mField12B);
 
         gSaveLoadOperation = 3;
     }
@@ -890,10 +890,10 @@ void CSaveLoad::execOp() {
 void CSaveLoad::finish() {
     if (!reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive()) return;
 
-    if (mField129 == 0) goto setError3;
+    if (mLoadMode == 0) goto setError3;
     if (mField12D == 0) goto setError3;
 
-    mField12A = 1;
+    mDone = 1;
     requestLandTelop();
     MenuUpdate_SignalGlobalField64();
     CMenuGetItem_SetField54();
@@ -912,17 +912,17 @@ void CSaveLoad::finish() {
     return;
 
 setError3:
-    mField121 = 3;
+    mState = 3;
 }
 
 void CSaveLoad::tickWait() {
     if (mSub.mIdle != 0) {
-        mField121 = 3;
+        mState = 3;
     }
 }
 
 // Handle save/load window state machine.
-// Checks mSub.mIdle, mField12E, mField12C, mField129, mField12B
+// Checks mSub.mIdle, mErrorPending, mDeleteMode, mLoadMode, mField12B
 // and sets up the appropriate syswin with strings.
 void CSaveLoad::tickWindow() {
     char* s1;
@@ -931,12 +931,12 @@ void CSaveLoad::tickWindow() {
 
     if (mSub.mIdle == 0) return;
 
-    mField121 = 8;
+    mState = 8;
 
-    if (mField12E != 0) {
-        int val = mField12F;
+    if (mErrorPending != 0) {
+        int val = mMsgKind;
         // Forward-goto structure mirrors retail layout:
-        // dispatch, body1, body2, 3-string block, then mField12E=0
+        // dispatch, body1, body2, 3-string block, then mErrorPending=0
         if ((u32)(val - 3) <= 1u) goto threeString;
         if (val == 1) goto win54;
         if (val == 2) goto win55;
@@ -959,7 +959,7 @@ threeString:
         s2 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x59);
         // Statement-form selection keeps MWCC branchy (cmpi/li/beq/li), matching retail
         int msgIdx;
-        if (mField129 != 0)
+        if (mLoadMode != 0)
             msgIdx = 0x58;
         else
             msgIdx = 0x57;
@@ -970,15 +970,15 @@ threeString:
         reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
         reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
         reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
-        mField128 = 1;
-        mField12C = 1;
-        mField121 = 6;
+        mConfirmCursor = 1;
+        mDeleteMode = 1;
+        mState = 6;
 clear12E:
-        mField12E = 0;
+        mErrorPending = 0;
         return;
     }
 
-    if (mField12C != 0) {
+    if (mDeleteMode != 0) {
         CWorkSystem::setSaveLoadInvalidReset(false);
         DevFile_SetByteA9(1);
         CLibHbm::setHbmStopFlag(false);
@@ -990,12 +990,12 @@ clear12E:
         return;
     }
 
-    if (mField129 != 0) {
+    if (mLoadMode != 0) {
         s1 = (char*)BdatTouchStringCell((char*)&lbl_eu_8050F7CC[0xa7], (char*)&lbl_eu_8050F7CC[0xb2], 0x47);
         reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
         reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
         reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
-        gSelectedSaveSlot = (u32)(s8)mField124;
+        gSelectedSaveSlot = (u32)(s8)mCursorRow;
         mField12D = 1;
         playUISound(0x28);
         return;
@@ -1012,13 +1012,13 @@ clear12E:
     reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
     reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
     reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
-    gSelectedSaveSlot = (u32)(s8)mField124;
+    gSelectedSaveSlot = (u32)(s8)mCursorRow;
     playUISound(0x28);
 }
 
 void CSaveLoad::tickSlot() {
     if (mData.isReady() != 0) {
-        mField121 = 0xb;
+        mState = 0xb;
         mSub.mState = 3;
         mSub.mIdle = 0;
         renderSlots();
@@ -1042,7 +1042,7 @@ void CSaveLoad::refresh() {
     if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
         // Window open: refresh the L/R button highlight on the cursor object
         char btnBuf[0xC];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(btnBuf), reinterpret_cast<CSysWin*>(&mSysWin98), mField128);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(btnBuf), reinterpret_cast<CSysWin*>(&mSysWin98), mConfirmCursor);
         mCur40.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(btnBuf));
     } else {
         char* strBase = (char*)&lbl_eu_8050F7CC;
@@ -1050,7 +1050,7 @@ void CSaveLoad::refresh() {
         char paneBuf[0xC];
 
         // Format the slot number text and set it on the root panes
-        sprintf(numBuf, strBase + 0xb7, (s8)mField124 + 1);
+        sprintf(numBuf, strBase + 0xb7, (s8)mCursorRow + 1);
         void* paneA = mLayout->GetRootPane()->FindPaneByName(numBuf, 1);
         void* paneB = mLayout->GetRootPane()->FindPaneByName(
             strBase + 0xc4, 1);
@@ -1282,7 +1282,7 @@ void CSaveLoad::renderSlots() {
 void CSaveLoad::bestSlot() {
     s32 globalVal = (s32)gSelectedSaveSlot;
     if (globalVal >= 0) {
-        mField124 = (u8)globalVal;
+        mCursorRow = (u8)globalVal;
         return;
     }
 
@@ -1327,13 +1327,13 @@ void CSaveLoad::bestSlot() {
     }
 
     if (best != -1) {
-        mField124 = (u8)best;
+        mCursorRow = (u8)best;
     }
 }
 
 // Load global CSaveLoad* from gCSaveLoadInstance. Takes 4 parameters (r3-r6)
-// but only uses r5 (flag: non-zero = handle mField12C/mField129 branches + play sound)
-// and r6 (byte value stored into mField12F when r5 == 0).
+// but only uses r5 (flag: non-zero = handle mDeleteMode/mLoadMode branches + play sound)
+// and r6 (byte value stored into mMsgKind when r5 == 0).
 // r3 and r4 are unused params - they exist so r5/r6 are in the correct register slots.
 // No local variable for the global pointer - access gCSaveLoadInstance directly
 // to force MWCC to reload after each function call, matching retail's repeated @sda21 loads.
@@ -1341,30 +1341,30 @@ void CSaveLoad::onFile(int, int, int completed, int msgKind) {
     if (gCSaveLoadInstance == nullptr) return;
 
     if (completed != 0) {
-        if (gCSaveLoadInstance->mField12C != 0) {
-            gCSaveLoadInstance->mField121 = 0xc;
+        if (gCSaveLoadInstance->mDeleteMode != 0) {
+            gCSaveLoadInstance->mState = 0xc;
             gCSaveLoadInstance->mData.bindSlots();
-        } else if (gCSaveLoadInstance->mField129 != 0) {
-            gCSaveLoadInstance->mField121 = 0xb;
+        } else if (gCSaveLoadInstance->mLoadMode != 0) {
+            gCSaveLoadInstance->mState = 0xb;
             // Local pointer so MWCC reuses it for both stores (retail keeps
             // the reloaded pointer in one register for mSub.mState/mSub.mIdle).
             CSaveLoad* q = gCSaveLoadInstance;
             q->mSub.mState = 3;
             q->mSub.mIdle = 0;
         } else {
-            gCSaveLoadInstance->mField121 = 0xc;
+            gCSaveLoadInstance->mState = 0xc;
             gCSaveLoadInstance->mData.bindSlots();
         }
         code80135FDC_thunk_BFE8C((u8*)0x80);
     } else {
-        gCSaveLoadInstance->mField121 = 0xb;
+        gCSaveLoadInstance->mState = 0xb;
         // Local pointer so MWCC reuses it for the mSub.mState/mSub.mIdle pair
         // (retail keeps one register for both stores).
         CSaveLoad* q = gCSaveLoadInstance;
         q->mSub.mState = 3;
         q->mSub.mIdle = 0;
-        gCSaveLoadInstance->mField12E = 1;
-        gCSaveLoadInstance->mField12F = (u8)msgKind;
+        gCSaveLoadInstance->mErrorPending = 1;
+        gCSaveLoadInstance->mMsgKind = (u8)msgKind;
     }
 }
 
@@ -1452,7 +1452,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mData.allocBufs();
     mData.bindSlots();
 
-    mField122 = 1;
+    mReady = 1;
     mField120 = 1;
     mFileHandle = nullptr;
     mMemRegion.validateHeap();

@@ -138,7 +138,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         ++pCur;
     }
     mTimer = sMarkZero;
-    mField_274 = 0;
+    mInitialized = 0;
     mEntryCount = 0;
     mArchiveFP = 0;
     mSomeFP = 0;
@@ -147,12 +147,12 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     mSomeValue2 = 0;
     mSomeValue3 = 0;
     mSomeValue4 = 0;
-    mField_498 = 0;
-    mField_49C = sMarkZero;
-    mField_6A0 = 0;
-    mField_6A4 = sMarkResetB;
-    mField_8A8 = 0;
-    mField_8AC = sMarkResetC;
+    mBufferCount = 0;
+    mBufferTimer = sMarkZero;
+    mIdsACount = 0;
+    mIdsATimer = sMarkResetB;
+    mIdsBCount = 0;
+    mIdsBTimer = sMarkResetC;
     mRenderItem = 0;
     // Second entry-record pass: retail emits the entry clear twice; this
     // later copy lowers as an indexed x4-unrolled countdown loop.
@@ -207,7 +207,7 @@ mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400,
         ApplyFontToTxtPanes(((nw4r::lyt::Layout*)mEntries[i].layout)->GetRootPane(),
                       (const nw4r::ut::Font*)((u32)getPackedFont()));
     }
-    mField_274 = 1;
+    mInitialized = 1;
     mScn->addRenderCB(this, 7, 0);
     mUnkClass.validateHeap();
     SymbolMarkRenderItem* item = (SymbolMarkRenderItem*)mtl::MemManager::allocate(
@@ -397,11 +397,11 @@ void CMenuSymbolMark::Move() {
             mTimer = sMarkTimerExpired;
             mEntryCount = 0;
             HIDE_ALL_ENTRY_PANES(junkExp.x, junkExp.y, junkExp.z);
-            mField_49C = sMarkZero;
-            mField_6A0 = 0;
-            mField_6A4 = sMarkResetB;
-            mField_8A8 = 0;
-            mField_8AC = sMarkResetC;
+            mBufferTimer = sMarkZero;
+            mIdsACount = 0;
+            mIdsATimer = sMarkResetB;
+            mIdsBCount = 0;
+            mIdsBTimer = sMarkResetC;
         }
         return;
     }
@@ -417,13 +417,13 @@ void CMenuSymbolMark::Move() {
         if (CtrlRemote_TouchBitByArg(0x3354) == 0) {
             CMenuSymbolMark* self = this;
             // Nearby special markers (kind 6) from the second id list.
-            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 6, 0xF, mArray6A8, mField_8A8, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 6, 0xF, mArray6A8, mIdsBCount, 0);
             this->SymMark_SyncBufMarks();
             this->SymMark_AddRangeMarks();
             // Measured markers from the first list (state gate v228 == 3).
-            SCAN_MARKERS(((CMenuMarkModeProbe*)actorV)->getMarkMode() == 3, 0xC, mArray4A0, mField_6A0, 1);
+            SCAN_MARKERS(((CMenuMarkModeProbe*)actorV)->getMarkMode() == 3, 0xC, mArray4A0, mIdsACount, 1);
             // Kind-0xC markers from the second id list.
-            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 0xC, 0x10, mArray6A8, mField_8A8, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 0xC, 0x10, mArray6A8, mIdsBCount, 0);
             this->SymMark_AddKindMarks();
         }
     }
@@ -664,16 +664,16 @@ void CMenuSymbolMark::SymMark_Refresh() {
 }
 
 // ---------- SymMark_RebuildEntryBuf ----------
-// Timer tick: accumulates into mField_49C until it passes the threshold,
+// Timer tick: accumulates into mBufferTimer until it passes the threshold,
 // then resets and rebuilds the unlocked-id list in mBuffer from the archive.
 void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     // Increment applied first; body runs only past the threshold.
-    this->mField_49C = this->mField_49C + sMarkStep;
-    if (this->mField_49C < sMarkTimerLimit) {
+    this->mBufferTimer = this->mBufferTimer + sMarkStep;
+    if (this->mBufferTimer < sMarkTimerLimit) {
         return;
     }
-    this->mField_49C = sMarkZero;
-    this->mField_498 = 0;
+    this->mBufferTimer = sMarkZero;
+    this->mBufferCount = 0;
     memset(this->mBuffer, 0, 0x200);
     // Archive pointer and string base are hoisted into nonvolatile regs.
     const char* names = (const char*)&sSymbolMarkStrings[0];
@@ -685,10 +685,10 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
         if ((u8)BdatGetU8Direct((const void*)archive, &names[0x96], id) == 0) {
             continue;
         }
-        u32 n = this->mField_498;
+        u32 n = this->mBufferCount;
         this->mBuffer[n] = id;
         u32 next = n + 1;
-        this->mField_498 = next;
+        this->mBufferCount = next;
         if (next >= 0x80) {
             return;
         }
@@ -696,18 +696,18 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
 }
 
 // ---------- SymMark_RebuildIdsA ----------
-// Timer tick over mField_6A4/mField_6A0; once the threshold passes it resets,
+// Timer tick over mIdsATimer/mIdsACount; once the threshold passes it resets,
 // zeroes the id array and rebuilds it from the marker list returned by
 // getReslistB68.
 void CMenuSymbolMark::SymMark_RebuildIdsA() {
     // Global loaded before the object field to match MWCC's operand order.
-    f32 t = this->mField_6A4 + sMarkStep;
-    this->mField_6A4 = t;
+    f32 t = this->mIdsATimer + sMarkStep;
+    this->mIdsATimer = t;
     if (t < sMarkTimerLimit) {
         return;
     }
-    this->mField_6A4 = sMarkZero;
-    this->mField_6A0 = 0;
+    this->mIdsATimer = sMarkZero;
+    this->mIdsACount = 0;
     // Retail expands the inner 32-element clear fully and keeps the 4-iteration
     // outer loop as a countdown on an advancing row pointer (+0x80 per pass).
     u32* row = &this->mArray4A0[0];
@@ -727,10 +727,10 @@ void CMenuSymbolMark::SymMark_RebuildIdsA() {
         if (obj == 0) {
             continue;
         }
-        u32 n = this->mField_6A0;
+        u32 n = this->mIdsACount;
         this->mArray4A0[n] = obj->field_0x74;
         n++;
-        this->mField_6A0 = n;
+        this->mIdsACount = n;
         if (n >= 0x80) {
             return;
         }
@@ -743,13 +743,13 @@ void CMenuSymbolMark::SymMark_RebuildIdsA() {
 // bit 0x10000 or 0x20000 and whose measured position lands inside the scene
 // bounds box tested by CheckViewAngle60.
 void CMenuSymbolMark::SymMark_RebuildIdsB() {
-    f32 t = this->mField_8AC + sMarkStep;
-    this->mField_8AC = t;
+    f32 t = this->mIdsBTimer + sMarkStep;
+    this->mIdsBTimer = t;
     if (t < sMarkTimerLimit) {
         return;
     }
-    this->mField_8AC = sMarkZero;
-    this->mField_8A8 = 0;
+    this->mIdsBTimer = sMarkZero;
+    this->mIdsBCount = 0;
     // Retail's ctr=4 / 32-stw run is MWCC's x32 unroll of a flat zero loop.
     for (u32 i = 0; i < 0x80; i++) {
         this->mArray6A8[i] = 0;
@@ -787,8 +787,8 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, (const nw4r::math::VEC3*)pos) == 0) {
             continue;
         }
-        this->mArray6A8[this->mField_8A8++] = obj->field_0x74;
-        if (this->mField_8A8 >= 0x80) {
+        this->mArray6A8[this->mIdsBCount++] = obj->field_0x74;
+        if (this->mIdsBCount >= 0x80) {
             return;
         }
     }
@@ -801,15 +801,15 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
 #define SYMBOL_ITEM_TAIL(selfP, srcExpr)                                       \
     do {                                                                       \
         SymbolMarkRenderItem* it = (selfP)->mRenderItem;                       \
-        it->field6C = 1;                                                       \
+        it->liveFlag = 1;                                                       \
         const u32* tailSrc = (const u32*)(srcExpr);                            \
         if (tailSrc != 0) {                                                    \
-            it->field60 = tailSrc[0];                                          \
-            it->field64 = tailSrc[1];                                          \
-            it->field68 = tailSrc[2];                                          \
+            it->posX = tailSrc[0];                                          \
+            it->posY = tailSrc[1];                                          \
+            it->posZ = tailSrc[2];                                          \
         }                                                                      \
         u8 ok = (SymMark_IsNew((u32)&it->state70) == 0);                       \
-        it->field6C = ok;                                                      \
+        it->liveFlag = ok;                                                      \
         it->field74 = ok;                                                      \
         const char* Sb = (const char*)&sSymbolMarkStrings[0];                     \
         nw4r::lyt::Layout* lay2 = (nw4r::lyt::Layout*)it->state70;             \
@@ -826,7 +826,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
     const char* S = (const char*)&sSymbolMarkStrings[0];
     SymbolMarkRenderItem* item = this->mRenderItem;
     // Reset the live flags and hide both marker panes before the re-scan.
-    item->field6C = 0;
+    item->liveFlag = 0;
     item->field74 = 0;
     // Re-derive the layout/root pane at every use; nothing spans the calls.
     ((nw4r::lyt::Layout*)item->state70)
@@ -889,7 +889,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             (MenuTableRow*)((u8*)tbl + tbl->rowCount9800 * 0x4C);
         MenuTableRow* row = (MenuTableRow*)tbl;
         while (row != rowEnd) {
-            u16 id = row->field1C;
+            u16 id = row->measuredId;
             if (id != (u16)meas) {
                 row++;
                 continue;
@@ -1032,7 +1032,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
     Vec delta;
     Vec anchor;
     Vec extent;
-    for (u32 i = 0; i < this->mField_6A0; i++) {
+    for (u32 i = 0; i < this->mIdsACount; i++) {
         cf::CfObject* actorV = (cf::CfObject*)findObjectById(this->mArray4A0[i]);
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;
@@ -1181,7 +1181,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     const f64 convBias = sS16ToF64Bias;
     void* archive = this->mArchiveFP;
     const f32 distLimit = sMarkRangeLimitSq;
-    for (u32 i = 0; i < this->mField_498; i++) {
+    for (u32 i = 0; i < this->mBufferCount; i++) {
         u32 id = this->mBuffer[i];
         // Per-id dispatch keys out of the archive.
         u8 key = BdatGetU8Direct((const void*)archive, S + 0x96, id);
@@ -1211,7 +1211,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             // mArray6A8 (argD mirrors the case number's flag).
             const bool isFirst = (u8)key == 1;
             u32* arr = isFirst ? this->mArray4A0 : this->mArray6A8;
-            u32 nActors = isFirst ? this->mField_6A0 : this->mField_8A8;
+            u32 nActors = isFirst ? this->mIdsACount : this->mIdsBCount;
             const u32 argD = isFirst ? 1 : 0;
             for (u32 j = 0; j < nActors; j++) {
                 cf::CfObject* actorV = (cf::CfObject*)findObjectById(arr[j]);
@@ -1267,7 +1267,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             MenuTableRow* rowEnd =
                 (MenuTableRow*)((u8*)tbl + ((SceneMenuTable*)tbl)->rowCount9800 * 0x4C);
             for (; tbl != rowEnd; tbl++) {
-                u16 rowId = tbl->field1C;
+                u16 rowId = tbl->measuredId;
                 if (rowId != (u16)meas) {
                     continue;
                 }
@@ -1428,7 +1428,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
 // ---------- SymMark_AddKindMarks ----------
 void CMenuSymbolMark::SymMark_AddKindMarks() {
     const f32 distLimit = sMarkRangeLimitSq;
-    for (u32 i = 0; i < this->mField_8A8; i++) {
+    for (u32 i = 0; i < this->mIdsBCount; i++) {
         cf::CfObject* actorV = (cf::CfObject*)findObjectById(this->mArray6A8[i]);
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;

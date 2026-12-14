@@ -38,19 +38,19 @@ class CScn;
  *   0x70  IScnRender base (render callback registered with the scene)
  *   0x74  mScene      - owner scene
  *   0x78  mMemRegion  - embedded layout-build scratch region (0x10)
- *   0x88  field_88..field_98 - the five layout animations
- *   0x9C  field_9C    - message-buffer pointer (ctor arg)
- *   0xA0  field_A0    - "default animation set" flag (ctor arg)
- *   0xA1  field_A1    - side flag (ctor arg)
- *   0xA4  field_A4    - page index (into the page-pane-name table)
- *   0xA8  field_A8    - page-position table index
- *   0xAC  field_AC
- *   0xB0  field_B0    - window state (1..5 dispatch in Move)
- *   0xB4  field_B4    - talk-enable flag (ctor arg)
+ *   0x88  mAnimIn..mAnimFadeIn - the five layout animations (_in/_def/_out/_fadeout/_fadein .brlan)
+ *   0x9C  mMsgBuffer    - message-buffer pointer (ctor arg, passed to the tag processor)
+ *   0xA0  mDefaultAnimFlag - when 0, Init enables only the intro animation (ctor arg) // name-guess
+ *   0xA1  mTailOverFlag - shows pic_tail_over and flips the projected Y (ctor arg) // name-guess
+ *   0xA4  mPageIndex    - page index (into the page-pane-name table)
+ *   0xA8  mPagePosIndex - page-position table index (TalkWinPagePos)
+ *   0xAC  field_AC      - set by UIWin_ShowTalkWindow in CUIWindowManager (not renamed: that TU is outside this unit)
+ *   0xB0  mWindowState  - window state (0..5 dispatch in Move)
+ *   0xB4  mVoiceEnable  - gates character-voice playback (ctor arg) // name-guess
  */
 class CTalkWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 a0, u32 a1, u32 b4);
+    CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
     virtual ~CTalkWindow();
 
     virtual void Init();
@@ -61,24 +61,24 @@ public:
 
     CScn* mScene;                       // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;       // 0x78 embedded layout-build region
-    nw4r::lyt::AnimTransform* field_88; // 0x88 intro animation
-    nw4r::lyt::AnimTransform* field_8C; // 0x8C page-in animation
-    nw4r::lyt::AnimTransform* field_90; // 0x90 page animation
-    nw4r::lyt::AnimTransform* field_94; // 0x94 accept animation
-    nw4r::lyt::AnimTransform* field_98; // 0x98 page-out animation
-    u8*   field_9C;                     // 0x9C message-buffer pointer
-    u8    field_A0;                     // 0xA0 default-animation-set flag
-    u8    field_A1;                     // 0xA1 side flag
+    nw4r::lyt::AnimTransform* mAnimIn;      // 0x88 _in.brlan (state-1 intro)
+    nw4r::lyt::AnimTransform* mAnimDefault; // 0x8C _def.brlan (state-2 idle)
+    nw4r::lyt::AnimTransform* mAnimOut;     // 0x90 _out.brlan (state-3 page-out)
+    nw4r::lyt::AnimTransform* mAnimFadeOut; // 0x94 _fadeout.brlan (state-4)
+    nw4r::lyt::AnimTransform* mAnimFadeIn;  // 0x98 _fadein.brlan (state-5)
+    u8*   mMsgBuffer;                     // 0x9C message-buffer pointer
+    u8    mDefaultAnimFlag; // 0xA0 default-animation-set flag // name-guess
+    u8    mTailOverFlag;    // 0xA1 tail-over/side flag // name-guess
     u8    _A2[2];                       // 0xA2
-    u32   field_A4;                     // 0xA4 page index
-    u32   field_A8;                     // 0xA8 page-position index
+    u32   mPageIndex;                     // 0xA4 page index
+    u32   mPagePosIndex;                     // 0xA8 page-position index
     u32   field_AC;                     // 0xAC
-    u32   field_B0;                     // 0xB0 window state
-    u8    field_B4;                     // 0xB4 talk-enable flag
+    u32   mWindowState;                     // 0xB0 window state
+    u8    mVoiceEnable;                     // 0xB4 voice-enable flag // name-guess
     u8    _B5[3];                       // 0xB5
 }; // size: 0xB8
 
-// Page-pane names indexed by CTalkWindow::field_A4 (retail .data +0x00).
+// Page-pane names indexed by CTalkWindow::mPageIndex (retail .data +0x00).
 // The two short literals are also used directly by Init, which is why they
 // appear in the .sdata2 pool as well as here.
 extern const char* TalkWinPagePaneName[4];

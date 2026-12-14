@@ -39,19 +39,19 @@ public:
     nw4r::lyt::Layout* mLayout;                 // 0x1C
     nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x20
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x24
-    u8 field_0x28;                              // 0x28
+    u8 mPanelActive;                            // 0x28 - panel built/active gate (advancePartyPanel/drawPartyState) // name-guess
     u8 _29[0x2C - 0x29];                        // 0x29
-    s32 field_0x2C;                             // 0x2C (advance/state word; retail compares signed)
-    u8 field_0x30;                              // 0x30
-    u8 field_0x31;                              // 0x31
+    s32 mPanelState;                            // 0x2C - panel advance state (0 idle .. 5 closing; retail compares signed) // name-guess
+    u8 mIsPartySettled;                         // 0x30 - isPartySettled() flag // name-guess
+    u8 mIsPartyIdle;                            // 0x31 - isPartyIdle() flag // name-guess
     u8 _32[0x34 - 0x32];                        // 0x32
     CCur22 mCur22;                              // 0x34 (0x18 bytes)
-    u8 field_0x4C;                              // 0x4C
-    s8 field_0x4D;                              // 0x4D
-    u8 field_0x4E;                              // 0x4E
+    u8 mPartySelectIndex;                       // 0x4C - current selected party member index (getPartySelectIndex) // name-guess
+    s8 mHighlightIndex;                         // 0x4D - highlighted slot, -1 = none (isPartyHighlightSet) // name-guess
+    u8 mCloseRequested;                         // 0x4E - isPartyCloseRequested() flag // name-guess
     u8 field_0x4F[0x56 - 0x4F];                 // 0x4F - 7 per-member slot bytes (pane-name index)
-    u8 field_0x56;                              // 0x56 - slot-write counter (rebuildPartySelect)
-    u8 field_0x57;                              // 0x57
+    u8 mSlotWriteCount;                         // 0x56 - slot-write counter (rebuildPartySelect) // name-guess
+    u8 mIsPartyReady;                           // 0x57 - isPartyReady() flag // name-guess
 };
 
 // 5-float position table copy used by positionPartyPane (matches the retail's

@@ -88,7 +88,7 @@ extern const f32 lbl_eu_80667C78[2];
 // bdat column string table + row bitmap + other globals.
 extern const char sNpcRowColumnNames[];
 extern u32 sNpcRowUsableBitmap[];
-extern u32 gCfTEventFrameCounter;     // global value copied into mField78
+extern u32 gCfTEventFrameCounter;     // global value copied into mStartFrame
 
 // ---------------------------------------------------------------------------
 // CtrlMoveNpc::CtrlMoveNpc - constructor
@@ -108,15 +108,15 @@ namespace cf {
 
 extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
     ths->mField64 = 4;
-    ths->mField58 = *vec;
-    ths->mField68 = scale;
-    ths->mField6C = paramB;
+    ths->mTargetPos = *vec;
+    ths->mMoveScale = scale;
+    ths->mHeadAngleDeg = paramB;
 
     // The base data pointer is re-loaded for each access in the retail.
-    ths->mField74 =
+    ths->mMoveRateScale =
         *reinterpret_cast<float*>(ths->mpDataPtr->mPosObj->CfObject_getMoveRateScale());
-    ths->mField78 = gCfTEventFrameCounter;
-    ths->mField70 = 0.1f;
+    ths->mStartFrame = gCfTEventFrameCounter;
+    ths->mApproachSpeed = 0.1f;
     ths->mpDataPtr->field_0x14 = 0.0f;
 
     // PS vector subtraction: delta = target - current position.
@@ -130,9 +130,9 @@ extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, 
 
     float t = 0.2f + 3.6f * sq / scale;
     if (t > ml::epsilon) {
-        float v = t / ths->mField74;
-        ths->mField70 = v;
-        ths->mField70 = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
+        float v = t / ths->mMoveRateScale;
+        ths->mApproachSpeed = v;
+        ths->mApproachSpeed = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
     }
 
     maskMoveChildFlags((maskMoveChildFlags_obj*)(cf::CtrlMoveBase*)ths);
@@ -226,24 +226,24 @@ void tickNpcMove(CtrlMoveNpc* ths) {
 
     // PS vector subtraction: delta = target - current position.
     ml::CVec3 v2;
-    ml::CVec3 v = ths->mField58 - *pos;
+    ml::CVec3 v = ths->mTargetPos - *pos;
 
     // Horizontal (XZ) distance squared to the target.
     const f32 len2 = v.x * v.x + v.z * v.z;
 
     if (len2 > 0.040000003f) {
-        f32 speed = ths->mField70;
+        f32 speed = ths->mApproachSpeed;
         if (len2 < 4.0f) {
             // Norm the horizontal distance, guarding the epsilon case.
             f32 len;
             len = nw4r::math::FSqrt(len2);
-            speed = (ths->mField70 - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
+            speed = (ths->mApproachSpeed - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
 
         v2.set(0.0f, 0.0f, 0.0f);
-        moveBaseUpdate(ths, &v2, &ths->mField58, 1, 0);
+        moveBaseUpdate(ths, &v2, &ths->mTargetPos, 1, 0);
         setMoveFacing((cf::CtrlMoveBase*)ths, &v2, speed);
-        if (VecMath_CircleOverlapXZ(pos, &ths->mField58, speed, 0.2f) == 0) {
+        if (VecMath_CircleOverlapXZ(pos, &ths->mTargetPos, speed, 0.2f) == 0) {
             return;
         }
     }
@@ -251,9 +251,9 @@ void tickNpcMove(CtrlMoveNpc* ths) {
     // Idle tail: clear the approach rate; when paramB allows it, also run the
     // turn-rate helper before dropping back to the idle state function.
     ths->mpDataPtr->field_0x14 = 0.0f;
-    if (ths->mField6C < lbl_eu_80667C78[0]) {
+    if (ths->mHeadAngleDeg < lbl_eu_80667C78[0]) {
         CtrlMoveEne_CommitHeadAngle(ths->mpDataPtr,
-                      ths->mField6C * ml::deg2rad);
+                      ths->mHeadAngleDeg * ml::deg2rad);
         ths->mStateFunc = __ptmf_null;
         moveBaseUnlink(ths);
     } else {

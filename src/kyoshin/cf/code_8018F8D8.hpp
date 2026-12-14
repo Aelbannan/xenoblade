@@ -27,34 +27,34 @@ struct UnkFloat4 {
 // enum-list candidates share this layout prefix).
 struct FuncActorRef {
     u8 _00[0x4];
-    u8* field_0004;                   // +0x04 state-word sub-object (vf30)
-    u8* field_0008;                   // +0x08 tag-list sub-object
+    u8* stateWordSubObject;           // +0x04 state-word sub-object (vf30)
+    u8* tagListSubObject;             // +0x08 tag-list sub-object
     u8 _0c[0x3388 - 0xc];
-    volatile u16 field_3388;          // +0x3388 status bits (bit 28 probed)
+    volatile u16 statusBits;          // +0x3388 status bits (bit 28 probed)
     u8 _338a[0x3e9c - 0x338a];
-    u8* field_3e9c;                   // +0x3E9C position sub-object
+    u8* positionSubObject;            // +0x3E9C position sub-object
     u8 _3ea0[0x3f28 - 0x3ea0];
-    volatile u16 field_3f28;          // +0x3F28 state word
+    volatile u16 stateWord;           // +0x3F28 state word
     u8 _3f2a[0x3f60 - 0x3f2a];
-    cf::CActParamAnimGame* field_3f60; // +0x3F60 primary anim target (CfObjectMove::mTarget[0])
+    cf::CActParamAnimGame* primaryAnimTarget; // +0x3F60 primary anim target (CfObjectMove::mTarget[0])
     u8 _3f64[0x44d8 - 0x3f64];
-    float field_44d8;                 // +0x44D8 distance bias
+    float distanceBias;               // +0x44D8 distance bias
 };
 
 // Result record written by CfCmd_PickChain (first argument).
 struct FuncResultRef {
     u8 _00[0x4];
-    volatile u32 field_0004;                  // +0x04 result code
-    volatile u32 field_0008;                  // +0x08 secondary flag
-    FuncActorRef* field_000c;         // +0x0C chosen actor
+    volatile u32 resultCode;                  // +0x04 result code
+    volatile u32 secondaryFlag;                  // +0x08 secondary flag
+    FuncActorRef* chosenActor;         // +0x0C chosen actor
 };
 
 // Battle-manager view for CfCmd_PickChain.
 struct BmView90940 {
     u8 _0[0x194];
-    volatile u32 field_0x194;                 // +0x194 progress counter
+    volatile u32 progressCounter;                 // +0x194 progress counter
     u8 _198[0x1aa - 0x198];
-    volatile u8 field_0x1aa;                  // +0x1AA battle-active byte
+    volatile u8 battleActive;                  // +0x1AA battle-active byte
 };
 struct BmByte261A4 {
     u8 _0[0x261a4];

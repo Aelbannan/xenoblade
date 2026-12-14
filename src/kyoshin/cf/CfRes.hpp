@@ -177,7 +177,7 @@ struct CfResNameRec {
 // through Tok_GetPrefix.
 struct CfResStrTableRec {
     u8 _00[0x10];
-    u32 field_10;   // 0x10 - relative offset
+    u32 mRelOffset;   // 0x10 - relative offset from the table base
     u8 _14[4];      // 0x14 - 0x17
     char str[4];    // 0x18 - name string
 };
@@ -388,64 +388,70 @@ struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // ctor stores the address of CfResManager's +0x54 storage-vtable subobject,
 // so the two entry tables are fields of this object at +0x1ED8 (3 slots) and
 // +0x1EFC (7 slots), ending exactly at the 0x1FA4-byte allocation.
+// The mFieldXX anchor bytes mark the starts of the 0x3C-byte ResInfoEntry
+// resource slots: each A/B pair is the same slot seen from the instance+4
+// base (A, used by the CfRes_resolveSlot* helpers) and from the instance
+// base (B, returned as the entry-table base by the CfRes_getInstPtr*
+// getters). Only their addresses are taken; the bytes are never read.
 struct CfResInstance {
     u8 _pad0[0x18 - 0x0];
     u8 mField18[4];
     // 0x18
     u8 _pad1C[0x7C - 0x1C];
-    u8 mField7C;
+    u8 mField7C;   // ResInfoEntry slot start (instance+4 base)
     // 0x7C
     u8 _pad7D[0x80 - 0x7D];
-    u8 mField80;
+    u8 mField80;   // same slot (instance base); entry-table base
     // 0x80
     u8 _pad81[0xB8 - 0x81];
-    u8 mFieldB8;
+    u8 mFieldB8;   // ResInfoEntry slot start (instance+4 base)
     // 0xB8
     u8 _padB9[0xBC - 0xB9];
-    u8 mFieldBC;
+    u8 mFieldBC;   // same slot (instance base); entry-table base
     // 0xBC
     u8 _padBD[0xF4 - 0xBD];
-    u8 mFieldF4;
+    u8 mFieldF4;   // ResInfoEntry slot start (instance+4 base)
     // 0xF4
     u8 _padF5[0xF8 - 0xF5];
-    u8 mFieldF8;
+    u8 mFieldF8;   // same slot (instance base); entry-table base
     // 0xF8
     u8 _padF9[0x130 - 0xF9];
-    u8 mField130;
+    u8 mField130;  // ResInfoEntry slot start (instance+4 base)
     // 0x130
     u8 _pad131[0x134 - 0x131];
-    u8 mField134;
+    u8 mField134;  // same slot (instance base); entry-table base
     // 0x134
     u8 _pad135[0x16C - 0x135];
-    u8 mField16C;
+    u8 mField16C;  // ResInfoEntry slot start (instance+4 base)
     // 0x16C
     u8 _pad16D[0x170 - 0x16D];
-    u8 mField170;
+    u8 mField170;  // same slot (instance base); entry-table base
     // 0x170
     u8 _pad171[0x1A8 - 0x171];
-    u8 mField1A8[4];
+    u8 mField1A8[4];  // ResInfoEntry slot start (instance+4 base)
     // 0x1A8
     u8 _pad1AC[0x1E4 - 0x1AC];
-    u8 mField1E4[4];
+    u8 mField1E4[4];  // ResInfoEntry slot start (instance+4 base)
     // 0x1E4
     u8 _pad1E8[0x220 - 0x1E8];
-    u8 mField220;
+    u8 mField220;  // ResInfoEntry slot start (instance+4 base)
     // 0x220
     u8 _pad221[0x224 - 0x221];
-    u8 mField224;
+    u8 mField224;  // same slot (instance base); entry-table base
     // 0x224
     u8 _pad225[0x25C - 0x225];
-    u8 mField25C;
+    u8 mField25C;  // ResInfoEntry slot start (instance+4 base)
     // 0x25C
     u8 _pad25D[0x298 - 0x25D];
-    u8 mField298;
+    u8 mField298;  // ResInfoEntry slot start (instance+4 base)
     // 0x298
     u8 _pad299[0x29C - 0x299];
-    u8 mField29C;
+    u8 mField29C;  // same slot (instance base); entry-table base
     // 0x29C
     u8 _pad29D[0x1ED8 - 0x29D];
     CfResSlot mTable3[3];  // 0x1ED8
     CfResSlot mTable7[7];  // 0x1EFC
 };
+
 
 

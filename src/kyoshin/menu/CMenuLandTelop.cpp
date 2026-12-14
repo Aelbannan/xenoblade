@@ -34,12 +34,12 @@ CMenuLandTelop* landTelopInstance;
 // (extern "C" so the pre-mangled retail symbol is emitted verbatim).
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
-    : mScene(scene), field_88(0), field_8C(opt), field_8E(param), field_90(0),
-      field_94(0.0f), field_98(0), field_DA(0), field_DC(0.0f), field_E0(0) {}
+    : mScene(scene), mAnimTransform(0), mLandmarkId(opt), mTelopMode(param), mState(0),
+      mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(0) {}
 
 void CMenuLandTelop::Init() {
     buildTelopLayout(this);
-    field_E0 = QstCnt_HasInstance_6B94();
+    mQstCntActive = QstCnt_HasInstance_6B94();
     mField67 = 0;
     mScene->addRenderCB(this, 0xa, 0);
 }
@@ -61,7 +61,7 @@ void CMenuLandTelop::Term() {
 }
 
 // Per-frame update: gate on pause/menu states, run the entry-banner timer
-// (field_DA/field_DC), drive the show/animate/hide state machine in field_90
+// (mBannerBlocked/mBannerBlockTimer), drive the show/animate/hide state machine in mState
 // and play the area-entry cue. The tail Animate() call runs for every
 // non-early-exit path (including unknown state values).
 void CMenuLandTelop::Move() {
@@ -72,7 +72,7 @@ void CMenuLandTelop::Move() {
     if (IsMenuState621F0() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
 
-    switch (field_8E) {
+    switch (mTelopMode) {
     case 0: {
         // Any blocking screen active: park the banner timer and leave.
         int blocked;
@@ -90,37 +90,37 @@ void CMenuLandTelop::Move() {
             blocked = SysWinGetSingleton() != 0;
         }
         if (blocked) {
-            field_DA = 1;
-            field_DC = 0.0f;
+            mBannerBlocked = 1;
+            mBannerBlockTimer = 0.0f;
             return;
         }
-        if (field_DA != 0) {
+        if (mBannerBlocked != 0) {
             // Banner visible: run its hold timer, then hide it again.
-            field_DC += 1.0f;
-            if (field_DC > 3.0f) {
-                field_DA = 0;
-                field_DC = 0.0f;
+            mBannerBlockTimer += 1.0f;
+            if (mBannerBlockTimer > 3.0f) {
+                mBannerBlocked = 0;
+                mBannerBlockTimer = 0.0f;
             }
             return;
         }
 
-        switch (field_90) {
+        switch (mState) {
         case 0: {
             if (BpsStateSingletonToInt() == 0) return;
-            if (field_E0 != 0) {
-                field_E0 = QstCnt_HasInstance_6B94();
-                if (field_E0 != 0) return;
+            if (mQstCntActive != 0) {
+                mQstCntActive = QstCnt_HasInstance_6B94();
+                if (mQstCntActive != 0) return;
             }
 
             int msgId = BdatGetU16ByTableKey("landmarklist",
-                                      "getEXP", field_8C);
+                                      "getEXP", mLandmarkId);
             u8 kind = BdatGetU8ByTableKey("landmarklist",
-                                    "category", field_8C);
+                                    "category", mLandmarkId);
             if (msgId != 0) {
                 u16 col0 = BdatGetU16ByTableKey("landmarklist",
-                                         "getAP", field_8C);
+                                         "getAP", mLandmarkId);
                 u16 col1 = BdatGetU16ByTableKey("landmarklist",
-                                         "getPP", field_8C);
+                                         "getPP", mLandmarkId);
                 if (kind == 1) msgId = msgId * 10;
 
                 // Per-landmark completion: scale the message id by the entry's
@@ -176,12 +176,12 @@ void CMenuLandTelop::Move() {
                 break;
             }
             }
-            field_90 = 3;
+            mState = 3;
             break;
         }
         case 3:
             // Banner finished animating in: consume the next queued entry.
-            if (advanceAnimTransform(field_88, 1.0f)) {
+            if (advanceAnimTransform(mAnimTransform, 1.0f)) {
                 if (consumeTelopEntry(this) != 0) return;
                 mField64 = 1;
             }
@@ -191,24 +191,24 @@ void CMenuLandTelop::Move() {
     }
     case 1: {
         if (cf::CfGameManager::isSceneLoading()) return;
-        switch (field_90) {
+        switch (mState) {
         case 0:
-            if (field_98 != 0) {
-                field_98 = CMenuGetItem_IsActive();
-                if (field_98 != 0 && CMenuGetItem_GetField90() == 0) return;
+            if (mGetItemActive != 0) {
+                mGetItemActive = CMenuGetItem_IsActive();
+                if (mGetItemActive != 0 && CMenuGetItem_GetField90() == 0) return;
             }
             playUISound(0x8b);
-            field_90 = 1;
+            mState = 1;
             break;
         case 1:
-            if (advanceAnimTransform(field_88, 1.0f)) field_90 = 2;
+            if (advanceAnimTransform(mAnimTransform, 1.0f)) mState = 2;
             break;
         case 2:
-            field_94 += 1.0f;
-            if (field_94 >= 90.0f) field_90 = 3;
+            mStateTimer += 1.0f;
+            if (mStateTimer >= 90.0f) mState = 3;
             break;
         case 3:
-            if (AnimRewindFrame(field_88, 1.0f)) {
+            if (AnimRewindFrame(mAnimTransform, 1.0f)) {
                 if (consumeTelopEntry(this) != 0) return;
                 mField64 = 1;
             }
@@ -229,7 +229,7 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
     if (IsMenuState621F0() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
     if (cf::CfGameManager::isSceneLoading()) return;
-    if (field_DA != 0) return;
+    if (mBannerBlocked != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -267,7 +267,7 @@ CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt,
 // of the global object is 1.
 int isLandTelopActive() {
     CMenuLandTelop* p = landTelopInstance;
-    if (p != 0 && p->field_8E == 1) {
+    if (p != 0 && p->mTelopMode == 1) {
         return 1;
     }
     return 0;
@@ -277,7 +277,7 @@ int isLandTelopActive() {
 // of the global object is 0.
 int isLandTelopIdle() {
     CMenuLandTelop* p = landTelopInstance;
-    if (p != 0 && p->field_8E == 0) {
+    if (p != 0 && p->mTelopMode == 0) {
         return 1;
     }
     return 0;
@@ -292,7 +292,7 @@ void requestLandTelop() {
 
 unsigned char getLandTelopE0(void) {
     if (landTelopInstance != 0) {
-        return landTelopInstance->field_E0;
+        return landTelopInstance->mQstCntActive;
     }
     return 0;
 }
@@ -303,7 +303,7 @@ unsigned char getLandTelopE0(void) {
 // when there is room.
 void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param) {
     if (param == 1) {
-        if (opt == telop->field_8C) return;
+        if (opt == telop->mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
             if (opt == telop->mEntries[i].f0) return;
         }
@@ -341,8 +341,8 @@ int consumeTelopEntry(CMenuLandTelop* telop) {
     for (u8 i = 0; i < 16; i++) {
         u16 v = telop->mEntries[i].f0;
         if (v != 0) {
-            telop->field_8C = v;
-            telop->field_8E = telop->mEntries[i].f2;
+            telop->mLandmarkId = v;
+            telop->mTelopMode = telop->mEntries[i].f2;
             telop->mEntries[i].f0 = 0;
             telop->mEntries[i].f2 = 0;
             found = 1;
@@ -356,16 +356,16 @@ int consumeTelopEntry(CMenuLandTelop* telop) {
         telop->mLayout = 0;
     }
     f32 v = 0.0f;
-    telop->field_88 = 0;
+    telop->mAnimTransform = 0;
     UnkClass_8045F564* mem = &telop->mMemRegion;
-    telop->field_94 = v;
+    telop->mStateTimer = v;
     mem->deleteRegion();
     buildTelopLayout(telop);
     return 1;
 }
 
 // Build/rebuild the land-telop layout: allocate the MEM2 scratch region,
-// load the layout + animation for the configured screen variant (field_8E),
+// load the layout + animation for the configured screen variant (mTelopMode),
 // wire up the message panes and font, then reset the anim frame.
 void buildTelopLayout(CMenuLandTelop* self) {
     self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x3000,
@@ -374,14 +374,14 @@ void buildTelopLayout(CMenuLandTelop* self) {
     // region and is released as a block by the destructor at scope exit.
     Class_8045F858 regionGuard(&self->mMemRegion);
 
-    self->field_98 = CMenuGetItem_IsActive();
-    self->field_90 = 0;
+    self->mGetItemActive = CMenuGetItem_IsActive();
+    self->mState = 0;
 
-    switch (self->field_8E) {
+    switch (self->mTelopMode) {
     case 0:
         buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf60_syswin11.brlyt");
-        bindLayoutAnimTransform(self->mLayout, &self->field_88, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf60_syswin11_land_mes.brlan");
 
         // Retail re-derives the root pane inline for every lookup.
@@ -397,7 +397,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
 
         switch (
             BdatGetU8ByTableKey("landmarklist", "category",
-                          self->field_8C)) {
+                          self->mLandmarkId)) {
         case 0:
             self->mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
@@ -406,7 +406,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
                 const char* head = BdatTouchStringCell("MNU_update", "info", 4);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_head00", head, 0);
                 const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->field_8C);
+                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_land00", land, 0);
             }
             break;
@@ -418,7 +418,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
                 const char* head = BdatTouchStringCell("MNU_update", "info", 7);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_head01", head, 0);
                 const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->field_8C);
+                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_land01", land, 0);
             }
             break;
@@ -430,16 +430,16 @@ void buildTelopLayout(CMenuLandTelop* self) {
                 const char* head = BdatTouchStringCell("MNU_update", "info", 8);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_head02", head, 0);
                 const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->field_8C);
+                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
                 LayoutSetTextBoxFmtValue(self->mLayout, "txt_land02", land, 0);
             }
             break;
         }
         break;
-    case 1: // field_8E == 1
+    case 1: // mTelopMode == 1
         buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf51_sideinfo.brlyt");
-        bindLayoutAnimTransform(self->mLayout, &self->field_88, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf51_sideinfo_in.brlan");
 
         self->mLayout->GetRootPane()
@@ -460,7 +460,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
 
         switch (
             BdatGetU8ByTableKey("landmarklist", "category",
-                          self->field_8C)) {
+                          self->mLandmarkId)) {
         case 0:
             self->mLayout->GetRootPane()
                 ->FindPaneByName("pic_landmark", true)
@@ -471,7 +471,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
             LayoutSetTextBoxFmtValue(
                 self->mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->field_8C),
+                              self->mLandmarkId),
                 0);
             break;
         case 1:
@@ -484,7 +484,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
             LayoutSetTextBoxFmtValue(
                 self->mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->field_8C),
+                              self->mLandmarkId),
                 0);
             break;
         case 2:
@@ -497,7 +497,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
             LayoutSetTextBoxFmtValue(
                 self->mLayout, "txt_area",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->field_8C),
+                              self->mLandmarkId),
                 0);
             break;
         }
@@ -512,7 +512,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
                        CDeviceFont::getFontInfo(
                            1, self->mLayout))->getFont()));
 
-    self->field_88->SetFrame(0.0f);
+    self->mAnimTransform->SetFrame(0.0f);
     self->mLayout->Animate();
 
     // Flush the scratch region (regionGuard's destructor frees it).

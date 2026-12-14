@@ -99,8 +99,8 @@ public:
     u8 _pad9C[0xC4 - 0x9C];                // 0x9C-0xC3
     CfWalkSubC4* field_C4;                 // 0xC4 battle sub-object
     u8 _padC8[0x734 - 0xC8];               // 0xC8-0x733
-    s32 field_734;                         // 0x734 area id
-    u16 field_738;                         // 0x738 step
+    s32 areaId;                              // 0x734 area id
+    u16 areaStep;                            // 0x738 step
 };
 
 
@@ -283,7 +283,7 @@ public:
     u8 _pad6C[0x74 - 0x6C];                    // 0x6C-0x73
     u32 field_74;                              // 0x74
     u8 _pad78[0x8C - 0x78];                    // 0x78-0x8B
-    u16 field_8C;                              // 0x8C
+    u16 objectId;                            // 0x8C object id (BySlot/SetWorkTailValue id arg)
     u8 _pad8E[0x98 - 0x8E];                    // 0x8E-0x97
     u32 field_98;                              // 0x98
     u8 _pad9C[0xC4 - 0x9C];                    // 0x9C-0xC3
@@ -296,7 +296,7 @@ public:
 // back from +0x4.
 struct CfWalkRect4 {
     u8 _00[0x04];                              // 0x00-0x03
-    s16 field_4;                               // 0x4
+    s16 width;                               // 0x4 CRect16 mSize.x (width)
     u8 _06[0x02];                              // 0x6-0x7
 };
 
@@ -315,7 +315,7 @@ public:
 // Battle sub-object (talk-source field_C4): flags at +0x270 and +0x4EC.
 struct CfWalkBattleSubC4 {
     u8 _00[0x270];                           // 0x00-0x26F
-    u32 field_270;                           // 0x270
+    u32 flags;                               // 0x270 flags
     u8 _274[0x4EC - 0x274];                  // 0x274-0x4EB
     u32 field_4EC;                           // 0x4EC
 };
@@ -340,7 +340,7 @@ struct CfWalkChainNode {
 class CfWalkGameMgr {
 public:
     u8 _pad00[0x80];                           // 0x00-0x7F
-    void* field_80;                            // 0x80 battle-object handle
+    void* battleObjectHandle;                // 0x80 battle-object handle
 };
 
 // Minimal view of cf::CBattleManager for the vtable slots this TU calls
@@ -367,7 +367,7 @@ public:
     u8 _pad2C[0x48 - 0x2C];                    // 0x2C-0x47
     CfWalkChainNode* field_48;                 // 0x48 battle list head (walk sweep)
     u8 _pad4C[0x194 - 0x4C];                   // 0x4C-0x193
-    s32 field_194;                             // 0x194 live-battle count/turn frame
+    s32 liveBattleCount;                     // 0x194 live-battle count/turn frame
     u8 _pad198[0x1AA - 0x198];                 // 0x198-0x1A9
     u8 field_1AA;                              // 0x1AA (battle-state flag)
     u8 _pad1AB[0x20C8 - 0x1AB];                // 0x1AB-0x20C7

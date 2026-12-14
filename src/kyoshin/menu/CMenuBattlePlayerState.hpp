@@ -20,7 +20,7 @@ namespace cf { class CfObjectActor; }
 // (actor is cf::CfObjectPc*, accessed via MenuBpsActorFields offsets)
 struct MenuBpsActorFields {
     u8 pad_00[0x3f28];
-    u16 unk3f28;  // +0x3f28: low byte snapshotted into CMenuBattlePlayerStateSlot::unk204
+    u16 mSnapshotByte;  // +0x3f28: low byte snapshotted into CMenuBattlePlayerStateSlot::mActorByteSnapshot
 };
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
@@ -31,15 +31,15 @@ void* findObjectById(int id);
 // Layout for handle returned by findObjectById
 struct Func800B708C_Ret {
     u8 pad_00[0x64];
-    u32 unk64;    // +0x64: bit flags read by Move()/BpsStateQueueDamage
+    u32 mFlags;    // +0x64: bit flags read by Move()/BpsStateQueueDamage
     u8 pad_68[0x8C - 0x68];
-    u16 unk8C;    // +0x8C: low byte = party id matched against the party table
+    u16 mPartyId;    // +0x8C: low byte = party id matched against the party table
 };
 
-// Target of CMenuBattlePlayerStateSlot::unk208 (actor vf290 result): party
+// Target of CMenuBattlePlayerStateSlot::mActorStatusTable (actor vf290 result): party
 // state table with 0xC4-strided per-index rows.
 struct MenuBpsPartyEntry {
-    u32 unk00;            // +0x00: nonzero = occupied
+    u32 mOccupiedFlag;            // +0x00: nonzero = occupied
     u8 pad_04[0x20 - 0x04];
 };
 struct MenuBpsPartyRow {
@@ -49,9 +49,9 @@ struct MenuBpsPartyRow {
 struct MenuBpsActorState {
     MenuBpsPartyRow rows[4]; // +0x00: rows[idx], stride 0xC4
     u8 pad_310[0x888 - 0x310];
-    s32 unk888[4];        // +0x888: per-index values (read as s32 in BpsStateUpdateHpGauge)
+    s32 mMaxHpByIndex[4];        // +0x888: per-index values (read as s32 in BpsStateUpdateHpGauge)
     u8 pad_898[0x89C - 0x898];
-    u32 unk89C;           // +0x89C: low byte is the row index / party count
+    u32 mRowIndex;           // +0x89C: low byte is the row index / party count
 };
 
 // Per-party slot (stride 0x270). Exception table: member array at 0x74, count 3.
@@ -64,114 +64,114 @@ struct CMenuBattlePlayerStateSlot {
     // operator= copies it over). The pane pointers +0x44..+0x70 are left
     // uninitialised, as in retail.
     CMenuBattlePlayerStateSlot(u8 index) {
-        unk00 = NULL;
-        unk04 = NULL;
-        unk08 = NULL;
-        unk0C = NULL;
-        unk10 = NULL;
-        unk14 = NULL;
-        unk18 = NULL;
-        unk1C = NULL;
-        unk20 = NULL;
-        unk24 = NULL;
-        unk28 = NULL;
-        unk2C = NULL;
-        unk30 = NULL;
-        unk34 = NULL;
-        unk38 = NULL;
-        unk3C = NULL;
-        unk40 = NULL;
-        unk204 = 0;
-        unk208 = 0;
-        unk20C = 0;
-        unk210 = 0;
-        unk214 = 0;
-        unk218 = 0;
-        unk21C = 0;
-        unk220 = 0.0f;
-        unk224 = 0.0f;
-        unk228 = 0.0f;
-        unk22C = -1.0f;
-        unk230 = 0;
-        unk234 = 0;
-        unk238 = 0;
-        unk23C = 0;
-        unk25C = 0;
-        unk240 = 0;
-        unk244 = 0;
+        mActivateLayout = NULL;
+        mActivateAnim = NULL;
+        mTensionLayout = NULL;
+        mTensionAnimHigh = NULL;
+        mTensionAnimMid = NULL;
+        mTensionAnimLow = NULL;
+        mMainLayout = NULL;
+        mMainAnim = NULL;
+        mFlashLayout = NULL;
+        mFlashAnim = NULL;
+        mPartyGaugeLayout = NULL;
+        mPartyGaugeAnim0 = NULL;
+        mPartyGaugeAnim1 = NULL;
+        mPartyGaugeAnim2 = NULL;
+        mPartyGaugeAnim3 = NULL;
+        mPartyGaugeAnim4 = NULL;
+        mPartyGaugeAnim5 = NULL;
+        mActorByteSnapshot = 0;
+        mActorStatusTable = 0;
+        mLevel = 0;
+        mHp = 0;
+        mMaxHp = 0;
+        mSecondCurrency = 0;
+        mPrevSecondCurrency = 0;
+        mHpRatio = 0.0f;
+        mTension = 0.0f;
+        mTensionMax = 0.0f;
+        mDisplayedTension = -1.0f;
+        mMode = 0;
+        mPrevMode = 0;
+        mMode2 = 0;
+        mPrevMode2 = 0;
+        mDrawFlags = 0;
+        mDirtyFlag = 0;
+        mState = 0;
         unk248 = 4;
-        unk24C = 0;
-        unk250 = 6;
-        unk254 = 0xb;
-        unk258 = index;
-        unk260 = 0;
-        unk264 = 0.0f;
-        unk268 = 0;
-        unk26C = 0;
+        mQuantizedTensionWidth = 0;
+        mTensionAnimState = 6;
+        mPartyGaugeState = 0xb;
+        mSlotIndex = index;
+        mJingleGate = 0;
+        mArtsIconTimer = 0.0f;
+        mLastArtsIconCursor = 0;
+        mLastLevelIconCursor = 0;
     }
     // Empty user dtor: retail __construct_array gets a real element dtor
     // (0x8010BF20, emitted weak after the default ctor).
     ~CMenuBattlePlayerStateSlot() {}
 
-    nw4r::lyt::Layout* unk00; // +0x00 → this+0x74
-    nw4r::lyt::AnimTransform* unk04; // +0x04 → this+0x78
-    nw4r::lyt::Layout* unk08; // +0x08 → this+0x7c
-    nw4r::lyt::AnimTransform* unk0C; // +0x0C → this+0x80
-    nw4r::lyt::AnimTransform* unk10; // +0x10 → this+0x84
-    nw4r::lyt::AnimTransform* unk14; // +0x14 → this+0x88
-    nw4r::lyt::Layout* unk18; // +0x18 → this+0x8c
-    nw4r::lyt::AnimTransform* unk1C; // +0x1C → this+0x90
-    nw4r::lyt::Layout* unk20; // +0x20 → this+0x94
-    nw4r::lyt::AnimTransform* unk24; // +0x24 → this+0x98
-    nw4r::lyt::Layout* unk28; // +0x28 → this+0x9c
-    nw4r::lyt::AnimTransform* unk2C; // +0x2C → this+0xA0
-    nw4r::lyt::AnimTransform* unk30; // +0x30 → this+0xA4
-    nw4r::lyt::AnimTransform* unk34; // +0x34 → this+0xA8
-    nw4r::lyt::AnimTransform* unk38; // +0x38 → this+0xAC
-    nw4r::lyt::AnimTransform* unk3C; // +0x3C → this+0xB0
-    nw4r::lyt::AnimTransform* unk40; // +0x40 → this+0xB4
-    nw4r::lyt::Pane* unk44; // +0x44: "Txt_Dr_Lv"
-    nw4r::lyt::Pane* unk48; // +0x48: "Txt_Dr"
-    nw4r::lyt::Pane* unk4C; // +0x4C: "Txt_LvNum"
-    nw4r::lyt::Pane* unk50; // +0x50: "N_HpGauge"
-    nw4r::lyt::Pane* mField54; // +0x54: "N_HpGauge_Max"
-    nw4r::lyt::Pane* unk58; // +0x58: "N_Tension"
-    nw4r::lyt::Pane* unk5C; // +0x5C: "N_Tension_Gauge"
-    nw4r::lyt::Pane* unk60; // +0x60: "N_PartyOn"
-    nw4r::lyt::Pane* unk64; // +0x64: "N_ArtsEn"
-    nw4r::lyt::Pane* unk68; // +0x68: "N_Tension_Star"
-    nw4r::lyt::Pane* unk6C; // +0x6C: "N_Level_Star"
-    nw4r::lyt::Pane* unk70; // +0x70: "N_AutoHeal"
+    nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (flag 0x40)
+    nw4r::lyt::AnimTransform* mActivateAnim; // +0x04: activation-transition anim (with main anim)
+    nw4r::lyt::Layout* mTensionLayout; // +0x08: tension layout (flag 0x100)
+    nw4r::lyt::AnimTransform* mTensionAnimHigh; // +0x0C: tension anim for ratio > 50
+    nw4r::lyt::AnimTransform* mTensionAnimMid; // +0x10: tension anim for ratio 15..50
+    nw4r::lyt::AnimTransform* mTensionAnimLow; // +0x14: tension anim for ratio <= 15
+    nw4r::lyt::Layout* mMainLayout; // +0x18: main HUD layout holding panes below (flag 0x880)
+    nw4r::lyt::AnimTransform* mMainAnim; // +0x1C: main layout anim (activation/deactivation)
+    nw4r::lyt::Layout* mFlashLayout; // +0x20: mode-change flash layout (flag 0x400)
+    nw4r::lyt::AnimTransform* mFlashAnim; // +0x24: flash layout anim
+    nw4r::lyt::Layout* mPartyGaugeLayout; // +0x28: party-gauge layout (flag 0x200)
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim0; // +0x2C: party-gauge anim sequence A1
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim1; // +0x30: party-gauge anim sequence A2
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim2; // +0x34: party-gauge anim sequence A3
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim3; // +0x38: party-gauge anim sequence B1
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim4; // +0x3C: party-gauge anim sequence B2
+    nw4r::lyt::AnimTransform* mPartyGaugeAnim5; // +0x40: party-gauge anim sequence B3
+    nw4r::lyt::Pane* mTxtDrLvPane; // +0x44: "Txt_Dr_Lv"
+    nw4r::lyt::Pane* mTxtDrPane; // +0x48: "Txt_Dr"
+    nw4r::lyt::Pane* mTxtLvNumPane; // +0x4C: "Txt_LvNum"
+    nw4r::lyt::Pane* mHpGaugePane; // +0x50: "N_HpGauge"
+    nw4r::lyt::Pane* mHpGaugeMaxPane; // +0x54: "N_HpGauge_Max"
+    nw4r::lyt::Pane* mTensionPane; // +0x58: "N_Tension"
+    nw4r::lyt::Pane* mTensionGaugePane; // +0x5C: "N_Tension_Gauge"
+    nw4r::lyt::Pane* mPartyOnPane; // +0x60: "N_PartyOn"
+    nw4r::lyt::Pane* mArtsEnPane; // +0x64: "N_ArtsEn"
+    nw4r::lyt::Pane* mTensionStarPane; // +0x68: "N_Tension_Star"
+    nw4r::lyt::Pane* mLevelStarPane; // +0x6C: "N_Level_Star"
+    nw4r::lyt::Pane* mAutoHealPane; // +0x70: "N_AutoHeal"
     // +0x74..+0x204: damage-number queue (sub-layout + digit slots); its
     // inline ctor is the whole body of the implicit slot ctor (0x8010BE00).
     CMenuBattleDamageQueue mQueue;
-    u8 unk204; // +0x204: snapshot of actor+0x3f28 (low byte)
-    u32 unk208; // +0x208
-    u32 unk20C; // +0x20C: previous vt+0x108 value
-    u32 unk210; // +0x210: current HP
-    u32 unk214; // +0x214: current max HP
-    u32 unk218; // +0x218
-    u32 unk21C; // +0x21C: previous unk218
-    f32 unk220; // +0x220: HP ratio (0..100)
-    f32 unk224; // +0x224: tension-like A
-    f32 unk228; // +0x228: tension-like B
-    f32 unk22C; // +0x22C: displayed tension A
-    u32 unk230; // +0x230
-    u32 unk234; // +0x234: previous unk230 (mode snapshot)
-    u32 unk238; // +0x238
-    u32 unk23C; // +0x23C: previous unk238
-    u8 unk240; // +0x240: dirty / in-combat gate
-    u32 unk244; // +0x244 → this+0x2b8: per-slot anim state / active gate
+    u8 mActorByteSnapshot; // +0x204: snapshot of actor+0x3f28 (low byte); HP-gauge table index
+    u32 mActorStatusTable; // +0x208: actor status-table pointer (MenuBpsActorState*)
+    u32 mLevel; // +0x20C: actor level snapshot (Txt_Dr_Lv text)
+    u32 mHp; // +0x210: current HP
+    u32 mMaxHp; // +0x214: current max HP
+    u32 mSecondCurrency; // +0x218
+    u32 mPrevSecondCurrency; // +0x21C: previous mSecondCurrency
+    f32 mHpRatio; // +0x220: HP ratio (0..100)
+    f32 mTension; // +0x224: tension-like A
+    f32 mTensionMax; // +0x228: tension-like B
+    f32 mDisplayedTension; // +0x22C: displayed tension A
+    u32 mMode; // +0x230
+    u32 mPrevMode; // +0x234: previous mMode (mode snapshot)
+    u32 mMode2; // +0x238
+    u32 mPrevMode2; // +0x23C: previous mMode2
+    u8 mDirtyFlag; // +0x240: dirty / in-combat gate
+    u32 mState; // +0x244: per-slot state (0 activate, 1 transition, 2 refresh, 3 rewind)
     u32 unk248; // +0x248: ctor default 4
-    u32 unk24C; // +0x24C: quantized gauge width / anim scratch
-    u32 unk250; // +0x250: ctor default 6
-    u32 unk254; // +0x254: ctor default 0xb
-    u32 unk258; // +0x258: slot index
-    u32 unk25C; // +0x25C → this+0x2d0: per-layout draw flag bits
-    u8 unk260; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
-    f32 unk264; // +0x264
-    u32 unk268; // +0x268: last matched arts-icon slot cursor
-    u32 unk26C; // +0x26C: last matched level-icon cursor
+    u32 mQuantizedTensionWidth; // +0x24C: quantized gauge width / anim scratch
+    u32 mTensionAnimState; // +0x250: ctor default 6
+    u32 mPartyGaugeState; // +0x254: ctor default 0xb
+    u32 mSlotIndex; // +0x258: slot index
+    u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
+    u8 mJingleGate; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
+    f32 mArtsIconTimer; // +0x264
+    u32 mLastArtsIconCursor; // +0x268: last matched arts-icon slot cursor
+    u32 mLastLevelIconCursor; // +0x26C: last matched level-icon cursor
 };
 
 // Selection cursor embedded at CMenuBattlePlayerState+0x7CC (vtable
@@ -181,19 +181,19 @@ struct CMenuBattlePlayerStateSlot {
 class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()
-        : field_0x14(NULL), mLayout(NULL), mAnim1(NULL), field_0x20(NULL),
-          field_0x24(NULL), field_0x28(1), field_0x2C(0) {}
+        : mAccessor(NULL), mLayout(NULL), mAnim1(NULL), mAnim2(NULL),
+          mAnim3(NULL), mAnimDoneFlag(1), mState(0) {}
     virtual ~CPcSelectCursor01();
 
     UnkClass_8045F564 mMemRegion;         // 0x04 scratch region (0x10 bytes)
-    void* field_0x14;                     // 0x14
+    void* mAccessor;                     // 0x14
     nw4r::lyt::Layout* mLayout;           // 0x18
     nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
-    nw4r::lyt::AnimTransform* field_0x20; // 0x20
-    nw4r::lyt::AnimTransform* field_0x24; // 0x24
-    u8 field_0x28;                        // 0x28 anim-done flag
-    u8 field_0x29;                        // 0x29 selected row
-    s32 field_0x2C;                       // 0x2C state word
+    nw4r::lyt::AnimTransform* mAnim2; // 0x20
+    nw4r::lyt::AnimTransform* mAnim3; // 0x24
+    u8 mAnimDoneFlag;                        // 0x28 anim-done flag
+    u8 mSelectedRow;                        // 0x29 selected row
+    s32 mState;                       // 0x2C state word
 }; // size 0x30
 
 class CMenuBattlePlayerState : public IUIBattle,
@@ -209,11 +209,11 @@ public:
 
     // IWorkEvent @0x58; IScnRender @0x5c (extab)
     CScn* mScn; // 0x60
-    UnkClass_8045F564 unk64; // 0x64
+    UnkClass_8045F564 mMemRegion; // 0x64
     CMenuBattlePlayerStateSlot mSlots[3]; // 0x74
-    f32 unk7C4; // 0x7c4: full-HP hold timer
-    u8 unk7C8; // 0x7c8: once-guard for playUISound(0x9a)
-    u8 unk7C9; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
+    f32 mFullHpTimer; // 0x7c4: full-HP hold timer
+    u8 mFullHpSoundPlayed; // 0x7c8: once-guard for playUISound(0x9a)
+    u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
     CPcSelectCursor01 mCursor; // 0x7cc
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);

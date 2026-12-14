@@ -182,10 +182,10 @@ public:
     nw4r::lyt::AnimTransform* mAnim6;   // +0x54
     nw4r::lyt::AnimTransform* mAnim7;   // +0x58
     nw4r::lyt::AnimTransform* mAnim8;   // +0x5C
-    u8 unk60;                           // +0x60
-    s32 unk64;                          // +0x64: state/status
-    u8 unk68;                           // +0x68
-    u8 unk69;                           // +0x69: active flag
+    u8 loaded;                           // +0x60: set by loadCrystalBoxArchive; gates update/draw
+    s32 state;                          // +0x64: anim state-machine state (0 idle, 1..14)
+    u8 ready;                           // +0x68: returned by isCrystalBoxReady (set when archive lands)
+    u8 active;                           // +0x69: input-active flag (getCrystalBoxActive)
     CCur07 mCur07;                      // +0x6C
     CCur09 mCur09;                      // +0x84
     CCur18 mCur18A;                     // +0x9C
@@ -196,35 +196,35 @@ public:
     CMCCrystalInfo crystalInfo;         // +0x1EC
     CScrollBar mScrollBar;              // +0x250
     CSysWin sysWin;                     // +0x290
-    u8 unk2CC;                          // +0x2CC
-    s8 unk2CD;                          // +0x2CD
-    u8 unk2CE;                          // +0x2CE
+    u8 cursorCol;                          // +0x2CC: item cursor column (idx % 10)
+    s8 cursorRow;                          // +0x2CD: item cursor row (idx / 10; -1/-2 sentinels)
+    u8 sortMenuOpen;                          // +0x2CE: sort sub-menu open flag
     u8 unk2CF;                          // +0x2CF
-    u8 unk2D0;                          // +0x2D0: parent type
-    u8 unk2D1;                          // +0x2D1
+    u8 parentType;                          // +0x2D0: parent type
+    u8 windowKindActive;                          // +0x2D1: window-kind selection active
     u8 unk2D2;                          // +0x2D2
-    u8 unk2D3;                          // +0x2D3
-    u8 unk2D4;                          // +0x2D4: read by getCrystalBoxKindA
-    u8 unk2D5;                          // +0x2D5: read by getCrystalBoxKindB
+    u8 kindPhase;                          // +0x2D3: window-kind step (0..2; selects kindA/kindB)
+    u8 kindA;                          // +0x2D4: read by getCrystalBoxKindA
+    u8 kindB;                          // +0x2D5: read by getCrystalBoxKindB
     CMCCrystalParamTable mParamTable;   // +0x2D6 selected-crystal table
     CMCCrystalData data;                // +0x3D8 crystal-state table
     CMCCrystalSelTable mSelTable;       // +0x1480 placed-item selection table
-    u8 field_14EC[5];                   // +0x14EC..0x14F0 (indexed by field_14F2)
-    u8 field_14F1;                      // +0x14F1
-    u8 field_14F2;                      // +0x14F2: countdown ticker / index
-    f32 field_14F4;                     // +0x14F4
-    f32 field_14F8;                     // +0x14F8
-    f32 field_14FC;                     // +0x14FC
-    u8 unk1500;                         // +0x1500
-    u8 unk1501;                         // +0x1501
+    u8 field_14EC[5];                   // +0x14EC..0x14F0 (indexed by pageIndex)
+    u8 pageCount;                      // +0x14F1: page count (5)
+    u8 pageIndex;                      // +0x14F2: current page index/ticker
+    f32 sizePaneTranslateX;                     // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
+    f32 sizePaneTranslateY;                     // +0x14F8
+    f32 sizePaneTranslateZ;                     // +0x14FC
+    u8 gridActive;                         // +0x1500: crystal-grid cursor active
+    u8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
     union {                             // +0x1502 (signed alias view)
-        u8 unk1502;                     // +0x1502
-        s8 unk1502s;                    // +0x1502 (signed)
+        u8 gridCursorCol;                     // +0x1502: 8x8 grid cursor column / scroll offset
+        s8 gridCursorColS;                    // +0x1502 (signed)
     };
-    u8 unk1503;                         // +0x1503
-    u16 unk1504;                        // +0x1504
-    u8 field_1506;                      // +0x1506
-    u8 field_1507;                      // +0x1507
+    u8 gridCount;                         // +0x1503: grid table row count
+    u16 cursorCrystalId;                        // +0x1504: crystal id under the grid cursor row
+    u8 sortCursor;                      // +0x1506: saved sort-menu cursor
+    u8 sortTop;                      // +0x1507: saved sort-menu top
 };
 
 class CLytVf38 {   // virtual at vtable slot 0x38 (user slot 12)

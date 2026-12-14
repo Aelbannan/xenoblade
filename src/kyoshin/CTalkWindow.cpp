@@ -30,7 +30,7 @@
 #include <string.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
-// .data (retail 0x8052DF70): page-pane names indexed by field_A4. The two
+// .data (retail 0x8052DF70): page-pane names indexed by mPageIndex. The two
 // short literals are also spelled directly in Init, hence the duplicate
 // .sdata2 copies retail carries.
 const char* TalkWinPagePaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
@@ -68,11 +68,11 @@ u32 gTalkWinLiveCount = 0; // name-guess: live talk-window counter (retail .sbss
 // sub-vptrs, the embedded layout-build region and the animation/state fields.
 // The window id (IUIWindow::mField68) is stored last.
 // ---------------------------------------------------------------------------
-CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 a0, u32 a1,
-                         u32 b4)
-    : mScene(scene), mMemRegion(), field_88(0), field_8C(0), field_90(0),
-      field_94(0), field_98(0), field_9C(msg), field_A0(a0), field_A1(a1),
-      field_A4(0), field_A8(0), field_AC(0), field_B0(1), field_B4(b4) {
+CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 defaultAnimFlag, u32 tailOverFlag,
+                         u32 voiceEnable)
+    : mScene(scene), mMemRegion(), mAnimIn(0), mAnimDefault(0), mAnimOut(0),
+      mAnimFadeOut(0), mAnimFadeIn(0), mMsgBuffer(msg), mDefaultAnimFlag(defaultAnimFlag), mTailOverFlag(tailOverFlag),
+      mPageIndex(0), mPagePosIndex(0), field_AC(0), mWindowState(1), mVoiceEnable(voiceEnable) {
     mField68 = sourceId;
 }
 
@@ -120,7 +120,7 @@ void CTalkWindow::Init() {
 
     CTagProcessor* tagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
     mTagProc = tagProc;
-    tagProc->Proc(field_9C, mField68, 38.0f, 38.0f);
+    tagProc->Proc(mMsgBuffer, mField68, 38.0f, 38.0f);
 
     // Early-init dispatch on the tag-processor mode byte (+0x814). Modes 0-6
     // are small setups; mode 7 builds the layout; 3/8 just mark ready.
@@ -168,14 +168,14 @@ void CTalkWindow::Init() {
         // Full layout build: page index, layout + 5 animations from the
         // shared arc (re-acquired per build call), font binding, then the
         // message / corner panes.
-        field_A4 = tagProc->field_814.field_02;
+        mPageIndex = tagProc->field_814.field_02;
 
         buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
-        bindLayoutAnimTransform(mLayout, &field_88, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &field_8C, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_def.brlan");
-        bindLayoutAnimTransform(mLayout, &field_90, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_out.brlan");
-        bindLayoutAnimTransform(mLayout, &field_94, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
-        bindLayoutAnimTransform(mLayout, &field_98, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimDefault, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_def.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimOut, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_out.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimFadeOut, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimFadeIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
 
         IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
         ApplyFontToTxtPanes(mLayout->GetRootPane(), fontObj->getFont());
@@ -210,7 +210,7 @@ void CTalkWindow::Init() {
                       mLayout->GetRootPane()->FindPaneByName(
                           "txt_mess00", 1),
                       mLayout->GetRootPane()->FindPaneByName(
-                          TalkWinPagePaneName[field_A4], 1),
+                          TalkWinPagePaneName[mPageIndex], 1),
                       mLayout->GetRootPane()->FindPaneByName(
                           "txt_name", 1), 0);
 
@@ -222,7 +222,7 @@ void CTalkWindow::Init() {
             FindPaneByName("pic_tail_over", true)->SetVisible(false);
         mLayout->GetRootPane()->
             FindPaneByName("pic_tail_under", true)->SetVisible(false);
-        if (field_A1 != 0) {
+        if (mTailOverFlag != 0) {
             mLayout->GetRootPane()->
                 FindPaneByName("pic_tail_over", true)->SetVisible(true);
         } else {
@@ -231,14 +231,14 @@ void CTalkWindow::Init() {
         }
 
         // Default animation set: intro anim active, page anims off.
-        if (field_A0 == 0) {
+        if (mDefaultAnimFlag == 0) {
             gTalkWinPageModeFlag = 0;
-            mLayout->SetAnimationEnable(field_8C, false);
-            mLayout->SetAnimationEnable(field_90, false);
-            mLayout->SetAnimationEnable(field_94, false);
-            mLayout->SetAnimationEnable(field_98, false);
-            mLayout->SetAnimationEnable(field_88, true);
-            reinterpret_cast<CTalkAnimFrame*>(field_88)->mFrame =
+            mLayout->SetAnimationEnable(mAnimDefault, false);
+            mLayout->SetAnimationEnable(mAnimOut, false);
+            mLayout->SetAnimationEnable(mAnimFadeOut, false);
+            mLayout->SetAnimationEnable(mAnimFadeIn, false);
+            mLayout->SetAnimationEnable(mAnimIn, true);
+            reinterpret_cast<CTalkAnimFrame*>(mAnimIn)->mFrame =
                 0.0f;
         }
         mLayout->Animate(0);
@@ -259,7 +259,7 @@ void CTalkWindow::Init() {
         // code: type is always 7 on this path).
         if (type != 0) {
             if ((opt & 0x4) != 0) {
-                if (field_A4 == 0) {
+                if (mPageIndex == 0) {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -269,7 +269,7 @@ void CTalkWindow::Init() {
                     CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
                     playUISound(0x29);
-                } else if (field_A4 == 1) {
+                } else if (mPageIndex == 1) {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(false);
                     mLayout->GetRootPane()->
@@ -284,7 +284,7 @@ void CTalkWindow::Init() {
                     mLayout->GetRootPane()->
                         FindPaneByName("pic_tail_under", true)->SetVisible(false);
                     playUISound(0x72);
-                } else if (field_A4 == 3) {
+                } else if (mPageIndex == 3) {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -304,7 +304,7 @@ void CTalkWindow::Init() {
                     FindPaneByName("pic_tail_under", true)->SetVisible(false);
             }
             if ((opt & 0x2) != 0) {
-                field_A8 = tagProc->field_814.field_03;
+                mPagePosIndex = tagProc->field_814.field_03;
             }
         }
 
@@ -359,7 +359,7 @@ void CTalkWindow::Move() {
     updateTalkWindow(this);
 
     // Signed switch: retail emits a beq dispatch chain with signed cmpwi.
-    switch ((int)field_B0) {
+    switch ((int)mWindowState) {
     case 1:
         driveTalkIntro(this);
         break;
@@ -367,20 +367,20 @@ void CTalkWindow::Move() {
         driveTalkMessage(this);
         break;
     case 3:
-        if (advanceAnimTransform(field_90, 1.0f) != 0) {
+        if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
             mScene->removeRenderCB(this);
             mField64 = 1;
-            field_B0 = 0;
+            mWindowState = 0;
         }
         break;
     case 4: {
-        if (advanceAnimTransform(field_94, 1.0f) == 0) break;
-        mLayout->SetAnimationEnable(field_90, false);
-        mLayout->SetAnimationEnable(field_94, false);
-        mLayout->SetAnimationEnable(field_88, false);
-        mLayout->SetAnimationEnable(field_8C, false);
-        mLayout->SetAnimationEnable(field_98, true);
-        reinterpret_cast<CTalkAnimFrame*>(field_98)->mFrame = 0.0f;
+        if (advanceAnimTransform(mAnimFadeOut, 1.0f) == 0) break;
+        mLayout->SetAnimationEnable(mAnimOut, false);
+        mLayout->SetAnimationEnable(mAnimFadeOut, false);
+        mLayout->SetAnimationEnable(mAnimIn, false);
+        mLayout->SetAnimationEnable(mAnimDefault, false);
+        mLayout->SetAnimationEnable(mAnimFadeIn, true);
+        reinterpret_cast<CTalkAnimFrame*>(mAnimFadeIn)->mFrame = 0.0f;
         // Declared p2-first: MWCC allocates the two pane locals in reverse
         // declaration order, matching retail's r28/r29 split.
         nw4r::lyt::Pane* p2;
@@ -388,24 +388,24 @@ void CTalkWindow::Move() {
         p1 = mLayout->GetRootPane()->
             FindPaneByName("txt_mess00", 1);
         p2 = mLayout->GetRootPane()->FindPaneByName(
-            TalkWinPagePaneName[field_A4], 1);
+            TalkWinPagePaneName[mPageIndex], 1);
         nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
         TagProcResetPage(reinterpret_cast<nw4r::lyt::AnimTransform*>(mTagProc), p1, p2, p3);
         layoutTalkPanes(this);
-        field_B0 = 5;
+        mWindowState = 5;
         break;
     }
     case 5:
-        if (advanceAnimTransform(field_98, 1.0f) != 0) {
-            mLayout->SetAnimationEnable(field_90, false);
-            mLayout->SetAnimationEnable(field_94, false);
-            mLayout->SetAnimationEnable(field_88, false);
-            mLayout->SetAnimationEnable(field_98, false);
-            mLayout->SetAnimationEnable(field_8C, true);
-            reinterpret_cast<CTalkAnimFrame*>(field_8C)->mFrame =
+        if (advanceAnimTransform(mAnimFadeIn, 1.0f) != 0) {
+            mLayout->SetAnimationEnable(mAnimOut, false);
+            mLayout->SetAnimationEnable(mAnimFadeOut, false);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimFadeIn, false);
+            mLayout->SetAnimationEnable(mAnimDefault, true);
+            reinterpret_cast<CTalkAnimFrame*>(mAnimDefault)->mFrame =
                 0.0f;
-            field_B0 = 2;
+            mWindowState = 2;
         }
         break;
     default:
@@ -467,7 +467,7 @@ void updateTalkWindow(CTalkWindow* self) {
     if (src == 0) {
         self->mScene->removeRenderCB(self);
         self->mField64 = 1;
-        self->field_B0 = 0;
+        self->mWindowState = 0;
         return;
     }
 
@@ -521,18 +521,18 @@ void updateTalkWindow(CTalkWindow* self) {
     world = screen;  // pre-clamp copy (dx uses world.x later)
 
     nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->
-        FindPaneByName(TalkWinPagePaneName[self->field_A4], 1);
+        FindPaneByName(TalkWinPagePaneName[self->mPageIndex], 1);
     screen.y = screen.y + pane->GetScale().y * 0.5f;
     screen.y = screen.y + 20.0f;
     scaleX = pane->GetScale().x;
     scaleY = pane->GetScale().y;
 
-    if (self->field_A1 != 0) {
+    if (self->mTailOverFlag != 0) {
         screen.y *= -1.0f;
     }
-    if (self->field_A8 != 0) {
+    if (self->mPagePosIndex != 0) {
         // Override the projected position with the page-position table entry.
-        table = TalkWinPagePos[self->field_A8];
+        table = TalkWinPagePos[self->mPagePosIndex];
         screen = table;
     }
 
@@ -553,7 +553,7 @@ void updateTalkWindow(CTalkWindow* self) {
                    (-224.0f - (screen.y - scaleY * 0.5f));
     }
 
-    if (self->field_A1 != 0 && self->field_A8 == 0) {
+    if (self->mTailOverFlag != 0 && self->mPagePosIndex == 0) {
         screen.y += 50.0f;
     }
 
@@ -684,7 +684,7 @@ void layoutTalkPanes(CTalkWindow* self) {
     p5->SetScale(nw4r::math::VEC2(sx, sy));
 
     nw4r::lyt::Pane* p6 =
-        root->FindPaneByName(TalkWinPagePaneName[self->field_A4], 1);
+        root->FindPaneByName(TalkWinPagePaneName[self->mPageIndex], 1);
     p6->SetTranslate(nw4r::math::VEC3(tx - 0.8f,
                                       ty - 0.8f, tz));
     p6->SetScale(nw4r::math::VEC2(sx, sy));
@@ -730,15 +730,15 @@ void layoutTalkPanes(CTalkWindow* self) {
 
 // ---------------------------------------------------------------------------
 // driveTalkIntro (us-8012e390)
-// Window-state 1 driver: play the intro anim (field_88); when the talk-enable
-// flag (field_B4) is set, run the character-voice playback through the talk
+// Window-state 1 driver: play the intro anim (mAnimIn); when the talk-enable
+// flag (mVoiceEnable) is set, run the character-voice playback through the talk
 // source (with the page-id / talk-source checks), then switch the enabled
 // animations to state 2.
 // ---------------------------------------------------------------------------
 void driveTalkIntro(CTalkWindow* self) {
     f32 frame = 1.0f;
-    if (advanceAnimTransform(self->field_88, frame) == 0) return;
-    if (self->field_B4 != 0) {
+    if (advanceAnimTransform(self->mAnimIn, frame) == 0) return;
+    if (self->mVoiceEnable != 0) {
         if (code80135FDC_getByte_64058() == 0) {
             if (findObjectById(self->mField68) != 0) {
                 CTalkWinTalkSrc* src =
@@ -769,12 +769,12 @@ skip_b9d4:;
             }
         }
     }
-    self->mLayout->SetAnimationEnable(self->field_90, false);
-    self->mLayout->SetAnimationEnable(self->field_94, false);
-    self->mLayout->SetAnimationEnable(self->field_98, false);
-    self->mLayout->SetAnimationEnable(self->field_88, false);
-    self->mLayout->SetAnimationEnable(self->field_8C, true);
-    self->field_B0 = 2;
+    self->mLayout->SetAnimationEnable(self->mAnimOut, false);
+    self->mLayout->SetAnimationEnable(self->mAnimFadeOut, false);
+    self->mLayout->SetAnimationEnable(self->mAnimFadeIn, false);
+    self->mLayout->SetAnimationEnable(self->mAnimIn, false);
+    self->mLayout->SetAnimationEnable(self->mAnimDefault, true);
+    self->mWindowState = 2;
 }
 
 // ---------------------------------------------------------------------------
@@ -789,7 +789,7 @@ void driveTalkMessage(CTalkWindow* self) {
     nw4r::lyt::Pane* p1 =
         root->FindPaneByName("txt_mess00", 1);
     nw4r::lyt::Pane* p2 =
-        root->FindPaneByName(TalkWinPagePaneName[self->field_A4], 1);
+        root->FindPaneByName(TalkWinPagePaneName[self->mPageIndex], 1);
     nw4r::lyt::Pane* p3 =
         root->FindPaneByName("txt_name", 1);
 
@@ -812,20 +812,20 @@ void driveTalkMessage(CTalkWindow* self) {
 
     if (state == 4) {
         // Selection accepted: play the confirm voice and switch to state 4.
-        self->mLayout->SetAnimationEnable(self->field_88, false);
-        self->mLayout->SetAnimationEnable(self->field_8C, false);
-        self->mLayout->SetAnimationEnable(self->field_98, false);
-        self->mLayout->SetAnimationEnable(self->field_90, false);
-        self->mLayout->SetAnimationEnable(self->field_94, true);
-        reinterpret_cast<CTalkAnimFrame*>(self->field_94)->mFrame =
+        self->mLayout->SetAnimationEnable(self->mAnimIn, false);
+        self->mLayout->SetAnimationEnable(self->mAnimDefault, false);
+        self->mLayout->SetAnimationEnable(self->mAnimFadeIn, false);
+        self->mLayout->SetAnimationEnable(self->mAnimOut, false);
+        self->mLayout->SetAnimationEnable(self->mAnimFadeOut, true);
+        reinterpret_cast<CTalkAnimFrame*>(self->mAnimFadeOut)->mFrame =
             0.0f;
         playUISound(0x2b);
-        self->field_B0 = 4;
+        self->mWindowState = 4;
     } else if (state == 0 || self->mField65 != 0 || self->mField66 != 0) {
         // Page-advance path: clear the pending flag, run the character-voice
         // playback, then switch the enabled animations to state 3.
         if (self->mField65 != 0) self->mField65 = 0;
-        if (self->field_B4 != 0) {
+        if (self->mVoiceEnable != 0) {
             if (code80135FDC_getByte_64058() == 0) {
                 if (findObjectById(self->mField68) != 0) {
                     CTalkWinTalkSrc* src =
@@ -847,14 +847,14 @@ void driveTalkMessage(CTalkWindow* self) {
                 }
             }
         }
-        self->mLayout->SetAnimationEnable(self->field_94, false);
-        self->mLayout->SetAnimationEnable(self->field_88, false);
-        self->mLayout->SetAnimationEnable(self->field_8C, false);
-        self->mLayout->SetAnimationEnable(self->field_98, false);
-        self->mLayout->SetAnimationEnable(self->field_90, true);
-        reinterpret_cast<CTalkAnimFrame*>(self->field_90)->mFrame =
+        self->mLayout->SetAnimationEnable(self->mAnimFadeOut, false);
+        self->mLayout->SetAnimationEnable(self->mAnimIn, false);
+        self->mLayout->SetAnimationEnable(self->mAnimDefault, false);
+        self->mLayout->SetAnimationEnable(self->mAnimFadeIn, false);
+        self->mLayout->SetAnimationEnable(self->mAnimOut, true);
+        reinterpret_cast<CTalkAnimFrame*>(self->mAnimOut)->mFrame =
             0.0f;
-        switch (self->field_A4) {
+        switch (self->mPageIndex) {
         case 0:
             playUISound(0x2a);
             break;
@@ -867,7 +867,7 @@ void driveTalkMessage(CTalkWindow* self) {
         default:
             break;
         }
-        self->field_B0 = 3;
+        self->mWindowState = 3;
     } else {
         // Page-loop flag flips (only reached when mField65/mField66 are clear).
         if (state == 1) {
@@ -878,6 +878,6 @@ void driveTalkMessage(CTalkWindow* self) {
         }
     }
 
-    advanceAnimTransform(self->field_8C, 1.0f);
+    advanceAnimTransform(self->mAnimDefault, 1.0f);
 }
 

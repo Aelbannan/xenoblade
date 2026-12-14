@@ -183,22 +183,22 @@ void CMenuLvUp::Init() {
         CMenuLvUpEntry* entry = &mEntries[i];
 
         nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
-        buildLayout(&entry->field_0x00, accessor, "mf71_battle18_lv.brlyt");
+        buildLayout(&entry->mGrowLayout, accessor, "mf71_battle18_lv.brlyt");
         accessor = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(entry->field_0x00, &entry->field_0x04, accessor,
+        bindLayoutAnimTransform(entry->mGrowLayout, &entry->mGrowAnim, accessor,
                       "mf71_battle18_lv_in.brlan");
-        entry->field_0x00->SetAnimationEnable(entry->field_0x04, true);
-        entry->field_0x04->SetFrame(resetFrame);
-        entry->field_0x00->Animate(0);
+        entry->mGrowLayout->SetAnimationEnable(entry->mGrowAnim, true);
+        entry->mGrowAnim->SetFrame(resetFrame);
+        entry->mGrowLayout->Animate(0);
 
         accessor = CUICfManager_getArcResourceAccessor();
-        buildLayout(&entry->field_0x08, accessor, "mf71_battle19_mstr.brlyt");
+        buildLayout(&entry->mShrinkLayout, accessor, "mf71_battle19_mstr.brlyt");
         accessor = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(entry->field_0x08, &entry->field_0x0C, accessor,
+        bindLayoutAnimTransform(entry->mShrinkLayout, &entry->mShrinkAnim, accessor,
                       "mf71_battle19_mstr_in.brlan");
-        entry->field_0x08->SetAnimationEnable(entry->field_0x0C, true);
-        entry->field_0x0C->SetFrame(resetFrame);
-        entry->field_0x08->Animate(0);
+        entry->mShrinkLayout->SetAnimationEnable(entry->mShrinkAnim, true);
+        entry->mShrinkAnim->SetFrame(resetFrame);
+        entry->mShrinkLayout->Animate(0);
     }
 
     mScene->addRenderCB(this, 7, 0);
@@ -212,13 +212,13 @@ void CMenuLvUp::Term() {
     // Release the per-entry objects (virtual deleting-dtor dispatch, flag 1)
     // and re-null the slots.
     for (u8 i = 0; i < 3; i++) {
-        if (mEntries[i].field_0x00 != 0) {
-            delete mEntries[i].field_0x00;
-            mEntries[i].field_0x00 = 0;
+        if (mEntries[i].mGrowLayout != 0) {
+            delete mEntries[i].mGrowLayout;
+            mEntries[i].mGrowLayout = 0;
         }
-        if (mEntries[i].field_0x08 != 0) {
-            delete mEntries[i].field_0x08;
-            mEntries[i].field_0x08 = 0;
+        if (mEntries[i].mShrinkLayout != 0) {
+            delete mEntries[i].mShrinkLayout;
+            mEntries[i].mShrinkLayout = 0;
         }
     }
     mMemRegion.deleteRegion();
@@ -227,7 +227,7 @@ void CMenuLvUp::Term() {
 
 // ---------------------------------------------------------------------------
 // Move - per-frame driver. The guard chain (same shape as cbRenderBefore)
-// gates on the task state; when the menu is active (mField11C) each entry's
+// gates on the task state; when the menu is active (mMenuActive) each entry's
 // state machine runs: 1/2 advance their anim to the target frame then reset,
 // 3 hands off to driveLvUpEntryState. The active flag is then re-derived from the
 // three entry states.
@@ -240,24 +240,24 @@ void CMenuLvUp::Move() {
     if (gmGameFlags & 0xbfe40000) return;
     if (cf::CfGameManager::isSceneLoading()) return;
 
-    if (mField11C != 0) {
+    if (mMenuActive != 0) {
         f32 resetFrame = 0.0f;
         for (u8 i = 0; i < 3; i++) {
             CMenuLvUpEntry* entry = &mEntries[i];
             teardownLvUpEntry(this, entry);
             placeLvUpEntry(this, entry);
 
-            switch (entry->field_0x14) {
+            switch (entry->mState) {
             case 1:
-                if (advanceAnimTransform(entry->field_0x04, 1.0f) != 0) {
-                    entry->field_0x14 = 3;
-                    entry->field_0x04->SetFrame(resetFrame);
+                if (advanceAnimTransform(entry->mGrowAnim, 1.0f) != 0) {
+                    entry->mState = 3;
+                    entry->mGrowAnim->SetFrame(resetFrame);
                 }
                 break;
             case 2:
-                if (advanceAnimTransform(entry->field_0x0C, 1.0f) != 0) {
-                    entry->field_0x14 = 3;
-                    entry->field_0x0C->SetFrame(resetFrame);
+                if (advanceAnimTransform(entry->mShrinkAnim, 1.0f) != 0) {
+                    entry->mState = 3;
+                    entry->mShrinkAnim->SetFrame(resetFrame);
                 }
                 break;
             case 3:
@@ -267,13 +267,13 @@ void CMenuLvUp::Move() {
                 break;
             }
 
-            entry->field_0x00->Animate(0);
-            entry->field_0x08->Animate(0);
+            entry->mGrowLayout->Animate(0);
+            entry->mShrinkLayout->Animate(0);
         }
         // Re-derive the active flag from the three entry states (retail sums
         // them with the neg/or/srwi != 0 idiom).
-        mField11C = (mEntries[0].field_0x14 + mEntries[1].field_0x14 +
-                     mEntries[2].field_0x14) != 0;
+        mMenuActive = (mEntries[0].mState + mEntries[1].mState +
+                     mEntries[2].mState) != 0;
     }
 
     if (mField55 != 0) {
@@ -291,14 +291,14 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
     if (!IsMenuState621F0()) return;
     if (gmGameFlags & 0xbfe40000) return;
     if (cf::CfGameManager::isSceneLoading()) return;
-    if (mField11C == 0) return;
+    if (mMenuActive == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     for (u8 i = 0; i < 3; i++) {
-        drawLayout(mEntries[i].field_0x00, &drawInfo, 0, 1);
-        drawLayout(mEntries[i].field_0x08, &drawInfo, 0, 1);
+        drawLayout(mEntries[i].mGrowLayout, &drawInfo, 0, 1);
+        drawLayout(mEntries[i].mShrinkLayout, &drawInfo, 0, 1);
     }
 }
 
@@ -312,22 +312,22 @@ inline CMenuLvUp::CMenuLvUp(CScn* scene) : mScene(scene) {
     // Zero every entry; the queued-state list is cleared with a pointer loop.
     CMenuLvUpEntry* p = &mEntries[0];
     do {
-        p->field_0x00 = 0;
-        p->field_0x04 = 0;
-        p->field_0x08 = 0;
-        p->field_0x0C = 0;
-        p->field_0x10 = 0;
-        p->field_0x14 = 0;
-        p->field_0x15 = 0;
-        p->field_0x16[0] = 0;
+        p->mGrowLayout = 0;
+        p->mGrowAnim = 0;
+        p->mShrinkLayout = 0;
+        p->mShrinkAnim = 0;
+        p->mActorId = 0;
+        p->mState = 0;
+        p->mLastProcessedQueueState = 0;
+        p->mQueuedStates[0] = 0;
         // Residual: retail's unroll guard recomputes the start pointer
         // (begin <= end test); this spelling is the closest found so far.
-        for (u8* q = &p->field_0x16[1]; q < &p->field_0x16[0x20]; q++) {
+        for (u8* q = &p->mQueuedStates[1]; q < &p->mQueuedStates[0x20]; q++) {
             *q = 0;
         }
         p++;
     } while (p < &mEntries[3]);
-    mField11C = 0;
+    mMenuActive = 0;
 }
 
 CMenuLvUp* CMenuLvUp::sInstance;
@@ -377,7 +377,7 @@ extern "C" void fireLvUpMode4(CMenuLvUp* actor) {
 void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c) {
     for (u8 i = 0; i < 3; i++) {
         CMenuLvUpEntry* entry = &a->mEntries[i];
-        if (entry->field_0x10 == (u32)b) {
+        if (entry->mActorId == (u32)b) {
             u8 list[0x20];
             list[0] = 0;
             u8* q = &list[1];
@@ -389,26 +389,26 @@ void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c) {
             }
             u8 count = 0;
             for (u8 j = 0; j < 0x20; j++) {
-                if (entry->field_0x16[j] != 0) {
-                    list[count] = entry->field_0x16[j];
+                if (entry->mQueuedStates[j] != 0) {
+                    list[count] = entry->mQueuedStates[j];
                     count++;
                 }
             }
             if (count < 0x20) {
                 for (u8 i = 0; i < 0x20; i++) {
-                    entry->field_0x16[i] = list[i];
+                    entry->mQueuedStates[i] = list[i];
                 }
-                entry->field_0x16[count] = (u8)c;
+                entry->mQueuedStates[count] = (u8)c;
             }
             return;
         }
     }
     for (u8 i = 0; i < 3; i++) {
-        if (a->mEntries[i].field_0x10 == 0) {
-            a->mEntries[i].field_0x10 = (u32)b;
-            a->mEntries[i].field_0x14 = 3;
-            a->mEntries[i].field_0x16[0] = (u8)c;
-            a->mField11C = 1;
+        if (a->mEntries[i].mActorId == 0) {
+            a->mEntries[i].mActorId = (u32)b;
+            a->mEntries[i].mState = 3;
+            a->mEntries[i].mQueuedStates[0] = (u8)c;
+            a->mMenuActive = 1;
             return;
         }
     }
@@ -426,89 +426,89 @@ void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         // Retail keeps the slot ADDRESS (entry+i) in a callee-saved register
         // across the state handling (the index itself only feeds i++).
-        u8* slot = &entry->field_0x16[i];
+        u8* slot = &entry->mQueuedStates[i];
         u8 v = *slot;
         switch (v) {
         case 0:
             continue;
         case 1:
-            entry->field_0x14 = 1;
+            entry->mState = 1;
             playUISound(0x4a);
-            CCharVoiceMan_PlayLevelUpVoice((int)entry->field_0x10);
+            CCharVoiceMan_PlayLevelUpVoice((int)entry->mActorId);
             break;
         case 2:
-            entry->field_0x14 = 2;
-            entry->field_0x08->GetRootPane()
+            entry->mState = 2;
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(true);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(true);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(false);
             playUISound(0x93);
             break;
         case 3:
-            entry->field_0x14 = 2;
-            entry->field_0x08->GetRootPane()
+            entry->mState = 2;
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(true);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(true);
             playUISound(0x78);
             break;
         case 4:
-            entry->field_0x14 = 2;
-            entry->field_0x08->GetRootPane()
+            entry->mState = 2;
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(true);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(true);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(false);
-            entry->field_0x08->GetRootPane()
+            entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(false);
             playUISound(0x92);
             break;
         }
-        entry->field_0x15 = *slot;
+        entry->mLastProcessedQueueState = *slot;
         *slot = 0;
         goto done;
     }
-    entry->field_0x10 = 0;
-    entry->field_0x14 = 0;
+    entry->mActorId = 0;
+    entry->mState = 0;
 done:
     return;
 }
@@ -528,7 +528,7 @@ static inline Fn vslot(void* obj, u32 offset) {
 // test on the camera anchors hides the panes when the actor is out of view.
 // ---------------------------------------------------------------------------
 void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
-    if (entry->field_0x10 == 0) return;
+    if (entry->mActorId == 0) return;
 
     // MWCC allocates locals in reverse declaration order to ascending slots:
     // screen +0x44, world +0x38, a +0x2c, b +0x20, c +0x14, anchorPos +0x8.
@@ -539,16 +539,16 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
     nw4r::math::VEC3 c;
     nw4r::math::VEC3 anchorPos;
 
-    nw4r::lyt::Layout* l1 = entry->field_0x00;
+    nw4r::lyt::Layout* l1 = entry->mGrowLayout;
     f32 v = 0.0f;
     l1->GetRootPane()->SetVisible(true);
-    entry->field_0x08->GetRootPane()->SetVisible(true);
+    entry->mShrinkLayout->GetRootPane()->SetVisible(true);
 
     screen.x = v;
     screen.y = v;
     screen.z = v;
 
-    MenuLvUpActor* actor = (MenuLvUpActor*)findObjectById((int)entry->field_0x10);
+    MenuLvUpActor* actor = (MenuLvUpActor*)findObjectById((int)entry->mActorId);
     if (actor != 0) {
         const nw4r::math::VEC3* src;
         MenuLvUpObjPos* anchor = actor->vfn12C(0x64);
@@ -584,13 +584,13 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
         b.z = pose->field_0x138.z;
         c = *actor->vfnAC();
         if (CheckViewAngle60(&a, &b, &c) == 0) {
-            entry->field_0x00->GetRootPane()->SetVisible(false);
-            entry->field_0x08->GetRootPane()->SetVisible(false);
+            entry->mGrowLayout->GetRootPane()->SetVisible(false);
+            entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         }
     }
 
-    entry->field_0x00->GetRootPane()->SetTranslate(screen);
-    entry->field_0x08->GetRootPane()->SetTranslate(screen);
+    entry->mGrowLayout->GetRootPane()->SetTranslate(screen);
+    entry->mShrinkLayout->GetRootPane()->SetTranslate(screen);
 }
 
 // ---------------------------------------------------------------------------
@@ -600,24 +600,24 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
 // bytes.
 // ---------------------------------------------------------------------------
 void teardownLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
-    if (entry->field_0x10 != 0) {
-        MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->field_0x10);
+    if (entry->mActorId != 0) {
+        MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->mActorId);
         if (src != 0 && (src->field_0x64 & 2)) {
             return;
         }
 
-        entry->field_0x10 = 0;
-        entry->field_0x00->GetRootPane()->SetVisible(false);
-        entry->field_0x08->GetRootPane()->SetVisible(false);
+        entry->mActorId = 0;
+        entry->mGrowLayout->GetRootPane()->SetVisible(false);
+        entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         {
             // Retail fully unrolls this constant-trip byte wipe (0x15..0x35)
             // into 33 ascending stb; subscript loops keep the byte stores.
-            entry->field_0x15 = 0;
-            entry->field_0x16[0] = 0;
+            entry->mLastProcessedQueueState = 0;
+            entry->mQueuedStates[0] = 0;
             for (int j = 1; j < 0x20; j++) {
-                entry->field_0x16[j] = 0;
+                entry->mQueuedStates[j] = 0;
             }
         }
-        entry->field_0x14 = 0;
+        entry->mState = 0;
     }
 }

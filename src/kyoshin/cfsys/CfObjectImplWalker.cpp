@@ -209,7 +209,7 @@ L3030:
     {
         CfWalkBMView* bm =
             (CfWalkBMView*)cf::CBattleManager::getInstance();
-        if (bm->field_194 < 0x64) goto L30C4;
+        if (bm->liveBattleCount < 0x64) goto L30C4;
         if (holder.get()->mObjList.mCount == 0) goto L30C4;
         // Count live battles on the second list; an empty chain or the
         // multi-battle flag disarms.
@@ -605,7 +605,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         mgr->t48(mActor->field_0x74);
         cf::CfWalkBattleSubC4* sub = (cf::CfWalkBattleSubC4*)mgr->field_C4;
         if (sub != 0) {
-            if (!(sub->field_270 & 0x400000)) {
+            if (!(sub->flags & 0x400000)) {
                 if (mgr->field_64 & 1) {
                     ((cf::CfObject*)mgr)->requestVoice(
                         0x1195, -1, 1.0f, 30.0f);
@@ -704,7 +704,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 (cf::CfWalkTalkSrc*)func_800BBC0C(item->object);
             if (gmGameFlags & 0x800000) goto L3ADC;
             if (item->field_18 & 0x70) goto L3ADC;
-            s32 q = ((s32)(s16)rect.field_4) / 4;
+            s32 q = ((s32)(s16)rect.width) / 4;
             if (item->mScreenPos.x < (f32)q) goto L3ADC;
             if (item->mScreenPos.x > (f32)(q * 3)) goto L3ADC;
             if (found != 0) goto L3ADC;
@@ -801,7 +801,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     clearObjectMask8(0x10000);
                 } else {
                         void* art = UIWin_BuildFlagBufBySlot(
-                            ((cf::CfWalkTalkSrc*)actor)->field_8C);
+                            ((cf::CfWalkTalkSrc*)actor)->objectId);
                         if (art != 0) {
                             u32 t = ((cf::CfWalkArtRec*)art)->field_4;
                             bool isFC = (t == 0xfc || t == 0xfd);
@@ -819,7 +819,7 @@ void cf::CfObjectImplWalker::noopDC() {
                             }
                         } else {
                             void* art2 = UIWin_BuildFlagBufCanShow(
-                                ((cf::CfWalkTalkSrc*)actor)->field_8C);
+                                ((cf::CfWalkTalkSrc*)actor)->objectId);
                             if (art2 != 0) {
                                 if (UIWin_GetTimer() == 1) {
                                     UIWin_FlagBufReset(art2);
@@ -840,14 +840,14 @@ void cf::CfObjectImplWalker::noopDC() {
                     if (!(gmGameFlags & 0x08000000)) {
                         u16 v5 = mActor->unk8C_3;
                         if (v5 == 8) v5 = 3;
-                        UIWin_BuildFlagBufRec(3, ((cf::CfWalkTalkSrc*)actor)->field_8C,
+                        UIWin_BuildFlagBufRec(3, ((cf::CfWalkTalkSrc*)actor)->objectId,
                                       v5);
                     }
-                    CtrlObjectParam_SetWorkTailValue(mgr->field_8C);
+                    CtrlObjectParam_SetWorkTailValue(mgr->objectId);
                 } else {
                     u32 f64 = ((cf::CfWalkActorObj*)actor)->field_64;
                     if ((f64 & 0x20000) != 0 || (f64 & 0x10000) != 0) {
-                        UIWin_BuildFlagBufRec(5, ((cf::CfWalkTalkSrc*)actor)->field_8C,
+                        UIWin_BuildFlagBufRec(5, ((cf::CfWalkTalkSrc*)actor)->objectId,
                                       0);
                     }
                 }
@@ -943,7 +943,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
         cf::CfWalkTalkSrc* talk =
             (cf::CfWalkTalkSrc*)func_800BBC0C(findObjectById((int)mField394));
         if (talk == 0) goto reset;
-        u16 t8c = talk->field_8C;
+        u16 t8c = talk->objectId;
         if (t8c == 8) t8c = 3;
         // Separate loop variable: the slot param dies in case 0, so retail
         // colors this counter freshly (r23) instead of extending the param.
@@ -1148,7 +1148,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             char* strbase = "JUhead";
             char* p = (char*)getBdatStringColumnValue(
                 tbl98, strbase + 0x4b,
-                (int)mgr->field_8C);
+                (int)mgr->objectId);
             u8 kind = *(u8*)p;
             char* col = (char*)getBdatStringColumnValue(
                 ::cf::CfBdat::spCurExTalkListFileData, "exc_talk1", kind);
@@ -1193,7 +1193,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
     case 3: {
         // Queue the follow-up event with fixed flags (last arg on stack).
         char* ev = (char*)getBdatStringColumnValue(
-            tbl98, "present", (int)mgr->field_8C);
+            tbl98, "present", (int)mgr->objectId);
         UIWin_CreateItemMulti(*(u16*)&ev, 0, 0, 0, 0, 1, 0, 1, 0);
         mField388++;
         break;
@@ -1386,7 +1386,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     reinterpret_cast<cf::CfObjectTbox*>(actor)->syncChildState(1);
     UIWin_ControlWindowLists(1, 0);
     gmGameFlags |= 0x200000;
-    ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80 = actor->field_74;
+    ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = actor->field_74;
     mField39C = 1;
 }
 
@@ -1398,7 +1398,7 @@ void cf::CfObjectImplWalker::finishLeave() {
     if ((gmGameFlags & 0x0D048000) || UIWin_HasPendingUpdate(1) != 0 || mField39C == 0) return;
     if ((gmGameFlags & 0x200000) == 0) return;
     cf::CfWalkActorObj* obj = (cf::CfWalkActorObj*)findObjectById(
-        (int)(uintptr_t)((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80);
+        (int)(uintptr_t)((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle);
     if (obj == nullptr) return;
     if (!(obj->field_64 & 0x100)) return;
     // Validate that the player really is out of battle before leaving.
@@ -1422,7 +1422,7 @@ void cf::CfObjectImplWalker::finishLeave() {
         if (obj != nullptr && obj->field_98 != nullptr)
             simSetLeafAnimTag(obj->field_98, 0);
         gmGameFlags &= ~0x200000;
-        ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80 = nullptr;
+        ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = nullptr;
     } else {
         cf::CfWalkSubC4* sub = obj->field_C4;
         if (sub != nullptr) {
@@ -1430,12 +1430,12 @@ void cf::CfObjectImplWalker::finishLeave() {
             // virtual calls, matching retail's instruction order.
             f32 dist = sub->vf14() - 1.0f;
             if (sub->vf0C() == dist) {
-                CItem_openAreaEventBox(obj->field_734, obj->field_738);
+                CItem_openAreaEventBox(obj->areaId, obj->areaStep);
                 UIWin_CreateB4790Win((u32)lbl_eu_80573E18, 0);
                 gmGameFlags &= ~0x200000;
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.
-                if (obj->field_734 == 2) {
+                if (obj->areaId == 2) {
                     u32 c = cf::CfGameManager::getEventValue40(0x6B) + 1;
                     cf::CfGameManager::setEventManagerValue(0x6B, c);
                     if (c == 10) {
@@ -1444,7 +1444,7 @@ void cf::CfObjectImplWalker::finishLeave() {
                         cf::CfGameManager::queueEventId(0x6C);
                     }
                 }
-                if (obj->field_734 == 3) {
+                if (obj->areaId == 3) {
                     u32 c = cf::CfGameManager::getEventValue40(0x6D) + 1;
                     cf::CfGameManager::setEventManagerValue(0x6D, c);
                     if (c == 1) {
@@ -1455,7 +1455,7 @@ void cf::CfObjectImplWalker::finishLeave() {
                         cf::CfGameManager::queueEventId(0x6F);
                     }
                 }
-                if (obj->field_734 >= 2) {
+                if (obj->areaId >= 2) {
                     u32 c = cf::CfGameManager::getEventValue40(0xBA) + 1;
                     cf::CfGameManager::setEventManagerValue(0xBA, c);
                     if (c == 0x3E8) {

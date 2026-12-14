@@ -101,21 +101,21 @@ public:
     bool mPaneVisible[6];                    // +0x1CA
     CItemExt* mVisibleEntries[6]; // +0x1D0
     u16 mVisibleItemIds[6];                  // +0x1E8
-    u8 field_1F4;
-    u8 field_1F5;
-    u8 field_1F6;
+    u8 mWindowPaneIndex;  // name-guess: +0x1F4 selected CSysWin pane (0/1); passed to CSysWin::getPaneScreenPos, left/right wraps it in the window pad handlers
+    u8 mConfirmPending;   // name-guess: +0x1F5 set by HandleWindowPadOnce up-branch when pane index is 0; Move case 7 consumes it to queue the pause item menu
+    u8 mHasItemData;      // name-guess: +0x1F6 ctor arg; Init/Term test it alongside mItems.mCount for the presentation-flag set/counter increment
     u8 field_1F7;
-    u32 field_1F8;
+    u32 mMoveState;       // +0x1F8 Move() per-frame sub-state (switch 0..11)
     u32 field_1FC;
-    u8 field_200;
-    u8 field_201;
+    u8 mPadInputLockout;  // name-guess: +0x200 set in Init when pad held-bits are down; HandlePad returns early until they clear
+    u8 mPauseItemMenuFlag;// name-guess: +0x201 ctor arg (second ctor: 1); forwarded as the flag6 arg to CMenuItem::create via CUICfManager_queuePauseItemMenu
     u8 field_202[2];
     CFileHandle* mFileHandle;
-    u32 field_208;
-    u8 field_20C;
-    u8 field_20D;
-    u8 field_20E;
-    u8 field_20F;
+    u32 mLoadedFileData;  // name-guess: +0x208 loaded file buffer stolen from mFileHandle in OnFileEvent, freed in Term
+    u8 mSlotCursorActive; // name-guess: +0x20C set when A picks the first filled rank slot; gates slot-grid left/right/down navigation in HandlePad
+    u8 mSlotCursorRow;    // name-guess: +0x20D rank-slot cursor row (sel / 4)
+    u8 mSlotCursorCol;    // name-guess: +0x20E rank-slot cursor column (sel % 4), scanned left/right
+    u8 mInitialSpecialItem;// name-guess: +0x20F ctor byte arg (also seeds mHasSpecialItem); re-applied to mHasSpecialItem in RefreshList
     // Item page (ids, positions, rank flags, selection, name text) shared with
     // CItemBoxInfo/CItemBoxLine/CEquipItemBox; its empty inline dtor is the
     // weak copy retail keeps in this TU (us 0x801B4018).
@@ -166,10 +166,10 @@ extern u32 gmPauseFlags;
 // touches (the full class exposes these offsets as byte arrays).
 struct CfGameManagerTermFields {
     u8 _00[0x64];
-    u32 field_64;              // +0x64 action-source flags (bit 8 = active)
-    u32 field_68;              // +0x68 flags (|= 0x60 on teardown)
+    u32 actionSourceFlags; // +0x64 action-source flags (bit 8 = active)
+    u32 teardownFlags;     // name-guess: +0x68 flags (|= 0x60 on teardown)
     u8 _6C[0x80 - 0x6C];
-    u32 field_80;              // +0x80 action-source id slot
+    u32 actionSourceId;    // +0x80 action-source id slot
 };
 
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each

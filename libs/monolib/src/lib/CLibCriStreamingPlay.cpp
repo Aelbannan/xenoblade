@@ -177,7 +177,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int param2, int loop
         slot->flags &= ~0x04;
     }
 
-    slot->field_0x0C = (u32)handle;
+    slot->allocHandle = (u32)handle;
 
     // Streaming buffer size (ch = 2 for stereo, 1 for mono-AHX):
     //   (rate/10000 >> 6) * ch*25000 * 0xBA2F8BA3 >> 32 >> 5 * 6,
@@ -221,15 +221,15 @@ int CLibCriStreamingPlay::startStream(const char* filename, int param2, int loop
     // Initialise playback state.
     slot->field_0x5C = 0;
     slot->field_0x60 = 0;
-    slot->field_0x64 = 1.0f;
-    slot->field_0x7C = 1.0f;
-    slot->field_0x68 = 1.0f;
-    slot->field_0x6C = 1.0f;
-    slot->field_0x70 = 0.0f;
-    slot->field_0x74 = 0.0f;
-    slot->field_0x80 = 0;
-    slot->field_0x84 = 0;
-    slot->field_0x78 = 1.0f;
+    slot->currentVolume = 1.0f;
+    slot->volumeScale = 1.0f;
+    slot->targetVolume = 1.0f;
+    slot->fadeStartVolume = 1.0f;
+    slot->fadeTime = 0.0f;
+    slot->fadeElapsed = 0.0f;
+    slot->fadeEndAction = 0;
+    slot->playbackPosition = 0;
+    slot->panVolume = 1.0f;
 
     if (loop) {
         slot->flags |= 0x20;
@@ -237,8 +237,8 @@ int CLibCriStreamingPlay::startStream(const char* filename, int param2, int loop
         slot->flags &= ~0x20;
     }
 
-    slot->field_0x88 = (u32)fileId;
-    slot->field_0x8C = (u32)subId;
+    slot->afsFileId = (u32)fileId;
+    slot->afsSubfileId = (u32)subId;
 
     // Create the ADX decoder unless this is a preload-only request (0x10).
     if (!(slot->flags & 0x10)) {
@@ -378,7 +378,7 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
         ADXT_Pause(entry->adxt, pauseArg);
 
         // Output volume = level * mult1 * mult2, forced to 1.0 during a flow.
-        float vol = entry->field_0x7C * (entry->field_0x64 * entry->field_0x78);
+        float vol = entry->volumeScale * (entry->currentVolume * entry->panVolume);
         if (CWorkControl::hasFlow()) {
             vol = 0.0f;
         }
@@ -403,7 +403,7 @@ int CLibCriStreamingPlay::getStreamPosition(int id) {
         (u32)(++entry)->id == (u32)id ? entry :
         (entry = NULL);
 
-    return entry != NULL ? (int)entry->field_0x84 : 0;
+    return entry != NULL ? (int)entry->playbackPosition : 0;
 }
 
 // Volume lookup helper used by wkUpdate: retail performs the interpolation
@@ -450,17 +450,17 @@ void CLibCriStreamingPlay::wkUpdate() {
 
         // Fade processing runs only while a fade is pending, nothing is globally
         // paused, and the stream is not individually paused.
-        if (!(entry->field_0x70 == 0.0f ||
+        if (!(entry->fadeTime == 0.0f ||
               this->mPauseCount != 0 || (entry->flags & 1))) {
-            entry->field_0x74 += (1.0f / 30.0f);
+            entry->fadeElapsed += (1.0f / 30.0f);
 
-            if (entry->field_0x70 <= entry->field_0x74) {
+            if (entry->fadeTime <= entry->fadeElapsed) {
                 // Fade finished: latch the end volume and reset the fade time.
-                entry->field_0x64 = entry->field_0x68;
-                entry->field_0x70 = 0.0f;
-                if (entry->field_0x68 == 0.0f) {
+                entry->currentVolume = entry->targetVolume;
+                entry->fadeTime = 0.0f;
+                if (entry->targetVolume == 0.0f) {
                     // Faded back to neutral: apply the fade-end action.
-                    int action = entry->field_0x80;
+                    int action = entry->fadeEndAction;
                     if (action == 1) {
                         // Pause in place at fade end.
                         entry->flags |= 2;
@@ -479,20 +479,20 @@ void CLibCriStreamingPlay::wkUpdate() {
                 }
             } else {
                 // Interpolate the current volume toward the fade target.
-                entry->field_0x64 =
-                    (entry->field_0x68 - entry->field_0x6C) *
-                    (entry->field_0x74 / entry->field_0x70) + entry->field_0x6C;
+                entry->currentVolume =
+                    (entry->targetVolume - entry->fadeStartVolume) *
+                    (entry->fadeElapsed / entry->fadeTime) + entry->fadeStartVolume;
 
                 // Un-pause a fading-in stream once its volume moved off the mute point.
-                if (entry->field_0x80 == 1 && (entry->flags & 2) &&
-                    entry->field_0x64 != 0.0f) {
+                if (entry->fadeEndAction == 1 && (entry->flags & 2) &&
+                    entry->currentVolume != 0.0f) {
                     entry->flags &= ~2u;
                     applyPause(entry);
                 }
             }
         }    volumeSection:
         // Output volume = level * mult1 * mult2, forced to 1.0 while a flow is active.
-        float vol = entry->field_0x7C * (entry->field_0x64 * entry->field_0x78);
+        float vol = entry->volumeScale * (entry->currentVolume * entry->panVolume);
         if (CWorkControl::hasFlow()) {
             vol = 0.0f;
         }
@@ -550,7 +550,7 @@ void CLibCriStreamingPlay::wkUpdate() {
 
             // Track playback position from the decoded time (ms -> position units).
             int time = ADXT_GetTimeReal(entry->adxt);
-            entry->field_0x84 = (u32)((f32)time / 100.0f / (1.0f / 30.0f));
+            entry->playbackPosition = (u32)((f32)time / 100.0f / (1.0f / 30.0f));
         }
     }
 }
@@ -623,7 +623,7 @@ void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
         ADXT_Pause(entry->adxt, pauseArg);
 
         // Output volume = level * mult1 * mult2, forced to 1.0 during a flow.
-        float vol = entry->field_0x64 * entry->field_0x78 * entry->field_0x7C;
+        float vol = entry->currentVolume * entry->panVolume * entry->volumeScale;
         if (CWorkControl::hasFlow()) {
             vol = 0.0f;
         }
@@ -647,7 +647,7 @@ float CLibCriStreamingPlay::getStreamVolume(int id) {
         (u32)(++entry)->id == (u32)id ? entry :
         (entry = NULL);
 
-    return entry == NULL ? 0.0f : entry->field_0x64;
+    return entry == NULL ? 0.0f : entry->currentVolume;
 }
 
 // setStreamVolume - Set volume immediately.
@@ -666,16 +666,16 @@ void CLibCriStreamingPlay::setStreamVolume(int id, float volume) {
 
     if (entry != NULL) {
         // Set volume and fade parameters
-        entry->field_0x64 = volume;
+        entry->currentVolume = volume;
         double dv = volume;
-        entry->field_0x68 = volume;
+        entry->targetVolume = volume;
         float vol = (float)dv;
-        entry->field_0x6C = vol;
-        entry->field_0x70 = 0.0f;
-        entry->field_0x74 = 0.0f;
+        entry->fadeStartVolume = vol;
+        entry->fadeTime = 0.0f;
+        entry->fadeElapsed = 0.0f;
 
         // Calculate and set output volume
-        float totalVol = entry->field_0x7C * (vol * entry->field_0x78);
+        float totalVol = entry->volumeScale * (vol * entry->panVolume);
         if (CWorkControl::hasFlow()) {
             totalVol = 0.0f;
         }
@@ -701,8 +701,8 @@ void CLibCriStreamingPlay::setStreamVolumeScale(int id, float volume) {
     if (entry != NULL) {
         // Set volume multiplier, then recompute the output volume:
         // multiplier * (level * mult1), forced to 1.0 during a flow.
-        entry->field_0x7C = volume;
-        float level = entry->field_0x64 * entry->field_0x78;
+        entry->volumeScale = volume;
+        float level = entry->currentVolume * entry->panVolume;
         double dv = volume;
         float totalVol = (float)dv * level;
         if (CWorkControl::hasFlow()) {
@@ -736,16 +736,16 @@ void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime
 
         if (entry != NULL) {
             // Set volume and reset the fade state.
-            entry->field_0x64 = volume;
+            entry->currentVolume = volume;
             double dv = volume;
-            entry->field_0x68 = volume;
+            entry->targetVolume = volume;
             float level = (float)dv;
-            entry->field_0x6C = level;
-            entry->field_0x70 = 0.0f;
-            entry->field_0x74 = 0.0f;
+            entry->fadeStartVolume = level;
+            entry->fadeTime = 0.0f;
+            entry->fadeElapsed = 0.0f;
 
             // Total output volume: multiplier * (level * mult1), 0 during a flow.
-            float totalVol = entry->field_0x7C * (level * entry->field_0x78);
+            float totalVol = entry->volumeScale * (level * entry->panVolume);
             if (CWorkControl::hasFlow()) {
                 totalVol = 0.0f;
             }
@@ -758,16 +758,16 @@ void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime
     StreamEntry* entry = findSlotById((u32)id);
 
     if (entry != NULL) {
-        entry->field_0x68 = volume;
-        entry->field_0x6C = entry->field_0x64;
+        entry->targetVolume = volume;
+        entry->fadeStartVolume = entry->currentVolume;
         // Latch the fade-end action only for a mute-to-zero fade.
         if (volume == 0.0f) {
-            entry->field_0x80 = action;
+            entry->fadeEndAction = action;
         }
-        entry->field_0x70 = fadeTime;
-        entry->field_0x74 = 0.0f;
-        if (entry->field_0x70 <= 0.0f) {
-            entry->field_0x70 = 0.0f;
+        entry->fadeTime = fadeTime;
+        entry->fadeElapsed = 0.0f;
+        if (entry->fadeTime <= 0.0f) {
+            entry->fadeTime = 0.0f;
         }
     }
 }
@@ -798,10 +798,10 @@ void CLibCriStreamingPlay::setStreamPanVolume(int id, const u8* in2, const u8* i
         if (vol < c) {
             vol = c;
         }
-        slot->field_0x78 = vol;
+        slot->panVolume = vol;
 
         // Total output volume: multiplier * (current * level), 0 during a flow.
-        float totalVol = slot->field_0x64 * vol * slot->field_0x7C;
+        float totalVol = slot->currentVolume * vol * slot->volumeScale;
         if (CWorkControl::hasFlow()) {
             totalVol = 0.0f;
         }

@@ -33,12 +33,12 @@ extern u32 __ptmf_null[3];
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     : unk_54(0),
       pTaskGame(reinterpret_cast<CTaskGame*>(taskGame)),
-      unk_5C(1),
-      unk_5E(1),
-      unk_60(16),
-      unk_62(0) {
-    unk_64.mString[0] = 0;
-    unk_64.mLength = 0;
+      mMapId(1),
+      mMapSub(1),
+      mClockHour(16),
+      mClockMinute(0) {
+    mScriptName.mString[0] = 0;
+    mScriptName.mLength = 0;
     if (arg2 != 0) {
         unk_54 |= 8;
     } else {
@@ -77,12 +77,12 @@ void CTaskGameCf::startMode2Con() {
 }
 
     void CTaskGameCf::startMission(s16 arg1, s16 arg2, ml::FixStr<32>& arg3, s16 arg4){
-        unk_5C = arg1;
-        unk_5E = arg2;
-        unk_60 = 12;
-        unk_62 = 0;
-        unk_64 = arg3;
-        unk_88 = arg4;
+        mMapId = arg1;
+        mMapSub = arg2;
+        mClockHour = 12;
+        mClockMinute = 0;
+        mScriptName = arg3;
+        mScriptNameIndex = arg4;
         mMoveFunc = &CTaskGameCf::chainNextMove;
     }
 
@@ -104,10 +104,10 @@ void CTaskGameCf::Draw() {}
     }
 
     void CTaskGameCf::initNewGame(){
-        unk_5C = 1;
-        unk_5E = 1;
-        unk_60 = 12;
-        unk_62 = 0;
+        mMapId = 1;
+        mMapSub = 1;
+        mClockHour = 12;
+        mClockMinute = 0;
         mMoveFunc = &CTaskGameCf::bootGameWorld;
     }
 
@@ -116,10 +116,10 @@ void CTaskGameCf::Draw() {}
     }
 
     void CTaskGameCf::initContinue(){
-        unk_5C = 1;
-        unk_5E = 1;
-        unk_60 = 12;
-        unk_62 = 0;
+        mMapId = 1;
+        mMapSub = 1;
+        mClockHour = 12;
+        mClockMinute = 0;
         mMoveFunc = &CTaskGameCf::bootGameWorld;
     }
 
@@ -142,7 +142,7 @@ void CTaskGameCf::setPooledMove(){
         cf::CfObjectSelectorObj::create();
 
         // No mission ids queued: fresh campaign (extra controller setup path).
-        bool newCampaign = unk_5C == 0 && unk_5E == 0;
+        bool newCampaign = mMapId == 0 && mMapSub == 0;
         bool padInit = (unk_54 & 8) == 0;
         if(newCampaign){
             padInit = false;
@@ -187,9 +187,9 @@ void CTaskGameCf::setPooledMove(){
             }
         }
 
-        cf::CfGameManager::func_80086B5C(unk_60, unk_62, 0);
-        cf::CfGameManager::func_8007E514(unk_5C, unk_5E,
-            unk_64.mString[0] ? unk_64.c_str() : nullptr, unk_88, NandImageLive());
+        cf::CfGameManager::func_80086B5C(mClockHour, mClockMinute, 0);
+        cf::CfGameManager::func_8007E514(mMapId, mMapSub,
+            mScriptName.mString[0] ? mScriptName.c_str() : nullptr, mScriptNameIndex, NandImageLive());
         Env_CreateTask(pTaskGame, pTaskGame->getScene());
         CTaskCulling::create(pTaskGame, pTaskGame->getScene());
         if(CtrlRemote_TouchBitByArg((u32)0x20) == 0){
@@ -245,13 +245,13 @@ void CTaskGameCf::beginExit() {
 
     setUnk54(2, false);
     pTaskGame->getScene()->unk_3E4 = 1;
-    unk_8C = 2;
+    mExitWaitCount = 2;
     mMoveFunc = &CTaskGameCf::waitExit;
 }
 
     void CTaskGameCf::waitExit(){
-        unk_8C--;
-        if(unk_8C <= 0){
+        mExitWaitCount--;
+        if(mExitWaitCount <= 0){
             if(!chkUnk54(2)){
                 CfGameManager::teardownGameManager();
             }

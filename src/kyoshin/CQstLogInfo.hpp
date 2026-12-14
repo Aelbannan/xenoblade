@@ -78,16 +78,16 @@ public:
 
     UnkClass_8045F564 mMemRegion;             // 0x04 - scratch region (0x10 bytes)
     CFileHandle* mFileHandle;                 // 0x14 - loaded quest-log arc handle
-    CFileHandle* field_0x18;                  // 0x18 - common-archive handle
-    u32 field_0x1C;                           // 0x1C - ArcResourceAccessor* (raw)
-    nw4r::lyt::Layout* mUnk20;                // 0x20
-    nw4r::lyt::AnimTransform* field_0x24;     // 0x24
-    nw4r::lyt::AnimTransform* field_0x28;     // 0x28
-    u32 field_0x2C;                           // 0x2C - CTagProcessor* (raw)
-    u8 mUnk30;                                // 0x30
-    s32 field_0x34;                           // 0x34 - state (signed compares)
-    u8 mField38;                              // 0x38
-    u8 mField39;                              // 0x39
-    u16 mField3A;                             // 0x3A
-    u32 field_0x3C;                           // 0x3C
+    CFileHandle* mCommonArcHandle;               // 0x18 - common-archive handle (readCommonArchiveFile)
+    u32 mArcResAcc;                              // 0x1C - ArcResourceAccessor* (raw)
+    nw4r::lyt::Layout* mLayout;                  // 0x20 - quest-log detail layout (mf30_qst_dtl.brlyt)
+    nw4r::lyt::AnimTransform* mInAnimTransform;  // 0x24 - mf30_qst_dtl_in.brlan animation
+    nw4r::lyt::AnimTransform* mInfoInAnimTransform; // 0x28 - mf30_qst_dtl_info_in.brlan animation
+    u32 mTagProcessor;                           // 0x2C - CTagProcessor* (raw)
+    u8 mLayoutActive;                            // 0x30 - layout built/active flag (guards Step/Draw)
+    s32 mState;                                  // 0x34 - animation state machine state (0..5)
+    u8 mLoadedFlag;                              // 0x38 - arc loaded flag (QstLogInfo_GetLoadedMark)
+    u8 mReadyFlag;                               // 0x39 - ready/idle flag (QstLogInfo_GetReadyMark)
+    u16 mQuestIdSlot;                            // 0x3A - selected quest id (QstLogInfo_SetQuestIdSlot)
+    u32 mBdatTable;                              // 0x3C - getFP-resolved quest-category BDAT table (raw)
 };

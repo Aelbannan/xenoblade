@@ -119,11 +119,11 @@ struct CinemVecOut {
 // halfword at +0x5E and the float at +0x60.
 struct CamEventBody {
     void* field_0x00;
-    void* field_0x04;
+    void* followObjId;  // +0x04 - stored follow object id (0 = derive from source actor id)
     u8    _08[0x50 - 0x08];
-    u32   field_0x50;   // +0x50 - state/flag word
+    u32   stateWord;   // +0x50 - state/flag word (0 gates pickWeightedRow)
     u8    _54[0x5E - 0x54];
-    u16   field_0x5E;   // +0x5E
+    u16   typeB;   // +0x5E - type passed to CamEvtCheckCapability
     f32   field_0x60;   // +0x60
 };
 
@@ -133,7 +133,7 @@ struct CamEventBody {
 struct CamEventAimObj {
     void* table;         // 0x00
     u8 _04[0x74 - 0x04];
-    u32 field_0x74;       // 0x74
+    u32 actorId;       // 0x74 - actor id (copied into the aim id slots)
 };
 
 // Region of the manager's aim-vector region (offsets 0x0C..0x34) used by
@@ -141,20 +141,20 @@ struct CamEventAimObj {
 // its original opaque gaps (MWCC's copy-lowering for the 0x54..0x78 range
 // is sensitive to the struct layout).
 struct CfCamEventAimRegion {
-    void* field_0x0C;    // 0x0C
-    u32   field_0x10;    // 0x10
+    void* voiceObj;    // 0x0C - voice object
+    u32   voiceObjId;    // 0x10 - voice actor id
     ml::CVec3 vec14;     // 0x14 - aim vector from the voice
 
-    void* field_0x20;    // 0x20
-    u32   field_0x24;    // 0x24
+    void* followObj;    // 0x20 - follow object
+    u32   followObjId;    // 0x24 - follow actor id
     ml::CVec3 vec28;     // 0x28 - aim vector from the follow object
 
-    u32   field_0x34;    // 0x34
+    u32   followObjPtr;    // 0x34 - manager follow-object pointer slot
 };
 
 struct CamEventTargetInfo {
     u8  _000[0x15E4];
-    u32 field_0x15E4;   // +0x15E4
+    u32 typeA;   // +0x15E4 - type passed to CamEvtMatchTypeFlag
 };
 
 
@@ -213,9 +213,9 @@ struct CfCamShakeState {
     u32 baseX;                    // +0x154 - bit pattern (spline output)
     u32 baseY;                    // +0x158
     u32 baseZ;                    // +0x15C
-    s16 field_0x160;              // +0x160 - spline method (0/1/2)
+    s16 splineMethod;              // +0x160 - spline method (0/1/2)
     u8  flag_active;              // +0x162
-    u8  field_0x163;              // +0x163
+    u8  flag_demo;              // +0x163 - demo shake-unwrap flag (same offset gated on cfCamEventDataTable.h00 in stepShake/advanceEvent)
     u8  flag_finish;              // +0x164
     u8  field_0x165;              // +0x165
     s16 count;                    // +0x166 - element count

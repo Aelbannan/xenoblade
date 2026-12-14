@@ -165,19 +165,19 @@ public:
     CSysWin mSysWinD4;                             // 0xD4 - result window
     CSLSub mSub;                                   // 0x110
     u8 mField120;                                  // 0x120
-    u8 mField121;                                  // 0x121 - state
-    u8 mField122;                                  // 0x122
-    u8 mField123;                                  // 0x123
-    u8 mField124;                                  // 0x124 - cursor row
-    s16 mField126;                                 // 0x126 - scroll top
-    u8 mField128;                                  // 0x128
-    u8 mField129;                                  // 0x129 - load mode
-    u8 mField12A;                                  // 0x12A
+    u8 mState;                                     // 0x121 - state
+    u8 mReady;                                     // 0x122 - layout/slots bound (isReady)
+    u8 mIdle;                                      // 0x123 - getIdle()
+    u8 mCursorRow;                                 // 0x124 - cursor row
+    s16 mScrollTop;                                // 0x126 - scroll top
+    u8 mConfirmCursor;                             // 0x128 - confirm-window cursor (0/1)
+    u8 mLoadMode;                                  // 0x129 - load mode (0 save, nonzero load)
+    u8 mDone;                                      // 0x12A - getDone()
     u8 mField12B;                                  // 0x12B
-    u8 mField12C;                                  // 0x12C
+    u8 mDeleteMode;                                // 0x12C - erase/delete pending (openDel)
     u8 mField12D;                                  // 0x12D
-    u8 mField12E;                                  // 0x12E
-    u8 mField12F;                                  // 0x12F
+    u8 mErrorPending;                              // 0x12E - error message pending
+    u8 mMsgKind;                                   // 0x12F - onFile msgKind
     void* mSlotTex[3];                             // 0x130 - per-slot thumbnail buffers
     CSLData mData;                                 // 0x13C
 };

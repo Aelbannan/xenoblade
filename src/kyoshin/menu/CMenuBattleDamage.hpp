@@ -33,27 +33,27 @@ class CScn;
 // fields used by Move. Layout from the ctor zero-fill and Init.
 struct CMenuBattleDamageEntry {
     CMenuBattleDamageEntry()
-        : mLayout0(NULL), field_04(NULL), mAnim0(NULL), mAnim1(NULL),
-          mAnim2(NULL), mLayout1(NULL), mAnim3(NULL), mActive(0), field_20(0),
-          field_24(0), field_28(0.0f), field_2C(0.0f), field_30(0),
-          field_31(0), field_32(0), field_34(0.0f) {}
+        : mLayout0(NULL), mSelectedAnim(NULL), mAnim0(NULL), mAnim1(NULL),
+          mAnim2(NULL), mLayout1(NULL), mAnim3(NULL), mActive(0), mDamageValue(0),
+          mActorId(0), mScreenX(0.0f), mScreenY(0.0f), mDirection(0),
+          mZOrder(0), mUseBigLayout(0), mLifetime(0.0f) {}
 
     nw4r::lyt::Layout* mLayout0;      // 0x00 damage layout
-    nw4r::lyt::AnimTransform* field_04; // 0x04 selected anim (from mAnim0/1/2)
+    nw4r::lyt::AnimTransform* mSelectedAnim; // 0x04 selected anim (from mAnim0/1/2)
     nw4r::lyt::AnimTransform* mAnim0; // 0x08
     nw4r::lyt::AnimTransform* mAnim1; // 0x0C
     nw4r::lyt::AnimTransform* mAnim2; // 0x10
     nw4r::lyt::Layout* mLayout1;      // 0x14 label layout
     nw4r::lyt::AnimTransform* mAnim3; // 0x18
     u8 mActive;                       // 0x1C nonzero = slot in use
-    u32 field_20;                     // 0x20 damage value (BtlDmg_SpawnPopup arg)
-    u32 field_24;                     // 0x24 actor/target id
-    f32 field_28;                     // 0x28 x position
-    f32 field_2C;                     // 0x2C y position
-    s8 field_30;                      // 0x30 direction (signed in retail comparisons)
-    u8 field_31;                      // 0x31 z-order (cbRenderBefore sort key)
-    u8 field_32;                      // 0x32 which layout to draw
-    f32 field_34;                     // 0x34 anim frame
+    u32 mDamageValue;                 // 0x20 damage value (BtlDmg_SpawnPopup arg)
+    u32 mActorId;                     // 0x24 actor/target id
+    f32 mScreenX;                     // 0x28 x position
+    f32 mScreenY;                     // 0x2C y position
+    s8 mDirection;                    // 0x30 direction (signed in retail comparisons)
+    u8 mZOrder;                       // 0x31 z-order (cbRenderBefore sort key)
+    u8 mUseBigLayout;                 // 0x32 which layout to draw (1 = mLayout0)
+    f32 mLifetime;                    // 0x34 popup lifetime countdown (anim frames)
 };
 
 // Battle damage-popup singleton. Retail vtable lbl_eu_8052C230:
@@ -75,7 +75,7 @@ public:
     u8 mActiveCount;              // 0x776 live popup count
     u8 mByte777;                  // 0x777 (BtlDmg_SetByte777 setter)
     u8 mByte778;                  // 0x778 (BtlDmg_SetByte778 setter)
-    u8 field_0x779;               // 0x779 (BtlDmg_SetField779 setter)
+    u8 mSelectAnim2Flag;              // 0x779 (BtlDmg_SetField779 setter) // name-guess: selects mAnim2 in BtlDmg_SpawnPopup
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
 };
 
@@ -86,7 +86,7 @@ public:
 // the retail module that owns it). The two dispatched virtuals sit at +0xac
 // (slot 43) and +0x12c (slot 75): declaring them as real virtuals makes MWCC
 // emit the retail dispatch shape (`lwz r12,0(r3); lwz r12,slot(r12)`); a
-// cast-and-call helper allocates a temp register instead. field_0x64 bit 1 is
+// cast-and-call helper allocates a temp register instead. mActionSourceFlag bit 1 is
 // the actor's "action source" flag read by Move/BtlDmg_SpawnPopup. Never
 // instantiated - only called through.
 struct CMenuBattleDamageObjPos;
@@ -167,18 +167,18 @@ public:
     virtual void vfn62() = 0;
     virtual CMenuBattleDamageObjPos* vfn12C(int index) = 0; // slot 75 (+0x12c)
     u8 _04[0x64 - 0x04];                            // +0x04..0x63
-    u32 field_0x64;                                 // +0x64
+    u32 mActionSourceFlag;                            // +0x64 (bit 1 = "action source")
 };
 
 // Position components read from the actor->vfn12C(0xfa) result (0x10-byte
 // stride: +0x0c / +0x1c / +0x2c).
 struct CMenuBattleDamageObjPos {
     u8 _00[0x0c];
-    f32 field_0x0c; // +0x0c
+    f32 mPosX; // +0x0c
     u8 _10[0x1c - 0x10];
-    f32 field_0x1c; // +0x1c
+    f32 mPosY; // +0x1c
     u8 _20[0x2c - 0x20];
-    f32 field_0x2c; // +0x2c
+    f32 mPosZ; // +0x2c
 };
 
 // Opaque view of the CScn::findCamera(scene, -1) camera/pose block (only passed

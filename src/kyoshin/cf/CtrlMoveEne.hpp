@@ -20,13 +20,13 @@ namespace cf {
 // One entry of the move-list array at +0x78 (0x14 bytes each): three floats,
 // a flags halfword, two bytes and a scaled float.
 struct CfMoveSubEntry {
-    f32 field_0x0;                  // 0x00
-    f32 field_0x4;                  // 0x04
-    f32 field_0x8;                  // 0x08
-    u16 field_0xC;                  // 0x0C flags
-    u8 field_0xE;                   // 0x0E
-    u8 field_0xF;                   // 0x0F
-    f32 field_0x10;                 // 0x10
+    f32 mPosX;                  // 0x00 name-guess: bdat "posX" column, copied to mPosition.x
+    f32 mPosY;                  // 0x04 name-guess: bdat "posY" column, copied to mPosition.y
+    f32 mPosZ;                  // 0x08 name-guess: bdat "posZ" column, copied to mPosition.z
+    u16 mFlags;                 // 0x0C flags (bdat "p_type" column, plus line_type bit 0x8000)
+    u8 mWaitTime;               // 0x0E bdat "wait_time" column (x30 frames into mStepTimer)
+    u8 mPatTime;                // 0x0F bdat "pat_time" column (x30 frames into field_0x72)
+    f32 mPatR;                  // 0x10 bdat "patR" column
 };
 
 
@@ -43,7 +43,7 @@ public:
     u32 field_0x50;                    // 0x50 bdat-derived state word
     u32 field_0x54;                    // 0x54 timer/state word
     u16 field_0x58;                    // 0x58 flags / entry count
-    u16 field_0x5A;                    // 0x5A gate counter
+    u16 mCurrMoveEntryIndex;     // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
     u32 field_0x5C;                    // 0x5C dispatch index / wander seed
     union {
         f32 field_0x60;                 // 0x60 wander radius / battle speed (float states)
@@ -63,25 +63,25 @@ public:
     ml::CVec3 mVec138;                  // 0x138 (ctor copies ml::CVec3::zero)
     ml::CVec3 mVec144;                  // 0x144 (ctor copies ml::CVec3::zero)
     ml::CVec3 mVec150;                  // 0x150 re-approach target point
-    int field_0x15C;                    // 0x15C latched actor id (TryLatchTargetActor / ConsumeTargetResolve)
+    int mLatchedActorId;                    // 0x15C latched actor id (TryLatchTargetActor / ConsumeTargetResolve)
     f32 field_0x160;                    // 0x160 (ctor stores 10.0f; CtrlMoveEne_TickMoveControl reads)
     f32 field_0x164;                    // 0x164 (ctor zeroes)
     f32 field_0x168;                    // 0x168 (zeroed by CtrlMoveEne_ResetMoveState)
-    f32 field_0x16C;                    // 0x16C derived fall height
-    f32 field_0x170;                    // 0x170 (ctor stores 0.699999988079071f)
-    f32 field_0x174;                    // 0x174 (ctor stores 0.699999988079071f)
+    f32 mAvoidDistSq;            // 0x16C name-guess: squared avoid-distance threshold ("avoid" column squared, default 2500)
+    f32 mSpeedScaleTarget;       // 0x170 name-guess: speed-class scale target (sSpeedClassScale / 0.7f default)
+    f32 mSpeedScaleSmoothed;     // 0x174 name-guess: speed scale lerped 10% per frame toward mSpeedScaleTarget
     f32 field_0x178;                    // 0x178 (zeroed by CtrlMoveEne_ResetMoveState)
     u32 field_0x17C;                    // 0x17C flags word
     u32 field_0x180;                    // 0x180 flags word (ctor / CtrlMoveEne_InitMoveHook raise bit 0x800)
-    u16 field_0x184;                    // 0x184 (zeroed by CtrlMoveEne_ResetMoveState)
-    u16 field_0x186;                    // 0x186 (ctor zeroes)
+    u16 mIdleTimer;              // 0x184 name-guess: frames spent idle near the mVec138 waypoint (capped at 60)
+    u16 mEscapeTimer;            // 0x186 name-guess: out-of-reach/escape frame count (capped at 600)
     s16 field_0x188;                    // 0x188 (CheckKeepMoving countdown)
     u16 field_0x18A;                    // 0x18A (ctor stores mtRand(0x3C))
-    u16 field_0x18C;                    // 0x18C (CtrlMoveEne_InitMoveHook stores 2)
+    u16 mMoveMode;               // 0x18C name-guess: setup-path state (0 reset, 1 move-list, 2 pursuit/flee, 3 battle-init)
     s16 field_0x18E;                    // 0x18E (CheckKeepMoving target flag)
     u16 field_0x190;                    // 0x190 (zeroed by CtrlMoveEne_ResetMoveState)
-    u16 field_0x192;                    // 0x192 (zeroed by CtrlMoveEne_ResetMoveState)
-    s16 field_0x194;                    // 0x194 (CheckActorState lha countdown)
+    u16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height field_0x164 is reused
+    s16 mFallHoldTimer;          // 0x194 name-guess: fall-state hold countdown (set to 15 on a fall probe)
     s16 field_0x196;                    // 0x196 (zeroed by CtrlMoveEne_ResetMoveState)
     s16 field_0x198;                    // 0x198 (CtrlMoveEne_TickMoveControl lha's and compares to 90)
     u8 unk_19A[2];                     // 0x19A-0x19B (never touched)
@@ -570,8 +570,8 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // facing-alignment cosine threshold.
 // CtrlMoveEne_StepMoveList turn-range / close thresholds.
 // CtrlMoveEne_UpdateBattleAI ground-probe / pursuit constants.
-// CtrlMoveEne_InitBattleMove field_0x160/0x4 scale (mode 2), field_0x16C fallbacks for the
-// bdat bytes 0xFC / 0xFB, and the field_0x16C squaring threshold.
+// CtrlMoveEne_InitBattleMove field_0x160/0x4 scale (mode 2), mAvoidDistSq fallbacks for the
+// bdat bytes 0xFC / 0xFB, and the mAvoidDistSq squaring threshold.
 // MWCC int->float conversion doubles (CtrlMoveEne_InitMoveHook): 80666620 is the signed
 // 2^52+2^31 constant, 80666650 the plain 2^52 constant.
 // CtrlMoveEne_CheckKeepMoving bdat-state pointer (retail .sdata word).

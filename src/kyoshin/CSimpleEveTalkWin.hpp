@@ -44,15 +44,15 @@ public:
 
     UnkClass_8045F564 mMemRegion;       // 0x74 layout-build region
     CScn* mScene;                       // 0x84 owning scene
-    nw4r::lyt::AnimTransform* field_88; // 0x88 tag processor (0x840 heap block)
-    nw4r::lyt::AnimTransform* field_8C; // 0x8C layout animation 1
-    nw4r::lyt::AnimTransform* field_90; // 0x90 layout animation 2
-    nw4r::lyt::AnimTransform* field_94; // 0x94 layout animation 3
+    nw4r::lyt::AnimTransform* mTagProcessor;    // 0x88 tag processor (0x840 heap block)
+    nw4r::lyt::AnimTransform* mIntroAnim;       // 0x8C window intro animation (_in.brlan)
+    nw4r::lyt::AnimTransform* mCursorInAnim;    // 0x90 cursor-in animation (_cursor_in.brlan)
+    nw4r::lyt::AnimTransform* mCursorDefAnim;   // 0x94 cursor default animation (_cursor_def.brlan)
     u8    _98[0xA8 - 0x98];             // 0x98
     u8*   mMsgBuf;                      // 0xA8 message buffer
-    u8    field_AC;                     // 0xAC (ctor arg)
-    u8    field_AD;                     // 0xAD (init 1)
-    u8    field_AE;                     // 0xAE (init 4)
+    u8    mDefaultAnimSetFlag;             // 0xAC default-animation-set flag (ctor arg; 0 = intro set)
+    u8    mWindowState;                    // 0xAD window state (1 intro / 2 advance / 3 close; init 1)
+    u8    mPageAnimState;                  // 0xAE page-animation state (4..7; init 4)
 };
 
 // --- Local opaque views used by Init / Move / eveTalkWinAdvancePage / eveTalkWinSetReuseText.

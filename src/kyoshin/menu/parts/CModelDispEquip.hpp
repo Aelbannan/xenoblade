@@ -38,14 +38,14 @@ namespace cf { class CActParamAnimGame; class CfObjectMove; }
 // (retail: two remaining-size words at +0/+4, decremented by PartyStateWin_PickAllocHandle
 // when it picks the MEM1/MEM2 alloc handle for the file size).
 struct CModelDispFileCtx {
-    u32 field_0x00; // +0 remaining MEM1 budget
-    u32 field_0x04; // +4 remaining MEM2 budget
+    u32 remainingMem1; // +0 remaining MEM1 budget
+    u32 remainingMem2; // +4 remaining MEM2 budget
 };
 
 // Object pointed to by animPtrs[i] in CModelDispEquip::StepFadeIn: four color words at +0x40.
 struct CModelDispAnimColor {
     u8 _00[0x40];
-    u32 field_0x40; // +0x40
+    u32 colorQuad; // +0x40 first word of the four color words written as a quad in StepFadeIn/StepFadeOut
     u32 field_0x44; // +0x44
     u32 field_0x48; // +0x48
     u32 field_0x4C; // +0x4C
@@ -88,11 +88,11 @@ struct CModelDispNameParam {
 // u16 (retail lhz + extsh pairs at the call sites) - callers sign-extend.
 struct CModelDispCharRecord {
     u8 _00[0x0E];
-    u16 field_0x0E; // equip slot 1 id
-    u16 field_0x10; // equip slot 2 id
-    u16 field_0x12; // equip slot 3 id
-    u16 field_0x14; // equip slot 4 id
-    u16 field_0x16; // equip slot 5 id
+    u16 equipSlot1Id; // equip slot 1 id
+    u16 equipSlot2Id; // equip slot 2 id
+    u16 equipSlot3Id; // equip slot 3 id
+    u16 equipSlot4Id; // equip slot 4 id
+    u16 equipSlot5Id; // equip slot 5 id
     u16 weaponId;   // +0x18
 };
 

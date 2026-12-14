@@ -17,7 +17,7 @@ namespace cf { class CActParamAnimGame; }
 
 namespace cf {
 
-// Word-triple input for CtrlNpcStoreTargetActivate (raw word copy into field_C8..field_D0);
+// Word-triple input for CtrlNpcStoreTargetActivate (raw word copy into mTargetPosX..mTargetPosZ);
 // also the return shape of CCtrlNpcChar's position getter at vtable +0xac.
 struct CtrlNpcVec3W {
     u32 x;   // 0x00
@@ -33,17 +33,17 @@ struct CCtrlNpcChar {
     void* _vptr;                 // 0x00 vtable (retail CfObject vtable)
     u32 field_04;
     u8 _pad08[0x68 - 0x08];       // 0x08..0x67
-    u32 field_68;                 // 0x68 flags word (bits 0x00100000 / 0x2000 tested)
+    u32 mFlags68;                 // 0x68 flags word (bits 0x00100000 / 0x2000 tested; CfObject::mFlags68)
     u8 _pad6C[0x74 - 0x6C];       // 0x6C..0x73
-    u8* field_74;                 // 0x74 opaque text-object handle
+    u8* mTalkWindow;              // 0x74 name-guess: talk-window/text object passed as self to UIWin_CreateTalkWin/UIWin_ShowTalkWindow
     u8 _pad78[0x8C - 0x78];       // 0x78..0x8B
-    u16 field_8C;                 // 0x8C npc-kind halfword
+    u16 mNpcKind;                 // 0x8C name-guess: NPC-kind row index in FLD_npclist (bdat row selector; values 0x91/0x2FA gate special moves)
     u8 _pad8E[0x98 - 0x8E];       // 0x8E..0x97
-    CScnItemModel* field_98;      // 0x98 character model (vfunc44 node lookup, flags7A4)
+    CScnItemModel* mSubObj98;     // 0x98 character model (CfObjectModel::mSubObj98; vfunc44 node lookup, flags7A4)
     u8 _pad9C[0xC4 - 0x9C];       // 0x9C..0xC3
-    cf::CActParamAnimGame* field_C4; // 0xC4 primary anim target (CfObjectMove::mTarget[0])
+    cf::CActParamAnimGame* mTarget0; // 0xC4 primary anim target (CfObjectMove::mTarget[0])
     u8 _padC8[0x6C4 - 0xC8];      // 0xC8..0x6C3
-    u32 field_6C4;                // 0x6C4 state word (0x21..0x2A = active states)
+    u32 mAnimState;               // 0x6C4 name-guess: armed anim/action id (1 = reset by resetAnimModeArgs; 0x21..0x2A = active states)
 };
 // View of CfObject at field_28 for field access (overlay, not inheritance)
 inline CCtrlNpcChar* NpcCharView(CfObjectMove* obj) { return reinterpret_cast<CCtrlNpcChar*>(obj); }
@@ -62,30 +62,30 @@ public:
     CtrlMoveNpc mMove;             // 0x30..0xAB NPC move controller
     // Raw-word / float views of the movement-target words (ctor stores floats,
     // func_80094E44 / CtrlNpcArmMoveTarget5 copy the position getter's raw words).
-    union { f32 f; u32 u; } field_AC;  // 0xAC
-    union { f32 f; u32 u; } field_B0;  // 0xB0
-    union { f32 f; u32 u; } field_B4;  // 0xB4
-    s16 field_B8;                  // 0xB8
-    s16 field_BA;                  // 0xBA
-    s16 field_BC;                  // 0xBC
-    s16 field_BE;                  // 0xBE busy counter
+    union { f32 f; u32 u; } mSavedPosX;  // 0xAC name-guess: saved character-position word (x)
+    union { f32 f; u32 u; } mSavedPosY;  // 0xB0 name-guess: saved character-position word (y)
+    union { f32 f; u32 u; } mSavedPosZ;  // 0xB4 name-guess: saved character-position word (z)
+    s16 mWaitTimer;                // 0xB8 name-guess: random 64..191-frame countdown armed in CtrlNpcTurnToTarget, ticked in CtrlNpcUpdateMovement
+    s16 mTurnTimer;                // 0xBA name-guess: countdown ticked by CtrlNpcTickTimer (expiry sets busy state 1); reloaded from field_DE when mWaitTimer expires
+    s16 mWanderTimer;              // 0xBC name-guess: wander timer (creep/wait counter in CtrlNpcAdvanceWaypoint)
+    s16 mBusyState;                // 0xBE busy/action step state (indexes the per-action handler tables; advanced by the step handlers)
     u16 field_C0;                  // 0xC0
-    u8 field_C2;                   // 0xC2
-    u8 field_C3;                   // 0xC3
-    u16 field_C4;                  // 0xC4
+    u8 mCarryArmFlag;              // 0xC2 name-guess: set by CtrlNpcSetFlagActivate; latched into mCarryFlag on the next CtrlNpcRestartMoveTimer
+    u8 mCarryFlag;                 // 0xC3 name-guess: forces the game-clock carry on the next CtrlNpcRestartMoveTimer
+    u16 mWaypointIdx;              // 0xC4 current waypoint index into mTargets
     union {
-        u16 field_C6;              // 0xC6
+        u16 mActWord;              // 0xC6 name-guess: packed pending-action word (see mActC6)
         struct {
             u16 mAction : 8;       // high byte: pending action id
             u16 mPending : 8;      // low byte: pending-move flag
         } mActC6;
     };
-    u32 field_C8;                  // 0xC8
-    u32 field_CC;                  // 0xCC
-    u32 field_D0;                  // 0xD0
+    u32 mTargetPosX;               // 0xC8 name-guess: approach-target position word (x)
+    u32 mTargetPosY;               // 0xCC name-guess: approach-target position word (y)
+    u32 mTargetPosZ;               // 0xD0 name-guess: approach-target position word (z)
     f32 field_D4;                  // 0xD4
-    f32 field_D8;                  // 0xD8
-    u16 field_DC;                  // 0xDC
+    f32 mMoveFactor;               // 0xD8 name-guess: movement progress/speed factor fed to the character (CfObject_getMoveFactor mirror)
+    u16 mArrivedFlag;              // 0xDC name-guess: set in CtrlNpcSetAction when within range of the saved position; forces clock carry in CtrlNpcRestartMoveTimer
     s16 field_DE;                  // 0xDE
     // Movement target array at 0xE0..0xF7 (8 x 12-byte vec-word triples).
     // Written as raw words by some helpers, copied element-wise by
@@ -96,25 +96,25 @@ public:
         u32 z;
     };
     union {
-        NpcTargetPos field_E0[8];      // 0xE0..0xF7 movement targets
-        u32 field_E0w[24];             // raw-word view
+        NpcTargetPos mTargets[8];      // 0xE0..0xF7 movement targets
+        u32 mTargetsW[24];             // raw-word view
     };
     u8 _padF8[0x158 - 0x140];      // 0x140..0x157
-    f32 field_158;                 // 0x158
-    u16 field_15C;                 // 0x15C
+    f32 mEndHeading;               // 0x158 name-guess: final heading in degrees (360 = unspecified sentinel)
+    u16 mTargetCount;              // 0x15C name-guess: waypoint count in mTargets
     u8 _pad15E[0x160 - 0x15E];     // 0x15E..0x15F
-    u32 field_160;                 // 0x160
-    u32 field_164;                 // 0x164
-    u16 field_168;                 // 0x168 event-window length (frames)
-    u16 field_16A;                 // 0x16A elapsed movement time (frames*60 scale)
-    s16 field_16C;                 // 0x16C
-    s16 field_16E;                 // 0x16E
-    s16 field_170;                 // 0x170
-    u16 field_172;                 // 0x172
-    u16 field_174;                 // 0x174
+    u32 mWindowBegin;              // 0x160 name-guess: event-window begin (game-clock seconds)
+    u32 mWindowEnd;                // 0x164 name-guess: event-window end (game-clock seconds)
+    u16 mWindowFrames;             // 0x168 event-window length (frames)
+    u16 mElapsedFrames;            // 0x16A elapsed movement time (frames*60 scale)
+    s16 mAnimMain;                 // 0x16C name-guess: primary anim id (CtrlNpcArmMoveTarget5 animMain)
+    s16 mAnimAlt1;                 // 0x16E name-guess: alternate anim id 1 (animAlt1)
+    s16 mAnimAlt2;                 // 0x170 name-guess: alternate anim id 2 (animAlt2)
+    u16 mHeadingTrackFlag;         // 0x172 name-guess: talk-heading tracking active (saved heading not yet reached)
+    u16 mSavedAnimPage;            // 0x174 name-guess: saved talk anim page id fed back via setAnimModeArgs
     u8 _pad176[0x178 - 0x176];     // 0x176..0x177
-    f32 field_178;                 // 0x178
-    u32 field_17C;                 // 0x17C saved bdat row index
+    f32 mSavedHeadAngle;           // 0x178 saved move-head angle (restored via CfObject_setMoveHeadAngle)
+    u32 mBdatRowIndex;             // 0x17C saved bdat row index
 };
 
 } // namespace cf
@@ -188,7 +188,7 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 // Signature matches the CfCam/CfCamEvent family form (void*(void*)) so the
 // declarations coexist when those headers are visible; call sites cast.
 extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
-// Talk/page helper: takes the character object's field_C4 word, returns a
+// Talk/page helper: takes the character object's mTarget0 word, returns a
 // page id (unsigned compare at the call site).
 
 extern "C" void beginNpcMove(cf::CtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
@@ -230,4 +230,4 @@ extern const void* gNpcAnimMode16Handlers[];   // action 4 handlers
 extern const void* gNpcAnimModeHandlers[];   // action 5 handlers
 extern const void* gNpcActionState2Handlers[];   // action 3 handlers
 
-// Search-helper helpers reached with CCtrlNpcChar::field_98.
+// Search-helper helpers reached with CCtrlNpcChar::mSubObj98.

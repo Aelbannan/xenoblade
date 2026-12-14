@@ -46,7 +46,7 @@ TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent) {
 // buildTalkList). Reads the shared character database handed off in
 // sKizunaTalkBdatData, collects the candidate character IDs that have talk
 // entries, then runs four passes to assemble type-1/type-2/type-3/name0
-// entries and finally bubble-sorts the table by entry subtype (field_13).
+// entries and finally bubble-sorts the table by sort order (mSortOrder).
 void TalkListEntryArray::Build() {
     void* fp = sKizunaTalkBdatData;
     u16 charCount = (u16)Bdat_GetMaxRow_B1EC(fp);
@@ -181,13 +181,13 @@ void TalkListEntryArray::Build() {
         collect[k] = 0;
     }
 
-    // Bubble-sort the assembled table ascending by subtype (field_13).
+    // Bubble-sort the assembled table ascending by sort order (mSortOrder).
     for (u16 outer = 0; (s32)outer < (s32)(mCount - 1); outer++) {
         int swapped = 0;
         for (u16 inner = 0; (s32)inner < (s32)(mCount - 1 - outer); inner++) {
             TalkListEntry* e1 = &mEntries[inner];
             TalkListEntry* e2 = &mEntries[inner + 1];
-            if ((u32)e1->field_13 > (u32)e2->field_13) {
+            if ((u32)e1->mSortOrder > (u32)e2->mSortOrder) {
                 TalkListEntry tmp;
                 tmp.Copy(*e1);
                 e1->Copy(*e2);
@@ -525,15 +525,15 @@ void CKizunaTalkList::renderTalkRows() {
 
         // Title / description text.
         sprintf(buf, "txt_tit%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->field_00, 0u);
+        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->mTitleText, 0u);
         sprintf(buf, "txt_exp%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->field_04, 0u);
+        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->mCondText, 0u);
 
-        if (entry->field_12 != -1) {
+        if (entry->mEntryType != -1) {
             sprintf(buf, "pic_pc%02d_00", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->field_08));
+            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->mIcon1));
             sprintf(buf, "pic_pc%02d_01", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->field_0C));
+            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->mIcon2));
         }
 
         sprintf(buf, "pic_kizicon%02d", dispIdx);
@@ -551,7 +551,7 @@ void CKizunaTalkList::renderTalkRows() {
         const char* iconB = "mf40_kiz_pcicon_b00.tpl";
         const char* iconA = "mf40_kiz_pcicon_a00.tpl";
         const char* lvlStr;
-        int s = entry->field_10;
+        int s = entry->mAffinityValue;
         if (s >= 0x1388)
             lvlStr = iconA;
         else if (s >= 0xbb8)
@@ -573,15 +573,15 @@ void CKizunaTalkList::renderTalkRows() {
         GXColorS10* c0;
         GXColorS10* c1;
         bool vis;
-        if (entry->field_12 == 0) {
+        if (entry->mEntryType == 0) {
             c0 = &sKizunaTalkRowColorSelectedA;
             c1 = &sKizunaTalkRowColorSelectedB;
             vis = true;
-        } else if (entry->field_12 == 1) {
+        } else if (entry->mEntryType == 1) {
             c0 = &sKizunaTalkRowColorSelectedA;
             c1 = &sKizunaTalkRowColorSelectedB;
             vis = false;
-        } else if (entry->field_12 == 2) {
+        } else if (entry->mEntryType == 2) {
             c0 = &sKizunaTalkRowColorNeutralA;
             c1 = &sKizunaTalkRowColorNeutralB;
             vis = false;

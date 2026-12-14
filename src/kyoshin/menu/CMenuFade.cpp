@@ -18,8 +18,8 @@ CMenuFade* spFadeMenu; // name-guess: only this TU owns the fade-menu pointer at
 // any other state stays at full cover until createFadeMenu asks for the
 // fade-out. dir picks the pane colour (0 = 0xff, 1 = all bits).
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
-    : mScn(scn), mAnimDefault(NULL), field_0x7c(0.0f), field_0x80(fadeIn), field_0x84(wait),
-      field_0x88(fadeOut), mMoveState(0), field_0x90(state), field_0x94(1), field_0x98(dir) {}
+    : mScn(scn), mAnimDefault(NULL), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
+      mFadeOut(fadeOut), mMoveState(0), mState(state), mFadeActive(1), mDir(dir) {}
 
 // Members and bases are destroyed by the compiler; the empty IWorkEvent /
 // IScnRender / CTTask<IUICf> dtors are elided, leaving the retail double-beq
@@ -33,8 +33,8 @@ CMenuFade::~CMenuFade() {}
  * primary layout (mLayout) and default animation (mAnimDefault) from the
  * shared ARC resource (fadeout.brlyt / fadeout.brlan). Enables
  * mAnimDefault, computes per-frame durations from the animation frame size,
- * and sets the initial frame based on field_0x90. Configures pane alpha via
- * PaneSetVtxColorByName based on field_0x98. Registers this object as an IScnRender
+ * and sets the initial frame based on mState. Configures pane alpha via
+ * PaneSetVtxColorByName based on mDir. Registers this object as an IScnRender
  * render callback at priority 0xd on the owning scene.
  */
 void CMenuFade::Init() {
@@ -54,29 +54,29 @@ void CMenuFade::Init() {
     // Fade steps: frames for the whole animation become a per-tick step
     // (a negative length means a step of 1.0); a negative hold becomes 25.
     float frameSize = (float)mAnimDefault->GetFrameSize();
-    field_0x80 = (field_0x80 < 0.0f) ? 1.0f : frameSize / field_0x80;
+    mFadeIn = (mFadeIn < 0.0f) ? 1.0f : frameSize / mFadeIn;
 
-    if (field_0x84 < 0.0f) {
-        field_0x84 = 25.0f;
+    if (mWait < 0.0f) {
+        mWait = 25.0f;
     }
 
-    field_0x88 = (field_0x88 < 0.0f) ? 1.0f : frameSize / field_0x88;
+    mFadeOut = (mFadeOut < 0.0f) ? 1.0f : frameSize / mFadeOut;
 
     // Initial frame: states 0/1 start fully clear, state 2 fully covered.
-    switch (field_0x90) {
+    switch (mState) {
     case 0:
-        field_0x7c = 0.0f;
+        mCurrFrame = 0.0f;
         break;
     case 1:
-        field_0x7c = 0.0f;
+        mCurrFrame = 0.0f;
         break;
     case 2:
-        field_0x7c = (float)mAnimDefault->GetFrameSize() - 1.0f;
+        mCurrFrame = (float)mAnimDefault->GetFrameSize() - 1.0f;
         break;
     }
 
     // Configure the win_black pane's vertex colour
-    switch (field_0x98) {
+    switch (mDir) {
     case 0:
         PaneSetVtxColorByName(mLayout, "win_black", 0xff);
         break;
@@ -86,7 +86,7 @@ void CMenuFade::Init() {
     }
 
     // Apply the computed frame and tick the animation
-    mAnimDefault->SetFrame(field_0x7c);
+    mAnimDefault->SetFrame(mCurrFrame);
     mLayout->Animate(0);
 
     // Register as IScnRender callback at priority 0xd on the owning scene
@@ -100,32 +100,32 @@ void CMenuFade::Move() {
         return;
     switch (mMoveState) {
     case 0:
-        field_0x7c += field_0x80;
-        if (field_0x7c >= (f32)mAnimDefault->GetFrameSize()) {
-            field_0x7c = (f32)(mAnimDefault->GetFrameSize() - 1);
+        mCurrFrame += mFadeIn;
+        if (mCurrFrame >= (f32)mAnimDefault->GetFrameSize()) {
+            mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
             mMoveState = 1;
         }
-        mAnimDefault->SetFrame(field_0x7c);
+        mAnimDefault->SetFrame(mCurrFrame);
         mLayout->Animate(0);
         break;
     case 1:
-        if (field_0x90 == 1) {
-            field_0x7c += 1.0f;
-            if (field_0x7c >= field_0x84) {
-                field_0x7c = (f32)(mAnimDefault->GetFrameSize() - 1);
+        if (mState == 1) {
+            mCurrFrame += 1.0f;
+            if (mCurrFrame >= mWait) {
+                mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
                 mMoveState = 2;
             }
         } else {
-            field_0x94 = 0;
+            mFadeActive = 0;
         }
         break;
     case 2:
-        field_0x7c -= field_0x88;
-        if (field_0x7c <= 0.0f) {
-            field_0x7c = 0.0f;
+        mCurrFrame -= mFadeOut;
+        if (mCurrFrame <= 0.0f) {
+            mCurrFrame = 0.0f;
             mField54 = 1;
         }
-        mAnimDefault->SetFrame(field_0x7c);
+        mAnimDefault->SetFrame(mCurrFrame);
         mLayout->Animate(0);
         break;
     }
@@ -163,11 +163,11 @@ extern "C" CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != NULL) {
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
-        spFadeMenu->field_0x88 = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
+        spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
         spFadeMenu->mMoveState = 2;
-        spFadeMenu->field_0x94 = 1;
-        spFadeMenu->field_0x98 = dir;
-        switch (spFadeMenu->field_0x98) {
+        spFadeMenu->mFadeActive = 1;
+        spFadeMenu->mDir = dir;
+        switch (spFadeMenu->mDir) {
         case 0:
             PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", 0xff);
             break;
@@ -186,7 +186,7 @@ CMenuFade* getFadeMenu() {
     return spFadeMenu;
 }
 extern "C" u8 isFadeActive(CMenuFade* fade) {
-    return fade->field_0x94;
+    return fade->mFadeActive;
 }
 extern "C" void triggerFadeMenu(CMenuFade* fade) {
     fade->mField54 = 1;

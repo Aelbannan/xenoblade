@@ -77,24 +77,24 @@ public:
     nw4r::lyt::Layout* mLayout;                    // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransA;         // 0x20
     nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
-    u8 field_0x28;                                 // 0x28
-    u8 field_0x29;                                 // 0x29
-    u8 field_0x2A;                                 // 0x2A
+    u8 mIsLoaded;                                  // 0x28 - layout loaded (gates tickState/draw)
+    u8 mState;                                     // 0x29 - state machine state (0..10, see tickState)
+    u8 mIsReady;                                   // 0x2A - ready flag (isWindowReady)
     u8 mLiveFlag;                                  // 0x2B
     s8 mRowTop;                                    // 0x2C
     s8 mRow;                                       // 0x2D
-    u8 field_0x2E;                                 // 0x2E
-    u8 field_0x2F;                                 // 0x2F
+    u8 mIsEditing;                                 // 0x2E - editing current cell (vs row navigation)
+    u8 mSavedCellValue;                            // 0x2F - cell value saved on entering edit mode // name-guess
     u8 mConfirmGate;                               // 0x30
-    s8 field_0x31;                                 // 0x31 - dialog choice (0/1)
+    s8 mDialogChoice;                              // 0x31 - dialog choice (0/1)
     u8 mSecondConfirm;                             // 0x32
-    u8 field_0x33;                                 // 0x33
+    u8 mDialogAccepted;                            // 0x33 - dialog accepted via right/accept // name-guess
     u8 mKind;                                      // 0x34 - window kind (ctor arg)
     CScrollBar mScrollBar;                         // 0x38
     CCur18 mCur78;                                 // 0x78
     CCur19 mCur90;                                 // 0x90
     CSysWin mSysWin;                               // 0xA8
     CCur18 mCurE4;                                 // 0xE4
-    s32 field_0xFC;                                // 0xFC
+    s32 mSyncState;                                // 0xFC - config-sync sub-state (tickConfigSync)
     u32 field_0x100;                               // 0x100
 };

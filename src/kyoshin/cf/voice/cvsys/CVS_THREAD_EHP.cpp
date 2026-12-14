@@ -95,13 +95,13 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 // (high-gauge case). Falls back to the playback-start virtual otherwise.
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     CVS_THREAD_EHP* self = this;
-    if (self->field_0x20 != NULL && self->field_0x24 != NULL &&
-        self->field_0x24->CActorParam_isBattleLocked() == 0) {
+    if (self->mGaugeActor != NULL && self->mOwnerActor != NULL &&
+        self->mOwnerActor->CActorParam_isBattleLocked() == 0) {
         // Gauge computation (textually duplicated in retail):
         //   ratio = (max - hp) / cur, then cur is re-fetched and
         //   frac = max / cur.
-        float hp = (float)self->field_0x28;
-        cf::CfObjectActor* gauge = self->field_0x20;
+        float hp = (float)self->mHp;
+        cf::CfObjectActor* gauge = self->mGaugeActor;
         float cur = gauge->CActorParam_getDamageScale();
         float ratio = (gauge->CActorParam_getHp() - hp) / cur;
         cur = gauge->CActorParam_getDamageScale();
@@ -113,21 +113,21 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // Low-gauge path: install the slot-state triple, collect free
             // rotating handles, pick a random index among them.
             mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
-            cf::CfObjectActor* exclude = self->field_0x24;
+            cf::CfObjectActor* exclude = self->mOwnerActor;
 
-            int count = HpVoice_CollectIdle((cf::CfObjectActor**)self->field_0x2c, 3, exclude);
-            self->field_0x3c = count;
+            int count = HpVoice_CollectIdle((cf::CfObjectActor**)self->mRotatingVoiceHandles, 3, exclude);
+            self->mSlotCount = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
-                self->field_0x40 = idx;
-                self->field_0x38 = idx;
+                self->mStopSlotIndex = idx;
+                self->mCurrentRotatingIndex = idx;
                 return;
             }
         } else {
             // High-gauge path: duplicated gauge computation with the 0.3
             // threshold, then play a random damage voice on slot 0x24.
-            float hp = (float)self->field_0x28;
-            cf::CfObjectActor* gauge = self->field_0x20;
+            float hp = (float)self->mHp;
+            cf::CfObjectActor* gauge = self->mGaugeActor;
             float cur = gauge->CActorParam_getDamageScale();
             float ratio = (gauge->CActorParam_getHp() - hp) / cur;
             cur = gauge->CActorParam_getDamageScale();
@@ -136,7 +136,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
                 mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::playEhpSlot2);
-                cf::CfObjectActor* handle = self->field_0x24;
+                cf::CfObjectActor* handle = self->mOwnerActor;
 
                 // Bias a non-null handle to its embedded CCharVoice.
                 cf::CfObjectMove* voicePtr = handle;
@@ -154,20 +154,20 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
 
 // us-802a8b3c (startEhpVoice)
 // EHP start request: install advanceEhpSlotIndex as the next handler, then
-// if both the owner (field_0x24) and the current rotating slot are idle, pick
+// if both the owner (mOwnerActor) and the current rotating slot are idle, pick
 // a voice ID from the owner's battle state and play it on the rotating slot's
 // embedded CCharVoice. Any failure falls back to the playback-start virtual.
 void CVS_THREAD_EHP::startEhpVoice() {
     CVS_THREAD_EHP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
-    cf::CfObjectActor* owner = self->field_0x24;
+    cf::CfObjectActor* owner = self->mOwnerActor;
 
     int voiceId = -1;
 
     if (owner != NULL && owner->CActorParam_isBattleLocked() == 0) {
-        cf::CfObjectActor* rot = self->field_0x2c[self->field_0x38];
+        cf::CfObjectActor* rot = self->mRotatingVoiceHandles[self->mCurrentRotatingIndex];
         if (rot != NULL && rot->CActorParam_isBattleLocked() == 0) {
-            switch (HpVoice_MapSubState(self->field_0x24)) {
+            switch (HpVoice_MapSubState(self->mOwnerActor)) {
             case 1:
                 voiceId = 0xAF1;
                 break;
@@ -186,7 +186,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
             case 6:
                 // Ternary arm order matters: retail emits li 0x450; bne; li 0xAF6.
                 voiceId =
-                    (HpVoice_CheckPair26(self->field_0x2c[self->field_0x38], self->field_0x24) == 0) ? 0xAF6 : 0x450;
+                    (HpVoice_CheckPair26(self->mRotatingVoiceHandles[self->mCurrentRotatingIndex], self->mOwnerActor) == 0) ? 0xAF6 : 0x450;
                 break;
             case 7:
                 voiceId = 0xAF7;
@@ -208,7 +208,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
             if (voiceId > 0) {
                 // Retail re-reads the rotating slot here (calls above may have
                 // changed it); bias a non-null handle to its CCharVoice.
-                cf::CfObjectActor* handle = self->field_0x2c[self->field_0x38];
+                cf::CfObjectActor* handle = self->mRotatingVoiceHandles[self->mCurrentRotatingIndex];
                 cf::CfObjectMove* voicePtr = handle;
                 if (TryRequestVoice(self, voicePtr, voiceId) != 0) {
                     return;
@@ -222,9 +222,9 @@ void CVS_THREAD_EHP::startEhpVoice() {
 }
 
 // us-802a8cc0 (advanceEhpSlotIndex)
-// Advance the rotating index (field_0x38) forward or backward depending on the
-// direction flag (field_0x44), wrapping at the bounds (0..field_0x3c). When the
-// index lands on the stop index (field_0x40), the playback-start virtual is
+// Advance the rotating index (mCurrentRotatingIndex) forward or backward depending on the
+// direction flag (mReverseDirection), wrapping at the bounds (0..mSlotCount). When the
+// index lands on the stop index (mStopSlotIndex), the playback-start virtual is
 // invoked; otherwise startEhpVoice is re-installed as the next handler.
 void CVS_THREAD_EHP::advanceEhpSlotIndex() {
     CVS_THREAD_EHP* self = this;
@@ -232,24 +232,24 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
         return;
     }
 
-    if (self->field_0x44 == 0) {
+    if (self->mReverseDirection == 0) {
         // Forward: increment, wrap to 0 once past the bound.
-        int newIdx = self->field_0x38 + 1;
-        self->field_0x38 = newIdx;
-        if (self->field_0x3c < newIdx) {
-            self->field_0x38 = 0;
+        int newIdx = self->mCurrentRotatingIndex + 1;
+        self->mCurrentRotatingIndex = newIdx;
+        if (self->mSlotCount < newIdx) {
+            self->mCurrentRotatingIndex = 0;
         }
     } else {
         // Backward: decrement, wrap to bound-1 on underflow.
-        int newIdx = self->field_0x38 - 1;
-        self->field_0x38 = newIdx;
+        int newIdx = self->mCurrentRotatingIndex - 1;
+        self->mCurrentRotatingIndex = newIdx;
         if (newIdx < 0) {
-            self->field_0x38 = self->field_0x3c - 1;
+            self->mCurrentRotatingIndex = self->mSlotCount - 1;
         }
     }
 
     // Re-install startEhpVoice unless the index landed on the stop index.
-    if (self->field_0x38 != self->field_0x40) {
+    if (self->mCurrentRotatingIndex != self->mStopSlotIndex) {
         mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
     } else {
         self->PlayThreadVoice();
@@ -268,7 +268,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::EhpVxOnComplete);
-    cf::CfObjectActor* handle = self->field_0x24;
+    cf::CfObjectActor* handle = self->mOwnerActor;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
@@ -306,23 +306,23 @@ void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->mGaugeActor;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->field_0x20 = NULL;
+        self->mGaugeActor = NULL;
     }
 
     // Slot 0x24
-    handle = self->field_0x24;
+    handle = self->mOwnerActor;
     biased = handle;
     if (biased == voicePtr) {
-        self->field_0x24 = NULL;
+        self->mOwnerActor = NULL;
     }
 
-    // Rotating slots 0x2C..0x34 (count in field_0x3c)
+    // Rotating slots 0x2C..0x34 (count in mSlotCount)
     CVSlotWalk* cursor = (CVSlotWalk*)self;
     int i;
-    for (i = 0; i < self->field_0x3c; i++) {
+    for (i = 0; i < self->mSlotCount; i++) {
         handle = cursor->slot;
         biased = handle;
         if (biased == voicePtr) {

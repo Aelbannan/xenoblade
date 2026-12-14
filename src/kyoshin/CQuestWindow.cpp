@@ -57,7 +57,7 @@ void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 // (0x88/0x8C) are both clear.
 void installMoveHook(QuestWinObj* win) {
     if (PTNotice_IsActive_3C10() == 0 && menuPTStateIsActive() == 0 &&
-        win->field_0x88 == 0 && win->field_0x8C == 0) {
+        win->mpWindowArcFile == 0 && win->mpCommonArcFile == 0) {
         win->mMoveFunc = gQuestWindowMoveFunc;
     }
 }
@@ -69,10 +69,10 @@ void installMoveHook(QuestWinObj* win) {
 // ---------------------------------------------------------------------------
 void updateWindow(QuestWinObj* win) {
     if (IsMenuState621F0() == 0) return;
-    switch (win->field_0xBC) {
+    switch (win->mWindowState) {
     case 0:
         cf::CfGameManager::setPresentationFlag(true);
-        win->field_0xBC = 1;
+        win->mWindowState = 1;
         win->mCursor.SetVisible(0);
         placeQuestCursor(win);
         break;
@@ -93,17 +93,17 @@ void updateWindow(QuestWinObj* win) {
 // ---------------------------------------------------------------------------
 // onQuestFileEvent (us-80123268): quest-window file-event handler, dispatched by
 // CQuestWindow::OnFileEvent with this - 0x6C. The event's file handle picks
-// the branch: the window arc (field_0x88) builds the whole layout - scratch
+// the branch: the window arc (mpWindowArcFile) builds the whole layout - scratch
 // region (RAII Class_8045F858 guard), tag processor, resource accessor,
 // layout + both anim transforms, font bind, tag-processor pane links, cursor
 // rebuild - then refreshes the content (refreshQuestContent). The common archive
-// (field_0x8C) attaches the quest-name file pointer to +0xD0 and refreshes
+// (mpCommonArcFile) attaches the quest-name file pointer to +0xD0 and refreshes
 // too. Both branches clear the consumed handle; unmatched events return false.
 // ---------------------------------------------------------------------------
 // C linkage comes from the header's extern "C" block (retail name unmangled).
 bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
-    if (win->field_0x88 == evt) {
+    if (win->mpWindowArcFile == evt) {
         // Scratch heap region (RAII Class_8045F858 guard), then detach the
         // file buffer for the arc resource accessor (CQstLogList idiom).
         // Scratch guard is constructed once the region exists.
@@ -111,15 +111,15 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
         win->mMemRegion.createRegion(mem2, 0x10000, &lbl_eu_804FEC84[0], 0);
         Class_8045F858 guard(&win->mMemRegion);
 
-        u8* fileData = (u8*)win->field_0x88->getData();
+        u8* fileData = (u8*)win->mpWindowArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        win->field_0x90 = (CQuestWinRes*)new (CLibLayout::getAllocHandle()) CTagProcessor();
-        win->field_0x94 = CLibLayout::createArcResourceAccessor();
-        win->field_0x94->Attach(fileData, &lbl_eu_804FEC84[0xd]);
-        buildLayout(&win->mLayout, win->field_0x94, &lbl_eu_804FEC84[0x11]);
-        bindLayoutAnimTransform(win->mLayout, &win->mAnimA, win->field_0x94,
+        win->mpTagProcessor = (CQuestWinRes*)new (CLibLayout::getAllocHandle()) CTagProcessor();
+        win->mpArcAccessor = CLibLayout::createArcResourceAccessor();
+        win->mpArcAccessor->Attach(fileData, &lbl_eu_804FEC84[0xd]);
+        buildLayout(&win->mLayout, win->mpArcAccessor, &lbl_eu_804FEC84[0x11]);
+        bindLayoutAnimTransform(win->mLayout, &win->mAnimA, win->mpArcAccessor,
                       &lbl_eu_804FEC84[0x29]);
-        bindLayoutAnimTransform(win->mLayout, &win->mAnimB, win->field_0x94,
+        bindLayoutAnimTransform(win->mLayout, &win->mAnimB, win->mpArcAccessor,
                       &lbl_eu_804FEC84[0x44]);
 
         // Bind the font handle into the layout's root pane.
@@ -147,13 +147,13 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
             TextBoxLayout* t = reinterpret_cast<TextBoxLayout*>(
                 win->mLayout->GetRootPane()->FindPaneByName(
                     &lbl_eu_804FEC84[0x8d], true));
-            t->mpTagProcessor = win->field_0x90;
+            t->mpTagProcessor = win->mpTagProcessor;
         }
         {
             TextBoxLayout* t = reinterpret_cast<TextBoxLayout*>(
                 win->mLayout->GetRootPane()->FindPaneByName(
                     &lbl_eu_804FEC84[0x96], true));
-            t->mpTagProcessor = win->field_0x90;
+            t->mpTagProcessor = win->mpTagProcessor;
         }
 
         enableAnimA((QuestWinObj*)win);
@@ -164,19 +164,19 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
         win->mCursor.initLayout();
 
         refreshQuestContent(win);
-        win->field_0x88 = 0;
+        win->mpWindowArcFile = 0;
         win->mMemRegion.validateHeap();
         // The guard's scoped destructor restores the heap before returning.
         return true;
     }
-    if (win->field_0x8C == evt) {
-        u8* fileData = (u8*)win->field_0x8C->getData();
+    if (win->mpCommonArcFile == evt) {
+        u8* fileData = (u8*)win->mpCommonArcFile->getData();
         CBdat::setBdatEntry(2, fileData);
         Bdat_GetTable_AA34();
-        win->field_0xD0 =
-            (u32)getFP(gQuestBdatTableNames[SearchThresholdIdx(win->field_B8)]);
+        win->mQuestFileDataPtr =
+            (u32)getFP(gQuestBdatTableNames[SearchThresholdIdx(win->mQuestId)]);
         refreshQuestContent(win);
-        win->field_0x8C = 0;
+        win->mpCommonArcFile = 0;
         return true;
     }
     return false;
@@ -195,7 +195,7 @@ void CQuestWindow::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     drawLayout(mLayout, &drawInfo, 0, 1);
-    if (field_0xC0 >= 0) {
+    if (mCursorIndex >= 0) {
         mCursor.DrawLayout(&drawInfo);
     }
 }
@@ -211,31 +211,31 @@ void CQuestWindow::cbRenderBefore(CScn*) {
 // counter and finishes with the initial Move hook (gQuestWindowInitialMoveFunc).
 // ---------------------------------------------------------------------------
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
-    : mpScn(scn), mMemRegion(), field_0x88(NULL), field_0x8C(NULL), field_0x90(NULL),
-      field_0x94(NULL), mAnimA(NULL), mAnimB(NULL), mCursor() {
+    : mpScn(scn), mMemRegion(), mpWindowArcFile(NULL), mpCommonArcFile(NULL), mpTagProcessor(NULL),
+      mpArcAccessor(NULL), mAnimA(NULL), mAnimB(NULL), mCursor() {
     u32 padFlags;
     s32 isClassic;
 
-    field_B8 = id;
-    field_0xBC = 0;
-    field_0xC0 = 0;
+    mQuestId = id;
+    mWindowState = 0;
+    mCursorIndex = 0;
     field_0xC4 = 0;
-    field_0xC8 = (u8)flag;
+    mReportOnly = (u8)flag;
     field_0xCC = 0;
-    field_0xD0 = 0;
+    mQuestFileDataPtr = 0;
     field_0xDC = 0;
     field_0xE0 = 0;
     field_0xE4 = 0;
-    field_0xE8 = 0;
-    field_0xD4 = 0;
-    field_0xD6 = 0;
-    field_0xD8 = 0;
-    field_0xDA = 0;
+    mSavedPadFlags = 0;
+    mRewardItemId0 = 0;
+    mRewardItemId1 = 0;
+    mRewardItemId2 = 0;
+    mRewardItemCount = 0;
 
     gQuestWindowRefCount = gQuestWindowRefCount + 1;
     cf::CfGameManager::setPresentationFlag(true);
     code80135FDC_postIncByte_64080();
-    field_0xE8 = cf::CfGameManager::getEnabledInputFlags();
+    mSavedPadFlags = cf::CfGameManager::getEnabledInputFlags();
 
     // Classic-pad pad-flag mask when the detected pad type is CLASSIC.
     isClassic = cf::CfGameManager::isClassicController(-1);
@@ -272,7 +272,7 @@ void completeWindowOpen(QuestWinObj* win) {
     if (advanceAnimTransform(win->mAnimA, lbl_eu_80667140) != 0) {
         win->enableAnimB();
         win->mCursor.SetVisible(1);
-        win->field_0xBC = 2;
+        win->mWindowState = 2;
     }
 }
 
@@ -282,11 +282,11 @@ void completeWindowOpen(QuestWinObj* win) {
 // ---------------------------------------------------------------------------
 // handleQuestInput (us-801236e4): quest-window input handling for the open
 // window. Confirm button closes it; the turbo/edge flags on the cf pad move
-// the cursor selection (field_0xC0, clamped per state byte). Always advances
+// the cursor selection (mCursorIndex, clamped per state byte). Always advances
 // anim B at the tail.
 // ---------------------------------------------------------------------------
 void handleQuestInput(QuestWinObj* win) {
-    if (win->field_0xC8 != 0) {
+    if (win->mReportOnly != 0) {
         // Report-only window: the back button closes it.
         const CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 back;
@@ -298,7 +298,7 @@ void handleQuestInput(QuestWinObj* win) {
         if (back) {
             enableAnimA(win);
             playUISound(3);
-            win->field_0xBC = 3;
+            win->mWindowState = 3;
             win->mCursor.SetVisible(0);
         }
     } else if (win->field_0xC4 == 0) {
@@ -317,27 +317,27 @@ void handleQuestInput(QuestWinObj* win) {
             back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
         if (back) {
-            if (win->field_0xC0 >= 0) {
-                win->field_0x60 = win->field_0xC0 + 1;
-                if (win->field_0xC0 != 0) {
+            if (win->mCursorIndex >= 0) {
+                win->mChoiceResult = win->mCursorIndex + 1;
+                if (win->mCursorIndex != 0) {
                     code80135FDC_setByte_6405B();
                 }
                 playUISound(3);
-                win->field_0xBC = 3;
+                win->mWindowState = 3;
                 win->mCursor.SetVisible(0);
                 enableAnimA(win);
             }
         } else if (up) {
-            win->field_0xC0--;
-            if (win->field_0xC0 < 0) {
-                win->field_0xC0 = 1;
+            win->mCursorIndex--;
+            if (win->mCursorIndex < 0) {
+                win->mCursorIndex = 1;
             }
             placeQuestCursor(win);
             playUISound(1);
         } else if (down) {
-            win->field_0xC0++;
-            if (win->field_0xC0 > 1) {
-                win->field_0xC0 = 0;
+            win->mCursorIndex++;
+            if (win->mCursorIndex > 1) {
+                win->mCursorIndex = 0;
             }
             placeQuestCursor(win);
             playUISound(1);
@@ -358,25 +358,25 @@ void handleQuestInput(QuestWinObj* win) {
             back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
         if (back) {
-            if (win->field_0xC0 >= 0) {
-                win->field_0xC0 = 0;
-                win->field_0x60 = 1;
+            if (win->mCursorIndex >= 0) {
+                win->mCursorIndex = 0;
+                win->mChoiceResult = 1;
                 playUISound(3);
-                win->field_0xBC = 3;
+                win->mWindowState = 3;
                 win->mCursor.SetVisible(0);
                 enableAnimA(win);
             }
         } else if (up) {
-            win->field_0xC0--;
-            if (win->field_0xC0 < 0) {
-                win->field_0xC0 = 0;
+            win->mCursorIndex--;
+            if (win->mCursorIndex < 0) {
+                win->mCursorIndex = 0;
             }
             placeQuestCursor(win);
             playUISound(1);
         } else if (down) {
-            win->field_0xC0++;
-            if (win->field_0xC0 > 0) {
-                win->field_0xC0 = 0;
+            win->mCursorIndex++;
+            if (win->mCursorIndex > 0) {
+                win->mCursorIndex = 0;
             }
             placeQuestCursor(win);
             playUISound(1);
@@ -397,7 +397,7 @@ void closeQuestWindow(QuestWinObj* self) {
         bindIndexedEffect(self->field_0xCC, cf::CfGameManager::getPlayer(0));
     }
     self->field_64 = 1;
-    if (self->field_0xC8 == 0) return;
+    if (self->mReportOnly == 0) return;
     if (self->field_0xDC != 0) {
         f64 two52 = 4503599627370496.0;
         for (int i = 1; i <= 8; i++) {
@@ -427,12 +427,12 @@ void closeQuestWindow(QuestWinObj* self) {
         }
     }
     CItemBlock_setCount((s32)((char*)CItemBlock_getPtr20E8() + self->field_0xE0));
-    if (self->field_0xE4 != 1 && self->field_0xD4 != 0) {
-        UIWin_CreateItemMulti(self->field_0xD4, self->field_0xD6, self->field_0xD8,
+    if (self->field_0xE4 != 1 && self->mRewardItemId0 != 0) {
+        UIWin_CreateItemMulti(self->mRewardItemId0, self->mRewardItemId1, self->mRewardItemId2,
                       0, 1, 1, 0, 1, 0);
     }
-    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[SearchThresholdIdx(self->field_B8)],
-                         &lbl_eu_804FEC84[0xa2], self->field_B8);
+    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[SearchThresholdIdx(self->mQuestId)],
+                         &lbl_eu_804FEC84[0xa2], self->mQuestId);
     if (r == 0 || r == 3) {
         incrementEventCounter(0xb4);
         incrementEventCounter(0xb5);
@@ -440,8 +440,8 @@ void closeQuestWindow(QuestWinObj* self) {
         incrementEventCounter(0xb7);
         incrementEventCounter(0xb8);
     }
-    if (self->field_B8 - 0x100 <= 4) {
-        CtrlRemote_SetSharedBit(self->field_B8 + 0x704, 2);
+    if (self->mQuestId - 0x100 <= 4) {
+        CtrlRemote_SetSharedBit(self->mQuestId + 0x704, 2);
         char* msg = BdatTouchStringCell(&lbl_eu_804FEC84[0xac], &lbl_eu_804FEC84[0x88],
                                   0x81);
         UIWin_CreateSysWin0(msg, 0, 0);
@@ -456,7 +456,7 @@ void closeQuestWindow(QuestWinObj* self) {
         data.w = 0x0306090CU;
         data.b = 0x0F;
         s16 s = (s16)CtrlRemote_TouchBitByArg(0x7fc);
-        s = (s16)(s + (s8)data.bytes[self->field_B8 - 0x100]);
+        s = (s16)(s + (s8)data.bytes[self->mQuestId - 0x100]);
         CtrlRemote_SetSharedBit(0x7fc, s);
         if (Col6_ScanItemSlots_D310() != 0) {
             Col6_ReserveBoxSlot_D3A0();
@@ -478,8 +478,8 @@ void closeQuestWindow(QuestWinObj* self) {
 // comes from the header's extern "C" block (retail name unmangled).
 #define base (lbl_eu_804FEC84)
 void refreshQuestContent(CQuestWindow* self) {
-    if (self->field_0x94 == 0 || self->field_0xD0 == 0) return;
-    u32 questId = self->field_B8;
+    if (self->mpArcAccessor == 0 || self->mQuestFileDataPtr == 0) return;
+    u32 questId = self->mQuestId;
     u32 questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
 
     self->field_0xDC =
@@ -502,13 +502,13 @@ void refreshQuestContent(CQuestWindow* self) {
     char* res = 0;
     switch (v) {
     case 0:
-        res = (char*)self->field_0x94->GetResource(0x74696D67, &base[0x100], 0);
+        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x100], 0);
         break;
     case 1:
-        res = (char*)self->field_0x94->GetResource(0x74696D67, &base[0x114], 0);
+        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x114], 0);
         break;
     case 3:
-        res = (char*)self->field_0x94->GetResource(0x74696D67, &base[0x128], 0);
+        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x128], 0);
         break;
     }
     if (res != 0) {
@@ -521,7 +521,7 @@ void refreshQuestContent(CQuestWindow* self) {
     }
     self->field_0xC4 = BdatGetU8Direct((const void*)questRow, &base[0x144], questId);
     char* s;
-    if (self->field_0xC8 != 0) {
+    if (self->mReportOnly != 0) {
         s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x38);
     } else {
         s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x2e);
@@ -533,27 +533,27 @@ void refreshQuestContent(CQuestWindow* self) {
     s = (char*)GetBdatNameByNumId(
         BdatGetPtrDirect((const void*)::cf::CfBdat::spFldNpcListFileData, &base[0x88], v172 & 0xFFFF));
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x179], s, 0);
-    s = BdatGetPtrDirect((const void*)self->field_0xD0, &base[0x182], questId);
-    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x96], s, (u32)self->field_0x90);
+    s = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x182], questId);
+    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x96], s, (u32)self->mpTagProcessor);
     char* cur;
-    if (self->field_0xC8 != 0) {
+    if (self->mReportOnly != 0) {
         if ((CtrlRemote_TouchBitByArg(questId + 0x220) & 1) != 0) {
-            cur = BdatGetPtrDirect((const void*)self->field_0xD0, &base[0x18a], questId);
+            cur = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x18a], questId);
         } else {
-            cur = BdatGetPtrDirect((const void*)self->field_0xD0, &base[0x195], questId);
+            cur = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x195], questId);
         }
     } else {
         if (BdatGetU8Direct((const void*)questRow, &base[0x1a0], questId) != 0) {
-            cur = BdatGetPtrDirect((const void*)self->field_0xD0, &base[0x1ad], questId);
+            cur = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x1ad], questId);
         } else {
             cur = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x34);
         }
     }
-    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x8d], cur, (u32)self->field_0x90);
+    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x8d], cur, (u32)self->mpTagProcessor);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], &base[0x1c4], 0);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1c5], &base[0x1c4], 0);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1d2], &base[0x1c4], 0);
-    if (self->field_0xC8 != 0) {
+    if (self->mReportOnly != 0) {
         if (CtrlObjectParam_GetWorkField50() == questId) {
             CtrlObjectParam_SetWorkField50(0);
         }
@@ -603,8 +603,8 @@ void refreshQuestContent(CQuestWindow* self) {
                         buf2.format(&base[0x212], cur);
                     }
                     LayoutSetTextBoxFmtValue(self->mLayout, buf, buf2.mString, 0);
-                    ((u16*)&self->field_0xD4)[self->field_0xDA] = (u16)v30;
-                    self->field_0xDA = self->field_0xDA + 1;
+                    ((u16*)&self->mRewardItemId0)[self->mRewardItemCount] = (u16)v30;
+                    self->mRewardItemCount = self->mRewardItemCount + 1;
                 }
                 if (i == 0) {
                     cur = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x33);
@@ -672,7 +672,7 @@ void refreshQuestContent(CQuestWindow* self) {
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x215], s, 0);
     s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x31);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x21d], s, 0);
-    s = BdatTouchStringCell(&base[0x14a], &base[0x88], self->field_0xC8 != 0 ? 0x2f : 0x30);
+    s = BdatTouchStringCell(&base[0x14a], &base[0x88], self->mReportOnly != 0 ? 0x2f : 0x30);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x224], s, 0);
     s = BdatTouchStringCell(&base[0x22d], &base[0x23b], 0x2b);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x240], s, 0);
@@ -701,7 +701,7 @@ void refreshQuestContent(CQuestWindow* self) {
             pane->SetSize(sz);
         }
     }
-    if (self->field_0xC8 != 0) {
+    if (self->mReportOnly != 0) {
         u8 flg = (u8)(CtrlRemote_TouchBitByArg(questId + 0x220) & 1);
         u8 i = 0;
         s32 c26 = 0xc6;
@@ -756,7 +756,7 @@ void refreshQuestContent(CQuestWindow* self) {
     setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2d7], true), 0);
     setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2e3], true), 0);
     setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2ec], true), 0);
-    if (self->field_0xC8 == 0) {
+    if (self->mReportOnly == 0) {
         if (self->field_0xC4 == 0) {
             setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2cc], true), 1);
         } else {
@@ -768,7 +768,7 @@ void refreshQuestContent(CQuestWindow* self) {
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2d7], true), 1);
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2e3], true), 1);
         playUISound(0x1c);
-        self->field_0xC0 = 0;
+        self->mCursorIndex = 0;
     }
     IScnRender* render = self;
     self->mpScn->addRenderCB(render, 0x10, 0);
@@ -801,15 +801,15 @@ void QuestWinObj::enableAnimB() {
 // point with ScalePaneWorldPos and moves the cursor there.
 // ---------------------------------------------------------------------------
 void placeQuestCursor(QuestWinObj* self) {
-    if (self->field_0xC0 < 0) return;
-    if (self->field_0xC8 == 0) {
+    if (self->mCursorIndex < 0) return;
+    if (self->mReportOnly == 0) {
         if (self->field_0xC4 == 0) {
             // Cursor-slot name built from the two float tables (raw bytes).
             f32 arr[2];
-            arr[0] = lbl_eu_80667178[self->field_0xC0];
-            arr[1] = lbl_eu_8066717C[self->field_0xC0];
+            arr[0] = lbl_eu_80667178[self->mCursorIndex];
+            arr[1] = lbl_eu_8066717C[self->mCursorIndex];
             nw4r::lyt::Pane* p1 = self->mpLayout->GetRootPane()->FindPaneByName(
-                (const char*)&arr[self->field_0xC0], true);
+                (const char*)&arr[self->mCursorIndex], true);
             nw4r::lyt::Pane* p2 = self->mpLayout->GetRootPane()->FindPaneByName(
                 &lbl_eu_804FEC84[0x2f7], true);
             nw4r::math::VEC3 pos;
@@ -876,23 +876,23 @@ template<> void CTTask<IUIWindow>::Draw() {
 bool isQuestWindowOpen() {
     CQuestWindow* p = spQuestWindow;
     if (p != 0) {
-        return p->field_0xDA != 0;
+        return p->mRewardItemCount != 0;
     }
     return 0;
 }
 
 // ---------------------------------------------------------------------------
 // CQuestWindow::Init (us-80122f6c): request the common-archive quest-name arc
-// (name chosen by field_B8 through gQuestCommonArcNames) and the window arc file,
+// (name chosen by mQuestId through gQuestCommonArcNames) and the window arc file,
 // feeding the IWorkEvent subobject at +0x6C to both loaders.
 // ---------------------------------------------------------------------------
 void CQuestWindow::Init() {
     IWorkEvent* evt = this;
-    field_0x8C = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
+    mpCommonArcFile = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(),
-        gQuestCommonArcNames[SearchThresholdIdx(field_B8)], evt, 0, 0);
+        gQuestCommonArcNames[SearchThresholdIdx(mQuestId)], evt, 0, 0);
     IWorkEvent* evt2 = this;
-    field_0x88 = (CFileHandle*)CDeviceFile::readFile(
+    mpWindowArcFile = (CFileHandle*)CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, evt2, 0, 0);
 }
 
@@ -906,24 +906,24 @@ void CQuestWindow::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
     mpScn->removeRenderCB(render);
-    closeFileHandle(&field_0x88);
-    closeFileHandle(&field_0x8C);
+    closeFileHandle(&mpWindowArcFile);
+    closeFileHandle(&mpCommonArcFile);
     CBdat::getEntry(2);
     mCursor.cleanup();
     if (mLayout != 0) {
         delete mLayout;
         mLayout = 0;
     }
-    if (field_0x90 != 0) {
-        delete field_0x90;
-        field_0x90 = 0;
+    if (mpTagProcessor != 0) {
+        delete mpTagProcessor;
+        mpTagProcessor = 0;
     }
-    releaseArcResourceAccessor(field_0x94);
-    field_0x94 = 0;
+    releaseArcResourceAccessor(mpArcAccessor);
+    mpArcAccessor = 0;
     spQuestWindow = 0;
     mMemRegion.deleteRegion();
     cf::CfGameManager::enablePadFlags(-1, 0);
-    cf::CfGameManager::enablePadFlags(field_0xE8, 1);
+    cf::CfGameManager::enablePadFlags(mSavedPadFlags, 1);
     DecMenuCounter64080();
     if (GetItemMulti_IsActiveFlag() == 0) {
         if (code80135FDC_getByte_64080() == 0) {

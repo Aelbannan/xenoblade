@@ -10,27 +10,27 @@ struct StreamEntry {
     // +0x90 per slot); the owner then memsets the whole array.
     StreamEntry() : flags(0) {}
 
-    u32 slotId;      // 0x00 (0..4)
-    s32  id;         // 0x04 (-1 = unused)
-    u8*  adxt;       // 0x08
-    u32 field_0x0C;
-    u32 field_0x10;
-    u32 bufSize;     // 0x14
-    u8*  buffer;     // 0x18
-    char name[0x40]; // 0x1C (64-char filename)
-    u32 field_0x5C;
-    u32 field_0x60;
-    f32 field_0x64;  // current volume
-    f32 field_0x68;  // target volume
-    f32 field_0x6C;  // fade start volume
-    f32 field_0x70;  // fade target
-    f32 field_0x74;  // fade timer
-    f32 field_0x78;  // volume multiplier
-    f32 field_0x7C;  // volume multiplier 2
-    s32 field_0x80;  // fade-end action
-    u32 field_0x84;  // playback position
-    u32 field_0x88;  // AFS file id
-    u32 field_0x8C;  // AFS subfile id
+    u32 slotId;          // 0x00 (0..4)
+    s32 id;              // 0x04 (-1 = unused)
+    u8* adxt;            // 0x08
+    u32 allocHandle;     // 0x0C (startStream alloc handle, MemManager heap)
+    u32 field_0x10;      // 0x10
+    u32 bufSize;         // 0x14
+    u8* buffer;          // 0x18
+    char name[0x40];     // 0x1C (64-char filename)
+    u32 field_0x5C;      // 0x5C
+    u32 field_0x60;      // 0x60
+    f32 currentVolume;   // 0x64 (getStreamVolume; interpolated during a fade)
+    f32 targetVolume;    // 0x68 (fade target volume)
+    f32 fadeStartVolume; // 0x6C (volume at fade start)
+    f32 fadeTime;        // 0x70 (fade duration; 0 = no fade)
+    f32 fadeElapsed;     // 0x74 (fade timer, advanced 1/30 per update)
+    f32 panVolume;       // 0x78 (volume from 3D position, setStreamPanVolume)
+    f32 volumeScale;     // 0x7C (setStreamVolumeScale multiplier)
+    s32 fadeEndAction;   // 0x80 (1 = pause, 2 = stop on fade to zero)
+    u32 playbackPosition; // 0x84 (getStreamPosition)
+    u32 afsFileId;        // 0x88 (ADXT_StartAfs file id)
+    u32 afsSubfileId;     // 0x8C (ADXT_StartAfs subfile id)
     u32 flags;       // 0x90
 }; // 0x94
 

@@ -65,113 +65,113 @@ static inline void InitFxChannel(MapFxChannel* fx, const FxParams* p, float widt
                                  float endScale) {
     // Zero-fill order mirrors retail's scheduled stores; constants are read
     // as source literals at every use (retail reloads them from its pool).
-    fx->field_00 = 0.0f;
-    fx->field_2c = 0.0f;
-    fx->field_04 = 0.0f;
-    fx->field_08 = 0.0f;
-    fx->field_0c = 0.0f;
-    fx->field_10 = 0.0f;
-    fx->field_14 = 0.0f;
-    fx->field_18 = 0;
+    fx->playbackTime = 0.0f;
+    fx->duration = 0.0f;
+    fx->wobbleAccumulator = 0.0f;
+    fx->currentAmplitude = 0.0f;
+    fx->previousAmplitude = 0.0f;
+    fx->verticalOffset = 0.0f;
+    fx->phaseBase = 0.0f;
+    fx->clampEnable = 0;
 
     if (p->field_20 == 0.0f || width == 0.0f) return;
 
-    fx->field_24 = width;
-    fx->field_20 = p->field_00;
-    fx->field_28 = 30.0f * p->field_1c;
-    fx->field_30 = 30.0f * p->field_24;
-    fx->field_34 = 30.0f * p->field_28;
-    fx->field_38 = endScale;
-    fx->field_2c = 30.0f * (p->field_1c + p->field_20);
+    fx->swingWidth = width;
+    fx->swingAmplitude = p->field_00;
+    fx->holdInTime = 30.0f * p->field_1c;
+    fx->leadInFadeLength = 30.0f * p->field_24;
+    fx->tailFadeLength = 30.0f * p->field_28;
+    fx->endScale = endScale;
+    fx->duration = 30.0f * (p->field_1c + p->field_20);
 
     float rnd1 = ml::MTRand::getInstance()->randFloat1();
-    fx->field_14 = rnd1 * 0.5f;
+    fx->phaseBase = rnd1 * 0.5f;
 
     float rnd2 = ml::MTRand::getInstance()->randFloat1();
-    float amp = fx->field_20;
+    float amp = fx->swingAmplitude;
     float lim = 0.25f * (amp * rnd2) + amp;
-    fx->field_1c = lim;
-    fx->field_04 = lim;
+    fx->wobbleLimit = lim;
+    fx->wobbleAccumulator = lim;
 }
 
 // Retail keeps this helper as an unmangled symbol.
 /* Per-landmark pulse channel step. Advances the playback time and computes
-   the vertical offset (field_10) from a damped sine wobble with lead-in /
+   the vertical offset (verticalOffset) from a damped sine wobble with lead-in /
    tail-out fading. Returns whether the channel is still alive. */
 bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
-    if (fx->field_2c <= ml::epsilon) return false;
+    if (fx->duration <= ml::epsilon) return false;
     if (delta <= ml::epsilon) return true;
 
-    float t = fx->field_00 + delta;
-    if (fx->field_18 == 0 || t < fx->field_2c - fx->field_34) {
-        fx->field_00 = t;
+    float t = fx->playbackTime + delta;
+    if (fx->clampEnable == 0 || t < fx->duration - fx->tailFadeLength) {
+        fx->playbackTime = t;
     }
 
-    float dur = fx->field_2c;
-    if (fx->field_00 >= dur) {
+    float dur = fx->duration;
+    if (fx->playbackTime >= dur) {
         // Playback reached the duration: reset the whole channel.
-        fx->field_00 = 0.0f;
-        fx->field_2c = 0.0f;
-        fx->field_04 = 0.0f;
-        fx->field_08 = 0.0f;
-        fx->field_0c = 0.0f;
-        fx->field_10 = 0.0f;
-        fx->field_14 = 0.0f;
-        fx->field_18 = 0;
+        fx->playbackTime = 0.0f;
+        fx->duration = 0.0f;
+        fx->wobbleAccumulator = 0.0f;
+        fx->currentAmplitude = 0.0f;
+        fx->previousAmplitude = 0.0f;
+        fx->verticalOffset = 0.0f;
+        fx->phaseBase = 0.0f;
+        fx->clampEnable = 0;
         return false;
     }
-    if (fx->field_00 < fx->field_28) return true;
+    if (fx->playbackTime < fx->holdInTime) return true;
 
     // Wobble phase: accumulate time; when the accumulator wraps past its
     // limit, pick a fresh random amplitude/period pair.
-    float acc = fx->field_04 + delta;
-    fx->field_04 = acc;
-    if (acc < fx->field_1c) {
-        fx->field_0c = fx->field_08;
+    float acc = fx->wobbleAccumulator + delta;
+    fx->wobbleAccumulator = acc;
+    if (acc < fx->wobbleLimit) {
+        fx->previousAmplitude = fx->currentAmplitude;
         float rnd1 = ml::MTRand::getInstance()->randFloat1();
-        float amp = fx->field_20 * rnd1;
-        fx->field_04 = 0.0f;
-        float lim = 0.25f * amp + fx->field_20;
+        float amp = fx->swingAmplitude * rnd1;
+        fx->wobbleAccumulator = 0.0f;
+        float lim = 0.25f * amp + fx->swingAmplitude;
         float scale = 1.0f;
-        if (fx->field_08 > 0.0f) scale = -1.0f;
-        fx->field_1c = lim;
+        if (fx->currentAmplitude > 0.0f) scale = -1.0f;
+        fx->wobbleLimit = lim;
         float rnd2 = ml::MTRand::getInstance()->randFloat1();
-        float w = (2.0f * rnd2 - 1.0f) * fx->field_24;
-        w = (fx->field_38 * w + fx->field_24) * scale;
-        fx->field_08 = w;
+        float w = (2.0f * rnd2 - 1.0f) * fx->swingWidth;
+        w = (fx->endScale * w + fx->swingWidth) * scale;
+        fx->currentAmplitude = w;
     }
 
     float ph;
-    if (fx->field_1c > ml::epsilon) {
-        ph = fx->field_04 / fx->field_1c;
+    if (fx->wobbleLimit > ml::epsilon) {
+        ph = fx->wobbleAccumulator / fx->wobbleLimit;
     } else {
         ph = 1.0f;
     }
     float s = nw4r::math::SinFIdx(40.743664f *
-                                  ((ph + fx->field_14) * ml::halfpi));
-    float y = (fx->field_08 - fx->field_0c) * s + fx->field_0c;
-    fx->field_10 = y;
+                                  ((ph + fx->phaseBase) * ml::halfpi));
+    float y = (fx->currentAmplitude - fx->previousAmplitude) * s + fx->previousAmplitude;
+    fx->verticalOffset = y;
 
-    dur = fx->field_2c;
-    if (fx->field_00 >= dur) {
+    dur = fx->duration;
+    if (fx->playbackTime >= dur) {
         // Finished during this frame: flatten the output offset.
-        fx->field_10 = 0.0f;
+        fx->verticalOffset = 0.0f;
         return true;
     }
-    if (fx->field_30 > ml::epsilon) {
-        float lim = fx->field_28 + fx->field_30;
-        if (fx->field_00 < lim) {
-            fx->field_10 = y * (1.0f -
-                (lim - fx->field_00) / fx->field_30);
+    if (fx->leadInFadeLength > ml::epsilon) {
+        float lim = fx->holdInTime + fx->leadInFadeLength;
+        if (fx->playbackTime < lim) {
+            fx->verticalOffset = y * (1.0f -
+                (lim - fx->playbackTime) / fx->leadInFadeLength);
             return true;
         }
     }
-    if (fx->field_34 > ml::epsilon) {
-        float lim = fx->field_2c - fx->field_34;
-        if (fx->field_00 > lim) {
-            fx->field_10 = y * (1.0f -
-                (fx->field_34 - (fx->field_2c - fx->field_00)) /
-                fx->field_34);
+    if (fx->tailFadeLength > ml::epsilon) {
+        float lim = fx->duration - fx->tailFadeLength;
+        if (fx->playbackTime > lim) {
+            fx->verticalOffset = y * (1.0f -
+                (fx->tailFadeLength - (fx->duration - fx->playbackTime)) /
+                fx->tailFadeLength);
         }
     }
     return true;
@@ -206,10 +206,10 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
         MapFxChannel* fx = &obj->fx[i];
         // Materializing the le-test (CfGimmick.cpp pattern) yields retail's
         // fcmpo + cror eq,lt,eq + mfcr/extrwi sequence.
-        done = fx->field_2c <= ml::epsilon;
+        done = fx->duration <= ml::epsilon;
         if (!done) {
             MapFxStepPulseChannel(fx, delta);
-            posOut[0x5C + i] = fx->field_10;
+            posOut[0x5C + i] = fx->verticalOffset;
             mainHit = true;
         }
     }
@@ -217,10 +217,10 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
     bool subHit = false;
     for (int j = 3; j <= 5; j++) {
         MapFxChannel* fx = &obj->fx[j];
-        done = fx->field_2c <= ml::epsilon;
+        done = fx->duration <= ml::epsilon;
         if (!done) {
             MapFxStepPulseChannel(fx, delta);
-            posOut[0x5C + j] = fx->field_10;
+            posOut[0x5C + j] = fx->verticalOffset;
             subHit = true;
         }
     }
@@ -349,12 +349,12 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
         obj->field_00 = 1;
 
         const float eps = ml::epsilon;
-        if (obj->fx[0].field_2c > eps) obj->fx[0].field_18 = flagVal;
-        if (obj->fx[1].field_2c > eps) obj->fx[1].field_18 = flagVal;
-        if (obj->fx[2].field_2c > eps) obj->fx[2].field_18 = flagVal;
-        if (obj->fx[3].field_2c > eps) obj->fx[3].field_18 = flagVal;
-        if (obj->fx[4].field_2c > eps) obj->fx[4].field_18 = flagVal;
-        if (obj->fx[5].field_2c > eps) obj->fx[5].field_18 = flagVal;
+        if (obj->fx[0].duration > eps) obj->fx[0].clampEnable = flagVal;
+        if (obj->fx[1].duration > eps) obj->fx[1].clampEnable = flagVal;
+        if (obj->fx[2].duration > eps) obj->fx[2].clampEnable = flagVal;
+        if (obj->fx[3].duration > eps) obj->fx[3].clampEnable = flagVal;
+        if (obj->fx[4].duration > eps) obj->fx[4].clampEnable = flagVal;
+        if (obj->fx[5].duration > eps) obj->fx[5].clampEnable = flagVal;
 
         // Shared landmark counter with skip-zero wrap handling.
         u32 count = sMapFxAllocCounter + 1;

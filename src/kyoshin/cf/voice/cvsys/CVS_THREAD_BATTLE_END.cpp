@@ -52,21 +52,21 @@ void CVS_THREAD_BATTLE_END::initSlots() {
     CVS_THREAD_BATTLE_END* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)self->field_0x20, 3, 0);
-    self->field_0x34 = cnt;
+    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)self->slots, 3, 0);
+    self->slotCount = cnt;
     if (cnt <= 0) {
         self->PlayThreadVoice();
         return;
     }
 
     int rnd = ml::math::mtRand(cnt);
-    self->field_0x30 = rnd;
-    self->field_0x2c = rnd;
+    self->activeIndex = rnd;
+    self->startIndex = rnd;
 
     // Flag value never crosses a call site (constants assigned after the
     // calls), so MWCC keeps it in r0 and converges both paths onto one stb.
     // Scan written as the fall-through of a ==0 test to match retail layout.
-    u8 live = self->field_0x3a;
+    u8 live = self->forced;
     if (live == 0) {
         // No forced direction: scan the manager's voice list for a live one.
         reslist<cf::CfObject*>* list = getListB28();
@@ -79,7 +79,7 @@ void CVS_THREAD_BATTLE_END::initSlots() {
         live = 0;
     }
 store:
-    self->field_0x39 = live;
+    self->activeVoice = live;
 }
 
 // us-802a71ac (func_802A4A78)
@@ -90,49 +90,49 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     CVS_THREAD_BATTLE_END* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::advanceSlot);
 
-    int idx = self->field_0x30;
-    cf::CfObjectActor* handle = self->field_0x20[idx];
+    int idx = self->activeIndex;
+    cf::CfObjectActor* handle = self->slots[idx];
     if (handle == NULL) return;
     if (reinterpret_cast<cf::CActorParam*>(handle)->CActorParam_isBattleLocked() != 0) return;
 
     int voiceId;
-    if (self->field_0x30 == self->field_0x2c) {
+    if (self->activeIndex == self->startIndex) {
         // Counter at limit: choose a battle-end variant line by sub-state.
         // Each side carries its own request tail (retail emits the
         // slot-fetch/TryRequestVoice/PlayThreadVoice sequence twice).
-        cf::CfObjectActor* h = self->field_0x20[self->field_0x30];
-        if (self->field_0x34 == 1 && HpVoice_MapSubState(h) == 1) {
+        cf::CfObjectActor* h = self->slots[self->activeIndex];
+        if (self->slotCount == 1 && HpVoice_MapSubState(h) == 1) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb55 : 0xb63;
             } else {
                 voiceId = -1;
             }
-        } else if (self->field_0x34 == 1 && HpVoice_MapSubState(h) == 3) {
+        } else if (self->slotCount == 1 && HpVoice_MapSubState(h) == 3) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb57 : 0xb61;
             } else {
                 voiceId = -1;
             }
-        } else if (self->field_0x34 == 1 && HpVoice_MapSubState(h) == 7) {
+        } else if (self->slotCount == 1 && HpVoice_MapSubState(h) == 7) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0x5dd : 0x5de;
             } else {
                 voiceId = -1;
             }
         } else {
-            if (self->field_0x39 != 0) voiceId = BattleEndForcedVoiceIdsA[ml::math::mtRand(2)];
+            if (self->activeVoice != 0) voiceId = BattleEndForcedVoiceIdsA[ml::math::mtRand(2)];
             else voiceId = BattleEndVoiceIds[ml::math::mtRand(7)];
         }
-        cf::CfObjectActor* sl = self->field_0x20[self->field_0x30];
+        cf::CfObjectActor* sl = self->slots[self->activeIndex];
         cf::CfObjectMove* vp = sl;
         if (TryRequestVoice(self, vp, voiceId) == 0) {
             self->PlayThreadVoice();
         }
     } else {
         // Counter not at limit: simpler random pick.
-        if (self->field_0x39 != 0) voiceId = BattleEndForcedVoiceIdsB[ml::math::mtRand(2)];
+        if (self->activeVoice != 0) voiceId = BattleEndForcedVoiceIdsB[ml::math::mtRand(2)];
         else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
-        cf::CfObjectActor* sl = self->field_0x20[self->field_0x30];
+        cf::CfObjectActor* sl = self->slots[self->activeIndex];
         cf::CfObjectMove* vp = sl;
         if (TryRequestVoice(self, vp, voiceId) == 0) {
             self->PlayThreadVoice();
@@ -141,26 +141,26 @@ void CVS_THREAD_BATTLE_END::playVoice() {
 }
 
 // us-802a7438 (EndVoice_AdvanceSlot)
-// Advance the active-slot counter (up or down depending on field_0x38).
-// When the counter reaches field_0x2c, fire the end virtual; otherwise the
+// Advance the active-slot counter (up or down depending on reverseDirection).
+// When the counter reaches startIndex, fire the end virtual; otherwise the
 // init triple is re-copied into the base fields.
 void CVS_THREAD_BATTLE_END::advanceSlot() {
     CVS_THREAD_BATTLE_END* self = this;
     if (IsThreadVoiceActive(self) != 0) return;
 
-    if (self->field_0x38 == 0) {
+    if (self->reverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit
-        int old = self->field_0x30;
-        int cnt = self->field_0x34;
+        int old = self->activeIndex;
+        int cnt = self->slotCount;
         int newv = old + 1;
-        self->field_0x30 = newv;
-        if (cnt <= newv) self->field_0x30 = 0;
+        self->activeIndex = newv;
+        if (cnt <= newv) self->activeIndex = 0;
     } else {
         // reverse direction: decrement, wrap to limit-1 on underflow
-        if (--self->field_0x30 < 0) self->field_0x30 = self->field_0x34 - 1;
+        if (--self->activeIndex < 0) self->activeIndex = self->slotCount - 1;
     }
 
-    if (self->field_0x30 != self->field_0x2c) {
+    if (self->activeIndex != self->startIndex) {
         // Pointer increment reproduces the lwzu/spread load-with-update.
         // v0 declared first so MWCC colours the lwzu destination into r3
         // and the base pointer into r4, matching retail.
@@ -181,11 +181,11 @@ void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
     cf::CfObjectMove* vp;
     CVS_THREAD_BATTLE_END* p = this;
     int i;
-    for (i = 0; i < field_0x34; i++) {
-        handle = p->field_0x20[0];
+    for (i = 0; i < slotCount; i++) {
+        handle = p->slots[0];
         vp = handle;
         if (vp == voice) {
-            p->field_0x20[0] = NULL;
+            p->slots[0] = NULL;
         }
         // Walk one word per iteration (reproduces retail's cursor register).
         p = (CVS_THREAD_BATTLE_END*)((u8*)p + 4);

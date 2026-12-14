@@ -57,16 +57,16 @@ public:
 
     CScn* mScene;                        // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;        // 0x78 embedded scratch region (0x10)
-    nw4r::lyt::AnimTransform* field_88;  // 0x88 layout anim transform
-    u16 field_8C;                        // 0x8C
-    u8  field_8E;                        // 0x8E
-    s32 field_90;                        // 0x90
-    f32 field_94;                        // 0x94
-    u8  field_98;                        // 0x98
-    CLandTelopEntry mEntries[16];        // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
-    u8  field_DA;                        // 0xDA
-    f32 field_DC;                        // 0xDC
-    u8  field_E0;                        // 0xE0 bool
+    nw4r::lyt::AnimTransform* mAnimTransform;  // 0x88 layout anim transform (bound in buildTelopLayout)
+    u16 mLandmarkId;                           // 0x8C landmarklist row id (ctor opt)
+    u8  mTelopMode;                            // 0x8E screen variant/mode (ctor param: 0 syswin, 1 sideinfo)
+    s32 mState;                                // 0x90 show/animate/hold/hide state machine
+    f32 mStateTimer;                           // 0x94 frame counter while mState == 2
+    u8  mGetItemActive;                        // 0x98 cached CMenuGetItem_IsActive()
+    CLandTelopEntry mEntries[16];              // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
+    u8  mBannerBlocked;                        // 0xDA set while a blocking screen parks the banner (mode 0)
+    f32 mBannerBlockTimer;                     // 0xDC frames since unblock; clears mBannerBlocked after >3
+    u8  mQstCntActive;                         // 0xE0 cached QstCnt_HasInstance_6B94()
 };
 
 #include "monolib/scn/CScn.hpp"

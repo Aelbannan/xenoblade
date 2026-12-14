@@ -79,29 +79,29 @@ public:
 
     CScn* mpScn;                           // 0x74 owning scene (removeRenderCB receiver)
     UnkClass_8045F564 mMemRegion;          // 0x78 embedded scratch region
-    CFileHandle* field_0x88;               // 0x88 file handle (readFile)
-    CFileHandle* field_0x8C;               // 0x8C file handle (readCommonArchiveFile)
-    CQuestWinRes* field_0x90;              // 0x90 object released by Term (virtual dtor)
-    nw4r::lyt::ArcResourceAccessor* field_0x94; // 0x94 arc accessor (Term release)
+    CFileHandle* mpWindowArcFile;               // 0x88 file handle (readFile)
+    CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
+    CQuestWinRes* mpTagProcessor;              // 0x90 CTagProcessor (onQuestFileEvent), deleted by Term
+    nw4r::lyt::ArcResourceAccessor* mpArcAccessor; // 0x94 arc accessor (Term release)
     nw4r::lyt::AnimTransform* mAnimA;      // 0x98
     nw4r::lyt::AnimTransform* mAnimB;      // 0x9C
     CCur18 mCursor;                        // 0xA0
-    u32 field_B8;                          // 0xB8 quest id (Init table index)
-    u8  field_0xBC;                        // 0xBC window state byte
+    u32 mQuestId;                          // 0xB8 quest id (Init table index)
+    u8  mWindowState;                        // 0xBC window state byte
     u8  padBD[0xC0 - 0xBD];                // 0xBD
-    s32 field_0xC0;                        // 0xC0 cursor draw gate (signed)
+    s32 mCursorIndex;                        // 0xC0 cursor selection index (signed; -1 hides cursor)
     u32 field_0xC4;                        // 0xC4
-    u8  field_0xC8;                        // 0xC8 flag byte (ctor arg3)
+    u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
     u32 field_0xCC;                        // 0xCC
-    u32 field_0xD0;                        // 0xD0
-    u16 field_0xD4;                        // 0xD4
-    u16 field_0xD6;                        // 0xD6
-    u16 field_0xD8;                        // 0xD8
-    u8  field_0xDA;                        // 0xDA
+    u32 mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
+    u16 mRewardItemId0;                      // 0xD4 reward item id 0 (name-guess)
+    u16 mRewardItemId1;                      // 0xD6 reward item id 1 (name-guess)
+    u16 mRewardItemId2;                      // 0xD8 reward item id 2 (name-guess)
+    u8  mRewardItemCount;                    // 0xDA reward item count/index (name-guess)
     u32 field_0xDC;                        // 0xDC
     u32 field_0xE0;                        // 0xE0
     u8  field_0xE4;                        // 0xE4
-    u32 field_0xE8;                        // 0xE8 enabled pad flags (Term/ctor)
+    u32 mSavedPadFlags;                      // 0xE8 pad flags saved in ctor, restored by Term
 };
 
 // Quest-window object layout as seen by the CQuestWindow-unit free functions
@@ -115,31 +115,31 @@ struct QuestWinObj {
     CTTask<IUIWindow>::DrawFunc mDrawFunc;   // 0x48 Draw ptmf hook (12B)
     nw4r::lyt::Layout* mpLayout;             // 0x54 layout (enableAnimA/FC)
     u8 pad58[0x60 - 0x58];                   // 0x58
-    u32 field_0x60;                          // 0x60 (handleQuestInput writes c0+1)
+    u32 mChoiceResult;                       // 0x60 confirm result = cursor index + 1 (name-guess)
     u8 field_64;                             // 0x64 (closeQuestWindow sets 1)
     u8 pad65[0x88 - 0x65];                   // 0x65
-    u32 field_0x88;                          // 0x88 idle gate (installMoveHook)
-    u32 field_0x8C;                          // 0x8C idle gate (installMoveHook)
+    u32 mpWindowArcFile;                     // 0x88 window-arc file handle (idle gate)
+    u32 mpCommonArcFile;                     // 0x8C common-arc file handle (idle gate)
     u8 pad90[0x98 - 0x90];                   // 0x90
     nw4r::lyt::AnimTransform* mAnimA;        // 0x98
     nw4r::lyt::AnimTransform* mAnimB;        // 0x9C
     CCur18 mCursor;                          // 0xA0
-    u32 field_B8;                            // 0xB8 quest id (closeQuestWindow)
-    u8 field_0xBC;                           // 0xBC window state byte
+    u32 mQuestId;                            // 0xB8 quest id (closeQuestWindow)
+    u8 mWindowState;                           // 0xBC window state byte
     u8 padBD[0xC0 - 0xBD];                   // 0xBD
-    s32 field_0xC0;                          // 0xC0 cursor gate (placeQuestCursor / 80122C08)
+    s32 mCursorIndex;                          // 0xC0 cursor selection index (signed)
     u32 field_0xC4;                          // 0xC4
-    u8 field_0xC8;                           // 0xC8 flag byte
+    u8 mReportOnly;                           // 0xC8 report-only flag (name-guess)
     u32 field_0xCC;                          // 0xCC
-    u32 field_0xD0;                          // 0xD0
-    u16 field_0xD4;                          // 0xD4
-    u16 field_0xD6;                          // 0xD6
-    u16 field_0xD8;                          // 0xD8
-    u8 field_0xDA;                           // 0xDA
+    u32 mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (name-guess)
+    u16 mRewardItemId0;                      // 0xD4 reward item id 0 (name-guess)
+    u16 mRewardItemId1;                      // 0xD6 reward item id 1 (name-guess)
+    u16 mRewardItemId2;                      // 0xD8 reward item id 2 (name-guess)
+    u8 mRewardItemCount;                     // 0xDA reward item count/index (name-guess)
     u32 field_0xDC;                          // 0xDC
     u32 field_0xE0;                          // 0xE0
     u8 field_0xE4;                           // 0xE4
-    u32 field_0xE8;                          // 0xE8
+    u32 mSavedPadFlags;                      // 0xE8 saved pad flags
     void enableAnimB();
 };
 
@@ -155,11 +155,11 @@ extern u32 __ptmf_null[3];
 
 extern u32 gQuestWindowRefCount;
 
-// Quest-name table indexed by SearchThresholdIdx(field_B8) then passed to
+// Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to
 // BdatGetU8Direct (closeQuestWindow).
 extern u32 gQuestBdatTables[];
 
-// Quest-name table indexed by SearchThresholdIdx(field_B8) then passed to getFP
+// Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to getFP
 // (onQuestFileEvent stores the file pointer at +0xD0).
 extern const char* gQuestBdatTableNames[];
 
@@ -169,7 +169,7 @@ extern const char* gQuestBdatTableNames[];
 // Shared string table (placeQuestCursor pane names, closeQuestWindow messages).
 extern char lbl_eu_804FEC84[];
 
-// Cursor-position pane-name tables indexed by field_0xC0 (placeQuestCursor):
+// Cursor-position pane-name tables indexed by mCursorIndex (placeQuestCursor):
 // each entry's 4 bytes spell the pane name passed to FindPaneByName. Non-const
 // with a fixed small size keeps the indexed loads sda21-based (incomplete or
 // const arrays go to .rodata/.data with absolute addressing).
@@ -289,8 +289,8 @@ void closeQuestWindow(QuestWinObj* win);
 void placeQuestCursor(QuestWinObj* win);
 CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3);
 // CQuestWindow::OnFileEvent tail-calls onQuestFileEvent with this - 0x6C; the
-// event's file handle selects the window-arc (field_0x88) or common-archive
-// (field_0x8C) build branch. refreshQuestContent refreshes the window content after
+// event's file handle selects the window-arc (mpWindowArcFile) or common-archive
+// (mpCommonArcFile) build branch. refreshQuestContent refreshes the window content after
 // either branch completes.
 bool onQuestFileEvent(CQuestWindow* win, CEventFile* event);
 void refreshQuestContent(CQuestWindow* win);

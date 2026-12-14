@@ -77,8 +77,8 @@ extern const CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of pe
 // Retail calls every state runner out-of-line via its unmangled C-linkage
 // symbol; declare them extern "C" here so the dispatcher's bl targets match.
 extern "C" {
-void func_8021EF30(CModelDispMakeCrystal*);
-void func_8021F2D8(CModelDispMakeCrystal*);
+void openItemBoxIfStepType3(CModelDispMakeCrystal*); // name-guess: state 0x19, opens the item box if a step entry has type 3
+void handleItemBoxPadInput(CModelDispMakeCrystal*);  // name-guess: state 0x1f, pad-input handling for the item box
 }
 
 // (removed unused premangled __dt__21CModelDispMakeCrystalFv)
@@ -1637,7 +1637,7 @@ void CModelDispMakeCrystal::MoveCursorPane() {
     }
 }
 
-void func_8021EF30(CModelDispMakeCrystal* dispObj)
+void openItemBoxIfStepType3(CModelDispMakeCrystal* dispObj) // name-guess: state 0x19: if ready and a step entry has type 3, open item box (state 0x1e), else state 0x25
 {
     u8* base = reinterpret_cast<u8*>(dispObj);
     if (!((CMCGetItemBox*)(base + 0xecc))->isMCGetItemBoxReady()) return;
@@ -1760,7 +1760,7 @@ void CModelDispMakeCrystal::StateItemMenuWait() {
     }
 }
 
-void func_8021F2D8(CModelDispMakeCrystal* dispObj)
+void handleItemBoxPadInput(CModelDispMakeCrystal* dispObj) // name-guess: state 0x1f: pad triggers drive item-box navigation / syswin prompts
 {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int trigger1, trigger2, trigger3, cancel, confirm, menu, dir;
@@ -2143,7 +2143,7 @@ void CModelDispMakeCrystal::DispatchState() {
         if (((CMCGetItemBox*)(base + 0xecc))->isMCGetItemBoxReady()) base[0xbdd] = 0x18;
         break;
     case 0x18: MoveCursorPane(); break;
-    case 0x19: func_8021EF30(this); break;
+    case 0x19: openItemBoxIfStepType3(this); break;
     case 0x1a: StateSysWinPrompt(); break;
     case 0x1b: ShowCursorPane(); break;
     case 0x1c: StateConfirmStep(); break;
@@ -2153,7 +2153,7 @@ void CModelDispMakeCrystal::DispatchState() {
         // the item-menu-open state (0x1f).
         if (((CMCGetItemBox*)(base + 0xecc))->isMCGetItemBoxReady()) base[0xbdd] = 0x1f;
         break;
-    case 0x1f: func_8021F2D8(this); break;
+    case 0x1f: handleItemBoxPadInput(this); break;
     case 0x20:
         // Success confirm path: wait for the file state machine, then jump to
         // the success state (0x25).

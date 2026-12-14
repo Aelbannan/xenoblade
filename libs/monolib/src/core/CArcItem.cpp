@@ -7,40 +7,40 @@
 
 // Retail prologue saves r30+r31 via stmw (-O4,s unit).
 CArcItem::CArcItem(const char* pFilename) :
-unk4(),
-unk28(nullptr),
+mBaseName(),
+mFileHandle(nullptr),
 unk2C(0),
-unk30(0),
-unk34(pFilename),
-unk38(nullptr){
-    unk28 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), pFilename, this, 0, 0);
+mFileReadFailed(0),
+mFilePath(pFilename),
+mFileBuffer(nullptr){
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), pFilename, this, 0, 0);
     ml::FixStr<64> string = ml::FixStr<64>(false);
     ml::CPathUtil::getNoPathExtName(string, pFilename);
     //This line gets included in the DESTROYBASE extab PC action range
-    unk4 = string.c_str();
+    mBaseName = string.c_str();
 }
 
 CArcItem::~CArcItem() {
-    CFileHandle* h = unk28;
+    CFileHandle* h = mFileHandle;
     if (h != nullptr) {
         CDeviceFile::cancel(h);
     }
-    if (unk38 != nullptr) {
-        mtl::MemManager::deallocate(unk38);
-        unk38 = nullptr;
+    if (mFileBuffer != nullptr) {
+        mtl::MemManager::deallocate(mFileBuffer);
+        mFileBuffer = nullptr;
     }
 }
 
 void CArcItem::updateLoadState(){
     if(unk2C == 0){
         //Won't match with ||. Why do it like this?
-        if(unk30 != 0) unk2C = 2;
-        else if(unk38 != nullptr) unk2C = 2;
+        if(mFileReadFailed != 0) unk2C = 2;
+        else if(mFileBuffer != nullptr) unk2C = 2;
     }
 }
 
 bool CArcItem::findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutLength){
-    if(unk38 == 0 || unk30 != 0) return false;
+    if(mFileBuffer == 0 || mFileReadFailed != 0) return false;
     s32 entryNum = ARCConvertPathToEntrynum(&mArcHandle, pPath);
     //Return if the entry number is invalid
     if(entryNum < 0) return false;
@@ -57,17 +57,17 @@ bool CArcItem::findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutL
 }
 
 bool CArcItem::OnFileEvent(CEventFile* pEventFile){
-    if(pEventFile->mFileHandle == unk28){
+    if(pEventFile->mFileHandle == mFileHandle){
         if(pEventFile->unk0 == true){
-            unk38 = unk28->getData();
-            if(!ARCInitHandle(unk38, &mArcHandle)){
-                unk30 = 1;
+            mFileBuffer = mFileHandle->getData();
+            if(!ARCInitHandle(mFileBuffer, &mArcHandle)){
+                mFileReadFailed = 1;
             }
         }else{
-            unk30 = 1;
+            mFileReadFailed = 1;
         }
 
-        unk28 = 0;
+        mFileHandle = 0;
         return true;
     }
 

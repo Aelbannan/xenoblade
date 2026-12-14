@@ -29,63 +29,63 @@ class CSysWinSave;
 struct CItemQueryRow {
     CItemQueryRow() { memset(this, 0, sizeof(CItemQueryRow)); }
 
-    u8  field_0x00;      //+0x00
-    u8  field_0x01;      //+0x01 - nonzero enables the flag-table lookup
-    u16 field_0x02[4];   //+0x02 - per-arg2 entry type
-    u16 field_0x0A[4];   //+0x0A - per-arg2 value
-    u8  field_0x12[24];  //+0x12 - per-arg2 byte
+    u8  mPopulated;           //+0x00 - nonzero: row is populated
+    u8  mFlagTableEnabled;    //+0x01 - nonzero enables the flag-table lookup
+    u16 mEntryTypes[4];   //+0x02 - per-arg2 entry type
+    u16 mEntryValues[4];   //+0x0A - per-arg2 value
+    u8  mEntryLimits[24];     //+0x12 - per-entry required count/limit (first 4 used)
 }; //size 0x2A
 
 // 0xC8-byte flag buffer (retail BSS at sWindowFlagBuffer): a build/active flag,
 // per-table byte flags, and the quest/mission slot ids consumed by the
 // flag-buffer helpers UIWin_FlagBufCanShow / UIWin_BuildFlagBufBySlot in this unit.
 struct CFlagBuffer {
-    CFlagBuffer() : field_0x00(0), field_0x0C(0), field_0x4C(0) { clear(); }
+    CFlagBuffer() : mActiveFlag(0), field_0x0C(0), field_0x4C(0) { clear(); }
     void clear() {
         memset(this, 0, sizeof(CFlagBuffer));
-        field_0x00 |= 1;
+        mActiveFlag |= 1;
     }
 
-    u8  field_0x00;              //0x00 - bit0: active/build flag
+    u8  mActiveFlag;              //0x00 - bit0: active/build flag
     u8  field_0x01[3];           //0x01-0x03
     u32 field_0x04;              //0x04 - accepted flag-memory result
-    u8  field_0x08;              //0x08
-    u8  field_0x09;              //0x09 - window-open guard
+    u8  mQuestLogMode;              //0x08 - quest-log factory selector (0/3: Log0, !=2: Log1)
+    u8  mWindowOpenGuard;              //0x09 - window-open guard
     u8  field_0x0A[2];           //0x0A-0x0B
     u8  field_0x0C;              //0x0C
     u8  field_0x0D[0x4C - 0x0D]; //0x0D-0x4B
     u32 field_0x4C;              //0x4C
-    u16 field_0x50;              //0x50 - category id matched against arg2/arg4
-    u16 field_0x52;              //0x52 - quest id
+    u16 mCategoryId;              //0x50 - category id matched against arg2/arg4
+    u16 mQuestId;              //0x52 - quest id
     u16 field_0x54;              //0x54
     u16 field_0x56;              //0x56
-    u16 field_0x58;              //0x58 - slot 1 id
-    u16 field_0x5A;              //0x5A - slot 2 id
-    u16 field_0x5C;              //0x5C - slot 3 id
-    u16 field_0x5E;              //0x5E - slot 3 gate value
-    u16 field_0x60;              //0x60 - slot 4 bdat row index
-    u16 field_0x62;              //0x62 - slot 5 bdat row index
-    u16 field_0x64;              //0x64 - slot 6 id
-    u8  field_0x66;              //0x66 - slot 6 expected flag-memory byte
+    u16 mSlot1Threshold;            //0x58 - slot 1 minimum flag-0x20 value
+    u16 mSlot2FlagId;              //0x5A - slot 2 id
+    u16 mSlot3FlagId;              //0x5C - slot 3 id
+    u16 mSlot3MinFlagValue;              //0x5E - slot 3 gate value
+    u16 mSlot4BdatRow;              //0x60 - slot 4 bdat row index
+    u16 mSlot5BdatRow;              //0x62 - slot 5 bdat row index
+    u16 mSlot6FlagId;              //0x64 - slot 6 id
+    u8  mSlot6ExpectedFlag;              //0x66 - slot 6 expected flag-memory byte
     u8  field_0x67[0x68 - 0x67]; //0x67
-    u16 field_0x68;              //0x68
-    u16 field_0x6A;              //0x6A
+    u16 mExtraFlagId1;              //0x68 - extra flag id released by UIWin_FlagBufReset
+    u16 mExtraFlagId2;              //0x6A - extra flag id released by UIWin_FlagBufReset
     u8  field_0x6C[0x6E - 0x6C]; //0x6C-0x6D
-    CItemQueryRow field_0x6E[2]; //0x6E,0x98 - per-item rows
+    CItemQueryRow mItemRows[2]; //0x6E,0x98 - per-item rows
     u8  field_0xC2[2];           //0xC2-0xC3
-    u8* field_0xC4;              //0xC4 - per-item byte table
+    u8* mItemByteTable;              //0xC4 - per-item byte table
 };
 
 // Item-availability query table (retail UIWin_QueryItemAvail): two per-item rows at
-// 0x6E/0x98 and a signed byte table behind field_0xC4.
+// 0x6E/0x98 and a signed byte table behind mItemByteTable.
 struct CItemQuery {
-    u8  field_0x00;               //0x00 - bit0: active flag
+    u8  mActiveFlag;               //0x00 - bit0: active flag
     u8  field_0x01[3];            //0x01-0x03
     int field_0x04;               //0x04 - item id
     u8  field_0x08[0x6E - 0x08];  //0x08-0x6D
-    CItemQueryRow field_0x6E[2];  //0x6E,0x98 - per-item rows
+    CItemQueryRow mItemRows[2];  //0x6E,0x98 - per-item rows
     u8  field_0xC2[2];            //0xC2-0xC3
-    u8* field_0xC4;               //0xC4 - per-item byte table
+    u8* mItemByteTable;               //0xC4 - per-item byte table
 };
 
 // Retail-unmangled window-factory imports (owning TUs: CCol6System /
@@ -300,9 +300,9 @@ public:
     CScn* unk58; //0x58 - scene passed to the window factories
     reslist<IUIWindow*> mWindowList1; //0x5C - primary window queue
     reslist<IUIWindow*> mWindowList2; //0x7C - secondary window queue
-    CProcess* unk9C; //0x9C - child CTest process flagged for removal on Term
-    bool unkA0; //0xA0 - request: remove flagged/all windows in both queues
-    bool unkA1; //0xA1 - request: force update-mark on all windows in both queues
+    CProcess* mChildCTestProcess; //0x9C - child CTest process flagged for removal on Term
+    bool mRequestRemoveAllWindows; //0xA0 - request: remove flagged/all windows in both queues
+    bool mForceUpdateMarkRequest; //0xA1 - request: force update-mark on all windows in both queues
     char unkA2[0xA4 - 0xA2]; //0xA2
 
     // The retail window creators UIWin_Create5DCD0Win / UIWin_CreateSaveWin / UIWin_CreateBEDE0Win

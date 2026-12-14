@@ -939,7 +939,7 @@ float CfCmd_GetThreshold() { return 2.5f; }
 // +0x4 sub-object's slot-0x30 getter, then test it against `gate` via
 // testActorStatus. Inlined by MWCC at every retail call site.
 static int probeGate90940(FuncActorRef* actor, u32 gate) {
-    u32* ret = (u32*)reinterpret_cast<cf::CObjectState*>(actor->field_0004)
+    u32* ret = (u32*)reinterpret_cast<cf::CObjectState*>(actor->stateWordSubObject)
                    ->getStateData();
     u32 val = *ret;
     return testActorStatus(actor, &val, gate);
@@ -951,9 +951,9 @@ static int probeGate90940(FuncActorRef* actor, u32 gate) {
 // mode-specific selection pass over the closest candidates.
 extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int mode,
                  FuncActorRef* filter) {
-    result->field_0004 = 0;
-    result->field_0008 = 0;
-    result->field_000c = NULL;
+    result->resultCode = 0;
+    result->secondaryFlag = 0;
+    result->chosenActor = NULL;
 
     if (probeGate90940(actor, 0x802) == 0) return 0;
     if (probeGate90940(actor, 1) == 0) return 0;
@@ -967,19 +967,19 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     if (probeGate90940(actor, 0x806) == 0) return 0;
 
     BmView90940* bm = reinterpret_cast<BmView90940*>(cf::CBattleManager::getInstance());
-    if (bm->field_0x1aa == 0) return 0;
+    if (bm->battleActive == 0) return 0;
     if (reinterpret_cast<cf::CBattleManager*>(bm)->unk20C8.field_0 == 0) return 0;
 
     // If a talk object is attached its +0x374 word must be set.
-    if (actor->field_3f60 != NULL &&
-        actor->field_3f60->field374 == 0) {
+    if (actor->primaryAnimTarget != NULL &&
+        actor->primaryAnimTarget->field374 == 0) {
         return 0;
     }
     if (reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
-    u8* tags = actor->field_0008;
+    u8* tags = actor->tagListSubObject;
     // None of the busy/exclusion tags may be present; tag 0xB must be.
     if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0x9) != 0) return 0;
     if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf) != 0) return 0;
@@ -994,20 +994,20 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     if (probeGate90940(actor, 0xa) == 0) return 0;
     if (probeGate90940(actor, 0xb) == 0) return 0;
     if (probeGate90940(actor, 0x1a) == 0) return 0;
-    if (actor->field_3f60->getAnimModelId() == 0x31) return 0;
+    if (actor->primaryAnimTarget->getAnimModelId() == 0x31) return 0;
 
     int gaugeMax = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGaugeMax();
     int gauge = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGauge();
     if (gaugeMax == gauge) return 0;
 
     // While in state 5 the actor's voice-height must stay below the cap.
-    if (actor->field_3f28 == 5 &&
+    if (actor->stateWord == 5 &&
         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsGauge() >=
             100.0f) {
         return 0;
     }
 
-    result->field_0008 = 0;
+    result->secondaryFlag = 0;
     CfEnumListHolder holder(0x20, 0);
 
     float dists[2];       // sp+0x38
@@ -1019,7 +1019,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
     // later stack slots like retail when more than two entries appear.
     int count = 0;
     for (int i = 0; i < (int)holder.get()->mObjList.mCount; i++) {
-        u8* basePos = actor ? reinterpret_cast<u8*>(&actor->field_3e9c)
+        u8* basePos = actor ? reinterpret_cast<u8*>(&actor->positionSubObject)
                             : reinterpret_cast<u8*>(NULL);
         u8* data = static_cast<u8*>(holder.get()->getObjectAt(i));
         if (data == basePos) continue;
@@ -1032,8 +1032,8 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
         // Component-wise distance between the actor's and the candidate's
         // +0x3E9C positions (slot-0xAC Vec3 getters); MWCC pairs the XY/ZW
         // subtracts into ps_sub.
-        u8* posSubA = reinterpret_cast<u8*>(&actor->field_3e9c);
-        u8* posSubB = reinterpret_cast<u8*>(&cand->field_3e9c);
+        u8* posSubA = reinterpret_cast<u8*>(&actor->positionSubObject);
+        u8* posSubB = reinterpret_cast<u8*>(&cand->positionSubObject);
         const float* posA = reinterpret_cast<const float*>(
             reinterpret_cast<cf::CfObject*>(posSubA)->CfObject_getPosVector());
         const float* posB = reinterpret_cast<const float*>(
@@ -1043,7 +1043,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
         diff.y = posB[1] - posA[1];
         diff.z = posB[2] - posA[2];
         float mag = PSVECMag(&diff);
-        dists[count] = mag - cand->field_44d8;
+        dists[count] = mag - cand->distanceBias;
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.
@@ -1058,9 +1058,9 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
 
 #define ACCEPT(v, subFlagSet)                                                  \
     do {                                                                       \
-        result->field_000c = cand;                                             \
-        if (subFlagSet) result->field_0008 = 1;                                \
-        result->field_0004 = (v);                                              \
+        result->chosenActor = cand;                                             \
+        if (subFlagSet) result->secondaryFlag = 1;                                \
+        result->resultCode = (v);                                              \
         return (v);                                                            \
     } while (0)
 
@@ -1070,12 +1070,12 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() == 0)
                 continue;
-            u8* candPos = reinterpret_cast<u8*>(&cand->field_3e9c);
+            u8* candPos = reinterpret_cast<u8*>(&cand->positionSubObject);
             if (reinterpret_cast<cf::CfObject*>(candPos)->CfObject_queryTargetState() == 0)
                 continue;
-            if (cand->field_3f60->getAnimModelId() != 5) continue;
+            if (cand->primaryAnimTarget->getAnimModelId() != 5) continue;
             if (probeGate90940(cand, 0x1d) != 0) continue;
-            if (bm->field_0x194 < 100) continue;
+            if (bm->progressCounter < 100) continue;
             if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
             ACCEPT(1, false);
@@ -1087,7 +1087,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
                 continue;
-            u8* tags2 = cand->field_0008;
+            u8* tags2 = cand->tagListSubObject;
             if (!(((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xf) != 0 ||
                   ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0x9) != 0 ||
                   ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xb) != 0))
@@ -1103,7 +1103,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
                 continue;
-            if (((cf::CBattleState*)cand->field_0008)->CBattleState_isStatusActive(0x10) == 0) continue;
+            if (((cf::CBattleState*)cand->tagListSubObject)->CBattleState_isStatusActive(0x10) == 0) continue;
             if (probeGate90940(cand, 0x16) != 0) continue;
             if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
@@ -1119,7 +1119,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             gate = 1;
         }
         int armed = 0;
-        if (gate && bm->field_0x194 >= 100) {
+        if (gate && bm->progressCounter >= 100) {
             armed = 1;
         }
         if (armed) {
@@ -1129,7 +1129,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
         }
         if (gate == 2) {
             if (count == 0) {
-                result->field_0004 = 0;
+                result->resultCode = 0;
                 return 0;
             }
             for (int k = 0; k < count; k++) {
@@ -1138,7 +1138,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
                     0)
                     continue;
                 if (dists[k] > 2.5f) continue;
-                if (cand->field_3388 & 0x10) continue;
+                if (cand->statusBits & 0x10) continue;
                 if (cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(
                         reinterpret_cast<cf::CfObjectActor*>(cand)) == 0)
                     continue;
@@ -1163,7 +1163,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
 #undef ACCEPT
 
     {
-        int res = result->field_0004;
+        int res = result->resultCode;
         return res;
     }
 }

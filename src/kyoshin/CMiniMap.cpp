@@ -83,13 +83,13 @@ bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
 }
 // (constructor defined below, after the retail data/helper declarations)
 
-// mUnk1C is auto-destroyed; MWCC emits the null-this guard and the
+// mScratchHeap is auto-destroyed; MWCC emits the null-this guard and the
 // deleting-flag tail (cmpwi flag / ble / operator delete) for the virtual dtor.
 CMMClock::~CMMClock() {}
 
 CMMClock::CMMClock()
     : mFileHandle(0), mAccessor(0), mLayout(0), mAnimTrans0(0),
-      mAnimTrans1(0), field_0x18(0), field_0x19(1), mReady(0), pad_0x1B(0) {}
+      mAnimTrans1(0), mState(0), mTransDone(1), mReady(0), pad_0x1B(0) {}
 
 // (destructor defined below, after the retail data/helper declarations)
 
@@ -162,20 +162,20 @@ void* findObjectById(int id);
 // from the current BDAT row.
 CMiniMap::CMiniMap()
   : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
-    mAnimTrans1(0), field_0x18(0), field_0x19(1), mReady(0), mFlag1B(0),
-    field_0x1C(0), field_0x1E(0), mField20(0.0f), mField24(0), mField28(0),
-    mField3C("minimaplist%04d") {
+    mAnimTrans1(0), mState(0), mTransDone(1), mReady(0), mFlag1B(0),
+    mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0),
+    mMarkerTable("minimaplist%04d") {
     CMiniMap* self = this;
 
     // u32->f32 via the shared 0x4330 double-magic idiom (textual reference
     // keeps MWCC's pool on the retail lbl_eu name instead of an @N label).
     char* bdat = (char*)::cf::CfBdat::spFldMapListFileData;
     u32 row = (u8)gCurFldMapRow;
-    self->field_0x1C = BdatGetS16Direct(bdat, "minimap_x", row);
-    self->field_0x1E = BdatGetS16Direct(bdat, "minimap_y", row);
-    self->mField20 = (f32)BdatGetU8Direct((const void*)bdat, "minimap_rate", row) * 0.1f;
-    self->mField24 = (char*)getFP("scmarkerlist");
-    self->mField28 = (u32)getFP(sMiniMapLayoutNames[(u32)gCurFldMapRow - 1u]);
+    self->mMinimapX = BdatGetS16Direct(bdat, "minimap_x", row);
+    self->mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
+    self->mMarkerScale = (f32)BdatGetU8Direct((const void*)bdat, "minimap_rate", row) * 0.1f;
+    self->mMarkerListTable = (char*)getFP("scmarkerlist");
+    self->mGimmickTable = (u32)getFP(sMiniMapLayoutNames[(u32)gCurFldMapRow - 1u]);
 }
 
 // m834 then m824 destroyed in reverse construction order by their real members.
@@ -200,9 +200,9 @@ inline CMMViewBlock::CMMViewBlock() {
 // ============================================================================
 bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        mUnk1C.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
+        mScratchHeap.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
                             &lbl_eu_804FE1FC[0xE0], 0);
-        Class_8045F858 guard(&mUnk1C);
+        Class_8045F858 guard(&mScratchHeap);
         u8* data = (u8*)mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, &lbl_eu_804FE1FC[0xE9]);
@@ -214,7 +214,7 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
         mLayout->Animate(0);
         mReady = 1;
         mFileHandle = 0;
-        mUnk1C.validateHeap();
+        mScratchHeap.validateHeap();
         return true;
     }
     return false;
@@ -316,8 +316,8 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         parent = mLayout0C->GetRootPane()->FindPaneByName("nul_all", true);
         parent->AppendChild(clockPic);
 
-        ((MiniMapTable*)(mField3C.mW))->BuildMarkerPanes(spMiniMapBdat, mLayout0C, mField20);
-        ((CMiniMapGimmickData*)mField17C.mW)->InitGimmickTables(mField28, mLayout0C, mField20);
+        ((MiniMapTable*)(mMarkerTable.mW))->BuildMarkerPanes(spMiniMapBdat, mLayout0C, mMarkerScale);
+        ((CMiniMapGimmickData*)mGimmickData.mW)->InitGimmickTables(mGimmickTable, mLayout0C, mMarkerScale);
         mReady = 1;
         (&m824)->validateHeap();
         }
@@ -464,8 +464,8 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
         }
 
         // Reset marker-table and gimmick-view working state.
-        MiniMapTermTable* table = (MiniMapTermTable*)self->mField3C.mW;
-        MiniMapTermView* view = reinterpret_cast<MiniMapTermView*>(&self->mField17C);
+        MiniMapTermTable* table = (MiniMapTermTable*)self->mMarkerTable.mW;
+        MiniMapTermView* view = reinterpret_cast<MiniMapTermView*>(&self->mGimmickData);
         table->mBdat = 0;
         view->mBdat = 0;
         table->mLive = 0;
@@ -1572,10 +1572,10 @@ void CMenuMiniMap2::Init() {
     mClock.mLayout = clockInit.mLayout;
     mClock.mAnimTrans0 = clockInit.mAnimTrans0;
     mClock.mAnimTrans1 = clockInit.mAnimTrans1;
-    mClock.field_0x18 = clockInit.field_0x18;
-    mClock.field_0x19 = clockInit.field_0x19;
+    mClock.mState = clockInit.mState;
+    mClock.mTransDone = clockInit.mTransDone;
     mClock.mReady = clockInit.mReady;
-    mClock.mUnk1C = clockInit.mUnk1C;
+    mClock.mScratchHeap = clockInit.mScratchHeap;
 
     if (mClock.mReady == 0) {
         mClock.mFileHandle = CDeviceFile::readFile(
@@ -1593,19 +1593,19 @@ void CMenuMiniMap2::Init() {
         mMiniMap.mLayout0C = map.mLayout0C;
         mMiniMap.mAnimTrans0 = map.mAnimTrans0;
         mMiniMap.mAnimTrans1 = map.mAnimTrans1;
-        mMiniMap.field_0x18 = map.field_0x18;
-        mMiniMap.field_0x19 = map.field_0x19;
+        mMiniMap.mState = map.mState;
+        mMiniMap.mTransDone = map.mTransDone;
         mMiniMap.mReady = map.mReady;
         mMiniMap.mFlag1B = map.mFlag1B;
-        mMiniMap.field_0x1C = map.field_0x1C;
-        mMiniMap.field_0x1E = map.field_0x1E;
-        mMiniMap.mField20 = map.mField20;
-        mMiniMap.mField24 = map.mField24;
-        mMiniMap.mField28 = map.mField28;
+        mMiniMap.mMinimapX = map.mMinimapX;
+        mMiniMap.mMinimapY = map.mMinimapY;
+        mMiniMap.mMarkerScale = map.mMarkerScale;
+        mMiniMap.mMarkerListTable = map.mMarkerListTable;
+        mMiniMap.mGimmickTable = map.mGimmickTable;
         mMiniMap.mSub.mFileHandle = map.mSub.mFileHandle;
         mMiniMap.mSub.mData = map.mSub.mData;
-        mMiniMap.mField3C = map.mField3C;
-        mMiniMap.mField17C = map.mField17C;
+        mMiniMap.mMarkerTable = map.mMarkerTable;
+        mMiniMap.mGimmickData = map.mGimmickData;
         mMiniMap.m824 = map.m824;
         mMiniMap.m834 = map.m834;
     }
@@ -1663,7 +1663,7 @@ void CMenuMiniMap2::Term() {
         mClock.mLayout = 0;
     }
     releaseArcResourceAccessor(mClock.mAccessor);
-    mClock.mUnk1C.deleteRegion();
+    mClock.mScratchHeap.deleteRegion();
     MiniMapTeardownMarkerPanes(&mMiniMap);
     spMiniMap2 = 0;
 }
@@ -1671,12 +1671,12 @@ void CMenuMiniMap2::Term() {
 // ============================================================================
 // MiniMapUpdateSubobject - per-frame minimap subobject update: while visible (states
 // 2/5/7) recompute the player's floor-height band and the row's unlock flags,
-// run the layout fade state machine on field_0x18, then refresh the markers.
+// run the layout fade state machine on mState, then refresh the markers.
 // ============================================================================
 void MiniMapUpdateSubobject(CMiniMap* map) {
     if (map->mLayout0C == NULL) return;
 
-    u8 state = map->field_0x18;
+    u8 state = map->mState;
     if (state == 2 || state == 5 || state == 7) {
         // Player's height band = first BDAT floor-threshold row above player y.
         u8 band = 0;
@@ -1698,7 +1698,7 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
         u8 curBand = map->mSub.mRow;
         if (band != curBand) {
             // Band changed -> re-run the fade-in to rebuild markers.
-            map->field_0x18 = 4;
+            map->mState = 4;
         } else {
             // Unlock-gated display flags for the current band; any change vs
             // the cached flag also kicks a fade-in.
@@ -1725,17 +1725,17 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
                 newFlag = 0;
             }
             if (newFlag != map->mSub.mMode) {
-                map->field_0x18 = 4;
+                map->mState = 4;
             }
         }
     }
 
-    switch (map->field_0x18) {
+    switch (map->mState) {
     case 1:
         // Fade-in done -> switch to the loop animation.
         if (advanceAnimTransform(map->mAnimTrans0, 1.0f) != 0) {
-            map->field_0x18 = 2;
-            map->field_0x19 = 1;
+            map->mState = 2;
+            map->mTransDone = 1;
             map->mLayout0C->SetAnimationEnable(map->mAnimTrans0, false);
             map->mLayout0C->SetAnimationEnable(map->mAnimTrans1, true);
             map->mLayout0C->Animate(0);
@@ -1744,14 +1744,14 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
     case 3:
         // Fade-out done -> idle.
         if (AnimRewindFrame(map->mAnimTrans0, 1.0f) != 0) {
-            map->field_0x18 = 0;
-            map->field_0x19 = 1;
+            map->mState = 0;
+            map->mTransDone = 1;
         }
         break;
     case 4:
         // Fade-in finished: bind the shared 'timg' picture onto 'panemapmark'.
         if (advanceAnimTransform(map->mAnimTrans1, 1.0f) != 0) {
-            map->field_0x18 = 6;
+            map->mState = 6;
             void* res =
                 map->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
             if (res != NULL) {
@@ -1761,18 +1761,18 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
         break;
     case 5:
         if (AnimRewindFrame(map->mAnimTrans1, 1.0f) != 0) {
-            map->field_0x18 = 2;
+            map->mState = 2;
         }
         break;
     case 6:
         // Kick off the map-image load request for the current row.
-        map->field_0x18 = 7;
+        map->mState = 7;
         ((CMMMapImg*)&map->mSub)->MiniMapRequestMapImage();
         break;
     case 7:
         // Map image ready -> show it (uses the cached timg when present).
         if (map->mSub.mReady == 0) break;
-        map->field_0x18 = 5;
+        map->mState = 5;
         {
             void* res = map->mSub.mData;
             if (res == NULL) {
@@ -1793,7 +1793,7 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
 // Move: per-frame minimap process update. Early-exit gate chain, then a
 // four-state machine on mField8D4 (0 off / 1 fade-in / 2 active / 3 fade-out)
 // that arms the clock+minimap animations, followed by the clock layout state
-// machine (mClock.field_0x18) that advances the clock hand to the game time.
+// machine (mClock.mState) that advances the clock hand to the game time.
 // Snap the clock hand animation to the current play time.
 static inline void SyncClockHand(CMMClock& clock) {
     u16 a = 0;
@@ -1824,10 +1824,10 @@ void CMenuMiniMap2::Move() {
         // store sequence); the fresh GetResource result merges into it.
         u8* res = mMiniMap.mSub.mData;
         mField8D4 = 1;
-        mClock.field_0x18 = 1;
-        mClock.field_0x19 = 0;
-        mMiniMap.field_0x18 = 1;
-        mMiniMap.field_0x19 = 0;
+        mClock.mState = 1;
+        mClock.mTransDone = 0;
+        mMiniMap.mState = 1;
+        mMiniMap.mTransDone = 0;
         if (res == 0) {
             u8* fetched = (u8*)mMiniMap.mAccessor->GetResource(0x74696D67,
                                                        "mf00_com00_dmy.tpl", 0);
@@ -1839,7 +1839,7 @@ void CMenuMiniMap2::Move() {
     }
     case 1:
         // Fade-in done once both sub-layouts report finished.
-        if (mClock.field_0x19 != 0 && mMiniMap.field_0x19 != 0) {
+        if (mClock.mTransDone != 0 && mMiniMap.mTransDone != 0) {
             mField8D4 = 2;
         }
         break;
@@ -1848,15 +1848,15 @@ void CMenuMiniMap2::Move() {
         // is cleared, so restart both animations.
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
             mField8D4 = 3;
-            mClock.field_0x18 = 3;
-            mClock.field_0x19 = 0;
+            mClock.mState = 3;
+            mClock.mTransDone = 0;
             if (mClock.mLayout != 0) {
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 0);
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 1);
                 mClock.mLayout->Animate(0);
             }
-            mMiniMap.field_0x18 = 3;
-            mMiniMap.field_0x19 = 0;
+            mMiniMap.mState = 3;
+            mMiniMap.mTransDone = 0;
             if (mMiniMap.mLayout0C != 0) {
                 mMiniMap.mLayout0C->SetAnimationEnable(mMiniMap.mAnimTrans1, 0);
                 mMiniMap.mLayout0C->SetAnimationEnable(mMiniMap.mAnimTrans0, 1);
@@ -1880,11 +1880,11 @@ void CMenuMiniMap2::Move() {
     // body is hand-duplicated (retail inlines it twice, each copy with its
     // own u16 a/b stack pair: case 1 at sp+8/0xa, case 2 at sp+0xc/0xe).
     if (mClock.mLayout != 0) {
-        switch (mClock.field_0x18) {
+        switch (mClock.mState) {
         case 1: {
             if (advanceAnimTransform(mClock.mAnimTrans0, 1.0f) != 0) {
-                mClock.field_0x18 = 2;
-                mClock.field_0x19 = 1;
+                mClock.mState = 2;
+                mClock.mTransDone = 1;
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 0);
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 1);
                 mClock.mLayout->Animate(0);
@@ -1897,8 +1897,8 @@ void CMenuMiniMap2::Move() {
             break;
         case 3:
             if (AnimRewindFrame(mClock.mAnimTrans0, 1.0f) != 0) {
-                mClock.field_0x18 = 0;
-                mClock.field_0x19 = 1;
+                mClock.mState = 0;
+                mClock.mTransDone = 1;
             }
             break;
         }
@@ -1981,8 +1981,8 @@ void MiniMapResetLayoutAnims(void) {
     CMenuMiniMap2* g = (CMenuMiniMap2*)spMiniMap2;
     if (g != 0) {
         g->mField8D4 = 3;
-        g->mClock.field_0x18 = 3;
-        g->mClock.field_0x19 = 0;
+        g->mClock.mState = 3;
+        g->mClock.mTransDone = 0;
         nw4r::lyt::Layout* lay = g->mClock.mLayout;
         if (lay != 0) {
             lay->SetAnimationEnable(
@@ -1992,8 +1992,8 @@ void MiniMapResetLayoutAnims(void) {
                     g->mClock.mAnimTrans0, true);
             g->mClock.mLayout->Animate(0);
         }
-        g->mMiniMap.field_0x18 = 3;
-        g->mMiniMap.field_0x19 = 0;
+        g->mMiniMap.mState = 3;
+        g->mMiniMap.mTransDone = 0;
         nw4r::lyt::Layout* lay2 = g->mMiniMap.mLayout0C;
         if (lay2 != 0) {
             lay2->SetAnimationEnable(
@@ -2175,43 +2175,43 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
 // entries for rows 1..count and seed both name-lookup tables.
 // ============================================================================
 void CMiniMapGimmickData::InitGimmickTables(u32 table, void* layout, f32 scale) {
-    this->field_0x00 = (const char*)table;
-    this->field_0x04 = (u32)layout;
-    this->field_0x08 = scale;
+    this->mBdatTable = (const char*)table;
+    this->mLayout = (u32)layout;
+    this->mScale = scale;
 
     // Marker parent pane, looked up once through the layout's pane manager.
-    this->field_0x14 = (u32)((nw4r::lyt::Layout*)layout)->GetRootPane()->FindPaneByName("txt_qst3", true);
+    this->mMarkerParentPane = (u32)((nw4r::lyt::Layout*)layout)->GetRootPane()->FindPaneByName("txt_qst3", true);
 
-    this->field_0x0C = (s32)Bdat_GetMaxRow_B1EC((void*)table);
+    this->mRowCount = (s32)Bdat_GetMaxRow_B1EC((void*)table);
 
-    for (s32 i = 0; i < this->field_0x0C; i++) {
-        this->field_0x18[i] = BdatGetU8Direct((const void*)this->field_0x00,
+    for (s32 i = 0; i < this->mRowCount; i++) {
+        this->mRowTypes[i] = BdatGetU8Direct((const void*)this->mBdatTable,
                                             "type", i + 1);
-        if (this->field_0x18[i] != 0) {
-            this->field_0xE0[i] = BdatGetU16Direct((void*)this->field_0x00,
+        if (this->mRowTypes[i] != 0) {
+            this->mMarkerIds[i] = BdatGetU16Direct((void*)this->mBdatTable,
                                                 "marker", i + 1);
-            u16 id = BdatGetU16Direct((void*)this->field_0x00,
+            u16 id = BdatGetU16Direct((void*)this->mBdatTable,
                                    "quest_no", i + 1);
             void* entry = gQuestBdatTables[SearchThresholdIdx(id)];
             u8 valid = (BdatGetU8Direct((const void*)entry, "qst_genre", id) != 0);
-            this->field_0x270[i] = valid;
+            this->mQuestValidFlags[i] = valid;
             if (!valid) {
                 // Reassign id from the alternate column and retry the same
                 // entry lookup (retail reuses the masked register).
-                id = BdatGetU16Direct((void*)this->field_0x00,
+                id = BdatGetU16Direct((void*)this->mBdatTable,
                                    "relate_no", i + 1);
                 if (id != 0) {
-                    this->field_0x270[i] =
+                    this->mQuestValidFlags[i] =
                         (BdatGetU8Direct((const void*)entry, "qst_genre", id) != 0);
                 }
             }
         }
     }
 
-    for (s32 j = 0; j < this->field_0x0C; j++) {
-        u8 res = (u8)func_80138574(this->field_0x00, j + 1);
-        this->field_0x338[j] = res;
-        this->field_0x400[j] = res;
+    for (s32 j = 0; j < this->mRowCount; j++) {
+        u8 res = (u8)func_80138574(this->mBdatTable, j + 1);
+        this->mEnableTableA[j] = res;
+        this->mEnableTableB[j] = res;
     }
 }
 // ============================================================================
@@ -2313,19 +2313,19 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
 
     // Retail computes the scale-derived constants between the position fetch
     // and the copy into locals.
-    f32 gridStep = self->field_0x08 * 45.0f;   // one grid cell (world units)
+    f32 gridStep = self->mScale * 45.0f;   // one grid cell (world units)
 
-    f32 radius = self->field_0x08 * 60.0f;     // clamp radius (flagged rows)
+    f32 radius = self->mScale * 60.0f;     // clamp radius (flagged rows)
 
     ml::CVec3 ppos;
     ppos.x = pposPtr->x;
     ppos.y = pposPtr->y;
     ppos.z = pposPtr->z;
 
-    for (u32 i = 0; i < self->field_0x6A4; i++) {
-        ml::CVec3 diff = ppos - self->field_0x5D4[i];
+    for (u32 i = 0; i < self->mLiveRowCount; i++) {
+        ml::CVec3 diff = ppos - self->mRowPositions[i];
 
-        if (self->field_0x694[i] != 0) {
+        if (self->mUpdateFlags[i] != 0) {
             f32 mag = PSVECMag((const Vec*)&diff);
             if (mag > radius) {
                 f32 len2 = nw4r::math::VEC3LenSq(diff);
@@ -2342,15 +2342,15 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
         }
 
         nw4r::lyt::Pane* entry = self->field_0x594_entries[i];
-        s32 gx = (s32)(diff.x / self->field_0x08);
-        s32 gz = (s32)(diff.z / self->field_0x08);
+        s32 gx = (s32)(diff.x / self->mScale);
+        s32 gz = (s32)(diff.z / self->mScale);
         f32 fgx = (f32)gx;
         f32 fgz = (f32)gz;
         entry->SetTranslate(nw4r::math::VEC2(fgx, fgz));
     }
 }
 // MiniMapRebuildGimmickPanes - rebuild the gimmick-view marker panes each frame. For every
-// enabled row (enable array selected by field_0x590) dispatch on its type byte:
+// enabled row (enable array selected by mEnableTableIndex) dispatch on its type byte:
 // scan the matching object source (two global lists, the case-2 element array,
 // a BDAT position probe, or the global gimmick table), find the first entry
 // whose id and height band match the player's band, and record its position.
@@ -2358,19 +2358,19 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
 // selects the resource name; 0 skips creation) and prepend it to the layout.
 void MiniMapRebuildGimmickPanes(void* self) {
     CMiniMapGimmickData* view = (CMiniMapGimmickData*)self;
-    if (view->field_0x04 == 0) return;
+    if (view->mLayout == 0) return;
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
-    u32 collapsed = view->field_0x590;
-    view->field_0x10 = 0;
-    view->field_0x590 = (collapsed == 0);
-    view->field_0x6A4 = 0;
+    u32 collapsed = view->mEnableTableIndex;
+    view->mFillCursor = 0;
+    view->mEnableTableIndex = (collapsed == 0);
+    view->mLiveRowCount = 0;
 
     // Clock pane lookup through the BDAT table object's pane manager
     // (vtable+0x3C); flag it visible up front.
-    nw4r::lyt::Pane* tblMgr = *(nw4r::lyt::Pane**)((u8*)view->field_0x04 + 0x10);
+    nw4r::lyt::Pane* tblMgr = *(nw4r::lyt::Pane**)((u8*)view->mLayout + 0x10);
     nw4r::lyt::Pane* clockPane = (nw4r::lyt::Pane*)tblMgr->FindPaneByName("txt_scene", true);
     if (clockPane != NULL) {
         reinterpret_cast<nw4r::lyt::Pane*>(clockPane)->SetVisible(true);
@@ -2389,14 +2389,14 @@ void MiniMapRebuildGimmickPanes(void* self) {
     }
 
     char buf[0x20];
-    for (s32 i = 0; i < view->field_0x0C; i++) {
-        u8* enArr = (view->field_0x590 != 0) ? view->field_0x400 : view->field_0x338;
+    for (s32 i = 0; i < view->mRowCount; i++) {
+        u8* enArr = (view->mEnableTableIndex != 0) ? view->mEnableTableB : view->mEnableTableA;
         if (enArr[i] == 0) continue;
-        if (view->field_0x18[i] == 0) continue;
+        if (view->mRowTypes[i] == 0) continue;
 
-        s16 dispId = view->field_0xE0[i];
+        s16 dispId = view->mMarkerIds[i];
         bool found = false;
-        switch (view->field_0x18[i]) {
+        switch (view->mRowTypes[i]) {
         case 1: {
             // Global move-object list: match display id (+ valid check when
             // the row is flagged), then require the object to sit in the
@@ -2406,7 +2406,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
                  node = node->mNext) {
                 cf::CfObject* o = node->mItem;
                 if (o->unk8C_3 != (u16)dispId) continue;
-                if (view->field_0x270[i] != 0 || o->CfObject_checkSubReady() != 0) {
+                if (view->mQuestValidFlags[i] != 0 || o->CfObject_checkSubReady() != 0) {
                     ml::CVec3* opos;
                     bool hit = false;
                     for (u32 k = 1; k <= rowCount; k++) {
@@ -2418,10 +2418,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
                         }
                     }
                     if (!hit) break;
-                    u32 cnt = view->field_0x6A4;
-                    view->field_0x5D4[cnt].x = opos->x;
-                    view->field_0x5D4[cnt].y = opos->y;
-                    view->field_0x5D4[cnt].z = opos->z;
+                    u32 cnt = view->mLiveRowCount;
+                    view->mRowPositions[cnt].x = opos->x;
+                    view->mRowPositions[cnt].y = opos->y;
+                    view->mRowPositions[cnt].z = opos->z;
                     sprintf(buf, "pic_obj%d", o->field_0x74);
                     found = true;
                     break;
@@ -2438,7 +2438,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
                 u32 flg = o->unk64;
                 if (!(flg & 0x20000) && !(flg & 0x10000)) continue;
                 if (o->unk8C_3 != (u16)dispId) continue;
-                if (view->field_0x270[i] != 0 || o->CfObject_checkSubReady() != 0) {
+                if (view->mQuestValidFlags[i] != 0 || o->CfObject_checkSubReady() != 0) {
                     ml::CVec3* opos;
                     bool hit = false;
                     for (u32 k = 1; k <= rowCount; k++) {
@@ -2450,10 +2450,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
                         }
                     }
                     if (!hit) break;
-                    u32 cnt = view->field_0x6A4;
-                    view->field_0x5D4[cnt].x = opos->x;
-                    view->field_0x5D4[cnt].y = opos->y;
-                    view->field_0x5D4[cnt].z = opos->z;
+                    u32 cnt = view->mLiveRowCount;
+                    view->mRowPositions[cnt].x = opos->x;
+                    view->mRowPositions[cnt].y = opos->y;
+                    view->mRowPositions[cnt].z = opos->z;
                     sprintf(buf, "pic_point%d", o->field_0x74);
                     found = true;
                     break;
@@ -2476,10 +2476,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
                     }
                 }
                 if (!hit) break;
-                u32 cnt = view->field_0x6A4;
-                view->field_0x5D4[cnt].x = el->x;
-                view->field_0x5D4[cnt].y = el->y;
-                view->field_0x5D4[cnt].z = el->z;
+                u32 cnt = view->mLiveRowCount;
+                view->mRowPositions[cnt].x = el->x;
+                view->mRowPositions[cnt].y = el->y;
+                view->mRowPositions[cnt].z = el->z;
                 sprintf(buf, "pic_pop%d", el->m1C);
                 found = true;
                 break;
@@ -2501,10 +2501,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
             if (!hit) break;
             ml::CVec3 pos;
             bdatGetPosXYZ(&pos, dispId);
-            u32 cnt = view->field_0x6A4;
-            view->field_0x5D4[cnt].x = pos.x;
-            view->field_0x5D4[cnt].y = pos.y;
-            view->field_0x5D4[cnt].z = pos.z;
+            u32 cnt = view->mLiveRowCount;
+            view->mRowPositions[cnt].x = pos.x;
+            view->mRowPositions[cnt].y = pos.y;
+            view->mRowPositions[cnt].z = pos.z;
             sprintf(buf, "pic_land%d", i + 1);
             found = true;
             break;
@@ -2526,11 +2526,11 @@ void MiniMapRebuildGimmickPanes(void* self) {
                 }
             }
             if (!hit) break;
-            u32 cnt = view->field_0x6A4;
+            u32 cnt = view->mLiveRowCount;
             // int -> float via the shared 0x4330 double-magic constant.
-            view->field_0x5D4[cnt].x = (f32)cx;
-            view->field_0x5D4[cnt].y = (f32)cy;
-            view->field_0x5D4[cnt].z = (f32)cz;
+            view->mRowPositions[cnt].x = (f32)cx;
+            view->mRowPositions[cnt].y = (f32)cy;
+            view->mRowPositions[cnt].z = (f32)cz;
             sprintf(buf, "pic_val%d", dispId);
             found = true;
             break;
@@ -2549,10 +2549,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
             }
             if (!hit) break;
             CGimmickVec3* p = GimFindPosByRow(getUnk80664658(), (u16)dispId);
-            u32 cnt = view->field_0x6A4;
-            view->field_0x5D4[cnt].x = p->x;
-            view->field_0x5D4[cnt].y = p->y;
-            view->field_0x5D4[cnt].z = p->z;
+            u32 cnt = view->mLiveRowCount;
+            view->mRowPositions[cnt].x = p->x;
+            view->mRowPositions[cnt].y = p->y;
+            view->mRowPositions[cnt].z = p->z;
             sprintf(buf, "pic_gmk%d", dispId);
             found = true;
             break;
@@ -2564,8 +2564,8 @@ void MiniMapRebuildGimmickPanes(void* self) {
 
         // Create the marker picture: pane name from the layout table, kind
         // selects the resource-name lookup (0 = skip creation entirely).
-        u16 nameId = BdatGetU16Direct((void*)view->field_0x00, "quest_no", i + 1);
-        u32 cnt = view->field_0x6A4;
+        u16 nameId = BdatGetU16Direct((void*)view->mBdatTable, "quest_no", i + 1);
+        u32 cnt = view->mLiveRowCount;
         u32 kind = 9;
         view->field_0x4C8[cnt] = 0;
         if ((u16)(u16)nameId == CtrlObjectParam_GetWorkField50()) {
@@ -2573,10 +2573,10 @@ void MiniMapRebuildGimmickPanes(void* self) {
             view->field_0x4C8[cnt] = 1;
         }
 
-        view->field_0x694[cnt] = view->field_0x270[i];
-        if (view->field_0x270[i] == 0) {
+        view->mUpdateFlags[cnt] = view->mQuestValidFlags[i];
+        if (view->mQuestValidFlags[i] == 0) {
             // Row inactive: hide the stale pane unless its resource is gone.
-            u16 pid = BdatGetU16Direct((void*)view->field_0x00, "relate_no", i + 1);
+            u16 pid = BdatGetU16Direct((void*)view->mBdatTable, "relate_no", i + 1);
             if ((u16)pid != 0 && CtrlRemote_TouchBitByArg((u16)pid + 0x220) == 0) kind = 0xa;
         } else {
             if (clockPane == NULL) {
@@ -2587,7 +2587,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
         }
 
         // Skip if a pane with this name already exists under the root.
-        nw4r::lyt::Pane* root = (nw4r::lyt::Pane*)view->field_0x14;
+        nw4r::lyt::Pane* root = (nw4r::lyt::Pane*)view->mMarkerParentPane;
         if (((nw4r::lyt::Pane*)root)->FindPaneByName(buf, true) != NULL) continue;
 
         nw4r::lyt::Pane* pane = NULL;
@@ -2608,7 +2608,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
         if (pane == NULL) continue;
         root->PrependChild(pane);
         view->field_0x594_entries[cnt] = pane;
-        view->field_0x6A4 = cnt + 1;
+        view->mLiveRowCount = cnt + 1;
     }
 
     MiniMapUpdateGimmickRows(view);
@@ -2618,33 +2618,33 @@ void MiniMapRebuildGimmickPanes(void* self) {
 // name; the CMiniMapGimmickData subobject sits at minimap+0x17C).
 void MiniMapResetGimmickTables(CMiniMapGimmickData* self) {
     f32 zero = 0.0f;
-    self->field_0x00 = 0;
+    self->mBdatTable = 0;
     u32 off = 0;
-    self->field_0x04 = 0;
-    self->field_0x08 = zero;
-    self->field_0x0C = 0;
-    self->field_0x10 = 0;
-    self->field_0x14 = 0;
-    self->field_0x590 = 0;
-    self->field_0x6A4 = 0;
+    self->mLayout = 0;
+    self->mScale = zero;
+    self->mRowCount = 0;
+    self->mFillCursor = 0;
+    self->mMarkerParentPane = 0;
+    self->mEnableTableIndex = 0;
+    self->mLiveRowCount = 0;
     // Byte-offset cursor; trip count stays 25.
     for (u32 k = 0; k < 25; k++, off += 8) {
-        self->field_0x338[off + 0] = 0;
-        self->field_0x400[off + 0] = 0;
-        self->field_0x338[off + 1] = 0;
-        self->field_0x400[off + 1] = 0;
-        self->field_0x338[off + 2] = 0;
-        self->field_0x400[off + 2] = 0;
-        self->field_0x338[off + 3] = 0;
-        self->field_0x400[off + 3] = 0;
-        self->field_0x338[off + 4] = 0;
-        self->field_0x400[off + 4] = 0;
-        self->field_0x338[off + 5] = 0;
-        self->field_0x400[off + 5] = 0;
-        self->field_0x338[off + 6] = 0;
-        self->field_0x400[off + 6] = 0;
-        self->field_0x338[off + 7] = 0;
-        self->field_0x400[off + 7] = 0;
+        self->mEnableTableA[off + 0] = 0;
+        self->mEnableTableB[off + 0] = 0;
+        self->mEnableTableA[off + 1] = 0;
+        self->mEnableTableB[off + 1] = 0;
+        self->mEnableTableA[off + 2] = 0;
+        self->mEnableTableB[off + 2] = 0;
+        self->mEnableTableA[off + 3] = 0;
+        self->mEnableTableB[off + 3] = 0;
+        self->mEnableTableA[off + 4] = 0;
+        self->mEnableTableB[off + 4] = 0;
+        self->mEnableTableA[off + 5] = 0;
+        self->mEnableTableB[off + 5] = 0;
+        self->mEnableTableA[off + 6] = 0;
+        self->mEnableTableB[off + 6] = 0;
+        self->mEnableTableA[off + 7] = 0;
+        self->mEnableTableB[off + 7] = 0;
     }
 }
 
@@ -2655,18 +2655,18 @@ u32 CMiniMapGimmickData::FillMarkerEntry() {
     // (ret=r30, end=r29, i=r28).
     u32 ret = 0;
     s32 end;
-    s32 count = this->field_0x0C;
-    s32 i = this->field_0x10;
+    s32 count = this->mRowCount;
+    s32 i = this->mFillCursor;
     if (i >= count) {
         ret = 1;
     } else {
-        u8* tab = ((this->field_0x590 != 0) ? this->field_0x338
-                                            : this->field_0x400);
+        u8* tab = ((this->mEnableTableIndex != 0) ? this->mEnableTableA
+                                            : this->mEnableTableB);
         end = i + count;
         while (i < end) {
-            *(tab + i) = (u8)func_80138574(this->field_0x00, i + 1);
-            this->field_0x10 += 1;
-            if (this->field_0x10 >= this->field_0x0C) {
+            *(tab + i) = (u8)func_80138574(this->mBdatTable, i + 1);
+            this->mFillCursor += 1;
+            if (this->mFillCursor >= this->mRowCount) {
                 ret = 1;
                 break;
             }

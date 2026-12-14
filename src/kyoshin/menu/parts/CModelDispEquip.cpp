@@ -238,7 +238,7 @@ void CModelDispEquip::StepFadeOut() {
         for (u8 i = 0; i < 2; i++) {
             p = (CModelDispAnimColor*)holder->animPtrs[i];
             if (p != 0)
-                *(V4*)&p->field_0x40 = *(const V4*)tmp;
+                *(V4*)&p->colorQuad = *(const V4*)tmp;
         }
     }
 }
@@ -281,7 +281,7 @@ void CModelDispEquip::StepFadeIn() {
     for (u8 i = 0; i < 2; i++) {
         p = (CModelDispAnimColor*)holder->animPtrs[i];
         if (p != 0)
-            *(V4*)&p->field_0x40 = *(const V4*)tmp;
+            *(V4*)&p->colorQuad = *(const V4*)tmp;
     }
 }
 
@@ -525,11 +525,11 @@ void CModelDispEquip::BuildEquipModel() {
 
     CModelDispCharRecord* rec = (CModelDispCharRecord*)CtrlObjectParam_GetCharEntry(charId);
     this->weaponId = rec->weaponId;
-    holder->equipPtrs[1] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x0E, 1, 0);
-    holder->equipPtrs[2] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x10, 2, 0);
-    holder->equipPtrs[3] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x12, 3, 0);
-    holder->equipPtrs[4] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x14, 4, 0);
-    holder->equipPtrs[5] = bdatPcPartsRes(charId, (s16)(u16)rec->field_0x16, 5, 0);
+    holder->equipPtrs[1] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot1Id, 1, 0);
+    holder->equipPtrs[2] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot2Id, 2, 0);
+    holder->equipPtrs[3] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot3Id, 3, 0);
+    holder->equipPtrs[4] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot4Id, 4, 0);
+    holder->equipPtrs[5] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot5Id, 5, 0);
 
     u32 v6 = bdatResByIndex(this->weaponId & 0xFFFF);
     holder->equipPtrs[6] = v6;

@@ -404,11 +404,11 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
     // Fill the base anchor using the selected spline method. The shaped
     // interpolation parameter is passed as the trailing float argument
     // (retail keeps it in f1 across the waveform dispatch).
-    if (self->field_0x160 == 1) {
+    if (self->splineMethod == 1) {
         VecMath_CatmullRom((f32*)&self->baseX, (CfCamEventElem*)&self->elems[prev],
                       (CfCamEventElem*)eCur, (CfCamEventElem*)eMid,
                       (CfCamEventElem*)&self->elems[next], t);
-    } else if (self->field_0x160 == 0 || self->field_0x160 == 2) {
+    } else if (self->splineMethod == 0 || self->splineMethod == 2) {
         VecMath_LerpVec((f32*)&self->baseX, (CfCamEventElem*)eCur,
                       (CfCamEventElem*)eMid, t);
     }
@@ -1079,11 +1079,11 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, CamEve
     typeB = 0;
     typeA = 2;
     if ((const void*)src != (const void*)other) {
-        u32 v = body->field_0x50;
+        u32 v = body->stateWord;
         if (v == 0) return 0;
         state = (body->field_0x60 <= 4.0f) ? 1 : 0;
-        typeB = body->field_0x5E;
-        typeA = other->field_0x15E4;
+        typeB = body->typeB;
+        typeA = other->typeA;
     }
 
     row = (int)Bdat_GetRowBase_B41C(g);
@@ -1132,7 +1132,7 @@ void* CfCamEventManager::setupFollowCam(int unk34,
     cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(srcArg);
     u32 field_0x3F10 = static_cast<cf::CfObjectMove*>(src)->field_0x74;
     CamEventBody* body = (CamEventBody*)src->CActorParam_getBattleStats();
-    void* p31 = body->field_0x04;
+    void* p31 = body->followObjId;
     // Pointer selects written init + conditional overwrite so MWCC emits
     // retail's mr/beq/addi shape instead of a branch-around ternary.
     void* followObj = static_cast<cf::CfObjectMove*>(src);
@@ -1241,24 +1241,24 @@ void* CfCamEventManager::setupFollowCam(int unk34,
     // Seed the aim vectors from the source voice (or clear them).
     CfCamEventAimRegion* aim = (CfCamEventAimRegion*)this;
     if (voice != 0) {
-        aim->field_0x0C = voice;
-        aim->field_0x10 = ((CamEventAimObj*)voice)->field_0x74;
+        aim->voiceObj = voice;
+        aim->voiceObjId = ((CamEventAimObj*)voice)->actorId;
         ml::CVec3 tmp;
         CamEvtCalcAimPoint(&tmp, (cf::CfObjectMove*)voice);
         aim->vec14 = tmp;
     } else {
-        aim->field_0x0C = 0;
-        aim->field_0x10 = 0;
+        aim->voiceObj = 0;
+        aim->voiceObjId = 0;
     }
     if (followObj != 0) {
-        aim->field_0x20 = followObj;
-        aim->field_0x24 = ((CamEventAimObj*)followObj)->field_0x74;
+        aim->followObj = followObj;
+        aim->followObjId = ((CamEventAimObj*)followObj)->actorId;
         ml::CVec3 tmp;
         CamEvtCalcAimPoint(&tmp, (cf::CfObjectMove*)followObj);
         aim->vec28 = tmp;
     } else {
-        aim->field_0x20 = 0;
-        aim->field_0x24 = 0;
+        aim->followObj = 0;
+        aim->followObjId = 0;
     }
 
     // Push the follow state into the manager's follow-cam object.
@@ -1436,7 +1436,7 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
     cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(srcArg);
     u32 field3F10 = static_cast<cf::CfObjectMove*>(src)->field_0x74;
     CamEventBody* body = (CamEventBody*)src->CActorParam_getBattleStats();
-    void* follow = body->field_0x04;
+    void* follow = body->followObjId;
     if (follow == 0)
         follow = (void*)field3F10;
     CamEventTargetInfo* other =

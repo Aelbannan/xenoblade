@@ -35,26 +35,26 @@ void ScnCamTurnAim(void* obj, ml::CVec3* pos);
 // One easing/pulse channel driven by MapFxStepPulseChannel (0x3C bytes).
 struct MapFxChannel {
     MapFxChannel() {
-        field_00 = 0.0f;
-        field_18 = 0;
-        field_2c = 0.0f;
+        playbackTime = 0.0f;
+        clampEnable = 0;
+        duration = 0.0f;
     }
-    float field_00;   // +0x00 playback time
-    float field_04;   // +0x04 wobble accumulator
-    float field_08;   // +0x08 amplitude
-    float field_0c;   // +0x0c previous amplitude
-    float field_10;   // +0x0c+4 computed vertical offset (output)
-    float field_14;   // +0x14 phase base
-    u8 field_18;      // +0x18 clamping enable
+    float playbackTime;       // +0x00 playback time
+    float wobbleAccumulator;  // +0x04 wobble accumulator
+    float currentAmplitude;   // +0x08 amplitude
+    float previousAmplitude;  // +0x0c previous amplitude
+    float verticalOffset;     // +0x10 computed vertical offset (output)
+    float phaseBase;          // +0x14 phase base
+    u8 clampEnable;           // +0x18 clamping enable
     u8 _pad19[3];
-    float field_1c;   // +0x1c accumulator limit
-    float field_20;   // +0x20 swing amplitude
-    float field_24;   // +0x24 swing width
-    float field_28;   // +0x28 hold-in time
-    float field_2c;   // +0x2c duration
-    float field_30;   // +0x30 lead-in fade length
-    float field_34;   // +0x34 tail fade length
-    float field_38;   // +0x38 end-scale factor
+    float wobbleLimit;        // +0x1c accumulator limit
+    float swingAmplitude;     // +0x20 swing amplitude
+    float swingWidth;         // +0x24 swing width
+    float holdInTime;         // +0x28 hold-in time
+    float duration;           // +0x2c duration
+    float leadInFadeLength;   // +0x30 lead-in fade length
+    float tailFadeLength;     // +0x34 tail fade length
+    float endScale;           // +0x38 end-scale factor
 };
 
 // Container updated by MapFxStepMenuChannels: two pairs of channels feeding the

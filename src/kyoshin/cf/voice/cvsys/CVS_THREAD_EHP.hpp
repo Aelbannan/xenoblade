@@ -18,12 +18,12 @@ namespace cf {
 class CVS_THREAD_EHP : public CVS_THREAD {
 public:
     CVS_THREAD_EHP(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp)
-        : field_0x20(handle), field_0x24(owner2), field_0x28(hp) {
-        memset(field_0x2c, 0, sizeof field_0x2c);
-        field_0x3c = 0;
-        field_0x38 = 0;
-        field_0x40 = 0;
-        field_0x44 = ml::math::mtRand(2) != 0;
+        : mGaugeActor(handle), mOwnerActor(owner2), mHp(hp) {
+        memset(mRotatingVoiceHandles, 0, sizeof mRotatingVoiceHandles);
+        mSlotCount = 0;
+        mCurrentRotatingIndex = 0;
+        mStopSlotIndex = 0;
+        mReverseDirection = ml::math::mtRand(2) != 0;
     }
 
     static CVS_THREAD_EHP* create(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp);
@@ -38,14 +38,14 @@ public:
     void playEhpSlot2();
     void EhpVxOnComplete();
 
-    cf::CfObjectActor* field_0x20;    // 0x20: voice handle slot 1 (gauge owner)
-    cf::CfObjectActor* field_0x24;    // 0x24: voice handle slot 2
-    s32 field_0x28;              // 0x28: third constructor parameter
-    cf::CfObjectActor* field_0x2c[3]; // 0x2C: rotating voice handle slots
-    s32 field_0x38;              // 0x38: current rotating index
-    s32 field_0x3c;              // 0x3C: slot count / wrap bound
-    s32 field_0x40;              // 0x40: stop/target index
-    u8 field_0x44;               // 0x44: direction flag (0 = forward)
+    cf::CfObjectActor* mGaugeActor;              // 0x20: gauge owner actor (HP-gauge reads)
+    cf::CfObjectActor* mOwnerActor;              // 0x24: owner actor (battle-lock / sub-state reads)
+    s32 mHp;                                     // 0x28: HP value passed to create() (third parameter)
+    cf::CfObjectActor* mRotatingVoiceHandles[3]; // 0x2C: rotating voice handle slots
+    s32 mCurrentRotatingIndex;                   // 0x38: current rotating slot index
+    s32 mSlotCount;                              // 0x3C: collected slot count / wrap bound
+    s32 mStopSlotIndex;                          // 0x40: stop/target rotating index
+    u8 mReverseDirection;                        // 0x44: direction flag (0 = forward, nonzero = backward)
 };
 
 } // namespace cf

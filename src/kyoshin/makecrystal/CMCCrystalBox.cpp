@@ -187,7 +187,7 @@ CMCCrystalItemObj* CMCCrystalData::getItemObject(u8 idx) {
 void CMCCrystalBox::refreshCrystalBoxName() {
     CMCCrystalData* d = &this->data;
     if (this->mSelTable.mCount == 0) {
-        d->collectByTarget(this->field_14EC[(s8)this->field_14F2]);
+        d->collectByTarget(this->field_14EC[(s8)this->pageIndex]);
     }
     u8 limit = d->limit != 0 ? d->limit : 1;
     setLayoutTextBoxNumber((nw4r::lyt::Layout*)this->mLayout,
@@ -205,13 +205,13 @@ void CMCCrystalBox::setCrystalNameLabel() {
     // saved register), matching retail's {d:r29, idx:r30, q:r31}.
     CMCCrystalItemObj* q;
     u16 p;
-    u8 idx = this->unk2CC + (u8)this->unk2CD * 10;
+    u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
     CMCCrystalData* d = &this->data;
     char* name = d->getItemName(idx);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)this->mLayout,
                   sMakeCrystalStrings + 0x18e, name, 0);
     if (func_8021A8EC(&this->crystalInfo) != 0) {
-        if ((s8)this->unk2CD < 3) {
+        if ((s8)this->cursorRow < 3) {
             // Retail evaluates MakeCrystal_GetItemObject before MakeCrystal_GetSubCategory and keeps
             // the object pointer result in a saved register across the second
             // call.
@@ -352,18 +352,18 @@ void CMCCrystalData::sortKeyOrder() {
 CMCCrystalBox::CMCCrystalBox(u8 parentType)
     : mFileHandle0(0), mFileHandle1(0), mFileHandle2(0), mArcAcc0(0), mArcAcc1(0),
       mLayout(0), mAnim0(0), mAnim1(0), mAnim2(0), mAnim3(0), mAnim4(0), mAnim5(0),
-      mAnim6(0), mAnim7(0), mAnim8(0), unk60(0), unk64(0), unk68(0), unk69(1),
-      mScrollBar(0), sysWin(0), unk2CC(0), unk2CD(0), unk2CE(0), unk2CF(0),
-      unk2D0(parentType), unk2D1(0), unk2D2(1), unk2D3(0), unk2D4(0), unk2D5(0) {
-    field_14F1 = 0;
-    field_14F2 = 0;
-    unk1500 = 0;
-    unk1501 = 0;
-    unk1502 = 0;
-    unk1503 = 0;
-    unk1504 = 0;
-    field_1506 = 0;
-    field_1507 = 0;
+      mAnim6(0), mAnim7(0), mAnim8(0), loaded(0), state(0), ready(0), active(1),
+      mScrollBar(0), sysWin(0), cursorCol(0), cursorRow(0), sortMenuOpen(0), unk2CF(0),
+      parentType(parentType), windowKindActive(0), unk2D2(1), kindPhase(0), kindA(0), kindB(0) {
+    pageCount = 0;
+    pageIndex = 0;
+    gridActive = 0;
+    gridCursorRow = 0;
+    gridCursorCol = 0;
+    gridCount = 0;
+    cursorCrystalId = 0;
+    sortCursor = 0;
+    sortTop = 0;
     memset(&field_14EC[0], 0, 5);
 }
 
@@ -411,19 +411,19 @@ void CMCCrystalBox::initCrystalBoxResources() {
 // in a non-zero state, dispatch on the state through the jump table, then
 // refresh the layout anim, sort menu, crystal info and all cursor sub-views.
 void CMCCrystalBox::updateCrystalBoxState() {
-    if (this->unk60 == 0) return;
-    if (this->unk64 == 0) return;
+    if (this->loaded == 0) return;
+    if (this->state == 0) return;
     // Routing per retail jumptable_eu_80535C20 (15 entries): slot 0 routes
     // to the shared tail (empty case), slots 1..14 hold the handlers in
     // order, so the bound immediate is cmpli 14.
-    switch (this->unk64) {
+    switch (this->state) {
     case 0: break;
     case 1: onCrystalAnimToState2(); break;
     case 2: onCrystalAnimToState3(); break;
     case 3: advanceAnimTransform(this->mAnim2, 1.0f); break;
     case 4: onCrystalAnimToState5(); break;
     case 5: onCrystalAnimToIdle(); break;
-    case 6: playCrystalAnim14(); this->unk64 = 7; break;
+    case 6: playCrystalAnim14(); this->state = 7; break;
     case 7: onCrystalAnim14Idle(); break;
     case 8: onCrystalAnimToState9(); break;
     case 9: onCrystalAnim9ToState3(); break;
@@ -452,8 +452,8 @@ void CMCCrystalBox::updateCrystalBoxState() {
 // Retail 0x80216260: draw the crystal box sub-views.
 // stmw r30 frame + r30-before-r31 copy order are the -O4,s shapes (unit flag).
 void CMCCrystalBox::drawCrystalBox(nw4r::lyt::DrawInfo* di) {
-    if (this->unk60 == 0) return;
-    if (this->unk64 == 0) return;
+    if (this->loaded == 0) return;
+    if (this->state == 0) return;
     drawLayout((nw4r::lyt::Layout*)this->mLayout, di, 0, 1);
     this->crystalInfo.DrawLayout(di);
     this->sortMenu.Draw(di);
@@ -480,8 +480,8 @@ void CMCCrystalBox::teardownCrystalBox() {
     closeFileHandle((CFileHandle**)&this->mFileHandle1);
     closeFileHandle((CFileHandle**)&this->mFileHandle2);
 
-    if (this->unk60 != 0) {
-        this->unk60 = 0;
+    if (this->loaded != 0) {
+        this->loaded = 0;
         if (this->mLayout != 0) {
             delete this->mLayout;
             this->mLayout = 0;
@@ -508,16 +508,16 @@ int CMCCrystalBox::isCrystalBoxReady() {
     if (this->sortMenu.IsReady() == 0) return 0;
     if (func_8021A8EC(&this->crystalInfo) == 0) return 0;
     if (this->mScrollBar.isVisible() == 0) return 0;
-    if (reinterpret_cast<CSysWin*>(&this->sysWin)->isReady() != 0) return this->unk68;
+    if (reinterpret_cast<CSysWin*>(&this->sysWin)->isReady() != 0) return this->ready;
     return 0;
 }
 
-int CMCCrystalBox::getCrystalBoxActive() { return this->unk69; }
+int CMCCrystalBox::getCrystalBoxActive() { return this->active; }
 
 int CMCCrystalBox::isCrystalBoxBusy() {
-    if (this->unk2D1 != 0) return 1;
-    if (this->unk1500 != 0) return 1;
-    return this->unk2CE;
+    if (this->windowKindActive != 0) return 1;
+    if (this->gridActive != 0) return 1;
+    return this->sortMenuOpen;
 }
 
 int CMCCrystalBox::getCrystalBoxSysWin() { return reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened(); }
@@ -526,14 +526,14 @@ int CMCCrystalBox::getCrystalBoxSysWin() { return reinterpret_cast<CSysWin*>(&th
 // current item, and point the scrollbar at the selected vec.
 // _savegpr_28/_restgpr_28 out-of-line saves are the -O4,s shape (unit flag).
 void CMCCrystalBox::openCrystalBox() {
-    if (this->unk64 != 0) return;
-    this->unk64 = 1;
-    this->unk69 = 0;
+    if (this->state != 0) return;
+    this->state = 1;
+    this->active = 0;
     rebuildCrystalSortMenu();
     this->crystalInfo.OpenFromClosed();
     // idx materialized before d's address so MWCC assigns idx:r30, d:r29
     // (retail order).
-    u8 idx = this->unk2CC + this->unk2CD * 10;
+    u8 idx = this->cursorCol + this->cursorRow * 10;
     CMCCrystalData* d = &this->data;
     // Nested-call form: MWCC evaluates MakeCrystal_GetItemObject (rightmost arg) first
     // like retail.
@@ -553,10 +553,10 @@ void CMCCrystalBox::openCrystalBox() {
 }
 
 void CMCCrystalBox::enterCrystalBoxState4() {
-    if (this->unk64 != 3) return;
-    if (this->unk2CE != 0) return;
-    this->unk64 = 4;
-    this->unk69 = 0;
+    if (this->state != 3) return;
+    if (this->sortMenuOpen != 0) return;
+    this->state = 4;
+    this->active = 0;
     this->mCur07.SetVisible(0);
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
@@ -568,10 +568,10 @@ void CMCCrystalBox::enterCrystalBoxState4() {
 
 // Retail 0x802166E4: set state 6 and reset all sub-views.
 void CMCCrystalBox::enterCrystalBoxState6() {
-    if (this->unk64 != 3) return;
-    if (this->unk2CE != 0) return;
-    this->unk64 = 6;
-    this->unk69 = 0;
+    if (this->state != 3) return;
+    if (this->sortMenuOpen != 0) return;
+    this->state = 6;
+    this->active = 0;
     this->mCur07.SetVisible(0);
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
@@ -583,10 +583,10 @@ void CMCCrystalBox::enterCrystalBoxState6() {
 }
 
 void CMCCrystalBox::enterCrystalBoxState8() {
-    if (this->unk64 != 3) return;
-    if (this->unk2CE != 0) return;
-    this->unk64 = 8;
-    this->unk69 = 0;
+    if (this->state != 3) return;
+    if (this->sortMenuOpen != 0) return;
+    this->state = 8;
+    this->active = 0;
     this->mCur07.SetVisible(0);
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
@@ -597,10 +597,10 @@ void CMCCrystalBox::enterCrystalBoxState8() {
 }
 
 void CMCCrystalBox::enterCrystalBoxState13() {
-    if (this->unk64 != 3) return;
-    if (this->unk2CE != 0) return;
-    this->unk64 = 0xd;
-    this->unk69 = 0;
+    if (this->state != 3) return;
+    if (this->sortMenuOpen != 0) return;
+    this->state = 0xd;
+    this->active = 0;
     this->mCur07.SetVisible(0);
     this->mCur09.SetVisible(0);
     this->mCur16.SetVisible(0);
@@ -610,39 +610,39 @@ void CMCCrystalBox::enterCrystalBoxState13() {
 }
 
 // Retail 0x802168AC: cursor-up update callback. While the grid counter
-// animation runs, step unk1501/unk1502 backwards through the 8x8 page; when
+// animation runs, step gridCursorRow/gridCursorCol backwards through the 8x8 page; when
 // the sort sub-menu is open scroll it up one entry; otherwise step the item
-// cursor (unk2CD) down with per-window-kind wrap rules and refresh.
+// cursor (cursorRow) down with per-window-kind wrap rules and refresh.
 void CMCCrystalBox::stepCrystalBoxCursorPrev() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) {
-        u8 v = this->unk1501 - 1;
-        this->unk1501 = v;
+    if (this->gridActive != 0) {
+        u8 v = this->gridCursorRow - 1;
+        this->gridCursorRow = v;
         if ((s8)v >= 0) {
             // still inside the row block
         } else {
-            this->unk1501 = 0;
-            u8 w = this->unk1502 - 1;
-            this->unk1502 = w;
+            this->gridCursorRow = 0;
+            u8 w = this->gridCursorCol - 1;
+            this->gridCursorCol = w;
             if ((s8)w < 0) {
-                if ((s8)this->unk1503 >= 8) {
-                    this->unk1501 = 7;
-                    this->unk1502 = this->unk1503 - 8;
+                if ((s8)this->gridCount >= 8) {
+                    this->gridCursorRow = 7;
+                    this->gridCursorCol = this->gridCount - 8;
                 } else {
-                    u8 t = this->unk1503 - 1;
-                    this->unk1501 = t;
-                    this->unk1502 = 0;
+                    u8 t = this->gridCount - 1;
+                    this->gridCursorRow = t;
+                    this->gridCursorCol = 0;
                     if ((s8)t < 0) {
-                        this->unk1501 = 0;
+                        this->gridCursorRow = 0;
                     }
                 }
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->unk1502);
+        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
         playUISound(1);
-    } else if (this->unk2CE != 0) {
+    } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: scroll up one entry and move the cursor.
         // Distinct expression shapes per call keep MWCC from merging the
         // this+0xFC address computations (retail recomputes each one).
@@ -651,7 +651,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
         this->mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
-        if (this->unk2D1 != 0) return;
+        if (this->windowKindActive != 0) return;
         // One guard condition wrapping the step body: retail's short-circuit
         // chain jumps into the step code (beq/blt) or over it to the exit
         // (the trailing `b`), so the guards must share a single `if`.
@@ -659,17 +659,17 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
             (this->mSelTable.mCount != 8 && getCrystalSelTopCount() == 0 &&
              (this->mSelTable.mCount < 2 || this->data.allFlagsSet() == 0))) {
             // Step the item cursor down, wrapping -3 back to 2.
-            s8 v = this->unk2CD - 1;
-            this->unk2CD = v;
-            if ((s8)this->unk2CD < -2) {
-                this->unk2CD = 2;
+            s8 v = this->cursorRow - 1;
+            this->cursorRow = v;
+            if ((s8)this->cursorRow < -2) {
+                this->cursorRow = 2;
             }
             if (*(u8*)&this->mSelTable.mCount > 1) { // per-arm reload
-                if ((s8)this->unk2CD == -1) this->unk2CD = -2;
+                if ((s8)this->cursorRow == -1) this->cursorRow = -2;
             } else if (this->mSelTable.mCount == 1) {
-                if ((s8)this->unk2CD < 0) this->unk2CD = 2;
+                if ((s8)this->cursorRow < 0) this->cursorRow = 2;
             } else {
-                if ((s8)this->unk2CD == -2) this->unk2CD = 2;
+                if ((s8)this->cursorRow == -2) this->cursorRow = 2;
             }
             refreshCrystalBoxCursors();
             setCrystalNameLabel();
@@ -680,40 +680,40 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
 }
 
 // Retail 0x80216AD4: update-callback when the sort sub-menu is open and the
-// counter animation is running. unk1501/unk1502 are the row/column cursor of
-// the 8x8 grid; unk1503 is the page size. The >=8 branch advances by one row
+// counter animation is running. gridCursorRow/gridCursorCol are the row/column cursor of
+// the 8x8 grid; gridCount is the page size. The >=8 branch advances by one row
 // (wraps at the page size), the <8 branch advances within the row. When the
 // sort sub-menu is active instead, scroll it down and drive the +0x9C cursor
-// through its slot-0x10 virtual; otherwise step the item cursor (unk2CD),
+// through its slot-0x10 virtual; otherwise step the item cursor (cursorRow),
 // resolving the new row from the crystal table, and refresh.
 void CMCCrystalBox::stepCrystalBoxCursorNext() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) {
-        s8 limit = (s8)this->unk1503;
+    if (this->gridActive != 0) {
+        s8 limit = (s8)this->gridCount;
         if (limit >= 8) {
-            u8 v = (u8)(this->unk1501 + 1);
-            this->unk1501 = v;
+            u8 v = (u8)(this->gridCursorRow + 1);
+            this->gridCursorRow = v;
             if ((s8)v >= 8) {
-                this->unk1501 = 7;
-                this->unk1502 = this->unk1502 + 1;
-                if ((s8)this->unk1502 > limit - 8) {
-                    this->unk1501 = 0;
-                    this->unk1502 = 0;
+                this->gridCursorRow = 7;
+                this->gridCursorCol = this->gridCursorCol + 1;
+                if ((s8)this->gridCursorCol > limit - 8) {
+                    this->gridCursorRow = 0;
+                    this->gridCursorCol = 0;
                 }
             }
         } else {
-            u8 v = (u8)(this->unk1501 + 1);
-            this->unk1501 = v;
+            u8 v = (u8)(this->gridCursorRow + 1);
+            this->gridCursorRow = v;
             if ((s8)v >= limit) {
-                this->unk1501 = 0;
-                this->unk1502 = 0;
+                this->gridCursorRow = 0;
+                this->gridCursorCol = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->unk1502);
+        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
         playUISound(1);
-    } else if (this->unk2CE != 0) {
+    } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: scroll down one entry and move the cursor.
         this->sortMenu.CursorDown();
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
@@ -722,22 +722,22 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
     } else {
         // All guards share one condition: retail's short-circuit chain jumps
         // into the step code (beq/blt) or over it to the exit (trailing `b`).
-        if (this->unk2D1 == 0 &&
+        if (this->windowKindActive == 0 &&
             (this->data.count == 0 ||
              (this->mSelTable.mCount != 8 && getCrystalSelTopCount() == 0 &&
               (this->mSelTable.mCount < 2 || this->data.allFlagsSet() == 0)))) {
-            // Step the item cursor (s8 unk2CD), wrapping at 2.
-            s8 v = this->unk2CD + 1;
-            this->unk2CD = v;
-            if ((s8)this->unk2CD > 2) {
-                this->unk2CD = -2;
+            // Step the item cursor (s8 cursorRow), wrapping at 2.
+            s8 v = this->cursorRow + 1;
+            this->cursorRow = v;
+            if ((s8)this->cursorRow > 2) {
+                this->cursorRow = -2;
             }
             if (this->mSelTable.mCount >= 2) {
-                if ((s8)this->unk2CD == -1) this->unk2CD = 0;
+                if ((s8)this->cursorRow == -1) this->cursorRow = 0;
             } else if (this->mSelTable.mCount >= 1) {
-                if ((s8)this->unk2CD == -2) this->unk2CD = 0;
+                if ((s8)this->cursorRow == -2) this->cursorRow = 0;
             } else {
-                if ((s8)this->unk2CD == -2) this->unk2CD = -1;
+                if ((s8)this->cursorRow == -2) this->cursorRow = -1;
             }
             refreshCrystalBoxCursors();
             setCrystalNameLabel();
@@ -748,35 +748,35 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
 }
 
 // Retail 0x80216D14: update-callback mirror of stepCrystalBoxCursorNext with the
-// counter animation stepped in the opposite direction: unk1502 decrements by
-// the page size (8) and the row cursor wraps through the page; when unk2D1 is
-// set, the window-kind byte (unk2D3) selects between the -0x2D4/-0x2D5
+// counter animation stepped in the opposite direction: gridCursorCol decrements by
+// the page size (8) and the row cursor wraps through the page; when windowKindActive is
+// set, the window-kind byte (kindPhase) selects between the -0x2D4/-0x2D5
 // decrement paths and drives the +0x64 state / anim; otherwise the item
-// cursor is stepped back (unk2CD) with the -0x2CC countdown.
+// cursor is stepped back (cursorRow) with the -0x2CC countdown.
 void CMCCrystalBox::stepCrystalBoxPageBack() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) {
-        if ((s8)this->unk1503 >= 8) {
-            u8 w = (u8)(this->unk1502 - 8);
-            this->unk1502 = w;
+    if (this->gridActive != 0) {
+        if ((s8)this->gridCount >= 8) {
+            u8 w = (u8)(this->gridCursorCol - 8);
+            this->gridCursorCol = w;
             if ((s8)w < 0) {
                 // keep w+7 as an int expression: retail stores the unmasked
                 // sum and only masks for the sign test
-                this->unk1501 = w + 7;
-                this->unk1502 = 0;
+                this->gridCursorRow = w + 7;
+                this->gridCursorCol = 0;
                 if ((s8)(u8)(w + 7) < 0) {
-                    this->unk1501 = 0;
+                    this->gridCursorRow = 0;
                 }
             }
         } else {
-            this->unk1501 = 0;
-            this->unk1502 = 0;
+            this->gridCursorRow = 0;
+            this->gridCursorCol = 0;
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)this->unk1502s);
+        this->mScrollBar.PlaceThumb((u16)this->gridCursorColS);
         playUISound(1);
-    } else if (this->unk2CE != 0) {
+    } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: page up one page and move the cursor.
         this->sortMenu.PageUp();
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
@@ -784,37 +784,37 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
         playUISound(1);
     } else {
         // retail tests the raw byte here (no sign extension)
-        if (this->unk2D1 != 0) {
-            // Window-kind path: unk2D3 0 decrements the -0x2D4 byte, unk2D3
+        if (this->windowKindActive != 0) {
+            // Window-kind path: kindPhase 0 decrements the -0x2D4 byte, kindPhase
             // 1 (with enough room) decrements -0x2D5 and re-syncs them, then
             // enters state 11 and plays back animation 12.
-            if ((s8)this->unk2D3 == 2) return;
+            if ((s8)this->kindPhase == 2) return;
             u8 g = code80135FDC_getByte_64077();
-            if ((s8)this->unk2D3 == 0) {
-                int v = this->unk2D4 - 1;
-                this->unk2D4 = v;
+            if ((s8)this->kindPhase == 0) {
+                int v = this->kindA - 1;
+                this->kindA = v;
                 if ((s8)(u8)v < 0) {
-                    this->unk2D4 = g - 1;
+                    this->kindA = g - 1;
                 }
                 showCrystalBoxStatus();
                 playUISound(1);
-            } else if ((s8)this->unk2D3 == 1) {
+            } else if ((s8)this->kindPhase == 1) {
                 if ((u8)g <= 2) return;
                 // int temps: retail masks after the store (clrlwi+extsb)
-                int v = this->unk2D5 - 1;
-                this->unk2D5 = v;
+                int v = this->kindB - 1;
+                this->kindB = v;
                 if ((s8)(u8)v < 0) {
-                    this->unk2D5 = g - 1;
+                    this->kindB = g - 1;
                 }
-                if ((s8)this->unk2D5 == (s8)this->unk2D4) {
-                    int v2 = this->unk2D5 - 1;
-                    this->unk2D5 = v2;
+                if ((s8)this->kindB == (s8)this->kindA) {
+                    int v2 = this->kindB - 1;
+                    this->kindB = v2;
                     if ((s8)(u8)v2 < 0) {
-                        this->unk2D5 = g - 1;
+                        this->kindB = g - 1;
                     }
                 }
                 showCrystalBoxStatus();
-                this->unk64 = 11;
+                this->state = 11;
                 playCrystalAnim12();
                 playUISound(1);
             }
@@ -822,21 +822,21 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
             // Item cursor path: skip the -2 sentinel; at -1 the countdown
             // reloads the whole list (no sound), otherwise -0x2CC counts
             // down to 9.
-            if ((s8)this->unk2CD == -2) return;
-            if ((s8)this->unk2CD == -1) {
+            if ((s8)this->cursorRow == -2) return;
+            if ((s8)this->cursorRow == -1) {
                 tickCrystalBoxPageBack();
                 refreshCrystalBoxCursors();
             } else {
-                int c = this->unk2CC;
+                int c = this->cursorCol;
                 if ((s8)c == 0) {
-                    this->unk2CC = 9;
+                    this->cursorCol = 9;
                     confirmCrystalUnselect();
                     refreshCrystalBoxCursors();
                 } else {
                     int v = c - 1;
-                    this->unk2CC = v;
+                    this->cursorCol = v;
                     if ((s8)(u8)v < 0) {
-                        this->unk2CC = 9;
+                        this->cursorCol = 9;
                     }
                     refreshCrystalBoxCursors();
                     setCrystalNameLabel();
@@ -849,59 +849,59 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
 }
 
 // Retail 0x80216F9C: update-callback mirror of stepCrystalBoxPageBack with the
-// counter animation stepped FORWARD: unk1502 increments by the page size (8)
-// with carry into unk1501; the window-kind path increments -0x2D4/-0x2D5
+// counter animation stepped FORWARD: gridCursorCol increments by the page size (8)
+// with carry into gridCursorRow; the window-kind path increments -0x2D4/-0x2D5
 // (wrapping at the byte from code80135FDC_getByte_64077) before entering
 // state 11; the item-cursor path counts -0x2CC up to 9 then wraps to 0.
 void CMCCrystalBox::pageCrystalBoxCursorFwd() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) {
-        s8 lim = (s8)this->unk1503;
+    if (this->gridActive != 0) {
+        s8 lim = (s8)this->gridCount;
         if (lim >= 8) {
-            u8 w = (u8)(this->unk1502 + 8);
-            this->unk1502 = w;
+            u8 w = (u8)(this->gridCursorCol + 8);
+            this->gridCursorCol = w;
             if ((s8)w > lim - 8) {
                 u8 t = (u8)((u8)w - (lim - 8));
-                this->unk1501 = t;
-                this->unk1502 = (u8)(this->unk1503 - 8);
+                this->gridCursorRow = t;
+                this->gridCursorCol = (u8)(this->gridCount - 8);
                 if ((s8)t >= 8) {
-                    this->unk1501 = 7;
+                    this->gridCursorRow = 7;
                 }
             }
         } else {
-            u8 t = (u8)(this->unk1503 - 1);
-            this->unk1501 = t;
-            this->unk1502 = 0;
+            u8 t = (u8)(this->gridCount - 1);
+            this->gridCursorRow = t;
+            this->gridCursorCol = 0;
             if ((s8)t < 0) {
-                this->unk1501 = 0;
+                this->gridCursorRow = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->unk1502);
+        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
         playUISound(1);
-    } else if (this->unk2CE != 0) {
+    } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: page down one page and move the cursor.
         this->sortMenu.PageDown();
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
         this->mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
-        if (this->unk2D1 == 0) {
+        if (this->windowKindActive == 0) {
             // Item cursor path: at -1 reload the list, otherwise -0x2CC
             // counts up and wraps at 10.
-            if ((s8)this->unk2CD == -2) return;
-            if ((s8)this->unk2CD != -1) {
-                u8 c = this->unk2CC;
+            if ((s8)this->cursorRow == -2) return;
+            if ((s8)this->cursorRow != -1) {
+                u8 c = this->cursorCol;
                 if (c == 9) {
-                    this->unk2CC = 0;
+                    this->cursorCol = 0;
                     confirmCrystalSelect();
                     refreshCrystalBoxCursors();
                 } else {
                     u8 v = (u8)(c + 1);
-                    this->unk2CC = v;
+                    this->cursorCol = v;
                     if ((s8)v >= 10) {
-                        this->unk2CC = 0;
+                        this->cursorCol = 0;
                     }
                     refreshCrystalBoxCursors();
                     setCrystalNameLabel();
@@ -913,37 +913,37 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
                 refreshCrystalBoxCursors();
             }
         } else {
-            // Window-kind path: unk2D3 0 increments -0x2D4 (wrapping at g);
-            // unk2D3 1 increments -0x2D5 (also wrapping) and re-syncs the
+            // Window-kind path: kindPhase 0 increments -0x2D4 (wrapping at g);
+            // kindPhase 1 increments -0x2D5 (also wrapping) and re-syncs the
             // pair when equal, then enters state 11 and plays animation 12.
-            if (this->unk2D3 == 2) return;
+            if (this->kindPhase == 2) return;
             u8 g = code80135FDC_getByte_64077();
-            if ((s8)this->unk2D3 == 0) {
-                u8 v = (u8)(this->unk2D4 + 1);
-                this->unk2D4 = v;
+            if ((s8)this->kindPhase == 0) {
+                u8 v = (u8)(this->kindA + 1);
+                this->kindA = v;
                 if ((s8)v >= (u8)g) {
-                    this->unk2D4 = 0;
+                    this->kindA = 0;
                 }
                 showCrystalBoxStatus();
                 playUISound(1);
-            } else if ((s8)this->unk2D3 == 1) {
+            } else if ((s8)this->kindPhase == 1) {
                 if ((u8)g <= 2) return;
-                u8 v = (u8)(this->unk2D5 + 1);
-                this->unk2D5 = v;
+                u8 v = (u8)(this->kindB + 1);
+                this->kindB = v;
                 if ((s8)v >= (u8)g) {
-                    this->unk2D5 = 0;
+                    this->kindB = 0;
                 }
-                s8 d5 = (s8)this->unk2D5;
-                s8 d4 = (s8)this->unk2D4;
+                s8 d5 = (s8)this->kindB;
+                s8 d4 = (s8)this->kindA;
                 if (d5 == d4) {
                     u8 v2 = (u8)(d5 + 1);
-                    this->unk2D5 = v2;
+                    this->kindB = v2;
                     if ((s8)v2 >= (u8)g) {
-                        this->unk2D5 = 0;
+                        this->kindB = 0;
                     }
                 }
                 showCrystalBoxStatus();
-                this->unk64 = 11;
+                this->state = 11;
                 playCrystalAnim12();
                 playUISound(1);
             }
@@ -953,9 +953,9 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
 
 void CMCCrystalBox::confirmCrystalSelect() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk2CE != 0) return;
-    if (this->unk2D1 != 0) return;
-    if ((s8)this->unk2CD == -2) return;
+    if (this->sortMenuOpen != 0) return;
+    if (this->windowKindActive != 0) return;
+    if ((s8)this->cursorRow == -2) return;
 
     this->data.nextPage();
     updateCrystalBoxRows();
@@ -966,9 +966,9 @@ void CMCCrystalBox::confirmCrystalSelect() {
 
 void CMCCrystalBox::confirmCrystalUnselect() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk2CE != 0) return;
-    if (this->unk2D1 != 0) return;
-    if ((s8)this->unk2CD == -2) return;
+    if (this->sortMenuOpen != 0) return;
+    if (this->windowKindActive != 0) return;
+    if ((s8)this->cursorRow == -2) return;
 
     this->data.prevPage();
     updateCrystalBoxRows();
@@ -977,22 +977,22 @@ void CMCCrystalBox::confirmCrystalUnselect() {
     playUISound(0xa);
 }
 // Retail 0x80217370: open/close the sort sub-menu. When a sub-menu is active
-// (unk2CE) it is closed; otherwise the sort menu is opened: two layout panes
+// (sortMenuOpen) it is closed; otherwise the sort menu is opened: two layout panes
 // are formatted, copied into the sort menu, the countdown label refreshed, and
 // the +0x9C cursor is driven through its slot-0x10 virtual. stmw r28 frame is
 // the -O4,s shape (unit flag).
 void CMCCrystalBox::toggleCrystalSortMenu() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) return;
-    if (this->unk2D1 != 0) return;
-    if ((s8)this->unk2CD == -2) return;
-    if (this->unk2CE != 0) {
+    if (this->gridActive != 0) return;
+    if (this->windowKindActive != 0) return;
+    if ((s8)this->cursorRow == -2) return;
+    if (this->sortMenuOpen != 0) {
         if (this->sortMenu.IsIdle() == 0) return;
         refreshCrystalBoxCursors();
         this->mCur07.SetVisible(1);
         this->mCur18A.SetVisible(0);
         this->sortMenu.Close();
-        this->unk2CE = 0;
+        this->sortMenuOpen = 0;
         playUISound(6);
     } else {
         if (this->sortMenu.IsIdle() == 0) return;
@@ -1004,20 +1004,20 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
         ScalePaneWorldPos(&local, sub->vf_3C(base + 0x5a, 1),
                       sub->vf_3C(base + 0x63, 1), (nw4r::lyt::Pane*)sub);
         this->sortMenu.SetPos(&local);
-        this->sortMenu.SetSelect((u8)(this->field_1506 + this->field_1507));
+        this->sortMenu.SetSelect((u8)(this->sortCursor + this->sortTop));
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
         this->mCur18A.setRootPaneTranslate(&pos);
         this->mCur18A.SetVisible(1);
         this->mCur07.SetVisible(0);
         this->sortMenu.Open();
-        this->unk2CE = 1;
+        this->sortMenuOpen = 1;
         this->unk2CF = 0;
         playUISound(3);
     }
 }
 
 // Retail 0x80217518: per-frame crystal-box update callback. While the system
-// window is open, keep its animation alive (unk1500 grid); otherwise close
+// window is open, keep its animation alive (gridActive grid); otherwise close
 // the sort menu, step the window-kind counter, or scan the crystal table for
 // the selected slot. The scan block is duplicated in source because retail
 // holds two inline copies (one for the count!=0 gate, one for the a0
@@ -1030,32 +1030,32 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             return;
         }
         reinterpret_cast<CSysWin*>(&this->sysWin)->advancePhase3();
-        if (this->unk1500 != 0) {
+        if (this->gridActive != 0) {
             this->mCur18B.SetVisible(1);
         }
-    } else if (this->unk1500 != 0) {
-        this->unk1500 = 0;
-        this->unk1501 = 0;
-        this->unk1502 = 0;
+    } else if (this->gridActive != 0) {
+        this->gridActive = 0;
+        this->gridCursorRow = 0;
+        this->gridCursorCol = 0;
         refreshCrystalBoxCursors();
         rebuildCrystalGridTable();
-    } else if (this->unk2CE != 0) {
+    } else if (this->sortMenuOpen != 0) {
         refreshCrystalBoxCursors();
         this->mCur07.SetVisible(1);
         this->mCur18A.SetVisible(0);
         this->sortMenu.Close();
-        this->unk2CE = 0;
-    } else if (this->unk2D1 != 0) {
-        if (this->unk64 != 3) return;
-        if ((s8)this->unk2D3 == 0) {
-            this->unk2D1 = 0;
-            this->unk69 = 0;
+        this->sortMenuOpen = 0;
+    } else if (this->windowKindActive != 0) {
+        if (this->state != 3) return;
+        if ((s8)this->kindPhase == 0) {
+            this->windowKindActive = 0;
+            this->active = 0;
         } else {
-            this->unk2D3 = (u8)(this->unk2D3 - 1);
+            this->kindPhase = (u8)(this->kindPhase - 1);
             showCrystalBoxStatus();
             refreshCrystalBoxCursors();
-            if ((s8)this->unk2D3 == 0) {
-                this->unk64 = 12;
+            if ((s8)this->kindPhase == 0) {
+                this->state = 12;
                 playCrystalAnim13();
             }
             setPaneVisible((*(CLytVf3C**)((u8*)this->mLayout + 0x10))
@@ -1082,8 +1082,8 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
                 for (col = 0; col < 30; col++) {
                     if (d->getItemObject(col) == sel) {
                         d->setFlag(col, false);
-                        this->unk2CD = col != 0 ? col / 10 : 0;
-                        this->unk2CC = col != 0 ? col - this->unk2CD * 10 : 0;
+                        this->cursorRow = col != 0 ? col / 10 : 0;
+                        this->cursorCol = col != 0 ? col - this->cursorRow * 10 : 0;
                         refreshCrystalBoxCursors();
                         d->current = row;
                         found = 1;
@@ -1100,7 +1100,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             rebuildCrystalGridTable();
         } else {
             if (a0 == 0) {
-                this->unk69 = 0;
+                this->active = 0;
             } else {
                 // scan #2: same search for the a0 != 0 fallback
                 void* sel = (void*)selTable->getSelectEntry();
@@ -1115,8 +1115,8 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
                 for (col = 0; col < 30; col++) {
                     if (d->getItemObject(col) == sel) {
                         d->setFlag(col, false);
-                        this->unk2CD = col != 0 ? col / 10 : 0;
-                        this->unk2CC = col != 0 ? col - this->unk2CD * 10 : 0;
+                        this->cursorRow = col != 0 ? col / 10 : 0;
+                        this->cursorCol = col != 0 ? col - this->cursorRow * 10 : 0;
                         refreshCrystalBoxCursors();
                         d->current = row;
                         found = 1;
@@ -1253,26 +1253,26 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
     if (reinterpret_cast<CSysWin*>(&self->sysWin)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&self->sysWin)->isActive() == 0) return;
         reinterpret_cast<CSysWin*>(&self->sysWin)->advancePhase3();
-        if (self->unk1500 != 0) {
+        if (self->gridActive != 0) {
             self->mCur18B.SetVisible(1);
         }
-    } else if (self->unk1500 != 0) {
+    } else if (self->gridActive != 0) {
         return;
-    } else if (self->unk2CE != 0) {
+    } else if (self->sortMenuOpen != 0) {
         if (self->sortMenu.IsIdle() == 0) return;
         sel = self->sortMenu.GetSelect();
         CItemBlock_setFlag120EC(9, (u8)sel);
-        self->field_1506 = (u8)self->sortMenu.GetCursor();
-        self->field_1507 = (u8)self->sortMenu.GetTop();
+        self->sortCursor = (u8)self->sortMenu.GetCursor();
+        self->sortTop = (u8)self->sortMenu.GetTop();
         self->advanceCrystalBoxSortMenu(0);
         data = &self->data;
         data->sortIdOrder();
         if ((CItemBlock_getFlag120EC(9) & 0xffffU) == 0) {
             data->sortKeyOrder();
         }
-        self->unk2CC = 0;
-        if ((s8)self->unk2CD > 0) {
-            self->unk2CD = 0;
+        self->cursorCol = 0;
+        if ((s8)self->cursorRow > 0) {
+            self->cursorRow = 0;
         }
         self->refreshCrystalBoxCursors();
         data->current = 0;
@@ -1281,26 +1281,26 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
         self->rebuildCrystalSortMenu();
         self->rebuildCrystalGridTable();
         playUISound(3);
-    } else if (self->unk2D1 != 0) {
-        if (self->unk64 != 3) return;
-        if ((s8)self->unk2D3 == 2) {
-            self->unk2D1 = 0;
-            self->unk69 = 0;
+    } else if (self->windowKindActive != 0) {
+        if (self->state != 3) return;
+        if ((s8)self->kindPhase == 2) {
+            self->windowKindActive = 0;
+            self->active = 0;
         } else {
-            self->unk2D3 = self->unk2D3 + 1;
-            if ((s8)self->unk2D3 == 1) {
-                self->unk2D5 = self->unk2D4 + 1;
-                if ((s8)self->unk2D5 >= (int)code80135FDC_getByte_64077()) {
-                    self->unk2D5 = 0;
+            self->kindPhase = self->kindPhase + 1;
+            if ((s8)self->kindPhase == 1) {
+                self->kindB = self->kindA + 1;
+                if ((s8)self->kindB >= (int)code80135FDC_getByte_64077()) {
+                    self->kindB = 0;
                 }
             }
             self->showCrystalBoxStatus();
             self->refreshCrystalBoxCursors();
-            if ((s8)self->unk2D3 == 1) {
-                self->unk64 = 10;
+            if ((s8)self->kindPhase == 1) {
+                self->state = 10;
                 self->playCrystalAnim11();
             }
-            if ((s8)self->unk2D3 >= 2) {
+            if ((s8)self->kindPhase >= 2) {
                 setPaneVisible(((CrystalBoxSubObj5*)self->mLayout)->layout
                                    ->vf_3C(sMakeCrystalStrings + 0x72, 1),
                                0);
@@ -1308,11 +1308,11 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
         }
         playUISound(3);
     } else {
-        s8 sel = (s8)self->unk2CD;
+        s8 sel = (s8)self->cursorRow;
         CMCCrystalSelTable* table;
         if (sel == -1) return;
         if (sel != -2) {
-        idx = self->unk2CC + sel * 10;
+        idx = self->cursorCol + sel * 10;
         data = &self->data;
         item = data->getItemObject(idx);
         if (item == 0) return;
@@ -1364,7 +1364,7 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
         if (table->mCount >= 8 || self->getCrystalSelTopCount() != 0 ||
             self->data.allFlagsSet() != 0) {
             if (table->mCount >= 2) {
-                self->unk2CD = -2;
+                self->cursorRow = -2;
                 self->refreshCrystalBoxCursors();
             }
         }
@@ -1375,16 +1375,16 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
         self->rebuildCrystalGridTable();
         playUISound(3);
         } else {
-            self->unk2D1 = 1;
-            self->unk69 = 0;
+            self->windowKindActive = 1;
+            self->active = 0;
             playUISound(3);
         }
     }
 }
 
-u8 CMCCrystalBox::getCrystalBoxKindA() { return this->unk2D4; }
+u8 CMCCrystalBox::getCrystalBoxKindA() { return this->kindA; }
 
-u8 CMCCrystalBox::getCrystalBoxKindB() { return this->unk2D5; }
+u8 CMCCrystalBox::getCrystalBoxKindB() { return this->kindB; }
 
 // Retail 0x802180B4: rebuild the selected-crystal table. Re-initialises the
 // 32-slot transient sort table (via initCrystalBoxParamTbl), aggregates the 8-slot
@@ -1490,14 +1490,14 @@ unsigned long CMCCrystalSelTable::getItem(unsigned int idx) {
 
 
 void CMCCrystalBox::tickCrystalBoxPageFwd() {
-    if (this->unk2CE != 0) return;
-    if (this->unk2D1 != 0) return;
+    if (this->sortMenuOpen != 0) return;
+    if (this->windowKindActive != 0) return;
 
     // Countdown timer at +0x14F2 increments; when it exceeds +0x14F1 it wraps to 0.
-    u8 v = this->field_14F2 + 1;
-    this->field_14F2 = v;
-    if ((s8)v >= this->field_14F1) {
-        this->field_14F2 = 0;
+    u8 v = this->pageIndex + 1;
+    this->pageIndex = v;
+    if ((s8)v >= this->pageCount) {
+        this->pageIndex = 0;
     }
 
     refreshCrystalPagePair(0);
@@ -1506,14 +1506,14 @@ void CMCCrystalBox::tickCrystalBoxPageFwd() {
 }
 
 void CMCCrystalBox::tickCrystalBoxPageBack() {
-    if (this->unk2CE != 0) return;
-    if (this->unk2D1 != 0) return;
+    if (this->sortMenuOpen != 0) return;
+    if (this->windowKindActive != 0) return;
 
     // Countdown timer at +0x14F2; when it wraps sub-range, reload from +0x14F1.
-    u8 v = this->field_14F2 - 1;
-    this->field_14F2 = v;
+    u8 v = this->pageIndex - 1;
+    this->pageIndex = v;
     if ((s8)v < 0) {
-        this->field_14F2 = this->field_14F1 - 1;
+        this->pageIndex = this->pageCount - 1;
     }
 
     refreshCrystalPagePair(1);
@@ -1529,7 +1529,7 @@ void CMCCrystalBox::refreshCrystalPagePair(int dir) {
     u8 pair[2];
     char bufSel[0x20];   // fmt +0x86 (retail sp+0x30)
     char bufOther[0x20]; // fmt +0x95 (retail sp+0x10)
-    u8 t0 = this->field_14F2;
+    u8 t0 = this->pageIndex;
     pair[0] = t0;
     s8 sv = (s8)t0;
     // dir selects the neighbour: 0 -> sv-1, else sv+1. Retail hoists the
@@ -1542,8 +1542,8 @@ void CMCCrystalBox::refreshCrystalPagePair(int dir) {
     pair[1] = t1;
     s8 sc = (s8)t1;
     if (sc < 0) {
-        pair[1] = this->field_14F1 - 1;
-    } else if (sc >= this->field_14F1) {
+        pair[1] = this->pageCount - 1;
+    } else if (sc >= this->pageCount) {
         pair[1] = 0;
     }
     // Retail keeps the counter wide (unmasked cmpli against 2) but masks it
@@ -1559,7 +1559,7 @@ void CMCCrystalBox::refreshCrystalPagePair(int dir) {
         s32 idx = (s8)pair[(u8)i];
         bool flagB = false;
         if (this->field_14EC[idx] != 0) {
-            if (idx == (s8)this->field_14F2) {
+            if (idx == (s8)this->pageIndex) {
                 flagA = true;
                 flagB = false;
             } else {
@@ -1589,7 +1589,7 @@ void CMCCrystalBox::initCrystalPageLabels() {
     this->field_14EC[2] = 3;
     this->field_14EC[3] = 4;
     this->field_14EC[4] = 5;
-    this->field_14F1 = 5;
+    this->pageCount = 5;
     // Retail's loop tests the counter at the bottom (cmplwi/blt).
     u8 i;
     for (i = 0; i < 5; i++) {
@@ -1600,7 +1600,7 @@ void CMCCrystalBox::initCrystalPageLabels() {
         bool selVis = false;
         bool otherVis = false;
         if (this->field_14EC[idx] != 0) {
-            if (idx == (s8)this->field_14F2) {
+            if (idx == (s8)this->pageIndex) {
                 selVis = true;
                 otherVis = false;
             } else {
@@ -1627,41 +1627,41 @@ void CMCCrystalBox::initCrystalPageLabels() {
 // stmw r30 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::updateCrystalBoxSysWin() {
     if (this->sortMenu.IsOpen() != 0) return;
-    if ((s8)this->unk2CD == -1) return;
+    if ((s8)this->cursorRow == -1) return;
 
     if (this->mSelTable.mCount == 0) {
         if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) {
             // Window already open: keep it alive while the crystal animates.
-            if (this->unk1500 == 0) return;
+            if (this->gridActive == 0) return;
             if (reinterpret_cast<CSysWin*>(&this->sysWin)->isActive() == 0) return;
             reinterpret_cast<CSysWin*>(&this->sysWin)->advancePhase3();
-            if (this->unk1500 == 0) return;
+            if (this->gridActive == 0) return;
             this->mCur18B.SetVisible(1);
             return;
         }
         // No window: only open it when a crystal exists at the current slot.
         if (this->data.getItemObject(
-                          (u8)(this->unk2CC + (u8)this->unk2CD * 10)) == 0) {
+                          (u8)(this->cursorCol + (u8)this->cursorRow * 10)) == 0) {
             playUISound(5);
             return;
         }
     }
 
-    if (this->unk1500 != 0) {
+    if (this->gridActive != 0) {
         if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) {
             // Window already open: keep it alive while the crystal animates.
             if (reinterpret_cast<CSysWin*>(&this->sysWin)->isActive() == 0) return;
             reinterpret_cast<CSysWin*>(&this->sysWin)->advancePhase3();
-            if (this->unk1500 == 0) return;
+            if (this->gridActive == 0) return;
             this->mCur18B.SetVisible(1);
             return;
         }
-        if (this->unk1504 != 0) {
-            // Open the window with the current item name; unk1504 doubles as
+        if (this->cursorCrystalId != 0) {
+            // Open the window with the current item name; cursorCrystalId doubles as
             // the 3-arg BdatGetPtrDirect key (retail hoists the r5 load above the
             // branch that also tests it).
             char* msg = BdatGetPtrDirect((const void*)gpCrystalBoxSkillBdat,
-                                      sMakeCrystalStrings + 0xa4, this->unk1504);
+                                      sMakeCrystalStrings + 0xa4, this->cursorCrystalId);
             reinterpret_cast<CSysWin*>(&this->sysWin)->switchKindPane(0);
             reinterpret_cast<CSysWin*>(&this->sysWin)->setKindContent(reinterpret_cast<char*>((u32)msg), 0);
             reinterpret_cast<CSysWin*>(&this->sysWin)->applyKind(1);
@@ -1675,9 +1675,9 @@ void CMCCrystalBox::updateCrystalBoxSysWin() {
 
     // First open: mark active and refresh the list.
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    this->unk1500 = 1;
-    this->unk1501 = 0;
-    this->unk1502 = 0;
+    this->gridActive = 1;
+    this->gridCursorRow = 0;
+    this->gridCursorCol = 0;
     refreshCrystalBoxCursors();
     rebuildCrystalGridTable();
     playUISound(2);
@@ -1690,21 +1690,21 @@ void CMCCrystalBox::updateCrystalBoxSysWin() {
 int CMCCrystalBox::getCrystalBoxAction() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return 0x0;
     if (this->sortMenu.IsOpen() != 0) return 0x32;
-    if (this->unk1500 != 0) return 0x36;
-    if ((s8)this->unk2CD == -1) return 0x35;
-    if ((s8)this->unk2CD == -2) return 0x34;
-    u8 idx = this->unk2CC + (u8)this->unk2CD * 10;
+    if (this->gridActive != 0) return 0x36;
+    if ((s8)this->cursorRow == -1) return 0x35;
+    if ((s8)this->cursorRow == -2) return 0x34;
+    u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
     if (this->data.getFlag(idx) != 0) return 0x33;
     return 0x30 + (this->mSelTable.mCount != 0);
 }
 
 void CMCCrystalBox::deselectCrystalBoxItem() {
     if (reinterpret_cast<CSysWin*>(&this->sysWin)->isOpened() != 0) return;
-    if (this->unk1500 != 0) return;
-    if (this->unk2CE != 0) return;
-    if (this->unk2D1 != 0) return;
+    if (this->gridActive != 0) return;
+    if (this->sortMenuOpen != 0) return;
+    if (this->windowKindActive != 0) return;
     if (this->mSelTable.mCount != 0) return;
-    this->unk2CD = -1;
+    this->cursorRow = -1;
     refreshCrystalBoxCursors();
     setCrystalNameLabel();
     rebuildCrystalGridTable();
@@ -1715,16 +1715,16 @@ void CMCCrystalBox::deselectCrystalBoxItem() {
 // and play back animation 7.
 void CMCCrystalBox::onCrystalAnimToState2() {
     if (advanceAnimTransform(this->mAnim0, 1.0f) != 0) {
-        this->unk64 = 2;
+        this->state = 2;
         playCrystalAnim7();
     }
 }
 
 void CMCCrystalBox::onCrystalAnimToState3() {
     if (advanceAnimTransform(this->mAnim1, 1.0f) == 0) return;
-    this->unk64 = 3;
+    this->state = 3;
     playCrystalAnim8();
-    this->unk69 = 1;
+    this->active = 1;
     this->mCur07.SetVisible(1);
     this->mCur09.SetVisible(1);
     refreshCrystalBoxCursors();
@@ -1735,21 +1735,21 @@ void CMCCrystalBox::onCrystalAnimToState3() {
 void CMCCrystalBox::onCrystalAnimToState5() {
     if (AnimRewindFrame(this->mAnim1, 1.0f) != 0) {
         playCrystalAnim6();
-        this->unk64 = 5;
+        this->state = 5;
     }
 }
 
 void CMCCrystalBox::onCrystalAnimToIdle() {
     if (AnimRewindFrame(this->mAnim0, 1.0f) == 0) return;
-    this->unk69 = 1;
-    this->unk64 = 0;
+    this->active = 1;
+    this->state = 0;
     this->mCur07.SetVisible(0);
 }
 
 void CMCCrystalBox::onCrystalAnim14Idle() {
     if (advanceAnimTransform(this->mAnim8, 1.0f) == 0) return;
-    this->unk69 = 1;
-    this->unk64 = 0;
+    this->active = 1;
+    this->state = 0;
     this->mCur07.SetVisible(0);
 }
 
@@ -1757,54 +1757,54 @@ void CMCCrystalBox::onCrystalAnim14Idle() {
 // and play back animation 10.
 void CMCCrystalBox::onCrystalAnimToState9() {
     if (advanceAnimTransform(this->mAnim3, 1.0f) != 0) {
-        this->unk64 = 9;
+        this->state = 9;
         playCrystalAnim10();
     }
 }
 
 void CMCCrystalBox::onCrystalAnim9ToState3() {
     if (advanceAnimTransform(this->mAnim4, 1.0f) == 0) return;
-    this->unk69 = 1;
+    this->active = 1;
     refreshCrystalBoxCursors();
-    this->unk64 = 3;
+    this->state = 3;
 }
 
 // Retail 0x80218C30: when sub-object 11's animation finishes, enter state 3.
 void CMCCrystalBox::onCrystalAnim11State3() {
     if (advanceAnimTransform(this->mAnim5, 1.0f) != 0) {
-        this->unk64 = 3;
+        this->state = 3;
     }
 }
 
 void CMCCrystalBox::onCrystalAnim12State3() {
     if (advanceAnimTransform(this->mAnim6, 1.0f) == 0) return;
-    this->unk64 = 3;
+    this->state = 3;
     this->mAnim6->SetFrame(0.0f);
 }
 
 // Retail 0x80218CC4: when sub-object 13's animation finishes, enter state 3.
 void CMCCrystalBox::onCrystalAnim13State3() {
     if (advanceAnimTransform(this->mAnim7, 1.0f) != 0) {
-        this->unk64 = 3;
+        this->state = 3;
     }
 }
 
 void CMCCrystalBox::onCrystalAnimToState14() {
     if (AnimRewindFrame(this->mAnim4, 1.0f) == 0) return;
-    this->unk64 = 0xe;
+    this->state = 0xe;
     playCrystalAnim9();
 }
 
 void CMCCrystalBox::onCrystalAnimResetState3() {
     if (AnimRewindFrame(this->mAnim3, 1.0f) == 0) return;
-    this->unk69 = 1;
+    this->active = 1;
     this->data.current = 0;   // +0x13DC
     refreshCrystalBoxName();
     reinterpret_cast<nw4r::lyt::Layout*>(this->mLayout)->Animate(0);
     playCrystalAnim8();
     refreshCrystalBoxCursors();
     this->mCur09.SetVisible(1);
-    this->unk64 = 3;
+    this->state = 3;
 }
 
 // Retail 0x80216F8C: (re)load the crystal box after its archive lands.
@@ -1825,13 +1825,13 @@ end:
 reload:;
     BuildSlotItemLists(1);
     initCrystalPageLabels();
-    this->data.collectByTarget(this->field_14EC[(s8)this->field_14F2]);
+    this->data.collectByTarget(this->field_14EC[(s8)this->pageIndex]);
     mSelTable = CMCCrystalSelTable();
 
     refreshCrystalBoxName();
     placeCrystalBoxSlots();
-    this->unk68 = 1;
-    this->unk60 = 1;
+    this->ready = 1;
+    this->loaded = 1;
 }
 
 // Retail 0x80218EF0: resolve the message texture for one crystal slot and
@@ -2216,9 +2216,9 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         nw4r::lyt::Pane* pane =
             ((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
                 sMakeCrystalStrings + 0x156, 1);
-        vec[0] = this->field_14F4;
-        vec[1] = this->field_14F8;
-        vec[2] = this->field_14FC;
+        vec[0] = this->sizePaneTranslateX;
+        vec[1] = this->sizePaneTranslateY;
+        vec[2] = this->sizePaneTranslateZ;
         // Slide the highlight one row step per selected crystal and up one
         // step per unused row. The signed/unsigned int -> float conversions
         // emit the retail 2^52+2^31 and 2^52 pool words at their first uses.
@@ -2301,7 +2301,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
                                         sMakeCrystalStrings + 0xfd, arr[i]));
             i++;
         }
-        this->sortMenu.SetSelect(this->field_1506 + this->field_1507);
+        this->sortMenu.SetSelect(this->sortCursor + this->sortTop);
     }
 }
 
@@ -2324,10 +2324,10 @@ void CMCCrystalBox::placeCrystalBoxSlots() {
 }
 
 // Retail 0x8021A384: refresh the crystal-box labels and sub-cursors. When
-// the sort grid is active (unk1500), the grid cursor row is formatted into
+// the sort grid is active (gridActive), the grid cursor row is formatted into
 // the +0xE4 cursor; otherwise the sort-menu / countdown / normal paths
 // format a pane pair and drive the +0x6C/+0xCC cursor; the window-kind
-// (unk2D1) paths scale a quad by a pane float and drive +0xB4/+0xCC.
+// (windowKindActive) paths scale a quad by a pane float and drive +0xB4/+0xCC.
 // _savegpr_29 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::refreshCrystalBoxCursors() {
     // Buffers declared in retail stack order (first-declared -> highest slot).
@@ -2343,8 +2343,8 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char buf14[0xC];    // countdown quad
     char buf8[0xC];     // normal quad
     bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
-    if (this->unk1500 != 0) {
-        (reinterpret_cast<CMCCrystalInfo*>(buf2C))->AlignPane(&this->crystalInfo, static_cast<u32>(this->unk1501));
+    if (this->gridActive != 0) {
+        (reinterpret_cast<CMCCrystalInfo*>(buf2C))->AlignPane(&this->crystalInfo, static_cast<u32>(this->gridCursorRow));
         this->mCur18B.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf2C));
         this->mCur18B.SetVisible(1);
         this->mCur07.SetVisible(0);
@@ -2352,8 +2352,8 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
         this->mCur11.SetVisible(0);
     } else {
         this->mCur18B.SetVisible(0);
-        if (this->unk2D1 == 0) {
-            if ((s8)this->unk2CD == -2) {
+        if (this->windowKindActive == 0) {
+            if ((s8)this->cursorRow == -2) {
                 // sort-menu path: page label + the two panes into +0xCC.
                 sprintf(bufD0, sMakeCrystalStrings + 0x197);
                 nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
@@ -2364,9 +2364,9 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 this->mCur16.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf20));
                 this->mCur16.SetVisible(1);
                 this->mCur07.SetVisible(0);
-            } else if ((s8)this->unk2CD == -1) {
+            } else if ((s8)this->cursorRow == -1) {
                 // countdown path: ticker + 1 into +0x6C.
-                sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->field_14F2 + 1);
+                sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->pageIndex + 1);
                 nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
                                              ->vf_3C(bufB0, 1);
                 nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
@@ -2378,7 +2378,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             } else {
                 // normal path: the current crystal index + 1 into +0x6C.
                 sprintf(buf90, sMakeCrystalStrings + 0xe7,
-                        (s8)this->unk2CC + (s8)this->unk2CD * 10 + 1);
+                        (s8)this->cursorCol + (s8)this->cursorRow * 10 + 1);
                 nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
                                              ->vf_3C(buf90, 1);
                 nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
@@ -2389,9 +2389,9 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 this->mCur16.SetVisible(0);
             }
         } else {
-            if ((s8)this->unk2D3 < 2) {
+            if ((s8)this->kindPhase < 2) {
                 // window-kind counter path: scale the quad by the pane float.
-                sprintf(buf70, sMakeCrystalStrings + 0x1ae, (s8)this->unk2D3 + 1);
+                sprintf(buf70, sMakeCrystalStrings + 0x1ae, (s8)this->kindPhase + 1);
                 nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
                                              ->vf_3C(buf70, 1);
                 AccumPaneWorldPos((nw4r::math::VEC3*)((char*)buf44), paneA);
@@ -2402,7 +2402,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 this->mCur11.SetVisible(1);
                 this->mCur16.SetVisible(0);
                 flag = 0;
-                if (code80135FDC_getByte_64077() > 2 || (s8)this->unk2D3 != 1) {
+                if (code80135FDC_getByte_64077() > 2 || (s8)this->kindPhase != 1) {
                     flag = 1;
                 }
                 this->mCur11.ShowTwoPanes(flag);
@@ -2426,9 +2426,9 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
 // Retail 0x80218B10: rebuild the 8x8 crystal-grid aggregation table. Clears a
 // 32-slot transient table of {id, qty, flag} records, merges every item found
 // in the 8 page slots (name id via vtable slot 0x4C, quantity via 0x64) plus
-// the currently selected crystal (when unk2CD >= 0), bubble-sorts by quantity
+// the currently selected crystal (when cursorRow >= 0), bubble-sorts by quantity
 // then by flag, and pushes the first 8 entries (offset by the scroll row
-// unk1502, highlighting the cursor row unk1501) into the crystal-info pane.
+// gridCursorCol, highlighting the cursor row gridCursorRow) into the crystal-info pane.
 void CMCCrystalBox::rebuildCrystalGridTable() {
     // Declaration order fixes the stack-slot layout (MWCC allocates locals in
     // reverse declaration order): sort2 temps C/B/A at +0x08/+0x10/+0x40,
@@ -2484,11 +2484,11 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         }
     }
 
-    // Merge the selected crystal (row unk2CD, column unk2CC); its records are
+    // Merge the selected crystal (row cursorRow, column cursorCol); its records are
     // marked with flag=1 so they sort after the plain aggregates.
-    if ((s8)this->unk2CD >= 0) {
+    if ((s8)this->cursorRow >= 0) {
         CMCCrystalData* d = &this->data;
-        u8 idx = this->unk2CC + this->unk2CD * 10;
+        u8 idx = this->cursorCol + this->cursorRow * 10;
         if (d->getFlag(idx) == 0) {
             obj = d->getItemObject(idx);
             if (obj != 0 && *(void**)obj != 0) {
@@ -2543,24 +2543,24 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         }
     }
 
-    // Push up to 8 rows (starting at the scroll offset unk1502) into the info
-    // pane, recording the id under the cursor row unk1501.
+    // Push up to 8 rows (starting at the scroll offset gridCursorCol) into the info
+    // pane, recording the id under the cursor row gridCursorRow.
     this->crystalInfo.ClearSlots();
-    this->unk1504 = 0;
+    this->cursorCrystalId = 0;
     for (i = 0; i < 8; i++) {
-        int idx = i + (s8)this->unk1502;
+        int idx = i + (s8)this->gridCursorCol;
         if (idx >= (int)count) {
             break;
         }
         CMCCrystalGridRec* e = &table[idx];
-        if ((int)i == (int)(s8)this->unk1501) {
-            this->unk1504 = e->m0;
+        if ((int)i == (int)(s8)this->gridCursorRow) {
+            this->cursorCrystalId = e->m0;
         }
         this->crystalInfo.FillSlot(i, e->m0, e->m2, e->m4);
     }
     this->mScrollBar.UpdateThumb(8, count);
-    this->mScrollBar.PlaceThumb((u16)(s8)this->unk1502);
-    this->unk1503 = count;
+    this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
+    this->gridCount = count;
 }
 
 // CMCCrystalBox holds a nw4r::lyt::Layout* at +0x38 (== mLayout) with the
@@ -2630,15 +2630,15 @@ void CMCCrystalBox::playCrystalAnim14() {
     reinterpret_cast<nw4r::lyt::Layout*>(this->mLayout)->Animate(0);
 }
 
-// Retail 0x8021B344: refresh the window-kind counter labels. When unk2D3 is
+// Retail 0x8021B344: refresh the window-kind counter labels. When kindPhase is
 // 0 the current counter value formats two numeric panes plus a message;
 // when it is 1, three window rows ((value-1)*3 + 0x40..0x42) are formatted,
 // the crystal name is resolved through the BDAT table, a rank pane is chosen
 // from the id thresholds, and a scale/position pane is sprintf'd with id/30
 // and id/20. _savegpr_28 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::showCrystalBoxStatus() {
-    if ((s8)this->unk2D3 == 0) {
-        int v = GetCollectedFlagByte(this->unk2D4);
+    if ((s8)this->kindPhase == 0) {
+        int v = GetCollectedFlagByte(this->kindA);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)this->mLayout, sMakeCrystalStrings + 0x1e6,
                       BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, (u8)v + 10), 0);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)this->mLayout, sMakeCrystalStrings + 0x1f5,
@@ -2662,8 +2662,8 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         }
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)this->mLayout, sMakeCrystalStrings + 0x257,
                       sMakeCrystalStrings + 0x22b, 0);
-    } else if ((s8)this->unk2D3 == 1) {
-        int v = GetCollectedFlagByte(this->unk2D5);
+    } else if ((s8)this->kindPhase == 1) {
+        int v = GetCollectedFlagByte(this->kindB);
         int row = ((u8)v - 1) * 3;
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)this->mLayout, sMakeCrystalStrings + 0x21c,
                       BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, row + 0x40), 0);
@@ -2677,8 +2677,8 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         if (res != 0) {
             PaneSetTexPaletteByName((nw4r::lyt::Layout*)this->mLayout, sMakeCrystalStrings + 0x24a, (TPLPalette*)res);
         }
-        u8 d4 = (u8)GetCollectedFlagByte(this->unk2D4);
-        u8 d5 = (u8)GetCollectedFlagByte(this->unk2D5);
+        u8 d4 = (u8)GetCollectedFlagByte(this->kindA);
+        u8 d5 = (u8)GetCollectedFlagByte(this->kindB);
         u16 id = LookupRelateValue(d4, d5);
         // u16-param view: retail emits clrlwi 16 on the id argument here.
         setLayoutTextBoxNumber((nw4r::lyt::Layout*)this->mLayout,
@@ -2980,11 +2980,11 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                           sMakeCrystalStrings + 0x20f, (TPLPalette*)res2);
         }
 
-        // Mirror the window-size pane's translate onto field_14F4.
+        // Mirror the window-size pane's translate onto sizePaneTranslateX.
         nw4r::lyt::Pane* sizePane =
             ((CLytVf3C*)mLayout->GetRootPane())
                 ->vf_3C(sMakeCrystalStrings + 0x523, 1);
-        copyVEC3(&field_14F4, &sizePane->GetTranslate());
+        copyVEC3(&sizePaneTranslateX, &sizePane->GetTranslate());
 
         // Re-init all six cursor sub-objects from temps (accessor or the
         // shared resource manager), then poke each member's slot-0x08 virtual.

@@ -122,19 +122,19 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
       mCursor(NULL), mSystemWindow(0) {
     mMaxVisibleItems = 4;
     mHasSpecialItem = argSpecial;
-    field_1F4 = 1;
-    field_1F5 = 0;
-    field_1F6 = argF6;
-    field_1F8 = 0;
+    mWindowPaneIndex = 1;
+    mConfirmPending = 0;
+    mHasItemData = argF6;
+    mMoveState = 0;
     field_1FC = 0;
-    field_200 = 0;
-    field_201 = arg201;
+    mPadInputLockout = 0;
+    mPauseItemMenuFlag = arg201;
     mFileHandle = 0;
-    field_208 = 0;
-    field_20C = 0;
-    field_20D = 0;
-    field_20E = 0;
-    field_20F = argSpecial;
+    mLoadedFileData = 0;
+    mSlotCursorActive = 0;
+    mSlotCursorRow = 0;
+    mSlotCursorCol = 0;
+    mInitialSpecialItem = argSpecial;
     for (int i = 0; i < 6; i++) {
         mPaneVisible[i] = 0;
         mVisibleEntries[i] = 0;
@@ -151,19 +151,19 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
       mItems(items), mCursor(NULL), mSystemWindow(0) {
     mMaxVisibleItems = 4;
     mHasSpecialItem = 0;
-    field_1F4 = 1;
-    field_1F5 = 0;
-    field_1F6 = 0;
-    field_1F8 = 0;
+    mWindowPaneIndex = 1;
+    mConfirmPending = 0;
+    mHasItemData = 0;
+    mMoveState = 0;
     field_1FC = 0;
-    field_200 = 0;
-    field_201 = 1;
+    mPadInputLockout = 0;
+    mPauseItemMenuFlag = 1;
     mFileHandle = 0;
-    field_208 = 0;
-    field_20C = 0;
-    field_20D = 0;
-    field_20E = 0;
-    field_20F = 0;
+    mLoadedFileData = 0;
+    mSlotCursorActive = 0;
+    mSlotCursorRow = 0;
+    mSlotCursorCol = 0;
+    mInitialSpecialItem = 0;
     for (int i = 0; i < 6; i++) {
         mPaneVisible[i] = 0;
         mVisibleEntries[i] = 0;
@@ -224,7 +224,7 @@ void CMenuGetItemMulti::Init() {
     char fullPaneName[32];
     u32 initialItems[4];
 
-    if (mItems.mCount != 0 || field_1F6 != 0) {
+    if (mItems.mCount != 0 || mHasItemData != 0) {
         cf::CfGameManager::setPresentationFlag(1);
         code80135FDC_postIncByte_64080();
     }
@@ -706,7 +706,7 @@ void CMenuGetItemMulti::Init() {
     mSystemWindow.loadSystemArc();
 
     if ((*reinterpret_cast<u32*>(cf::CfGameManager::getCurrentPad()) & 0x0001e000) != 0) {
-        field_200 = 1;
+        mPadInputLockout = 1;
     }
 
     mScn->addRenderCB(this, 13, 0);
@@ -719,9 +719,9 @@ void CMenuGetItemMulti::Term() {
     mScn->removeRenderCB(render);
     CBdat::getEntry(5);
     closeFileHandle(&mFileHandle);
-    if (field_208 != 0) {
-        mtl::MemManager::deallocate(reinterpret_cast<void*>(field_208));
-        field_208 = 0;
+    if (mLoadedFileData != 0) {
+        mtl::MemManager::deallocate(reinterpret_cast<void*>(mLoadedFileData));
+        mLoadedFileData = 0;
     }
     mCursor.cleanup();
     mSystemWindow.termLayout();
@@ -732,24 +732,24 @@ void CMenuGetItemMulti::Term() {
     mRegion.deleteRegion();
     gpItemMultiInstance = 0;
     gpItemMultiSkillBdat = 0;
-    if (mItems.mCount != 0 || field_1F6 != 0) {
+    if (mItems.mCount != 0 || mHasItemData != 0) {
         DecMenuCounter64080();
         if (code80135FDC_getByte_64080() == 0) {
             cf::CfGameManager::setPresentationFlag(0);
         }
         // Nested: when both outer conditions fail MWCC jumps the
-        // field_1F6 test straight to the epilogue (retail beq .L_801B5980).
+        // mHasItemData test straight to the epilogue (retail beq .L_801B5980).
         if (mItems.mCount != 0) {
             gmGameFlags &= ~0x200000u;
             CfGameManagerTermFields* mgrView = reinterpret_cast<CfGameManagerTermFields*>(
                 cf::CfGameManager::getInstance());
             CfGameManagerTermFields* src = reinterpret_cast<CfGameManagerTermFields*>(
-                findObjectById(mgrView->field_80));
-            if (src != 0 && (src->field_64 & 0x100) != 0) {
+                findObjectById(mgrView->actionSourceId));
+            if (src != 0 && (src->actionSourceFlags & 0x100) != 0) {
                 reinterpret_cast<CfGameManagerTermFields*>(
-                    cf::CfGameManager::getInstance())->field_80 = 0;
+                    cf::CfGameManager::getInstance())->actionSourceId = 0;
                 removeTboxById(reinterpret_cast<u32>(src));
-                src->field_68 |= 0x60;
+                src->teardownFlags |= 0x60;
             }
         }
     }
@@ -781,14 +781,14 @@ void CMenuGetItemMulti::Move() {
         return;
     }
 
-    // Per-frame state machine: field_1F8 selects the menu sub-state; the
+    // Per-frame state machine: mMoveState selects the menu sub-state; the
     // dense 0..11 range is emitted as a jump table, and every case falls
     // out to the common per-frame update tail below.
-    switch (field_1F8) {
+    switch (mMoveState) {
     case 0:  // window ready: show the item-select cursor
         if (mSystemWindow.isReady() == 0) break;
         if (gpItemMultiSkillBdat == 0) break;
-        field_1F8 = 1;
+        mMoveState = 1;
         playUISound(0x2d);
         break;
     case 1:  // opening animation: position the cursor on the active item
@@ -811,7 +811,7 @@ void CMenuGetItemMulti::Move() {
             ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
-        field_1F8 = 2;
+        mMoveState = 2;
         break;
     case 2:  // idle: pad-input handler
         this->HandlePad();
@@ -828,29 +828,29 @@ void CMenuGetItemMulti::Move() {
         mCursor.SetVisible(1);
         {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, field_1F4);
+            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
-        field_1F8 = 6;
+        mMoveState = 6;
         break;
     case 6:  // window selection: pad-input handler
         this->HandleWindowPadOnce();
         break;
     case 7:  // confirm selection: open the item menu for the active item
         if (mSystemWindow.isActive() == 0) break;
-        if (field_1F5 != 0) {
+        if (mConfirmPending != 0) {
             u32 cat;
             if (mItems.mCount != 0) {
                 cat = (mVisibleEntries[(s8)mMaxVisibleItems]->field_00 >> 16) & 0xF;
             } else {
                 cat = BdatGetItemType(mVisibleItemIds[(s8)mMaxVisibleItems]) & 0xff;
             }
-            CUICfManager_queuePauseItemMenu((u8)cat, 0, field_201);
-            field_1F8 = 0xb;
-            field_1F5 = 0;
+            CUICfManager_queuePauseItemMenu((u8)cat, 0, mPauseItemMenuFlag);
+            mMoveState = 0xb;
+            mConfirmPending = 0;
         } else {
             mCursor.SetVisible(1);
-            field_1F8 = 2;
+            mMoveState = 2;
         }
         break;
     case 8:  // window active (alt): cursor follows the slot selection
@@ -858,22 +858,22 @@ void CMenuGetItemMulti::Move() {
         mCursor.SetVisible(1);
         {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, field_1F4);
+            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
-        field_1F8 = 9;
+        mMoveState = 9;
         break;
     case 9:  // window selection (alt): pad-input handler
         this->HandleWindowPadAuto();
         break;
     case 10: // confirm from slot state: reopen or confirm
         if (mSystemWindow.isActive() == 0) break;
-        if ((s8)field_1F4 == 0) {
-            field_1F8 = 3;
+        if ((s8)mWindowPaneIndex == 0) {
+            mMoveState = 3;
             playUISound(0x89);
         } else {
             mCursor.SetVisible(1);
-            field_1F8 = 2;
+            mMoveState = 2;
         }
         break;
     case 11: // menu closing: reposition the cursor on the active item
@@ -897,7 +897,7 @@ void CMenuGetItemMulti::Move() {
             ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
-        field_1F8 = 2;
+        mMoveState = 2;
         break;
     }
 
@@ -909,16 +909,16 @@ void CMenuGetItemMulti::Move() {
 
 // File-event completion handler: OnFileEvent routes the CEventFile through
 // here once the owning CFileHandle matches (event->mFileHandle == this->mFileHandle).
-// Steals the loaded buffer, publishes it to field_208, then re-reads the
+// Steals the loaded buffer, publishes it to mLoadedFileData, then re-reads the
 // BDAT file pointer and clears the handle. Returns 1 on success.
 bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
     if (this->mFileHandle == event->mFileHandle) {
         u8* data = this->mFileHandle->mData;
         this->mFileHandle->mData = 0;
-        this->field_208 = reinterpret_cast<u32>(data);
+        this->mLoadedFileData = reinterpret_cast<u32>(data);
         Bdat_GetTable_AA34();
         if (getFP("MNU_skill") == 0) {
-            CBdat::setBdatEntry(5, reinterpret_cast<u8*>(this->field_208));
+            CBdat::setBdatEntry(5, reinterpret_cast<u8*>(this->mLoadedFileData));
         }
         gpItemMultiSkillBdat = reinterpret_cast<u32>(getFP("MNU_skill"));
         this->mFileHandle = 0;
@@ -1325,7 +1325,7 @@ void CMenuGetItemMulti::RefreshList() {
         bool visible = mPaneVisible[i];
         mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(visible);
     }
-    if (field_20F != 0) {
+    if (mInitialSpecialItem != 0) {
         mHasSpecialItem = 1;
     }
     if (mHasSpecialItem != 0) {
@@ -2239,9 +2239,9 @@ void CMenuGetItemMulti::HandlePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     if ((pad->mPad.mHeldButtonFlags & 0x1E000) == 0) {
-        field_200 = 0;
+        mPadInputLockout = 0;
     }
-    if (field_200 != 0) {
+    if (mPadInputLockout != 0) {
         return;
     }
 
@@ -2278,12 +2278,12 @@ void CMenuGetItemMulti::HandlePad() {
             mCursor.SetVisible(1);
             return;
         }
-        if (field_20C != 0) {
+        if (mSlotCursorActive != 0) {
             return;
         }
         if ((s8)mMaxVisibleItems == 5) {
             if (mHasSpecialItem == 0) {
-                field_1F8 = 8;
+                mMoveState = 8;
                 char* n1 = BdatTouchStringCell("MNU_sysmes", "name", 0x1c);
                 char* n2 = BdatTouchStringCell("MNU_sysmes", "name", 0x1d);
                 char* n3 = BdatTouchStringCell("MNU_sysmes", "name", 0x1e);
@@ -2293,13 +2293,13 @@ void CMenuGetItemMulti::HandlePad() {
                 mSystemWindow.applyKind(0);
                 mSystemWindow.openPhase1();
                 mCursor.SetVisible(0);
-                field_1F4 = 1;
+                mWindowPaneIndex = 1;
             } else {
                 playUISound(5);
             }
             return;
         }
-        field_1F8 = 4;
+        mMoveState = 4;
         playUISound(3);
         return;
     }
@@ -2307,7 +2307,7 @@ void CMenuGetItemMulti::HandlePad() {
     if (down) {
         // Down over a selected slot closes the slot window and snaps the
         // cursor back onto the pane list.
-        if (field_20C == 0) {
+        if (mSlotCursorActive == 0) {
             return;
         }
         if (mSystemWindow.isOpened() != 0) {
@@ -2318,7 +2318,7 @@ void CMenuGetItemMulti::HandlePad() {
             mCursor.SetVisible(1);
             return;
         }
-        field_20C = 0;
+        mSlotCursorActive = 0;
         SetCursorToSelection();
         playUISound(6);
         return;
@@ -2331,19 +2331,19 @@ void CMenuGetItemMulti::HandlePad() {
         if (mSystemWindow.isOpened() != 0) {
             return;
         }
-        if (field_20C != 0) {
+        if (mSlotCursorActive != 0) {
             CItemBoxPage* page = &mPage;
             s8 cand;
-            for (cand = field_20E - 1; cand != (s8)field_20E; cand--) {
+            for (cand = mSlotCursorCol - 1; cand != (s8)mSlotCursorCol; cand--) {
                 if (cand < 0) {
                     cand = 3;
                 }
-                if (page->GetItemId((s8)field_20D * 4 + cand) != 0) {
-                    field_20E = (u8)cand;
+                if (page->GetItemId((s8)mSlotCursorRow * 4 + cand) != 0) {
+                    mSlotCursorCol = (u8)cand;
                     break;
                 }
             }
-            mCursor.setRootPaneTranslate(&page->GetPos((s8)field_20D * 4 + field_20E));
+            mCursor.setRootPaneTranslate(&page->GetPos((s8)mSlotCursorRow * 4 + mSlotCursorCol));
             return;
         }
 
@@ -2381,19 +2381,19 @@ void CMenuGetItemMulti::HandlePad() {
         if (mSystemWindow.isOpened() != 0) {
             return;
         }
-        if (field_20C != 0) {
+        if (mSlotCursorActive != 0) {
             CItemBoxPage* page = &mPage;
             s8 cand;
-            for (cand = field_20E + 1; cand != (s8)field_20E; cand++) {
+            for (cand = mSlotCursorCol + 1; cand != (s8)mSlotCursorCol; cand++) {
                 if (cand >= 4) {
                     cand = 0;
                 }
-                if (page->GetItemId((s8)field_20D * 4 + cand) != 0) {
-                    field_20E = (u8)cand;
+                if (page->GetItemId((s8)mSlotCursorRow * 4 + cand) != 0) {
+                    mSlotCursorCol = (u8)cand;
                     break;
                 }
             }
-            mCursor.setRootPaneTranslate(&page->GetPos((s8)field_20D * 4 + field_20E));
+            mCursor.setRootPaneTranslate(&page->GetPos((s8)mSlotCursorRow * 4 + mSlotCursorCol));
             return;
         }
 
@@ -2433,7 +2433,7 @@ void CMenuGetItemMulti::HandlePad() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
             "nul_inf", true);
         if (pane->IsVisible()) {
-            if (field_20C != 0) {
+            if (mSlotCursorActive != 0) {
                 if (mSystemWindow.isOpened() != 0) {
                     if (mSystemWindow.isActive() == 0) {
                         return;
@@ -2443,7 +2443,7 @@ void CMenuGetItemMulti::HandlePad() {
                     return;
                 }
                 CItemBoxPage* page = &mPage;
-                u8 idx = (s8)field_20D * 4 + field_20E;
+                u8 idx = (s8)mSlotCursorRow * 4 + mSlotCursorCol;
                 u16 slotId = page->GetItemId(idx);
                 if (slotId == 0) {
                     return;
@@ -2470,9 +2470,9 @@ void CMenuGetItemMulti::HandlePad() {
             CItemBoxPage* page = &mPage;
             if (page->SelectFirstSlot()) {
                 u8 sel = page->mSelSlot;
-                field_20C = 1;
-                field_20D = sel * 0.25f;
-                field_20E = (u8)(sel - (s8)field_20D * 4);
+                mSlotCursorActive = 1;
+                mSlotCursorRow = sel * 0.25f;
+                mSlotCursorCol = (u8)(sel - (s8)mSlotCursorRow * 4);
                 mCursor.setRootPaneTranslate(&page->GetPos(sel));
                 playUISound(2);
             } else {
@@ -2553,10 +2553,10 @@ void CMenuGetItemMulti::PruneEntries() {
         }
         if (mVisibleItemCount == 0) {
             mCursor.SetVisible(0);
-            field_1F8 = 3;
+            mMoveState = 3;
             playUISound(0x89);
         } else {
-            field_1F8 = 2;
+            mMoveState = 2;
         }
         return;
     }
@@ -2593,10 +2593,10 @@ void CMenuGetItemMulti::PruneEntries() {
             }
             if (mVisibleItemCount == 0) {
                 mCursor.SetVisible(0);
-                field_1F8 = 3;
+                mMoveState = 3;
                 playUISound(0x89);
             } else {
-                field_1F8 = 2;
+                mMoveState = 2;
             }
             return;
         }
@@ -2608,7 +2608,7 @@ void CMenuGetItemMulti::PruneEntries() {
         u8 cat = (packedSel >> 16) & 0xF;
         if ((u8)(cat - 10) <= 3) {
             if ((int)CItem_sumFamilyByte6(packedSel >> 20) >= 99) {
-                field_1F8 = 2;
+                mMoveState = 2;
                 char* name = BdatTouchStringCell("MNU_sysmes",
                                            "name", 3);
                 mSystemWindow.switchKindPane(0);
@@ -2617,7 +2617,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 mSystemWindow.openPhase1();
                 mCursor.SetVisible(0);
             } else {
-                field_1F8 = 5;
+                mMoveState = 5;
                 char* n2 = BdatTouchStringCell("MNU_sysmes",
                                          "name", 2);
                 char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2630,10 +2630,10 @@ void CMenuGetItemMulti::PruneEntries() {
                 mSystemWindow.applyKind(0);
                 mSystemWindow.openPhase1();
                 mCursor.SetVisible(0);
-                field_1F4 = 1;
+                mWindowPaneIndex = 1;
             }
         } else {
-            field_1F8 = 5;
+            mMoveState = 5;
             char* n2 = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
             char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2646,7 +2646,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.applyKind(0);
             mSystemWindow.openPhase1();
             mCursor.SetVisible(0);
-            field_1F4 = 1;
+            mWindowPaneIndex = 1;
         }
         return;
     }
@@ -2679,10 +2679,10 @@ void CMenuGetItemMulti::PruneEntries() {
         }
         if (mVisibleItemCount == 0) {
             mCursor.SetVisible(0);
-            field_1F8 = 3;
+            mMoveState = 3;
             playUISound(0x89);
         } else {
-            field_1F8 = 2;
+            mMoveState = 2;
         }
         return;
     }
@@ -2690,7 +2690,7 @@ void CMenuGetItemMulti::PruneEntries() {
     cat -= 10;
     if (cat <= 3) {
         if ((int)CItem_sumFamilyByte6(id) >= 99) {
-            field_1F8 = 2;
+            mMoveState = 2;
             char* name = BdatTouchStringCell("MNU_sysmes",
                                        "name", 3);
             mSystemWindow.switchKindPane(0);
@@ -2699,7 +2699,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.openPhase1();
             mCursor.SetVisible(0);
         } else {
-            field_1F8 = 5;
+            mMoveState = 5;
             char* n2 = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
             char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2712,10 +2712,10 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.applyKind(0);
             mSystemWindow.openPhase1();
             mCursor.SetVisible(0);
-            field_1F4 = 1;
+            mWindowPaneIndex = 1;
         }
     } else {
-        field_1F8 = 5;
+        mMoveState = 5;
         char* n2 = BdatTouchStringCell("MNU_sysmes",
                                  "name", 2);
         char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2728,7 +2728,7 @@ void CMenuGetItemMulti::PruneEntries() {
         mSystemWindow.applyKind(0);
         mSystemWindow.openPhase1();
         mCursor.SetVisible(0);
-        field_1F4 = 1;
+        mWindowPaneIndex = 1;
     }
 }
 
@@ -2755,7 +2755,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
     }
 
     if (up) {
-        field_1F8 = 0xa;
+        mMoveState = 0xa;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         char buf[32];
@@ -2775,7 +2775,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         mCursor.setRootPaneTranslate(&out);
         playUISound(3);
     } else if (down) {
-        field_1F8 = 0xa;
+        mMoveState = 0xa;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         char buf[32];
@@ -2793,24 +2793,24 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         nw4r::math::VEC3 out;
         ScalePaneWorldPos(&out, pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&out);
-        field_1F4 = 1;
+        mWindowPaneIndex = 1;
         playUISound(6);
     } else if (maskHeld) {
-        field_1F4 = field_1F4 - 1;
-        if ((s8)field_1F4 < 0) {
-            field_1F4 = 1;
+        mWindowPaneIndex = mWindowPaneIndex - 1;
+        if ((s8)mWindowPaneIndex < 0) {
+            mWindowPaneIndex = 1;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, field_1F4);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
-        field_1F4 = field_1F4 + 1;
-        if ((s8)field_1F4 > 1) {
-            field_1F4 = 0;
+        mWindowPaneIndex = mWindowPaneIndex + 1;
+        if ((s8)mWindowPaneIndex > 1) {
+            mWindowPaneIndex = 0;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, field_1F4);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }
@@ -2838,10 +2838,10 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
     }
 
     if (up) {
-        if ((s8)field_1F4 == 0) {
-            field_1F5 = 1;
+        if ((s8)mWindowPaneIndex == 0) {
+            mConfirmPending = 1;
         }
-        field_1F8 = 0x7;
+        mMoveState = 0x7;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         char buf[32];
@@ -2861,7 +2861,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         mCursor.setRootPaneTranslate(&out);
         playUISound(3);
     } else if (down) {
-        field_1F8 = 0x7;
+        mMoveState = 0x7;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         char buf[32];
@@ -2881,21 +2881,21 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         mCursor.setRootPaneTranslate(&out);
         playUISound(6);
     } else if (maskHeld) {
-        field_1F4 = field_1F4 - 1;
-        if ((s8)field_1F4 < 0) {
-            field_1F4 = 1;
+        mWindowPaneIndex = mWindowPaneIndex - 1;
+        if ((s8)mWindowPaneIndex < 0) {
+            mWindowPaneIndex = 1;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, field_1F4);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
-        field_1F4 = field_1F4 + 1;
-        if ((s8)field_1F4 > 1) {
-            field_1F4 = 0;
+        mWindowPaneIndex = mWindowPaneIndex + 1;
+        if ((s8)mWindowPaneIndex > 1) {
+            mWindowPaneIndex = 0;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, field_1F4);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }

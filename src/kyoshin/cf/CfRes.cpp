@@ -352,7 +352,7 @@ char* CfRes_lookupStrTable(char* table, int index, void** out) {
         if (same) {
             CfResStrTableRec* rec = (CfResStrTableRec*)(table + index * 16);
             *out = (void*)(uintptr_t)Tok_GetPrefix(rec->str);
-            result = table + rec->field_10;
+            result = table + rec->mRelOffset;
         }
     }
     return result;

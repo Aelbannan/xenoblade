@@ -27,8 +27,8 @@ u8 sEveTalkWinTerminated = 0;
 // ----- end typified retail data -----
 
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, u8* msgBuf, u8 flag)
-    : mScene(scene), field_88(0), field_8C(0), field_90(0), field_94(0),
-      mMsgBuf(msgBuf), field_AC(flag), field_AD(1), field_AE(4) {
+    : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
+      mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(4) {
     mField68 = text;
 }
 
@@ -44,12 +44,12 @@ void CSimpleEveTalkWin::Init() {
         regionGuard, &mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
-    field_88 = (nw4r::lyt::AnimTransform*)tagProc;
+    mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
 
     tagProc->Proc(mMsgBuf, mField68, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields =
-        reinterpret_cast<CTagProcessorSE*>(field_88);
+        reinterpret_cast<CTagProcessorSE*>(mTagProcessor);
     if (tagFields->field_814.field_00 == 1) {
         // Tag processor claims the message needs no layout: play its voice
         // and finish without building the window. Retail loads the 0x81C
@@ -64,11 +64,11 @@ void CSimpleEveTalkWin::Init() {
     }
 
     buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
-    bindLayoutAnimTransform(mLayout, &field_8C, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_in.brlan");
-    bindLayoutAnimTransform(mLayout, &field_90, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorInAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_in.brlan");
-    bindLayoutAnimTransform(mLayout, &field_94, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
@@ -119,8 +119,8 @@ void CSimpleEveTalkWin::Init() {
         mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
     textPane->SetVisible(true);
     reinterpret_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        reinterpret_cast<nw4r::ut::WideTagProcessor*>(field_88));
-    TagProcBuildOpenText(field_88, textPane, 0);
+        reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+    TagProcBuildOpenText(mTagProcessor, textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -131,11 +131,11 @@ void CSimpleEveTalkWin::Init() {
 
     // No ctor-flag: start with the cursor animation disabled and the intro
     // animation at frame 1.
-    if (field_AC == 0) {
-        mLayout->SetAnimationEnable(field_90, 0);
-        mLayout->SetAnimationEnable(field_94, 0);
-        mLayout->SetAnimationEnable(field_8C, 1);
-        field_8C->SetFrame(0.0f);
+    if (mDefaultAnimSetFlag == 0) {
+        mLayout->SetAnimationEnable(mCursorInAnim, 0);
+        mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+        mLayout->SetAnimationEnable(mIntroAnim, 1);
+        mIntroAnim->SetFrame(0.0f);
     }
 
     mLayout->Animate(0);
@@ -151,20 +151,20 @@ void CSimpleEveTalkWin::Move() {
     if (IsMenuState621F0() == 0) return;
     if (CMenuPause::isInitialized()) return;
 
-    switch (field_AD) {
+    switch (mWindowState) {
     case 1:
         // Intro animation finished: play the message voice, then cross-fade
         // to the cursor animation set and enter the advance state.
-        if (advanceAnimTransform(field_8C, 1.0f) != 0) {
+        if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
                 findObjectById(mField68));
             if (src != 0) {
                 src->voice98->play(1, 0);
             }
-            mLayout->SetAnimationEnable(field_94, 0);
-            mLayout->SetAnimationEnable(field_8C, 0);
-            mLayout->SetAnimationEnable(field_90, 1);
-            field_AD = 2;
+            mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+            mLayout->SetAnimationEnable(mIntroAnim, 0);
+            mLayout->SetAnimationEnable(mCursorInAnim, 1);
+            mWindowState = 2;
         }
         break;
     case 2:
@@ -174,12 +174,12 @@ void CSimpleEveTalkWin::Move() {
     case 3:
         // Closing animation finished: unregister the render callback and hand
         // control back to the caller.
-        if (AnimRewindFrame(field_8C, 1.0f) != 0) {
+        if (AnimRewindFrame(mIntroAnim, 1.0f) != 0) {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
             mField64 = 1;
             spEveTalkWinInstance = 0;
-            field_AD = 0;
+            mWindowState = 0;
             sEveTalkWinTerminated = 1;
         }
         break;
@@ -200,9 +200,9 @@ void CSimpleEveTalkWin::Term() {
         delete mLayout;
         mLayout = 0;
     }
-    if (field_88 != 0) {
-        delete field_88;
-        field_88 = 0;
+    if (mTagProcessor != 0) {
+        delete mTagProcessor;
+        mTagProcessor = 0;
     }
     mMemRegion.deleteRegion();
 }
@@ -256,9 +256,9 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         delete owner->mLayout;
         owner->mLayout = 0;
     }
-    if (owner->field_88 != 0) {
-        delete owner->field_88;
-        owner->field_88 = 0;
+    if (owner->mTagProcessor != 0) {
+        delete owner->mTagProcessor;
+        owner->mTagProcessor = 0;
     }
     owner->mMemRegion.deleteRegion();
 
@@ -272,12 +272,12 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         regionGuard, &owner->mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
-    owner->field_88 = (nw4r::lyt::AnimTransform*)tagProc;
+    owner->mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
 
     tagProc->Proc(owner->mMsgBuf, owner->mField68, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields =
-        reinterpret_cast<CTagProcessorSE*>(owner->field_88);
+        reinterpret_cast<CTagProcessorSE*>(owner->mTagProcessor);
     if (tagFields->field_814.field_00 == 1) {
         f32 voiceVol = tagFields->field_814.field_08;
         u8 voiceId = tagFields->field_814.field_06;
@@ -288,16 +288,16 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         return;
     }
 
-    owner->field_8C = 0;
-    owner->field_90 = 0;
-    owner->field_94 = 0;
+    owner->mIntroAnim = 0;
+    owner->mCursorInAnim = 0;
+    owner->mCursorDefAnim = 0;
 
     buildLayout(&owner->mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
-    bindLayoutAnimTransform(owner->mLayout, &owner->field_8C, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(owner->mLayout, &owner->mIntroAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_in.brlan");
-    bindLayoutAnimTransform(owner->mLayout, &owner->field_90, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(owner->mLayout, &owner->mCursorInAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_in.brlan");
-    bindLayoutAnimTransform(owner->mLayout, &owner->field_94, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(owner->mLayout, &owner->mCursorDefAnim, CUICfManager_getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
@@ -307,11 +307,11 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // Start with the cursor animation disabled and the cursor at frame 1.
-    owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
-    owner->mLayout->SetAnimationEnable(owner->field_94, 0);
-    owner->mLayout->SetAnimationEnable(owner->field_90, 1);
-    owner->field_90->SetFrame(0.0f);
-    owner->field_AE = 4;
+    owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
+    owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
+    owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
+    owner->mCursorInAnim->SetFrame(0.0f);
+    owner->mPageAnimState = 4;
 
     // Co-op mode uses the 2P button texture.
     const char* texName;
@@ -362,8 +362,8 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
                                                      1);
     textPane->SetVisible(true);
     reinterpret_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        reinterpret_cast<nw4r::ut::WideTagProcessor*>(owner->field_88));
-    TagProcBuildOpenText(owner->field_88, textPane, 0);
+        reinterpret_cast<nw4r::ut::WideTagProcessor*>(owner->mTagProcessor));
+    TagProcBuildOpenText(owner->mTagProcessor, textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -396,13 +396,13 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
 
     int state;
     if (confirmBtn != 0)
-        state = TagProcPumpSEMessage(owner->field_88, pane);
+        state = TagProcPumpSEMessage(owner->mTagProcessor, pane);
     else
-        state = TagProcStepSEMessage(owner->field_88, pane);
+        state = TagProcStepSEMessage(owner->mTagProcessor, pane);
 
     if (state == 4) {
         // Selection accepted: play the confirm voice.
-        TagProcStartMessage(owner->field_88, pane);
+        TagProcStartMessage(owner->mTagProcessor, pane);
         CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
             findObjectById(owner->mField68));
         if (src != 0) {
@@ -410,33 +410,33 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         }
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
-        switch (owner->field_AE) {
+        switch (owner->mPageAnimState) {
         case 4:
-            owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
-            owner->mLayout->SetAnimationEnable(owner->field_94, 0);
-            owner->mLayout->SetAnimationEnable(owner->field_90, 1);
-            owner->field_90->SetFrame(0.0f);
-            owner->field_AE = 5;
+            owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
+            owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
+            owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
+            owner->mCursorInAnim->SetFrame(0.0f);
+            owner->mPageAnimState = 5;
             break;
         case 5:
-            if (advanceAnimTransform(owner->field_90, 1.0f) != 0) {
-                owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
-                owner->mLayout->SetAnimationEnable(owner->field_90, 0);
-                owner->mLayout->SetAnimationEnable(owner->field_94, 1);
-                owner->field_94->SetFrame(0.0f);
-                owner->field_AE = 6;
+            if (advanceAnimTransform(owner->mCursorInAnim, 1.0f) != 0) {
+                owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
+                owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);
+                owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 1);
+                owner->mCursorDefAnim->SetFrame(0.0f);
+                owner->mPageAnimState = 6;
             }
             break;
         case 6:
-            advanceAnimTransform(owner->field_94, 1.0f);
+            advanceAnimTransform(owner->mCursorDefAnim, 1.0f);
             break;
         case 7:
-            if (AnimRewindFrame(owner->field_90, 1.0f) != 0) {
-                owner->mLayout->SetAnimationEnable(owner->field_8C, 0);
-                owner->mLayout->SetAnimationEnable(owner->field_94, 0);
-                owner->mLayout->SetAnimationEnable(owner->field_90, 1);
-                owner->field_90->SetFrame(0.0f);
-                owner->field_AE = 4;
+            if (AnimRewindFrame(owner->mCursorInAnim, 1.0f) != 0) {
+                owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
+                owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
+                owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
+                owner->mCursorInAnim->SetFrame(0.0f);
+                owner->mPageAnimState = 4;
             }
             break;
         }
@@ -448,10 +448,10 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         if (src != 0) {
             src->voice98->play(0, 0);
         }
-        owner->mLayout->SetAnimationEnable(owner->field_94, 0);
-        owner->mLayout->SetAnimationEnable(owner->field_90, 0);
-        owner->mLayout->SetAnimationEnable(owner->field_8C, 1);
-        owner->field_AD = 3;
+        owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
+        owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);
+        owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 1);
+        owner->mWindowState = 3;
     } else {
         // Still waiting on the page: re-arm the cursor (state 1) or close the
         // window (state 3). The redundant mField65 re-check is retail shape.

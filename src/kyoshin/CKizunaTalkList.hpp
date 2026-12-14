@@ -46,41 +46,41 @@
 class TalkListEntry {
 public:
     TalkListEntry() {
-        field_00 = 0;
-        field_04 = 0;
-        field_08 = 0;
-        field_0C = 0;
-        field_10 = 0;
-        field_12 = -1;
-        field_13 = 0;
+        mTitleText = 0;
+        mCondText = 0;
+        mIcon1 = 0;
+        mIcon2 = 0;
+        mAffinityValue = 0;
+        mEntryType = -1;
+        mSortOrder = 0;
     }
     TalkListEntry(u32 title, u32 cond, u32 icon1, u32 icon2, s8 type, s16 value, u8 order) {
-        field_00 = title;
-        field_04 = cond;
-        field_08 = icon1;
-        field_0C = icon2;
-        field_10 = value;
-        field_12 = type;
-        field_13 = order;
+        mTitleText = title;
+        mCondText = cond;
+        mIcon1 = icon1;
+        mIcon2 = icon2;
+        mAffinityValue = value;
+        mEntryType = type;
+        mSortOrder = order;
     }
     void Copy(TalkListEntry& src) {
-        field_00 = src.field_00;
-        field_04 = src.field_04;
-        field_08 = src.field_08;
-        field_0C = src.field_0C;
-        field_10 = src.field_10;
-        field_12 = src.field_12;
-        field_13 = src.field_13;
+        mTitleText = src.mTitleText;
+        mCondText = src.mCondText;
+        mIcon1 = src.mIcon1;
+        mIcon2 = src.mIcon2;
+        mAffinityValue = src.mAffinityValue;
+        mEntryType = src.mEntryType;
+        mSortOrder = src.mSortOrder;
     }
     ~TalkListEntry() {}
 
-    u32 field_00;   // 0x00 title string
-    u32 field_04;   // 0x04 condition string
-    u32 field_08;   // 0x08 icon palette 1
-    u32 field_0C;   // 0x0C icon palette 2
-    s16 field_10;   // 0x10 affinity value
-    s8 field_12;    // 0x12 entry type, initialised to -1
-    u8 field_13;    // 0x13 sort order
+    u32 mTitleText;       // 0x00 title string (txt_tit pane)
+    u32 mCondText;        // 0x04 condition string (txt_exp pane, BDAT map name)
+    u32 mIcon1;           // 0x08 icon palette 1 (chara_01)
+    u32 mIcon2;           // 0x0C icon palette 2 (chara_02)
+    s16 mAffinityValue;   // 0x10 affinity value (BDAT "friendly")
+    s8 mEntryType;        // 0x12 entry type (0-3), initialised to -1
+    u8 mSortOrder;        // 0x13 sort order (BDAT "list", bubble-sort key)
 };
 
 // Array container holding up to 256 entries; mParent is the layout's

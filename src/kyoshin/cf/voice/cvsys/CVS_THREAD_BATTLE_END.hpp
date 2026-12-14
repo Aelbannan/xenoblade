@@ -22,13 +22,13 @@ namespace cf {
  */
 class CVS_THREAD_BATTLE_END : public CVS_THREAD {
 public:
-    CVS_THREAD_BATTLE_END(int forced) : field_0x3a(forced) {
-        memset(field_0x20, 0, sizeof(field_0x20));
-        field_0x2c = 0;
-        field_0x30 = 0;
-        field_0x34 = 0;
-        field_0x39 = 0;
-        field_0x38 = (ml::math::mtRand(2) != 0);
+    CVS_THREAD_BATTLE_END(int forced) : forced(forced) {
+        memset(slots, 0, sizeof(slots));
+        startIndex = 0;
+        activeIndex = 0;
+        slotCount = 0;
+        activeVoice = 0;
+        reverseDirection = (ml::math::mtRand(2) != 0);
     }
 
     static CVS_THREAD_BATTLE_END* create(int forced);
@@ -41,13 +41,13 @@ public:
     void playVoice();
     void advanceSlot();
 
-    cf::CfObjectActor* field_0x20[3];  // 0x20: voice-handle slots
-    s32 field_0x2c;               // 0x2c: starting slot index
-    s32 field_0x30;               // 0x30: active-slot index
-    s32 field_0x34;               // 0x34: slot count
-    u8  field_0x38;               // 0x38: counter direction flag
-    u8  field_0x39;               // 0x39: active-voice flag
-    u8  field_0x3a;               // 0x3a: forced flag (create argument)
+    cf::CfObjectActor* slots[3];  // 0x20: voice-handle slots
+    s32 startIndex;               // 0x2c: starting slot index
+    s32 activeIndex;              // 0x30: active-slot index
+    s32 slotCount;                // 0x34: slot count
+    u8  reverseDirection;         // 0x38: counter direction flag
+    u8  activeVoice;              // 0x39: active-voice flag
+    u8  forced;                   // 0x3a: forced flag (create argument)
 };
 
 } // namespace cf

@@ -14,11 +14,11 @@ public:
     void updateLoadState();
     bool findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutLength);
 
-    ml::FixStr<32> unk4;
-    CFileHandle* unk28;
+    ml::FixStr<32> mBaseName;
+    CFileHandle* mFileHandle;
     int unk2C;
-    u8 unk30;
-    const char* unk34;
-    void* unk38; //loaded file buffer (written from CFileHandle::getData() void*)
+    u8 mFileReadFailed;
+    const char* mFilePath;
+    void* mFileBuffer; //loaded file buffer (written from CFileHandle::getData() void*)
     ARCHandle mArcHandle; //0x3C
 };

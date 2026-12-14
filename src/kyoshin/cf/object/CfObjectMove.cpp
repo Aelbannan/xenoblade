@@ -1824,7 +1824,7 @@ namespace cf {
 void* cf::CfObjectMove::CfObjectMove_loadResourceById(u32 param) {
     bool cond = (this->mField6DC != 0 && this->mField6E0 != 0);
     if (cond) {
-        return createEffectForPlayer__Q22cf13CfGameManagerFv(param, (u32)this->mField6DC, (u32)this->mField6E0);
+        return cf::CfGameManager::createEffectForPlayer(param, (u32)this->mField6DC, (u32)this->mField6E0);
     }
     return 0;
 }

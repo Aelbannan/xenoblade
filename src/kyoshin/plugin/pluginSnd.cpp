@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/plugin/pluginSnd
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -16,7 +17,6 @@ extern "C" {
     extern s32 MenuSnd_TryPlayGated_97A0(const char* name, float vol, s32 flag);  // play archive voice
     extern void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime); // stop voice by name
     extern void MenuSnd_RestartBGM_88D34(const char* name, bool enable, float value, float fadeTime); // play BGM
-    extern void queueBdatTextA__Q22cf13CfGameManagerFv(u32 first, u32 second, bool enabled, float value); // field BGM state
 }
 
 // Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A
@@ -115,7 +115,7 @@ int setFieldBgm(VMThread* pThread) {
     int volInt = (int)vol;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     float fade = (float)volInt / 4096.0f;
-    queueBdatTextA__Q22cf13CfGameManagerFv(first, second, enable != 0, fade);
+    cf::CfGameManager::queueBdatTextA(first, second, enable != 0, fade);
     return 0;
 }
 
@@ -167,7 +167,7 @@ int stopFieldBgm(VMThread* pThread) {
         vol = converted;
     }
     float fade = (float)(int)vol / 4096.0f;
-    queueBdatTextA__Q22cf13CfGameManagerFv(0, 0, 1, fade);
+    cf::CfGameManager::queueBdatTextA(0, 0, 1, fade);
     MenuSnd_StopSlot0Clear_9318(1, fade);
     return 0;
 }

@@ -1331,14 +1331,14 @@ void CfResPcImpl_dispatchSlotCleanup(cf::CfResPcMgrHost* impl, unsigned long con
 // into the manager name buffer at +0x28 (func_8009EB2C), re-opens it
 // (loadBdatTableCache) with the result's two u16 ids, runs the script slot and
 // latches the game-manager event flag bit 13 (0x2000).
-int CfResPcImpl_loadFileEventTable(cf::CfResPcHost408* impl, u32 arg1, u32 arg2) {
+int CfResPcImpl_loadFileEventTable(cf::CfResPcHostGM* impl, u32 arg1, u32 arg2) {
     // Local layout view of the CfGameManager.hpp CfFileEventIdsView result
     // (two leading u16 ids); avoids pulling that header into this TU.
     struct LocalEventIds { u16 field_0x0; u16 field_0x2; };
     LocalEventIds* p = (LocalEventIds*)CtrlRemote_GetFileEventIds();
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, impl->field_408 + 0x28);
-    loadBdatTableCache__Q22cf13CfGameManagerFv(impl->field_408, p->field_0x2, p->field_0x0);
-    CfScript_LoadSlot0(impl->field_408 + 0x28);
+    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, impl->field_408->mScriptName.c_str());
+    impl->field_408->loadBdatTableCache(p->field_0x2, p->field_0x0);
+    CfScript_LoadSlot0(impl->field_408->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
 }

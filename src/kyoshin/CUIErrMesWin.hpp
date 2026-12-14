@@ -32,7 +32,6 @@ extern char lbl_eu_805135E0[];
 // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
 // the call site binds to the retail symbol (same pattern as lookupEffectForResource).
 namespace cf { class CfObjectMove; }
-extern "C" void createBattleEffect__Q22cf13CfGameManagerFv(u32, cf::CfObjectMove*);
 
 // Capsule geometry types used by ErrWin_PlayVoice_5254. nw4r defines these in
 // math_geometry.cpp (not in the shipped headers); identical layout here so the

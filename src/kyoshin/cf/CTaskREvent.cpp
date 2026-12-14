@@ -1345,7 +1345,7 @@ int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev) {
                             f32 v[3] = { f, f, f };
                             // Retail zero-narrows both ids to 16 bits
                             // (clrlwi) before the shared-header call.
-                            queueSceneEventA__Q22cf13CfGameManagerFv(
+                            cf::CfGameManager::queueSceneEventA(
                                 (u32)(u16)out1, (u32)(u16)out2,
                                 reinterpret_cast<u32>(v),
                                 reinterpret_cast<u32>(&lbl_eu_80503008[0xe]), f);

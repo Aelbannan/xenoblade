@@ -1015,15 +1015,8 @@ extern const float lbl_eu_806669DC;
 
 // CfGameManager imports (retail mangled names).
 extern "C" u32 isPlayerInEventRange__Q22cf13CfGameManagerFv(void* gm);
-extern "C" void queueSceneEventC__Q22cf13CfGameManagerFv(u32 a, u32 b, u32 c, u32 d,
-                                                          u32 e, u32 f, u32 g, u32 h,
-                                                          float value);
 // Imports used by func_800B7AF0.
 extern "C" void func_8008372C__Q22cf13CfGameManagerFv(void* a, void* b, u32 c);
-extern "C" void toggleFlag10__Q22cf13CfGameManagerFv(u32 a, u32 b);
-extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(u32 a, u32 b, u32 c);
-extern "C" void queueSceneEventB__Q22cf13CfGameManagerFv(u32 a, u32 b, u32 c, u32 d,
-                                                          float value);
 extern "C" void func_800ABB9C(void* out, void* item);
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 extern "C" int func_800AC470(void* item);

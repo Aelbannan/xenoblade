@@ -606,7 +606,7 @@ int mapJump(VMThread* pThread) {
     pt[1] = (float)(s32)fy / 4096.0f;
     pt[2] = (float)(s32)fz / 4096.0f;
 
-    queueSceneEventA__Q22cf13CfGameManagerFv(areaId & 0xFFFF, subId & 0xFFFF,
+    cf::CfGameManager::queueSceneEventA(areaId & 0xFFFF, subId & 0xFFFF,
                                            (u32)&pt[0], (u32)name,
                                            (float)(s32)rot / 4096.0f);
     cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);

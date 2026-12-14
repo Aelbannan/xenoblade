@@ -147,7 +147,6 @@ struct ArtsWidgetView {
 // cf::CfGameManager resource-pair lookup: spawns the map object for
 // (modelId, motionId) and returns it (retail mangled symbol).
 class Unk80EE4Data;
-extern "C" Unk80EE4Data* createPlayerEffectInstance__Q22cf13CfGameManagerFv(u32 modelId, u32 motionId);
 
 // bdat column reader: canonical decl comes from plugin/ocBdat.hpp (above).
 // NOTE: do NOT declare Bdat_GetTable_AA34 here - member TUs

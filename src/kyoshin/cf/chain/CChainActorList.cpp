@@ -816,7 +816,7 @@ void cf::CChainList::StepTargets(int target) {
             int next = (i + 1 < (int)mCount) ? (i + 1) : 0;
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
-                addTableValueWithClamp__Q22cf13CfGameManagerFv(
+                cf::CfGameManager::addTableValueWithClamp(
                     reinterpret_cast<cf::CfObjectActor*>(mActors[i]->unk0)->unk8C_3,
                     reinterpret_cast<cf::CfObjectActor*>(other->unk0)->unk8C_3, 0xa);
             }

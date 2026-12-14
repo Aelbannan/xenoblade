@@ -3327,3 +3327,14 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - gmstatics2: loadFieldPartyState(u32,u32), func_80085978(int), setPad(u32 channel, CPad*, u32) get real static mangling; local extern decls in pluginCfs/pluginEve/CfPadTask removed (calls go through cf::CfGameManager::).
 - gmmembers: func_8007C6C0(CScn*) and linkEffectObjects(u32,u32) are non-static members (the old Fv names hid the r4/r5 args); stray empty func_8007C6C0() stub removed. No score change.
 - Remaining: Unk8187CData setters, setObjectItemId, getDataArray219C, clearTempTextBuffer; CfNandManager local CfGameManager redeclaration -> real header.
+
+## DONE cp213
+- gmstatics3: 23 CfGameManager pseudo-statics (scalar/string params) get real static mangling; stale extern "C" decls dropped across 20 caller files; obsolete #define shields (createEffectForPlayer / addTableValueWithClamp) removed.
+  - toggleFlag10 takes 3 args in retail (r5 = f9c & 0x3ff); scanAcquireTarget now passes it and unpacks the fields as (>>20)&0x7f / (>>10)&0x3ff / &0x3ff (inverse of CfRes_packThreeFields). Score -0.2 because the function is already 0x14 too long; shape now matches retail at the call.
+  - func_8008064C takes cf::CfObject* (fake CfCamPosSource removed); func_80082C48 is static (CfObjectMove* player) - CfCmd_Call82C48 passes unk94[0] directly; CfCmd_LookupResKeys third param is u32 like its sibling commands.
+  - triggerPlayerEffects flag stays u32 (bool forced a normalise at the code_8018F8D8 caller retail lacks).
+- gmloadbdat: loadBdatTableCache(u32,u32) is a non-static member; CfResPcHost408 byte view folded into CfResPcHostGM (mScriptName.c_str() replaces +0x28).
+- Policy: func_8009EB2C's definition needs s16 params (regalloc), but retail callers pass masked values with no extsh, so the caller-side decl keeps int params (pre-existing mismatch, not new).
+- Next: the F8C0 trio copyItemSourceNode / checkFlagEquality / linkItemNode(dest, src, int unused) look like reslist<T> begin() / end() / iterator::operator++(int) - restructure as the real template.
+- Next: CtrlRemote_GetFileEventIds returns spCtrlObjectParamWork, so CfFileEventIdsView / LocalEventIds / UnkR31_8019E88 / CfNandManager u8* views should become CtrlObjectParamWork (copy.ids).
+- Remaining data-first CfGameManager pseudo-statics: writeBdatTextEntry, getPlayerSlotPtr, clearTempTextBuffer, setupBattleCamera, attachObjectText, setObjectFlags64/FieldA8 (UnkClass_800817BC members), setPackedSlotId, setObjectItemId, getDataArray219C, copyBdatTextEntryFull, setPartyMaskFlag, func_8008372C, createEffectForResource.

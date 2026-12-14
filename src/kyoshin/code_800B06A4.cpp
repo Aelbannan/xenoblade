@@ -4913,10 +4913,11 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                     b61 = 1;
                     cf::CfGameManager::setEventCounterA(f9c >> 16);
                 } else if (f9c != 0) {
-                    u32 lo = (f9c >> 5) & 0x7f;
-                    u32 hi = (f9c >> 12) & 0x3ff;
+                    u32 lo = (f9c >> 20) & 0x7f;
+                    u32 hi = (f9c >> 10) & 0x3ff;
+                    u32 id = f9c & 0x3ff;
                     if (ty == 2) {
-                        toggleFlag10__Q22cf13CfGameManagerFv(lo, hi);
+                        cf::CfGameManager::toggleFlag10(lo, hi, id);
                         flagR20 = 1;
                     } else if (ty == 0) {
                         if (gate69 == 0 && gate13 == 0 &&
@@ -4924,7 +4925,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                             flagR20 == 0 && flagR19 == 0 &&
                             (gmGameFlags & 0x40) == 0) {
                             CfRes_runUpdatePipeline();
-                            clearGlobalState__Q22cf13CfGameManagerFv(lo, hi, 0);
+                            cf::CfGameManager::clearGlobalState(lo, hi, 0);
                             b63 = 1;
                         }
                     } else if (ty == 1) {
@@ -4932,7 +4933,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                             void* out30;
                             CollObjLerpVecPair((ml::CVec3*)&out30, (cf::CfObjectColl*)item);
                             float fv = item->field148;
-                            queueSceneEventB__Q22cf13CfGameManagerFv(
+                            cf::CfGameManager::queueSceneEventB(
                                 lo, hi, (u32)(unsigned long)out30,
                                 (u32)(unsigned long)item->buf120, fv);
                         }
@@ -4953,7 +4954,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
                                 void* out24;
                                 CollObjLerpVecPair((ml::CVec3*)&out24, (cf::CfObjectColl*)item);
                                 float fv = item->field148;
-                                queueSceneEventC__Q22cf13CfGameManagerFv(
+                                cf::CfGameManager::queueSceneEventC(
                                     lo, hi, (u32)(unsigned long)out24,
                                     (u32)(unsigned long)item->buf120,
                                     item->h15C, item->h15A, item->h160, item->h15E,

@@ -324,9 +324,9 @@ void ErrWin_RegEntryS1_48E4(CErrMesEntry* entry, cf::CfObjectActor* owner) {
     }
     if (flag != 0) {
         if (owner->unk64 & 0x2) {
-            createBattleEffect__Q22cf13CfGameManagerFv(0x29, owner);
+            cf::CfGameManager::createBattleEffect(0x29, owner);
         } else {
-            createBattleEffect__Q22cf13CfGameManagerFv(0x24, owner);
+            cf::CfGameManager::createBattleEffect(0x24, owner);
         }
     }
 }
@@ -358,9 +358,9 @@ void ErrWin_RegEntryS2_4968(CErrMesEntry* entry, cf::CfObjectActor* owner) {
                 cond = 0;
             }
             if (cond == 0) {
-                createBattleEffect__Q22cf13CfGameManagerFv(0x11, owner);
+                cf::CfGameManager::createBattleEffect(0x11, owner);
             } else {
-                createBattleEffect__Q22cf13CfGameManagerFv(0x27, owner);
+                cf::CfGameManager::createBattleEffect(0x27, owner);
             }
         }
     }
@@ -393,12 +393,12 @@ void ErrWin_RegEntryS3_4A68(CErrMesEntry* entry, cf::CfObjectActor* owner) {
                 cond = 0;
             }
             if (cond == 0) {
-                createBattleEffect__Q22cf13CfGameManagerFv(0x12, owner);
+                cf::CfGameManager::createBattleEffect(0x12, owner);
             } else {
-                createBattleEffect__Q22cf13CfGameManagerFv(0x28, owner);
+                cf::CfGameManager::createBattleEffect(0x28, owner);
             }
         } else {
-            createBattleEffect__Q22cf13CfGameManagerFv(0x25, owner);
+            cf::CfGameManager::createBattleEffect(0x25, owner);
         }
     }
 }

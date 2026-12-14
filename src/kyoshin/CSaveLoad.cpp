@@ -61,7 +61,6 @@ extern "C" void NandQueueChk860(int, void*);
 void NandQueueLoadCk(int, void*);
 void NandQueueSaveCk(int, void*, u8);
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
-extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(int, int, int);
 extern "C" void SysWinLog_QueueEvent(u32);
 extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
 
@@ -863,7 +862,7 @@ void CSaveLoad::execOp() {
         // (rlwinm./bne skips over it otherwise).
         if ((gmPauseFlags & 0x01000000u) == 0) {
             CSLSaveSlot* result = mData.getSlot(mField124);
-            clearGlobalState__Q22cf13CfGameManagerFv(result->mStartPlace, result->mGender, 1);
+            cf::CfGameManager::clearGlobalState(result->mStartPlace, result->mGender, 1);
         }
     } else {
         // Save path

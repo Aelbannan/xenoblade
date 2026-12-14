@@ -892,9 +892,6 @@ void dropPendingFx(int value);
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
 void CtrlPc_DispatchPadAction(void* a, int b);
-unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
-                                                    unsigned int b,
-                                                    unsigned int c);
 float calcBattleDamage(void* obj, void* target, void* source);
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

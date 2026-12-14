@@ -121,10 +121,6 @@ VMArg* vmArrayGet(VMThread* pThread, VMArg* pArray, int index);
 // CfGameManager spawn/lookup helpers called by func_800BD7C-style plugins
 // (retail mangled symbols; member declarations in CfGameManager.hpp carry
 // placeholder signatures).
-void* createItemObjectWrapper__Q22cf13CfGameManagerFv(const char* name, u16 index);
-void* func_80081A40__Q22cf13CfGameManagerFv(const char* name, u16 index, int flag1, int flag2);
-void* createMapObjectInstance__Q22cf13CfGameManagerFv(const char* name, u16 index, int flag1, int flag2);
-void* createPlayerEffectInstance__Q22cf13CfGameManagerFv(u32 modelId, u32 motionId);
 void* Bdat_GetTable_AA34(void);
 unsigned int UIWin_GetTimer();
 bool isPlayerInEventRange__Q22cf13CfGameManagerFv(int arg);

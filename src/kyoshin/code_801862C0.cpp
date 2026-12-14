@@ -219,7 +219,7 @@ void ArtsSelect_SpawnRow(MapProxy** objects, int row) {
     u32 modelCol = getBdatStringColumnValue(bdat, cols + 0x00, row);
     u32 motionCol = getBdatStringColumnValue(bdat, cols + 0x06, row);
     objects[row] = reinterpret_cast<MapProxy*>(
-        createPlayerEffectInstance__Q22cf13CfGameManagerFv(*(u8*)&modelCol, *(u8*)&motionCol));
+        cf::CfGameManager::createPlayerEffectInstance(*(u8*)&modelCol, *(u8*)&motionCol));
     if (objects[row] == NULL) {
         return;
     }

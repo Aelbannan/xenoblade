@@ -226,7 +226,6 @@ extern "C" {
     // Battle-command dispatch and battle-move accessor (CBattleManager.cpp).
 
     // Voice/battle-manager helpers.
-    void addTableValueWithClamp__Q22cf13CfGameManagerFv(int a, int b, int c);
     // CfGameManager gate used by the commu re-arm: call
     // cf::CfGameManager::isTimerActive() from the canonical class header.
 
@@ -499,7 +498,7 @@ __declspec(noinline) void SuddenCommuTallyParty(CSuddenCommu* self) {
                 CSuddenCommuActor* other = (CSuddenCommuActor*)spot2;
                 if (spot2 != 0) other = (CSuddenCommuActor*)((char*)spot2 - 0x3E9C);
                 if (other == 0) continue;
-                addTableValueWithClamp__Q22cf13CfGameManagerFv(partner->field_3F28, other->field_3F28, limit);
+                cf::CfGameManager::addTableValueWithClamp(partner->field_3F28, other->field_3F28, limit);
             }
         }
     }

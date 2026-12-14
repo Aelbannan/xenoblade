@@ -956,7 +956,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             }
             func_800F3970(cf::CBattleManager::getInstance(), pcActor(this),
                           res, 6, 0);
-            addTableValueWithClamp__Q22cf13CfGameManagerFv(pcActor(this)->field_3F28,
+            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
                                                    res->field_3F28, 0x14);
             u32 f6 = *res->field_04->vf30();
             bool hit = testActorStatus(res, &f6, 6) != 0;
@@ -1013,7 +1013,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             }
             s32 out60;
             if (IdTable_GetSum(pcActor(this)->vf290(), 0x60, &out60)) {
-                addTableValueWithClamp__Q22cf13CfGameManagerFv(
+                cf::CfGameManager::addTableValueWithClamp(
                     pcActor(this)->field_3F28, res->field_3F28, (u32)out60);
             }
             break;
@@ -1037,7 +1037,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             } else {
                 res->v314();
             }
-            addTableValueWithClamp__Q22cf13CfGameManagerFv(pcActor(this)->field_3F28,
+            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
                                                    res->field_3F28, 0x14);
             break;
         }
@@ -1057,7 +1057,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
             } else {
                 res->v314();
             }
-            addTableValueWithClamp__Q22cf13CfGameManagerFv(pcActor(this)->field_3F28,
+            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
                                                    res->field_3F28, 0x14);
             break;
         }
@@ -1088,7 +1088,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 }
             }
             cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), -dmg);
-            addTableValueWithClamp__Q22cf13CfGameManagerFv(pcActor(this)->field_3F28,
+            cf::CfGameManager::addTableValueWithClamp(pcActor(this)->field_3F28,
                                                    res->field_3F28, 0x14);
             CCharVoiceMan_EnqueueGaugeResultVoice(pcActor(this), res);
             SysWinLog_TickCounter23();

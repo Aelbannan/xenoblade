@@ -24,11 +24,14 @@ class UnkClass_8007E864;
 class CSysWinBuff;
 class Unk817A8Object;
 class Unk80EE4Data;
+class UnkClass_800817BC;
+typedef UnkClass_800817BC Unk8187CData;
 namespace ml { class CVec3; class CCol4; }
 
 namespace cf {
 class CHelpManager;
 class CfMapEffectManager;
+class CfObject;
 // Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
 // passed around here.
@@ -211,7 +214,7 @@ public:
     static void enableGameFlag(u32 flags);
     static void func_8007C198(u32 mode, u32 first, u32 second, float value, u8 enabled);
     void writeBdatTextEntry();
-    void queueBdatTextA();
+    static void queueBdatTextA(u32 first, u32 second, u8 enabled, float value);
     static void queueBdatTextB(u32 first, u32 second, f32 value);
     static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
     void* getSelf();
@@ -232,10 +235,10 @@ public:
     void notifyObjectMapChange();
     void func_8007D84C();
     void* getResetDataPtr();
-    void loadBdatTableCache();
+    bool loadBdatTableCache(u32 first, u32 second);
     static void func_8007DCB8();
     static u32 getBdatEntryColumn(u32 row, u32 column);
-    void syncBdatDataCache();
+    static bool syncBdatDataCache(s32 value, s32* current, u32 size);
     u16 getField18Value();
     static u32 syncFieldData(u32 value, bool searchEntries);
     static void recoverFieldState(bool alternate);
@@ -278,23 +281,23 @@ public:
     static void processEffectList();
     static void processEventList();
     void func_8007FF6C();
-    void func_8008064C();
+    static void func_8008064C(cf::CfObject* gmObj, s32 mode, void* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static void func_80080888(u32 id, u32 flag);
     u8 getVoiceFlag5D();
     u8 getVoiceFlag6D();
-    void loadMapObjectByName();
+    static Unk80EE4Data* loadMapObjectByName(const char* name, u32 index);
     void attachObjectText();
-    void lookupResourceByKeys();
+    static Unk8187CData* lookupResourceByKeys(u32 first, u32 second, u32 third);
     // Release a spawned object (tail call into gmFileObject).
     static void releaseObject(CfObject* obj);
     // Fill a pc spawn record for character `charId` (mode: equip slots vs
     // base part rows; flag: weapon id column).
     static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag);
     static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
-    void createMapObjectInstance();
-    void createPlayerEffectInstance();
+    static Unk80EE4Data* createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth);
+    static Unk80EE4Data* createPlayerEffectInstance(u32 firstKey, u32 secondKey);
     Unk817A8Object* getManagerObjectA8();
     bool isManagerFlag82C();
     // Creates the area's work/effect object for a gimmick or effect id (r3);
@@ -303,20 +306,20 @@ public:
     void setObjectFlags64();
     // Retail passes the effect index in r3 and uses the r3 result.
     static void* createNpcActor(u32 index);
-    void createEffectForPlayer();
+    static Unk8187CData* createEffectForPlayer(u32 first, u32 value, u32 resource);
     void setObjectFieldA8();
-    void createItemObjectWrapper();
+    static Unk80EE4Data* createItemObjectWrapper(const char* name, u16 index);
     static void createItemFromBdatId(u16 value);
-    void func_80081A40();
+    static Unk80EE4Data* func_80081A40(const char* name, u32 value, u16 third, u32 fourth);
     void setPackedSlotId();
     void setObjectItemId();
     static void* createBdatCollisionObj();
-    void getOrCreateBdatObj();
-    void isObjectFlagSet();
+    static Unk80EE4Data* getOrCreateBdatObj(const char* text, u16 value);
+    static Unk80EE4Data* isObjectFlagSet(u32 first, u32 second, u32 value);
     static void assignCameraTarget(u32 value);
     static void maybeCreateCameraMember(bool special, u32 value);
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
-    void createBattleEffect();
+    static void createBattleEffect(u32 first, cf::CfObjectMove* second);
     static void updateBattleEffectState(u32 first, u32 third);
     static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
     static void notifyCameraManager();
@@ -334,8 +337,8 @@ public:
     static bool setResourceFlag(u32 bit, bool enable);
     static s32 getTableIndexForPair(s32 first, s32 second);
     static s32 getTableValueByPair(s32 first, s32 second);
-    void clampValueToRange();
-    void addTableValueWithClamp();
+    static void clampValueToRange(s32 minimum, s32* value, s32 maximum);
+    static void addTableValueWithClamp(s32 first, s32 second, s32 increment);
     static u32 isEventFlagActive(u32 data);
     static void setEventFlag(u32 value, bool enable);
     bool isAllEventsDone();
@@ -350,7 +353,7 @@ public:
     static void resetBattleGauge();
     static void syncBattleState(void* object);
     static void processFieldEffects();
-    void func_80082C48();
+    static void func_80082C48(cf::CfObjectMove* player);
     static CfObjectMove* getPlayerContainerForCam();
     static u32 playerHasSkillId(int playerIndex, u32 id);
     static s32 sumPlayerSkillValues(int playerIndex, int id);
@@ -365,11 +368,11 @@ public:
     static u32 getGlobalWord64188();
     static u32 getGlobalWord64184();
     static void setGlobalByte64298(u32 value);
-    void clearGlobalState();
+    static void clearGlobalState(u32 first, u32 second, bool special);
     bool isFlag20Set();
     bool isFlag10Set();
     void enableFlag10();
-    void toggleFlag10();
+    static void toggleFlag10(u32 first, u32 second, u32 third);
     void enableFlag20();
     static void func_8008360C();
     static u32 packTwoFieldIds(u32 first, u32 second);
@@ -378,15 +381,15 @@ public:
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
     void* getDataArray219C();
-    void compareFloatVectors();
+    static bool compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second);
     static void disableFlag20();
     void copyBdatTextEntryFull();
-    void queueSceneEventA();
-    void queueSceneEventB();
-    void queueSceneEventC();
+    static void queueSceneEventA(u32 first, u32 second, u32 third, u32 fourth, float value);
+    static void queueSceneEventB(u32 first, u32 second, u32 third, u32 fourth, float value);
+    static void queueSceneEventC(u32 first, u32 second, u32 third, u32 fourth, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value);
     static void resetPlayerEffectsA();
     static void resetPlayerEffectsB(u32 objectValue, u32 triggerFirstPlayer, float value);
-    void triggerPlayerEffects();
+    static void triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value);
     static void func_8008413C(u16 first, u32 second);
     void func_80084654();
     static void handleFieldTransition();
@@ -599,8 +602,6 @@ extern "C" void func_80062860(u32 value, u32 mode);
 int CfRes_tryRefreshSlot220(int a, int b);
 int CfRes_tryRefreshByBits(int a, int b);
 extern "C" void func_80068A20(s32 value);
-extern "C" bool syncBdatDataCache__Q22cf13CfGameManagerFv(s32 value, s32* current,
-                                                        u32 size);
 // Scene state query result: three words plus a float threshold at +0xC.
 struct UnkScnResult {
     u32 field_0x0;
@@ -627,9 +628,6 @@ extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
 // callers cast at the use site.
 extern "C" void func_802959AC(cf::CHelpManager* object);
-extern "C" void queueSceneEventA__Q22cf13CfGameManagerFv(u32 first, u32 second,
-                                                         u32 third, u32 fourth,
-                                                         float value);
 // --- func_80086778 bdat-object collision imports (defined in CfObjectColl unit) ---
 extern "C" void func_800AC110(void* gmObj, const void* pA, const void* pB, float f);
 extern "C" void func_800AC1BC(void* gmObj, const void* pA, const void* pB, float f);

@@ -53,7 +53,6 @@ extern "C" {
 
 
 
-    void func_8008064C__Q22cf13CfGameManagerFv(void* element0, int idx, float* stk);
 
 
     int  ChainTmr_StartUsable_E018(volatile s16* obj, FuncActorRef* arg);
@@ -64,7 +63,6 @@ extern "C" {
 
     void CUICfManager_createQueuedMenus();
     s32 MiniMapHasGlobalData();
-    void lookupResourceByKeys__Q22cf13CfGameManagerFv(void* this_, u32 second, u32 third);
 
 
 
@@ -212,8 +210,8 @@ int CfCmd_PartyRebuild(CFuncHost* host, u32 p1, u32 p2, u32 p3, u32 p4) {
     return 0;
 }
 
-int CfCmd_LookupResKeys(void*, void*, cf::CfGameManager* gm, u32* p3) {
-    lookupResourceByKeys__Q22cf13CfGameManagerFv(gm, *p3, 0);
+int CfCmd_LookupResKeys(void*, void*, u32 p2, u32* p3) {
+    cf::CfGameManager::lookupResourceByKeys(p2, *p3, 0);
     return 0;
 }
 
@@ -271,7 +269,7 @@ int CfCmd_PartyMove(CFuncHost* host, u32 a, u32 b, u32 c, u32 d) {
             for (int i = 1; i < 3; i++) {
                 cf::CfObjectMove* p = host->manager->unk94[i];
                 if (p != 0) {
-                    func_8008064C__Q22cf13CfGameManagerFv(host->manager->unk94[0], i, stk);
+                    cf::CfGameManager::func_8008064C(host->manager->unk94[0], i, stk);
                     if (!(gmPauseFlags & 0x100)) {
                         static_cast<cf::CfObject*>(p)->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(stk));
                         float ccRet90940 = host->manager->unk94[0]->CfObject_getMoveHeadAngle();
@@ -313,9 +311,7 @@ int CfCmd_PartyMove(CFuncHost* host, u32 a, u32 b, u32 c, u32 d) {
 }
 
 int CfCmd_Call82C48(CFuncHost* host) {
-    cf::CfGameManager* gm =
-        reinterpret_cast<cf::CfGameManager*>(host->manager->unk94[0]);
-    gm->func_80082C48();
+    cf::CfGameManager::func_80082C48(host->manager->unk94[0]);
     return 0;
 }
 
@@ -477,7 +473,7 @@ int CfCmd_PartyMenuDisp(u32 p0, u32 cmd, u32 a2, u32 a3, u32 a4) {
     int result = 0;
     if (cmd != 0) {
         if (cmd == 0x19) {
-            triggerPlayerEffects__Q22cf13CfGameManagerFv(gmFlagPairs48[1],
+            cf::CfGameManager::triggerPlayerEffects(gmFlagPairs48[1],
                                                   gmFlagPairs4C[1],
                                                   10.0f);
         }

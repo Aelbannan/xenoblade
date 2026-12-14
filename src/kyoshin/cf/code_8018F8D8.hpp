@@ -109,8 +109,6 @@ extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
                                                                     void* obj,
                                                                     u32 selector,
                                                                     float amount);
-extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue, u32 flag,
-                                                        float value);
 
 // (Fake char-data vtable proxy removed: +0x17C sub-object slots 0xA4/0xA8
 // now dispatch through real cf::CActorParam virtuals Func4/Func5.

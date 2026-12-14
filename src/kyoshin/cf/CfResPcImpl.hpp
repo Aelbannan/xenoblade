@@ -283,17 +283,8 @@ public:
     /* 0x408 */ CfResPcFilePair* field_408;  // file-event archive pair
 };
 
-// Byte view of the object hosting the CfGameManager reference at +0x408
-// (used by CfResPcImpl_loadFileEventTable; the +0x28 offset into it is the file-event name
-// buffer). Same shape as CFuncHost408 in code_8018F8D8.hpp.
-struct CfResPcHost408 {
-    u8 field_00[0x408];
-    u8* field_408;  // manager; +0x28 holds the name buffer
-};
-
-// Manager-typed view of the +0x408 slot (used by CfResPcImpl_loadPlayerOrEvent2): the same
-// object CfResPcHost408 views as bytes, here with the manager typed so
-// unk90 (vtable slot +0x74) can be reached.
+// Manager-typed view of the +0x408 slot (used by CfResPcImpl_reloadMapSection /
+// loadFileEventTable / loadPlayerOrEvent2).
 struct CfResPcHostGM {
     u8 field_00[0x408];
     /* 0x408 */ CfGameManager* field_408;
@@ -365,10 +356,9 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
 extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
-extern "C" void func_8009EB2C(int a, int b, u8* c);
+extern "C" void func_8009EB2C(int a, int b, const char* name);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void CfScript_LoadSlot0(u8* name);
-extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 first, u32 second);
+extern "C" void CfScript_LoadSlot0(const char* name);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);

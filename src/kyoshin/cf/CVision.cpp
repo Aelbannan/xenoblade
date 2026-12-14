@@ -984,7 +984,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     if (CBattleManager::getInstance()->isChainActive()) {
         return 0;
     }
-    if (CBattleManager::getInstance()->unk20C8.unk0 != 0) {
+    if (CBattleManager::getInstance()->unk20C8.field_0 != 0) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||

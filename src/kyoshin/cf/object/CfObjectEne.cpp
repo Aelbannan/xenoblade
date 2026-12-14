@@ -670,7 +670,7 @@ bmCheck:
     if (SuddenCommuIsStateActive(&bm2->mSuddenCommu) != 0) return;
     cf::CBattleManager* bm3 =
         static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-    s16 idx = (s16)bm3->unk20C8.unk0;
+    s16 idx = (s16)bm3->unk20C8.field_0;
     if (idx != 0) return;
     // mode word is read SDA-indexed by the (always-zero) idx register
     u32 modeOff = (u32)*(u16*)((u8*)&gmGlobalFlag42 + idx) * 100;

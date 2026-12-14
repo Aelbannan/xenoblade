@@ -490,7 +490,7 @@ void cf::CtrlPc::updateBattleState() {
         // subi/cmpli range-check fusion).
         int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
         if (inBattle != 0 ||
-            cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
+            cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
             player()->mTarget[0]->field4EC |= 4;
         } else {
             // rlwinm keep-range with wraparound == clearing a single bit.
@@ -524,7 +524,7 @@ int cf::CtrlPc::isPadIdle() {
     if (battleState >= 1 && 0x18 >= battleState) {
         inBattle = 1;
     }
-    chainActive = (cf::CBattleManager::getInstance()->unk20C8.unk0 != 0);
+    chainActive = (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
@@ -588,7 +588,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
 
     u16 artsBase = self->player()->CActorParam_getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
-    u16 mask = cf::CBattleManager::getInstance()->unk20C8.unk0 != 0 ? 0x1800 : 0x804;
+    u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1800 : 0x804;
 
     if (arg2 != -1) {
         CfEnumListHolder holder;

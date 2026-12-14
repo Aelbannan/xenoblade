@@ -4,6 +4,7 @@
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainTemp.hpp"
 #include "kyoshin/cf/chain/CChainBattleObj.hpp"
+#include "kyoshin/cf/util/Flusher.hpp"
 #include <nw4r/math/math_types.h>
 
 namespace cf {
@@ -20,26 +21,33 @@ namespace cf {
     };
 
 
-    // Chain-state object operated on by func_8027Dxxx / func_8027Exxx.
-    // Mirrors cf::UnkClass_800D8DBC with signed/typed fields so the retail
-    // lha/sth accesses and offsets reproduce exactly. Size 0xA4.
+    // Battle-chain state: CBattleManager::unk20C8 (CBattleManager+0x20C8).
+    // Size 0xA4.
     class CChainState {
     public:
+        CChainState();
+        ~CChainState();
+
+        void Tmr_Reset();
+        void Tmr_Update();
+        void Tmr_CheckArts(CfObjectActor* obj);
+        void Tmr_Advance();
+        void Tmr_SetActive(int val);
+        int Tmr_Start(CfObjectActor* p1, CfObjectActor* p2, u32 actorId);
+        int Tmr_GateArts(CfObjectActor* obj, int flag, int cnt);
+        int Tmr_StartUsable(CfObjectActor* obj);
+        int Tmr_IsUsable(CfObjectActor* obj);
+        int Tmr_ScanUsable(CfObjectActor* obj, int flag);
+
         s16 field_0;                // 0x0 state id
         u8 unk2[2];                 // 0x2
-        CfObjectActor* field_4;   // 0x4 battle object 1
-        CfObjectActor* field_8;   // 0x8 battle object 2
+        CfObjectActor* field_4;     // 0x4 battle object 1
+        CfObjectActor* field_8;     // 0x8 battle object 2
         u32 field_C;                // 0xC actor id
-        CfObjectActor* field_10;  // 0x10 wave target object
-        s16 field_14;               // 0x14 wave phase counter
-        u8 unk16[0x1C - 0x16];      // 0x16-0x1B
+        Flusher<CfObjectActor> mWave; // 0x10 wave target object + phase counter
         CChainTemp mChainTemp;      // 0x1C (arts music slot table; address taken)
         CChainTime field_84;        // 0x84
         CChainTimer field_9C;       // 0x9C
-    void Tmr_SetActive(int val);
-    void Tmr_Advance();
-    int Tmr_IsUsable(cf::CfObjectActor* obj);
-    int Tmr_ScanUsable(cf::CfObjectActor* obj, int flag);
     };
 
     // Result of CMenuArtsSelect_getSelectState: s8 state bytes at +0x0/+0x1.

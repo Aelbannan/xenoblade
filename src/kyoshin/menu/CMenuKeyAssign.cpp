@@ -196,7 +196,7 @@ void CMenuKeyAssign::Move() {
         int battleMode = 0;
         cf::CBattleManager* bm =
             (cf::CBattleManager*)cf::CBattleManager::getInstance();
-        if (bm->unk20C8.unk0 != 0) {
+        if (bm->unk20C8.field_0 != 0) {
             battleMode = 1;
         }
         if (bm != 0) {
@@ -385,7 +385,7 @@ void CMenuKeyAssign::Move() {
     int battleMode = 0;
     cf::CBattleManager* bm =
         (cf::CBattleManager*)cf::CBattleManager::getInstance();
-    if (bm->unk20C8.unk0 != 0) {
+    if (bm->unk20C8.field_0 != 0) {
         battleMode = 1;
     }
     if (bm != 0) {

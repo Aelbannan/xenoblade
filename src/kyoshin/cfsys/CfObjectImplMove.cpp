@@ -973,7 +973,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
     case 0x16: {
         // Skipped while the battle chain timer runs.
         if (cf::CBattleManager::getInstance() != nullptr &&
-            cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
+            cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
             break;
         }
         int digit = -1;

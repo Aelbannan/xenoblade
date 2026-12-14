@@ -251,9 +251,6 @@ class CChainState;
 class CfObjectActor;
 }  // namespace cf
 
-// Chain start (chain/CChainTimer.cpp; C++ linkage - keep the mangling).
-int ChainTmr_Start_DE44(cf::CChainState* self, cf::CfObjectActor* p1,
-                  cf::CfObjectActor* p2, u32 p3);
 
 // Object pointed to by sub3ED4+0x374 in CtrlRemote_ArtsWindowDispatch; its +0x3F10 word
 // seeds the command block.

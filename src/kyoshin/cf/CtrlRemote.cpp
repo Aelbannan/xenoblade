@@ -1423,13 +1423,8 @@ void cf::CtrlRemote::artsWindowDispatch()
             u8* gaugeBase =
                 (u8*)cf::CBattleManager::getInstance() + 0x219c;
             u32 chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
-            cf::CChainState* chain =
-                (cf::CChainState*)((u8*)cf::CBattleManager::getInstance() +
-                                   0x20c8);
-            if (ChainTmr_Start_DE44(chain,
-                              (cf::CfObjectActor*)player(),
-                              (cf::CfObjectActor*)obj374,
-                              chainId) != 0) {
+            if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
+                    (cf::CfObjectActor*)player(), (cf::CfObjectActor*)obj374, chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);
                 gaugeBase[0x261a4] = 1;
                 cf::CBattleManager::getInstance()->unk194.addClamped(-100);

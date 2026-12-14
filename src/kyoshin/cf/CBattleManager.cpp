@@ -82,7 +82,6 @@ void* getEffOwner__(void* obj);
 // they are called as free functions (not member calls) so the call relocs
 // keep the retail names.
 extern "C" void __ct__80192C10(cf::UnkClass_80192BF4* btlMgr);
-extern "C" void ChainTmr_Reset_D1A4(cf::UnkClass_800D8DBC* btlMgr);
 extern "C" void SuddenCommuResetPairingState(cf::CSuddenCommu* btlMgr);
 // Generic-object holder register/deregister (retail unmangled: the static
 // member UnkClass_805764CC::getInstance would mangle to
@@ -298,7 +297,6 @@ int isBattleEventKind3(int);
 void updatePtStateTimer(cf::UnkClass_80192BF4* btlMgr);
 extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* btlMgr);
 // (memberized: CChain_UpdatePerFrame -> CChain::UpdatePerFrame; declaration moved into class CChain)
-extern "C" void ChainTmr_Update_D20C(cf::UnkClass_800D8DBC* btlMgr);
 extern "C" void SysWinBuff_EmptyStubB20(void* btlMgr);
 void SysWinLog_PollBattleEnd();
 
@@ -506,7 +504,6 @@ struct E1B5C_Workspace {
 // snapshots the source move data, broadcasts the arts action to the party
 // (via the vision enum list or the 2x8 target-slot scan + chain handoff), then
 // re-runs the 16-slot fallback building per-target event workspaces.
-void ChainTmr_CheckArts_D478(cf::CChainState* btlMgr, cf::CfObjectActor* obj);
 extern "C" void SysWinBuff_EmptyStubB24(void*, void*);
 extern "C" void CCharVoiceMan_HookBattleSlotVoice(void*, void*);
 
@@ -1414,7 +1411,7 @@ namespace cf {
         resetChainTime();
     }
 
-    inline UnkClass_800D8DBC::~UnkClass_800D8DBC() {
+    inline CChainState::~CChainState() {
     }
 
     CBattleManager::~CBattleManager(){
@@ -1447,7 +1444,7 @@ CBattleManager* CBattleManager::getInstance() {
         mVision.reset();
         __ct__80192C10(&unk19C);
         mChain.CChain_ResetChainState();
-        ChainTmr_Reset_D1A4(&unk20C8);
+        unk20C8.Tmr_Reset();
         SuddenCommuResetPairingState(&mSuddenCommu);
         // Single read of the named 0.0f global (retail does one lfs from
         // 0.0f, then reuses f0 for all three stfs). Naming the
@@ -1479,7 +1476,7 @@ void cf::CBattleManager::updateBattleManager() {
     unk194.tickDecay();
     updatePtStateTimer(&unk19C);
     mChain.UpdatePerFrame();
-    ChainTmr_Update_D20C(&unk20C8);
+    unk20C8.Tmr_Update();
     SuddenCommuDriveFrame(&mSuddenCommu);
     SysWinBuff_EmptyStubB20(&mSuddenCommu.unk28);
     SysWinLog_PollBattleEnd();
@@ -4541,7 +4538,7 @@ scan2:
             }
             if (ok) {
                 mChain.RegisterCombo(actor);
-                ChainTmr_CheckArts_D478((cf::CChainState*)&unk20C8, actor);
+                unk20C8.Tmr_CheckArts(actor);
             }
             SysWinBuff_EmptyStubB24(&mSuddenCommu.unk28, actor);
             CCharVoiceMan_HookBattleSlotVoice(actor, action);

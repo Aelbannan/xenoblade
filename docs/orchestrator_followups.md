@@ -3779,3 +3779,22 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   their first caller (the TU builds with `-inline noauto`), and are reached through the
   `Unk80EE4Data` fake-vtable shim and the `spawnFromRecord`/`mapKindToSpawn` return-type mismatch.
   That needs the spawn path typed (spawnMaskedObject's return type) first.
+
+## cp242 (2026-12-14) — CChainTimer TU: CChainState merge
+
+- `cf::UnkClass_800D8DBC` (CBattleManager::unk20C8) and the hand mirror `cf::CChainState` were the
+  same class. The placeholder header is gone; CBattleManager holds `CChainState unk20C8`. The
+  ChainTmr_* free functions are CChainState members (Tmr_Reset/Update/CheckArts/Start/GateArts/
+  StartUsable). The ctor/dtor symbols got their real names, and the stale eu/jp names for
+  Advance/SetActive/IsUsable/ScanUsable were renamed to match us.
+- `Flusher<T>` is `{T* mObject; s16 mCounter; vptr}`. Retail's ctor zeroes only mObject (CChainState
+  ctor 97.9 -> 100).
+- Callers in CtrlRemote, CMenuArtsSelect and code_8018F8D8 (CfCmd_PickChain) use
+  `CBattleManager::getInstance()->unk20C8.Tmr_*`. Retail reloads the instance at the
+  Tmr_StartUsable call in CfCmd_PickChain (+0.14). BmView90940 lost its 0x20C8 field. The rest of
+  that view (0x194/0x1AA/0x261A4/0x28354) is still open.
+- Residuals: Tmr_GateArts 77.3 and Tmr_ScanUsable 96.3 are the wall-class-13 range fold (retail
+  keeps two signed compares; this compiler folds them to cmpli 7). Tmr_Update 91.9 is float
+  scheduling in the wave interpolation (the CVec3 operator form is worse: paired singles).
+  Tmr_SetActive 99.6 is a target/voice and delta/d register swap; declaration-order swaps don't
+  move it.

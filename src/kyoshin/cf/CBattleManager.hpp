@@ -5,7 +5,7 @@
 #include "kyoshin/cf/IFactoryEvent.hpp"
 #include "kyoshin/cf/IBattleEvent.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
-#include "kyoshin/cf/chain/UnkClass_800D8DBC.hpp"
+#include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -157,7 +157,7 @@ namespace cf{
         UnkClass_8018C5FC unk194; //0x194
         UnkClass_80192BF4 unk19C; //0x19C
         CChain mChain; //0x1A8
-        UnkClass_800D8DBC unk20C8; //0x20C8
+        CChainState unk20C8; //0x20C8
         CSuddenCommu mSuddenCommu; //0x216C
         CVision mVision; //0x219C
 

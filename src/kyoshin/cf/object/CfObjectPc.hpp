@@ -104,7 +104,7 @@ struct BmListNode {
 
 // Battle-manager state reads (phase count at +0x1AA, mode at +0x20C8 and the
 // +0x216C SuddenCommu object) now go through the public real members of
-// cf::CBattleManager: mChain.mHead.field_2, unk20C8.unk0 and mSuddenCommu.
+// cf::CBattleManager: mChain.mHead.field_2, unk20C8.field_0 and mSuddenCommu.
 // The phase range check lives at its two CActParamData call sites.
 
 // Layout of the CfObjectPc region below the CfObjectActor bases (inside the

@@ -709,7 +709,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
 
     bool flag = true;
-    if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.unk0 == 0) {
+    if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0 == 0) {
         u8 b = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2;
         bool ok = (b >= 1 && b <= 0x18);
         if (!ok) flag = false;

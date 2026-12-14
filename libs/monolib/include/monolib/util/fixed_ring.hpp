@@ -3,9 +3,11 @@
 #include <types.h>
 
 // Fixed-capacity ring queue (inferred name). Retail evidence: CVision's FX ring
-// (+0x261C4), CAIAction's slot queue and monolib's CMsgParamRing share this
-// layout ({entries[N]; ptr; front; size; capacity}), the same constructor store
-// order (capacity, ptr, size, front) and a destructor that clears size/front.
+// (+0x261C4, 0x70 bytes) and CAIAction's slot queue share this layout
+// ({entries[N]; ptr; front; size; capacity}), the same constructor store order
+// (capacity, ptr, size, front) and a destructor that clears size/front.
+// monolib's CMsgParamRing is a different container: it carries a fifth word
+// (last-pushed index, written on every push and read by CMsgParam::last()).
 namespace mtl {
     template <typename T, int N>
     class fixed_ring {

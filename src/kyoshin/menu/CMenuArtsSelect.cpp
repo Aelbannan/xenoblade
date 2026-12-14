@@ -228,7 +228,6 @@ extern const u32 artsSelectEnumIds[4]; extern const ArtsModeIds artsSelectNameId
 // Unmangled imports used by the batch-14o targets (no header declares these in
 // this TU's include closure; retail symbols are C-linkage names).
 extern "C" bool CChain_isValidChain(u8* a1, u8* a2, int a3);
-extern "C" int ChainTmr_GateArts_DF38(u8* self, u8* actor, int flag, int index);
 // (UIBattleFindElemTimg/UIBattleFindPartyTimg: declared on CUIBattleManager.hpp, void*
 // return - the old local u8* copies are gone; call sites cast.)
 
@@ -1209,7 +1208,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
     bool battle = false;
     {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        if ((s16)bm->unk20C8.unk0 != 0) {
+        if ((s16)bm->unk20C8.field_0 != 0) {
             battle = true;
         } else {
             u32 bmv = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
@@ -1344,7 +1343,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         bool battle2 = false;
         {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if ((s16)bm->unk20C8.unk0 != 0) {
+            if ((s16)bm->unk20C8.field_0 != 0) {
                 battle2 = true;
             } else {
                 u32 bmv = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
@@ -1465,7 +1464,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         bool battle3 = false;
         {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if ((s16)bm->unk20C8.unk0 != 0) {
+            if ((s16)bm->unk20C8.field_0 != 0) {
                 battle3 = true;
             } else {
                 u32 bmv = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
@@ -2874,9 +2873,8 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 reinterpret_cast<u8*>(actor), 0) != 0) {
             return 1;
         }
-        if (ChainTmr_GateArts_DF38(
-                reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x20c8,
-                reinterpret_cast<u8*>(actor), 0, index) != 0) {
+        if (cf::CBattleManager::getInstance()->unk20C8.Tmr_GateArts(
+                reinterpret_cast<cf::CfObjectActor*>(actor), 0, index) != 0) {
             return 1;
         }
         // Talent-skill availability: the move sub-object's status getter, the
@@ -2917,11 +2915,11 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 reinterpret_cast<u8*>(actor), 1) != 0) {
             return 1;
         }
-        u8* chainWin = reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x20c8;
-        if (ChainTmr_GateArts_DF38(chainWin, reinterpret_cast<u8*>(actor), 1, 0) != 0) return 1;
+        cf::CChainState* chainWin = &cf::CBattleManager::getInstance()->unk20C8;
+        if (chainWin->Tmr_GateArts(reinterpret_cast<cf::CfObjectActor*>(actor), 1, 0) != 0) return 1;
 
         if (unk328 == 1) {
-            if (*reinterpret_cast<s16*>(chainWin) != 0) return 1;
+            if (chainWin->field_0 != 0) return 1;
             if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x9) != 0) return 1;
             if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf) != 0) return 1;
             if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x10) != 0) return 1;

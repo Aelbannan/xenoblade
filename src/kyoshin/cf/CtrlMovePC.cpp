@@ -481,7 +481,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     if (!inBattle) {
         u8 phase = *(u8*)((char*)cf::CBattleManager::getInstance() + 0x1aa);
         if (!((u32)phase >= 1 && (u32)phase <= 0x18)) {
-            u16 bf = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.unk0;
+            u16 bf = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0;
             inBattle = (bf != 0);
         }
     }
@@ -1657,7 +1657,7 @@ int cf::CtrlMovePC::updateTop() {
     }
 
     if ((gmPauseFlags & 0x4000000u) == 0) {
-        if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.unk0 != 0) {
+        if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0 != 0) {
             mpDataPtr->field_0x14 = 0.0f;
             return 0;
         }

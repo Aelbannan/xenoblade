@@ -1,23 +1,15 @@
 // CChainTimer - chain timer / battle-chain state management.
 //
-// Implements the chain-state helpers of the kyoshin chain system:
-//   ChainTmr_Start_DE44 - start a chain (battle-manager gates)
-//   ChainTmr_IsUsable_E070 - battle-object usability check
-//   ChainTmr_Update_D20C - per-frame chain-state update (dead-object cleanup, wave)
-//   ChainTmr_Advance_D8C4 - chain state-machine advance
-//   ChainTmr_ScanUsable_E200 - arts-select usability scan
-//
-// The chain state object is the cf::UnkClass_800D8DBC member of the battle
-// manager; the battle objects are CfObjectActor battle actors whose
-// vtable slots are reached through the CfObjectActor interface mirror.
+// cf::CChainState is the battle manager's chain state (CBattleManager::unk20C8):
+// start/gate/usability checks, the per-frame update (dead-object cleanup and
+// the chain wave) and the chain state machine.
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/chain/UnkClass_800D8DBC.hpp"
-#include "kyoshin/cf/CVision.hpp" // visionSharedStateFlags, aiActionClearBits0006/F0
+#include "kyoshin/cf/CVision.hpp" // visionSharedStateFlags
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
@@ -46,55 +38,37 @@ struct CBattleManagerChainGate {
 };
 } // namespace cf
 
-// Same-TU helpers (retail symbols ChainTmr_Advance_D8C4 / ChainTmr_SetActive_DB74 /
-// ChainTmr_IsUsable_E070 / ChainTmr_ScanUsable_E200 are unmangled, so they are defined with C
-// linkage to keep intra-TU call reloc names identical to retail).
-// (memberized: ChainTmr_SetActive_DB74 -> CChainState::Tmr_SetActive; declaration moved into class CChainState)
-// (memberized: ChainTmr_Advance_D8C4 -> CChainState::Tmr_Advance; declaration moved into class CChainState)
-// (memberized: ChainTmr_IsUsable_E070 -> CChainState::Tmr_IsUsable; declaration moved into class CChainState)
-// (memberized: ChainTmr_ScanUsable_E200 -> CChainState::Tmr_ScanUsable; declaration moved into class CChainState)
-
 // The member sub-objects construct implicitly before this body (flusher
 // vptr/zero, chain-temp vptr/memset, chain-time ctor call, chain-timer vptr).
-// The body zeroes field_0, then runs the inlined chain reset
-// (ChainTmr_Reset_D1A4 semantics): the check reads the just-zeroed field_0
-// (retail compares the zero register), and the tail zeroes the state again.
-cf::UnkClass_800D8DBC::UnkClass_800D8DBC() {
-    cf::CChainState* self = (cf::CChainState*)this;
-    self->field_0 = 0;
-    if (self->field_0 != 0) {
-        visionSharedStateFlags &= 0xFE;
-        self->field_84.resetChainTime();
-        self->field_10 = 0;
-        self->field_14 = 0;
-    }
-    self->field_0 = 0;
-    self->field_4 = 0;
-    self->field_8 = 0;
-    self->field_C = 0;
+// The body zeroes field_0, then runs Tmr_Reset (auto-inlined): the check reads
+// the just-zeroed field_0 (retail compares the zero register), and the tail
+// zeroes the state again.
+cf::CChainState::CChainState() {
+    field_0 = 0;
+    Tmr_Reset();
 }
 
 // Chain reset: if a chain is active, clear the global chain flag, reset the
 // embedded chain timer and wave state; then zero the whole chain state.
-extern "C" void ChainTmr_Reset_D1A4(cf::CChainState* state) {
-    if (state->field_0 != 0) {
+void cf::CChainState::Tmr_Reset() {
+    if (field_0 != 0) {
         visionSharedStateFlags &= 0xFE;
-        state->field_84.resetChainTime();
-        state->field_10 = 0;
-        state->field_14 = 0;
+        field_84.resetChainTime();
+        mWave.mObject = 0;
+        mWave.mCounter = 0;
     }
-    state->field_0 = 0;
-    state->field_4 = 0;
-    state->field_8 = 0;
-    state->field_C = 0;
+    field_0 = 0;
+    field_4 = 0;
+    field_8 = 0;
+    field_C = 0;
 }
 
 // Per-frame chain-state update. Clears dead battle objects out of the state,
 // resets the chain when any died, otherwise advances the state machine and
 // drives the chain wave effect.
-extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
+void cf::CChainState::Tmr_Update() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    if (self->field_0 == 0) return;
+    if (field_0 == 0) return;
 
     int changed = 0;
     // Wave interpolation buffers, declared at function scope so their live
@@ -104,47 +78,47 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
     f32 prodT[3];
     f32 dst[3];
     // Null-preserving base conversion: the retail conditional-addi form.
-    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(self->field_4)) == 0) {
-        self->field_4 = 0;
+    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_4)) == 0) {
+        field_4 = 0;
         changed = 1;
     }
-    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(self->field_8)) == 0) {
-        self->field_8 = 0;
+    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_8)) == 0) {
+        field_8 = 0;
         changed = 1;
-        self->field_10 = 0;
-        self->field_14 = 0;
+        mWave.mObject = 0;
+        mWave.mCounter = 0;
     }
-    if (findObjectById((int)self->field_C) == 0) {
-        self->field_C = 0;
+    if (findObjectById((int)field_C) == 0) {
+        field_C = 0;
         changed = 1;
     }
 
     if (changed) {
-        self->Tmr_SetActive(0);
-        if (self->field_0 != 0) {
+        Tmr_SetActive(0);
+        if (field_0 != 0) {
             visionSharedStateFlags &= 0xFE;
-            self->field_84.resetChainTime();
-            self->field_10 = 0;
-            self->field_14 = 0;
+            field_84.resetChainTime();
+            mWave.mObject = 0;
+            mWave.mCounter = 0;
         }
-        self->field_0 = 0;
-        self->field_4 = 0;
-        self->field_8 = 0;
-        self->field_C = 0;
+        field_0 = 0;
+        field_4 = 0;
+        field_8 = 0;
+        field_C = 0;
     }
     if (!changed) {
         // Retail evaluates the chain-timer countdown before advancing the
         // state machine.
-        if (self->field_9C.unk0 > 0) self->field_9C.unk0--;
-        self->Tmr_Advance();
+        if (field_9C.unk0 > 0) field_9C.unk0--;
+        Tmr_Advance();
 
-        if (self->field_10 != 0) {
+        if (mWave.mObject != 0) {
             // Phase counter wraps at 0x23, then drives a sinusoidal
             // interpolation between the two 3-float colour/scale tables.
-            self->field_14++;
-            if (self->field_14 >= 0x23) self->field_14 = 0;
+            mWave.mCounter++;
+            if (mWave.mCounter >= 0x23) mWave.mCounter = 0;
 
-            s = sin(3.14f * (f32)self->field_14 / 35.0f);
+            s = sin(3.14f * (f32)mWave.mCounter / 35.0f);
             src[0] = lbl_eu_80656C40[0] * s;
             src[1] = lbl_eu_80656C40[1] * s;
             src[2] = lbl_eu_80656C40[2] * s;
@@ -154,12 +128,12 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
             dst[0] = src[0] + prodT[0];
             dst[1] = src[1] + prodT[1];
             dst[2] = src[2] + prodT[2];
-            CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*self->field_10), dst);
+            CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), dst);
         }
 
-        tickChainTimer(&self->field_84);
-        if (self->field_4 != 0) self->field_4->CfObject_pushRefreshValue(1.0f);
-        if (self->field_8 != 0) self->field_8->CfObject_pushRefreshValue(1.0f);
+        tickChainTimer(&field_84);
+        if (field_4 != 0) field_4->CfObject_pushRefreshValue(1.0f);
+        if (field_8 != 0) field_8->CfObject_pushRefreshValue(1.0f);
     }
 }
 
@@ -168,7 +142,7 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
 // the arts-slot rate, when the arts id is usable; the count/rate block is
 // replicated per arts-id branch (0x4c/0x4d/0x41) exactly as retail lays it
 // out.
-void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
+void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
     cf::CActorParam_UnkStruct1* action = obj->CActorParam_getBattleStats();
@@ -348,8 +322,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
     if (this->field_8 != 0) {
         if (val != 0) {
             ChainMusic_SaveSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
-            this->field_10 = this->field_8;
-            this->field_14 = 0;
+            mWave.mObject = this->field_8;
+            mWave.mCounter = 0;
             this->field_8->CActorParam_setupActorState();
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->field_8), 0x40);
             dispatchItemLoad(this->field_8, 0x4000);
@@ -391,10 +365,10 @@ void cf::CChainState::Tmr_SetActive(int val) {
         } else {
             this->field_8->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);
-            if (this->field_10 != 0)
-                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*this->field_10), lbl_eu_80656C40);
-            this->field_10 = 0;
-            this->field_14 = 0;
+            if (mWave.mObject != 0)
+                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), lbl_eu_80656C40);
+            mWave.mObject = 0;
+            mWave.mCounter = 0;
             ChainMusic_RestoreSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
         }
     }
@@ -410,10 +384,9 @@ void cf::CChainState::Tmr_SetActive(int val) {
 
 // Starts a chain on the state object with the two battle objects and actor
 // id, gated by the battle-manager state and the sudden-commu flag.
-int ChainTmr_Start_DE44(cf::CChainState* state, cf::CfObjectActor* p1,
-                  cf::CfObjectActor* p2, u32 p3) {
+int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3) {
     int ok;
-    if (state->field_0 != 0) {
+    if (field_0 != 0) {
         ok = 0;
     } else {
         // Battle-phase gate: phases 1..0x18 block chain starts.
@@ -439,25 +412,24 @@ int ChainTmr_Start_DE44(cf::CChainState* state, cf::CfObjectActor* p1,
     }
     if (ok == 0) return 0;
 
-    state->field_0 = 1;
-    state->field_4 = p1;
-    state->field_8 = p2;
-    state->field_C = p3;
+    field_0 = 1;
+    field_4 = p1;
+    field_8 = p2;
+    field_C = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&state->field_84, (p1->unk64 >> 1) & 1);
-    state->field_84.mTimer = 0.0f;
-    state->field_84.mEnabled = 1;
-    state->field_84.mPaused = 1;
-    state->Tmr_SetActive(1);
+    startChainTimer(&field_84, (p1->unk64 >> 1) & 1);
+    field_84.mTimer = 0.0f;
+    field_84.mEnabled = 1;
+    field_84.mPaused = 1;
+    Tmr_SetActive(1);
     return 1;
 }
 
 // Chain-target arts gate: with an active chain, when flag==0 scan arts slot
 // cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
 // otherwise only fail while the chain state is still in state 2.
-extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CfObjectActor* obj,
-                             int flag, int cnt) {
-    if (self->field_0 == 0) return 0;
+int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) {
+    if (field_0 == 0) return 0;
 
     int res = 0;
     if (flag == 0) {
@@ -473,15 +445,15 @@ extern "C" int ChainTmr_GateArts_DF38(cf::CChainState* self, cf::CfObjectActor* 
         }
         if (res != 0) return 1;
     }
-    if (self->field_0 == 2) return 0;
+    if (field_0 == 2) return 0;
     return 1;
 }
 
 // Chain-start usability gate: only allow starting a chain on obj when it
 // passes the battle-object usability check.
-extern "C" int ChainTmr_StartUsable_E018(cf::CChainState* state, cf::CfObjectActor* obj) {
-    if (state->Tmr_IsUsable(obj) == 0) return 0;
-    return state->Tmr_ScanUsable(obj, 1);
+int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
+    if (Tmr_IsUsable(obj) == 0) return 0;
+    return Tmr_ScanUsable(obj, 1);
 }
 
 // Battle-object usability check: chainable (vtable 0x2bc), owns the actor id
@@ -529,7 +501,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
             // Out-of-range arm spelled as if/else with ||. NOTE (wall class
             // 13): retail keeps two separate signed compares (cmpi 0/blt,
             // cmpi 8/blt); the Wii/1.1 compiler locked for this unit always
-            // folds the range test to cmpli 7/bgt - cf. the ChainTmr_Start_DE44
+            // folds the range test to cmpli 7/bgt - cf. the Tmr_Start
             // version-split note above.
             int skip;
             if (i < 0 || i >= 8) {

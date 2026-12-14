@@ -56,7 +56,6 @@ extern "C" {
 
 
 
-    int  ChainTmr_StartUsable_E018(volatile s16* obj, FuncActorRef* arg);
     void CfScript_ClearReq2();
     void setMonoFlag(void* value);
 
@@ -624,7 +623,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
 
     BmView90940* bm = reinterpret_cast<BmView90940*>(cf::CBattleManager::getInstance());
     if (bm->field_0x1aa == 0) return 0;
-    if (bm->field_0x20c8 == 0) return 0;
+    if (reinterpret_cast<cf::CBattleManager*>(bm)->unk20C8.field_0 == 0) return 0;
 
     // If a talk object is attached its +0x374 word must be set.
     if (actor->field_3f60 != NULL &&
@@ -800,7 +799,9 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
                     continue;
                 if (dists[k] > 2.5f) continue;
                 if (cand->field_3388 & 0x10) continue;
-                if (ChainTmr_StartUsable_E018(&bm->field_0x20c8, cand) == 0) continue;
+                if (cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(
+                        reinterpret_cast<cf::CfObjectActor*>(cand)) == 0)
+                    continue;
                 ACCEPT(4, true);
             }
         }

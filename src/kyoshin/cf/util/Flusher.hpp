@@ -8,11 +8,12 @@ namespace cf {
     class Flusher {
     public:
 
-        u32 unk0;
-        u32 unk4;
+        T* mObject;     // 0x0
+        s16 mCounter;   // 0x4 (retail lha/sth)
         //0x8: vtable
 
-        Flusher() : unk0(0), unk4(0) {
+        // Retail ctor zeroes only the object pointer (CChainState ctor 0x8027F56C).
+        Flusher() : mObject(0) {
         }
         virtual ~Flusher(){}
     };

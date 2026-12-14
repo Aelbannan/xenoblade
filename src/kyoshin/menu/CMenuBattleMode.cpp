@@ -11,7 +11,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 // IdTable_SumValues: u32 form in CChainActorList.hpp wins; pre-include it, then
 // rename CChainTimer's int-form copy out of the way across BOTH spans
-// (CChain.hpp pulls CChainActorList then CChainTimer; UnkClass_800D8DBC.hpp
+// (CChain.hpp pulls CChainActorList then CChainTimer; CBattleManager.hpp
 // re-includes CChainTimer inside the CBattleManager span).
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"

@@ -55,8 +55,6 @@ struct BmView90940 {
     volatile u32 field_0x194;                 // +0x194 progress counter
     u8 _198[0x1aa - 0x198];
     volatile u8 field_0x1aa;                  // +0x1AA battle-active byte
-    u8 _1ab[0x20c8 - 0x1ab];
-    volatile s16 field_0x20c8;                // +0x20C8 signed counter
 };
 struct BmByte261A4 {
     u8 _0[0x261a4];

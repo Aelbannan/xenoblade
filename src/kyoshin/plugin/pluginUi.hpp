@@ -61,7 +61,7 @@ class IUIWindow;
 
 void InitCol6LodTables();
 
-void prepareTextBuffer__Q22cf13CfGameManagerFv();
+
 
 // Fade controller hook:
 // The last argument is an int->float cast: MWCC's inline expansion emits

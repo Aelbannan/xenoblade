@@ -74,7 +74,7 @@ extern "C" {
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
 
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
-    void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
+
     // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
 
     void resetFieldState__Q22cf13CfGameManagerFv();
@@ -1747,7 +1747,7 @@ int clearGimmickJump(VMThread* vmThread) {
     gmGameFlags = flags & ~0x80000;
 
     if (flags & 0x80) {
-        resetPlayerEffectsA__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::resetPlayerEffectsA();
     }
 
     return 0;

@@ -29,6 +29,7 @@
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 
 // MWCC runtime helper (float -> unsigned conversion) used by retail call sites.
 extern "C" u32 __cvt_fp2unsigned(double);
@@ -197,7 +198,7 @@ L2EE8:
         mActor->CActorParam_initStatusCounter();
         mActor->setAnimModeArgs(0x2f, 1, -1, 1);
         mActor->setStateBitMask(0x200);
-        handleFieldTransition__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::handleFieldTransition();
         goto L313C;
     }
 L3030:
@@ -577,7 +578,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (isQuestLogMenuActive() != 0) return;
         if (KizunagramIsCreated() != 0) return;
         if (CMenuTutorialList_IsActive() != 0) return;
-        if (getInstance__11CSysWinBuffFv() != 0) return;
+        if (CSysWinBuff::getInstance() != 0) return;
         cf::CfObjectMove& move = *mActor;
         cf::CActParamAnimGame* bsub = move.mTarget[0];
         if (!(bsub->field4EC & 0x2)) {
@@ -654,7 +655,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (isQuestLogMenuActive() != 0) return;
         if (KizunagramIsCreated() != 0) return;
         if (CMenuTutorialList_IsActive() != 0) return;
-        if (getInstance__11CSysWinBuffFv() != 0) return;
+        if (CSysWinBuff::getInstance() != 0) return;
         MenuUpdate_SignalGlobalField64();
         point->setStateBitMask(1);
         gmGameFlags |= 0x1000000;
@@ -1061,7 +1062,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         if (isQuestLogMenuActive() != 0 ||
             KizunagramIsCreated() != 0 ||
             CMenuTutorialList_IsActive() != 0 ||
-            getInstance__11CSysWinBuffFv() != 0) return;
+            CSysWinBuff::getInstance() != 0) return;
         MenuUpdate_SignalGlobalField64();
         mgr->t00(1);
         mgr->t48(mActor->field_0x74);

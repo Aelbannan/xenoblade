@@ -236,7 +236,7 @@ void cf::CChainState::Tmr_Advance() {
     else st = (this->Tmr_ScanUsable(this->field_8, 0) == 0);
     if (st != 0) this->field_0 = 3;
 
-    resetBattleGauge__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::resetBattleGauge();
 
     cf::CfObjectActor* o1 = this->field_4;
     u32 id1 = *(u32*)static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
@@ -366,7 +366,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
         CMenuArtsSelect_setDisabled();
         CMenuArtsSelect_ResetSlotAnims();
     } else {
-        processFieldEffects__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::processFieldEffects();
         CMenuArtsSelect_setDisabled();
     }
 }

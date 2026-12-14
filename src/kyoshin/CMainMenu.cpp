@@ -14,6 +14,7 @@
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/core/CPadManager.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 
 // Minimal layout-identical view of CArtsInfo (only field_0x54 is used here).
 // Full definition in kyoshin/CArtsInfo.hpp, which cannot be included from
@@ -80,7 +81,7 @@ class CSysWinScenarioLog;
 CSysWinScenarioLog* SysWinLog_GetInstance();
 // System window buffer singleton gate (CSysWinBuff.cpp).
 class CSysWinBuff;
-extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
+
 // Window focus gates (CUICfManager.cpp).
 // Pad-enable/disable and mode gates (cf::CfGameManager).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
@@ -303,7 +304,7 @@ void CMainMenu::moveMain() {
         return;
     }
     if (SysWinLog_GetInstance() != 0) return;
-    if (getInstance__11CSysWinBuffFv() != 0) return;
+    if (CSysWinBuff::getInstance() != 0) return;
     if (menuPTStateIsActive() != 0) return;
     if (ItemMenu_IsPresent() != 0) return;
     if (isQuestLogMenuActive() != 0) return;

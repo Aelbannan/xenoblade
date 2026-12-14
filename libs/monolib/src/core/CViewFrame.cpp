@@ -17,14 +17,14 @@ extern "C" {
 void clipRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void adjustRectForView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void pushScissorRects__9CViewRootFPvPv(void* a, void* b, void* c);
-s32 hasSplitViews__5CViewFv(CView* view);
+
 int getSplitFrameFlag__5CViewFv(CView* view);
-s16 getSplitLine__5CViewFv(CView* view);
-void setSplitLine__5CViewFs(CView* view, s16 line);
-bool hasCurrent__5CViewCFv(const CView* view);
-CView* updateViewState__5CViewFv(CView* view);
+
+
+
+
 void accumRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
-void updateViewRect__5CViewFPQ22ml7CRect16(CView* view, ml::CRect16* rect);
+
 CView* checkSplitActive__5CViewFv(CView* view);
 void applyRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void popScissorRects__9CViewRootFv();
@@ -230,7 +230,7 @@ bool CViewFrame::render() {
             }
             draw.setCol(col);
 
-            if (hasSplitViews__5CViewFv(mOwner) != 0) {
+            if (mOwner->hasSplitViews() != 0) {
                 drawBorderEdge__10CViewFrameFPvPv(this, &draw, &scratchPos);
             }
 
@@ -417,7 +417,7 @@ extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
     s16 border = self->mBorder;
     // Word copy (retail emits lwz/stw pairs, not per-field lfs/stfs).
     ml::CCol4 col = self->mColor28;
-    if (hasCurrent__5CViewCFv(self->mOwner) != 0) {
+    if (self->mOwner->hasCurrent() != 0) {
         // Grey out the frame colour when the view is not current.
         float lum = 0.586611f * col.g + 0.298912f * col.r +
                     0.114477f * col.b;
@@ -527,7 +527,7 @@ extern "C" void drawBorderEdge__10CViewFrameFPvPv(CViewFrame* self, void* draw, 
         }
     }
 
-    int splitLine = getSplitLine__5CViewFv(owner);
+    int splitLine = owner->getSplitLine();
     if (getSplitFrameFlag__5CViewFv(owner) != 0) {
         // Split mode: the border quad sits to the right of the split line.
         owner = frm->mOwner;
@@ -799,7 +799,7 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
         return 0;
     }
 
-    CView* view = updateViewState__5CViewFv(self->mOwner);
+    CView* view = self->mOwner->updateViewState();
     accumRectToView__5CViewFRQ22ml5CRectP5CView(&rect, view);
 
     // Build rect2 from the frame owner's content rect while diffing the
@@ -894,20 +894,18 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
         }
     }
 
-    updateViewRect__5CViewFPQ22ml7CRect16(self->mOwner, &rect2);
-    if (hasSplitViews__5CViewFv(self->mOwner) != 0) {
+    self->mOwner->updateViewRect(&rect2);
+    if (self->mOwner->hasSplitViews() != 0) {
         adjustRectForView__5CViewFRQ22ml5CRectP5CView(&parentRect, self->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         rect.mSize = parentRect.mSize;
         // Split-edge drag: write the split line from the pointer offset.
         if (self->unk38 == 0xa) {
-            setSplitLine__5CViewFs(self->mOwner,
-                                   (s16)(convF32At(&bufA, rect.mSize.y) - self->unk4C));
+            self->mOwner->setSplitLine((s16)(convF32At(&bufA, rect.mSize.y) - self->unk4C));
         }
         if (self->unk38 == 0xb) {
-            setSplitLine__5CViewFs(self->mOwner,
-                                   (s16)(convF32At(&bufB, rect.mSize.x) - self->unk4C));
+            self->mOwner->setSplitLine((s16)(convF32At(&bufB, rect.mSize.x) - self->unk4C));
         }
     }
 
@@ -1018,16 +1016,16 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
         self->unk48 = convF32At(&bufB, d.y - height);
     }
 
-    if (hasSplitViews__5CViewFv(self->mOwner) != 0) {
+    if (self->mOwner->hasSplitViews() != 0) {
         ml::CRect parentRect;
         adjustRectForView__5CViewFRQ22ml5CRectP5CView(&parentRect, self->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         d = parentRect.mSize;
         if (getSplitFrameFlag__5CViewFv(self->mOwner) != 0) {
-            self->unk4C = convF32At(&bufA, d.y - getSplitLine__5CViewFv(self->mOwner));
+            self->unk4C = convF32At(&bufA, d.y - self->mOwner->getSplitLine());
         } else {
-            self->unk4C = convF32At(&bufB, d.x - getSplitLine__5CViewFv(self->mOwner));
+            self->unk4C = convF32At(&bufB, d.x - self->mOwner->getSplitLine());
         }
     }
 
@@ -1255,7 +1253,7 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     // Bottom edge under the current view (split mode: 0xa / normal: 0xb).
     {
         int hit = 0;
-        if (hasSplitViews__5CViewFv(self->mOwner) != 0) {
+        if (self->mOwner->hasSplitViews() != 0) {
             if (getSplitFrameFlag__5CViewFv(self->mOwner) != 0) {
                 if ((self->mOwner->unk278 & 0x20) == 0) {
                     applyRectToView__5CViewFRQ22ml5CRectP5CView(
@@ -1273,7 +1271,7 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     }
     {
         int hit = 0;
-        if (hasSplitViews__5CViewFv(self->mOwner) != 0) {
+        if (self->mOwner->hasSplitViews() != 0) {
             if (getSplitFrameFlag__5CViewFv(self->mOwner) == 0) {
                 if ((self->mOwner->unk278 & 0x20) == 0) {
                     applyRectToView__5CViewFRQ22ml5CRectP5CView(

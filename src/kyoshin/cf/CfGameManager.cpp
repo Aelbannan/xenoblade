@@ -90,6 +90,7 @@
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 
 extern "C" u32 getEffectFlagFromMgr(void* mgr);
 extern "C" void setGimmick(void* obj, bool enable);
@@ -778,8 +779,8 @@ extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(
 const char* bdatGetItemName(u16 index);
 
 extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
-extern "C" u32 getPackedResourceBits__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* packed);
+
+
 
 union ResourceDestination {
     u32 id;
@@ -900,7 +901,7 @@ cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
 
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-extern "C" u32 resolveWpnTok__Q22cf6CfBdatFUl(u32 textId);
+
 void cfResNopValueSink(u32 value);
 // syncFieldData must bl the retail symbol syncBdatDataCache, not the
 // anti-inline wrap alias used while this header is #included.
@@ -2145,7 +2146,7 @@ bool cf::CfGameManager::syncBdatDataCache(s32 value, s32* current, u32 size) {
                           CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(4),
                           size);
             CfRes_tryResolveByBits(destination,
-                          resolveWpnTok__Q22cf6CfBdatFUl(data->field_0E[5]), size);
+                          cf::CfBdat::resolveWpnTok(data->field_0E[5]), size);
             *current = destination;
             changed = true;
         } else if (destination >= 0 && destination == *current) {
@@ -2535,7 +2536,7 @@ void cf::CfGameManager::syncItemGroups() {
                 cf::CfGameManager* packed = static_cast<cf::CfGameManager*>(CItemBlock_getKindSlot(
                     cf::CfGameManager::getBdatIndexMapping(index), dataId, 0));
                 bdatGetItemName(static_cast<u16>(
-                    getPackedResourceBits__Q22cf13CfGameManagerFv(packed)));
+                    packed->getPackedResourceBits()));
             }
         }
         for (s32 slot = 0; slot < 8; ++slot) {
@@ -5270,7 +5271,7 @@ void cf::CfGameManager::setInputMaskByAmount(float amount) {
 
 u32 cf::CfGameManager::getEnabledInputFlags() {
     if (isSceneLoading()) {
-        if (CMainMenu::isAnyMenuOpen() || getInstance__11CSysWinBuffFv() != nullptr ||
+        if (CMainMenu::isAnyMenuOpen() || CSysWinBuff::getInstance() != nullptr ||
             CMenuPause::isInitialized()) {
             return 0xFFFFFFFF;
         }

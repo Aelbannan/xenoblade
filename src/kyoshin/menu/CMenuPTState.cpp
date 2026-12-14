@@ -402,8 +402,8 @@ struct CMenuPTWinCopyView {
 int UIBattleGetFlagE8();
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
-extern "C" void processEventList__Q22cf13CfGameManagerFv();
-extern "C" void processEffectList__Q22cf13CfGameManagerFv();
+
+
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // System-window open query + sound helpers (Move, state 3).
@@ -432,7 +432,7 @@ CMenuPTState::~CMenuPTState() {}
 // the IScnRender sub-object as a render callback at priority 0xd.
 void CMenuPTState::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-    processEffectList__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::processEffectList();
     {
         // Retail copies the scalar members of a fresh CBgTex field-by-field
         // (Init is too large for the implicit operator= to be auto-inlined).
@@ -1036,7 +1036,7 @@ void CMenuPTState::Term() {
     mBgTex.BgTex_Release_3D9C();
     mPartyStateWin.TeardownWindow();
     sInstance = 0;
-    processEventList__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::processEventList();
     cf::CfGameManager::setPresentationFlag(false);
     CUICfManager_setTimeout30();
 }

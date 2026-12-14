@@ -452,7 +452,7 @@ int kizunaTalkStart() {
     extern u32 gmPauseFlags;
     MenuStateSet64059Notify();
     gmPauseFlags |= 0x1000;
-    prepareTextBuffer__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::prepareTextBuffer();
     return 0;
 }
 // Retail C callee (code80135FDC split unit), extern "C" at file scope (MWCC

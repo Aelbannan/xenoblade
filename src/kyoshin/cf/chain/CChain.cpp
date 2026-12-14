@@ -478,7 +478,7 @@ void cf::CChain::TickChain() {
             node = node->mNext;
         }
         mChainActorList.unk1DA8[0] = 0;
-        processFieldEffects__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::processFieldEffects();
         ErrWin_ResetRecord_4B84((CErrMesEntry*)&unk1F0C[8]);
         if (mHead.field_8 != 0) {
             ChainCounter_Drain((cf::CChainCounter*)&mChainChance.field_14);
@@ -1056,7 +1056,7 @@ void cf::CChain::TickChain() {
                 node = node->mNext;
             }
             mChainActorList.unk1DA8[0] = 0;
-            processFieldEffects__Q22cf13CfGameManagerFv();
+            cf::CfGameManager::processFieldEffects();
             ErrWin_ResetRecord_4B84((CErrMesEntry*)&unk1F0C[8]);
             if (mHead.field_8 != 0) {
                 ChainCounter_Drain((cf::CChainCounter*)&mChainChance.field_14);
@@ -1120,7 +1120,7 @@ void cf::CChain::TickChain() {
             node = node->mNext;
         }
         mChainActorList.unk1DA8[0] = 0;
-        processFieldEffects__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::processFieldEffects();
         ErrWin_ResetRecord_4B84((CErrMesEntry*)&unk1F0C[8]);
         if (mHead.field_8 != 0) {
             ChainCounter_Drain((cf::CChainCounter*)&mChainChance.field_14);

@@ -8,6 +8,7 @@
 #include <monolib/math.hpp>
 #include <monolib/core/CViewFrame.hpp>
 #include "monolib/scn/CScn.hpp"
+#include "monolib/core/CView.hpp"
 
 // Shared BSS fog descriptor: written by resolveEffectFog, read by pushEffectFog.
 struct FogDesc {
@@ -29,7 +30,7 @@ typedef void (*GXSetFogPtr)(GXFogType, const GXColor*, f32, f32, f32, f32);
 extern "C" {
 void TexMan_ReleaseArg_02D8(const void* p, s32 handle);
 void* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt);
-void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, CView* view);
+
 void TexObj_BlitRect(GXTexObj* self, ml::CRect* rect, u8 p3, u8 p4);
 }
 
@@ -232,7 +233,7 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
     ScnObj* obj = (ScnObj*)desktop->findCamera(-1);
     CView* view = desktop->getView((s32)obj->field_0x0c);
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
+    CView::insetRectToView(rect, view);
     draw->field_0x00 = (CScn*)desktop;
     draw->field_0x08 = (u8)(u32)material;
     if (material == 0) {
@@ -255,7 +256,7 @@ extern "C" void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec
     ScnObj* obj = (ScnObj*)draw->field_0x00->findCamera(-1);
     CView* view = draw->field_0x00->getView((s32)obj->field_0x0c);
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
+    CView::insetRectToView(rect, view);
     s32 w = rect.mSize.x;
     s32 h = rect.mSize.y;
     if (p3 != 0) {

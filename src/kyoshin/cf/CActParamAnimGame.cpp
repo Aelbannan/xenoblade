@@ -217,7 +217,7 @@ f32 getAnimMinSpeed();
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 void setAnimHeight(CActParamAnim* anim, f32 val);
-extern "C" void* getGimmickListHead__Q22cf13CfGameManagerFv(void);
+
 void ColiSetAxisBlockInverse(void*, const ml::CVec3*);
 void ColiResolveMoveDefault(void*, void*, void*, void*, void*);
 s8 sAnimGameYawUpperInit; // name-guess: one-shot flag for the +0xC owner-yaw upper bound (runBattleMove)
@@ -1262,11 +1262,11 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     if (obj->mParent != gmScene) return false;
 
     CActParamAnimGameListNode* node =
-        (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)getGimmickListHead__Q22cf13CfGameManagerFv())->head;
+        (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head;
     f32 scale = 0.2f;
     bool found = false;
     while (node !=
-           (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)getGimmickListHead__Q22cf13CfGameManagerFv())->head) {
+           (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head) {
         void* item = MapFx_ResolveOwner(node->f08);
         f32 limit = ((cf::CActorParam*)item)->CActorParam_getHp();
         f32 value = ((cf::CActorParam*)item)->CActorParam_getDamageScale();

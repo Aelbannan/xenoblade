@@ -92,6 +92,11 @@ public:
     void ScaleDepthUp();
     void ResetColorStep();
     void ResetColorWhite();
+    void BuildPartyModel();
+    void BuildEquipModel();
+    void TickAnim();
+    void BuildDisplay();
+    void StepIdleBuildOrTick();
 
     // ---- Layout ----
     // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.

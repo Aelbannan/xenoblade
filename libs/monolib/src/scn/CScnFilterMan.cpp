@@ -36,7 +36,6 @@ extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 w0, u32 w1, u3
 u32 ScnFilterList_size(CScnFilterReslist* list);
 CGXCache* ScnFilterMan_getGXCache(void);
 s32 ScnFilter_isRenderEnabled(CScnFilter* filter);
-void ScnFilterMan_sortByState(CScnFilterMan* man);
 
 // Flattened template ctors defined below; forward-declared so the derived
 // ctors above them emit bl calls instead of inlining the base init.
@@ -641,7 +640,7 @@ s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b);
 // repeatedly walk the list swapping adjacent out-of-order items until a
 // full pass makes no swap. Slot layout follows retail (cur=0x1c ..
 // end2=0x8); declaration order drives MWCC's reverse allocation.
-void ScnFilterMan_sortByState(CScnFilterMan* man) {
+void CScnFilterMan::sortByState() {
     bool swapped;
     CScnFilterListIter itCur;   // 0x1c
     CScnFilterListIter itAdj;   // 0x18
@@ -651,12 +650,12 @@ void ScnFilterMan_sortByState(CScnFilterMan* man) {
     CScnFilterListIter itEnd2;  // 0x8
     do {
         swapped = false;
-        ScnFilterList_getBegin(&itCur, (CScnFilterList*)&man->field_08);
-        while (ScnFilterList_getEnd(&itEnd2, (CScnFilterList*)&man->field_08),
+        ScnFilterList_getBegin(&itCur, (CScnFilterList*)&field_08);
+        while (ScnFilterList_getEnd(&itEnd2, (CScnFilterList*)&field_08),
                ScnFilterListIter_notEqual((u32*)&itCur, (u32*)&itEnd2)) {
             ScnFilterListIter_copy((int*)&itAdj, (int*)&itCur);
             ScnFilterListIter_copyAdvance(&itTmp, &itAdj, 0);
-            ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&man->field_08);
+            ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08);
             // Adjacent iterator ran past the end: pass complete.
             if (ScnFilterListIter_equal(&itAdj, &itEnd)) {
                 break;
@@ -688,13 +687,13 @@ s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b) {
 // Pre-render callback: bail out when the filter list is empty, reset the GX
 // cache state twice (retail re-fetches the instance between calls), notify
 // each enabled filter via its vtable+0x10 slot, advancing as we walk.
-void ScnFilterMan_preRender(CScnFilterMan* man) {
-    if (ScnFilterList_size(&man->field_08) == 0) {
+void CScnFilterMan::preRender() {
+    if (ScnFilterList_size(&field_08) == 0) {
         return;
     }
     ScnFilterMan_getGXCache()->resetGXStateA();
     updateCmd1Words__8CGXCacheFv(ScnFilterMan_getGXCache(), 1, 4, 5, 0, 1);
-    ScnFilterMan_sortByState(man);
+    sortByState();
 
     // Declaration order drives MWCC's reverse slot allocation (retail:
     // itOut=0x10, itTmp=0xc, itEnd=0x8).
@@ -702,11 +701,11 @@ void ScnFilterMan_preRender(CScnFilterMan* man) {
     CScnFilterListIter itTmp;
     CScnFilterListIter itEnd;
 
-    ScnFilterList_getBegin(&itOut, (CScnFilterList*)&man->field_08);
-    while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&man->field_08),
+    ScnFilterList_getBegin(&itOut, (CScnFilterList*)&field_08);
+    while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08),
            ScnFilterListIter_notEqual((u32*)&itOut, (u32*)&itEnd)) {
         if (ScnFilter_isRenderEnabled(*(CScnFilter**)ScnFilterListIter_getItem(&itOut))) {
-            ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->unk_10(man->mScene);
+            ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->unk_10(mScene);
         }
         ScnFilterListIter_copyAdvance(&itTmp, &itOut, 0);
     }
@@ -774,7 +773,7 @@ CScnFilterListNode* ScnFilterList_getSentinel(CScnFilterList* list) {
 }
 
 void CScnFilterMan::cbRenderBefore(CScn*) {
-    ScnFilterMan_preRender(this);
+    preRender();
     CGXCache* cache = (CGXCache*)ScnFilterMan_getGXCache();
     cache->resetGXStateA();
     CViewRoot::updateViewRoot();

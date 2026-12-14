@@ -4242,3 +4242,4 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Faithful baseline: code_800B06A4 122 -> 134 set by hand at the b06iter checkpoint (noinline +18,
   user-approved; other categories -6). Ratchets back down when the retail-order reorder collapses the
   regions.
+- (WPM1 planner) `pseudo_member_plan.json` counts any `Prefix_fn(void* p, …)` as a pseudo-member, even when p is not an owner object: vec/math helpers (cfCam_isVecNear0), packed integers (CfRes_extractBits*), pointers under test (KyoshinHeap_Contains38), and (actor, target) callbacks that use a singleton (CCharVoiceMan_*, 11 hits). Fix: count a `void*` first param only when the body casts it to the prefix's class or accesses its members, and skip units whose owner type lives only in a header outside the pack's file set.

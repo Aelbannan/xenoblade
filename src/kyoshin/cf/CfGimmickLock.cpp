@@ -69,7 +69,7 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
 
     // Unbounded locks rebuild their geometry immediately.
     if (mCollider.kind != 0 && field_6E == 0 && field_6C == 0) {
-        CfGimmickLock_Refresh(this);
+        Refresh();
     }
 
     // Any populated lock id marks a key lock.
@@ -161,14 +161,14 @@ void cf::CfGimmickLock::CfGimmick_Update() {
             goto cleanup;
         }
 
-        CfGimmickLock_Refresh(this);
+        Refresh();
         if ((field_66 & 1) != 0) {
             int hit = jumptable_eu_80535830[mCollider.kind](
                 &mCollider, &gGimmickAnchorPoint, &field_04);
             if (hit != 0) {
-                CfGimmickLock_Activate(this);
+                Activate();
                 if ((field_74 & 0xF00) != 0) {
-                    CfGimmickLock_MarkSlots(this, 0);
+                    MarkSlots(0);
                     field_74 &= ~0x1E0;
                 }
             } else {
@@ -186,7 +186,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 if ((field_74 & 0x10) != 0 &&
                     ((field_74 & 0x20) == 0 || (field_74 & 0x40) == 0 ||
                      (field_74 & 0x80) == 0 || (field_74 & 0x100) == 0)) {
-                    CfGimmickLock_MarkSlots(this, 1);
+                    MarkSlots(1);
                 }
             }
         }
@@ -249,7 +249,7 @@ cleanup:
         }
     }
     if ((field_74 & 0xF00) != 0) {
-        CfGimmickLock_MarkSlots(this, 0);
+        MarkSlots(0);
         field_74 &= ~0x1E0;
     }
 }
@@ -319,133 +319,133 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
 
 // Rebuild the lock geometry: register the inner region and place it per the
 // placement kind, then run the timed unlock state machine on the outer region.
-void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
-    if ((self->field_74 & 1) == 0) {
+void cf::CfGimmickLock::Refresh() {
+    if ((field_74 & 1) == 0) {
         if (sEneColiProbe != 0) {
-            ColiListAppend(sEneColiProbe, &self->subA);
+            ColiListAppend(sEneColiProbe, &subA);
         }
-        self->field_74 |= 1;
-        if (self->mCollider.kind - 3 <= 1) {
-            f32 t = (self->field_04.y + self->mCollider.extents[1]) + (self->field_04.y + self->mCollider.extents[2]);
+        field_74 |= 1;
+        if (mCollider.kind - 3 <= 1) {
+            f32 t = (field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2]);
             f32 vec[3];
-            vec[0] = self->field_04.x;
-            vec[2] = self->field_04.z;
+            vec[0] = field_04.x;
+            vec[2] = field_04.z;
             vec[1] = t * 0.5f;
-            ColiSetAxisBlockRotInverse(&self->subA, vec, &self->field_10);
-        } else if (self->mCollider.kind - 1 <= 1) {
+            ColiSetAxisBlockRotInverse(&subA, vec, &field_10);
+        } else if (mCollider.kind - 1 <= 1) {
             f32 vec[3];
-            vec[0] = self->field_04.x;
-            vec[1] = self->field_04.y + self->mCollider.extents[2];
-            vec[2] = self->field_04.z;
-            ColiSetAxisBlockInverse(&self->subA, vec);
+            vec[0] = field_04.x;
+            vec[1] = field_04.y + mCollider.extents[2];
+            vec[2] = field_04.z;
+            ColiSetAxisBlockInverse(&subA, vec);
         }
     }
 
-    if ((self->field_66 & 1) == 0) {
+    if ((field_66 & 1) == 0) {
         return;
     }
 
-    if ((self->field_74 & 0x800) != 0) {
+    if ((field_74 & 0x800) != 0) {
         // Closed state: pause the inner timer.
-        self->subA.field_0xac = 2;
-        self->subA.field_0xb2 = 0x2710;
+        subA.field_0xac = 2;
+        subA.field_0xb2 = 0x2710;
         return;
     }
 
-    self->subA.field_0xac = 6;
-    if ((self->field_74 & 2) == 0) {
-        self->subA.field_0xb2 = 1;
+    subA.field_0xac = 6;
+    if ((field_74 & 2) == 0) {
+        subA.field_0xb2 = 1;
         return;
     }
-    self->subA.field_0xb2 = 0x2710;
+    subA.field_0xb2 = 0x2710;
 
     // Probe the lock area; on success mark it open and release the outer
     // region if it was registered.
     CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
-    int hit = jumptable_eu_80535830[self->mCollider.kind](
-        &self->mCollider, &camera->mTransform.mPrevPos, &self->field_04);
+    int hit = jumptable_eu_80535830[mCollider.kind](
+        &mCollider, &camera->mTransform.mPrevPos, &field_04);
     if (hit != 0) {
-        self->field_74 |= 0x800;
-        if ((self->field_74 & 0x1000) != 0) {
+        field_74 |= 0x800;
+        if ((field_74 & 0x1000) != 0) {
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, &self->subB);
+                Coli_ListRemoveNode(sEneColiProbe, &subB);
             }
-            self->field_74 &= ~0x1000;
-            self->field_1F4 = 2.0f;
+            field_74 &= ~0x1000;
+            field_1F4 = 2.0f;
         }
         return;
     }
 
     // Open countdown: shrink the radius, then place the outer region.
-    f32 f = self->field_1F4 - 0.05f * gmScene->getFrameDelta();
-    self->field_1F4 = f;
+    f32 f = field_1F4 - 0.05f * gmScene->getFrameDelta();
+    field_1F4 = f;
     if (f < 1.0f) {
-        self->field_1F4 = 1.0f;
+        field_1F4 = 1.0f;
     }
 
-    int flag = (self->field_66 & 4) != 0 ? 1 : 0;
-    if (self->mCollider.kind - 3 <= 1) {
+    int flag = (field_66 & 4) != 0 ? 1 : 0;
+    if (mCollider.kind - 3 <= 1) {
         f32 vec[3];
-        vec[0] = self->mCollider.extents[0];
-        vec[1] = (self->mCollider.extents[1] - self->mCollider.extents[2]) * 0.5f;
-        vec[2] = self->mCollider.extents[3];
-        VEC3Scale((nw4r::math::VEC3*)vec, (const nw4r::math::VEC3*)vec, self->field_1F4);
-        ColiSetMoveVecFlagged(&self->subB, vec);
+        vec[0] = mCollider.extents[0];
+        vec[1] = (mCollider.extents[1] - mCollider.extents[2]) * 0.5f;
+        vec[2] = mCollider.extents[3];
+        VEC3Scale((nw4r::math::VEC3*)vec, (const nw4r::math::VEC3*)vec, field_1F4);
+        ColiSetMoveVecFlagged(&subB, vec);
 
         f32 vec2[3];
-        vec2[0] = self->field_04.x;
-        vec2[1] = ((self->field_04.y + self->mCollider.extents[1]) + (self->field_04.y + self->mCollider.extents[2])) * 0.5f;
-        vec2[2] = self->field_04.z;
-        ColiSetAxisBlockRotInverse(&self->subB, vec2, &self->field_10);
-    } else if (self->mCollider.kind - 1 <= 1) {
-        ColiSetMoveVec2(&self->subB, flag, self->mCollider.extents[0] * self->field_1F4,
-                      self->field_1F4 * (self->mCollider.extents[1] - self->mCollider.extents[2]));
+        vec2[0] = field_04.x;
+        vec2[1] = ((field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2])) * 0.5f;
+        vec2[2] = field_04.z;
+        ColiSetAxisBlockRotInverse(&subB, vec2, &field_10);
+    } else if (mCollider.kind - 1 <= 1) {
+        ColiSetMoveVec2(&subB, flag, mCollider.extents[0] * field_1F4,
+                      field_1F4 * (mCollider.extents[1] - mCollider.extents[2]));
 
         f32 vec[3];
-        vec[0] = self->field_04.x;
-        vec[1] = self->field_04.y + self->mCollider.extents[2];
-        vec[2] = self->field_04.z;
-        ColiSetAxisBlockInverse(&self->subB, vec);
+        vec[0] = field_04.x;
+        vec[1] = field_04.y + mCollider.extents[2];
+        vec[2] = field_04.z;
+        ColiSetAxisBlockInverse(&subB, vec);
     }
 
-    self->subB.field_0xb2 = 1;
-    self->subB.field_0xac = 2;
-    if ((self->field_74 & 0x1000) == 0) {
-        self->field_74 |= 0x1000;
+    subB.field_0xb2 = 1;
+    subB.field_0xac = 2;
+    if ((field_74 & 0x1000) == 0) {
+        field_74 |= 0x1000;
         if (sEneColiProbe != 0) {
-            ColiListAppend(sEneColiProbe, &self->subB);
+            ColiListAppend(sEneColiProbe, &subB);
         }
     }
 }
 
 // Activate (or deactivate) the lock's linked game-manager object and its
 // geometry.  The factory id depends on the placement kind.
-void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
-    if ((self->field_74 & 2) == 0) {
-        if (self->mCollider.kind - 3 <= 1) {
-            self->field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4d, 0));
-        } else if (self->mCollider.kind - 1 <= 1) {
-            self->field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4c, 0));
+void cf::CfGimmickLock::Activate() {
+    if ((field_74 & 2) == 0) {
+        if (mCollider.kind - 3 <= 1) {
+            field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4d, 0));
+        } else if (mCollider.kind - 1 <= 1) {
+            field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4c, 0));
         } else {
             return;
         }
-        self->field_74 |= 2;
+        field_74 |= 2;
         // field_78 is re-read around every opaque call so MWCC keeps the
         // retail reload sequence instead of caching the pointer.
-        if (self->field_78 != 0) {
-            self->field_78->mFieldB0 = self;
-            self->field_78->CfObject_setMoveHeadAngle(self->field_10.y);
-            if (self->mCollider.kind - 3 <= 1) {
-                f32 diff = self->mCollider.extents[1] - self->mCollider.extents[2];
+        if (field_78 != 0) {
+            field_78->mFieldB0 = this;
+            field_78->CfObject_setMoveHeadAngle(field_10.y);
+            if (mCollider.kind - 3 <= 1) {
+                f32 diff = mCollider.extents[1] - mCollider.extents[2];
                 ml::CVec3 vec;
-                vec.z = self->mCollider.extents[3] / 30.0f;
+                vec.z = mCollider.extents[3] / 30.0f;
                 vec.y = diff * 0.5f / 30.0f;
-                vec.x = self->mCollider.extents[0] / 30.0f;
-                self->field_78->CfObject_setMoveTargetVec(&vec);
-                self->field_78->setChild34Sc_(&vec);
+                vec.x = mCollider.extents[0] / 30.0f;
+                field_78->CfObject_setMoveTargetVec(&vec);
+                field_78->setChild34Sc_(&vec);
             } else {
-                self->field_78->CfObject_setMoveTargetVec(&self->field_04);
-                self->field_78->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
+                field_78->CfObject_setMoveTargetVec(&field_04);
+                field_78->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
             }
             // Touch the target of every fight-list entry.
             reslist<cf::CfObject*>* list = getReslistB48();
@@ -458,17 +458,17 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
             }
         }
     } else {
-        cf::CfObjectEff* mgr = self->field_78;
+        cf::CfObjectEff* mgr = field_78;
         if (mgr != 0) {
-            if (self->mCollider.kind - 3 <= 1) {
-                f32 diff = self->mCollider.extents[1] - self->mCollider.extents[2];
+            if (mCollider.kind - 3 <= 1) {
+                f32 diff = mCollider.extents[1] - mCollider.extents[2];
                 ml::CVec3 vec;
-                vec.z = self->mCollider.extents[3] / 30.0f;
+                vec.z = mCollider.extents[3] / 30.0f;
                 vec.y = diff * 0.5f / 30.0f;
-                vec.x = self->mCollider.extents[0] / 30.0f;
+                vec.x = mCollider.extents[0] / 30.0f;
                 mgr->setChild34Sc_(&vec);
-            } else if (self->mCollider.kind - 1 <= 1) {
-                mgr->CfObject_setObjScale(self->mCollider.extents[0] / 30.0f);
+            } else if (mCollider.kind - 1 <= 1) {
+                mgr->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
             } else {
                 // Out-of-range placement: skip the tail update entirely.
                 return;
@@ -481,7 +481,7 @@ void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
 // Mark the lock's four lock-id slots: unused slots get their presence bit in
 // the flags word, then every fight-list player whose id matches a slot is
 // flagged "locked" (or unflagged when the lock is released).
-void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
+void cf::CfGimmickLock::MarkSlots(int flag) {
     reslist<cf::CfObject*>* list;
     cf::CfObjectActor* base;
     u32 id;
@@ -491,8 +491,8 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
     // constant-trip loop, keeping 0x20 << i as a shift).
     if (flag != 0) {
         for (int i = 0; i < 4; ++i) {
-            if (self->lockId[i] == 0) {
-                self->field_74 |= 0x20 << i;
+            if (lockId[i] == 0) {
+                field_74 |= 0x20 << i;
             }
         }
     }
@@ -502,10 +502,10 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
         base = static_cast<cf::CfObjectActor*>(node->mItem);
         id = (u32)((s32)base->mGroupId >> 4);
         for (int i = 0; i < 4; ++i) {
-            if (self->lockId[i] != 0 && id == self->lockId[i]) {
+            if (lockId[i] != 0 && id == lockId[i]) {
                 if (flag != 0) {
                     base->unk3374 |= 0x800000;
-                    self->field_74 |= mask << i;
+                    field_74 |= mask << i;
                 } else {
                     base->unk3374 &= ~0x800000;
                 }

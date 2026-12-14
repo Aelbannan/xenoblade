@@ -109,7 +109,6 @@ void schedClearFlag15Update(void*);
 void schedAttachChildSlot(void*, void*);
 void EffSched_LookupB(void*, void*);
 void* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
-void MakeCrystal_AppendItemSteps(void*);
 void CrySupSetTexByIndex(void*, u8);
 void CrySupStartState(void*);
 
@@ -158,7 +157,7 @@ namespace cf { class CfObjectMove; }
 void* getCfObjectPc(cf::CfObjectMove*);
 void crystalListResetAnim4Play(CMCCrystalList* dispObj);
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
-void MakeCrystal_SpawnCrystalItem(void*, int, u8);
+
 int CfRes_isGridLoadIdle();
 void CTaskGame_stopVision(void);
 void MenuSnd_StopAllSlots_89C88(void);
@@ -644,7 +643,7 @@ void CModelDispMakeCrystal::StateSlotCheck() {
     }
     reinterpret_cast<CMCEffStart*>(base + 0xc8c)->startInAnim();
     base[0xbdd] = 0x1;
-    MakeCrystal_SpawnCrystalItem(this, 0, GetCollectedFlagByte(base[0xbbc]));
+    SpawnCrystalItem(0, GetCollectedFlagByte(base[0xbbc]));
 }
 
 void CModelDispMakeCrystal::StateStartFx() {
@@ -667,7 +666,7 @@ void CModelDispMakeCrystal::StateStartFx() {
                 }
             }
             base[0xbdd] = 0x2;
-            MakeCrystal_SpawnCrystalItem(this, 0, GetCollectedFlagByte(base[0x5f0]));
+            SpawnCrystalItem(0, GetCollectedFlagByte(base[0x5f0]));
         }
     }
 }
@@ -724,7 +723,7 @@ void CModelDispMakeCrystal::TickRise() {
         }
     }
     base[0xbdd] = 3;
-    MakeCrystal_SpawnCrystalItem(this, 1, GetCollectedFlagByte(base[0xbbc]));
+    SpawnCrystalItem(1, GetCollectedFlagByte(base[0xbbc]));
 }
 
 void CModelDispMakeCrystal::StateChargeStep() {
@@ -742,7 +741,7 @@ void CModelDispMakeCrystal::StateChargeStep() {
         }
     }
     base[0xbdd] = 0x4;
-    MakeCrystal_SpawnCrystalItem(this, 1, GetCollectedFlagByte(base[0x5f0]));
+    SpawnCrystalItem(1, GetCollectedFlagByte(base[0x5f0]));
 }
 
 // (was CMCVtA8: virtual dispatch at vtable offset +0xA8 returning a word.
@@ -821,7 +820,7 @@ void CModelDispMakeCrystal::FinishRound() {
         }
         incrementEventCounter(0x7c);
         incrementEventCounter(0x7d);
-        MakeCrystal_SpawnCrystalItem(this, 3, 0);
+        SpawnCrystalItem(3, 0);
 }
 
 // -O4,s frame: retail keeps the plain divw for the %10 (no magic-multiply).
@@ -918,9 +917,9 @@ void CModelDispMakeCrystal::StateChargeLoop() {
 // and place crystals in it. On success the state advances to 2 and the
 // function ends (break out of the slot loop); otherwise the next slot is
 // tried.
-void MakeCrystal_TrySlots(void* selfp)
+void CModelDispMakeCrystal::TrySlots()
 {
-    u8* base = reinterpret_cast<u8*>(selfp);
+    u8* base = reinterpret_cast<u8*>(this);
     *reinterpret_cast<f32*>(base + 0x2dcc) = 30.0f;
     if ((u8)code80135FDC_getByte_64077() > 2) {
         u8 charId = (u8)GetCollectedFlagByte(base[0xbbc]);
@@ -968,14 +967,14 @@ void MakeCrystal_TrySlots(void* selfp)
                 }
                 m++;
             } while (m < (u8)n);
-            MakeCrystal_AdvanceSlotEntries(selfp);
-            ((CModelDispMakeCrystal*)selfp)->ResetSlotList(0);
+            AdvanceSlotEntries();
+            ResetSlotList(0);
             CrySupSetTexByIndex(base + 0xc70, base[0x13b8 + i]);
             CrySupStartState(base + 0xc70);
             incrementEventCounter(0x7e);
             incrementEventCounter(0x7f);
             playUISound(0x8e);
-            MakeCrystal_SpawnCrystalItem(selfp, 4, base[0x13b8 + i]);
+            SpawnCrystalItem(4, base[0x13b8 + i]);
             base[0x13b8 + i] = 0;
             break;
         }
@@ -1020,9 +1019,9 @@ void CModelDispMakeCrystal::StateCrystalFull() {
         playUISound(0x91);
         // Then-block laid out first: >= 0xc8 falls through into rank 6.
         if (crystalCount >= 0xc8) {
-            MakeCrystal_SpawnCrystalItem(this, 6, 0);
+            SpawnCrystalItem(6, 0);
         } else {
-            MakeCrystal_SpawnCrystalItem(this, 5, 0);
+            SpawnCrystalItem(5, 0);
         }
     } else {
         // Failure: crystal count too low.
@@ -1102,7 +1101,7 @@ void CModelDispMakeCrystal::StateCrystalChk() {
                 }
             }
             playUISound(0x8d);
-            MakeCrystal_SpawnCrystalItem(this, 7, 0);
+            SpawnCrystalItem(7, 0);
         } else {
             base[0xbdd] = 0xf;
             reinterpret_cast<CMCEffCrystal*>(base + 0xd90)->setTraceVisible(0);
@@ -1138,7 +1137,7 @@ void CModelDispMakeCrystal::StateRankUp() {
             }
         }
         playUISound(0x8d);
-        MakeCrystal_SpawnCrystalItem(this, 7, 0);
+        SpawnCrystalItem(7, 0);
     } else {
         base[0xbdd] = 0xf;
         reinterpret_cast<CMCEffCrystal*>(base + 0xd90)->setTraceVisible(0);
@@ -1163,7 +1162,7 @@ void CModelDispMakeCrystal::StateDivideDone() {
 void CModelDispMakeCrystal::StateCrystalDone() {
     u8* base = reinterpret_cast<u8*>(this);
     if (mEffCrystal.isFinished()) {
-        MakeCrystal_AppendItemSteps(this);
+        AppendItemSteps();
         u16 count = ((MCCountHead*)reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries)->count04;
         if (count >= 0x64) {
             base[0xbdd] = 0xb;
@@ -2122,7 +2121,7 @@ void CModelDispMakeCrystal::DispatchState() {
     case 0x04: FinishRound(); break;
     case 0x05: NopD3E4(); break;
     case 0x06: StateChargeLoop(); break;
-    case 0x07: MakeCrystal_TrySlots(this); break;
+    case 0x07: TrySlots(); break;
     case 0x08: StateCrystalFull(); break;
     case 0x09: StatePlacedDone(); break;
     case 0x0a: StateFailWait(); break;
@@ -2174,7 +2173,7 @@ void CModelDispMakeCrystal::DispatchState() {
 // Retail 0x80221F80: crystal placement state driver - dispatch on the
 // buffered probability-state byte in sbss, place crystal entries for the
 // state, and refresh the position/effect sub-objects. All three states end
-// with MakeCrystal_SpawnCrystalItem(self, 2, 0).
+// with SpawnCrystalItem(2, 0).
 void CModelDispMakeCrystal::PlaceCrystals() {
     switch (sCrystalProbState[3]) {
     case 0: {
@@ -2198,7 +2197,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             (u16)((s8)d + *(u16*)(entries + ((u16)slot << 3) + 4)),
             (u16)(s8)d);
         mEffUpRed.startInAnim();
-        MakeCrystal_AdvanceSlotEntries(this);
+        AdvanceSlotEntries();
         ResetSlotList(0);
         playUISound(0x8d);
         break;
@@ -2224,7 +2223,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
                 (u16)(s8)d);
         }
         mEffUpBlue.startInAnim();
-        MakeCrystal_AdvanceSlotEntries(this);
+        AdvanceSlotEntries();
         ResetSlotList(0);
         playUISound(0x8c);
         break;
@@ -2245,17 +2244,17 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         break;
     }
     }
-    MakeCrystal_SpawnCrystalItem(this, 2, 0);
+    SpawnCrystalItem(2, 0);
 }
 
 // Count the used crystal slots (entry byte +9 set) and number them.
 // The halfword at entry+6 rides unmasked into the u8 setNumber param
 // (retail passes the raw lhz result; MWCC emits no narrowing mask).
 // Defined after CModelDispMakeCrystal::PlaceCrystals so MWCC cannot inline it (retail calls it).
-void MakeCrystal_AdvanceSlotEntries(void* selfp)
+void CModelDispMakeCrystal::AdvanceSlotEntries()
 {
-    u8* base = reinterpret_cast<u8*>(selfp);
-    CModelDispMakeCrystal* dispObj = reinterpret_cast<CModelDispMakeCrystal*>(selfp);
+    u8* base = reinterpret_cast<u8*>(this);
+    CModelDispMakeCrystal* dispObj = reinterpret_cast<CModelDispMakeCrystal*>(this);
     u8 slot = 0;
     u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
     u8 entryCount = entries[0];
@@ -2275,15 +2274,15 @@ void MakeCrystal_AdvanceSlotEntries(void* selfp)
 }
 
 // Second item-impl pad folded onto the same CItemImpl owner above:
-// +0x58=vf58, +0x94=vf94. Call sites in MakeCrystal_AppendItemSteps use
+// +0x58=vf58, +0x94=vf94. Call sites in AppendItemSteps use
 // ((CItemImpl*)CItem_initItemImplInstances(...))->vfXX directly.
 
 // Retail 0x80222230: cylinder-count finalize - resolve the item-source row
 // for the current char, build the item record, compute the display count
 // from the bdat columns, and append the step(s) to the step list.
-void MakeCrystal_AppendItemSteps(void* selfp)
+void CModelDispMakeCrystal::AppendItemSteps()
 {
-    u8* base = reinterpret_cast<u8*>(selfp);
+    u8* base = reinterpret_cast<u8*>(this);
     u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
     if (entries == nullptr) return;
     void* g1 = ::cf::CfBdat::spItmItemListFileData;
@@ -2382,7 +2381,7 @@ void MakeCrystal_AppendItemSteps(void* selfp)
     }
     reinterpret_cast<CMCCrystalParamTable*>(entries)->clearSlot(0);
     reinterpret_cast<CMCCrystalParamTable*>(entries)->refreshCount();
-    (reinterpret_cast<CModelDispMakeCrystal*>(selfp))->ResetSlotList(0);
+    ResetSlotList(0);
     reinterpret_cast<CScrollBar*>(base + 0xe38)->UpdateThumb(8, entries[0]);
     crystalListResetAnim4Play((CMCCrystalList*)(base + 0xc18));
 }
@@ -2460,9 +2459,9 @@ void CModelDispMakeCrystal::TeardownUI() {
 // by the selection code (jumptable on sel), computes a position offset
 // (random sign for the random cases, char-dependent slot for others), and
 // spawns it through the vision helper CTaskGame_openVision.
-void MakeCrystal_SpawnCrystalItem(void* selfp, int sel, u8 chIn)
+void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
 {
-    u8* base = reinterpret_cast<u8*>(selfp);
+    u8* base = reinterpret_cast<u8*>(this);
     if (base[0x2dd5] != 0) {
         base[0x2dd5] = 0;
         return;

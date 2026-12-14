@@ -77,6 +77,9 @@ public:
     // slot is loading (mWaitCount 0/1).
     void waitLoad();
     void update();
+    // Memberized from the former free CfScript_LoadScript.
+    // name-guess: LoadScript
+    bool LoadScript(const char* name);
 };
 
 typedef void (cf::CfScript::*CfScriptPMF)();
@@ -91,7 +94,7 @@ public:
     CfScript mScripts[3]; // 0x00, 0x58, 0xB0 (total 0x108)
 
     // Script loading thunks for each slot.
-    // Retail `bl`-thunks forward this+name to CfScript_LoadScript; `-inline noauto`
+    // Retail `bl`-thunks forward this+name to CfScript::LoadScript; `-inline noauto`
     // keeps them out of line without an explicit per-function directive.
     void loadSlotZero(const char* name);  // load slot 0 (this == &mScripts[0])
     void CfScript_PutSlot1(const char* name);  // load slot 1 (offset 0x58)
@@ -113,6 +116,9 @@ public:
     // Main update and exec
     void updateScript();
     void resetScripts();
+    // Memberized from the former free CfScript_TestFlags.
+    // name-guess: TestFlags
+    u32 TestFlags(int index, int mask);
 
     // File-owned state defined in CfScript.cpp.
     static ml::FixStr<64> sPathBuffer;
@@ -123,8 +129,3 @@ public:
 } // namespace cf
 
 
-// symbol names match the retail split verbatim).
-extern "C" {
-    bool CfScript_LoadScript(cf::CfScript* script, const char* name);
-    u32 CfScript_TestFlags(cf::CfScriptManager* mgr, int index, int mask);
-}

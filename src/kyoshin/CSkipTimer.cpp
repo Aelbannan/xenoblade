@@ -323,7 +323,7 @@ void CSkipTimerNextKey(CSkipTimer* timer) {
     s16 t = timer->mField2C + 1;
     timer->mField2C = t;
     if (t > 0x17) timer->mField2C = 0;
-    CSkipTimer_UpdateSlotFrame(timer);
+    timer->UpdateSlotFrame();
     playUISound(0x22);
 }
 
@@ -333,7 +333,7 @@ void CSkipTimerPrevKey(CSkipTimer* timer) {
     s16 t = timer->mField2C - 1;
     timer->mField2C = t;
     if (t < 0) timer->mField2C = 0x17;
-    CSkipTimer_UpdateSlotFrame(timer);
+    timer->UpdateSlotFrame();
     playUISound(0x22);
 }
 
@@ -452,26 +452,26 @@ void CSkipTimerActivateTimer(CSkipTimer* timer) {
     timer->mField2E = 0;
     CfT_GetPlayClock(reinterpret_cast<u16*>(&timer->mField2C), reinterpret_cast<u16*>(&timer->mField2E));
     timer->mField2E = 0;
-    CSkipTimer_UpdateSlotFrame(timer);
+    timer->UpdateSlotFrame();
     CSkipTimerBindAnim20(timer);
     timer->mField2A = 1;
     timer->mField28 = 1;
 }
 
-float sSkipTimerFrameScale = 0.2f; // name-guess: frame step used by CSkipTimer_UpdateSlotFrame
+float sSkipTimerFrameScale = 0.2f; // name-guess: frame step used by CSkipTimer::UpdateSlotFrame
 float sSkipTimerFrameOffset = 11.0f * (60.0f * sSkipTimerFrameScale); // name-guess: frame bias (dynamic init)
 
-void CSkipTimer_UpdateSlotFrame(CSkipTimer* timer) {
+void CSkipTimer::UpdateSlotFrame() {
     float cur;
-    int total = (int)timer->mField2C * 0x3c + (int)(s16)timer->mField2E;
+    int total = (int)mField2C * 0x3c + (int)(s16)mField2E;
     cur = sSkipTimerFrameScale * (float)total + sSkipTimerFrameOffset;
-    float max = (float)(u16)timer->mAnimTransform24->GetFrameSize();
+    float max = (float)(u16)mAnimTransform24->GetFrameSize();
     if (cur > max) {
         cur -= max;
     }
-    timer->mAnimTransform24->SetFrame(cur);
-    timer->mLayout2->Animate(0);
-    CSkipTimerStampSlotText(&timer->mSkipTimer2, timer->mField2C, (s16)timer->mField2E);
+    mAnimTransform24->SetFrame(cur);
+    mLayout2->Animate(0);
+    CSkipTimerStampSlotText(&mSkipTimer2, mField2C, (s16)mField2E);
 }
 
 int CSkipTimerMapKeyToAction(CSkipTimer* timer) {

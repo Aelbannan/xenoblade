@@ -89,10 +89,10 @@ void CMenuSkipTimer::Move() {
     }
 
     switch (mFlag3) {
-    case 0: SkipTimer_Phase0Init(this); break;
-    case 1: SkipTimer_Phase1Mark2(this); break;
-    case 2: SkipTimer_Phase2PollPad(this); break;
-    case 3: SkipTimer_Phase3Handle(this); break;
+    case 0: Phase0Init(); break;
+    case 1: Phase1Mark2(); break;
+    case 2: Phase2PollPad(); break;
+    case 3: Phase3Handle(); break;
     }
 
     mBgTex.BgTex_Tick_3D54();
@@ -142,13 +142,13 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* registParent, CProcess* parent)
 
 
 // engage the skip timer (start anim, flag phase) and play the open sound.
-void SkipTimer_Phase0Init(CMenuSkipTimer* skipTimer) {
-    if (skipTimer->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
-        skipTimer->mTitleAHelp.isInitialized() != 0 &&
-        CSkipTimerIsReady(&skipTimer->mTimerData) != 0) {
-        skipTimer->mTitleAHelp.func_801C412C();
-        CSkipTimerFlagButton(&skipTimer->mTimerData);
-        skipTimer->mFlag3 = 1;
+void CMenuSkipTimer::Phase0Init() {
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+        mTitleAHelp.isInitialized() != 0 &&
+        CSkipTimerIsReady(&mTimerData) != 0) {
+        mTitleAHelp.func_801C412C();
+        CSkipTimerFlagButton(&mTimerData);
+        mFlag3 = 1;
         playUISound(0x6d);
     }
 }
@@ -157,19 +157,19 @@ unsigned long SkipTimer_IsActiveFlag(void) { return CMenuSkipTimer::sInstance !=
 
 // When the title/help bar is idle and the timer widget is mid-anim, mark the
 // widget as having reached phase 2 (mFlag3 at 0x150).
-void SkipTimer_Phase1Mark2(CMenuSkipTimer* skipTimer) {
-    if (skipTimer->mTitleAHelp.func_801C4124() != 0 &&
-        CSkipTimerGetSkipButton(&skipTimer->mTimerData) != 0) {
-        skipTimer->mFlag3 = 2;
+void CMenuSkipTimer::Phase1Mark2() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        CSkipTimerGetSkipButton(&mTimerData) != 0) {
+        mFlag3 = 2;
     }
 }
 
-/* Advance the skip FSM (retail SkipTimer_Phase2PollPad): while the syswin panel is
+/* Advance the skip FSM (Phase2PollPad): while the syswin panel is
  * ready, poll the config-dependent stick/pad bits plus the turbo-button
  * masks and dispatch to the switch-key advance/retreat helpers; if the timer
  * is then active, leave the skip state machine and raise phase 3. */
-void SkipTimer_Phase2PollPad(CMenuSkipTimer* skipTimer) {
-    if (CSkipTimerIsReady(&skipTimer->mTimerData) == 0) return;
+void CMenuSkipTimer::Phase2PollPad() {
+    if (CSkipTimerIsReady(&mTimerData) == 0) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     bool upM, dnM;
@@ -191,26 +191,26 @@ void SkipTimer_Phase2PollPad(CMenuSkipTimer* skipTimer) {
     }
 
     if (upBit) {
-        CSkipTimerConfirmSkip(&skipTimer->mTimerData);
+        CSkipTimerConfirmSkip(&mTimerData);
     } else if (dnBit) {
-        CSkipTimerEngageSkip(&skipTimer->mTimerData);
+        CSkipTimerEngageSkip(&mTimerData);
     } else if (upM) {
-        CSkipTimerNextKey(&skipTimer->mTimerData);
+        CSkipTimerNextKey(&mTimerData);
     } else if (dnM) {
-        CSkipTimerPrevKey(&skipTimer->mTimerData);
+        CSkipTimerPrevKey(&mTimerData);
     }
 
-    if (isSkipActive(&skipTimer->mTimerData) != 0) {
-        skipTimer->mTitleAHelp.beginClose();
-        CSkipTimerLeaveSkip(&skipTimer->mTimerData);
-        skipTimer->mFlag3 = 3;
+    if (isSkipActive(&mTimerData) != 0) {
+        mTitleAHelp.beginClose();
+        CSkipTimerLeaveSkip(&mTimerData);
+        mFlag3 = 3;
     }
 }
 
 // Same idle+advance check, but advances to phase 1 (writes mField54 at 0x54).
-void SkipTimer_Phase3Handle(CMenuSkipTimer* skipTimer) {
-    if (skipTimer->mTitleAHelp.func_801C4124() != 0 &&
-        CSkipTimerGetSkipButton(&skipTimer->mTimerData) != 0) {
-        skipTimer->mField54 = 1;
+void CMenuSkipTimer::Phase3Handle() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        CSkipTimerGetSkipButton(&mTimerData) != 0) {
+        mField54 = 1;
     }
 }

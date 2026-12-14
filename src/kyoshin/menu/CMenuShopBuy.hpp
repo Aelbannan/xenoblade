@@ -74,6 +74,11 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    void ShopBuy_OpenPhase();
+    void ShopBuy_AdvancePhase();
+    void ShopBuy_HandleInput();
+    void ShopBuy_MarkClosing();
+
     static CMenuShopBuy* sInstance;
 
     CScn* mScene;               // 0x5C: owning scene
@@ -106,14 +111,10 @@ u32 MenuTutorialIsCreated();
 
 // DrawInfo setup helper (C++ mangled name).
 
-// Phase handlers (same TU, extern "C" definitions in CMenuShopBuy.cpp) plus
-// the factory (retail unmangled name). stops
-// -inline auto from inlining the small phase handlers into Move (retail keeps
-// real bls; see MWCC_CASES -inline auto same-TU helpers).
-void ShopBuy_OpenPhase(CMenuShopBuy* menu);
-void ShopBuy_AdvancePhase(CMenuShopBuy* menu);
-void ShopBuy_HandleInput(CMenuShopBuy* menu);
-void ShopBuy_MarkClosing(CMenuShopBuy* menu);
+// Phase-handler members (same TU, defined in CMenuShopBuy.cpp) plus the
+// factory (retail unmangled name). Their definitions follow Move in the TU,
+// so -inline auto cannot inline them into Move (retail keeps real bls; see
+// MWCC_CASES -inline auto same-TU helpers).
 extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg);
 
 // Other retail-named helpers.

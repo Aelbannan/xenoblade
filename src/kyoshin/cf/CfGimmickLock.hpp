@@ -21,6 +21,9 @@ public:
     virtual ~CfGimmickLock();
     virtual void CfGimmick_Update();                // +0x10
     virtual void CfGimmick_UpdateColliderMatrix();  // +0x20 (geometry rebuild)
+    void Refresh();
+    void Activate();
+    void MarkSlots(int flag);
 
     /* 0x84 */ u16 lockId[4];
     /* 0x8C */ CColiNode804B09C8 subA;   // collision node; field_0xac state, field_0xb2 timer
@@ -30,7 +33,7 @@ public:
 };
 
 // Function-pointer types for the vtable slots the lock invokes on the
-// game-manager object stored in field_78 (see CfGimmickLock_Activate).
+// game-manager object stored in field_78 (see CfGimmickLock::Activate).
 typedef void (*CfGimmickLockSetPosFn)(void*, const f32*);
 typedef void (*CfGimmickLockSetYFn)(void*, f32);
 typedef void (*CfGimmickLockSetScaleFn)(void*, f32);
@@ -67,10 +70,6 @@ void CfGimmick_SetGlobalFlag8008();
 // Scene / frame-time helpers.
 extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
-// Same-TU functions (C-linkage names, defined in CfGimmickLock.cpp).
-void CfGimmickLock_Refresh(cf::CfGimmickLock* self);
-void CfGimmickLock_Activate(cf::CfGimmickLock* self);
-void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);
 
 // Small-data constants / globals.
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sEneColiProbe

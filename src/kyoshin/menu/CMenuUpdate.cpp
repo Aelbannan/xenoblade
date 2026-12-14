@@ -116,12 +116,12 @@ void CMenuUpdate::Move() {
     if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
         return;
     if (IsMenuState621F0() == 0) return;
-    if (MenuUpdate_CheckBootGates(this)) return;
+    if (CheckBootGates()) return;
 
     switch ((int)mMode) {
-    case 0: MenuUpdate_EnterMode1Chime(this); break;
-    case 1: MenuUpdate_MaintainActive(this); break;
-    case 2: MenuUpdate_GuardFirstEntry(this); break;
+    case 0: EnterMode1Chime(); break;
+    case 1: MaintainActive(); break;
+    case 2: GuardFirstEntry(); break;
     }
 
     // Layout::Animate(0) - virtual slot 0x38
@@ -135,7 +135,7 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
         return;
     if (IsMenuState621F0() == 0) return;
-    if (MenuUpdate_CheckBootGates(this)) return;
+    if (CheckBootGates()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
 
@@ -185,11 +185,11 @@ void MenuUpdate_SignalGlobalField64() {
     }
 }
 
-// MenuUpdate_FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
+// FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
 // into the layout. The FixStr default-init is the out-of-line CfGameManager
 // helper (retail shape).
-void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, const char* fmtArg) {
-    CMenuUpdate* obj = menuUpdate;
+void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
+    CMenuUpdate* obj = this;
     if (!name) return;
     if (!fmtArg) return;
 
@@ -206,18 +206,18 @@ void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, cons
     if (text) PaneSetTexPaletteByName(obj->mLayout, name, text);
 }
 
-// MenuUpdate_RebindLayout - (re)bind the window layout's textures, animations and pane
+// RebindLayout - (re)bind the window layout's textures, animations and pane
 // visibility for the current state, then start the active animation.
 // Resource/pane names are string literals (pooled in @stringBase0); mLayout is
 // reloaded from the object before every use.
-void MenuUpdate_RebindLayout(void* self) {
+void CMenuUpdate::RebindLayout() {
     u32 h;
     u32 w;
     nw4r::lyt::Pane* paneA;
     nw4r::lyt::Pane* paneB;
     nw4r::lyt::Pane* paneC;
     nw4r::lyt::Pane* paneD;
-    CMenuUpdate* obj = (CMenuUpdate*)self;
+    CMenuUpdate* obj = this;
 
     obj->mLayout->UnbindAllAnimation();
 
@@ -292,8 +292,8 @@ void MenuUpdate_RebindLayout(void* self) {
     case 4: {
         const char* faceArea = "mf00_com12_face_area";
         char* s = BdatTouchStringCell("SYS_filelist", "filename", obj->mCurrent.mArg1 + 0x6f);
-        MenuUpdate_FormatNotifyText(obj, "pic_face00", faceArea);
-        MenuUpdate_FormatNotifyText(obj, "pic_face01", s);
+        obj->FormatNotifyText("pic_face00", faceArea);
+        obj->FormatNotifyText("pic_face01", s);
 
         // Sub-type specific texture over the first text slot.
         res = NULL;
@@ -390,8 +390,8 @@ void MenuUpdate_RebindLayout(void* self) {
         u16 face2 = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mCurrent.mArg2);
         char* s1 = BdatTouchStringCell("SYS_filelist", "filename", face1);
         char* s2 = BdatTouchStringCell("SYS_filelist", "filename", face2);
-        MenuUpdate_FormatNotifyText(obj, "pic_face00", s1);
-        MenuUpdate_FormatNotifyText(obj, "pic_face01", s2);
+        obj->FormatNotifyText("pic_face00", s1);
+        obj->FormatNotifyText("pic_face01", s2);
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
         if (obj->mCurrent.mArg3 < 0) {
@@ -577,9 +577,9 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     }
 }
 
-// MenuUpdate_CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
-int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate) {
-    CMenuUpdate* obj = menuUpdate;
+// CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
+int CMenuUpdate::CheckBootGates() {
+    CMenuUpdate* obj = this;
     if (!code80135FDC_getByte_64059() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
@@ -600,16 +600,16 @@ int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate) {
     return 0;
 }
 
-// MenuUpdate_EnterMode1Chime
-void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate) {
-    CMenuUpdate* obj = menuUpdate;
+// EnterMode1Chime
+void CMenuUpdate::EnterMode1Chime() {
+    CMenuUpdate* obj = this;
     playUISound(0x1F);
     obj->mMode = 1;
 }
 
-// MenuUpdate_MaintainActive
-void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate) {
-    CMenuUpdate* obj = menuUpdate;
+// MaintainActive
+void CMenuUpdate::MaintainActive() {
+    CMenuUpdate* obj = this;
 
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mCurrent.mType != 4 && obj->mCurrent.mType != 5) {
         // Active-window maintenance: compact the table around the active
@@ -684,11 +684,11 @@ f32 getSceneFadeRemain(CScn* scene) {
     return 1.0f - scene->getFadeColor()->a;
 }
 
-// MenuUpdate_GuardFirstEntry
-// MenuUpdate_GuardFirstEntry - idle-state handler (mode 2): closes the front window and
+// GuardFirstEntry
+// GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
-void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate) {
-    CMenuUpdate* obj = menuUpdate;
+void CMenuUpdate::GuardFirstEntry() {
+    CMenuUpdate* obj = this;
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].mType != 4 &&
         obj->mEntries[0].mType != 5)
         return;
@@ -707,7 +707,7 @@ void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate) {
     {
         obj->mEntries[0] = CMenuUpdateEntry();
     }
-    MenuUpdate_RebindLayout(menuUpdate);
+    RebindLayout();
 
     // Compact entries[1..7] down over the freed front slots.
     CMenuUpdateEntry tmp[8]; // sp+0x18

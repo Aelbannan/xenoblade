@@ -41,13 +41,6 @@ struct ProcessRemoveView {
 // MWCC mangles plain global-scope free functions with a __F suffix, so the
 // declarations must sit under extern "C" to emit the retail reloc names).
 extern "C" u8 isLandTelopActive();
-// Already-open get-item handlers (stubs below; the factories call them). The
-// noinline keeps the retail `bl` at the call sites (empty bodies would be
-// inlined away by MWCC); extern "C" keeps the call relocs unmangled.
-__declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* menu, u32 arg);
-__declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* menu, u32 arg);
-__declspec(noinline) void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1);
-void CMenuGetItem_TickDisplay(CMenuGetItem* self);
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -222,7 +215,7 @@ void CMenuGetItem::Move() {
         }
         break;
     case 3:
-        CMenuGetItem_TickDisplay(this);
+        TickDisplay();
         break;
     }
     mLayout->Animate();
@@ -254,7 +247,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 /*
  * Single get-item factory (CMenuGetItem_CreateSingle). If an instance already exists and
  * is not marked for removal, clear its +0x54 flag, forward the arg to
- * CMenuGetItem_RefreshSingle and return 0; otherwise allocate a 0x2B4 block from work
+ * RefreshSingle and return 0; otherwise allocate a 0x2B4 block from work
  * memory, construct it, store it in the singleton and register it under
  * `registParent`, returning the stored instance.
  */
@@ -264,7 +257,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn*
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        CMenuGetItem_RefreshSingle(lbl_eu_806641A8, arg);
+        lbl_eu_806641A8->RefreshSingle(arg);
         return 0;
     }
 
@@ -277,7 +270,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn*
 /*
  * Second get-item variant factory (CMenuGetItem_CreateVariant) - same shape as
  * CMenuGetItem_CreateSingle but constructs the variant and forwards to
- * CMenuGetItem_RefreshVariant.
+ * RefreshVariant.
  */
 extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = lbl_eu_806641A8;
@@ -285,7 +278,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        CMenuGetItem_RefreshVariant(lbl_eu_806641A8, arg);
+        lbl_eu_806641A8->RefreshVariant(arg);
         return 0;
     }
 
@@ -297,7 +290,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn
 
 /*
  * Multi get-item variant factory (CMenuGetItem_CreateMulti) - same shape with one extra
- * arg; constructs the multi variant and forwards both args to CMenuGetItem_AppendEntry.
+ * arg; constructs the multi variant and forwards both args to AppendEntry.
  */
 extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
@@ -306,7 +299,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* 
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        CMenuGetItem_AppendEntry(lbl_eu_806641A8, arg0, arg1);
+        lbl_eu_806641A8->AppendEntry(arg0, arg1);
         return 0;
     }
 
@@ -331,13 +324,13 @@ void CMenuGetItem_SetField54() {
     }
 }
 
-void CMenuGetItem_RefreshSingle(CMenuGetItem* menu, u32 arg) {
+void CMenuGetItem::RefreshSingle(u32 arg) {
     // Compact the pending entries, then append an item entry (kind 1) named
     // after item row `arg`. Dropped when the queue is full.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < menu->mField_2AE; i++) {
-        GetItemEntry* item = &menu->mItems[i];
+    for (u8 i = 0; i < mField_2AE; i++) {
+        GetItemEntry* item = &mItems[i];
         if (item->type != 0) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
@@ -348,27 +341,27 @@ void CMenuGetItem_RefreshSingle(CMenuGetItem* menu, u32 arg) {
     }
 
     if (count < 8) {
-        menu->mField_2AE = count;
+        mField_2AE = count;
         for (u8 i = 0; i < count; i++) {
-            GetItemEntry* item = &menu->mItems[i];
+            GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
             item->field_0x41 = buf[i].field_0x41;
         }
 
-        GetItemEntry* item = &menu->mItems[menu->mField_2AE++];
+        GetItemEntry* item = &mItems[mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", BuildItemNameStr(arg));
         item->field_0x41 = 0;
     }
 }
 
-void CMenuGetItem_RefreshVariant(CMenuGetItem* menu, u32 arg) {
-    // Same as CMenuGetItem_RefreshSingle, but `arg` is the entry text itself.
+void CMenuGetItem::RefreshVariant(u32 arg) {
+    // Same as RefreshSingle, but `arg` is the entry text itself.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < menu->mField_2AE; i++) {
-        GetItemEntry* item = &menu->mItems[i];
+    for (u8 i = 0; i < mField_2AE; i++) {
+        GetItemEntry* item = &mItems[i];
         if (item->type != 0) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
@@ -379,22 +372,22 @@ void CMenuGetItem_RefreshVariant(CMenuGetItem* menu, u32 arg) {
     }
 
     if (count < 8) {
-        menu->mField_2AE = count;
+        mField_2AE = count;
         for (u8 i = 0; i < count; i++) {
-            GetItemEntry* item = &menu->mItems[i];
+            GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
             item->field_0x41 = buf[i].field_0x41;
         }
 
-        GetItemEntry* item = &menu->mItems[menu->mField_2AE++];
+        GetItemEntry* item = &mItems[mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", (const char*)arg);
         item->field_0x41 = 0;
     }
 }
 
-void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
+void CMenuGetItem::AppendEntry(int arg0, int arg1) {
     // Stage the non-empty entries into a local buffer, then write them back
     // and append the new entry. The buffer caps at 8 entries (the mItems
     // array is 8 * 0x42 bytes); when full the append is dropped entirely.
@@ -402,8 +395,8 @@ void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     u8 count = 0;
     const char* name;
     int type;
-    for (u8 i = 0; i < self->mField_2AE; i++) {
-        GetItemEntry* item = &self->mItems[i];
+    for (u8 i = 0; i < mField_2AE; i++) {
+        GetItemEntry* item = &mItems[i];
         if (item->type != 0) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
@@ -414,9 +407,9 @@ void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     }
 
     if (count < 8) {
-        self->mField_2AE = count;
+        mField_2AE = count;
         for (u8 i = 0; i < count; i++) {
-            GetItemEntry* item = &self->mItems[i];
+            GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
             item->field_0x41 = buf[i].field_0x41;
@@ -426,9 +419,9 @@ void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
 
         // ternary - MWCC branchless-selects constant ternaries (neg/or/
         // rlwinm) while retail uses a branch here.
-        u8 cnt = self->mField_2AE;
-        GetItemEntry* item = &self->mItems[cnt];
-        self->mField_2AE = ++cnt;
+        u8 cnt = mField_2AE;
+        GetItemEntry* item = &mItems[cnt];
+        mField_2AE = ++cnt;
         item->field_0x41 = arg0;
         type = 2;
         if (arg1 != 0) {
@@ -444,40 +437,40 @@ void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     }
 }
 
-void CMenuGetItem_TickDisplay(CMenuGetItem* self) {
+void CMenuGetItem::TickDisplay() {
     // Once the close animation has rewound, show the next pending entry:
     // pick its title pane, set its text and restart the open sequence. With
     // nothing pending, flag the screen for removal.
-    if (AnimRewindFrame(self->mField_78, 1.0f) == 0) {
+    if (AnimRewindFrame(mField_78, 1.0f) == 0) {
         return;
     }
-    for (u8 i = 0; i < self->mField_2AE; i++) {
-        GetItemEntry* item = &self->mItems[i];
+    for (u8 i = 0; i < mField_2AE; i++) {
+        GetItemEntry* item = &mItems[i];
         if (item->type != 0) {
             u8 kind = item->type - 1;
-            if (self->mField_7C != NULL) {
-                self->mField_7C->SetVisible(kind == 0);
+            if (mField_7C != NULL) {
+                mField_7C->SetVisible(kind == 0);
             }
-            if (self->mField_80 != NULL) {
-                self->mField_80->SetVisible(kind == 1);
+            if (mField_80 != NULL) {
+                mField_80->SetVisible(kind == 1);
             }
-            if (self->mField_84 != NULL) {
-                self->mField_84->SetVisible(kind == 2);
+            if (mField_84 != NULL) {
+                mField_84->SetVisible(kind == 2);
             }
-            LayoutSetTextBoxText(self->mLayout, "txt_item", item->name, 0);
-            self->mField_88 = 0;
-            self->mField_2B0 = 0;
+            LayoutSetTextBoxText(mLayout, "txt_item", item->name, 0);
+            mField_88 = 0;
+            mField_2B0 = 0;
             if (item->type == 3) {
-                self->mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
+                mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
                                                         item->field_0x41);
             }
-            self->mField_2AF = item->type;
+            mField_2AF = item->type;
             item->type = 0;
-            self->mField_8C = 0.0f;
+            mField_8C = 0.0f;
             return;
         }
     }
-    self->mField54 = 1;
+    mField54 = 1;
 }
 
 

@@ -38,6 +38,7 @@ public:
     void Init();
     void Term();
     void Move();
+    int HintOnFile_DB08(CEventFile* event);
     virtual void cbRenderBefore(CScn* scene);
     virtual ~CCol6Hint();
 
@@ -65,6 +66,12 @@ public:
     void Init();
     void Term();
     void Move();
+    int SysOnFile_0118(CEventFile* event);
+    void SyncBoxSlot_0EE4(s32 arg);
+    int ValidateBox_1024();
+    void OpenBox_2DB4();
+    void Win2CountLadder_3614();
+    void Win2Interact_378C();
     virtual void cbRenderBefore(CScn* scene);
     virtual ~CCol6System();
 
@@ -79,7 +86,7 @@ public:
     /* 0xA0 */ u8 mFlagA0;                      // layout-2 ready flag (cleared in Term)
     /* 0xA1 */ u8 mFlagA1;                      // draw-gate flag (cbRenderBefore)
     /* 0xA2 */ u16 mFieldA2;                    // halfword (retail ctor: sth 0)
-    /* 0xA4 */ u8 mFieldA4;                      // byte flag, set 0x22 by Col6_Win2Interact_378C
+    /* 0xA4 */ u8 mFieldA4;                      // byte flag, set 0x22 by Win2Interact_378C
     /* 0xA5 */ s8 mCurPlayer;                      // init 0
     /* 0xA6 */ u8 mPadA5_1;                      // init 0
     /* 0xA7 */ u8 mPadA5_2;

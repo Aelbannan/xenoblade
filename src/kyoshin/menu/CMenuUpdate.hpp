@@ -86,6 +86,12 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
     void UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3);
+    void FormatNotifyText(const char* name, const char* fmtArg);
+    void RebindLayout();
+    int CheckBootGates();
+    void EnterMode1Chime();
+    void MaintainActive();
+    void GuardFirstEntry();
 
     // Accessors
     void setField67(u8 val) { mField67 = val; }
@@ -121,10 +127,4 @@ void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager);
 cf::CHelpManager* getGlobalA10();
 int getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
-void MenuUpdate_FormatNotifyText(CMenuUpdate* menuUpdate, const char* name, const char* fmtArg);
-void MenuUpdate_RebindLayout(void* self);
-int MenuUpdate_CheckBootGates(CMenuUpdate* menuUpdate);
-void MenuUpdate_EnterMode1Chime(CMenuUpdate* menuUpdate);
-void MenuUpdate_MaintainActive(CMenuUpdate* menuUpdate);
 f32 getSceneFadeRemain(CScn* scene);
-void MenuUpdate_GuardFirstEntry(CMenuUpdate* menuUpdate);

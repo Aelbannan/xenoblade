@@ -46,6 +46,11 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    void RefreshSingle(u32 arg);
+    void RefreshVariant(u32 arg);
+    void AppendEntry(int arg0, int arg1);
+    void TickDisplay();
+
     /* 0x60 */ CScn* mScn;                 // owning scene (render-callback target)
     /* 0x64 */ UnkClass_8045F564 mMemRegion; // scratch region for the layout file data
     /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore

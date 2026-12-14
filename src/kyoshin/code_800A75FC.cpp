@@ -71,6 +71,7 @@ public:
         }
         clear();
     }
+    void CreateRegions();
 
     int field_0x00;   // -1
     int field_0x04;   // -1
@@ -120,7 +121,7 @@ static inline u32 alignHeapData(u32 data) {
     return data;
 }
 
-void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
+void KyoshinHeap::CreateRegions() {
     // NOTE: keep non-const: const materializes a dead WEAK @LOCAL@..@zero
     // word in .sdata2 (retail has none); all uses already fold to li.
     u32 zero = 0;
@@ -139,66 +140,66 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
     ((u32*)memStat)[3] = (rsize2 - mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM2())) >> 20;
 
     // --- Create the three main handle allocations if not present ---
-    if ((u32)g->field_0x00 == 0xFFFFFFFF) {
+    if ((u32)field_0x00 == 0xFFFFFFFF) {
         u32 h = mtl::MemManager::create(
             mtl::MemManager::getHandleMEM1(), 0x003B1E00, "CF_MEM1");
-        g->field_0x00 = (int)h;
+        field_0x00 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
         cf::CtrlObjectParamArtsList* region = &sHeapRegionMem1;
         CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x003B1C00, 0);
     }
 
-    if ((u32)g->field_0x04 == 0xFFFFFFFF) {
+    if ((u32)field_0x04 == 0xFFFFFFFF) {
         u32 h = mtl::MemManager::create(
             mtl::MemManager::getHandleMEM2(), 0x2872200, "CF_MEM2");
-        g->field_0x04 = (int)h;
+        field_0x04 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
         cf::CtrlObjectParamArtsList* region = &sHeapRegionMem2;
         CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x2872000, 1);
     }
 
-    if ((u32)g->field_0x08 == 0xFFFFFFFF) {
+    if ((u32)field_0x08 == 0xFFFFFFFF) {
         u32 h = mtl::MemManager::create(
             mtl::MemManager::getHandleMEM2(), 0x48B00, "CF_BDAT");
-        g->field_0x08 = (int)h;
+        field_0x08 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
         cf::CtrlObjectParamArtsList* region = &sHeapRegionBdat;
         CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x48900, 1);
     }
 
     // --- Sub-allocations from the three regions ---
-    g->field_0x20 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x300000, 0);
-    g->field_0xA0 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x00051000, 0);
-    g->field_0xA4 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x46800, 0);
-    g->field_0xA8 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x10000, 0);
-    g->field_0x1C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0xA000, 0);
+    field_0x20 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x300000, 0);
+    field_0xA0 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x00051000, 0);
+    field_0xA4 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x46800, 0);
+    field_0xA8 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0x10000, 0);
+    field_0x1C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem1, 0xA000, 0);
 
-    g->field_0xAC = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xF4000, 0);
-    g->field_0x2C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xA90000, 0);
-    g->field_0x24 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xD00800, 0);
-    g->field_0x38 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x106000, 0);
-    g->field_0x3C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x1A0000, 0);
-    g->field_0x50 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xF800, 0);
-    g->field_0x4C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x40000, 0);
-    g->field_0x9C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x5E8800, 0);
-    g->field_0x28 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x70E800, 0);
+    field_0xAC = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xF4000, 0);
+    field_0x2C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xA90000, 0);
+    field_0x24 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xD00800, 0);
+    field_0x38 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x106000, 0);
+    field_0x3C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x1A0000, 0);
+    field_0x50 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0xF800, 0);
+    field_0x4C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x40000, 0);
+    field_0x9C = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x5E8800, 0);
+    field_0x28 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionMem2, 0x70E800, 0);
 
-    g->field_0x30 = zero;
-    g->field_0x40 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionBdat, 0x20000, 0);
-    g->field_0x44 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionBdat, 0x28000, 0);
+    field_0x30 = zero;
+    field_0x40 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionBdat, 0x20000, 0);
+    field_0x44 = (int)CtrlObjectParam_AllocArtsListNode(&sHeapRegionBdat, 0x28000, 0);
 
     // base addresses derived from field_0x2C
-    u32 base = g->field_0x2C;
-    g->field_0x5C[0] = base;
-    g->field_0x5C[1] = base + 0xA6000;
-    g->field_0x5C[2] = base + 0x14C000;
-    g->field_0x5C[3] = base + 0x1F2000;
-    g->field_0x5C[4] = base + 0x298000;
-    g->field_0x5C[5] = base + 0x33E000;
-    g->field_0x5C[6] = base + 0x3E4000;
-    g->field_0x90 = base + 0x48A000;
-    g->field_0x94 = base + 0x79D800;
-    g->field_0x98 = base + 0x8C5000;
+    u32 base = field_0x2C;
+    field_0x5C[0] = base;
+    field_0x5C[1] = base + 0xA6000;
+    field_0x5C[2] = base + 0x14C000;
+    field_0x5C[3] = base + 0x1F2000;
+    field_0x5C[4] = base + 0x298000;
+    field_0x5C[5] = base + 0x33E000;
+    field_0x5C[6] = base + 0x3E4000;
+    field_0x90 = base + 0x48A000;
+    field_0x94 = base + 0x79D800;
+    field_0x98 = base + 0x8C5000;
 
     KyoshinHeap* heap = KyoshinHeap::getInstance();
     CtrlObjectParam_InitArtsListEntry(&sHeapList38, (void*)heap->field_0x9C, 0x5E8800, 3);
@@ -217,13 +218,13 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
     heap->field_0xB0 = zero;
 
     u32 alloc = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList78, 0x700000, 0);
-    g->field_0x54 = alloc;
+    field_0x54 = alloc;
     CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)alloc, 2, 0x11111111);
-    g->field_0x58 = zero;
+    field_0x58 = zero;
 }
 
 void KyoshinHeap_Init() {
-    KyoshinHeap_CreateRegions(KyoshinHeap::getInstance());
+    KyoshinHeap::getInstance()->CreateRegions();
 }
 
 void KyoshinHeap_Shutdown() {

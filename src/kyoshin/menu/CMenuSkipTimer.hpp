@@ -21,6 +21,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+    void Phase0Init();
+    void Phase1Mark2();
+    void Phase2PollPad();
+    void Phase3Handle();
 
     static CMenuSkipTimer* create(CProcess* registParent, CProcess* parent);
     static CMenuSkipTimer* sInstance;
@@ -36,8 +40,3 @@ public:
 // Global mode bitfield defined in kyoshin/CUICfManager.cpp (.sbss).
 extern u32 gmPauseFlags;
 
-// Free functions defined in this TU (retail keeps their bare C names).
-void SkipTimer_Phase0Init(CMenuSkipTimer* skipTimer);
-void SkipTimer_Phase1Mark2(CMenuSkipTimer* skipTimer);
-void SkipTimer_Phase2PollPad(CMenuSkipTimer* skipTimer);
-void SkipTimer_Phase3Handle(CMenuSkipTimer* skipTimer);

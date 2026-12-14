@@ -30,6 +30,15 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    void PhaseOpenList();
+    void PhaseAdvance();
+    void PhaseConfirm();
+    void PhaseClose();
+    void PhaseOpenSeq();
+    void PhaseTurnPage();
+    void PhaseHandleInput();
+    void PhaseIntroDone();
+
     static CMenuTutorialList* create(CProcess* parent, CScn* scene, u16 choice);
     static CMenuTutorialList* sInstance;
 

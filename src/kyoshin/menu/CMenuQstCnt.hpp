@@ -65,6 +65,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
     void RefreshDisplay();
+    void FinishAnim();
 
     CScn* mScene;                        // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;        // 0x78 embedded MEM2 region

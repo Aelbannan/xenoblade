@@ -1493,9 +1493,9 @@ ResInfoEntry* CfRes_scanTableById(ResInfoEntry* base, int value, int start, int 
 // file handle matches the event; clears its in-flight state and, on a
 // successful read, notifies the entry's lookup object. Returns 1 when an entry
 // was updated, 0 otherwise.
-bool CfRes_onFileEventDone(cf::CfRes* self, CEventFile* evt, u32 field) {
+bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
     if (field != 0) {
-        ResInfoEntry* table = reinterpret_cast<ResInfoStorage*>(&self->mTable)->entries + 3;
+        ResInfoEntry* table = reinterpret_cast<ResInfoStorage*>(&mTable)->entries + 3;
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
@@ -1883,7 +1883,7 @@ int CfRes_checkMask_64A08(u8* self, u32 mask) {
 // pass the event and its owning-handle field into the per-event handler.
 u32 CfRes_getField4_64A6C(CEventFile* self);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {
-    return CfRes_onFileEventDone(this, ev, CfRes_getField4_64A6C(ev));
+    return onFileEventDone(ev, CfRes_getField4_64A6C(ev));
 }
 
 u32 CfRes_getField4_64A6C(CEventFile* self) { return (u32)(uintptr_t)self->mFileHandle; }

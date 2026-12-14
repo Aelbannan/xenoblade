@@ -30,6 +30,7 @@ struct CfMoveSubEntry {
 };
 
 
+struct CFunc8008D444Obj;
 class CtrlEnemy;
 
 class CtrlMoveEne : public CtrlMoveBase {
@@ -129,6 +130,14 @@ public:
     void StepMoveEntry();
     void ScanGimmickTargets();
     void RunMoveStateMachine();
+    // TU-local helpers formerly free CtrlMoveEne_* functions.
+    int ProbeApproachPoint(ml::CVec3* out, CtrlMoveEne* other, f32 f1, f32 f2, int arg);
+    void CheckActorState(void* obj, int active, u32 keep);
+    void TickMoveControl();
+    int CheckPursuitStop(ml::CVec3* out, f32 dist);
+    void TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 f1);
+    void ResetMoveState(CFunc8008D444Obj* obj, int flag);
+    int CheckKeepMoving();
 };
 
 // View of the battle-object sub at +0x3F60 (CtrlMoveEne_TickMoveControl toggles bit flags
@@ -468,13 +477,11 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
 // defined in CtrlMoveBase.cpp; CtrlMoveEne_TickMoveControl / CtrlMoveEne_CheckKeepMoving in this TU. The
 // extern "C" keeps the call-site relocs at the unmangled retail names.
 extern "C" long __ptmf_test(void* ptmf);
-extern "C" void CtrlMoveEne_TickMoveControl(cf::CtrlMoveEne* ctrl);
 extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* ctrl);
 extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl);
 extern "C" int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg);
 extern "C" void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl);
 extern "C" int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl);
-extern "C" int CtrlMoveEne_CheckKeepMoving(cf::CtrlMoveEne* self);
 // Defined in CtrlMoveBase.cpp (maskMoveChildFlags); called by
 // CtrlMoveEne_ResetMoveState on the move-data block / controller. The
 // ctrlAct* helpers are declared in the owning kyoshin/cf/CtrlAct.hpp.
@@ -506,8 +513,6 @@ extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
 // CtrlMoveBase.cpp helper CtrlMoveEne_ProbeApproachPoint re-probes with (retail C-ABI name).
 // In-unit approach probe (retail CtrlMoveEne_ProbeApproachPoint): extern "C" keeps the
 // call-site relocs in CtrlMoveEne_UpdateFleeWander / CtrlMoveEne_UpdatePursuit at the unmangled name.
-extern "C" int CtrlMoveEne_ProbeApproachPoint(cf::CtrlMoveEne* self, ml::CVec3* out,
-                             cf::CtrlMoveEne* other, f32 f1, f32 f2, int arg);
 // CfGameManager member-count accessor: canonical static int initPadSubSystem()
 // is declared in include/kyoshin/cf/CfGameManager.hpp.
 // CtrlMoveEne_InitBattleMove call sites: battle-object probe helpers (code_800B06A4.cpp),
@@ -581,8 +586,5 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // CfObjectEne.cpp; CtrlMoveEne_ResetMoveState / CtrlMoveEne_CheckActorState in this TU.
 extern "C" void setSnapFlags(void* self, u32 a, u32 b, f32 value);
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
-extern "C" void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* ctrl, cf::CFunc8008D444Obj* obj, int flag);
-void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3);
-extern "C" void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).

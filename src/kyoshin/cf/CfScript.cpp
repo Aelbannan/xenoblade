@@ -70,7 +70,7 @@ extern "C" void CfScript_LoadSlot0(const char* name) {
 
 // CfScriptManager::func_80068B20 - forward slot 0 (== this) + name to loader
 void CfScriptManager::loadSlotZero(const char* name) {
-    CfScript_LoadScript(&mScripts[0], name);
+    mScripts[0].LoadScript(name);
 }
 
 // CfScript_LoadSlot1 - get singleton and call CfScript_PutSlot1 (free function: loads
@@ -84,7 +84,7 @@ extern "C" void CfScript_LoadSlot1(const char* name) {
 // CfScriptManager::CfScript_PutSlot1 - load script into slot 1
 void CfScriptManager::CfScript_PutSlot1(const char* name) {
     CfScript* script = &mScripts[1];
-    CfScript_LoadScript(script, name);
+    script->LoadScript(name);
 }
 
 // CfScript_LoadSlot2 - get singleton and call CfScript_PutSlot2
@@ -96,7 +96,7 @@ extern "C" void CfScript_LoadSlot2(const char* name) {
 // CfScriptManager::CfScript_PutSlot2 - load script into slot 2
 void CfScriptManager::CfScript_PutSlot2(const char* name) {
     CfScript* script = &mScripts[2];
-    CfScript_LoadScript(script, name);
+    script->LoadScript(name);
 }
 
 // CfScript_FlagSlot0 - get singleton and call CfScript_SetFlag0
@@ -229,14 +229,14 @@ void CfScriptManager::CfScript_ClearSlot2() {
     script.mNameLen = 0;
 }
 
-// CfScript_TestMask - get singleton and call CfScript_TestFlags
+// CfScript_TestMask - get singleton and call CfScriptManager::TestFlags
 extern "C" void CfScript_TestMask(int mask) {
-    CfScript_TestFlags(CfScriptManager::getInstance(), 2, mask);
+    CfScriptManager::getInstance()->TestFlags(2, mask);
 }
 
-// CfScript_TestFlags - check flags with mask (returns (flags & mask) != 0)
-extern "C" u32 CfScript_TestFlags(CfScriptManager* mgr, int index, int mask) {
-    CfScript& script = mgr->mScripts[index];
+// CfScriptManager::TestFlags - check flags with mask (returns (flags & mask) != 0)
+u32 CfScriptManager::TestFlags(int index, int mask) {
+    CfScript& script = mScripts[index];
     u32 result = script.mFlags & mask;
     return result != 0;
 }
@@ -251,8 +251,8 @@ extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2
     }
 }
 
-// CfScript_LoadScript - main script loading function
-extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
+// CfScript::LoadScript - main script loading function
+bool CfScript::LoadScript(const char* name) {
     // Ctor-less raw storage laid out by declaration order (sp+0x08/0x4C/0xD0);
     // retail inlines the FixStr ctors/clear() rather than calling them.
     CfScriptNameBuffer extBuffer;   // 0x08: FixStr<64>-shaped
@@ -318,9 +318,9 @@ extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
     // Same named-temp boolean idiom as above; retail enters the
     // keep-check when the names are EQUAL.
     if (extBuffer.mLength != 0) {
-        int sameScript = strcmp(extBuffer.mString, script->mName) == 0;
+        int sameScript = strcmp(extBuffer.mString, this->mName) == 0;
         if (sameScript) {
-            u32 flags = script->mFlags;
+            u32 flags = this->mFlags;
             if (!(flags & 0x2) && (flags & 0x1)) {
                 return true;
             }
@@ -328,31 +328,31 @@ extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
     }
 
     // Cancel any pending load and unlink a running VM for this slot.
-    if (script->mFileHandle != nullptr) {
-        CDeviceFile::cancel(script->mFileHandle);
-        script->mFileHandle = nullptr;
+    if (this->mFileHandle != nullptr) {
+        CDeviceFile::cancel(this->mFileHandle);
+        this->mFileHandle = nullptr;
     }
-    if (script->mFlags & 0x8) {
-        if (script->mVmContext != nullptr) {
-            vmUnlink(script->mVmContext);
+    if (this->mFlags & 0x8) {
+        if (this->mVmContext != nullptr) {
+            vmUnlink(this->mVmContext);
         }
     }
 
-    script->mWaitCount = 0;
-    script->mName[0] = '\0';
-    script->mNameLen = 0;
-    script->mFlags = script->mFlags & ~0x3B;
-    script->mFlags = script->mFlags & ~0x09;
+    this->mWaitCount = 0;
+    this->mName[0] = '\0';
+    this->mNameLen = 0;
+    this->mFlags = this->mFlags & ~0x3B;
+    this->mFlags = this->mFlags & ~0x09;
 
-    CFileHandle* handle = CfRes_readCommonArchive(script->mVmContext, (*(ml::FixStr<128>*)pathStorage).mString, script);
-    script->mFileHandle = handle;
+    CFileHandle* handle = CfRes_readCommonArchive(this->mVmContext, (*(ml::FixStr<128>*)pathStorage).mString, this);
+    this->mFileHandle = handle;
     // Bool survives the name-store calls in a saved register (retail:
     // neg/or/srwi. r27, then `beq` on the same bits).
     bool loaded = handle != nullptr;
     if (loaded) {
-        script->mNameLen = strlen(extBuffer.mString);
-        strcpy(script->mName, extBuffer.mString);
-        script->mFlags |= 0x1;
+        this->mNameLen = strlen(extBuffer.mString);
+        strcpy(this->mName, extBuffer.mString);
+        this->mFlags |= 0x1;
     }
 
     return loaded;
@@ -580,7 +580,7 @@ cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoa
 
 // NOTE: no aligned() attribute on the path/manager buffers: an alignment
 // attribute on the definition perturbs MWCC's scheduling of the users
-// (the TU __sinit, CfScript_LoadScript) away from retail. Section align 8
+// (the TU __sinit, CfScript::LoadScript) away from retail. Section align 8
 // is held by the camera vector below (0x150 is 8-aligned, so it is free).
 // name-guess: current script path buffer, rewritten by InitPath and
 // constructed from spDirPointer by the TU's __sinit.

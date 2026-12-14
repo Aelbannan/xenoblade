@@ -44,8 +44,8 @@ template <> void ml::FixStr<128>::format(const char* fmt, ...);
 // compiler-emitted.)
 
 // Forward decls for the layout-build helpers defined below (extern "C" so the
-// call sites in Col6_HintOnFile_DB08 / Col6_SysOnFile_0118 bind to the unmangled retail
-// symbols). Col6_HintOnFile_DB08 is the CCol6Hint file-load completion handler (its
+// call sites in CCol6Hint::HintOnFile_DB08 / CCol6System::SysOnFile_0118 bind to the unmangled retail
+// symbols). CCol6Hint::HintOnFile_DB08 is the CCol6Hint file-load completion handler (its
 // layout build col6HintBuild operates on hint offsets 0x9C/0x11C/0x124).
 void col6HintBuild(CCol6Hint* hint);
 void col6SysLayout(CCol6System* sys);
@@ -54,13 +54,9 @@ void col6FillSlots(CCol6System* self, s32 playerIdx);
 extern "C" void col6PadHandle(CCol6System* sys);
 extern "C" void col6SwitchBox(CCol6System* sys);
 extern "C" void col6WinScroll(CCol6System* sys);
-extern "C" void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 idx);
 void col6DoOpenBox(CCol6System* sys);
 extern "C" void Col6Win2_2C40(CCol6System* sys);
-extern "C" void Col6_OpenBox_2DB4(CCol6System* sys);
 void col6Win2Count(CCol6System* sys);
-extern "C" void Col6_Win2CountLadder_3614(CCol6System* sys);
-extern "C" void Col6_Win2Interact_378C(CCol6System* sys);
 extern "C" void col6Win2PerPl(CCol6System* sys);
 extern "C" void col6JoinCheck(CCol6System* sys);
 void col6HintInput(CCol6Hint* hint);
@@ -339,43 +335,43 @@ void CCol6Hint::Move() {
         mScrollBar.UpdateDispatch();
 }
 
-// Col6_HintOnFile_DB08 - CCol6Hint file-load completion handler: create the scratch
+// CCol6Hint::HintOnFile_DB08 - CCol6Hint file-load completion handler: create the scratch
 // region + host, detach the arc buffer into a fresh accessor, build the hint
 // layout (col6HintBuild), flag it ready and register the render callback with
 // the parent scene (the +0x84 slot holds the stored parent pointer).
-int Col6_HintOnFile_DB08(CCol6Hint* hint, CEventFile* event) {
-    if (hint->mField88 == event->mFileHandle) {
+int CCol6Hint::HintOnFile_DB08(CEventFile* event) {
+    if (mField88 == event->mFileHandle) {
         // Host is scoped to this block: the fail path below skips the
         // Class_8045F858 destructor (retail has no dtor call there).
         // Retail holds three values in callee-saved regs across the body
-        // (hint r29, detached buffer r30, string-pool base r31); name them
+        // (this r29, detached buffer r30, string-pool base r31); name them
         // as locals. The pool base is materialized after getHandleMEM2.
         u8* data;
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        hint->mMemRegion.createRegion(mem, 0x20000, "CCol6Hint", 0);
-        Class_8045F858 host(&hint->mMemRegion);
+        mMemRegion.createRegion(mem, 0x20000, "CCol6Hint", 0);
+        Class_8045F858 host(&mMemRegion);
 
-        CFileHandle* handle = hint->mField88;
+        CFileHandle* handle = mField88;
         data = handle->mData;
         handle->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        hint->mField8C =
+        mField8C =
             (u32)(uintptr_t)CLibLayout::createArcResourceAccessor();
-        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(hint->mField8C)
+        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField8C)
             ->Attach(data, "arc");
-        col6HintBuild(hint);
-        hint->mFlag98 = 1;
+        col6HintBuild(this);
+        mFlag98 = 1;
 
-        IScnRender* render = reinterpret_cast<IScnRender*>(hint);
-        if (hint != 0) {
-            render = &static_cast<IScnRender&>(*hint);
+        IScnRender* render = reinterpret_cast<IScnRender*>(this);
+        if (this != 0) {
+            render = &static_cast<IScnRender&>(*this);
         }
-        reinterpret_cast<CScn*>(hint->mParentPtr)->addRenderCB(render, 0xd, 0);
+        reinterpret_cast<CScn*>(mParentPtr)->addRenderCB(render, 0xd, 0);
 
-        hint->mField88 = 0;
-        hint->mMemRegion.validateHeap();
+        mField88 = 0;
+        mMemRegion.validateHeap();
         return 1;
     }
     return 0;
@@ -1024,7 +1020,7 @@ void CCol6System::Move() {
             mFieldA4 = 0xd;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
-            Col6_SyncBoxSlot_0EE4(this, mCurPlayer);
+            SyncBoxSlot_0EE4(mCurPlayer);
         } else {
             mFieldA4 = 7;
             mCur1.SetVisible(1);
@@ -1124,7 +1120,7 @@ void CCol6System::Move() {
         break;
 
     case 0x16:
-        Col6_OpenBox_2DB4(this);
+        OpenBox_2DB4();
         break;
 
     case 0x17:
@@ -1203,11 +1199,11 @@ void CCol6System::Move() {
         break;
 
     case 0x20:
-        Col6_Win2CountLadder_3614(this);
+        Win2CountLadder_3614();
         break;
 
     case 0x21:
-        Col6_Win2Interact_378C(this);
+        Win2Interact_378C();
         break;
 
     case 0x22:
@@ -1328,37 +1324,37 @@ void CCol6System::Move() {
     mSysWin2.dispatchPhase();
 }
 
-// Col6_SysOnFile_0118 - second layout file-load completion handler: create the
+// CCol6System::SysOnFile_0118 - second layout file-load completion handler: create the
 // scratch region + host, detach the arc buffer into a fresh accessor, build
 // the layout (col6SysLayout), flag it ready and register the render callback.
-int Col6_SysOnFile_0118(CCol6System* sys, CEventFile* event) {
-    // Same shape as Col6_HintOnFile_DB08: host scoped to the success block,
+int CCol6System::SysOnFile_0118(CEventFile* event) {
+    // Same shape as CCol6Hint::HintOnFile_DB08: host scoped to the success block,
     // pool base materialized after getHandleMEM2.
-    if (sys->mFileHandle == event->mFileHandle) {
+    if (mFileHandle == event->mFileHandle) {
         u8* data;
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        sys->mMemRegion.createRegion(mem, 0x20000, "CCol6System", 0);
-        Class_8045F858 host(&sys->mMemRegion);
+        mMemRegion.createRegion(mem, 0x20000, "CCol6System", 0);
+        Class_8045F858 host(&mMemRegion);
 
-        CFileHandle* handle = sys->mFileHandle;
+        CFileHandle* handle = mFileHandle;
         data = handle->mData;
         handle->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        sys->mArcAccessor = CLibLayout::createArcResourceAccessor();
-        sys->mArcAccessor->Attach(data, "arc");
-        col6SysLayout(sys);
-        sys->mFlagA0 = 1;
+        mArcAccessor = CLibLayout::createArcResourceAccessor();
+        mArcAccessor->Attach(data, "arc");
+        col6SysLayout(this);
+        mFlagA0 = 1;
 
-        IScnRender* render = reinterpret_cast<IScnRender*>(sys);
-        if (sys != 0) {
-            render = &static_cast<IScnRender&>(*sys);
+        IScnRender* render = reinterpret_cast<IScnRender*>(this);
+        if (this != 0) {
+            render = &static_cast<IScnRender&>(*this);
         }
-        sys->mScn->addRenderCB(render, 0xd, 0);
+        mScn->addRenderCB(render, 0xd, 0);
 
-        sys->mFileHandle = 0;
-        sys->mMemRegion.validateHeap();
+        mFileHandle = 0;
+        mMemRegion.validateHeap();
         return 1;
     }
     return 0;
@@ -1673,12 +1669,12 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
     }
 }
 
-// Col6_SyncBoxSlot_0EE4 - item-box sync ladder: for a given item slot (<4) with a
+// CCol6System::SyncBoxSlot_0EE4 - item-box sync ladder: for a given item slot (<4) with a
 // populated table row, format per-slot sub-ids, resolve the item instances and
 // reconcile counts, calling the instance-sync virtual or the delta adjuster
-// when the counted stack differs from the table value. The first parameter
-// (r3) is unused by the retail body - the slot index arrives in r4.
-void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 arg) {
+// when the counted stack differs from the table value. `this` (r3) is unused
+// by the retail body - the slot index arrives in r4.
+void CCol6System::SyncBoxSlot_0EE4(s32 arg) {
     if (arg >= 4) return;
     s32 f = (s32)CtrlRemote_TouchBitByArg((u32)(arg + 0x7fe));
     if (f >= 5) return;
@@ -1716,14 +1712,14 @@ void Col6_SyncBoxSlot_0EE4(CCol6System* sys, s32 arg) {
     }
 }
 
-// Col6_ValidateBox_1024 - validate the item box for the player index at +0xA5: the
+// CCol6System::ValidateBox_1024 - validate the item box for the player index at +0xA5: the
 // total owned count must cover the needed quantity (table id * 100), and each
 // of the five sub-slots must have its item present with a sufficient count.
-int Col6_ValidateBox_1024(CCol6System* sys) {
-    u8 f = (u8)CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
+int CCol6System::ValidateBox_1024() {
+    u8 f = (u8)CtrlRemote_TouchBitByArg((u32)(mCurPlayer + 0x7fe));
     u16 id = BdatGetU16ByTableKey(
         "CL6_materiallist", "money",
-        (u32)((s32)f + sys->mCurPlayer * 5 + 1));
+        (u32)((s32)f + mCurPlayer * 5 + 1));
     if ((u32)CItemBlock_getPtr20E8() < (u32)id * 100) {
         return 0;
     }
@@ -1735,12 +1731,12 @@ int Col6_ValidateBox_1024(CCol6System* sys) {
         sprintf(buf1, "material%d", sub);
         u16 id2 = (u16)BdatGetU16ByTableKey(
             "CL6_materiallist", buf1,
-            (u32)((s32)f + sys->mCurPlayer * 5 + 1));
+            (u32)((s32)f + mCurPlayer * 5 + 1));
         if (id2 == 0) continue;
         sprintf(buf2, "number%d", sub);
         u8 v = BdatGetU8ByTableKey(
             "CL6_materiallist", buf2,
-            (u32)((s32)f + sys->mCurPlayer * 5 + 1));
+            (u32)((s32)f + mCurPlayer * 5 + 1));
         CItemExt* item = CItem_findRecByFamily(id2);
         if (item == 0) return 0;
         if ((s32)CItem_sumFamilyByte6(id2) < (s32)v) return 0;
@@ -1881,7 +1877,7 @@ void col6SwitchBox(CCol6System* sys) {
             sys->mCur1.SetVisible(0);
             playUISound(3);
         } else if (CtrlRemote_TouchBitByArg(sys->mCurPlayer + 0x7fe) < 5) {
-            if (Col6_ValidateBox_1024(sys) != 0) {
+            if (sys->ValidateBox_1024() != 0) {
                 // Fill window 1 with the player's box name and open it.
                 char* str1 = BdatTouchStringCell("MNU_col6",
                                            "name",
@@ -2379,11 +2375,11 @@ void Col6Win2_2C40(CCol6System* sys) {
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
 }
 
-// Col6_OpenBox_2DB4 - "open item box" transition: when the fade is idle, set the
+// CCol6System::OpenBox_2DB4 - "open item box" transition: when the fade is idle, set the
 // window-2 state byte, play the open sound, move the camera to the stored
 // position/look-at, then post the item-box entry messages for the current
 // player-count bucket (0x802), optionally re-seeding the task/LOD audio.
-void Col6_OpenBox_2DB4(CCol6System* sys) {
+void CCol6System::OpenBox_2DB4() {
     CCol6Fade* fade = getFadeMenu();
     if (fade == 0) {
         return;
@@ -2392,12 +2388,12 @@ void Col6_OpenBox_2DB4(CCol6System* sys) {
         return;
     }
 
-    sys->mFieldA4 = 0x17;
+    mFieldA4 = 0x17;
     f32 vol = -1.0f;
     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
     cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
     cf::CfGameManager::isEffectReady(
-        0, &sys->mCamPos, &sys->mCamLookAt, 0, 0.0f);
+        0, &mCamPos, &mCamLookAt, 0, 0.0f);
     cf::CfGameManager::notifyCameraManager();
 
     UnkClass_80083298* gm;
@@ -2547,13 +2543,13 @@ void col6Win2Count(CCol6System* sys) {
     }
 }
 
-// Col6_Win2CountLadder_3614 - window-2 interaction / player-count ladder: while window 2
+// CCol6System::Win2CountLadder_3614 - window-2 interaction / player-count ladder: while window 2
 // is active, respond to the pad-confirm button (mode-dependent bit), posting
 // the window's close action; otherwise scan the player-count buckets and show
 // the invite banner for the first fully-populated bucket.
-void Col6_Win2CountLadder_3614(CCol6System* sys) {
-    if (sys->mSysWin2.isOpened() != 0) {
-        if (sys->mSysWin2.isActive() != 0) {
+void CCol6System::Win2CountLadder_3614() {
+    if (mSysWin2.isOpened() != 0) {
+        if (mSysWin2.isActive() != 0) {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             u32 cond;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2562,11 +2558,11 @@ void Col6_Win2CountLadder_3614(CCol6System* sys) {
                 cond = (pad->mPressedButtonFlags & 0x10) != 0;
             }
             if (cond != 0) {
-                sys->mSysWin2.advancePhase3();
+                mSysWin2.advancePhase3();
             }
         }
     } else {
-        sys->mFieldA4 = 0x21;
+        mFieldA4 = 0x21;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;
@@ -2592,20 +2588,20 @@ void Col6_Win2CountLadder_3614(CCol6System* sys) {
             char* s77 = BdatTouchStringCell("MNU_col6", "name", 0x77);
             ml::FixStr<128> buf;
             buf.format("%s<n>%s", s76, s77);
-            sys->mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-            sys->mSysWin2.openPhase1();
+            mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+            mSysWin2.openPhase1();
             cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
         }
     }
 }
 
-// Col6_Win2Interact_378C - window 2 interaction: while the second system window is
+// CCol6System::Win2Interact_378C - window-2 interaction: while the second system window is
 // active, respond to the pad-confirm button (mode-dependent bit), posting the
 // window's close action; otherwise run the player-count ladder scan and post
 // the join message for the first count bucket that is fully populated.
-void Col6_Win2Interact_378C(CCol6System* sys) {
-    if (sys->mSysWin2.isOpened() != 0) {
-        if (sys->mSysWin2.isActive() != 0) {
+void CCol6System::Win2Interact_378C() {
+    if (mSysWin2.isOpened() != 0) {
+        if (mSysWin2.isActive() != 0) {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             u32 cond;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -2614,11 +2610,11 @@ void Col6_Win2Interact_378C(CCol6System* sys) {
                 cond = (pad->mPressedButtonFlags & 0x10) != 0;
             }
             if (cond != 0) {
-                sys->mSysWin2.advancePhase3();
+                mSysWin2.advancePhase3();
             }
         }
     } else {
-        sys->mFieldA4 = 0x22;
+        mFieldA4 = 0x22;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;

@@ -211,6 +211,10 @@ public:
     void RebuildSubStruct(u8* subp);
     void UnlinkFileSlot(u8 slotA, u8 slotB);
     int GetPromptState();
+    void TrySlots();
+    void AdvanceSlotEntries();
+    void AppendItemSteps();
+    void SpawnCrystalItem(int sel, u8 chIn);
 
     // Retail layout. The class is not polymorphic in retail (the dtor resets no
     // vptr, cf. CModelDisp::mVtbl): the three vtable pointers are plain data
@@ -283,9 +287,6 @@ namespace cf { class CActParamAnimGame; }
 extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* obj);
 
 
-// Plain-C-linkage functions defined in this TU (retail symbol = plain name).
-void MakeCrystal_AdvanceSlotEntries(void*);
-void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
 
 // C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::FinalizeCylCount):

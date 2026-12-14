@@ -50,6 +50,12 @@ struct CmTextTable {
 // Parser state: the table being filled, the original line base, and the
 // read cursor advanced by func_800C1A18 as lines/tokens are consumed.
 struct CmTextProc {
+    // name-guess: member names are the CmText_* behavioural names with the
+    // CmText_ prefix dropped; retail symbols are flat placeholder names.
+    int ReadWord(char* out, int maxLen);
+    void RegisterEntry(int key, const char* name, const char* value);
+    void ParseTextBuffer(const char* text, CmTextTable* buf);
+
     CmTextTable* buf;      // 0x00
     const char* base;      // 0x04
     const char* cursor;    // 0x08
@@ -78,9 +84,6 @@ extern TextKeyword sCmTextKeywords[6];
 extern "C" {
 int CmText_DecodeSjisChar(const char* str, int* type, int* len);
 int func_800C1900(char* str, char** out, int maxLen);
-int CmText_ReadWord(CmTextProc* proc, char* out, int maxLen);
-void CmText_RegisterEntry(CmTextProc* proc, int key, const char* name, const char* value);
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
-void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf);
 void CmText_RegisterCallback(void (*callback)(void), u8 flag);
 }

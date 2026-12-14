@@ -108,33 +108,33 @@ int func_800C1900(char* str, char** out, int maxLen) {
 }
 
 
-/// Read the next whitespace-delimited word out of the cursor at `proc->cursor`
+/// Read the next whitespace-delimited word out of the cursor at `this->cursor`
 /// into `out`, stopping at a newline or when `maxLen` characters have been
 /// consumed.  Returns 1 if something was consumed, 0 if the cursor is empty.
-int CmText_ReadWord(CmTextProc* proc, char* out, int maxLen) {
+int CmTextProc::ReadWord(char* out, int maxLen) {
     char* o = out;
-    if ((u8)proc->cursor[0] == 0) {
+    if ((u8)this->cursor[0] == 0) {
         out[0] = 0;
         return 0;
     }
     int pos = 0;
     int result = 1;
-    while ((u8)proc->cursor[0] != 0) {
+    while ((u8)this->cursor[0] != 0) {
         int type, lenz;
-        u32 ch = CmText_DecodeSjisChar(proc->cursor, &type, &lenz);
+        u32 ch = CmText_DecodeSjisChar(this->cursor, &type, &lenz);
         pos += lenz;
         if (pos >= maxLen) {
             result = 0;
             break;
         }
         if (type == 1) {
-            *o++ = *proc->cursor++;
+            *o++ = *this->cursor++;
         } else if (type == 2) {
-            *o++ = *proc->cursor++;
-            *o++ = *proc->cursor++;
+            *o++ = *this->cursor++;
+            *o++ = *this->cursor++;
         } else if (type == 3) {
             if ((u16)ch == 0) break;
-            proc->cursor += lenz;
+            this->cursor += lenz;
             break;
         }
     }
@@ -148,71 +148,71 @@ int CmText_ReadWord(CmTextProc* proc, char* out, int maxLen) {
 /// atoi-able id.  `key==0` writes the single-entry base set.
 ///
 /// Known residual vs retail (us-800c2578): shape and size now match (per-arm
-/// `proc->buf` reload, `stwux` key==0 arm); only register coloring differs
+/// `this->buf` reload, `stwux` key==0 arm); only register coloring differs
 /// (retail keeps `id` in r0 and the counter in r3/r4).
-void CmText_RegisterEntry(CmTextProc* proc, int key, const char* name, const char* value) {
+void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
     u32 hash = Tok_ParseFile(name);
     if (hash == 0) return;
-    u16 seq = proc->buf->cntAll;
+    u16 seq = this->buf->cntAll;
     u16 id = 0;
     if (value != 0) {
         id = atoi(value);
     }
     if (key == 0) {
-        TextEntry* e = &proc->buf->set0[proc->buf->cnt0++];
+        TextEntry* e = &this->buf->set0[this->buf->cnt0++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 1) {
-        TextEntry* e = &proc->buf->set1[proc->buf->cnt1++];
+        TextEntry* e = &this->buf->set1[this->buf->cnt1++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 2) {
-        TextEntry* e = &proc->buf->set2[proc->buf->cnt2++];
+        TextEntry* e = &this->buf->set2[this->buf->cnt2++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 3) {
-        TextEntry* e = &proc->buf->set3[proc->buf->cnt3++];
+        TextEntry* e = &this->buf->set3[this->buf->cnt3++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 4) {
-        TextEntry* e = &proc->buf->set4[proc->buf->cnt4++];
+        TextEntry* e = &this->buf->set4[this->buf->cnt4++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     } else if (key == 5) {
-        TextEntry* e = &proc->buf->set5[proc->buf->cnt5++];
+        TextEntry* e = &this->buf->set5[this->buf->cnt5++];
         e->hash = hash;
         e->field4 = id;
         e->field6 = seq;
     }
 }
 
-// Routes to CmText_ParseTextBuffer with the global flag record as the leading
-// argument and passes its two arguments through unchanged.
+// Routes to CmTextProc::ParseTextBuffer on the global flag record, passing
+// its two arguments through unchanged.
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf) {
-    CmText_ParseTextBuffer(&sCmTextParseState, text, buf);
+    sCmTextParseState.ParseTextBuffer(text, buf);
 }
 
 
-/// Parse a cue-script text buffer into the table owned by `proc`.  Each line is
+/// Parse a cue-script text buffer into the table owned by `this`.  Each line is
 /// a keyword token followed by up to two parameters (`KEYWORD name value`); the
 /// keyword must appear in the sCmTextKeywords dispatch table.  `buf` receives
 /// the 0x628-byte table that gets filled.
-void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf) {
+void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
     if (buf == 0) return;
-    proc->buf = buf;
-    memset(proc->buf, 0, 0x628);
-    proc->base = text;
-    proc->cursor = text;
+    this->buf = buf;
+    memset(this->buf, 0, 0x628);
+    this->base = text;
+    this->cursor = text;
     char* names[0x10];
     for (;;) {
         // Token buffer sits high in the frame in retail.
         char token[0x100];
-        if (!CmText_ReadWord(proc, token, 0xff)) return;
+        if (!ReadWord(token, 0xff)) return;
         // Comment markers: '#' starts a comment, as does '//'.
         if ((int)(u8)token[0] == 0x23) continue;
         if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
@@ -228,8 +228,8 @@ void CmText_ParseTextBuffer(CmTextProc* proc, const char* text, CmTextTable* buf
             }
         }
         if (id == -1) continue;
-        if (id != 5) proc->buf->cntAll++;
-        CmText_RegisterEntry(proc, id, names[1], names[2]);
+        if (id != 5) this->buf->cntAll++;
+        RegisterEntry(id, names[1], names[2]);
     }
 }
 

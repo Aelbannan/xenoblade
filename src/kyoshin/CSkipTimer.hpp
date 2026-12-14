@@ -77,6 +77,7 @@ public:
     void OnReverseDone();
     void ActivateSkipUI();
     void LockSkipButton();
+    void UpdateSlotFrame();
 };
 // Total size: 0x98 bytes (verified via CMenuSkipTimer mTimerData[0x98])
 
@@ -111,7 +112,6 @@ void CSkipTimerConfirmSkip(CSkipTimer* timer);
 void CSkipTimerEngageSkip(CSkipTimer* timer);
 int CSkipTimerIsEngaged(CSkipTimer* timer);
 void CSkipTimerActivateTimer(CSkipTimer* timer);
-void CSkipTimer_UpdateSlotFrame(CSkipTimer* timer);
 int CSkipTimerMapKeyToAction(CSkipTimer* timer);
 void CSkipTimerBindAnim20(CSkipTimer* timer);
 void CSkipTimerBindAnim24(CSkipTimer* timer);

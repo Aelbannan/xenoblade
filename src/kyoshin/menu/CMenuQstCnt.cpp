@@ -44,8 +44,7 @@ void invalidateQstFlag();
 void QstCnt_SignalReady_6BBC(QstMenuData* menu);
 void QstCnt_AdvanceToOpen_6C18(QstMenuData* menu);
 void QstCnt_TickToOpened_6C5C(QstMenuData* menu);
-void QstCnt_FinishAnim(CMenuQstCnt* menu);
-// (memberized: QstCnt_RefreshDisplay -> CMenuQstCnt::RefreshDisplay; declaration moved into class CMenuQstCnt)
+// (memberized: QstCnt_RefreshDisplay -> CMenuQstCnt::RefreshDisplay; QstCnt_FinishAnim -> CMenuQstCnt::FinishAnim; declarations moved into class CMenuQstCnt)
 }
 
 // --- OOL base/subobject + helper/data imports are declared in CMenuQstCnt.hpp ---
@@ -195,7 +194,7 @@ void CMenuQstCnt::Move() {
     case 0: QstCnt_SignalReady_6BBC((QstMenuData*)this); break;
     case 1: QstCnt_AdvanceToOpen_6C18((QstMenuData*)this); break;
     case 2: QstCnt_TickToOpened_6C5C((QstMenuData*)this); break;
-    case 3: QstCnt_FinishAnim(this); break;
+    case 3: FinishAnim(); break;
     }
     // Tail virtual call: Layout::Animate (vtable slot 0x38), option 0.
     mLayout->Animate(0);
@@ -320,17 +319,17 @@ void QstCnt_TickToOpened_6C5C(QstMenuData* menu) {
 // compact the entry list (keeping only non-zero quest ids), and refresh the
 // displayed quest info.
 // Retail's prologue is -O4,s shaped (_savegpr_29 at 3 saved regs, elf-vector frame).
-void QstCnt_FinishAnim(CMenuQstCnt* menu) {
-    if (AnimRewindFrame(menu->mAnim88, 1.0f) == 0) return;
-    if (menu->mEntries[0].f0 == 0) {
-        menu->mField64 = 1;
+void CMenuQstCnt::FinishAnim() {
+    if (AnimRewindFrame(mAnim88, 1.0f) == 0) return;
+    if (mEntries[0].f0 == 0) {
+        mField64 = 1;
         return;
     }
-    menu->mValue90 = 0.0f;
-    menu->mState8C = 0;
-    menu->mSelEntry = QstEntry(menu->mEntries[0]);
-    menu->mEntries[0] = QstEntry(0, 0, 0, 0, 0);
-    menu->RefreshDisplay();
+    mValue90 = 0.0f;
+    mState8C = 0;
+    mSelEntry = QstEntry(mEntries[0]);
+    mEntries[0] = QstEntry(0, 0, 0, 0, 0);
+    RefreshDisplay();
 
     QstEntry scratch[32];
     u8 i, j;
@@ -338,12 +337,12 @@ void QstCnt_FinishAnim(CMenuQstCnt* menu) {
         scratch[i] = QstEntry(0, 0, 0, 0, 0);
     }
     for (i = 0, j = 0; i < 32; i++) {
-        if (menu->mEntries[i].f0 != 0) {
-            scratch[j++] = QstEntry(menu->mEntries[i]);
+        if (mEntries[i].f0 != 0) {
+            scratch[j++] = QstEntry(mEntries[i]);
         }
     }
     for (j = 0; j < 32; j++) {
-        menu->mEntries[j] = QstEntry(scratch[j]);
+        mEntries[j] = QstEntry(scratch[j]);
     }
 }
 

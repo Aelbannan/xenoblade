@@ -231,6 +231,8 @@ struct CETrail {
     ml::CVec4 m_color;        // 0x164
     ml::CVec4 m_scale;        // 0x174
     void* m_vtable2;          // 0x184
+    void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
+                     const ml::CVec4* color, const ml::CVec4* scale); // name-guess: memberized from Trail_AppendPoint
 };
 
 
@@ -665,7 +667,7 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         ml::CVec3 raw2;
         PSMTXMultVec(*M, off, raw2);
         ml::CVec3 v2 = raw2;
-        Trail_AppendPoint(t, &v2, &v1, color, scale);
+        t->AppendPoint(&v2, &v1, color, scale);
         break;
     }
     case 1: {
@@ -679,7 +681,7 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         pos1.x = t->m_link1.m_mtx00;
         pos1.y = t->m_link1.m_mtx10;
         pos1.z = t->m_link1.m_mtx20;
-        Trail_AppendPoint(t, &pos0, &pos1, color, scale);
+        t->AppendPoint(&pos0, &pos1, color, scale);
         break;
     }
     case 2: {
@@ -708,11 +710,11 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         // VEC3Add/VEC3Sub kernels, then copies the temp into the named local.
         ml::CVec3 sum0 = pos0 + off;
         ml::CVec3 diff0 = pos0 - off;
-        Trail_AppendPoint(t, &sum0, &diff0, color, scale);
+        t->AppendPoint(&sum0, &diff0, color, scale);
 
         ml::CVec3 sum1 = pos1 + off;
         ml::CVec3 diff1 = pos1 - off;
-        Trail_AppendPoint(t, &sum1, &diff1, color, scale);
+        t->AppendPoint(&sum1, &diff1, color, scale);
         break;
     }
     }
@@ -801,78 +803,78 @@ static void trailPushBack(CETrailNode* head, CETrail* t, const CETrailPoint& ite
     head->m_prev = temp;
 }
 
-void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
+void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                               const ml::CVec4* color, const ml::CVec4* scale) {
     // Distance between posA and the list's first point (front(), like retail)
     f32 dist;
-    if (trailSize(t->m_head) != 0) {
-        ml::CVec3 d = *posA - t->m_head->m_next->m_item.m_posA;
+    if (trailSize(m_head) != 0) {
+        ml::CVec3 d = *posA - m_head->m_next->m_item.m_posA;
         dist = PSVECMag(d);
     } else {
         dist = 0.0f;
     }
 
     // Trail would not advance: drop the oldest point
-    if (trailSize(t->m_head) != 0 && dist == 0.0f) {
-        trailPopFront(t->m_head);
+    if (trailSize(m_head) != 0 && dist == 0.0f) {
+        trailPopFront(m_head);
         return;
     }
 
     // Make room when at capacity
-    if (t->m_capacity <= trailSize(t->m_head)) {
-        trailPopFront(t->m_head);
+    if (m_capacity <= trailSize(m_head)) {
+        trailPopFront(m_head);
     }
 
     CETrailPoint item;
     item.m_posA = *posA;
     item.m_posB = *posB;
     item.m_age = 0.0f;
-    trailPushBack(t->m_head, t, item);
+    trailPushBack(m_head, this, item);
 
     // Age every point by walking back from the last node; the loop exits on
     // the front node (head->next re-read each iteration like retail).
     f32 frontAge;
-    if (trailSize(t->m_head) >= 2) {
-        CETrailNode* cur = t->m_head->m_prev;
+    if (trailSize(m_head) >= 2) {
+        CETrailNode* cur = m_head->m_prev;
         while (true) {
             cur->m_item.m_age += dist;
-            if (cur == t->m_head->m_next) {
+            if (cur == m_head->m_next) {
                 break;
             }
             cur = cur->m_prev;
         }
-        frontAge = t->m_head->m_next->m_item.m_age;
+        frontAge = m_head->m_next->m_item.m_age;
     } else {
         frontAge = 0.0f;
     }
 
-    t->m_color = *color;
+    m_color = *color;
 
     if (scale->x > 0.0f) {
-        t->m_scale.x = frontAge / scale->x;
+        m_scale.x = frontAge / scale->x;
     } else {
-        t->m_scale.z = 1.0f;
-        t->m_scale.x = 1.0f;
+        m_scale.z = 1.0f;
+        m_scale.x = 1.0f;
     }
 
     if (scale->y > 0.0f) {
         ml::CVec3 d = *posB - *posA;
-        t->m_scale.y = PSVECMag(d) / scale->y;
+        m_scale.y = PSVECMag(d) / scale->y;
     } else {
-        t->m_scale.y = 1.0f;
+        m_scale.y = 1.0f;
     }
 
     if (scale->z > 0.0f) {
-        t->m_scale.z = frontAge / scale->z;
+        m_scale.z = frontAge / scale->z;
     } else {
-        t->m_scale.z = 1.0f;
+        m_scale.z = 1.0f;
     }
 
     if (scale->w > 0.0f) {
         ml::CVec3 d = *posB - *posA;
-        t->m_scale.w = PSVECMag(d) / scale->w;
+        m_scale.w = PSVECMag(d) / scale->w;
     } else {
-        t->m_scale.w = 1.0f;
+        m_scale.w = 1.0f;
     }
 }
 

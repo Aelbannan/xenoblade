@@ -145,6 +145,7 @@ public:
     CfRes();
     virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
+    bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
 
     /* 0x04 */ ResInfoTable mTable;
 };
@@ -225,7 +226,6 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 int CfResEntry_decRefCount(u8* entry);
 int CfResEntry_incRefCount(u8* entry);
 extern "C" int CfRes_getResFileSize(u8* res);
-bool CfRes_onFileEventDone(cf::CfRes* self, CEventFile* evt, u32 field);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 

@@ -10,5 +10,4 @@ struct LblPtrTable {
     u32 slots[14];
 };
 
-void KyoshinHeap_CreateRegions(KyoshinHeap*);
 extern "C" void* __register_global_object(void* object, void* destructor, void* registration);

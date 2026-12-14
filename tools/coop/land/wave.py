@@ -1167,11 +1167,11 @@ def _task_require_decrease(plan_doc: dict, unit: str, syms: list[str]) -> list[s
     if seen:
         return seen
     if str(plan_doc.get("plan_kind") or "") == "cleanup":
-        raw = plan_doc.get("target_counters")
-        if isinstance(raw, Sequence) and not isinstance(raw, str):
-            out = [str(c).strip() for c in raw if str(c).strip()]
-            if out:
-                return out
+        if "target_counters" in plan_doc:
+            raw = plan_doc.get("target_counters")
+            if isinstance(raw, Sequence) and not isinstance(raw, str):
+                out = [str(c).strip() for c in raw if str(c).strip()]
+                return out or None
         return list(CLEANUP_DEFAULT_COUNTERS)
     return None
 

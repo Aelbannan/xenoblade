@@ -1,4 +1,3 @@
-class __declspec(novtable) CDeviceBase;
 #include "monolib/device.hpp"
 #include "monolib/lib.hpp"
 #include "monolib/work.hpp"

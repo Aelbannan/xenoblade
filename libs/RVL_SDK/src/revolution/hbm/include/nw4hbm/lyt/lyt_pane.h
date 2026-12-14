@@ -34,7 +34,7 @@ namespace detail {
  * PaneBase
  *
  ******************************************************************************/
-class __declspec(novtable) PaneBase {
+class PaneBase {
 public:
     PaneBase() {}
     virtual ~PaneBase() {} // at 0x8

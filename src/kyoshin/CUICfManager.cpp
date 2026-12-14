@@ -495,11 +495,11 @@ range_312c_31f3: {
             int byteOff = 0;
             int capacity;
             CUICfListNode* startNode;
-            startNode = (CUICfListNode*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (CUICfListNode*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto slot_check;
         slot_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto slot_found;
             }
             byteOff += 0xc;
@@ -511,7 +511,7 @@ range_312c_31f3: {
         slot_found:
             {
                 // Expand setItem so temp lands in r4 before savedRet reload (addic. r3,r4,8).
-                CUICfListNode* temp = &inst->unk138[i];
+                CUICfListNode* temp = &inst->mEventQueue.nodes[i];
                 u32* ptr = &temp->item;
                 if (ptr != 0) {
                     try {
@@ -760,11 +760,11 @@ void CUICfManager::Move() {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
             byteOff = 0;
-            startNode = (_reslist_node<void*>*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto push8_check;
         push8_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto push8_found;
             }
             byteOff += 0xc;
@@ -774,7 +774,7 @@ void CUICfManager::Move() {
                 goto push8_body;
             }
         push8_found:
-            temp = (_reslist_node<void*>*)((u8*)inst->unk138 + i * 0xc);
+            temp = (_reslist_node<void*>*)((u8*)inst->mEventQueue.nodes + i * 0xc);
             temp->setItem((void*)*home18);
             temp->mNext = startNode;
             temp->mPrev = startNode->mPrev;
@@ -806,11 +806,11 @@ void CUICfManager::Move() {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
             byteOff = 0;
-            startNode = (_reslist_node<void*>*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto push10_check;
         push10_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto push10_found;
             }
             byteOff += 0xc;
@@ -820,7 +820,7 @@ void CUICfManager::Move() {
                 goto push10_body;
             }
         push10_found:
-            temp = (_reslist_node<void*>*)((u8*)inst->unk138 + i * 0xc);
+            temp = (_reslist_node<void*>*)((u8*)inst->mEventQueue.nodes + i * 0xc);
             temp->setItem((void*)*home14);
             temp->mNext = startNode;
             temp->mPrev = startNode->mPrev;
@@ -852,11 +852,11 @@ void CUICfManager::Move() {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
             byteOff = 0;
-            startNode = (_reslist_node<void*>*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto push20_check;
         push20_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto push20_found;
             }
             byteOff += 0xc;
@@ -866,7 +866,7 @@ void CUICfManager::Move() {
                 goto push20_body;
             }
         push20_found:
-            temp = (_reslist_node<void*>*)((u8*)inst->unk138 + i * 0xc);
+            temp = (_reslist_node<void*>*)((u8*)inst->mEventQueue.nodes + i * 0xc);
             temp->setItem((void*)*home10);
             temp->mNext = startNode;
             temp->mPrev = startNode->mPrev;
@@ -898,11 +898,11 @@ void CUICfManager::Move() {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
             byteOff = 0;
-            startNode = (_reslist_node<void*>*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto push40_check;
         push40_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto push40_found;
             }
             byteOff += 0xc;
@@ -912,7 +912,7 @@ void CUICfManager::Move() {
                 goto push40_body;
             }
         push40_found:
-            temp = (_reslist_node<void*>*)((u8*)inst->unk138 + i * 0xc);
+            temp = (_reslist_node<void*>*)((u8*)inst->mEventQueue.nodes + i * 0xc);
             temp->setItem((void*)*home0C);
             temp->mNext = startNode;
             temp->mPrev = startNode->mPrev;
@@ -944,11 +944,11 @@ void CUICfManager::Move() {
             inst = (CUICfManager*)CUICfManager::spInstance;
             i = 0;
             byteOff = 0;
-            startNode = (_reslist_node<void*>*)inst->unk128;
-            capacity = inst->unk13C;
+            startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+            capacity = inst->mEventQueue.count;
             goto push80_check;
         push80_body:
-            if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+            if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
                 goto push80_found;
             }
             byteOff += 0xc;
@@ -958,7 +958,7 @@ void CUICfManager::Move() {
                 goto push80_body;
             }
         push80_found:
-            temp = (_reslist_node<void*>*)((u8*)inst->unk138 + i * 0xc);
+            temp = (_reslist_node<void*>*)((u8*)inst->mEventQueue.nodes + i * 0xc);
             temp->setItem((void*)*home08);
             temp->mNext = startNode;
             temp->mPrev = startNode->mPrev;
@@ -1038,7 +1038,7 @@ after_flags:
 
 after_enum:
     // Mark-from-head (retail reloads head only inside the set-loop).
-    head = (_reslist_node<IUIBattle*>*)unk128;
+    head = (_reslist_node<IUIBattle*>*)mEventQueue.head;
     walk = head->mNext;
     it = walk;
     goto mark_scan_check;
@@ -1054,7 +1054,7 @@ mark_set_body:
     walk->mItem->unk55 = 1;
     walk = walk->mNext;
 mark_set_check:
-    head = (_reslist_node<IUIBattle*>*)unk128;
+    head = (_reslist_node<IUIBattle*>*)mEventQueue.head;
     if (walk != head) {
         goto mark_set_body;
     }
@@ -1068,7 +1068,7 @@ mark_scan_check:
 mark_done:
 
     // Collect: snapshot idx, bump count, indexed store (retail stwx schedule).
-    head = (_reslist_node<IUIBattle*>*)unk128;
+    head = (_reslist_node<IUIBattle*>*)mEventQueue.head;
     node = head->mNext;
     pendingCount = 0;
     needWait = 1;
@@ -1090,7 +1090,7 @@ collect_body:
 collect_next:
     node = node->mNext;
 collect_check:
-    head = (_reslist_node<IUIBattle*>*)unk128;
+    head = (_reslist_node<IUIBattle*>*)mEventQueue.head;
     if (node != head) {
         goto collect_body;
     }
@@ -1387,7 +1387,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
                 reinterpret_cast<CProcess*>(inst->unk11C), idx);
             if (proc != NULL) {
                 CUICfManager* inst2 = (CUICfManager*)CUICfManager::spInstance;
-                reinterpret_cast<reslist<void*>*>(&inst2->unk124)->push_back(proc);
+                reinterpret_cast<reslist<void*>*>(&inst2->mEventQueue)->push_back(proc);
             }
         }
         break;
@@ -2160,7 +2160,7 @@ extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, CScnNw4r* pScene,
     this_->unk11C = pScene;                     // 0x11C
     this_->unk120 = 0;                               // 0x120
 
-    CUICfEventQueue* q = reinterpret_cast<CUICfEventQueue*>(&this_->unk124);
+    CUICfEventQueue* q = reinterpret_cast<CUICfEventQueue*>(&this_->mEventQueue);
     q->vtable = lbl_eu_8052E3B0;
     q->nodes = NULL;                          // 0x138
     q->count = 0;                             // 0x13C
@@ -2200,11 +2200,11 @@ extern "C" void* __ct__CUICfManager(CUICfManager* uiMgr, CScnNw4r* pScene,
 
     this_->unkC88[0] = 0;                            // 0xC8C
     this_->mFlags = 0;                               // 0xC90
-    this_->unk138 = (CUICfListNode*)mtl::MemManager::allocate_array(
+    this_->mEventQueue.nodes = (CUICfListNode*)mtl::MemManager::allocate_array(
         0x90, pScene->getAllocHandle());
-    this_->unk13C = 0xc;
+    this_->mEventQueue.count = 0xc;
     for (u32 i = 0; i < 0xc; i++) {
-        this_->unk138[i].next = NULL;
+        this_->mEventQueue.nodes[i].next = NULL;
     }
     return uiMgr;
 
@@ -2270,11 +2270,11 @@ extern "C" u32 CUICfManager_queueMoveBaseMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2285,7 +2285,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2341,11 +2341,11 @@ extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* uiMgr) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2356,7 +2356,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2380,7 +2380,7 @@ slot_found:
 //   2) call a menu factory; the result is kept in volatile savedRet@0x8
 //      (spilled right after the call, reloaded for the setItem store and
 //      again for the return value),
-//   3) scan the 0xC-stride event-node array (unk138) for the first empty
+//   3) scan the 0xC-stride event-node array (mEventQueue.nodes) for the first empty
 //      slot (item == 0),
 //   4) reslist-style setItem push; the try block forces the stw-r1 frame
 //      home at 0x24 and the frame-link epilogue,
@@ -2410,11 +2410,11 @@ u32 CUICfManager_queueOptionMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2425,7 +2425,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2465,11 +2465,11 @@ u32 CUICfManager_queueGetItemMenuById(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2480,7 +2480,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2520,11 +2520,11 @@ u32 CUICfManager_queueQuestLogMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2535,7 +2535,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2575,11 +2575,11 @@ u32 CUICfManager_queueBaseMenuItem() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2590,7 +2590,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2630,11 +2630,11 @@ u32 CUICfManager_queueTutorialListMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2645,7 +2645,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2695,11 +2695,11 @@ extern "C" u32 CUICfManager_queueEventMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2710,7 +2710,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2748,11 +2748,11 @@ slot_found:
     _reslist_node<void*>* startNode;                                           \
     _reslist_node<void*>* temp;                                                \
     int capacity;                                                              \
-    startNode = (_reslist_node<void*>*)inst->unk128;                        \
-    capacity = inst->unk13C;                                                \
+    startNode = (_reslist_node<void*>*)inst->mEventQueue.head;                        \
+    capacity = inst->mEventQueue.count;                                                \
     goto queue_check;                                                          \
 queue_body:                                                                    \
-    if (((_reslist_node<void*>*)inst->unk138 + i)->mNext == 0) {                        \
+    if (((_reslist_node<void*>*)inst->mEventQueue.nodes + i)->mNext == 0) {                        \
         goto queue_found;                                                      \
     }                                                                          \
     byteOff += 0xc;                                                            \
@@ -2762,7 +2762,7 @@ queue_check:                                                                   \
         goto queue_body;                                                       \
     }                                                                          \
 queue_found:                                                                   \
-    temp = ((_reslist_node<void*>*)inst->unk138 + i);            \
+    temp = ((_reslist_node<void*>*)inst->mEventQueue.nodes + i);            \
     temp->setItem((void*)savedRet);                                            \
     temp->mNext = startNode;                                                   \
     temp->mPrev = startNode->mPrev;                                            \
@@ -2796,11 +2796,11 @@ u32 CUICfManager_queueSkipTimerMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (_reslist_node<void*>*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (_reslist_node<void*>*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2812,7 +2812,7 @@ slot_check:
 slot_found:
     {
         _reslist_node<void*>* temp =
-            (_reslist_node<void*>*)&((CUICfManager*)inst)->unk138[i];
+            (_reslist_node<void*>*)&((CUICfManager*)inst)->mEventQueue.nodes[i];
         void** ptr = &temp->mItem;
         if (ptr != 0) {
             try {
@@ -2855,11 +2855,11 @@ extern "C" u32 CUICfManager_queuePauseItemMenu(CUICfManager* uiMgr, u32 arg1, u3
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2870,7 +2870,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -2913,11 +2913,11 @@ u32 CUICfManager_queueFactoryMenu(u32 param, f32 value) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2928,7 +2928,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp2 = &inst->unk138[i];
+        CUICfListNode* temp2 = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp2->item;
         if (ptr != 0) {
             try {
@@ -2970,11 +2970,11 @@ u32 CUICfManager_queueShopBuyMenu(u32 param) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -2986,7 +2986,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem: null-check &item, store with the try/catch frame home.
-        CUICfListNode* temp = &((CUICfManager*)inst)->unk138[i];
+        CUICfListNode* temp = &((CUICfManager*)inst)->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3032,11 +3032,11 @@ u32 CUICfManager_queueShopSellMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3048,7 +3048,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem: null-check &item, store with the try/catch frame home.
-        CUICfListNode* temp = &((CUICfManager*)inst)->unk138[i];
+        CUICfListNode* temp = &((CUICfManager*)inst)->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3090,11 +3090,11 @@ u32 CUICfManager_queuePTStateMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&((CUICfManager*)inst)->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3106,7 +3106,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem: null-check &item, store with the try/catch frame home.
-        CUICfListNode* temp = &((CUICfManager*)inst)->unk138[i];
+        CUICfListNode* temp = &((CUICfManager*)inst)->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3147,11 +3147,11 @@ u32 CUICfManager_queueMakeCrystalMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3163,7 +3163,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem so temp lands in r4 before the savedRet reload.
-        CUICfListNode* temp2 = &inst->unk138[i];
+        CUICfListNode* temp2 = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp2->item;
         if (ptr != 0) {
             try {
@@ -3205,11 +3205,11 @@ u32 CUICfManager_queueArtsSetMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3220,7 +3220,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp2 = &inst->unk138[i];
+        CUICfListNode* temp2 = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp2->item;
         if (ptr != 0) {
             try {
@@ -3265,11 +3265,11 @@ u32 CUICfManager_queueMapSelectMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3281,7 +3281,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem so temp lands in r4 before the savedRet reload.
-        CUICfListNode* temp2 = &inst->unk138[i];
+        CUICfListNode* temp2 = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp2->item;
         if (ptr != 0) {
             try {
@@ -3325,11 +3325,11 @@ u32 CUICfManager_queueWorldMapMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3340,7 +3340,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3383,11 +3383,11 @@ u32 CUICfManager_queuePauseMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3398,7 +3398,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3441,11 +3441,11 @@ slot_found:
     inst = (CUICfManager*)CUICfManager::spInstance;                           \
     i = 0;                                                                     \
     byteOff = 0;                                                               \
-    startNode = (CUICfListNode*)inst->unk128;                             \
-    capacity = inst->unk13C;                                              \
+    startNode = (CUICfListNode*)inst->mEventQueue.head;                             \
+    capacity = inst->mEventQueue.count;                                              \
     goto slot_check;                                                           \
 slot_body:                                                                     \
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {                      \
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {                      \
         goto slot_found;                                                       \
     }                                                                          \
     byteOff += 0xc;                                                            \
@@ -3457,7 +3457,7 @@ slot_check:                                                                    \
 slot_found:                                                                    \
     {                                                                          \
         CUICfListNode* temp2 =                                                 \
-            &inst->unk138[i];                \
+            &inst->mEventQueue.nodes[i];                \
         u32* ptr = &temp2->item;                                               \
         if (ptr != 0) {                                                        \
             try {                                                              \
@@ -3498,11 +3498,11 @@ u32 CUICfManager_queueKizunagramMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = (CUICfListNode*)inst->unk128;
-    capacity = inst->unk13C;
+    startNode = (CUICfListNode*)inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3514,7 +3514,7 @@ slot_check:
 slot_found:
     {
         // Expand setItem so temp lands in r4 before the savedRet reload.
-        CUICfListNode* temp2 = &inst->unk138[i];
+        CUICfListNode* temp2 = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp2->item;
         if (ptr != 0) {
             try {
@@ -3560,11 +3560,11 @@ u32 CUICfManager_queueSaveMenu(u32 arg0, u32 arg1) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3575,7 +3575,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3615,11 +3615,11 @@ extern "C" u32 CUICfManager_openSaveMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)inst->unk138 + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)inst->mEventQueue.nodes + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3630,7 +3630,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3687,11 +3687,11 @@ extern "C" u32 CUICfManager_queueTutorialMenu(u32 a0, u32 a1, u32 a2) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3702,7 +3702,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3743,11 +3743,11 @@ u32 CUICfManager_queueGameClearMenu() {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3758,7 +3758,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3798,11 +3798,11 @@ u32 CUICfManager_queueGCItemMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3813,7 +3813,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3853,11 +3853,11 @@ u32 CUICfManager_queueGetItemMenuNarrowed(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3868,7 +3868,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3908,11 +3908,11 @@ u32 CUICfManager_queueMultiGetItemMenu(u32 arg) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3923,7 +3923,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -3965,11 +3965,11 @@ extern "C" u32 CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y) {
     inst = (CUICfManager*)CUICfManager::spInstance;
     i = 0;
     byteOff = 0;
-    startNode = inst->unk128;
-    capacity = inst->unk13C;
+    startNode = inst->mEventQueue.head;
+    capacity = inst->mEventQueue.count;
     goto slot_check;
 slot_body:
-    if (((CUICfListNode*)((u8*)&inst->unk138[0] + byteOff))->next == 0) {
+    if (((CUICfListNode*)((u8*)&inst->mEventQueue.nodes[0] + byteOff))->next == 0) {
         goto slot_found;
     }
     byteOff += 0xc;
@@ -3980,7 +3980,7 @@ slot_check:
     }
 slot_found:
     {
-        CUICfListNode* temp = &inst->unk138[i];
+        CUICfListNode* temp = &inst->mEventQueue.nodes[i];
         u32* ptr = &temp->item;
         if (ptr != 0) {
             try {
@@ -4176,30 +4176,28 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
 // two consecutive beqs against the single addic. on &mEventQueue (same shape
 // as CUIBattleManager's __dt__reslist_IUIBattle).
 // ---------------------------------------------------------------------------
-CUICfManager::~CUICfManager() {
-    // Note: MWCC emits the `if (this == NULL)` guard itself for a virtual
-    // dtor; writing it out adds a duplicate branch.
-    CUICfEventQueue* q = reinterpret_cast<CUICfEventQueue*>(&unk124);
+inline CUICfEventQueue::~CUICfEventQueue() {
+    CUICfEventQueue* q = this;
     if (q != NULL) {
-        if (q != NULL) {
-                q->vtable = lbl_eu_8052E3B0;
-                {
-                    CUICfListNode* cur = q->head->next;
-                    while (cur != q->head) {
-                        CUICfListNode* prev = cur;
-                        cur = cur->next;
-                        prev->next = NULL;
-                    }
-                    q->head->next = q->head;
-                    q->head->prev = q->head;
-                }
-                if (q->ownsList == 0 && q->nodes != NULL) {
-                    delete[] q->nodes;
-                    q->nodes = NULL;
-                }
+        q->vtable = lbl_eu_8052E3B0;
+        {
+            CUICfListNode* cur = q->head->next;
+            while (cur != q->head) {
+                CUICfListNode* prev = cur;
+                cur = cur->next;
+                prev->next = NULL;
+            }
+            q->head->next = q->head;
+            q->head->prev = q->head;
+        }
+        if (q->ownsList == 0 && q->nodes != NULL) {
+            delete[] q->nodes;
+            q->nodes = NULL;
         }
     }
 }
+
+CUICfManager::~CUICfManager() {}
 
 // ---------------------------------------------------------------------------
 // CUICfManager::OnFileEvent (us-80133c50)
@@ -4302,33 +4300,4 @@ extern "C" void* __dt___reslist_base_IUICf(CfResListBase* uiMgr, s32 flags) {
     return uiMgr;
 }
 
-// ---------------------------------------------------------------------------
-// reslist<UICf> deleting destructor (us-80132d10) over the CUICfEventQueue
-// layout: install the base vtable, clear the queue (nodes are pool-allocated,
-// not freed), array-delete the grown node buffer when the owns-flag is clear,
-// then delete-this behind the flags guard.
-// ---------------------------------------------------------------------------
-void* __dt__reslist_IUICf(CUICfEventQueue* q, s32 flags) {
-    // Doubled null check mirrors retail: MWCC keeps the dead second beq.
-    if (q != NULL) {
-        if (q != NULL) {
-            q->vtable = (u8*)lbl_eu_8052E3B0;
-            CUICfListNode* cur = q->head->next;
-            while (q->head != cur) {
-                CUICfListNode* prev = cur;
-                cur = cur->next;
-                prev->next = NULL;
-            }
-            q->head->next = q->head;
-            q->head->prev = q->head;
-            if (q->ownsList == 0 && q->nodes != NULL) {
-                delete[] q->nodes;
-                q->nodes = NULL;
-            }
-        }
-        if (flags > 0) {
-            delete q;
-        }
-    }
-    return q;
-}
+

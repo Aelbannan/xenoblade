@@ -373,7 +373,7 @@ bool CDeviceFileCri::beginRead() {
         readSize -= (readSize + layout->field_0x38) - fileSize;
     }
 
-    destroy__11CFileHandleFv(handle, readSize, 0x20, 0x800);
+    handle->destroy(readSize, 0x20, 0x800);
 
     if (layout->field_0x58 & 0x8) {
         // Allocation failed: cancel the handle and clean up the job.
@@ -416,7 +416,7 @@ bool CDeviceFileCri::readChunk() {
         memcpy(handle->mData + handle->unk10, (char*)mBuffer + offset, copySize);
         DCFlushRangeNoSync(handle->mData + handle->unk10, copySize);
 
-        advanceReadProgress__11CFileHandleFi((CFileHandle*)handle, copySize);
+        ((CFileHandle*)handle)->advanceReadProgress(copySize);
 
         // Retail reads unk10 ONCE here (cached in r4) - no volatile re-read.
         int pos = handle->unk10;
@@ -463,7 +463,7 @@ bool CDeviceFileCri::advanceSector() {
         u32 remaining = handle->mLength - handle->unk10;
         u32 aligned = remaining & ~0x7FFu;
 
-        advanceReadProgress__11CFileHandleFi(handle, aligned);
+        handle->advanceReadProgress(aligned);
 
         // Materialized-then-tested completion flag (li r3,0/1 + cmpwi).
         int complete = handle->unk10 != 0 && handle->unk10 == handle->mLength;
@@ -511,7 +511,7 @@ bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job
             DCFlushRange(handle->mData + handle->unk10, remaining);
         }
 
-        advanceReadProgress__11CFileHandleFi((CFileHandle*)handle, remaining);
+        ((CFileHandle*)handle)->advanceReadProgress(remaining);
 
         ADXF_Stop(mADXFHandle);
         ADXF_Close(mADXFHandle);

@@ -235,7 +235,6 @@ extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
 extern "C" CModelDispParamSlot* CfRes_getArrayElem18Idx(s16 id);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
-extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 // __construct_array is declared once by the MWCC runtime owner header above.
 
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.

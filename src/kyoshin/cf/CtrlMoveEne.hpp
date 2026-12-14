@@ -240,7 +240,7 @@ struct CFunc8008D444Obj {
 // leg is redeclared here with retail names and arity (Move1-4 copied from
 // object/CfObjectMove.hpp; Move5 is float* per the +0x6E8 impl and the
 // dereference/divide call sites). Never instantiated, so no vtable emitted.
-class __declspec(novtable) CtrlMoveEneSub : public CfObjectModel {
+class CtrlMoveEneSub : public CfObjectModel {
 public:
     virtual void CfObjectMove_dropMoveRequest();  //0x1C8
     virtual void CfObjectMove_detachModelList();  //0x1CC

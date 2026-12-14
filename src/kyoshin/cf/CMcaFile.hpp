@@ -6,16 +6,14 @@
 class CScn;
 class CScnItemAnim;
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Retail CMcaFile vtable data (kyoshin split .data @0x80526348). The class is
-// __declspec(novtable), so the ctor assigns the retail label explicitly
-// instead of the compiler-generated __vt__8CMcaFile (which would add
-// .data/.rodata/RTTI to a retail-empty TU).
-extern "C" void* lbl_eu_80526348[];
-
-class __declspec(novtable) CMcaFile {
+class CMcaFile {
 public:
+    CMcaFile(u8* data);
+#ifdef CMCAFILE_OUTLINE_DTOR
     virtual ~CMcaFile();
+#else
+    virtual ~CMcaFile() {}
+#endif
 
     // 0x00: vtable
     u8 mFlag;       // 0x04

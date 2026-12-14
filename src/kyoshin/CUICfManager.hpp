@@ -226,6 +226,7 @@ struct CUICfEventQueue {
     CUICfListNode* nodes;   // +0x14 (0x138)
     int count;              // +0x18 (0x13C)
     u8 ownsList;            // +0x1C (0x140)
+    ~CUICfEventQueue();
 };
 
 // 27-entry, 0-terminated id table copied onto the stack by eventDispatch
@@ -271,10 +272,7 @@ struct CUICfSlotTemplate {
     u32 field_D0;                  // +0xD0
 };
 
-// novtable: retail's dtor emits NO class-vtable store (the queue's
-// lbl_eu_8052E3B0 store is explicit); without it MWCC emits the
-// lis/addi/stw __vt__12CUICfManager reset (+3 insns) before the body.
-class __declspec(novtable) CUICfManager : public CTTask<CUICfManager>, public IWorkEvent, public cf::IFlagEvent {
+class CUICfManager : public CTTask<CUICfManager>, public IWorkEvent, public cf::IFlagEvent {
 public:
     // Retail instantiates CTTask<CUICfManager::CTest> too (Move/Draw/dtor
     // at the 30-char mangling); the bodies match CTTask<CUICfManager>.
@@ -345,12 +343,7 @@ public:
     int unk118;                                          // 0x118
     CScn* unk11C;                                        // 0x11C owning scene
     u32 unk120;                                          // 0x120 - Move countdown
-    u8 unk124[0x128 - 0x124];                            // 0x124
-    CUICfListNode* unk128;                               // 0x128 (event queue head)
-    u8 unk12C[0x138 - 0x12C];                            // 0x12C
-    CUICfListNode* unk138;                               // 0x138 (event node array)
-    int unk13C;                                          // 0x13C (event node array count)
-    u8 unk140[0x144 - 0x140];                            // 0x140
+    CUICfEventQueue mEventQueue;                         // 0x124 - event queue (reslist)
     CProcess* unk144;                                    // 0x144
     CUICfInitSlot mInitSlots[8];                         // 0x148
     // Slot0.unk00[0]/[1] are manager-wide clear/mark flags (0x148/0x149).

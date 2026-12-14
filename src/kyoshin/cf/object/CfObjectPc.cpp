@@ -26,8 +26,8 @@ const float lbl_eu_80666B08 = 32.2f;
 
 namespace cf {
 // CfObjectPoint: leaf over CfObject so slot 0x70 is CfObject_setImpl
-// (deleted local dummy pad list). novtable - never constructed in this TU.
-class __declspec(novtable) CfObjectPoint : public CfObject {
+// (deleted local dummy pad list) - never constructed in this TU.
+class CfObjectPoint : public CfObject {
 public:
     int validatePointState(CfObjectImpl* impl);
 };

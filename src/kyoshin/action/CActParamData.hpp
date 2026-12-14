@@ -60,7 +60,7 @@ struct CActParamDataSub {
 
 struct ActParamD3CMember;
 struct ActParamD3CTimeRec;
-class __declspec(novtable) CActParamData {
+class CActParamData {
 public:
     static void buildVTable();
     static void initParamStatics();

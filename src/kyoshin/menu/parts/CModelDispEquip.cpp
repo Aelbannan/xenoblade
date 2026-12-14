@@ -373,9 +373,6 @@ void ModelDispEquip_BuildPartyModel(CModelDispEquip* equip) {
     // btm_sco_init note); the scheduler hoists all three loads ahead of the
     // stores like retail.
     u32 src[3];
-    CModelDispMca mca;
-    f32 tmpB[3];
-    f32 tmpA[3];
     u32* srcp = equipFilterTripleAlt;
     src[0] = *srcp++;
     src[1] = *srcp++;
@@ -422,8 +419,13 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 holder->actParam.attachAnimObj(reinterpret_cast<CScnItemModel*>(holder->field_0x00), holder->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
                 holder->actParam.pushAnimNode(holder->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
                 holder->actParam.field0C &= ~0x100;
+                struct EquipV3 {
+                    u32 w[3];
+                    EquipV3() {}
+                    EquipV3(f32 x, f32 y, f32 z) { writeVec3f(this, x, y, z); }
+                };
                 setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
-                    (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
+                    writeVec3f(&EquipV3().w, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
                 // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default
                 // is equip itself, not null.
@@ -431,13 +433,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 if (equip != 0)
                     parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(equip) + 4);
                 ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
-                writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
-                // Word-copy gives retail's lwz/stw schedule (a float copy would
-                // emit lfs/stfs).
-                struct V3 {
-                    u32 w[3];
-                };
-                *(V3*)&equip->colorR = *(const V3*)tmpA;
+                *(EquipV3*)&equip->colorR = EquipV3(0.2f, 0.0f, 0.0f);
                 equip->colorA = 0.0f;
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_3F08 & 0x1000) != 0) {
@@ -460,7 +456,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 // getAnimFlags() so the two beqs skip the loop as well.
                 if ((actor->field_3F08 & 0x20000) != 0) {
                     if (reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags() != 0) {
-                        __ct__CMcaFile(&mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
+                        CMcaFile mca((u8*)reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
                         holder->unk_55C = equip->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
@@ -517,7 +513,6 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
     CModelDispFileCtx ctx;
     f32 tmpA[3];
     f32 tmpB[3];
-    CModelDispMca mca;
     char buf1[0x20];
     char buf2[0x20];
     char buf3[0x20];
@@ -719,7 +714,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* equip) {
     equip->colorA = 0.0f;
 
     u32 f8 = (u32)equip->fileSlots[8].data;
-    __ct__CMcaFile(&mca, f8);
+    CMcaFile mca((u8*)f8);
     holder->unk_55C = equip->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
 
     // Wire both anim-model slots into the act-param array and start their anims.

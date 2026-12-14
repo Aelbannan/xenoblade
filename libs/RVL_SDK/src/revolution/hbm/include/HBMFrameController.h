@@ -4,7 +4,7 @@
 
 namespace homebutton {
 
-class __declspec(novtable) FrameController {
+class FrameController {
 public:
     enum eState {
         eState_Stopped,

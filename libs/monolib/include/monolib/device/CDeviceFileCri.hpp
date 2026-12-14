@@ -103,8 +103,7 @@ extern "C" {
 
 
 
-extern "C" int advanceReadProgress__11CFileHandleFi(CFileHandle* handle, int param);
-extern "C" void destroy__11CFileHandleFv(CFileHandle* handle, u32 size, u32 allocParam, u32 blockSize);
+
 
 
 

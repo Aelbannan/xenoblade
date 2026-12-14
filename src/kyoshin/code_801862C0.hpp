@@ -76,7 +76,7 @@ struct Vec3f {
 // 0xA8/0xAC/0xB8/0xBC/0xDC/0x150/0x154 are the map helpers used by
 // ArtsSelect_SpawnRow. Dummy slots are named unkXX to avoid pad pattern
 // but the layout matches retail exactly (84 virtuals through 0x154).
-class __declspec(novtable) MapProxy {
+class MapProxy {
 public:
     virtual void unk08(); virtual void unk0C(); virtual void unk10(); virtual void unk14();
     virtual void unk18(); virtual void unk1C(); virtual void unk20(); virtual void unk24();

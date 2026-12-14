@@ -32,8 +32,10 @@ struct CFileHandle {
     }
 
     inline u32 getLength() const {
-    int advanceReadProgress(int param);
         return mLength;
     }
+
+    int advanceReadProgress(int param);
+    void destroy(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
 
 };

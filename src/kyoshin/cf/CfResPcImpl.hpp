@@ -262,7 +262,6 @@ extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;
-extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);
 
 
 // Position table copied by CfResPcImpl_open (.data, 0x50 bytes).

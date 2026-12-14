@@ -14,10 +14,6 @@
 #include <stdarg.h>
 #include <string.h>
 
-extern "C" {
-extern char lbl_eu_80526338[];
-}
-
 // name-guess: runtime-populated dispatch tables written by
 // CActParamData::initParamStatics.  Declaration order is the retail order:
 // sActParamTbl19 (0x805705F0, 0x198) then sActParamTbl1 (0x80570788, 0xA8);
@@ -32,7 +28,6 @@ ActParamTbl1Fn sActParamTbl1[0x2A];
 // Constructor
 // ============================================================
 CActParamData::CActParamData() {
-    *(void**)this = &lbl_eu_80526338;
     this->mSubA.mField00 = 0;
     this->mSubA.mField04 = 0;
     this->mSubB.mField00 = 0;

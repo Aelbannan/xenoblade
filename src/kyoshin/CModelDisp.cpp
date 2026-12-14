@@ -359,9 +359,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             }
             if (actor->field_3F08 & 0x20000 &&
                 reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags() != 0) {
-                CModelDispMca mca;
-                __ct__CMcaFile(
-                    &mca, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
+                CMcaFile mca((u8*)reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
                 h->unk_55C = self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];

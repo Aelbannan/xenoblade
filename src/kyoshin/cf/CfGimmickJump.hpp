@@ -12,7 +12,7 @@ class CfGimmickJump;
 // manager object). The only slots used here are +0x9C
 // (CfObject_setMoveTargetVec) and +0xC4 (CfObject_setMoveHeadAngle); +0xB0
 // links the object back to the gimmick that spawned it.
-class __declspec(novtable) CfGimmickWork : public CfObject {
+class CfGimmickWork : public CfObject {
 public:
     // CfObject is 0x90; gap to 0xB0 back-pointer
     u8 _gap90[0x20];

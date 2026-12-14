@@ -76,7 +76,7 @@ class CfObjectEff; // concrete effect object (defined in CfObjectEff.hpp)
 // CfGameManager TU): retail dispatches vtable slot 0x194 for the
 // effect-enable flag consumed by setChild5CFl_. Foreign object, so the slot
 // lives on this tiny owner-named view, never on a caller-named pad. 99
-class __declspec(novtable) GameSubManagerCamState {
+class GameSubManagerCamState {
 public:
     virtual void _q008(); // +0x008
     virtual void _q00C(); // +0x00C

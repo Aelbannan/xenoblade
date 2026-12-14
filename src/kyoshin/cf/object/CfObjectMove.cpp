@@ -43,7 +43,7 @@
 // dtor at +0x08, reset at +0x0C (CtrlEnemy_UnkFunc_8008772C family). Two
 // real virtuals only - no dummy pad slots. Used for mTarget6C0 +0x0C.
 namespace cf {
-class __declspec(novtable) CtrlMoveTarget {
+class CtrlMoveTarget {
 public:
     virtual ~CtrlMoveTarget();
     virtual void resetMoveTarget();  // +0x0C

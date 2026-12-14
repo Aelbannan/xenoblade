@@ -73,10 +73,3 @@ void FrameController::calc() {
 }
 
 } // namespace homebutton
-
-// .data: the class RTTI name string followed by the __RTTI__ object. The
-// vtable itself was linker-stripped in retail (unreferenced weak symbol), so
-// the class is __declspec(novtable); the RTTI is reproduced manually below
-// with the retail linker name (referenced by GroupAnmController's vtable).
-char lbl_80518668[0x20] = "homebutton::FrameController";
-char* __RTTI__Q210homebutton15FrameController[2] = { lbl_80518668, NULL };

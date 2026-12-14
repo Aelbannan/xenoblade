@@ -1046,9 +1046,8 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
             ml::FixStr<64> buf;
             Tok_FormatStr(buf, (u32)entry_e->field_04, 1, 0);
             field_00->mField704 = (entry_e->field_2C)->getResourceBase((ResInfoEntry*)entry_e, slot);
-            CfResPcMca mca;
-            __ct__CMcaFile((CMcaFile*)&mca, field_00->mField704);
-            field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.field_0C, buf.c_str());
+            CMcaFile mca((u8*)field_00->mField704);
+            field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
             field_00->ensureAnimTargets();
         }
         if (!(field_00->mFlags68 & 0x100000)) {

@@ -81,7 +81,7 @@ struct CFlagBuffer {
 struct CItemQuery {
     u8  mActiveFlag;               //0x00 - bit0: active flag
     u8  field_0x01[3];            //0x01-0x03
-    int field_0x04;               //0x04 - item id
+    int mItemId;               //0x04 - item id (0xFC-0xFF always available; matched against lbl_804FC260)
     u8  field_0x08[0x6E - 0x08];  //0x08-0x6D
     CItemQueryRow mItemRows[2];  //0x6E,0x98 - per-item rows
     u8  field_0xC2[2];            //0xC2-0xC3

@@ -31,7 +31,7 @@ cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
 // If the thread reports no active voice, clear the voice handle slot.
 void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
     if (IsThreadVoiceActive(this) == 0) {
-        field_0x20 = nullptr;
+        mVoiceHandle = nullptr;
     }
 }
 
@@ -41,10 +41,10 @@ void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
 void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectActor* handle = mVoiceHandle;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        field_0x20 = NULL;
+        mVoiceHandle = NULL;
     }
 }
 
@@ -58,7 +58,7 @@ int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     }
 
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    field_0x20 = handle;
+    mVoiceHandle = handle;
 
     cf::CfObjectMove* embedded = handle;
     return TryRequestVoice(this, embedded, voiceId);

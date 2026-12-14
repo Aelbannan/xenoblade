@@ -277,7 +277,7 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
                 (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(item->field_9B, 0);
             item->field_78 = (cf::CfObjectEff*)obj;
             if (obj != 0) {
-                obj->field_B0 = item;
+                obj->mOwningGimmick = item;
             }
         }
 

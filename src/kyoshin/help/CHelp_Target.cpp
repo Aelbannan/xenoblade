@@ -13,7 +13,7 @@
 namespace cf{
     // Validate whether the current help target satisfies conditions
     // for this help type. Checks object existence, global state,
-    // and type-specific criteria via switch on unkC (1=simple, 2=enemy, 3=object).
+    // and type-specific criteria via switch on mType (1=simple, 2=enemy, 3=object).
     UNKWORD CHelp_Target::isTriggered(){
         CfObjectMove* objMove = cf::CfGameManager::getPlayer(0);
         CfObjectPc* objPc = getCfObjectPc(objMove);
@@ -27,7 +27,7 @@ namespace cf{
 
         if(objPc->CObjectParam_getSelfObjectId() == false) return false;
 
-        switch(unkC){
+        switch(mType){
             case 1:
                 // Simple existence check
                 if(getEffOwner__((cf::CfObject*)findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;

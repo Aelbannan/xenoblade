@@ -33,11 +33,11 @@ u8 sItemExTabMode = 0;
  * the four embedded widgets are constructed in the body.
  */
 CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
-    : mScene(scene), mField74(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
+    : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
     mFloat511C = 0.0f;
     mFloat5120 = 0.0f;
-    field_5118 = 0;
+    mPhase = 0;
     sItemExTabMode = 0;
 }
 
@@ -66,7 +66,7 @@ void CMenuItemExchange::Init() {
 
     // Item-box line: register the tab entries (retail call order
     // 2,4,5,6,7,8,0xb,3,0xa) and finish the line setup.
-    mItemBoxLine = CItemBoxLine((u16)mField74, 2);
+    mItemBoxLine = CItemBoxLine((u16)mPageId, 2);
     mItemBoxLine.ResetTabBytes();
     mItemBoxLine.PushTabByte(2);
     mItemBoxLine.PushTabByte(4);
@@ -80,7 +80,7 @@ void CMenuItemExchange::Init() {
     mItemBoxLine.LoadFiles();
 
     // Item-box grid: register the two tab lists.
-    mItemBoxGrid = CItemBoxGrid(2, (u16)mField74, 0, 0);
+    mItemBoxGrid = CItemBoxGrid(2, (u16)mPageId, 0, 0);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(0xb);
     mItemBoxGrid.PushToList(0xa);
@@ -119,7 +119,7 @@ void CMenuItemExchange::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    switch (field_5118) {
+    switch (mPhase) {
     case 0: Phase0Load(); break;
     case 1: GateFrom1(); break;
     case 2: Phase2Idle(); break;
@@ -177,7 +177,7 @@ u8 ItemEx_GetFlagByte() { return sItemExTabMode; }
 
 /* Load-finish hook: once the background layout and item-box line are ready,
  * hide the title/help bar prompt, finish the line load, ready the grid and
- * advance to phase 1 (field_5118), then kick op 0x6d. */
+ * advance to phase 1 (mPhase), then kick op 0x6d. */
 void CMenuItemExchange::Phase0Load() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
@@ -185,17 +185,17 @@ void CMenuItemExchange::Phase0Load() {
         mTitleAHelp.func_801C412C();
         mItemBoxLine.OpenLine();
         mItemBoxGrid.LoadItemBoxFiles();
-        field_5118 = 1;
+        mPhase = 1;
         playUISound(0x6d);
     }
 }
 
 /* Exchange-menu phase gate: once the title/help bar is idle and the item-box
- * line is ready, advance the menu to phase 2 (field_5118). */
+ * line is ready, advance the menu to phase 2 (mPhase). */
 void CMenuItemExchange::GateFrom1() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0) {
-        field_5118 = 2;
+        mPhase = 2;
     }
 }
 
@@ -228,7 +228,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
-                field_5118 = 4;
+                mPhase = 4;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -236,7 +236,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                field_5118 = 3;
+                mPhase = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -271,7 +271,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
-                field_5118 = 4;
+                mPhase = 4;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -279,7 +279,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                field_5118 = 3;
+                mPhase = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -301,7 +301,7 @@ void CMenuItemExchange::Phase2Idle() {
 }
 
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
- * advances the menu to phase 1 (field_5118). */
+ * advances the menu to phase 1 (mPhase). */
 void CMenuItemExchange::GateFrom3() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0 &&
@@ -325,18 +325,18 @@ void CMenuItemExchange::Phase4Fade() {
             mItemBoxGrid.SetInfoMsgId(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
             mItemBoxGrid.InitItemDisplay();
-            field_5118 = 5;
+            mPhase = 5;
             playUISound(0x6d);
         }
     }
 }
 
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
- * advances the menu to phase 6 (field_5118). */
+ * advances the menu to phase 6 (mPhase). */
 void CMenuItemExchange::GateFrom5() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        field_5118 = 6;
+        mPhase = 6;
     }
 }
 
@@ -384,7 +384,7 @@ void CMenuItemExchange::Phase6Input() {
                    mItemBoxGrid.IsSubWinActive() == 0) {
             mTitleAHelp.markReplayClose();
             mItemBoxGrid.AdvanceBoxState();
-            field_5118 = 7;
+            mPhase = 7;
         }
     } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
@@ -406,25 +406,25 @@ void CMenuItemExchange::Phase6Input() {
         sItemExTabMode = mItemBoxGrid.GetField52D();
         mTitleAHelp.beginClose();
         mItemBoxGrid.AdvanceBoxState();
-        field_5118 = 3;
+        mPhase = 3;
     }
     if (mItemBoxGrid.GetIdleFlag542() != 0) {
         mTitleAHelp.markReplayClose();
         mItemBoxGrid.AdvanceBoxState();
-        field_5118 = 7;
+        mPhase = 7;
     }
 }
 
 /* Phase-8 entry: once the title/help bar is idle and the item-box grid is
  * ready, reset the help bar to mode 0, stop its animation, finish the line
- * load and advance the menu to phase 8 (field_5118). */
+ * load and advance the menu to phase 8 (mPhase). */
 void CMenuItemExchange::Phase7Entry() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
         mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
         mItemBoxLine.OpenLine();
-        field_5118 = 8;
+        mPhase = 8;
     }
 }
 
@@ -433,6 +433,6 @@ void CMenuItemExchange::Phase7Entry() {
 void CMenuItemExchange::GateFrom8() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0) {
-        field_5118 = 2;
+        mPhase = 2;
     }
 }

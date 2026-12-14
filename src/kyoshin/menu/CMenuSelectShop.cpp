@@ -51,7 +51,7 @@ CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
     : mScene(scene), mMemRegion(), mSelShop(), mCursor(0) {
     mState = 0;
     mSelIndex = 0;
-    mFieldD0 = id;
+    mShopListId = id;
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ void CMenuSelectShop::State2Input() {
         // Confirm: act on the selected shop entry (signed compare like retail).
         switch ((s32)mSelIndex) {
         case 0:
-            CUICfManager_queueShopBuyMenu(mFieldD0);
+            CUICfManager_queueShopBuyMenu(mShopListId);
             playUISound(3);
             break;
         case 1:

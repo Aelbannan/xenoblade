@@ -16,15 +16,15 @@ class CScn;
  *   0x00: CProcess head, 0x3C/0x48: CTTask Move/Draw pmf slots
  *   0x58: IScnRender subobject (secondary base)
  *   0x60: CBgTex, 0x80: CTitleAHelp, 0xB8: CItemBoxGrid
- *   0x4AC4-0x4AC6: state / config flag bytes.
+ *   0x4AC4: state, 0x4AC5: item category, 0x4AC6: grid bdat-load flag.
  */
 class CMenuItem : public IUICf, public IScnRender {
 public:
-    CMenuItem(CScn* scene, u8 flag5, u8 flag6)
+    CMenuItem(CScn* scene, u8 category, u8 loadBdatFiles)
         : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
         mState = 0;
-        mField4AC5 = flag5;
-        mField4AC6 = flag6;
+        mItemCategory = category;
+        mLoadBdatFiles = loadBdatFiles;
     }
     virtual ~CMenuItem();
     virtual void Init();
@@ -32,7 +32,7 @@ public:
     virtual void Move();
     void cbRenderBefore(CScn* scene);
 
-    static CMenuItem* create(CProcess* parent, CScn* scene, u8 flag5, u8 flag6);
+    static CMenuItem* create(CProcess* parent, CScn* scene, u8 category, u8 loadBdatFiles);
 
     static CMenuItem* sInstance;
 
@@ -43,7 +43,7 @@ public:
     CTitleAHelp mTitleAHelp;       // 0x80 - title/help bar
     CItemBoxGrid mItemBoxGrid;     // 0xB8 - item grid
     u8 mState;                     // 0x4AC4
-    u8 mField4AC5;                 // 0x4AC5
-    u8 mField4AC6;                 // 0x4AC6
+    u8 mItemCategory;                // 0x4AC5 name-guess: item category/type; 0 = full single-player list (grid mode 0, all categories pushed), nonzero = that category only (grid mode 3, PushToList(mItemCategory))
+    u8 mLoadBdatFiles;               // 0x4AC6 name-guess: forwarded as CItemBoxGrid's 4th ctor arg (its field_543); when set the grid loads bdat_menu_item.bin/bdat_menu_mes.bin instead of the FP name tables
     u8 _pad4AC7[1];                // 0x4AC7
 };

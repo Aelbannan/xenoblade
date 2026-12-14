@@ -19,8 +19,8 @@
 
 CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
     : mScnRef(scene), mBgTex(0), mTitleAHelp(nullptr, 0) {
-    field_2AC = 0;
-    field_2B0 = 0.0f;
+    mState = 0;
+    mIdleTimer = 0.0f;
 }
 
 // The embedded widgets and the IUICf base are destroyed by the compiler.
@@ -82,12 +82,12 @@ void CMenuPassiveSkill::Term() {
 // ---------------------------------------------------------------------------
 // Per-frame move (us-80265be8): gated by the game-task idle check and the
 // shared mode bitfield (same bit 21 guard as cbRenderBefore), then dispatch
-// on the widgets-ready flag (+0x2AC) and tick the three embedded widgets.
+// on the screen state (+0x2AC) and tick the three embedded widgets.
 // ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    int state = field_2AC;
+    int state = mState;
     switch (state) {
     case 0:
         pollPassiveSkillReady(this);
@@ -156,7 +156,7 @@ void pollPassiveSkillReady(CMenuPassiveSkill* menu) {
         menu->mPassiveSkill.getVisibleIfReady() != 0) {
         menu->mTitleAHelp.func_801C412C();
         menu->mPassiveSkill.open();
-        menu->field_2AC = 1;
+        menu->mState = 1;
 
         playUISound(0x6d);
 
@@ -174,7 +174,7 @@ void stub_us_80265db4() {}
 // passive-skill sub-object report ready, mark the screen state as 2.
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.getActiveIfBusy() != 0) {
-        menu->field_2AC = 2;
+        menu->mState = 2;
     }
 }
 
@@ -202,13 +202,13 @@ __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     f32 cap;
     f32 step;
     f32 cur;
-    cur = menu->field_2B0;
+    cur = menu->mIdleTimer;
     step = 1.0f;
     cap = 10.0f;
     f32 sum = cur + step;
-    menu->field_2B0 = sum;
+    menu->mIdleTimer = sum;
     if (sum > cap) {
-        menu->field_2B0 = cap;
+        menu->mIdleTimer = cap;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -256,10 +256,10 @@ __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
             menu->mPassiveSkill.isSyswinOrLearned() == 0) {
             // Reset the idle timer (sound op 2 when it had run past the F4
             // threshold), re-arm the state byte and handle the turbo masks.
-            if (menu->field_2B0 > 1.0f) {
+            if (menu->mIdleTimer > 1.0f) {
                 playUISound(2);
             }
-            menu->field_2B0 = 0.0f;
+            menu->mIdleTimer = 0.0f;
             menu->mPassiveSkill.setByte180(1);
             u32 turboNow = pad->mTurboPressButtonFlags;
             if ((turboNow & 0x2001) != 0) {
@@ -314,7 +314,7 @@ void advancePassiveSkillState(CMenuPassiveSkill* menu) {
     } else {
         menu->mTitleAHelp.beginClose();
         menu->mPassiveSkill.close();
-        menu->field_2AC = 3;
+        menu->mState = 3;
     }
 }
 
@@ -340,7 +340,7 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        menu->field_2AC = 4;
+        menu->mState = 4;
         menu->mField54 = 1;
     }
 }

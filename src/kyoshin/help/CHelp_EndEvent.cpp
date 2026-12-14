@@ -9,10 +9,10 @@ namespace cf {
 UNKWORD CHelp_EndEvent::isTriggered() {
     u32 v;
 
-    if (unk10 != NULL) {
+    if (mEventName != NULL) {
         v = 0;
         if (gmGameFlags & 0x00400000) {
-            bool eq = strcmp(gmBdatNameText, unk10) == 0;
+            bool eq = strcmp(gmBdatNameText, mEventName) == 0;
             if (eq) {
                 v = 1;
             }

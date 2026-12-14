@@ -26,7 +26,7 @@
  * then the scalar tail (state 0 + float init).
  */
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
-    : mScene(scene), mField60(arg), mBgTex(0), mTitleAHelp(0, 0),
+    : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
     mState = 0;
     mFloat6FC = 0.0f;
@@ -55,7 +55,7 @@ void CMenuShopBuy::Init() {
 
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxLine = CItemBoxLine((u16)mField60, 1);
+    mItemBoxLine = CItemBoxLine((u16)mPageId, 1);
 
     // Reset the real member and register the render callback (same
     // `if (this)` IScnRender idiom as Term).

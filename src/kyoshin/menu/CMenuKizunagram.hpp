@@ -24,7 +24,7 @@ class CProcess;
 //  0x178: CPcKizunagram
 //  0x1C4: CLoad
 //  0x1F4: CFade
-//  0x21C: u8 state
+//  0x21C: u8 mState (screen state machine byte, Move dispatch 0..10)
 class CMenuKizunagram : public IUICf, public IScnRender {
 public:
     CMenuKizunagram(CProcess* parentRef, int b);
@@ -37,7 +37,7 @@ public:
 
 private:
     void KizunagramBeginFadeIn();
-    void func_80257360();
+    void KizunagramBeginLoadFadeIn();
     void KizunagramConfirmChartAdvance();
     void KizunagramOpenCharWindow();
     void KizunagramDriveChart();
@@ -56,7 +56,7 @@ public:
     /* 0x178 */ CPcKizunagram mPcKizunagram;
     /* 0x1C4 */ CLoad mLoad;
     /* 0x1F4 */ CFade mFade;
-    /* 0x21C */ u8 field_0x21C;
-    /* 0x21D */ u8 field_0x21D;
+    /* 0x21C */ u8 mState;
+    /* 0x21D */ u8 mHelpVisible;
     /* 0x21E */ u8 field_0x21E;
 }; // size: 0x220 (allocation size used by KizunagramCreateSingleton)

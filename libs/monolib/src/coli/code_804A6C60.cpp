@@ -35,7 +35,7 @@ void ColiBuildXformRotate(f32* out, const struct CColiXformSrc* src);
 
 void ColiBuildXformRotScale(f32* out, const struct CColiXformSrc* src);
 
-void func_804A7834(CColiObject* self, const CColiObject* other);
+void ColiBuildAxisFrameDiagonal(CColiObject* self, const CColiObject* other);
 
 // LOD draw-record view used by ColiLodBuildRecordMatrix (retail stride 0x68; only the
 // fields the matrix builder reads are declared).
@@ -56,7 +56,7 @@ struct CColiLodRecA6C60 {
 // record).
 typedef void (*LodA6C60Fn)(f32*, f32*, CColiLodRecA6C60*);
 
-extern "C" u32 sColiXformDispatch[0x8] = { (u32)&ColiBuildXformTranslate, (u32)&ColiBuildXformRotateOff, (u32)&ColiBuildXformRotScaleOff, (u32)&ColiBuildAxisFrameMixed, (u32)&ColiBuildXformRotate, (u32)&ColiBuildXformRotScale, (u32)&func_804A7834, 0x00000000 };
+extern "C" u32 sColiXformDispatch[0x8] = { (u32)&ColiBuildXformTranslate, (u32)&ColiBuildXformRotateOff, (u32)&ColiBuildXformRotScaleOff, (u32)&ColiBuildAxisFrameMixed, (u32)&ColiBuildXformRotate, (u32)&ColiBuildXformRotScale, (u32)&ColiBuildAxisFrameDiagonal, 0x00000000 };
 
 // LOD cache record (retail stride 0xC), defined in CLODCacheManagerS.cpp;
 // the member lookup is called via `bl` from ColiLodBuildRecordMatrix.
@@ -358,7 +358,7 @@ void ColiBuildXformRotScaleOff(f32* out, const CColiXformSrc* src,
     out[11] = src->field_0x00.z + extra->field_0x08.z;
 }
 
-// Axis frame build (sibling of func_804A7834): the 3x4 matrix diagonal
+// Axis frame build (sibling of ColiBuildAxisFrameDiagonal): the 3x4 matrix diagonal
 // comes from src->field_0x00[2] (a direction vector), the zero constant
 // fills the rest, and three axis slots get src's corner plus a mixed pair
 // of other's axis vectors. The four corner rows are written as whole VEC3
@@ -570,14 +570,15 @@ void ColiBuildXformRotScale(f32* out, const CColiXformSrc* src) {
     }
 }
 
-// Diagonal 3x4 scale-matrix fill: other->field_0x00[2] (a direction vector)
-// placed on the main diagonal, zero constant elsewhere. x/y/z locals drive
-// FPR colors f3/f2/f1 matching retail; the sdata2 zero is read inline.
+// name-guess: ColiBuildAxisFrameDiagonal -- diagonal 3x4 scale-matrix fill:
+// other->field_0x00[2] (a direction vector) placed on the main diagonal,
+// zero constant elsewhere. x/y/z locals drive FPR colors f3/f2/f1 matching
+// retail; the sdata2 zero is read inline.
 // NOTE: retail schedules the pooled-zero lfs after the three vector loads;
 // our MWCC pins it at block entry under both -schedule states (on: hoisted
 // ahead of the loads; off: sunk past the first store with f0 reuse), so the
 // 4-insn rotation below is the closest reachable shape (wall class #11).
-void func_804A7834(CColiObject* self, const CColiObject* other) {
+void ColiBuildAxisFrameDiagonal(CColiObject* self, const CColiObject* other) {
     f32 x, y, z;
     z = other->field_0x00[2].z;
     y = other->field_0x00[2].y;

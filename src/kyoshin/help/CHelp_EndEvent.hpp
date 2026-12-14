@@ -6,13 +6,13 @@
 namespace cf {
 class CHelp_EndEvent : public CHelpSwitch {
 public:
-    CHelp_EndEvent(u32 owner, u32 param, const char* voice) : CHelpSwitch(owner, param) {
-        unk10 = voice;
+    CHelp_EndEvent(u32 owner, u32 param, const char* eventName) : CHelpSwitch(owner, param) {
+        mEventName = eventName;
     }
 
     virtual UNKWORD isTriggered();
 
-    const char* unk10; // 0x10 (mFlag at 0xC from CHelpSwitch)
+    const char* mEventName; // 0x10 (mFlag at 0xC from CHelpSwitch) - name-guess: event name matched against gmBdatNameText in isTriggered(); NULL matches on the gmGameFlags bit alone
 };
 
 // TIPS variant: same trigger, but dispatchHelp refreshes the party menu instead of queueing the
@@ -20,7 +20,7 @@ public:
 // CHelpManager.o, the TU that constructs it.
 class CHelp_EndEventTIPS : public CHelp_EndEvent {
 public:
-    CHelp_EndEventTIPS(u32 owner, u32 param, const char* voice) : CHelp_EndEvent(owner, param, voice) {}
+    CHelp_EndEventTIPS(u32 owner, u32 param, const char* eventName) : CHelp_EndEvent(owner, param, eventName) {}
 
     virtual void dispatchHelp() { refreshPartyMenu(); }
 };

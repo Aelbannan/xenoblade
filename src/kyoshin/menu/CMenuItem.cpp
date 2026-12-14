@@ -69,7 +69,7 @@ extern void playUISound(u32);
 CMenuItem::~CMenuItem() {}
 
 // CItemBoxGrid modes this menu opens with: the single-player item list, or
-// the variant used when mField4AC5 is set.
+// the variant used when mItemCategory is set.
 enum {
     ITEM_GRID_SINGLE = 0,
     ITEM_GRID_MULTI = 3,
@@ -77,8 +77,8 @@ enum {
 
 void CMenuItem::Init() {
     // Gate the game-manager handoff until the menu flag is clear (retail
-    // reads mField4AC5 before any widget setup).
-    if (mField4AC5 == 0) {
+    // reads mItemCategory before any widget setup).
+    if (mItemCategory == 0) {
         cf::CfGameManager::setPresentationFlag(1);
     }
 
@@ -95,11 +95,11 @@ void CMenuItem::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
-    mItemBoxGrid = CItemBoxGrid(mField4AC5 == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, (u32)mScene, mField4AC6);
+    mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, (u32)mScene, mLoadBdatFiles);
 
     mItemBoxGrid.ClearListSlots();
 
-    if (mField4AC5 == 0) {
+    if (mItemCategory == 0) {
         // Single-player item list ordering.
         mItemBoxGrid.PushToList(2);
         mItemBoxGrid.PushToList(4);
@@ -114,7 +114,7 @@ void CMenuItem::Init() {
         mItemBoxGrid.PushToList(9);
         mItemBoxGrid.PushToList(0xa);
     } else {
-        mItemBoxGrid.PushToList(mField4AC5);
+        mItemBoxGrid.PushToList(mItemCategory);
     }
     mItemBoxGrid.LoadItemBoxFiles();
 
@@ -135,7 +135,7 @@ void CMenuItem::Term() {
     mItemBoxGrid.UnloadItemBox();
 
     sInstance = nullptr;
-    if (mField4AC5 == 0) {
+    if (mItemCategory == 0) {
         cf::CfGameManager::setPresentationFlag(0);
     }
 }
@@ -220,12 +220,12 @@ void CMenuItem::cbRenderBefore(CScn*) {
  */
 CMenuItem* CMenuItem::sInstance;
 
-CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 flag5, u8 flag6) {
+CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u8 loadBdatFiles) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuItem(scene, flag5, flag6);
+    CMenuItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuItem(scene, category, loadBdatFiles);
 
     sInstance = obj;
     obj->Regist(parent, false);

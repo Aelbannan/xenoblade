@@ -35,9 +35,9 @@ public:
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ UI::CPassiveSkill mPassiveSkill;
-    u8 field_2AC;             // 0x2AC - widgets-ready flag set by pollPassiveSkillReady
+    u8 mState;                  // 0x2AC - screen state machine dispatched by Move (0=poll ready, 1=update, 2=input dispatch)
     u8 _pad2AD[3];            // 0x2AD..0x2AF
-    f32 field_2B0;            // 0x2B0 - idle timer, seeded with 0.0f
+    f32 mIdleTimer;             // 0x2B0 - idle timer, seeded with 0.0f, ticked +1.0f/frame clamped at 10.0f
 };
 
 // Canonical TU-private imports and layout views for CMenuPassiveSkill.cpp.
@@ -59,7 +59,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 
 
-// field_2B0 is seeded with 0.0f by the constructor.
+// mIdleTimer is seeded with 0.0f by the constructor.
 
 
 // Widget-rebuild imports used by Init (retail-unmangled C symbols).
@@ -81,7 +81,7 @@ extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 // +0x180 state-byte setter / pending-transition poller on the +0xB8 object.
 // UI_CPassiveSkill_setByte180 is now UI::CPassiveSkill::setByte180.
 
-// Timer tick uses 1.0f / 10.0f literals around field_2B0.
+// Timer tick uses 1.0f / 10.0f literals around mIdleTimer.
 
 // ---------------------------------------------------------------------------
 // Retail-unmangled imports (US strips these member manglings; C linkage binds

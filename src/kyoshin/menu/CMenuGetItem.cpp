@@ -336,7 +336,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->field_0x41 = item->field_0x41;
+            dst->bdatId = item->bdatId;
         }
     }
 
@@ -346,13 +346,13 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->field_0x41 = buf[i].field_0x41;
+            item->bdatId = buf[i].bdatId;
         }
 
         GetItemEntry* item = &mItems[mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", BuildItemNameStr(arg));
-        item->field_0x41 = 0;
+        item->bdatId = 0;
     }
 }
 
@@ -367,7 +367,7 @@ void CMenuGetItem::RefreshVariant(u32 arg) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->field_0x41 = item->field_0x41;
+            dst->bdatId = item->bdatId;
         }
     }
 
@@ -377,13 +377,13 @@ void CMenuGetItem::RefreshVariant(u32 arg) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->field_0x41 = buf[i].field_0x41;
+            item->bdatId = buf[i].bdatId;
         }
 
         GetItemEntry* item = &mItems[mField_2AE++];
         item->type = 1;
         sprintf(item->name, "%s", (const char*)arg);
-        item->field_0x41 = 0;
+        item->bdatId = 0;
     }
 }
 
@@ -402,7 +402,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->field_0x41 = item->field_0x41;
+            dst->bdatId = item->bdatId;
         }
     }
 
@@ -412,7 +412,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->field_0x41 = buf[i].field_0x41;
+            item->bdatId = buf[i].bdatId;
         }
 
         // Append the new entry (variant selected by arg1: 3 = item name,
@@ -422,7 +422,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
         u8 cnt = mField_2AE;
         GetItemEntry* item = &mItems[cnt];
         mField_2AE = ++cnt;
-        item->field_0x41 = arg0;
+        item->bdatId = arg0;
         type = 2;
         if (arg1 != 0) {
             type = 3;
@@ -462,7 +462,7 @@ void CMenuGetItem::TickDisplay() {
             mField_2B0 = 0;
             if (item->type == 3) {
                 mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
-                                                        item->field_0x41);
+                                                        item->bdatId);
             }
             mField_2AF = item->type;
             item->type = 0;

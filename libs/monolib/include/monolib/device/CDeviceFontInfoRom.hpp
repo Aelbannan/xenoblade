@@ -19,7 +19,7 @@ public:
 
     static CDeviceFontInfoRom* create();
 
-    virtual s32 getFlags();             // returns field_0x04
+    virtual s32 getFlags();             // returns mFlags
     virtual u32 getState();             // OS font sheetWidth
     virtual u32 getMode();              // OS font sheetHeight
     virtual u32 getBufferSize();        // OS font sheetFormat
@@ -34,7 +34,7 @@ public:
     virtual u32 isStateReady();
 
     // 0x00: IDeviceFontInfo base (vptr)
-    u32 field_0x04;              // 0x04 - unknown init flag/counter
+    u32 mFlags;                  // 0x04 - flags word returned by getFlags() (cf. CDeviceFontInfoExt::mFlags)
     void* mFontData;             // 0x08 - allocated font data buffer
     void* mFontInfo;             // 0x0C - font info pointer (set if OSInitFont succeeds)
     u32 mState;                  // 0x10 - state machine value

@@ -3,7 +3,7 @@
 
 namespace cf {
 UNKWORD CHelp_ArtsSet::isTriggered() {
-    if (unkC != 0 && (s32)CfGameManager::getQueuedFileEventCount() < unkC) {
+    if (mMinQueuedFileEventCount != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinQueuedFileEventCount) {
         return false;
     }
     return CMenuArtsSet_isCreated();

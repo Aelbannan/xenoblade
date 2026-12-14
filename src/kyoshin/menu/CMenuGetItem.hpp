@@ -18,12 +18,13 @@ class AnimTransform;
 class CScn;
 
 // One get-item entry (stride 0x42 bytes). The item type byte gates whether
-// the entry is shown, the name is a sprintf'd string, and the tail byte is
-// copied verbatim when entries are restaged.
+// the entry is shown, the name is a sprintf'd string, and the tail byte
+// holds the BDAT row id given to AppendEntry (reused as the exp-lookup key
+// for type-3 entries when the entry is displayed).
 struct GetItemEntry {
     u8 type;         // 0x00 (1 = ? / 2 = ? / 3 = ?, or 0 = empty)
     char name[0x40]; // 0x01 sprintf target
-    u8 field_0x41;   // 0x41
+    u8 bdatId;       // 0x41 BDAT row id (AppendEntry arg0; 0 for type-1)
 }; // 0x42 bytes
 
 // Selects the variant constructor (it takes the same arguments as the single one).

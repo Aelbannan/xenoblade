@@ -2798,9 +2798,9 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
     if (self->mActiveFlag & 1) {
         return 0;
     }
-    // No explicit item-id local: MWCC CSEs the field_0x04 load until the
+    // No explicit item-id local: MWCC CSEs the mItemId load until the
     // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
-    if ((u32)(self->field_0x04 - 0xFC) <= 3) {
+    if ((u32)(self->mItemId - 0xFC) <= 3) {
         return 1;
     }
     // Dispatch on the per-row entry type; cases 3/5/6 share a body.
@@ -2814,10 +2814,10 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
             (int)row->mEntryLimits[arg2]) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->field_0x04) {
+        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->mItemId) {
             // Not available while the item is already listed in the other column.
             for (int i = 0; i < 4; i++) {
-                if (self->field_0x04 == lbl_804FC260[i][!arg1]) {
+                if (self->mItemId == lbl_804FC260[i][!arg1]) {
                     return 0;
                 }
             }
@@ -2829,10 +2829,10 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
         if ((s8)self->mItemByteTable[arg1 * 4 + arg2] >= 1) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->field_0x04) {
+        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->mItemId) {
             // Not available while the item is already listed in the other column.
             for (int i = 0; i < 4; i++) {
-                if (self->field_0x04 == lbl_804FC260[i][!arg1]) {
+                if (self->mItemId == lbl_804FC260[i][!arg1]) {
                     return 0;
                 }
             }

@@ -40,7 +40,7 @@ public:
     CScn* mScene;            // 0x74 owning scene
     CSysWin mSysWin;         // 0x78
     u8    mState;            // 0xB4 (Move state machine)
-    u8    field_B5;          // 0xB5 CSysWin kind
+    u8    mSysWinKind;       // 0xB5 CSysWin kind (ctor opt, passed to CSysWin(kind) in Init)
     char  mStr1[0x100];      // 0xB6
     char  mStr2[0x100];      // 0x1B6
     u8    mFlag2B6;          // 0x2B6

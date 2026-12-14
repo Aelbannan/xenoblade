@@ -16,7 +16,7 @@ namespace cf {
 class CVS_THREAD_VISION_TELL : public CVS_THREAD {
 public:
     CVS_THREAD_VISION_TELL(cf::CfObjectActor* h1, cf::CfObjectActor* h2)
-        : field_0x20(h1), field_0x24(h2) {}
+        : slot1(h1), slot2(h2) {}
 
     static CVS_THREAD_VISION_TELL* create(cf::CfObjectActor* h1, cf::CfObjectActor* h2);
 
@@ -28,8 +28,8 @@ public:
     void playSlot2();
     void notifyComplete();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    cf::CfObjectActor* field_0x24;  // 0x24: voice handle pointer (slot 2)
+    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle (slot 1)
+    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle (slot 2)
 };
 
 } // namespace cf

@@ -47,7 +47,7 @@ public:
     s32 mActionIdx; // 0x90 -- substate / PTMF dispatch index (0, 1, 2)
     s32 mGaugeBase; // 0x94 -- gauge starting value
     s32 mGaugePrev; // 0x98 -- gauge display / previous value
-    s32 unk9C; // 0x9C -- unused
+    s32 mSpecialGaugeTimer; // 0x9C -- special gauge countdown (300 on special start, -30 per tick; pane width scales by timer/300)
     s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
 };
 

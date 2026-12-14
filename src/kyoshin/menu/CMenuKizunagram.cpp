@@ -116,8 +116,8 @@ extern u32 gmPauseFlags;    // global mode bitfield (bit 0x200000 = kizuna gate)
 CMenuKizunagram::CMenuKizunagram(CProcess* parentRef, int b)
     : mParentRef(parentRef), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
 
-    field_0x21C = 0;
-    field_0x21D = 1;
+    mState = 0;
+    mHelpVisible = 1;
     field_0x21E = (u8)b;
     CTaskGame_deleteLoad();
     MiniMapSetActiveFlag();
@@ -169,7 +169,7 @@ end:
 body:
     // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
     // active skips the intro: play the SE and jump straight to state 8.
-    if (field_0x21C != 0) {
+    if (mState != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int bit;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -182,14 +182,14 @@ body:
                 ArtsInfo_SetReadyFlag();
             }
             playUISound(6);
-            field_0x21C = 8;
+            mState = 8;
             mField54 = 1;
         }
     }
     // Per-state helpers (0..10), then per-frame sub-object refresh.
-    switch (field_0x21C) {
+    switch (mState) {
     case 0: KizunagramBeginFadeIn(); break;
-    case 1: func_80257360(); break;
+    case 1: KizunagramBeginLoadFadeIn(); break;
     case 2: KizunagramConfirmChartAdvance(); break;
     case 3: KizunagramOpenCharWindow(); break;
     case 4: KizunagramDriveChart(); break;
@@ -220,7 +220,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     KizunagramDraw(&mPcKizunagram, &drawInfo);
     // Draw the title/help bar once the per-character window is past the
     // opening phase (state >= 8) or when its visibility flag is set.
-    if (field_0x21D != 0 || field_0x21C >= 8) {
+    if (mHelpVisible != 0 || mState >= 8) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
     mFade.Draw(&drawInfo);
@@ -253,18 +253,18 @@ extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, i
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramBeginFadeIn() {
     if (mFade.IsReady() != 0) {
-        field_0x21C = 1;
+        mState = 1;
         mFade.In();
     }
 }
 
 // ---------------------------------------------------------------------------
-// func_80257360 (us-8025959c) - when the loading overlay and the fade are
-// both ready, start the fade-out (state 2) and dismiss the overlay.
-// ---------------------------------------------------------------------------
-void CMenuKizunagram::func_80257360() {
+// KizunagramBeginLoadFadeIn (us-8025959c) - when the loading overlay and the fade are
+// both ready, begin the loading overlay's fade-in step and advance to state 2.
+// name-guess: named for CLoadStartFadeInStep, the call it makes.
+void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
     if (CLoadIsLoadReady(&mLoad) != 0 && mFade.IsVisible() != 0) {
-        field_0x21C = 2;
+        mState = 2;
         CLoadStartFadeInStep(&mLoad);
     }
 }
@@ -281,7 +281,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
         mKizunagram.kizStartChart();
         CLoadStartRetryStep(&mLoad);
         mFade.FadeOut();
-        field_0x21C = 3;
+        mState = 3;
         playUISound(0x6d);
     }
 }
@@ -294,7 +294,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 void CMenuKizunagram::KizunagramOpenCharWindow() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
-        field_0x21C = 4;
+        mState = 4;
     }
 }
 
@@ -348,18 +348,18 @@ merged:
         if (mKizunagram.kizChartBusy() == 0 && mKizunagram.kizHasSelFlag() != 0) {
             mTitleAHelp.markReplayClose();
             mKizunagram.kizCloseChart(0);
-            field_0x21C = 6;
+            mState = 6;
         }
     } else if (dismiss != 0) {
         // Back out of the chart: dismiss the help bar and go to state 5.
         mTitleAHelp.beginClose();
         mKizunagram.kizCloseChart(1);
-        field_0x21C = 5;
+        mState = 5;
     } else if (toggle != 0) {
         // Toggle the help-bar visibility flag and play the corresponding SE.
-        field_0x21D = (field_0x21D ^ 1) != 0;
+        mHelpVisible = (mHelpVisible ^ 1) != 0;
         mKizunagram.kizToggleHelp();
-        if (field_0x21D != 0) {
+        if (mHelpVisible != 0) {
             playUISound(0xd);
         } else {
             playUISound(0xe);
@@ -422,7 +422,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
         mTitleAHelp.layoutHelpRow(0x59);
         mTitleAHelp.reopenFromClose();
         KizunagramOpen((CPcKizunagram*)&mPcKizunagram);
-        field_0x21C = 8;
+        mState = 8;
     }
 }
 
@@ -434,7 +434,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 void CMenuKizunagram::KizunagramAdvanceToState9() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) != 0) {
-        field_0x21C = 9;
+        mState = 9;
     }
 }
 
@@ -480,7 +480,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
     if (a) {
         mTitleAHelp.markReplayClose();
         KizunagramClose((CPcKizunagram*)&mPcKizunagram);
-        field_0x21C = 0xa;
+        mState = 0xa;
     } else if (f1) {
         KizunagramCursorUp((CPcKizunagram*)&mPcKizunagram);
     } else if (f2) {
@@ -505,7 +505,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.reopenFromClose();
         mKizunagram.kizStartChart();
-        field_0x21C = 7;
+        mState = 7;
     }
 }
 
@@ -517,7 +517,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 void CMenuKizunagram::KizunagramReopenCharWindow() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
-        field_0x21C = 4;
+        mState = 4;
     }
 }
 

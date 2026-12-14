@@ -38,26 +38,26 @@ CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf
 }
 
 // us-802abed8 (VisionTell_PlaySlot1)
-// Advance/play function for voice slot 1 (field_0x20).
+// Advance/play function for voice slot 1 (slot1).
 void CVS_THREAD_VISION_TELL::playSlot1() {
     CVS_THREAD_VISION_TELL* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_TELL::playSlot2);
-    cf::CfObjectActor* handle20 = self->field_0x20;
+    cf::CfObjectActor* handle20 = self->slot1;
 
     // Both slots must be populated
     if (handle20 == NULL) return;
-    if (self->field_0x24 == NULL) return;
+    if (self->slot2 == NULL) return;
 
     // Check if slot 1 voice is still active (virtual dispatch -> r12 chain)
     if (handle20->CActorParam_isBattleLocked() != 0) return;
 
     // Get iterator from slot 2 handle
-    if (HpVoice_ValidIter(HpVoice_MapSubState(self->field_0x24)) == 0) return;
+    if (HpVoice_ValidIter(HpVoice_MapSubState(self->slot2)) == 0) return;
 
     // Select voice ID based on iterator value
     int voiceId;
-    switch (HpVoice_MapSubState(self->field_0x24)) {
+    switch (HpVoice_MapSubState(self->slot2)) {
     case 2:
         voiceId = 0xC9;
         break;
@@ -69,7 +69,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         break;
     case 6:
         // Ternary arm order matters: retail emits li 0x76F; bne; li 0xCC.
-        voiceId = (HpVoice_CheckPair26(self->field_0x20, self->field_0x24) == 0) ? 0xCC : 0x76F;
+        voiceId = (HpVoice_CheckPair26(self->slot1, self->slot2) == 0) ? 0xCC : 0x76F;
         break;
     case 7:
         voiceId = 0xCD;
@@ -78,16 +78,16 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCE;
         break;
     case 1:
-        voiceId = (HpVoice_CheckPairGate((cf::CfObjectActor*)self->field_0x20, (cf::CfObjectActor*)self->field_0x24) == 0) ? 0xCF : 0x51A;
+        voiceId = (HpVoice_CheckPairGate((cf::CfObjectActor*)self->slot1, (cf::CfObjectActor*)self->slot2) == 0) ? 0xCF : 0x51A;
         break;
     default:
         self->PlayThreadVoice();
         return;
     }
 
-    // Get voice pointer from slot 1 handle. Retail re-reads field_0x20 from
+    // Get voice pointer from slot 1 handle. Retail re-reads slot1 from
     // memory here (does not reuse the init-time handle cache).
-    cf::CfObjectMove* voicePtr = self->field_0x20;
+    cf::CfObjectMove* voicePtr = self->slot1;
 
     // Try to play the selected voice
     if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
@@ -96,8 +96,8 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
 }
 
 // us-802ac05c (VisionTell_PlaySlot2)
-// Advance/play function for voice slot 2 (field_0x24). Retail re-reads
-// self->field_0x24/field_0x20 from memory at each use (no long-lived caches).
+// Advance/play function for voice slot 2 (slot2). Retail re-reads
+// self->slot2/slot1 from memory at each use (no long-lived caches).
 void CVS_THREAD_VISION_TELL::playSlot2() {
     CVS_THREAD_VISION_TELL* self = this;
     if (IsThreadVoiceActive(self) != 0) {
@@ -106,17 +106,17 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_TELL::notifyComplete);
-    cf::CfObjectActor* handle24 = self->field_0x24;
+    cf::CfObjectActor* handle24 = self->slot2;
 
     // Initial active-state gate on the slot-2 handle (read once here).
     if (handle24 == NULL) return;
     if (handle24->CActorParam_isBattleLocked() != 0) return;
 
     // Iterator active?
-    if (HpVoice_ValidIter(HpVoice_MapSubState(self->field_0x24)) != 0) {
+    if (HpVoice_ValidIter(HpVoice_MapSubState(self->slot2)) != 0) {
         // Slot-1 voice is in an active state (1): play the scripted voice.
-        if (self->field_0x20 != NULL && HpVoice_MapSubState(self->field_0x20) == 1) {
-            cf::CfObjectMove* voicePtr = self->field_0x24;
+        if (self->slot1 != NULL && HpVoice_MapSubState(self->slot1) == 1) {
+            cf::CfObjectMove* voicePtr = self->slot2;
             if (TryRequestVoice(self, voicePtr, 0x12D) == 0) {
                 self->PlayThreadVoice();
             }
@@ -124,7 +124,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         }
 
         // Random slot-2 voice from the first table.
-        cf::CfObjectMove* voicePtr = self->field_0x24;
+        cf::CfObjectMove* voicePtr = self->slot2;
         if (TryRequestVoice(self, voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
             self->PlayThreadVoice();
         }
@@ -132,13 +132,13 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     }
 
     // Iterator inactive: allow only slot-2 states 8 or 10. Retail re-reads
-    // field_0x24 and re-calls HpVoice_MapSubState for EACH state test (two calls),
+    // slot2 and re-calls HpVoice_MapSubState for EACH state test (two calls),
     // so use a short-circuit || (not a cached local) to reproduce the second
     // lwz + bl pair.
-    if (HpVoice_MapSubState(self->field_0x24) == 8 ||
-        HpVoice_MapSubState(self->field_0x24) == 10) {
+    if (HpVoice_MapSubState(self->slot2) == 8 ||
+        HpVoice_MapSubState(self->slot2) == 10) {
         // Random slot-2 voice from the second table.
-        cf::CfObjectMove* voicePtr = self->field_0x24;
+        cf::CfObjectMove* voicePtr = self->slot2;
         if (TryRequestVoice(self, voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
             self->PlayThreadVoice();
         }
@@ -161,17 +161,17 @@ void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20: load handle, bias if non-null, compare with voicePtr
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->slot1;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->field_0x20 = NULL;
+        self->slot1 = NULL;
     }
 
     // Slot 0x24: same pattern
-    handle = self->field_0x24;
+    handle = self->slot2;
     biased = handle;
     if (biased == voicePtr) {
-        self->field_0x24 = NULL;
+        self->slot2 = NULL;
     }
 }
 

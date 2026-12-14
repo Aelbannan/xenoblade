@@ -13,12 +13,12 @@ public:
 
     virtual UNKWORD isTriggered();
     virtual void reset() {
-        field_0xC = 0;
-        field_0xD = 0;
+        mCachedAButtonState = 0;
+        mCachedZButtonState = 0;
     }
 
-    u8 field_0xC; // 0x0C - cached A-button state
-    u8 field_0xD; // 0x0D - cached Z-button state
+    u8 mCachedAButtonState; // 0x0C - cached A-button state
+    u8 mCachedZButtonState; // 0x0D - cached Z-button state
 };
 
 } // namespace cf

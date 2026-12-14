@@ -8,8 +8,8 @@ namespace cf {
 /**
  * CVS_THREAD_CHAIN - voice thread chain node.
  *
- * Inherits from CVS_THREAD and adds a link pointer (field_0x20) for chaining
- * multiple voice threads together (e.g. multi-part battle voices).
+ * Inherits from CVS_THREAD and adds a voice-handle slot (mVoiceHandle)
+ * for the chain voice currently playing.
  * Object size: 0x24 (36 bytes).
  *
  * Retail __vt__Q22cf16CVS_THREAD_CHAIN = {RTTI, 0, PlayThreadVoice,
@@ -18,7 +18,7 @@ namespace cf {
  */
 class CVS_THREAD_CHAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_CHAIN() : field_0x20(NULL) {}
+    CVS_THREAD_CHAIN() : mVoiceHandle(NULL) {}
 
     static CVS_THREAD_CHAIN* create();
 
@@ -28,7 +28,7 @@ public:
 
     void clearIdleSlot();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle slot
+    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach)
 };
 
 } // namespace cf

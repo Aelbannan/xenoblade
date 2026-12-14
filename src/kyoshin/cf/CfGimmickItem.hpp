@@ -47,7 +47,7 @@ public:
 struct CfGimmickItemMgr {
     u32* vtable;                // +0x00
     u8 gap_B0[0xB0 - 0x04];
-    CfGimmickItem* field_B0;    // +0xB0: owning gimmick
+    CfGimmickItem* mOwningGimmick;    // +0xB0: owning gimmick
 };
 
 // Pointer-to-member state table indexed by field_9E (12-byte entries).

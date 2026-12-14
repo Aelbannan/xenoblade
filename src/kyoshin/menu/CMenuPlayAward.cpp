@@ -34,8 +34,8 @@
 // are set up by the compiler; the members initialise in declaration order.
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mPlayAwardList(0) {
-    mField115C = lbl_eu_80668998;
-    mField1160 = 0;
+    mPhaseTimer = lbl_eu_80668998;
+    mPhaseState = 0;
 }
 
 CMenuPlayAward::~CMenuPlayAward() {}
@@ -78,7 +78,7 @@ void CMenuPlayAward::Move() {
         return;
     // Close request: the menu's close button (classic: bit 23, wii: bit 10)
     // plays the close sound and flags the closing state (0x54) while the
-    // help-display byte (0x1160) leaves the phase dispatch.
+    // phase state (0x1160) leaves the phase dispatch.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -91,12 +91,12 @@ void CMenuPlayAward::Move() {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        mField1160 = 4;
+        mPhaseState = 4;
         mField54 = 1;
     }
 
-    // Phase state machine (dispatch on the help-display byte 0x1160).
-    switch (mField1160) {
+    // Phase state machine (dispatch on mPhaseState, 0x1160).
+    switch (mPhaseState) {
     case 0:
         PlayAward_Phase0_ShowHelp();
         break;
@@ -147,30 +147,30 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; }
 
 // Help-bar show: when the background, title/help bar and award list are all
-// ready, display the help bar, play its sound, and flag the menu (0x1160 = 1).
+// ready, display the help bar, play its sound, and flag the menu (mPhaseState = 1).
 void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0
         && mTitleAHelp.isInitialized() != 0
         && mPlayAwardList.IsListReady() != 0) {
         mTitleAHelp.func_801C412C();
         mPlayAwardList.RequestOpen();
-        mField1160 = 1;
+        mPhaseState = 1;
         playUISound(0x6d);
     }
 }
 
 // Help-bar show: when the title/help bar is idle and the award list is in its
-// "ready" state, display the help bar (byte at 0x1160 = 2).
+// "ready" state, display the help bar (mPhaseState = 2).
 void CMenuPlayAward::PlayAward_Phase1_Advance() {
     if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
-        mField1160 = 2;
+        mPhaseState = 2;
     }
 }
 
 void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
-    mField115C += lbl_eu_8066899C;
-    if (mField115C > lbl_eu_806689A0) {
-        mField115C = lbl_eu_806689A0;
+    mPhaseTimer += lbl_eu_8066899C;
+    if (mPhaseTimer > lbl_eu_806689A0) {
+        mPhaseTimer = lbl_eu_806689A0;
     }
 
     CPlayAwardPadData* pad =
@@ -211,7 +211,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     } else if (right) {
         mTitleAHelp.beginClose();
         mPlayAwardList.RequestClose();
-        mField1160 = 3;
+        mPhaseState = 3;
     } else if (up) {
         mPlayAwardList.MoveCursorUp();
     } else if (down) {

@@ -28,7 +28,7 @@
 CSystemWindow* spSystemWindow;
 
 CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2)
-    : mScene(scene), mSysWin(0), mState(0), field_B5(opt), mFlag2B6(0) {
+    : mScene(scene), mSysWin(0), mState(0), mSysWinKind(opt), mFlag2B6(0) {
     if (str1)
         strcpy(mStr1, str1);
     else
@@ -58,7 +58,7 @@ void CSystemWindow::Init() {
     // (the embedded vtable set by the ctor is retained), destroy the temp, then
     // dispatch the layout-build virtual at vtable+0x88.
     u8 temp[0x3A];
-    __ct__7CSysWinFUc(temp, field_B5);
+    __ct__7CSysWinFUc(temp, mSysWinKind);
     CSysWinDataBuff* sw = reinterpret_cast<CSysWinDataBuff*>(&mSysWin);
     CSysWinDataBuff* tw = reinterpret_cast<CSysWinDataBuff*>(temp);
     sw->f_04 = tw->f_04;

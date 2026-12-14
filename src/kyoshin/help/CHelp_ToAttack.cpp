@@ -18,13 +18,13 @@ UNKWORD cf::CHelp_ToAttack::isTriggered() {
     u32 valC;
     u32 valD;
     if (battleObj != 0) {
-        if (field_0xC != 0) {
+        if (mCachedAButtonState != 0) {
             valA = *battleObj->field_0x4->vf30();
             if (testActorStatus(battleObj, &valA, 0x7) == 0) {
                 return 1;
             }
         }
-        if (field_0xD != 0) {
+        if (mCachedZButtonState != 0) {
             valB = *battleObj->field_0x4->vf30();
             if (testActorStatus(battleObj, &valB, 0x08000000) == 0) {
                 return 1;
@@ -33,10 +33,10 @@ UNKWORD cf::CHelp_ToAttack::isTriggered() {
         int rc;
         valC = *battleObj->field_0x4->vf30();
         rc = testActorStatus(battleObj, &valC, 0x7);
-        field_0xC = rc;
+        mCachedAButtonState = rc;
         valD = *battleObj->field_0x4->vf30();
         rc = testActorStatus(battleObj, &valD, 0x08000000);
-        field_0xD = rc;
+        mCachedZButtonState = rc;
         return 0;
     }
     return 0;

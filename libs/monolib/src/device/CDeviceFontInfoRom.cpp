@@ -16,7 +16,7 @@ CDeviceFontInfoRom* spDeviceFontInfoRom;
 // keeps the zero in r31 across the RomFont ctor call for the 0x30 store,
 // matching retail's store order.
 CDeviceFontInfoRom::CDeviceFontInfoRom(void)
-    : field_0x04(0),
+    : mFlags(0),
       mFontData(0),
       mFontInfo(0),
       mState(0),
@@ -127,9 +127,9 @@ u32 CDeviceFontInfoRom::getState() {
     return ((OSFontHeader*)mFontInfo)->sheetWidth;
 }
 
-// ---- func_80453830 (0x80457900) - returns field_0x04 ----
+// ---- func_80453830 (0x80457900) - returns mFlags ----
 s32 CDeviceFontInfoRom::getFlags() {
-    return field_0x04;
+    return mFlags;
 }
 
 // [.sbss] 0x80665688-0x80665690 (8B) zero-fill

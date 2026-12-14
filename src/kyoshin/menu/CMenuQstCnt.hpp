@@ -51,7 +51,7 @@ struct QstEntry {
  *   0x90  mValue90    - layout value (0.0f)
  *   0x94  mEntries[32]- the quest-entry page records
  *   0x194 mSelEntry   - the selected quest record
- *   0x19C mField19C   - ready flag
+ *   0x19C mReady      - ready flag (set at end of Init)
  */
 class CMenuQstCnt : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -74,7 +74,7 @@ public:
     f32 mValue90;                        // 0x90
     QstEntry mEntries[32];               // 0x94
     QstEntry mSelEntry;                  // 0x194
-    u8  mField19C;                       // 0x19C
+    u8  mReady;                            // 0x19C ready flag (set at end of Init)
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

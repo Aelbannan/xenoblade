@@ -28,9 +28,9 @@ class IScnRender;
  *   0x00 IUIWindow base (0x6C)
  *   0x6C IScnRender sub-object vptr (composite vtable + 0x24)
  *   0x70 CScn* mScene (owning scene, addRenderCB target in Init)
- *   0x74 u32 mField74 (u16 arg passed to the item-box ctors)
+ *   0x74 u32 mPageId (u16 pageId passed to the item-box ctors)
  *   0x78 CBgTex, 0x98 CTitleAHelp, 0xD0 CItemBoxLine, 0x70C CItemBoxGrid
- *   0x5118 u8 phase, 0x511C/0x5120 timers
+ *   0x5118 u8 mPhase, 0x511C/0x5120 timers
  */
 class CMenuItemExchange : public IUIWindow, public IScnRender {
 public:
@@ -52,12 +52,12 @@ public:
     void GateFrom8();
 
     CScn* mScene;                    // 0x70 owning scene
-    u32 mField74;                    // 0x74 (u16 arg passed to item-box ctors)
+    u32 mPageId;                   // 0x74 (u16 pageId passed to the item-box ctors; name-guess: pageId is CItemBoxLine's ctor param name)
     CBgTex mBgTex;                   // 0x78
     CTitleAHelp mTitleAHelp;         // 0x98
     CItemBoxLine mItemBoxLine;       // 0xD0
     CItemBoxGrid mItemBoxGrid;       // 0x70C
-    u8  field_5118;                  // 0x5118 phase
+    u8  mPhase;                      // 0x5118 phase (Move() switch dispatch 0..8; name-guess)
     f32 mFloat511C;                  // 0x511C (input-handler timer)
     f32 mFloat5120;                  // 0x5120 (state-4 fade float)
 };

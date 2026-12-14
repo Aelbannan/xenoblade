@@ -350,7 +350,7 @@ void CMenuPTGauge::Term() {
 CMenuPTGauge::CMenuPTGauge(CScn* scene)
     : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
       mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(0),
-      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), unk9C(0), mGaugeInit(-1) {}
+      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
 
 // Singleton factory: creates the PT Gauge on the work-thread heap, registers
 // it as a child of `parent`, and caches it in the global pointer. Returns
@@ -373,7 +373,7 @@ void PTGaugeTickSP() {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             if (*reinterpret_cast<s32*>(&bm->unk194) == 0x12c) {
                 self->mActionIdx = 1;
-                self->unk9C = 0x12c;
+                self->mSpecialGaugeTimer = 0x12c;
             }
         }
     }
@@ -384,15 +384,15 @@ void PTGaugeTickSP() {
 // the .sdata2 double path, clamp at zero (resetting action/base state), then
 // when the value changed resize the gauge pane proportionally.
 void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
-    s32 v = (s32)((f32)unk9C - 30.0f);
-    unk9C = v;
+    s32 v = (s32)((f32)mSpecialGaugeTimer - 30.0f);
+    mSpecialGaugeTimer = v;
     if (v < 0) {
         mActionIdx = 0;
         mGaugeBase = 0;
-        unk9C = 0;
+        mSpecialGaugeTimer = 0;
     }
     // Cached in a local (retail keeps it in r31 across the pane lookup).
-    s32 cur = unk9C;
+    s32 cur = mSpecialGaugeTimer;
     if (mLayout != NULL && mGaugeInit != cur) {
         mGaugeInit = cur;
         nw4r::lyt::Pane* pane =

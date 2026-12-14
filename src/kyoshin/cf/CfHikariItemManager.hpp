@@ -94,7 +94,7 @@ union Convert64 {
 };
 
 // Hikari item record.  +0x00..+0x14 hold two VEC3s (f32 views via cast in
-// hikariUpdateSlotRecord; +0x00..+0x08 are also copied as u32 words by func_802B371C).
+// hikariUpdateSlotRecord; +0x00..+0x08 are also copied as u32 words by hikariResetQuadCountsAndPublishAnchor).
 // Four 3-float corner offsets (12 consecutive floats) passed to the GX FIFO
 // quad emitters hikariEmitQuad0 / hikariEmitQuad1.
 struct CfHikariQuadCorners {
@@ -163,7 +163,7 @@ extern "C" void* __dt__802B37B4(void* obj, int flag);
 
 // Per-frame update entry points (defined in this TU; extern "C" so
 // cbRenderBefore's call relocs carry the exact retail names).
-void func_802B371C(const CfHikariItemRecord* record);
+void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record); // name-guess
 s32 hikariTickRecord(CfHikariItemRecord* record, f32 delta);
 void hikariEmitSparkle(CfHikariItemRecord* record, const CfHikariQuadCorners* corners);
 void hikariUpdateFadeRecord(CfHikariItemRecord* record);

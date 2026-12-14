@@ -15,7 +15,7 @@ namespace cf {
  */
 class CVS_THREAD_SUDDEN : public CVS_THREAD {
 public:
-    CVS_THREAD_SUDDEN() : field_0x20(NULL) {}
+    CVS_THREAD_SUDDEN() : mVoiceHandle(NULL) {}
 
     static CVS_THREAD_SUDDEN* create();
 
@@ -25,7 +25,7 @@ public:
 
     void clearIdleSlot();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle slot
+    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach/idle)
 };
 
 } // namespace cf

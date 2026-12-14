@@ -316,7 +316,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn*) {
     } else {
         fade = 0.0f;
     }
-    func_802B371C((CfHikariItemRecord*)&viewFrame->rec[0]);
+    hikariResetQuadCountsAndPublishAnchor((CfHikariItemRecord*)&viewFrame->rec[0]);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 
     if (fade == 0.0f) {
@@ -531,7 +531,8 @@ void hikariSpawnSlot(cf::CfHikariItemManager* manager, const f32* src,
 // (us-802b618c): publish the record's first three words into the
 // .bss global state block and reset the four sbss counters (retail emits
 // four SDA-relocated word stores to sHikariQuadCount0..24).
-void func_802B371C(const CfHikariItemRecord* record) {
+// name-guess: resets the four quad counters and publishes the record position as the global anchor.
+void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record) {
     u32* dst = (u32*)&sHikariStateData[0];
     sHikariQuadCount0 = 0;
     sHikariQuadCount1 = 0;

@@ -53,7 +53,7 @@ int pcTalk(VMThread* pThread) {
     int id = vmArgIntGet(2, arg);
     PcBattleTalkObj* obj =
         (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
-    obj->field_3ED4->stepBattleArts(id, id == 8);
+    obj->walker->stepBattleArts(id, id == 8);
     return 0;
 }
 
@@ -65,7 +65,7 @@ int winTalkWait(VMThread* pThread) {
         PcBattleTalkObj* obj =
             (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
         // The +0x3ED4 walker is busy while its 0x8000 flag is up.
-        if (obj->field_3ED4->hasAnyFlags(0x8000)) {
+        if (obj->walker->hasAnyFlags(0x8000)) {
             vmWaitModeSet(pThread);
         }
     }

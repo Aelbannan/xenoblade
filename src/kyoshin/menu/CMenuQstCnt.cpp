@@ -63,7 +63,7 @@ extern "C" int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
 // ---------------------------------------------------------------------------
 CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
     : mScene(scene), mMemRegion(), mAnim88(0), mState8C(0), mValue90(0.0f),
-      mField19C(0) {
+      mReady(0) {
     for (u8 i = 0; i < 32; i++) {
         mEntries[i] = QstEntry(0, 0, 0, 0, 0);
     }
@@ -145,7 +145,7 @@ void CMenuQstCnt::Init() {
     mScene->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();
-    mField19C = 1;
+    mReady = 1;
 }
 #pragma pop
 
@@ -247,7 +247,7 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, uns
                 switch (g->mState8C) {
                 case 0:
                     g->mSelEntry.f4 = c;
-                    if (CMenuQstCnt::sInstance->mField19C) CMenuQstCnt::sInstance->RefreshDisplay();
+                    if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 case 1:
                     g->mSelEntry.f4 = c;

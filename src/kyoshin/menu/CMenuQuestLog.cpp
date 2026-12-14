@@ -23,7 +23,7 @@
 // are emitted by the compiler.
 CMenuQuestLog::CMenuQuestLog(CProcess* parent, u32 arg2)
     : mScene(parent), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
-      field_2280(arg2), mState(0) {
+      mQuestId(arg2), mState(0) {
     cf::CfGameManager::setPresentationFlag(1);
     code80135FDC_postIncByte_64080();
 }
@@ -44,7 +44,7 @@ void CMenuQuestLog::Init() {
     mTitleAHelp = CTitleAHelp(name, 0x3c);
     mTitleAHelp.CTitleAHelp_load();
 
-    mQstLogList = CQstLogList((u16)field_2280);
+    mQstLogList = CQstLogList((u16)mQuestId);
     mQstLogList.LoadArc();
 
     mQstLogInfo = CQstLogInfo();

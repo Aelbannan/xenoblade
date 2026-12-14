@@ -187,8 +187,8 @@ public:
     CBgTex mBgTex;                 // 0x60-0x7F
     CTitleAHelp mTitleAHelp;       // 0x80-0xB7
     CPlayAwardList mPlayAwardList; // 0xB8-0x115B
-    f32 mField115C;                // 0x115C: float state (ctor: lbl_eu_80668998)
-    u8 mField1160;                 // 0x1160: help-display byte (set to 2 by PlayAward_Phase1_Advance)
+    f32 mPhaseTimer;               // 0x115C: phase timer accumulator (ctor: lbl_eu_80668998; incremented and clamped in PlayAward_Phase2_HandleInput)
+    u8 mPhaseState;                // 0x1160: phase state dispatched by Move (0-3 = Phase0-3, 4 = close requested)
 };
 
 // MWCC runtime operator delete (freeing dtor helper).
@@ -204,7 +204,7 @@ extern const float lbl_eu_806689B8;
 extern const float lbl_eu_806689BC;
 
 // .sdata2 float pool: award-list menu frame-step (8066899C) and clamp
-// (806689A0) for the mField115C accumulator in PlayAward_Phase2_HandleInput.
+// (806689A0) for the mPhaseTimer accumulator in PlayAward_Phase2_HandleInput.
 extern const float lbl_eu_8066899C;
 extern const float lbl_eu_806689A0;
 

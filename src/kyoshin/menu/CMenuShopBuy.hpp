@@ -56,7 +56,7 @@ struct ShopBuyData {
  *   0x54: u8 mField54     -- closing-state flag (written by ShopBuy_MarkClosing)
  *   0x58: IScnRender      -- render-callback subobject (base, vptr)
  *   0x5C: CScn*           -- owning scene (removeRenderCB target in Term)
- *   0x60: u32 mField60    -- ctor arg 3
+ *   0x60: u32 mPageId   -- ctor arg 3 (passed as (u16) pageId to CItemBoxLine in Init)
  *   0x64: CBgTex          -- background layout widget (0x20 bytes)
  *   0x84: CTitleAHelp     -- title/help bar (0x38 bytes)
  *   0xBC: CItemBoxLine    -- item box line (0x63C bytes)
@@ -82,7 +82,7 @@ public:
     static CMenuShopBuy* sInstance;
 
     CScn* mScene;               // 0x5C: owning scene
-    u32 mField60;               // 0x60: ctor arg 3
+    u32 mPageId;               // 0x60: ctor arg 3 (name-guess: pageId is CItemBoxLine's ctor param name, cf. CMenuItemExchange::mPageId)
     CBgTex mBgTex;              // 0x64
     CTitleAHelp mTitleAHelp;    // 0x84
     CItemBoxLine mItemBoxLine;  // 0xBC

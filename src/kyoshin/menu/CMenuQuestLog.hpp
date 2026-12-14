@@ -37,7 +37,7 @@ public:
     CTitleAHelp mTitleAHelp;  // 0x80-0xB7: title/help bar
     CQstLogList mQstLogList;  // 0xB8-0x223F: quest log list widget
     CQstLogInfo mQstLogInfo;  // 0x2240-0x227F: quest log info widget
-    u32 field_2280;           // 0x2280 (ctor arg)
+    u32 mQuestId;             // 0x2280: quest id (ctor arg; passed to the list in Init to position the initial selection)
     u8 mState;                // 0x2284: state machine byte (Move dispatch)
 };
 

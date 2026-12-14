@@ -46,7 +46,7 @@ extern const void* pluginCommandTable[];
 namespace cf { class CfObjectImplWalker; }
 struct PcBattleTalkObj {
     u8 _00[0x3ED4];
-    cf::CfObjectImplWalker* field_3ED4; // +0x3ED4
+    cf::CfObjectImplWalker* walker; // +0x3ED4: player's walker impl (stepBattleArts in pcTalk; talk-busy flag in winTalkWait)
 };
 
 extern "C" {

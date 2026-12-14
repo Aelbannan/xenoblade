@@ -18,7 +18,7 @@ public:
     virtual ~CfResTboxImpl();
     virtual void ResObj_DispatchState_CCE0();
     virtual int ResObj_DefaultParam_C880();
-    virtual int ResObj_PollActive_C950();
+    virtual int ResObj_PollActive_C950() const;
     void ResTbox_OpenResource();
     void ResTbox_EmptyStub91B0();
 };

@@ -75,7 +75,7 @@ cf::CfResPcImpl::~CfResPcImpl() {
     }
 }
 
-int cf::CfResPcImpl::ResObj_IsInUse_C860()
+int cf::CfResPcImpl::ResObj_IsInUse_C860() const
 {
     return (unsigned int)field_08 >= 3;
 }
@@ -208,7 +208,7 @@ void cf::CfResPcImpl::CfResObj_noop58(int arg2, int arg3) {
 // is valid and the parent's +0x68 flag bit 21 (0x200000) is set and its
 // vtable slot +0x74 reports the resource live; forwards state+2 with the
 // three caller args to CfSoundMan_PauseSlotByMode.
-void cf::CfResPcImpl::CfResObj_unk5C(int arg2, int arg3, int arg4) {
+void cf::CfResPcImpl::CfResObj_unk5C(int arg2, bool arg3, int arg4) {
     // ok declared first so MWCC assigns it r31 (retail keeps state in r30);
     // the zero-init stays after the parent load to match retail ordering.
     int ok;
@@ -231,7 +231,7 @@ void cf::CfResPcImpl::CfResObj_unk5C(int arg2, int arg3, int arg4) {
 // CfResPcImpl_getLiveStateId - returns state+2 when the state at field_0E is valid and
 // the parent's +0x68 flag bit 21 is set and its vtable slot +0x74 reports
 // the resource live; otherwise -1.
-int cf::CfResPcImpl::ResObj_PollActive_C950() {
+int cf::CfResPcImpl::ResObj_PollActive_C950() const {
     // Same regalloc shape as CfResPcImpl_notifyReloadEvent (ok in r31, state in r30); the
     // nested-success / single-fail-exit layout makes MWCC share one
     // `li r3,-1` tail like retail.

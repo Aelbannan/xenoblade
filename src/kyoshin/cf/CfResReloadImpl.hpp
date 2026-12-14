@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CfResImpl.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
 
@@ -73,56 +74,40 @@ struct CfResReloadParent {
 // slot178 -> CfObjectModel_releaseModelSub (0x178)
 // slot17C -> CfObjectModel_releaseModelList (0x17C)
 
-// Prefix pushing vptr to +0x10 (CHelp pattern). Base CfResImpl defines the
-// 0x00-0x0E prefix; the vptr follows at +0x10, then the 0x14 tail.
-struct CfResReloadImplPrefix {
-    /* 0x00 */ CfResReloadParent* field_00; // parent/reference pointer
-    /* 0x04 */ f32 field_04;                // timer or delay float
-    /* 0x08 */ u16 field_08;                // type/category (also PMTF index)
-    /* 0x0A */ u16 field_0A;                // state/param (-1 = invalid)
-    /* 0x0C */ u16 field_0C;                // counter
-    /* 0x0E */ s16 field_0E;                // state (-1 = invalid)
-};
-
-struct CfResReloadImplVtbl {
-    void* slots[27]; // RTTI + 0 + 25 virtuals (0x6C)
-};
-
-// Real class tree for cf::CfResReloadImpl (retail lbl_eu_80530FF0, JP
-// __vt__Q22cf15CfResReloadImpl is not emitted; US/EU lbl_eu_80530FF0 is
-// 0x6C: RTTI + 0 + 25 slots). novtable: TU has no .data vtable, ctor
-// writes lbl_eu_80530FF0 at +0x10 like CToken / CHelp.
-class __declspec(novtable) CfResReloadImpl : public CfResReloadImplPrefix {
+// Real class tree for cf::CfResReloadImpl (retail __vt__Q22cf15CfResReloadImpl
+// at 0x80530FF0: 0x6C = RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+class CfResReloadImpl : public CfResImpl {
 public:
-    // 25 virtuals in retail order (offset 0x08 .. 0x68)
-    virtual ~CfResReloadImpl();                 // 0x08
-    virtual void dispatchReloadState();               // 0x0C - PMTF dispatch
-    virtual void bumpReloadDeviceCounts();               // 0x10
-    virtual void isReloadTypeOk();               // 0x14
-    virtual int isReloadInUse();                // 0x18 - in-use test
-    virtual void syncReloadObjectNameScale();               // 0x1C
-    virtual int getTypeId();                // 0x20 - type id (12)
-    virtual void CfResObj_noop24();               // 0x24 - base CfResImpl slot
-    virtual void resetReloadState();               // 0x28 - reset
-    virtual void reregisterAndResetReload();            // 0x2C
-    virtual void setWorkValue();               // 0x30
-    virtual u32 getWorkValue(int index);       // 0x34 - work word getter
-    virtual void CfResObj_false38();               // 0x38
-    virtual void CfResObj_unk3C();               // 0x3C
-    virtual void CfResObj_noop40();               // 0x40
-    virtual void CfResObj_noop44();               // 0x44
-    virtual int tryResolveReloadSlot30(int arg2);        // 0x48
-    virtual int tryResolveReloadSlot10(int arg2);        // 0x4C
-    virtual void ResObj_ZeroStubB_CD5C();               // 0x50
-    virtual void playReloadSound(int arg2, int arg3, float f1, float f2, int priority); // 0x54
-    virtual void stopReloadSound(int arg2, int arg3); // 0x58
-    virtual void pauseReloadSound(int arg2, int arg3, int arg4); // 0x5C
-    virtual int getReloadAttrId();                // 0x60
-    virtual int getSubTypeId();                // 0x64 - sub-type id (1)
-    virtual int getReloadByte();                // 0x68 - random byte
+    CfResReloadImpl(CfObjectMove* parent);
 
-    void*& vtbl() {
-        return *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x10);
+    virtual ~CfResReloadImpl();                                                     // 0x08
+    virtual void ResObj_DispatchState_CCE0();                                       // 0x0C - PMTF dispatch
+    virtual void CfResObj_noop10();                                                 // 0x10 - bumpReloadDeviceCounts
+    virtual int ResObj_IsInUse_C860() const;                                        // 0x14 - isReloadTypeOk
+    virtual int CfObjectMove_relaySubB0Slot14() const;                              // 0x18 - isReloadInUse
+    virtual void ResObj_Noop_CD64();                                                // 0x1C - syncReloadObjectNameScale
+    virtual int ResObj_DefaultParam_C880();                                         // 0x20 - type id (12)
+    virtual void CfResObj_noop28();                                                 // 0x28 - resetReloadState
+    virtual void CfResObj_noop2C();                                                 // 0x2C - reregisterAndResetReload
+    virtual void ResObj_SetWork_CD68(int index, u32 value);                         // 0x30 - setWorkValue
+    virtual u32 ResObj_GetWork_CCBC(int index);                                     // 0x34 - getWorkValue
+    virtual int CfResObj_unk48(u32 arg);                                            // 0x48 - tryResolveReloadSlot30
+    virtual int CfResObj_unk4C(int arg);                                            // 0x4C - tryResolveReloadSlot10
+    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54 - playReloadSound
+    virtual void CfResObj_noop58(int arg2, int arg3);                               // 0x58 - stopReloadSound
+    virtual void CfResObj_unk5C(int arg2, bool arg3, int arg4);                     // 0x5C - pauseReloadSound
+    virtual int ResObj_PollActive_C950() const;                                     // 0x60 - getReloadAttrId
+    virtual int ResObj_ZeroStubA_CD54();                                            // 0x64 - sub-type id (1)
+    virtual int CfResObj_true68();                                                  // 0x68 - getReloadByte
+
+    // Non-virtual state handlers dispatched through the 4-entry PMTF table.
+    void runReloadDrive();
+    void advanceReload();
+    void tickReloadState();
+    void resetReloadIfFlagged();
+
+    inline CfResReloadParent* parentView() const {
+        return reinterpret_cast<CfResReloadParent*>(field_00);
     }
 
     /* 0x14 */ u32 field_14[2]; // work buffer (2 words)
@@ -152,14 +137,6 @@ struct DeviceSearchEntry {
     /* 0x3A */ s16 field_3A;
 };
 
-// Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
-// the active sound object, +0x2A a u16 flag word (cf. pluginSnd.cpp).
-struct SoundSlotEntry {
-    /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
-    u8 field_04[0x26];
-    /* 0x2A */ u16 field_2A;
-};
-
 // 0x10-byte reload-info struct written by initReloadInfoStruct and read back
 // by loadReloadInfo.
 struct ReloadInfo {
@@ -174,10 +151,7 @@ struct ReloadInfo {
 
 // Entry returned by findResEntry / CfRes_findLowEntryOrMark (reload-table search used by
 // runReloadDrive); the +0x0C word is cleared on a successful reload.
-struct ResReloadFindEntry {
-    u8 field_00[0x0C];
-    /* 0x0C */ u32 field_0C;
-};
+typedef CfResFindEntry ResReloadFindEntry;
 
 } // namespace cf
 
@@ -185,7 +159,6 @@ struct ResReloadFindEntry {
 // dispatchReloadState. Declared at global scope so MWCC keeps the retail name
 // unmangled; the (this->*table[idx])() call lowers to `bl __ptmf_scall`.
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
-extern CfResReloadImplPMF lbl_eu_80530FC0[4];
 
 // Reload-spawn helpers (defined in code_8016F2E0.cpp). `pos` is the player
 // position passed down from updateReloadP1.
@@ -208,8 +181,8 @@ namespace cf { class CfObjectMove; }
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
 extern "C" int CfRes_tryDelegateLoad1(int a, int b);
 int CfRes_tryDelegateLoad0(int a, int b);
-extern "C" cf::ResReloadFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
-extern "C" cf::ResReloadFindEntry* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIndex, u32* outValue);
+extern "C" cf::CfResFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
+extern "C" cf::CfResFindEntry* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
 extern "C" void maybeNullThenFlag(int arg);
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
@@ -232,7 +205,7 @@ extern "C" void ColiNodeSetWord0Rebuild(CColiNode804B09C8* node, u8* handle);
 char* CfRes_getEntryPtrCol0(int arg);
 int CfRes_tryResolveType0(int a, int b, int c);
 void CfRes_tryReregisterSlot(int index, u8* ptr);
-extern "C" void CfModel_ReleaseAll(cf::CfResReloadParent*);
+extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
 extern "C" int CfRes_getResFileSize(int a);
@@ -241,17 +214,13 @@ extern "C" int CfRes_getResFileSize(int a);
 cf::DeviceSearchEntry* CfRes_findIdInRange(u8* self, u32 id, int start, int end);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
-void* CfRes_getInstanceField();
+u8* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 extern "C" float CfT_PlayTimeGet();
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.
 extern u32 gmPauseFlags;
-
-// Secondary-interface vtable stored at +0x10 by the constructor (.data).
-// Typed-object declaration (CHelp pattern): the ctor stores &symbol.
-extern cf::CfResReloadImplVtbl lbl_eu_80530FF0;
 
 // BDAT table pointer and cached row index read by testReloadSub / updateReloadP1.
 extern u32 gCurFldMapRow;     // cached BDAT row index (read as u16)

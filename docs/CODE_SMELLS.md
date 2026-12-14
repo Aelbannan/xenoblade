@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4595 |
+| extern "C" (total lines) | 4581 |
 | extern "C" declarations (non-lbl_*, imports) | 1538 |
-| extern "C" definitions (forced names) | 1048 |
-| `self`/register-style params | 1431 |
-| `void*` (params + locals) | 3575 |
-| raw pointer offset arithmetic | 900 |
+| extern "C" definitions (forced names) | 1033 |
+| `self`/register-style params | 1428 |
+| `void*` (params + locals) | 3574 |
+| raw pointer offset arithmetic | 899 |
 | deref-through-cast arithmetic | 221 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5634 | 945212 |
-| accepted but dirty | 1997 | 377500 |
-| accepted, body unlocated | 5237 | 626560 |
+| **clean** | 5633 | 945020 |
+| accepted but dirty | 1982 | 375668 |
+| accepted, body unlocated | 5253 | 628584 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -60,7 +60,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 908 |
-| extC-def | 729 |
+| extC-def | 714 |
 | pseudo-member | 271 |
 | self | 239 |
 | extC-decl | 173 |
@@ -94,13 +94,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1867  |  inside accepted functions: **321**  |  unmatched: 1546
+- expression sites: 1866  |  inside accepted functions: **321**  |  unmatched: 1545
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 671 | 160 |
 | `ptr_offset_deref` | 389 | 64 |
-| `cast_byte_offset_deref` | 359 | 31 |
+| `cast_byte_offset_deref` | 358 | 31 |
 | `subscript_on_cast` | 237 | 23 |
 | `reinterpret_arith` | 197 | 39 |
 | `cast_int_arith` | 14 | 4 |
@@ -462,7 +462,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfRes.cpp | 6 | 23 | 72 | 73 | 16 | 0 | 0 | 0 | 2 | 46 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfResPcImpl.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 3 | 4 | 8 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 0 | 3 | 7 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 4 | 19 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
@@ -4497,15 +4497,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfResReloadImpl.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 3,
-  "extern_c_nonlbl_def": 15,
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 8,
-  "ptr_sites": 9,
+  "ptr_arith": 7,
+  "ptr_sites": 8,
   "schedule_pragma": 0,
-  "self_params": 3,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/cf/CfResTboxImpl.cpp": {
   "asm_insn_shim": 0,

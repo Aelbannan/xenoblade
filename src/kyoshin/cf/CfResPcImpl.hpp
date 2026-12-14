@@ -73,10 +73,7 @@ struct CfResPcMca {
 
 // Entry returned by findResEntry in CfResPcImpl_reload: the +0x0C word is
 // cleared on a successful install.
-struct CfResPcFindEntry {
-    u8 field_00[0x0C];
-    /* 0x0C */ u32 field_0C;
-};
+typedef CfResFindEntry CfResPcFindEntry;
 
 
 // 8-byte float pair of the position table copied from cfResPcPosTableData by
@@ -118,7 +115,7 @@ public:
     virtual ~CfResPcImpl();                                                     // 0x08
     virtual void ResObj_DispatchState_CCE0();                                   // 0x0C reload-handler dispatch
     virtual void CfResObj_noop10();                                             // 0x10 cleanup state counters
-    virtual int ResObj_IsInUse_C860();                                          // 0x14 handler active
+    virtual int ResObj_IsInUse_C860() const;                                    // 0x14 handler active
     virtual int ResObj_DefaultParam_C880();                                     // 0x20 handler limit
     virtual void CfResObj_noop24();                                             // 0x24 detach resources
     virtual void CfResObj_noop28();                                             // 0x28 teardown
@@ -134,8 +131,8 @@ public:
     virtual int ResObj_ZeroStubB_CD5C(int arg);                                 // 0x50 probe + cap handler
     virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
     virtual void CfResObj_noop58(int arg2, int arg3);                           // 0x58 reload notify
-    virtual void CfResObj_unk5C(int arg2, int arg3, int arg4);                  // 0x5C reload event notify
-    virtual int ResObj_PollActive_C950();                                       // 0x60 live state id
+    virtual void CfResObj_unk5C(int arg2, bool arg3, int arg4);                 // 0x5C reload event notify
+    virtual int ResObj_PollActive_C950() const;                                 // 0x60 live state id
 
     /* 0x14 */ u32 field_14[8]; // 8-slot table (ResObj_GetWork_CCBC / ResObj_SetWork_CD68)
     /* 0x34 */ u32 field_34;
@@ -164,9 +161,7 @@ namespace cf {
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which CfResPcImpl_notifySound calls SetPlayerPriority on.
-struct CfResPcSoundSlotEntry {
-    /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
-};
+typedef SoundSlotEntry CfResPcSoundSlotEntry;
 
 // Entry returned by CfRes_getEntryPtrCol0 in CfResPcImpl_cleanupStateCounters: +0x04 resource id
 // (compared against the secondary vtable slot +0x34 result) and s16 counters

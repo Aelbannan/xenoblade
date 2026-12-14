@@ -5,6 +5,7 @@
 // and adds NPC-specific fields and behavior: icon type (from BDAT icon_type),
 // relationship meet value (rlt_meet), and a timer for dialogue triggers.
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -36,11 +37,7 @@ CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
         mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
     } else {
-        CfResReloadImpl* mem = (CfResReloadImpl*)mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
-        if (mem != NULL) {
-            mem = (CfResReloadImpl*)__ct__cf_CfResReloadImpl(mem, this);
-        }
-        mSubObjB0 = mem;
+        mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(this);
     }
 
     // The 0x34 word is an unnamed CObjectParam gap word (cf. CfObjectModel

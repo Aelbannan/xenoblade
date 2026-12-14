@@ -1653,11 +1653,9 @@
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_def": 15,
    "goto_count": 1,
-   "ptr_arith": 8,
-   "self_params": 3,
-   "void_ptr": 4
+   "ptr_arith": 7,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CfResTboxImpl.cpp": {},
   "src/kyoshin/cf/CfScript.cpp": {

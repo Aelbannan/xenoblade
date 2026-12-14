@@ -23,7 +23,7 @@ int CfResTboxImpl::ResObj_DefaultParam_C880() { return 256; }
 // us-801fab34 - open test: dispatch the +0x14 vtable slot and negate the
 // bool result (retail ends at the raw neg; an int return keeps the setnz
 // off).
-int CfResTboxImpl::ResObj_PollActive_C950() {
+int CfResTboxImpl::ResObj_PollActive_C950() const {
     return -(int)!ResObj_IsInUse_C860();
 }
 

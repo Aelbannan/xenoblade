@@ -14,10 +14,6 @@ class CScn;              // fwd; shared scene (CfObjectMove.hpp declares gmScene
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.
-struct SoundSlotEntry {
-    /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
-};
-
 // View of the object returned by cf::CfGameManager::getGameSubManager: only the
 // +0x98 pointer is read (the real class UnkClass_80083298 keeps +0x98 inside
 // opaque padding).
@@ -33,7 +29,7 @@ public:
     CfResObjImpl(CfObjectMove* parent);
     virtual ~CfResObjImpl() {}                                                  // 0x08
     virtual void ResObj_DispatchState_CCE0();                                   // 0x0C
-    virtual int ResObj_IsInUse_C860();                                          // 0x14
+    virtual int ResObj_IsInUse_C860() const;                                    // 0x14
     virtual int ResObj_DefaultParam_C880();                                     // 0x20
     virtual void ResObj_SetWork_CD68(int index, u32 value) {                    // 0x30
         if (index < 2) {
@@ -42,7 +38,7 @@ public:
     }
     virtual u32 ResObj_GetWork_CCBC(int index);                                 // 0x34
     virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
-    virtual int ResObj_PollActive_C950();                                       // 0x60
+    virtual int ResObj_PollActive_C950() const;                                 // 0x60
 
     // Non-virtual state handlers dispatched through the function-local
     // static PTMF table in ResObj_DispatchState_CCE0 (retail .data

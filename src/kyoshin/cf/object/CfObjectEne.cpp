@@ -16,6 +16,7 @@
 // dispatchItemLoad / testActorStatus: single unified decls on the owner header.
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp" // cf::CfObjectEne + CfEneTailView views
 
 #include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658, GimBind/UnbindEnemyActor (owner)
@@ -61,12 +62,7 @@ namespace cf {
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : field_0x45c0(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
-    CfResReloadImpl* mem = (CfResReloadImpl*)mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
-    if (mem != 0) {
-        mem = __ct__cf_CfResReloadImpl(mem,
-                                       (CfResReloadParent*)static_cast<CfObjectMove*>(this));
-    }
-    mSubObjB0 = mem;
+    mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
 

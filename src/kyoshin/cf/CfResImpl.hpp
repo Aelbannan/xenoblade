@@ -2,7 +2,20 @@
 
 #include <types.h>
 
+namespace nw4r { namespace snd { namespace detail { class BasicSound; } } }
+
 namespace cf {
+
+struct SoundSlotEntry {
+    /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
+    u8 field_04[0x26];
+    /* 0x2A */ u16 field_2A;
+};
+
+struct CfResFindEntry {
+    u8 field_00[0x0C];
+    /* 0x0C */ u32 field_0C;
+};
 
 class CfObjectMove;
 
@@ -31,8 +44,8 @@ public:
     virtual ~CfResImpl() {}                                     // 0x08
     virtual void ResObj_DispatchState_CCE0() = 0;               // 0x0C
     virtual void CfResObj_noop10() {}                           // 0x10
-    virtual int ResObj_IsInUse_C860() = 0;                      // 0x14
-    virtual void CfObjectMove_relaySubB0Slot14() { ResObj_IsInUse_C860(); } // 0x18
+    virtual int ResObj_IsInUse_C860() const = 0;                // 0x14
+    virtual int CfObjectMove_relaySubB0Slot14() const { return ResObj_IsInUse_C860(); } // 0x18
     virtual void ResObj_Noop_CD64() {}                          // 0x1C
     virtual int ResObj_DefaultParam_C880() = 0;                 // 0x20
     virtual void CfResObj_noop24() {}                           // 0x24
@@ -49,8 +62,8 @@ public:
     virtual int ResObj_ZeroStubB_CD5C(int arg) { return 0; }    // 0x50
     virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2) = 0; // 0x54
     virtual void CfResObj_noop58(int arg2, int arg3) {}         // 0x58
-    virtual void CfResObj_unk5C(int arg2, int arg3, int arg4) {} // 0x5C
-    virtual int ResObj_PollActive_C950() = 0;                   // 0x60
+    virtual void CfResObj_unk5C(int arg2, bool arg3, int arg4) {} // 0x5C
+    virtual int ResObj_PollActive_C950() const = 0;             // 0x60
     virtual int ResObj_ZeroStubA_CD54() { return 0; }           // 0x64
     virtual int CfResObj_true68() { return 1; }                 // 0x68
 };

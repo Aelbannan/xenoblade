@@ -360,7 +360,7 @@
   "main/kyoshin/cf/CfRes": 42,
   "main/kyoshin/cf/CfResObjImpl": 2,
   "main/kyoshin/cf/CfResPcImpl": 5,
-  "main/kyoshin/cf/CfResReloadImpl": 11,
+  "main/kyoshin/cf/CfResReloadImpl": 8,
   "main/kyoshin/cf/CfResTboxImpl": 1,
   "main/kyoshin/cf/CfScript": 18,
   "main/kyoshin/cf/CfSoundMan": 7,

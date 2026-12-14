@@ -569,14 +569,6 @@ struct CActorParamUnk1928Block {
 // CActorParam_UnkVirtualFunc88 forwards (obj, obj->field_0x89C, arg) to it.
 extern "C" void func_802617B8(u8* obj, u32 value, int flag);
 
-// Verbatim `__`-named free base ctor and the CfResReloadImpl ctor
-// (defined in CfObjectActor.cpp / CfResReloadImpl.cpp as plain global
-// functions). extern "C" keeps the call-site relocs at the retail names
-// (a plain C++ declaration makes MWCC append a __F<params> mangling; same
-// convention as CfCam.hpp / CTaskGame.hpp).
-extern "C" cf::CfResReloadImpl* __ct__cf_CfResReloadImpl(cf::CfResReloadImpl* self,
-                                                          cf::CfResReloadParent* parent);
-
 // C-ABI imports used by the CfObjectEne ctor (func_80061FFC + MemManager),
 // initEnemyBattleState and the dtor (retail symbols are unmangled).
 extern "C" unsigned long func_80061FFC();

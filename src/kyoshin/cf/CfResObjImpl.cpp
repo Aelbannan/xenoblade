@@ -30,7 +30,7 @@ CfResObjImpl::CfResObjImpl(CfObjectMove* parent) : CfResImpl(parent) {
 // Arithmetic booleanization of the u16 "state >= 2" test on the halfword
 // at +0x08 (MWCC's value-first `>=` idiom: subi(v-2)/orc(v|~2)/srwi(1)/
 // subf/srwi(31)). Vtable slot +0x14 (ResObj_PollActive_C950 dispatches it).
-int CfResObjImpl::ResObj_IsInUse_C860() {
+int CfResObjImpl::ResObj_IsInUse_C860() const {
     return (u32)field_08 >= 2;
 }
 
@@ -54,7 +54,7 @@ void CfResObjImpl::ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1,
 
 // Dispatch the in-use test (vtable slot +0x14); map the boolean result to
 // -1/1 (retail preloads -1 and skips the 1 on a zero result).
-int CfResObjImpl::ResObj_PollActive_C950() {
+int CfResObjImpl::ResObj_PollActive_C950() const {
     if (ResObj_IsInUse_C860() != 0) {
         return 1;
     }

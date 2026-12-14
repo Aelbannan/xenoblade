@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGimmickSaveOff.hpp"
+#include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
 
 
@@ -60,7 +61,7 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
         while (entry != list->mStartNodePtr) {
             cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->CfObject_getCurrentTarget());
             if (target != NULL) {
-                CtrlMoveEne_MarkActiveSteady(target->mSub84);
+                ((cf::CtrlMoveEne*)target->mSub84)->markActiveSteady();
             }
             entry = entry->mNext;
         }

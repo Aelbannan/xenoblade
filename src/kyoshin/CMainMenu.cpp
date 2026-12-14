@@ -27,15 +27,9 @@ public:
 
 // Gameplay-input gate for the menu-frame dispatch (defined in this TU).
 // Takes the owner like retail (the caller emits mr r3,r31 before the call).
-int CMainMenu_IsInputBlocked(CMainMenu* menu);
 
 // Per-frame menu handlers (defined in this TU). extern "C" so every
 // referencing reloc carries the exact retail (unmangled) symbol.
-void CMainMenu_RefreshFlags(CMainMenu* menu);
-extern "C" void CMainMenu_DispatchState(CMainMenu* menu);
-void CMainMenu_HandleSubInput(CMainMenu* menu);
-void CMainMenu_AdvanceIdle(CMainMenu* menu);
-void CMainMenu_DispatchMenuState(CMainMenu* menu);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
@@ -322,7 +316,7 @@ void CMainMenu::moveMain() {
     if (CMenuTutorialList_IsActive() != 0) return;
 
     // Refresh cursor/sub-menu availability flags.
-    CMainMenu_RefreshFlags(this);
+    this->refreshFlags();
 
     switch ((u32)field_0xE0) {
     case 0:
@@ -359,7 +353,7 @@ void CMainMenu::moveMain() {
         break;
     case 2:
         // Cursor-active: run the input handler for the selected menu.
-        CMainMenu_DispatchState(this);
+        this->dispatchState();
         break;
     case 3:
         // Exit: once the close animation finishes, mark the menu idle.
@@ -371,7 +365,7 @@ void CMainMenu::moveMain() {
         break;
     case 4:
         // Screen-open dispatch: act on the cursor while no other window is up.
-        if (CMainMenu_IsInputBlocked(this) == 0 && MenuTutorialIsCreated() == 0) {
+        if (this->isInputBlocked() == 0 && MenuTutorialIsCreated() == 0) {
             switch (field_0xC0) {
             case 0:
                 CUICfManager_queueMapSelectMenu();
@@ -384,10 +378,10 @@ void CMainMenu::moveMain() {
         field_0xE0 = 2;
         break;
     case 5:
-        CMainMenu_AdvanceIdle(this);
+        this->advanceIdle();
         break;
     case 6:
-        CMainMenu_HandleSubInput(this);
+        this->handleSubInput();
         break;
     case 7:
         // Cursor-exit: like case 1 but driven by the exit animation.
@@ -414,7 +408,7 @@ void CMainMenu::moveMain() {
         }
         break;
     case 8:
-        CMainMenu_DispatchMenuState(this);
+        this->dispatchMenuState();
         break;
     }
 
@@ -476,7 +470,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
             mSubCur = CSubCur(field_0x78);
             mSubCur.initLayout();
 
-            CMainMenu_RefreshFlags(this);
+            this->refreshFlags();
 
             field_0x70->addRenderCB(this, 0xa, 0);
 
@@ -597,8 +591,9 @@ extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* artsInfo) {
 
 // Per-frame main-menu input handler (state 2): scroll the main cursor,
 // open the selected sub-screen, or cancel back to the exit state.
-void CMainMenu_DispatchState(CMainMenu* menu) {
-    if (CMainMenu_IsInputBlocked(menu) != 0) {
+void CMainMenu::dispatchState() {
+    CMainMenu* menu = this;
+    if (menu->isInputBlocked() != 0) {
         // Input locked: stop the open animations, run the close animation,
         // clear both number panes and drop to the exit state.
         menu->field_0x7C->SetAnimationEnable(menu->field_0x88, false);
@@ -874,7 +869,8 @@ void CMainMenu_DispatchState(CMainMenu* menu) {
     }
 }
 
-void CMainMenu_AdvanceIdle(CMainMenu* menu) {
+void CMainMenu::advanceIdle() {
+    CMainMenu* menu = this;
     // Per-frame menu advance: update the sub-cursor pane names/positions from
     // the current (state, sub-state) pair, then park the state at 6 (idle).
     if (advanceAnimTransform(menu->field_0x88, 1.0f) == 0) {
@@ -942,11 +938,12 @@ void CMainMenu_AdvanceIdle(CMainMenu* menu) {
     menu->field_0xE0 = 6;
 }
 
-void CMainMenu_HandleSubInput(CMainMenu* menu) {
+void CMainMenu::handleSubInput() {
+    CMainMenu* menu = this;
     // Cursor-select sub-menu input: gate on the global input lock, then
     // handle sub-cursor movement / confirmation / cancel.
 
-    if (CMainMenu_IsInputBlocked(menu) != 0) {
+    if (menu->isInputBlocked() != 0) {
         // Input locked: stop the intro animations and move to the exit state.
         menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
         menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -1164,11 +1161,12 @@ tail:
     }
 }
 
-void CMainMenu_DispatchMenuState(CMainMenu* menu) {
+void CMainMenu::dispatchMenuState() {
+    CMainMenu* menu = this;
     // Per-frame menu-state dispatch: while no other screen is open, run the
     // handler for the current (state, sub-state) pair, then park the state
     // at 6 (idle) for the next frame.
-    if (CMainMenu_IsInputBlocked(menu) == 0 && MenuTutorialIsCreated() == 0) {
+    if (menu->isInputBlocked() == 0 && MenuTutorialIsCreated() == 0) {
         switch (menu->field_0xC0) {
         case 1:
             switch (menu->field_0xC4) {
@@ -1209,7 +1207,8 @@ void CMainMenu_DispatchMenuState(CMainMenu* menu) {
     menu->field_0xE0 = 6;
 }
 
-int CMainMenu_IsInputBlocked(CMainMenu* menu) {
+int CMainMenu::isInputBlocked() {
+    CMainMenu* menu = this;
     (void)menu;
     // Gameplay-input gate: returns 1 while input should be blocked (dead
     // player, active battle list, closing menus, or presentation flags).
@@ -1262,7 +1261,8 @@ int CMainMenu_IsInputBlocked(CMainMenu* menu) {
     return CUICfManager_hasInUseSlot();
 }
 
-void CMainMenu_RefreshFlags(CMainMenu* menu) {
+void CMainMenu::refreshFlags() {
+    CMainMenu* menu = this;
     // Menu availability refresh: recompute cursor flags, sub-menu flags and
     // pane positions/colors from the current game state.
     menu->field_0xC8[0] = 0;

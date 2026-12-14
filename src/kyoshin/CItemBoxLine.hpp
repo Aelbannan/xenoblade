@@ -38,6 +38,17 @@ struct CIBLTab {
     CIBLTab();
     ~CIBLTab();
 
+    void buildTabEntries(u8 kind, u16 row, u8 pc);
+    bool getTabEntryLock(unsigned int index) const;
+    u32 getTabEntryValue(unsigned int index) const;
+    u8 probePageSlot(u32 index);
+    u16 getTabEntryItem(unsigned int index) const;
+    bool getTabEntryReady(unsigned int index) const;
+    ml::FixStr<32>* formatTabEntryName(unsigned int index);
+    char* formatDisplayName(u16 index);
+    void allocEntryStock(u32 index, u32 count);
+    int probeNameSlot(u32 index);
+
     CIBLTabEntry entries[12]; // +0x00..0x8F
     u16 count;                // +0x90
     u8 field92;               // +0x92
@@ -171,13 +182,5 @@ public:
     CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
 };
 
-// Canonical declarations for the free tab helpers defined in CItemBoxLine.cpp.
-bool ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index);
-u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index);
-u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index);
-bool ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index);
-ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* self, unsigned int index);
-void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count);
-int ItemBoxLine_ProbeNameSlot(CIBLTab* self, u32 index);
 u8 ItemBoxGetTab(const CItemBoxPage* page, unsigned int index);
 void sinit_801F32EC();

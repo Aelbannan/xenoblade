@@ -6,6 +6,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfGimmickLock.hpp"
+#include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -453,7 +454,7 @@ void cf::CfGimmickLock::Activate() {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->CfObject_getCurrentTarget();
                 if (target != 0) {
-                    CtrlMoveEne_MarkActiveSteady(static_cast<cf::CtrlEnemy*>(target)->mSub84);
+                    ((cf::CtrlMoveEne*)static_cast<cf::CtrlEnemy*>(target)->mSub84)->markActiveSteady();
                 }
             }
         }

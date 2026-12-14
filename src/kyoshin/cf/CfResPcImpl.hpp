@@ -268,7 +268,7 @@ extern const cf::CfResPcPosTable cfResPcPosTableData;
 // the model layer / monolib scn). extern "C" keeps the call-site relocs at
 // the plain retail names.
 extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
-namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
+namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" char* Tok_FormatRes(void* handle);

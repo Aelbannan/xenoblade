@@ -84,4 +84,11 @@ public:
     u8 field_0xDB;
     u8 field_0xDC;
     s32 field_0xE0;                            // 0xE0 - state
+
+    void dispatchState();
+    void advanceIdle();
+    void handleSubInput();
+    void dispatchMenuState();
+    int isInputBlocked();
+    void refreshFlags();
 };

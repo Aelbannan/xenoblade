@@ -203,7 +203,7 @@ cf::CTaskREvtSequence* __ct__cf_CTaskREvtSequence(
     }
     if (EneSt_GetSingleton() != 0 && isEventPending() == 0 &&
         strstr(name, &lbl_eu_80503098[0xB]) != 0) {
-        EneSt_MarkUnk54((CMenuEnemyState*)EneSt_GetSingleton());
+        ((CMenuEnemyState*)EneSt_GetSingleton())->markUnk54();
     }
     if (strstr(name, &lbl_eu_80503098[0x16]) != 0) {
         seq->field_0x5C |= 0xA000;
@@ -787,7 +787,7 @@ void EvtSeqSetupObjLists(cf::CTaskREvtSequence* seq) {
             activateVisionMenu();
         }
         if (EneSt_GetSingleton() != 0) {
-            EneSt_MarkUnk54((CMenuEnemyState*)EneSt_GetSingleton());
+            ((CMenuEnemyState*)EneSt_GetSingleton())->markUnk54();
         }
     }
     // Play the movie entries (list slots [total2, total2+movieCount)).

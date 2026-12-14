@@ -148,7 +148,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
             slot++;
         }
     }
-    if (CfModel_GetFlag7A8(this) != 0) {
+    if (this->getFlag7A8() != 0) {
         u32 b4 = (u32)this->field_B4;
         if (b4 != 0) {
             this->CfObjectModel_bindModelTo((cf::CfObject*)b4, this->field_B8);
@@ -594,7 +594,7 @@ void cf::CfObjectMove::tickSpeed() {
               ((1.0f - this->field_A0) * this->mMoveRates.x));
     if (v > 0.0f) {
         if ((this->mFlags68 & 0x100000) != 0) {
-            CfModel_SyncVisFlag(this, 1);
+            this->syncVisFlag(1);
         }
     }
     this->mField718 = v;
@@ -913,11 +913,11 @@ void cf::CfObjectMove::initAnimTarget() {
         reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc64(moveMode);
     }
     this->setPointEnabled((this->mFlags68 >> 11) & 1);
-    if (CfObj_KindBit1(this) != 0 || CfObj_KindBit3(this) != 0) {
+    if (this->kindBit1() != 0 || this->kindBit3() != 0) {
         ((CScnItemModel*)this->mSubObj98)->vfunc9C(0, 0);
-    } else if (CfObj_KindBit2(this) != 0) {
+    } else if (this->kindBit2() != 0) {
         ((CScnItemModel*)this->mSubObj98)->vfunc9C(1, 0);
-    } else if (CfObj_KindBit7(this) != 0) {
+    } else if (this->kindBit7() != 0) {
         ((CScnItemModel*)this->mSubObj98)->vfunc9C(2, 0);
         const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow);
         u8 b = *s;

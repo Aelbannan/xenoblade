@@ -443,7 +443,7 @@ void cf::CfResReloadImpl::advanceReload() {
             u8* slot18 = entry->field_2C->lookupNameSlot0((ResInfoEntry*)entry);
             self->parentView()->field_90 = slot18;
             CScnItemModelNw4r* h = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)self->parentView()->field_90, -1, 1, 0, 0x76);
-            CfModel_InstallSub((cf::CfObjectModel*)self->field_00, (CScnItemModelNw4r*)h);
+            ((cf::CfObjectModel*)self->field_00)->installSub((CScnItemModelNw4r*)h);
         }
     }
     if (self->parentView()->field_6C & 0x10) {
@@ -478,7 +478,7 @@ void cf::CfResReloadImpl::advanceReload() {
     mtl::MemManager::setMemInitFlag(true);
     int ok2 = (self->parentView()->field_68 >> 20) & 1;
     if (ok2 != 0) {
-        CfModel_SyncVisFlag((cf::CfObjectModel*)self->field_00, 0);
+        ((cf::CfObjectModel*)self->field_00)->syncVisFlag(0);
 reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
     }
     ((cf::CfObjectMove*)self->field_00)->initAnimTarget();

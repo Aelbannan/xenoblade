@@ -72,7 +72,6 @@ int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f
 } // C-linkage import block
 u32 Bdat_GetRowBase_B41C(void* bdat);
 // Defined in CtrlMoveEne.cpp (C++ linkage).
-void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f);
 
 // Linker-label data imports. MWCC emits global-variable names unmangled.
 
@@ -252,7 +251,7 @@ void tickNpcMove(CtrlMoveNpc* ths) {
     // turn-rate helper before dropping back to the idle state function.
     ths->mpDataPtr->field_0x14 = 0.0f;
     if (ths->mHeadAngleDeg < lbl_eu_80667C78[0]) {
-        CtrlMoveEne_CommitHeadAngle(ths->mpDataPtr,
+        ths->mpDataPtr->commitHeadAngle(
                       ths->mHeadAngleDeg * ml::deg2rad);
         ths->mStateFunc = __ptmf_null;
         moveBaseUnlink(ths);

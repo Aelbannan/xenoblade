@@ -37,8 +37,6 @@ struct CMenuBattleDamageQueue {
     nw4r::lyt::AnimTransform* field_08;  // 0x08
     u8 mFlag;                            // 0x0C: 0 = empty, 1 = drawn, 2 = filled
     CMenuBattleDamageSlot mSlots[0x20];  // 0x10
+
+    void draw();
 };
-
-
-// Draws one queued damage number (CMenuBattleDamage.cpp).
-void BtlDmg_QueueDraw(CMenuBattleDamageQueue* queue);

@@ -115,7 +115,8 @@ void cf::CtrlMoveEne::startStateMachine() {
 
 // Dispatches the +0x12C move hook when the movement sub-object's +0x8C slot
 // reports a nonzero rate, the +0x12C hook is set, and CtrlMoveEne_CheckKeepMoving accepts.
-void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* ctrl) {
+void cf::CtrlMoveEne::dispatchMoveHook() {
+    cf::CtrlMoveEne* ctrl = this;
     if (static_cast<cf::CfObjectMove*>(ctrl->mpDataPtr->mPosObj)->CfObject_getMoveSpeedRate() != 0.0f) {
         moveBaseSyncVel((cf::CtrlMoveBase*)ctrl);
         ctrl->TickMoveControl();
@@ -747,7 +748,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
 
 cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getMoveRecord() { return &this->unk3298; }
 
-void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
+void cf::CtrlMoveEne::updateBattleMove() {
+    cf::CtrlMoveEne* ctrl = this;
     cf::CtrlMoveEne* v = ctrl;
     moveBaseSyncVel((cf::CtrlMoveBase*)ctrl);
     u32 flags = ctrl->mStateFlags & 0x7F613E7Fu;
@@ -838,7 +840,8 @@ extern "C" void CtrlMoveEne_ForwardBaseRefresh(cf::CtrlMoveBase* move) { moveBas
 
 // Flag-guarded set of the +0x8000 flag bit and the +0x15C actor id; returns
 // 0 when the +0x2 bit is set (1 otherwise).
-int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg) {
+int cf::CtrlMoveEne::tryLatchTargetActor(int arg) {
+    cf::CtrlMoveEne* ctrl = this;
     u32 flags = ctrl->mStateFlags;
     if (flags & 0x2u) {
         ctrl->mStateFlags = flags | 0x8000u;
@@ -849,7 +852,8 @@ int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg) {
 }
 
 // Sets the +0x04000000 flag bit when the +0x08000000 bit is already set.
-void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl) {
+void cf::CtrlMoveEne::markActiveSteady() {
+    cf::CtrlMoveEne* ctrl = this;
     if (ctrl->mStateFlags & 0x08000000u) {
         ctrl->mStateFlags |= 0x04000000u;
     }
@@ -857,7 +861,8 @@ void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl) {
 
 // Clears the +0x4000 flag bit and resolves the +0x15C actor id; returns 1
 // only when the id resolves to a live action source.
-int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl) {
+int cf::CtrlMoveEne::consumeTargetResolve() {
+    cf::CtrlMoveEne* ctrl = this;
     u32 flags = ctrl->mStateFlags;
     if (flags & 0x4000u) {
         ctrl->mStateFlags = flags & ~0x4000u;
@@ -3837,7 +3842,8 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
 // Stores a heading value, forwards it to the movement sub-object's vtable
 // +0xC4 slot, and raises the battle-state event while the +0x74 slot reports
 // active.
-void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f) {
+void cf::CCtrlMoveData::commitHeadAngle(f32 f) {
+    cf::CCtrlMoveData* data = this;
     data->field_0x0C = f;
     cf::CfObject* sub = data->mPosObj;
     if (sub) {

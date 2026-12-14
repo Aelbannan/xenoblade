@@ -54,6 +54,7 @@ namespace cf {
         f32 field_0x14;                    // cached x component
         u8 field_0x18[0x10];               // 0x18..0x27
         CfObject* mPosObj;          // 0x28 real type is CfObject (vtable +0xAC is CfObject_getPosVector)
+        void commitHeadAngle(f32 f);
     };
 
     // Sub-object at CfGameManager's instance slot +0x2F2C: its first word

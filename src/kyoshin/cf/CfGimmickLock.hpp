@@ -68,7 +68,6 @@ extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 void CfGimmick_SetGlobalFlag8008();
 
 // Scene / frame-time helpers.
-extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
 
 // Small-data constants / globals.

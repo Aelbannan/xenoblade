@@ -158,15 +158,11 @@ namespace cf {
     float CfObject_getProgressLow();                    //0x16C
     void CfObject_setProgressHigh(float value);         //0x170
     float CfObject_getProgressHigh();                   //0x174
+    void syncVisFlag(u32 flag);
+    u32 getFlag7A8();
+    void installSub(CScnItemModelNw4r* arg);
     };
 }
-
-// Object-kind predicates defined in CfObjectModel.cpp. Their C++ mangled
-// names are the exported retail symbols.
-u32 CfObj_KindBit1(cf::CfObject* obj);
-u32 CfObj_KindBit2(cf::CfObject* obj);
-u32 CfObj_KindBit3(cf::CfObject* obj);
-u32 CfObj_KindBit7(cf::CfObject* obj);
 
 // Output vector pair filled by TexMan_GetDefaultXf_0A44 (monolib scene helper used by
 // CfObject_UnkVirtualFunc56: the two positions' Y difference is returned).

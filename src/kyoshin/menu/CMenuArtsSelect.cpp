@@ -18,6 +18,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -232,8 +233,6 @@ extern "C" bool CChain_isValidChain(u8* a1, u8* a2, int a3);
 // return - the old local u8* copies are gone; call sites cast.)
 
 extern const s16 artsSelectModeTable[6];
-class CPcSelectCursor01;
-void BtlDmg_CursorSetFlag(CPcSelectCursor01* self, u8 value);
 
 void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -589,7 +588,7 @@ void CMenuArtsSelect::Term() {
 
     // Retail calls each getter twice when non-null.
     if (EneSt_GetSingleton() != NULL) {
-        EneSt_CursorReset((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+        ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
     }
     if (BpsStateSingletonToInt() != NULL) {
         BtlDmg_CursorReset(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc);
@@ -724,10 +723,10 @@ void CMenuArtsSelect::Move() {
     case 5:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (EneSt_CursorGetFlag((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4)) !=
+                if (((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->getFlag() !=
                     0) {
-                    if (BtlDmg_CursorGetFlag((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
-                                      0x7cc)) != 0) {
+                    if (((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
+                                      0x7cc))->getFlag() != 0) {
                         unk298 = 6;
                     }
                 }
@@ -740,10 +739,10 @@ void CMenuArtsSelect::Move() {
     case 7:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (EneSt_CursorGetFlag((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4)) !=
+                if (((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->getFlag() !=
                     0) {
-                    if (BtlDmg_CursorGetFlag((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
-                                      0x7cc)) != 0) {
+                    if (((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
+                                      0x7cc))->getFlag() != 0) {
                         unk8C->GetRootPane()->SetVisible(true);
                         unk298 = 2;
                     }
@@ -1751,12 +1750,12 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
             playUISound(95);
             self->unk298 = 5;
             if (EneSt_GetSingleton() != NULL) {
-                EneSt_CursorSet41((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4), (u8)self->unk330);
-                EneSt_CursorActivate((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4));
+                ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->setByte41((u8)self->unk330);
+                ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->activate();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BtlDmg_CursorSetFlag((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC), (u8)self->unk330);
-                BtlDmg_CursorActivate((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC));
+                ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->setFlag((u8)self->unk330);
+                ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->activate();
             }
             goto end_body;
         }
@@ -1927,10 +1926,10 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
         playUISound(6);
         self->unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
-            EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+            ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
         }
         if (BpsStateSingletonToInt() != NULL) {
-            BtlDmg_CursorToState3((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc));
+            ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
         }
     }
 
@@ -1945,10 +1944,10 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
         playUISound(6);
         self->unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
-            EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+            ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
         }
         if (BpsStateSingletonToInt() != NULL) {
-            BtlDmg_CursorToState3((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc));
+            ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
         }
     }
 
@@ -1988,10 +1987,10 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
             playUISound(6);
             self->unk298 = 7;
             if (EneSt_GetSingleton() != NULL) {
-                EneSt_CursorToState3((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+                ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BtlDmg_CursorToState3((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc));
+                ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
             }
             return;
         }
@@ -2051,10 +2050,10 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
         if (!skipState) {
             self->unk298 = 8;
             if (EneSt_GetSingleton() != NULL) {
-                EneSt_CursorToState4((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+                ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState4();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BtlDmg_CursorToState4((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc));
+                ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState4();
             }
             playUISound(0x5f);
         }
@@ -2158,10 +2157,10 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
     }
     if (changed) {
         if (EneSt_GetSingleton() != NULL) {
-EneSt_CursorSet41((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7e4), (u8)self->unk330);
+((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7e4))->setByte41((u8)self->unk330);
         }
         if (BpsStateSingletonToInt() != NULL) {
-            BtlDmg_CursorSetFlag((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7cc), (u8)self->unk330);
+            ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7cc))->setFlag((u8)self->unk330);
         }
         playUISound(0x54);
     }
@@ -3027,7 +3026,7 @@ void CMenuArtsSelect::updateSlotStates() {
                         }
                     }
                     if (EneSt_GetSingleton() != NULL) {
-                        EneSt_CursorReset((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+                        ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
                     }
                     if (BpsStateSingletonToInt() != NULL) {
                         BtlDmg_CursorReset(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc);
@@ -3041,7 +3040,7 @@ void CMenuArtsSelect::updateSlotStates() {
                 }
             } else if (artId < 3 || artId > 10) {
                 if (EneSt_GetSingleton() != NULL) {
-                    EneSt_CursorReset((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4));
+                    ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
                 }
                 if (BpsStateSingletonToInt() != NULL) {
                     BtlDmg_CursorReset(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc);

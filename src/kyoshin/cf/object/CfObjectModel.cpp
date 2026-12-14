@@ -209,22 +209,26 @@ u32 cf::CfObjectModel::CfObject_readKindFlagWord() {
 
 // Call the cf-chain vtable slot +0x14C (retail CfObject_readKindFlagWord
 // returns a flag word) and return bit 1 of it.
-u32 CfObj_KindBit1(cf::CfObject* obj) {
+u32 cf::CfObject::kindBit1() {
+    cf::CfObject* obj = this;
     return (obj->CfObject_readKindFlagWord() >> 1) & 1;
 }
 
 // Same as CfObj_KindBit1 but returns bit 2 of the flag word.
-u32 CfObj_KindBit2(cf::CfObject* obj) {
+u32 cf::CfObject::kindBit2() {
+    cf::CfObject* obj = this;
     return (obj->CfObject_readKindFlagWord() >> 2) & 1;
 }
 
 // Same as CfObj_KindBit1 but returns bit 3 of the flag word.
-u32 CfObj_KindBit3(cf::CfObject* obj) {
+u32 cf::CfObject::kindBit3() {
+    cf::CfObject* obj = this;
     return (obj->CfObject_readKindFlagWord() >> 3) & 1;
 }
 
 // Call the cf-chain vtable slot +0x14C and return bit 7 of the flag word.
-u32 CfObj_KindBit7(cf::CfObject* obj) {
+u32 cf::CfObject::kindBit7() {
+    cf::CfObject* obj = this;
     return (obj->CfObject_readKindFlagWord() >> 7) & 1;
 }
 
@@ -520,7 +524,8 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
 // forward (sub, flag) to the model visibility helper as a tail call.
-void CfModel_SyncVisFlag(cf::CfObjectModel* model, u32 flag) {
+void cf::CfObjectModel::syncVisFlag(u32 flag) {
+    cf::CfObjectModel* model = this;
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree((CScnItemModel*)sub, flag);
@@ -650,7 +655,8 @@ void cf::CfObjectModel::CfObjectModel_snapToBone(cf::CfObject* other, const char
     this->CfObjectModel_bindModelTo(other, name);
 }
 
-u32 CfModel_GetFlag7A8(cf::CfObjectModel* model) {
+u32 cf::CfObjectModel::getFlag7A8() {
+    cf::CfObjectModel* model = this;
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
@@ -743,7 +749,8 @@ void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale)
 // arg != 0 re-check is redundant but present in retail (MWCC reuses the
 // cr1 flag from the entry compare). The +0xC0 target is the header's
 // mFieldC0 member.
-void CfModel_InstallSub(cf::CfObjectModel* model, CScnItemModelNw4r* arg) {
+void cf::CfObjectModel::installSub(CScnItemModelNw4r* arg) {
+    cf::CfObjectModel* model = this;
     model->mSubObj98 = arg;
     if (arg != 0 && model->mFieldC0 != 0) {
         IEffectAct* v = (arg != 0) ? arg->getEffectActOwner() : 0;

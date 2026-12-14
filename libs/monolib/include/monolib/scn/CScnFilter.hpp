@@ -15,6 +15,10 @@ struct CScnFilter {
     virtual void updateIntensity(CScnFilterHost* host);
     virtual void drawFilter(CScnFilterHost* host) = 0;
 
+    u8 getState();
+    s32 isUpdateEnabled();
+    s32 isRenderEnabled();
+
     // vtable at 0x00
     u8 mEnabled;      // 0x04
     u8 pad_05[3];

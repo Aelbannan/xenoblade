@@ -189,7 +189,7 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 
-namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_InstallSub(cf::CfObjectModel* self, CScnItemModelNw4r* arg);  // kyoshin/cf/object/CfObjectModel.hpp
+namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 // Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;

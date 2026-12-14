@@ -13,7 +13,6 @@
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Shared-arc text value (unmangled retail symbol); feeds setLayoutTextBoxFont.
 // 4-short colour pairs read off a pane (unmangled retail symbol).
-void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId);
 // Layout sound effect helper (retail symbol is unmangled).
 // Apply a loaded texture to a pane (retail symbol is unmangled).
 // Enemy-menu resource helpers (retail symbols unmangled). MakeTplNameSysFile is
@@ -348,15 +347,12 @@ extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 // (memberized: EneSt_CursorBuild -> CPcSelectCursor::EneSt_CursorBuild; declaration moved into class CPcSelectCursor)
 // (memberized: EneSt_PositionPanel -> CMenuEnemyState::EneSt_PositionPanel; declaration moved into class CMenuEnemyState)
 // (memberized: EneSt_UpdatePanelHighlight -> CMenuEnemyState::EneSt_UpdatePanelHighlight; declaration moved into class CMenuEnemyState)
-void EneSt_ScalePaneWidths(CMenuEnemyState* state, u8* panelData, f32 v128, f32 v12c);
 // (memberized: EneSt_HighlightPane -> CMenuEnemyState::EneSt_HighlightPane; declaration moved into class CMenuEnemyState)
-void EneSt_UpdateIndicator(CMenuEnemyState* state, u8* panelData, f32 v128, f32 v12c);
 // (memberized: EneSt_RefreshNameColor -> CMenuEnemyState::EneSt_RefreshNameColor; declaration moved into class CMenuEnemyState)
 // (memberized: EneSt_RefreshMenu -> CMenuEnemyState::EneSt_RefreshMenu; declaration moved into class CMenuEnemyState)
 // Menu sound effect for the enemy-menu (plain C++ so MWCC mangles the retail
 // name playUISound__FUl).
 extern void playUISound(u32);
-void EneSt_SearchHighlightTexture(CMenuEnemyState* state, u8* panelData, void* actor);
 // (memberized: EneSt_ScanSlotHighlight -> CMenuEnemyState::EneSt_ScanSlotHighlight; declaration moved into class CMenuEnemyState)
 extern "C" {
 
@@ -510,7 +506,8 @@ void CPcSelectCursor::EneSt_CursorBuild() {
 
 // Cursor first-activation (retail bare EneSt_CursorActivate): when the state word
 // is clear, set it and clear the flag byte.
-void EneSt_CursorActivate(CPcSelectCursor* cursor) {
+void CPcSelectCursor::activate() {
+    CPcSelectCursor* cursor = this;
     if ((s32)cursor->field44 == 0) {
         cursor->field44 = 1;
         cursor->byte40 = 0;
@@ -518,7 +515,8 @@ void EneSt_CursorActivate(CPcSelectCursor* cursor) {
 }
 
 // Cursor state 2 -> 3 (retail bare EneSt_CursorToState3).
-void EneSt_CursorToState3(CPcSelectCursor* cursor) {
+void CPcSelectCursor::toState3() {
+    CPcSelectCursor* cursor = this;
     if ((s32)cursor->field44 == 2) {
         cursor->field44 = 3;
         cursor->byte40 = 0;
@@ -526,7 +524,8 @@ void EneSt_CursorToState3(CPcSelectCursor* cursor) {
 }
 
 // EneSt_CursorToState4 (us-8010f834): cursor state 2 -> 4; swaps the active anim.
-void EneSt_CursorToState4(CPcSelectCursor* cursor) {
+void CPcSelectCursor::toState4() {
+    CPcSelectCursor* cursor = this;
     if ((s32)cursor->field44 == 2) {
         cursor->field44 = 4;
         cursor->byte40 = 0;
@@ -536,20 +535,23 @@ void EneSt_CursorToState4(CPcSelectCursor* cursor) {
 }
 
 // Cursor flag-byte getter (retail bare EneSt_CursorGetFlag).
-int EneSt_CursorGetFlag(CPcSelectCursor* cursor) {
+int CPcSelectCursor::getFlag() {
+    CPcSelectCursor* cursor = this;
     return cursor->byte40;
 }
 
 // Cursor select setter + per-frame update tail call (retail bare
 // EneSt_CursorSet41: stb + b EneSt_CursorUpdate).
-void EneSt_CursorSet41(CPcSelectCursor* cursor, u8 value) {
+void CPcSelectCursor::setByte41(u8 value) {
+    CPcSelectCursor* cursor = this;
     cursor->byte41 = value;
     return cursor->EneSt_CursorUpdate();
 }
 
 // EneSt_CursorReset (us-8010f8c0): reset the cursor (state 0, marker frame,
 // anim advance) and mark it ready.
-void EneSt_CursorReset(CPcSelectCursor* cursor) {
+void CPcSelectCursor::reset() {
+    CPcSelectCursor* cursor = this;
     cursor->field44 = 0;
     cursor->anim20->SetFrame(sEnemyPanelAnimMarker);
     cursor->layout1C->Animate(0);
@@ -1209,13 +1211,13 @@ void CMenuEnemyState::Move() {
             if (panel.drawLayout0Flag == 0) {
                 f32 v12c = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getDamageScale();
                 f32 v128 = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getHp();
-                EneSt_ScalePaneWidths(this, reinterpret_cast<u8*>(&panel), v128, v12c);
+                this->scalePaneWidths(reinterpret_cast<u8*>(&panel), v128, v12c);
 
                 v12c = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getDamageScale();
                 v128 = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getHp();
-                EneSt_UpdateIndicator(this, reinterpret_cast<u8*>(&panel), v128, v12c);
+                this->updateIndicator(reinterpret_cast<u8*>(&panel), v128, v12c);
 
-                EneSt_SearchHighlightTexture(this, reinterpret_cast<u8*>(&panel), actor2);
+                this->searchHighlightTexture(reinterpret_cast<u8*>(&panel), actor2);
             }
         }
 
@@ -1389,7 +1391,7 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 obje
         sInstance = menu;
         menu->Regist(parent, false);
     } else {
-        EneSt_RegisterPanel(sInstance, objectId);
+        sInstance->registerPanel(objectId);
     }
     return sInstance;
 }
@@ -1403,7 +1405,8 @@ u32 EneSt_GetSingleton() { return (u32)CMenuEnemyState::sInstance; }
 // object's flag bits, positions it via EneSt_PositionPanel, picks the colour/scale
 // quad from the sdata globals (or the unk1D/unk1E/unk1F-selected s16 pairs)
 // and applies the actor2 slot/type textures.
-void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId) {
+void CMenuEnemyState::registerPanel(u32 actorId) {
+    CMenuEnemyState* state = this;
     if (state->field7C4 == 0) return;
 
     // Already registered -> nothing to do. Direct indexing (no address
@@ -1555,7 +1558,8 @@ void EneSt_RegisterPanel(CMenuEnemyState* state, u32 actorId) {
 }
 
 // CMenuEnemyState +0x54 marker (retail bare EneSt_MarkUnk54).
-void EneSt_MarkUnk54(CMenuEnemyState* state) {
+void CMenuEnemyState::markUnk54() {
+    CMenuEnemyState* state = this;
     state->mField54 = 1;
 }
 
@@ -1861,7 +1865,8 @@ tail:
 // EneSt_ScalePaneWidths (us-801125e4): scale the widths of the three enemy-indicator
 // panes by a clamped v128/v12c ratio, then animate the panel layout. t starts
 // at the anim marker and is only replaced when both input floats exceed it.
-void EneSt_ScalePaneWidths(CMenuEnemyState* state, u8* panelData, f32 v128, f32 v12c) {
+void CMenuEnemyState::scalePaneWidths(u8* panelData, f32 v128, f32 v12c) {
+    CMenuEnemyState* state = this;
     f32 t = sEnemyPanelAnimMarker;
     if (v12c > sEnemyPanelAnimMarker && v128 > sEnemyPanelAnimMarker) {
         t = v128 / v12c;
@@ -1955,7 +1960,8 @@ void CMenuEnemyState::EneSt_HighlightPane(u8* panelData, int which) {
 // actor against the battle target), and on a hit re-highlights pane e7 with
 // an hp-ratio scaled width plus a colour-coded sound, optionally resets pane
 // f3's y, and rescales pane 11d.
-void EneSt_UpdateIndicator(CMenuEnemyState* state, u8* panelData, f32 v128, f32 v12c) {
+void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
+    CMenuEnemyState* state = this;
     MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
 
     // Clear bit0 on all three indicator panes (two by name off layout1's
@@ -2621,7 +2627,8 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 // (tbl32 index) through the shared arc accessor and raises field48's bit-0.
 // When the flag is set, the 5-float vector on field48 (+0x2C..+0x48) is
 // re-derived from the panel's highlight state. (arg1 is unused.)
-void EneSt_SearchHighlightTexture(CMenuEnemyState* state, u8* panelData, void* actor) {
+void CMenuEnemyState::searchHighlightTexture(u8* panelData, void* actor) {
+    CMenuEnemyState* state = this;
     MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
     PanelObj48* obj48 = reinterpret_cast<PanelObj48*>(panel->unk48);
     Actor2Layout* actor2 = reinterpret_cast<Actor2Layout*>(actor);

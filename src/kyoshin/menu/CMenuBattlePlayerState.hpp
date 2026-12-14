@@ -194,6 +194,12 @@ public:
     u8 mAnimDoneFlag;                        // 0x28 anim-done flag
     u8 mSelectedRow;                        // 0x29 selected row
     s32 mState;                       // 0x2C state word
+
+    void activate();
+    void toState3();
+    void toState4();
+    u8 getFlag();
+    void setFlag(u8 value);
 }; // size 0x30
 
 class CMenuBattlePlayerState : public IUIBattle,
@@ -229,9 +235,6 @@ public:
 extern f32 sBpsHpGaugeWidths[5];
 
 struct CMenuBattleDamageQueue;
-// Draws one queued damage number; the caller embeds the queue object at
-// slot+0x74 (sub-layout resource region).
-void BtlDmg_QueueDraw(CMenuBattleDamageQueue* queue);
 
 // Pane/material helpers from code_80135FDC.cpp not yet declared elsewhere.
 // SetLayoutSelfText / BdatTouchStringCell / MakeTplNameSysFile come from code_80135FDC.hpp.

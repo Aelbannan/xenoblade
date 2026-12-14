@@ -89,7 +89,6 @@ extern "C" void setTurnAngle(void* target, f32 value);
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
 extern "C" void ColiNodeReleaseBuffer(CColiNode804B09C8* region);
-void CfModel_SyncVisFlag(cf::CfObjectModel* moveObj, u32 flag);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
 // reloc at the unmangled retail name.

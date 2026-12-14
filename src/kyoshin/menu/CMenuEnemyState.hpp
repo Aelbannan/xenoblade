@@ -81,6 +81,12 @@ public:
 
     void EneSt_CursorBuild();
     void EneSt_CursorUpdate();
+    void activate();
+    void toState3();
+    void toState4();
+    int getFlag();
+    void setByte41(u8 value);
+    void reset();
 };
 
 // IUICf task base (0x00-0x57), the IWorkEvent subobject at +0x58, the
@@ -164,13 +170,9 @@ public:
     void EneSt_RefreshNameColor(u8* panelData);
     void EneSt_RefreshMenu();
     void EneSt_ScanSlotHighlight(Actor2Layout* actor2);
+    void registerPanel(u32 actorId);
+    void markUnk54();
+    void scalePaneWidths(u8* panelData, f32 v128, f32 v12c);
+    void updateIndicator(u8* panelData, f32 v128, f32 v12c);
+    void searchHighlightTexture(u8* panelData, void* actor);
 };
-
-// Real C++ linkage helpers defined in CMenuEnemyState.cpp.
-void EneSt_CursorActivate(CPcSelectCursor* cursor);
-void EneSt_CursorToState3(CPcSelectCursor* cursor);
-void EneSt_CursorToState4(CPcSelectCursor* cursor);
-int EneSt_CursorGetFlag(CPcSelectCursor* cursor);
-void EneSt_CursorSet41(CPcSelectCursor* cursor, u8 value);
-void EneSt_CursorReset(CPcSelectCursor* cursor);
-void EneSt_MarkUnk54(CMenuEnemyState* state);

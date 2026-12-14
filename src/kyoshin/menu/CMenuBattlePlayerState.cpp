@@ -114,7 +114,8 @@ CPcSelectCursor01::~CPcSelectCursor01() {}
 
 // Cursor first-activation: when the state word is clear, set it and clear
 // the anim flag (retail bare BtlDmg_CursorActivate).
-void BtlDmg_CursorActivate(CPcSelectCursor01* self) {
+void CPcSelectCursor01::activate() {
+    CPcSelectCursor01* self = this;
     if (self->mState != 0) {
         return;
     }
@@ -124,7 +125,8 @@ void BtlDmg_CursorActivate(CPcSelectCursor01* self) {
 
 // Cursor state machine: state 2 -> 3 (damage-up animation), enabling the
 // third anim and disabling the first two.
-void BtlDmg_CursorToState3(CPcSelectCursor01* self) {
+void CPcSelectCursor01::toState3() {
+    CPcSelectCursor01* self = this;
     if (self->mState != 2) {
         return;
     }
@@ -137,7 +139,8 @@ void BtlDmg_CursorToState3(CPcSelectCursor01* self) {
 
 // Cursor state machine: state 2 -> 4, enabling the second anim and
 // disabling the others.
-void BtlDmg_CursorToState4(CPcSelectCursor01* self) {
+void CPcSelectCursor01::toState4() {
+    CPcSelectCursor01* self = this;
     if (self->mState != 2) {
         return;
     }
@@ -149,13 +152,15 @@ void BtlDmg_CursorToState4(CPcSelectCursor01* self) {
 }
 
 // Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
-u8 BtlDmg_CursorGetFlag(CPcSelectCursor01* self) {
+u8 CPcSelectCursor01::getFlag() {
+    CPcSelectCursor01* self = this;
     return self->mAnimDoneFlag;
 }
 
 // Row select: store the row, look up the cursor pane on the layout's root
 // and place it at (-178, 110 - 86*row, 0).
-void BtlDmg_CursorSetFlag(CPcSelectCursor01* self, u8 value) {
+void CPcSelectCursor01::setFlag(u8 value) {
+    CPcSelectCursor01* self = this;
     self->mSelectedRow = value;
     nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(
         lbl_eu_804FD720 + 0x95, true);
@@ -205,7 +210,8 @@ extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1
 // Draw one queued damage number: find the first non-empty digit slot, write
 // its three digits into the layout panes, play the hit sound and clear it.
 // If every slot is empty, mark the queue idle.
-void BtlDmg_QueueDraw(CMenuBattleDamageQueue* self) {
+void CMenuBattleDamageQueue::draw() {
+    CMenuBattleDamageQueue* self = this;
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageSlot& s = self->mSlots[i];
         if (s.mVal0 == 0 && s.mVal1 == 0 && s.mVal2 == 0) {
@@ -1792,8 +1798,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
 0.0f);
             }
         } else if (slot->mQueue.mFlag == 2) {
-            BtlDmg_QueueDraw(
-                reinterpret_cast<CMenuBattleDamageQueue*>(&slot->mQueue.field_00));
+            reinterpret_cast<CMenuBattleDamageQueue*>(&slot->mQueue.field_00)->draw();
         }
         slot->mQueue.mLayout->Animate(0);
     }

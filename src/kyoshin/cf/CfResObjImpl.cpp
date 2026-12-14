@@ -86,7 +86,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
         this->field_00->field_0x90 = CfRes_findEntryById(entry, handle1);
         f32 anim = this->field_00->CfObject_getObjScale();
         CScnItemModelNw4r* obj = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_00->field_0x90, 6, 1, 0, 0x70);
-        CfModel_InstallSub(this->field_00, (CScnItemModelNw4r*)obj);
+        this->field_00->installSub((CScnItemModelNw4r*)obj);
         if (this->field_00->mSubObj98 != 0 &&
             (this->field_00->mSubObj98->flags7A4 & 0x800000) != 0 &&
             cf::CfGameManager::getGameSubManager() != 0 &&

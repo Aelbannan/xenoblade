@@ -71,11 +71,7 @@ int moveBaseSeekTo(cf::CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
 // getInstance__Q22cf14CBattleManagerFv is declared by
 // kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).
 // CfGameManager::getInstance / getPlayer are declared by kyoshin/cf/CfGameManager.hpp.
-void CtrlMoveEne_UpdateBattleMove(void* sub);
-void CtrlMoveEne_DispatchMoveHook(void* sub);
 void CtrlMoveEne_UpdateBattleAI(void* sub);
-int CtrlMoveEne_TryLatchTargetActor(void* sub, int obj);
-int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 }
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

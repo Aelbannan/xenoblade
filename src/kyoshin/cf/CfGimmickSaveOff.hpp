@@ -18,7 +18,6 @@ void CfGimmick_SetGlobalFlag200000();
 void CfGimmick_SetGlobalFlag8();
 
 // Poke the object registered at result+0x84 (save-point activation).
-extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
 // ---------------------------------------------------------------------------
 // External data (retail linker symbols; global-scope variables keep their

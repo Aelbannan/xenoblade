@@ -133,6 +133,11 @@ public:
     // TU-local helpers formerly free CtrlMoveEne_* functions.
     int ProbeApproachPoint(ml::CVec3* out, CtrlMoveEne* other, f32 f1, f32 f2, int arg);
     void CheckActorState(void* obj, int active, u32 keep);
+    void dispatchMoveHook();
+    void updateBattleMove();
+    int tryLatchTargetActor(int arg);
+    void markActiveSteady();
+    int consumeTargetResolve();
     void TickMoveControl();
     int CheckPursuitStop(ml::CVec3* out, f32 dist);
     void TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 f1);
@@ -477,11 +482,6 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
 // defined in CtrlMoveBase.cpp; CtrlMoveEne_TickMoveControl / CtrlMoveEne_CheckKeepMoving in this TU. The
 // extern "C" keeps the call-site relocs at the unmangled retail names.
 extern "C" long __ptmf_test(void* ptmf);
-extern "C" void CtrlMoveEne_DispatchMoveHook(cf::CtrlMoveEne* ctrl);
-extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl);
-extern "C" int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg);
-extern "C" void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl);
-extern "C" int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl);
 // Defined in CtrlMoveBase.cpp (maskMoveChildFlags); called by
 // CtrlMoveEne_ResetMoveState on the move-data block / controller. The
 // ctrlAct* helpers are declared in the owning kyoshin/cf/CtrlAct.hpp.
@@ -524,7 +524,7 @@ extern "C" void* CPartsChange_ResolveLinkedObj(void);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
 extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
-extern "C" void aimMoveTarget(void* self, ml::CVec3* dst, const ml::CVec3* src,
+extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
                               int flag);
 // CtrlMoveEne_CheckKeepMoving call sites:
 // refresh (retail C-ABI names; getAnimModelId is declared in CtrlNpc.hpp).

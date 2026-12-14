@@ -35,7 +35,6 @@ extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 w0, u32 w1, u3
                                            u32 w3, int flag);
 u32 ScnFilterList_size(CScnFilterReslist* list);
 CGXCache* ScnFilterMan_getGXCache(void);
-s32 ScnFilter_isRenderEnabled(CScnFilter* filter);
 
 // Flattened template ctors defined below; forward-declared so the derived
 // ctors above them emit bl calls instead of inlining the base init.
@@ -60,10 +59,9 @@ extern "C" CScnFilterReslist* __ct__reslist_CScnFilter(CScnFilterReslist* obj) {
 // flattened base ctor for the iterator reslist (retail __ct__8049CC10):
 // zero the vptr slot, run the no-op member init helper at +8, then set up
 // the empty ring (mList/capacity/flag cleared, sentinel linked round).
-CScnFilterMan* ScnFilterMan_initFilterList(CScnFilterMan* man);
 extern "C" CScnFilterReslist* __ct__8049CC10(CScnFilterReslist* obj) {
     obj->mVtable = (u32*)lbl_eu_8056EBA0;
-    ScnFilterMan_initFilterList((CScnFilterMan*)((char*)obj + 8));
+    CScnFilterMan::initFilterList((CScnFilterMan*)((char*)obj + 8));
     obj->mList = NULL;
     obj->mCapacity = 0;
     obj->field_0x1C = false;
@@ -148,7 +146,7 @@ void ScnFilterList_initNoop(CScnFilterReslist* list) {}
 // (re)initialise the filter list member at man+8 and return man. The
 // callee ScnFilterList_initNoop is a no-op in retail; the call is still emitted
 // (retail ctor-style helper pattern).
-CScnFilterMan* ScnFilterMan_initFilterList(CScnFilterMan* man) {
+CScnFilterMan* CScnFilterMan::initFilterList(CScnFilterMan* man) {
     ScnFilterList_initNoop(&man->field_08);
     return man;
 }
@@ -241,7 +239,7 @@ void ScnFilterIterList_reserve(CScnFilterIteratorReslist* list, u32 handle, int 
 void ScnFilterIterList_allocate(CScnFilterIteratorReslist* list, u32 handle, int capacity) {
     list->mList = (CScnFilterIterNode*)__construct_new_array(
         mtl::MemManager::allocate_array((u32)capacity * 0xC + 0x10, handle),
-        (CScnFilterMan* (*)(CScnFilterMan*))ScnFilterMan_initFilterList, nullptr, 0xC, capacity);
+        &CScnFilterMan::initFilterList, nullptr, 0xC, capacity);
     for (int i = 0; i < capacity; i++) {
         list->mList[i].mNext = nullptr;
     }
@@ -555,7 +553,6 @@ void ScnFilterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* 
 void ScnFilterIterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* src, int unused);
 u32 ScnFilterIterListIter_notEqual(const u32* a, const u32* b);
 void ScnFilterIterList_flush(CScnFilterIteratorReslist* list);
-s32 ScnFilter_isUpdateEnabled(CScnFilter* filter);
 void ScnFilterIterList_getBegin(CScnFilterListIter* iter, CScnFilterList* list);
 
 void CScnFilterMan::update() {
@@ -574,7 +571,7 @@ void CScnFilterMan::update() {
     ScnFilterList_getBegin(&itA, (CScnFilterList*)&field_08);
     while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08),
            ScnFilterListIter_notEqual((u32*)&itA, (u32*)&itEnd)) {
-        if (ScnFilter_isUpdateEnabled(*(CScnFilter**)ScnFilterListIter_getItem(&itA)) == 0) {
+        if ((*(CScnFilter**)ScnFilterListIter_getItem(&itA))->isUpdateEnabled() == 0) {
             ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itA))->unk_08(mScene);
         }
         ScnFilterListIter_copyAdvance(&itTmp, &itA, 0);
@@ -596,7 +593,8 @@ void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }
 
 // True when the filter's mFlags bit 0 is clear (retail: flag-test helper
 // call, result inverted via the cntlzw/srwi "== 0" idiom).
-s32 ScnFilter_isUpdateEnabled(CScnFilter* filter) {
+s32 CScnFilter::isUpdateEnabled() {
+    CScnFilter* filter = this;
     return testFlagMask(&filter->mFlags, 1) == 0;
 }
 
@@ -633,7 +631,6 @@ u32 ScnFilterIterListIter_notEqual(const u32* a, const u32* b) { return *a != *b
 void ScnFilterIterList_clear(CScnFilterIteratorReslist* list);
 void ScnFilterIterList_flush(CScnFilterIteratorReslist* list) { ScnFilterIterList_clear(list); }
 
-extern "C" u8 ScnFilter_getState(CScnFilter* filter);
 s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b);
 
 // Bubble-sort the filter list by each filter's state byte (descending):
@@ -660,8 +657,8 @@ void CScnFilterMan::sortByState() {
             if (ScnFilterListIter_equal(&itAdj, &itEnd)) {
                 break;
             }
-            u32 stateAdj = ScnFilter_getState((CScnFilter*)ScnFilterListIter_getItem(&itAdj));
-            u32 stateCur = ScnFilter_getState((CScnFilter*)ScnFilterListIter_getItem(&itCur));
+            u32 stateAdj = ((CScnFilter*)ScnFilterListIter_getItem(&itAdj))->getState();
+            u32 stateCur = ((CScnFilter*)ScnFilterListIter_getItem(&itCur))->getState();
             if (stateCur > stateAdj) {
                 // Swap the item payloads (full-word moves in retail).
                 u32 valAdj = *(u32*)ScnFilterListIter_getItem(&itAdj);
@@ -675,7 +672,8 @@ void CScnFilterMan::sortByState() {
     } while (swapped);
 }
 
-u8 ScnFilter_getState(CScnFilter* filter) {
+u8 CScnFilter::getState() {
+    CScnFilter* filter = this;
     return filter->mEnabled;
 }
 
@@ -704,7 +702,7 @@ void CScnFilterMan::preRender() {
     ScnFilterList_getBegin(&itOut, (CScnFilterList*)&field_08);
     while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08),
            ScnFilterListIter_notEqual((u32*)&itOut, (u32*)&itEnd)) {
-        if (ScnFilter_isRenderEnabled(*(CScnFilter**)ScnFilterListIter_getItem(&itOut))) {
+        if ((*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->isRenderEnabled()) {
             ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->unk_10(mScene);
         }
         ScnFilterListIter_copyAdvance(&itTmp, &itOut, 0);
@@ -716,7 +714,8 @@ void CScnFilterMan::preRender() {
 CGXCache* ScnFilterMan_getGXCache(void) { return CDeviceGX::getCacheInstance(); }
 
 // True when the filter's mFlags has bit 1 set (flag-test helper tail call).
-s32 ScnFilter_isRenderEnabled(CScnFilter* filter) {
+s32 CScnFilter::isRenderEnabled() {
+    CScnFilter* filter = this;
     return testFlagMask(&filter->mFlags, 2);
 }
 

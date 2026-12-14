@@ -8,6 +8,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlEnemy.hpp"
+#include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -90,7 +91,7 @@ void cf::CtrlEnemy::decideAction() {
     actor = this->field_0x80;
     if (actor->unk3374 & 0x2000) goto fail;
 fail:
-    CtrlMoveEne_UpdateBattleMove(&this->mSub84);
+    ((cf::CtrlMoveEne*)&this->mSub84)->updateBattleMove();
     this->mField14 = 0.0f;
     goto end;
 gateOk:
@@ -134,7 +135,7 @@ L_88468:
     if (testActorStatus(actor, &w24, 0x3) == 0) goto L_88600;
     // Action re-selection: keep the current target while a new one resolves.
     kept = 0;
-    if (CtrlMoveEne_ConsumeTargetResolve(&this->mSub84) != 0) {
+    if (((cf::CtrlMoveEne*)&this->mSub84)->consumeTargetResolve() != 0) {
         enemy = this->field_0x1E0;
         kept = 1;
         goto L_8854C;
@@ -150,7 +151,7 @@ L_88518:
     enemy = CtrlEnemy_UnkFunc_80088620(this);
 L_8852C:
     if (enemy == 0) goto L_8854C;
-    if (CtrlMoveEne_TryLatchTargetActor(&this->mSub84, enemy) != 0) kept = 1;
+    if (((cf::CtrlMoveEne*)&this->mSub84)->tryLatchTargetActor(enemy) != 0) kept = 1;
 L_8854C:
         if (gmGameFlags & 0x2000) {
             if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
@@ -165,7 +166,7 @@ L_8854C:
             }
             goto L_886DC;
         }
-        CtrlMoveEne_DispatchMoveHook(&this->mSub84);
+        ((cf::CtrlMoveEne*)&this->mSub84)->dispatchMoveHook();
         goto L_886DC;
 L_88600:
     actor = this->field_0x80;

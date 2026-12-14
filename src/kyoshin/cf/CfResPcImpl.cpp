@@ -821,7 +821,7 @@ void cf::CfResPcImpl::advance() {
         field_00->field_0x90 = (u8*)h;
         CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)field_00->field_0x90, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
-        CfModel_InstallSub(field_00, d);
+        field_00->installSub(d);
         simResetAnimAtC(field_00->mSubObj98, "JUspA");
         field_00->mSubObj98->flags7A4 |= 0x400000;
         if (field_00->mSubObj98 != 0) {
@@ -870,7 +870,7 @@ void cf::CfResPcImpl::advance() {
     u32 f68 = field_00->mFlags68;
     int b20 = (f68 >> 11) & 1;
     if (f68 & 0x100000) {
-        CfModel_SyncVisFlag(field_00, 0);
+        field_00->syncVisFlag(0);
 field_00->CfObject_syncModelRate(1.0f);
         if (!(field_00->mFlags68 & 0x10000000)) {
             field_00->setMoveSpeedGated(20.0f);

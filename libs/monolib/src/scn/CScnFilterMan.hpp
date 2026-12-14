@@ -98,6 +98,7 @@ public:
 
     void sortByState();
     void preRender();
+    static CScnFilterMan* initFilterList(CScnFilterMan* man);
 
     CScn* mScene;                        // 0x04 scene back-pointer
     CScnFilterReslist field_08;          // 0x08 reslist<CScnFilter*> member

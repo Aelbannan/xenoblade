@@ -183,6 +183,10 @@ namespace cf {
         // it into the identical virtual dispatch.
         void CfObject_UnkVirtualFunc66(int flag) { setPointEnabled(flag); } //0x158
         void update();
+        u32 kindBit1();
+        u32 kindBit2();
+        u32 kindBit3();
+        u32 kindBit7();
         virtual void CfObject_setVisibleFlag(int flag) { //0x15C
             if (flag != 0) {
                 mFlags68 |= 0x00400000;

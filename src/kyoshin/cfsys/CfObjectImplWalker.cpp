@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -1381,7 +1382,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
         sub->vf88(0);
     }
     reinterpret_cast<cf::CfObjectMove*>(actor)->setAnimModeArgs(0x21, 0, -1, 1);
-    CfObjectTbox_ForwardToImpl(actor, 1);
+    reinterpret_cast<cf::CfObjectTbox*>(actor)->syncChildState(1);
     UIWin_ControlWindowLists(1, 0);
     gmGameFlags |= 0x200000;
     ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80 = actor->field_74;

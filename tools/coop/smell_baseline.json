@@ -1685,10 +1685,7 @@
    "self_params": 3,
    "void_ptr": 4
   },
-  "src/kyoshin/cf/CfResTboxImpl.cpp": {
-   "extern_c_nonlbl_decl": 135,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfResTboxImpl.cpp": {},
   "src/kyoshin/cf/CfScript.cpp": {
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 19,
@@ -1929,10 +1926,7 @@
    "ptr_arith": 1,
    "void_ptr": 5
   },
-  "src/kyoshin/cf/object/CfObjectTbox.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "pseudo_member": 1
-  },
+  "src/kyoshin/cf/object/CfObjectTbox.cpp": {},
   "src/kyoshin/cf/voice/CCharVoice.cpp": {
    "extern_c_nonlbl_decl": 11,
    "ptr_arith": 4

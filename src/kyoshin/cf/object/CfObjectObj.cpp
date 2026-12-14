@@ -37,7 +37,7 @@ int cf::CfObjectObj::CfObject_initialize(CfObjectImpl* impl) {
 }
 
 // us-800c04f4  - retail is a 4-byte blr stub.
-void cf::CfObjectObj::reset() {}
+void cf::CfObjectObj::CObjectParam_UnkVirtualFunc4() {}
 
 // us-800c04f8  - init helper: two vtable init calls, clears two flags,
 // dispatches two helper-ids through the 0x144 virtual, then sets bit-derived
@@ -64,7 +64,7 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
 }
 
 // us-800c05d8  - run the model update, then consume a pending helper id.
-void cf::CfObjectObj::update() {
+void cf::CfObjectObj::CfObject_UnkVirtualFunc4() {
     // Qualified call forces direct (non-virtual) dispatch to CfObjectMove's
     // member impl (retail uses a plain bl, not a vtable dispatch).
     this->CfObjectMove::CfObject_UnkVirtualFunc4();

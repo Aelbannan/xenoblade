@@ -3963,3 +3963,21 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     still needs to be found.
   - `eff->mFieldB0 = reinterpret_cast<IObjectInfo*>(this)`: retail RTTI gives CCharEffect no base,
     so the mFieldB0 type is probably wrong (it holds either an IObjectInfo or a CCharEffect owner).
+
+## cp250: CfObjectTbox real vtable; CChainCombo/CChainGauge members (2026-12-14)
+
+- CfObjectTbox's vtable (0x80534FB8, 0x228) belongs to CfObjectTbox.o; JP's splits already said
+  so. The US split now gives CfObjectTbox.cpp that .data range, and the compiler emits the vtable
+  from the real class. The 138-entry hand array and 135 pre-mangled externs are gone from
+  CfResTboxImpl.cpp.
+- To make that vtable come out right, CfObjectObj's `reset`/`update` became the slot 0x48/0x60
+  virtual overrides (`CObjectParam_UnkVirtualFunc4`/`CfObject_UnkVirtualFunc4`), and so did
+  CfObjectTbox's `initTbox` (0x60). Retail CfObjectObj.o's vtable shows both overrides.
+  Before this our compiled `__vt__Q22cf11CfObjectObj` had the base slots there. The Tbox ctor and
+  dtor are now ✓.
+- `CfObjectTbox_ForwardToImpl` became `CfObjectTbox::syncChildState(s16)`. The extern "C"
+  definition and Walker's C++ `(void*, int)` declaration disagreed on linkage.
+- EU splits for these units are text-only, so EU was left unchanged.
+- Chain: CChainGauge has a ctor, reset() and set(float) (code_80296E20.cpp).
+  CChainCombo::update/payout are members. requestCancelChain is plain C++. CChainCombo::update
+  has a 99.3 residual: retail reuses r3 for the arts-type byte. Five local-order variants failed.

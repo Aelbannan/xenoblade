@@ -38,13 +38,13 @@ cf::CfObjectTbox::~CfObjectTbox() {
     CfObject_releaseMoveTargets();
 }
 
-void cf::CfObjectTbox::initTbox() {
+void cf::CfObjectTbox::CfObject_UnkVirtualFunc4() {
     // Pull the eventFlags bit 22 (0x400000); pass its inverse as the arg.
     this->setPointEnabled(!(gmGameFlags & 0x400000));
-    this->update();
+    CfObjectObj::CfObject_UnkVirtualFunc4();
 }
 
-extern "C" void CfObjectTbox_ForwardToImpl(cf::CfObjectTbox* tbox, s16 flag) {
-    cf::CfObjectImpl* ptr = tbox->mSubObj38;
+void cf::CfObjectTbox::syncChildState(s16 flag) {
+    cf::CfObjectImpl* ptr = mSubObj38;
     if (ptr != 0) static_cast<cf::CfObjectImplTbox*>(ptr)->syncChildState(flag);
 }

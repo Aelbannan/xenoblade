@@ -19,13 +19,13 @@ namespace cf {
         u32 field_73C;      // 0x73C
     CfObjectTbox();
     virtual ~CfObjectTbox();
-    void initTbox();
+    // name-guess (slot 0x60): update. Sets the point enabled from the
+    // global event flag, then runs the CfObjectObj update.
+    virtual void CfObject_UnkVirtualFunc4();
+    // name-guess: forwards to the Tbox impl's syncChildState.
+    void syncChildState(s16 flag);
     };
 }
-
-// Retail vtable data for CfObjectTbox (.data @0x80534FB8); stored at +0x00 by
-// the ctor over the base's novtable placeholder.
-extern u8 lbl_eu_80534FB8[];
 
 namespace cf {
 class CfResTboxImpl;  // full def in kyoshin/cf/CfResTboxImpl.hpp

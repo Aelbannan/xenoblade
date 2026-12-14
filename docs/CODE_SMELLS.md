@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4868 |
-| extern "C" declarations (non-lbl_*, imports) | 1711 |
-| extern "C" definitions (forced names) | 1080 |
+| extern "C" (total lines) | 4730 |
+| extern "C" declarations (non-lbl_*, imports) | 1576 |
+| extern "C" definitions (forced names) | 1079 |
 | `self`/register-style params | 1501 |
-| `void*` (params + locals) | 3640 |
+| `void*` (params + locals) | 3639 |
 | raw pointer offset arithmetic | 901 |
 | deref-through-cast arithmetic | 221 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2296 |
-| member functions written as free `Owner_name(Owner*)` functions | 560 |
+| member functions written as free `Owner_name(Owner*)` functions | 559 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12868 | 1949272 |
-| **clean** | 5644 | 944900 |
-| accepted but dirty | 2052 | 383864 |
-| accepted, body unlocated | 5172 | 620508 |
+| **clean** | 5641 | 944716 |
+| accepted but dirty | 2051 | 383844 |
+| accepted, body unlocated | 5176 | 620712 |
 
 - Clean TUs (every target clean): **74** / 665
 
@@ -60,8 +60,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 919 |
-| extC-def | 749 |
-| pseudo-member | 311 |
+| extC-def | 748 |
+| pseudo-member | 310 |
 | self | 255 |
 | extC-decl | 175 |
 | goto | 137 |
@@ -467,7 +467,6 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfRes.cpp | 6 | 23 | 72 | 73 | 16 | 0 | 0 | 0 | 2 | 46 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfResPcImpl.cpp | 0 | 2 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 3 | 4 | 8 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/cf/CfResTboxImpl.cpp | 135 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 4 | 19 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
@@ -507,7 +506,6 @@ Top TUs by view debt:
 | src/kyoshin/cf/object/CfObjectMove.cpp | 0 | 4 | 0 | 14 | 1 | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 4 | 8 | 10 | 1 | 0 | 0 | 3 | 3 | 0 | 0 | 0 | 11 | 0 |
 | src/kyoshin/cf/object/CfObjectPoint.cpp | 2 | 1 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/cf/object/CfObjectTbox.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/CCharVoice.cpp | 11 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 2 | 22 | 0 | 14 | 1 | 0 | 0 | 0 | 5 | 11 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp | 3 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4550,11 +4548,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfResTboxImpl.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 135,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "schedule_pragma": 0,
-  "void_ptr": 1
+  "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfScript.cpp": {
   "asm_insn_shim": 0,
@@ -4989,9 +4985,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/object/CfObjectTbox.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
-  "pseudo_member": 1,
+  "pseudo_member": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/voice/CCharVoice.cpp": {

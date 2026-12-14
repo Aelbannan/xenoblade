@@ -20,9 +20,12 @@ namespace cf {
         //0x0: vtable 1
         //0x0-71C: CfObjectMove (mField718 is the base's last field)
 
-        void reset();
+        // name-guess (slot 0x48, retail empty): reset.
+        virtual void CObjectParam_UnkVirtualFunc4();
         int CfObject_initialize(CfObjectImpl* impl);
-        void update();
+        // name-guess (slot 0x60): update. Runs the move update, then flushes a
+        // pending helper id.
+        virtual void CfObject_UnkVirtualFunc4();
 
         CfObjectObj();
         virtual ~CfObjectObj();

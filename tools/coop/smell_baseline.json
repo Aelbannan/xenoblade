@@ -1643,9 +1643,9 @@
    "extern_c_nonlbl_def": 23,
    "goto_count": 2,
    "pseudo_member": 46,
-   "ptr_arith": 16,
-   "self_params": 72,
-   "void_ptr": 73
+   "ptr_arith": 14,
+   "self_params": 71,
+   "void_ptr": 67
   },
   "src/kyoshin/cf/CfResObjImpl.cpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {

@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfRes
 // Replace stubs with high-level C/C++ during decomp.
 
+#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -399,21 +400,21 @@ extern "C" char* CfRes_extType(char* base, int index, u32* outType, u32* outFiel
             *outField10 = rec[4];
             // Extension table walk: offsets 0x00/0x04/0x08/0x0B/0x0B(dup)/0x0F/
             // 0x12/0x16 map to class ids 1/2/3/4/4/6/5/7.
-            if (strncmp(result, lbl_eu_804FB214, 3) == 0) {
+            if (strncmp(result, "map", 3) == 0) {
                 *outType = 1;
-            } else if (strncmp(result, lbl_eu_804FB214 + 4, 3) == 0) {
+            } else if (strncmp(result, "mpf", 3) == 0) {
                 *outType = 2;
-            } else if (strncmp(result, lbl_eu_804FB214 + 8, 2) == 0) {
+            } else if (strncmp(result, "id", 2) == 0) {
                 *outType = 3;
-            } else if (strncmp(result, lbl_eu_804FB214 + 0xB, 3) == 0) {
+            } else if (strncmp(result, "lgt", 3) == 0) {
                 *outType = 4;
-            } else if (strncmp(result, lbl_eu_804FB214 + 0xB, 3) == 0) {
+            } else if (strncmp(result, "lgt", 3) == 0) {
                 *outType = 4;
-            } else if (strncmp(result, lbl_eu_804FB214 + 0xF, 2) == 0) {
+            } else if (strncmp(result, "kp", 2) == 0) {
                 *outType = 6;
-            } else if (strncmp(result, lbl_eu_804FB214 + 0x12, 3) == 0) {
+            } else if (strncmp(result, "occ", 3) == 0) {
                 *outType = 5;
-            } else if (strncmp(result, lbl_eu_804FB214 + 0x16, 3) == 0) {
+            } else if (strncmp(result, "bin", 3) == 0) {
                 *outType = 7;
             }
         }
@@ -1336,6 +1337,8 @@ void CfRes_vcall38(void* self) {
 // key) and cut everything from it onward so only the bare name remains.
 // Returns 1 when an extension was removed, 0 when the string is empty, has
 // no '.', or the '.' sits at index 0.
+inline const char* CfRes_extSep() { return "."; }
+
 int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src) {
     dest.mLength = strlen(src);
     strcpy(dest.mString, src);
@@ -1344,11 +1347,11 @@ int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src) {
     if (dest.mLength == 0) {
         extPos = -1;
     } else {
-        u32 sepLen = strlen(sCfResExtSep);
+        u32 sepLen = strlen(CfRes_extSep());
         char* searchEnd = dest.mString - 1;
         char* searchPos = (dest.mString - 1) + dest.mLength;
         while (searchPos > searchEnd) {
-            if (strncmp(searchPos, sCfResExtSep, sepLen) == 0) {
+            if (strncmp(searchPos, CfRes_extSep(), sepLen) == 0) {
                 extPos = (int)(searchPos - dest.mString);
                 goto found_ext;
             }
@@ -1490,9 +1493,9 @@ ResInfoEntry* CfRes_scanTableById(ResInfoEntry* base, int value, int start, int 
 // file handle matches the event; clears its in-flight state and, on a
 // successful read, notifies the entry's lookup object. Returns 1 when an entry
 // was updated, 0 otherwise.
-int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field) {
+bool CfRes_onFileEventDone(cf::CfRes* self, CEventFile* evt, u32 field) {
     if (field != 0) {
-        ResInfoEntry* table = ((cf::CfRes*)self)->mStorage.entries + 3;
+        ResInfoEntry* table = reinterpret_cast<ResInfoStorage*>(&self->mTable)->entries + 3;
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
@@ -1879,8 +1882,8 @@ int CfRes_checkMask_64A08(u8* self, u32 mask) {
 // CfRes::OnFileEvent - async file-read completion for the resource manager:
 // pass the event and its owning-handle field into the per-event handler.
 u32 CfRes_getField4_64A6C(CEventFile* self);
-void ::CfRes::OnFileEvent(CEventFile* ev) {
-    CfRes_onFileEventDone(this, ev, CfRes_getField4_64A6C(ev));
+bool cf::CfRes::OnFileEvent(CEventFile* ev) {
+    return CfRes_onFileEventDone(this, ev, CfRes_getField4_64A6C(ev));
 }
 
 u32 CfRes_getField4_64A6C(CEventFile* self) { return (u32)(uintptr_t)self->mFileHandle; }
@@ -2005,7 +2008,7 @@ void CfRes_reregisterTableEntry(int inst, int index, u8* ptr) {
     if (ptr == 0) {
         return;
     }
-    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mStorage, index, 0);
+    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mTable, index, 0);
     if (entry == 0) {
         return;
     }
@@ -2039,7 +2042,7 @@ int CfRes_resolveTableToken(int inst, int a, int b, int d, int e) {
     if (b == 0) {
         return b;
     }
-    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mStorage, a, d);
+    ResInfoEntry* entry = (ResInfoEntry*)getEntryPtr((char*)&((cf::CfRes*)inst)->mTable, a, d);
     if (CfRes_vcall17(entry, (u32)(uintptr_t)b) != 0) {
         if (CfRes_vcall14(entry) != 0) {
             CfRes_vcall38(entry);
@@ -2124,7 +2127,7 @@ int CfRes_resolveSlotF4(int inst, int a, int b, int c) {
     if (Tok_FormatStr(str, packed, 1, 1) != 0) {
         ml::FixStr<64> path;
         CfRes_stripExtension(path, CfRes_stub_63ACC(&str)->mString);
-        CfRes_strcatAppend((char*)&path, lbl_eu_804FB214 + 0x1a);
+        CfRes_strcatAppend((char*)&path, ".id");
         if (CfRes_dispatchArchiveRead((void*)(uintptr_t)inst, vc, packed, CfRes_stub_63ACC(&path), slot, c) == 0) {
             packed = 0;
         }
@@ -2149,7 +2152,7 @@ int CfRes_resolveSlot130(int inst, int a, int b, int c, int d) {
     if (Tok_FormatStr(str, packed, 1, 1) != 0) {
         ml::FixStr<64> path;
         CfRes_stripExtension(path, CfRes_stub_63ACC(&str)->mString);
-        CfRes_strcatAppend((char*)&path, lbl_eu_804FB214 + 0x1e);
+        CfRes_strcatAppend((char*)&path, ".lod");
         if (CfRes_dispatchArchiveRead((void*)(uintptr_t)inst, (void*)(uintptr_t)a, packed,
                           CfRes_stub_63ACC(&path), slot, d) == 0) {
             packed = 0;
@@ -2218,7 +2221,7 @@ int CfRes_resolveSlot1E4(int inst, int a, int b, int c) {
     }
     CfRes_delegateCleanup(slot);
     ml::FixStr<64> str;
-    str.format(lbl_eu_804FB214 + 0x23, a, b);
+    str.format("mapbdat/jp/bdat_ma%02d%02d.bin", a, b);
     void* vc = CfRes_vcall02(slot, 0);
     if (CfRes_dispatchArchiveRead((void*)(uintptr_t)inst, vc, (u32)(uintptr_t)result, CfRes_stub_63ACC(&str), slot, c) == 0) {
         result = 0;
@@ -2396,10 +2399,6 @@ int CfRes_incField8(u8* self) {
     return ++((CfResSlot*)self)->field_08;
 }
 
-cf::CfRes::~CfRes() {
-    reinterpret_cast<ResInfoTable*>(&mStorage)->~ResInfoTable();
-}
-
 // CTTask<cf::CfResTask> destructor - base dtor body is empty (the deleting
 // CfResTask dtor drives the CProcess teardown). Defined BEFORE the CfResTask
 // dtor so MWCC inlines the base teardown (CProcess dtor + delete flag) into
@@ -2407,14 +2406,9 @@ cf::CfRes::~CfRes() {
 template<>
 inline CTTask<cf::CfResTask>::~CTTask() {}
 
-// Destroy the embedded resource storage at +0x58 (guard checks the +0x54
-// header word), then the CProcess base; the delete-flag path is auto-emitted.
-cf::CfResTask::~CfResTask() {
-    u8* storage = mField54;
-    if (storage != 0) {
-        reinterpret_cast<ResInfoTable*>(storage + 4)->~ResInfoTable();
-    }
-}
+// Destroy the embedded CfRes subobject at +0x54, then the CProcess base;
+// the delete-flag path is auto-emitted.
+cf::CfResTask::~CfResTask() {}
 
 void cf::CfResTask::Init() {}
 
@@ -2425,8 +2419,8 @@ void cf::CfResTask::Draw() {}
 // Term: tear down the embedded resource storage and clear the global
 // manager-singleton state.
 void cf::CfResTask::Term() {
-    CfRes_resetAllEntries(mEntries);
-    CfRes_dtorStoragePlus4(mField54);
+    CfRes_resetAllEntries(reinterpret_cast<ResInfoEntry*>(&mRes.mTable));
+    CfRes_dtorStoragePlus4(reinterpret_cast<u8*>(&mRes));
     gCfResScene = 0;
     gCfResManager = 0;
     gCfResInstance = 0;
@@ -2524,46 +2518,16 @@ void CTTask<cf::CfResTask>::Draw() {
 extern "C" void func_80062BA0() {}
 extern "C" void func_80062CD0() {}
 
-// absorb: split1 retail data sections
-// .data 0x220 handled via pad_data_section in postprocess (retail zeros), .rodata/.sdata/.sdata2/.sbss via source
-
-// Typified retail data (replaces the old generated byte blobs). Layout from
-// build/us/asm/kyoshin/cf/CfRes.s. Reloc sites are zero bytes in the .o, so
-// typed pointer tables match byte-for-byte. Only the first object of each
-// section carries aligned(8) (retail gaps are 1-3 bytes, packed).
-// .rodata type-name strings (sizes = gaps to next label).
-__attribute__((aligned(8), used))
-const char lbl_eu_804FB1E0[0x10] = "cf::CfResTask";
-__attribute__((used))
-const char lbl_eu_804FB1F0[0x18] = "CTTask<cf::CfResTask>";
-__attribute__((used))
-const char lbl_eu_804FB208[0x0C] = "cf::CfRes";
-// .rodata 0x44: bdat column-name block + map path template.
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_804FB214[0x44] = "map\0" "mpf\0" "id\0" "lgt\0" "kp\0" "occ\0" "bin\0" ".id\0" ".lod\0" "mapbdat/jp/bdat_ma%02d%02d.bin";
 // .sdata2 archive keys (defined before the .sdata pointers below).
 __declspec(section ".sdata2") __attribute__((aligned(8), used))
 const char lbl_eu_806661F0[4] = "KYP";
 __declspec(section ".sdata2") __attribute__((used))
 const char lbl_eu_806661F4[0x0C] = "DAP1";
-// Forward views of .data tables (this TU's compiler-emitted vtable/RTTI area):
-// UNDEF here, addresses only, zero bytes in-file.
-extern const void* lbl_eu_805267C8[];
-extern const void* lbl_eu_80526810[];
-extern const void* lbl_eu_805268B8[];
-// .sdata 0x28: archive-key pointers + RTTI typeinfo pairs + "." separator.
+// .sdata archive-key pointers (MWCC emits compiler RTTIs + "." right after).
 __attribute__((aligned(8), used))
 const char* gResKeyKyp = lbl_eu_806661F0;
 __attribute__((used))
 const char* gResKeyDap1 = lbl_eu_806661F4;
-__attribute__((used))
-const void* __RTTI__Q22cf9CfResTask[2] = { lbl_eu_804FB1E0, lbl_eu_805267C8 };
-__attribute__((used))
-const void* lbl_eu_80661A30[2] = { lbl_eu_804FB1F0, lbl_eu_80526810 };
-__attribute__((used))
-const void* __RTTI__Q22cf5CfRes[2] = { lbl_eu_804FB208, lbl_eu_805268B8 };
-__attribute__((used))
-char sCfResExtSep[8] = ".";
 // .sbss 0x10: manager/instance state (retail sizes; 80663D84 has no named
 // users, covered by the static pad word).
 u32 gCfResManager;

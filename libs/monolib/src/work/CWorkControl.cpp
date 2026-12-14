@@ -1,70 +1,20 @@
 #include "monolib/work.hpp"
-#include "monolib/data_vtables.hpp"
-#include "decomp.h"
+#include "monolib/device/CDevice.hpp"
 
-// Minimal forward declaration of CDevice for the getInstance() call in
-// wkStandbyLogout (emits the retail-mangled getInstance__7CDeviceFv).
-// The full monolib/device/CDevice.hpp cannot be included here: it pulls in
-// CDeviceBase.hpp whose inline virtual dtor makes MWCC declare the __RTTI__
-// chain internally, colliding with the C-linkage void* __RTTI__ declarations
-// this TU needs for its manual RTTI base list (MWCC "illegal name overloading").
-class CDevice {
-public:
-    static CDevice* getInstance();
-};
-
-// Data owned by this TU (blob monolibdata1d dissolve):
-//   lbl_eu_80522678 (.rodata) = CWorkControl RTTI name string
-//   lbl_eu_80522688 (.rodata) = work-flow display-name pool (retail bytes)
-//   lbl_eu_806635B0 (.sdata)  = lbl_eu_806635B0 {name, base-list}
-//   lbl_eu_8056B7C8 (.data)   = CWorkControl vtable
-//   lbl_eu_8056B868 (.data)   = RTTI base list {IWE,0,CWT,0,0,0}
-//   CWorkControl::spInstance (.sbss) is defined below.
-extern "C" const char lbl_eu_80522678[] = "CWorkControl";
-extern "C" const char lbl_eu_80522688[0x80] =
-    "CWorkFlowTvMode\0"
-    "CWorkFlowSetup\0"
-    "CWorkFlowShutdownAll\0"
-    "CWorkFlowWiiMenu\0"
-    "CWorkFlowWiiReset\0"
-    "CWorkFlowWiiPowerOff\0"
-    "CWorkControl\0";
-
-extern IWorkEventVtbl lbl_eu_8056B7C8;
-extern RttiBaseList2 lbl_eu_8056B868;
-
-// lbl_eu_806635B0 = {name, base-list} (.sdata).
-u32 lbl_eu_806635B0[2] = {(u32)lbl_eu_80522678, (u32)&lbl_eu_8056B868};
-
-IWorkEventVtbl lbl_eu_8056B7C8 = {
-    (u32)&lbl_eu_806635B0, 0, (u32)&__dt__12CWorkControlFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__11CWorkThreadFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__12CWorkControlFv,
-    (u32)&wkStandbyLogout__12CWorkControlFv, (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-};
-RttiBaseList2 lbl_eu_8056B868 = {
-    (u32)&__RTTI__10IWorkEvent, 0, (u32)&__RTTI__11CWorkThread, 0, 0, 0,
-};
+// Retail CWorkControl defined setFlowTvMode/ShutdownAll/WiiMenu/WiiReset/
+// WiiPowerOff alongside setFlowSetup; mwldeppc dead-stripped those five
+// methods but kept their string literals in this TU's @stringBase0 pool.
+void CWorkControl_flowNames(const char** out) {
+    out[0] = "CWorkFlowTvMode";
+    out[1] = "CWorkFlowSetup";
+    out[2] = "CWorkFlowShutdownAll";
+    out[3] = "CWorkFlowWiiMenu";
+    out[4] = "CWorkFlowWiiReset";
+    out[5] = "CWorkFlowWiiPowerOff";
+}
 
 CWorkControl* CWorkControl::spInstance;
 CWorkControl::CWorkControl(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, MAX_CHILD){
-    *(IWorkEventVtbl**)this = &lbl_eu_8056B7C8;
     spInstance = this;
     mType = THREAD_CWORKCONTROL;
 }
@@ -83,7 +33,7 @@ bool CWorkControl::setFlowSetup(){
         return true;
     }
 
-    name = &lbl_eu_80522688[0x10];
+    name = "CWorkFlowSetup";
     pControl = CWorkControl::getInstance();
     CWorkFlowSetup::create(name, pControl);
     return true;
@@ -156,7 +106,7 @@ bool CWorkControl::wkStandbyLogout(){
 // the size codegen (now the -O4,s unit flag) is required. cycle witness-gate: abi-boundary (rho r30->r31) -
 // witness-CLOSED, only FULL_MATCH can accept.
 CWorkControl* CWorkControl::create(CWorkThread* pParent){
-    const char* name = lbl_eu_80522688 + 0x6C;
+    const char* name = "CWorkControl";
     CWorkControl* pWorkControl =
         new (CWorkThreadSystem::getWorkMem()) CWorkControl(name, pParent);
     CWorkUtil::entryWork(pWorkControl, pParent, false);

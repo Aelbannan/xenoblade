@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
@@ -135,23 +136,22 @@ extern u32 __ptmf_null[3];
 // an `__F...` arg suffix appended by the MWCC mangler).
 extern "C" void __ct__8CProcessFv(CProcess* p);
 
+class CEventFile;
+
 namespace cf {
 
-class CfRes {
+class CfRes : public IWorkEvent {
 public:
     CfRes();
-    ~CfRes();
+    virtual ~CfRes() {}
+    virtual bool OnFileEvent(CEventFile* ev);
 
-    /* 0x00 */ u32 field_00;            // manager header word
-    /* 0x04 */ ResInfoStorage mStorage; // embedded resource storage (torn down by ~CfRes via __dt__8006754C)
+    /* 0x04 */ ResInfoTable mTable;
 };
 
-// CRTP task base (CTTask<CfResTask>) occupies 0x00-0x54; the embedded resource
-// storage lives past the base. Term() tears it down via CfRes_dtorStoragePlus4 and
-// CfRes_resetAllEntries (the +0x58 region doubles as a ResInfoEntry array and a
-// ResInfoStorage container). novtable: the retail ~CfResTask stores no vptr
-// (same pattern as IUIWindow / CUIErrMesWin).
-class __declspec(novtable) CfResTask : public CTTask<CfResTask> {
+// CRTP task base (CTTask<CfResTask>) occupies 0x00-0x54; the embedded CfRes
+// manager subobject lives at +0x54.
+class CfResTask : public CTTask<CfResTask> {
 public:
     virtual ~CfResTask();
     void Term();
@@ -160,20 +160,9 @@ public:
     virtual void Move();
     virtual void Draw();
 
-    /* 0x54 */ u8 mField54[4];              // header of the embedded storage object
-    /* 0x58 */ ResInfoEntry mEntries[0x82]; // entry array (also a ResInfoStorage)
+    /* 0x54 */ CfRes mRes;
 };
 } // namespace cf
-
-// The retail OnFileEvent symbol is a global-namespace CfRes member (MWCC
-// emits the IWorkEvent override of the cf-namespace manager class with the
-// base interface's global namespace context - same quirk as CTaskREvent).
-// Declared here at global scope so the compiled mangled name matches retail.
-class CEventFile;
-class CfRes {
-public:
-    void OnFileEvent(CEventFile* ev);
-};
 
 // String-keyed record: 4-byte key string at +0 (compared via strcmp against
 // gResKeyDap1, e.g. "DAP1") with a count word at +4.
@@ -208,11 +197,6 @@ extern const char* gResKeyDap1;
 // Name-key string pointer (in .sdata; table key compared by CfRes_lookupStrTable).
 extern const char* gResKeyKyp;
 
-// Extension separator character (in .sdata, ".\0"): the key CfRes_stripExtension
-// strips from the end of a path. Declared as a scalar (not an array) so MWCC
-// emits the retail @sda21 addressing.
-extern char sCfResExtSep[8]; // name-guess: retail .sdata:0x80661A40 string "."; sole use is extension stripping
-
 // Reset the ResInfoEntry array (defined in kyoshin/cf/IResInfo.cpp).
 void CfRes_resetAllEntries(ResInfoEntry* entry);
 
@@ -222,10 +206,6 @@ extern u32 gCfResManager;
 // Effect-singleton manager object (array form forces @ha/@l address refs;
 // also declared in kyoshin/CTaskGameEff.hpp).
 extern u32 gEffectSystem[];
-
-// Shared string table in .rodata (path-format strings; CfRes_resolveSlot1E4
-// formats from +0x23).
-extern char lbl_eu_804FB214[];
 
 // C-linkage runtime import (retail symbol name - keep linkage/signatures verbatim)
 extern "C" long __ptmf_test(void* ptmf);
@@ -245,7 +225,7 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 int CfResEntry_decRefCount(u8* entry);
 int CfResEntry_incRefCount(u8* entry);
 extern "C" int CfRes_getResFileSize(u8* res);
-int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field);
+bool CfRes_onFileEventDone(cf::CfRes* self, CEventFile* evt, u32 field);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 

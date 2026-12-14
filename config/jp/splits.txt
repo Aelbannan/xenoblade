@@ -6763,13 +6763,20 @@ monolib/src/scn/CScnRootNw4r.cpp:
 	.sdata2     start:0x8066D1A8 end:0x8066D1C0
 
 monolib/src/scn/CScnTexWorkMan.cpp:
-	extab       start:0x8001ECBC end:0x8001ED44
-	extabindex  start:0x800368B4 end:0x80036944
-	.text       start:0x804900BC end:0x80491E74
+	extab       start:0x8001ECBC end:0x8001ED04
+	extabindex  start:0x800368B4 end:0x800368E4
+	.text       start:0x804900BC end:0x804903B8
 	.rodata     start:0x80527938 end:0x80527958
-	.data       start:0x80572018 end:0x805720B0
-	.sdata      start:0x806662C8 end:0x806662E0
+	.data       start:0x80572018 end:0x80572040
+	.sdata      start:0x806662C8 end:0x806662D8
 	.sbss       start:0x806681C0 end:0x806681E0
+
+monolib/src/scn/CScnUtilNw4r.cpp:
+	extab       start:0x8001ED04 end:0x8001ED44
+	extabindex  start:0x800368E4 end:0x80036944
+	.text       start:0x804903B8 end:0x80491E74
+	.data       start:0x80572040 end:0x805720B0
+	.sdata      start:0x806662D8 end:0x806662E0
 	.sdata2     start:0x8066D1C0 end:0x8066D1D0
 
 monolib/src/scn/CScnVirtualLight.cpp:

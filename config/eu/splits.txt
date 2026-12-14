@@ -4861,9 +4861,14 @@ monolib/src/scn/CScnRootNw4r.cpp:
 	.text       start:0x80492E5C end:0x80494130
 
 monolib/src/scn/CScnTexWorkMan.cpp:
-	extab       start:0x8001EE10 end:0x8001EE98
-	extabindex  start:0x80036BBC end:0x80036C4C
-	.text       start:0x80494130 end:0x80495EE8
+	extab       start:0x8001EE10 end:0x8001EE58
+	extabindex  start:0x80036BBC end:0x80036BEC
+	.text       start:0x80494130 end:0x8049442C
+
+monolib/src/scn/CScnUtilNw4r.cpp:
+	extab       start:0x8001EE58 end:0x8001EE98
+	extabindex  start:0x80036BEC end:0x80036C4C
+	.text       start:0x8049442C end:0x80495EE8
 
 monolib/src/scn/CScnVirtualLight.cpp:
 	extab       start:0x8001EE98 end:0x8001F040

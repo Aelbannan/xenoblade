@@ -553,7 +553,7 @@
   "main/monolib/src/scn/CScnMem": 6,
   "main/monolib/src/scn/CScnRoot": 1,
   "main/monolib/src/scn/CScnRootNw4r": 16,
-  "main/monolib/src/scn/CScnTexWorkMan": 22,
+  "main/monolib/src/scn/CScnTexWorkMan": 13,
   "main/monolib/src/scn/CScnVirtualLight": 12,
   "main/monolib/src/scn/CScn_80496B0C": 16,
   "main/monolib/src/scn/CVirtualLightObj": 14,

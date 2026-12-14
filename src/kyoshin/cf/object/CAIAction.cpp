@@ -18,6 +18,7 @@
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 
 #include <cstring>
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
@@ -428,9 +429,9 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
             // Element-row gate; inner dispatch keyed on 0x45/46/47 only.
             if (!(unkB14->unk64 & 4))
                 return 0;
-            void* obj = getEffOwner(static_cast<cf::CfObjectMove*>(unkB14));
+            cf::CfObjectEne* obj = getEffOwner__(unkB14);
             void* elem = CPartsChange_FindActorById(CPartsChange_GetActorTable(),
-                                       ((CAIChDataView*)obj)->field45C0);
+                                       obj->field_0x45c0);
             if (elem == 0)
                 return 0;
             s16 ev = ((CAIElemA4View*)elem)->fieldA2;

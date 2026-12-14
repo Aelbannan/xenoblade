@@ -19,6 +19,7 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // The CfBdat static members are kept for the file-data assignment functions.
 extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern float gFldMapRowTimer;   // fld-map cache float
+extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
 
 namespace cf{
 

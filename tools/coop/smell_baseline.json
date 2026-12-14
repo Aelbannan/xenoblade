@@ -1442,12 +1442,12 @@
    "void_ptr": 13
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "deref_arith": 38,
+   "deref_arith": 37,
    "extern_c_nonlbl_decl": 43,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
-   "ptr_arith": 81,
-   "void_ptr": 102
+   "ptr_arith": 80,
+   "void_ptr": 101
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1531,7 +1531,7 @@
   "src/kyoshin/cf/CfBdat.cpp": {
    "extern_c_nonlbl_decl": 7,
    "extern_c_nonlbl_def": 10,
-   "void_ptr": 24
+   "void_ptr": 23
   },
   "src/kyoshin/cf/CfCam.cpp": {
    "extern_c_nonlbl_decl": 28,
@@ -1709,7 +1709,7 @@
    "goto_count": 3,
    "ptr_arith": 5,
    "self_params": 14,
-   "void_ptr": 18
+   "void_ptr": 17
   },
   "src/kyoshin/cf/CtrlEnemy.cpp": {
    "goto_count": 34,
@@ -1795,7 +1795,7 @@
   },
   "src/kyoshin/cf/chain/CChainActorEne.cpp": {
    "extern_c_nonlbl_decl": 3,
-   "void_ptr": 15
+   "void_ptr": 7
   },
   "src/kyoshin/cf/chain/CChainActorList.cpp": {
    "extern_c_nonlbl_def": 2,
@@ -1805,7 +1805,7 @@
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
    "extern_c_nonlbl_decl": 2,
    "goto_count": 10,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/chain/CChainCombo.cpp": {
    "ptr_arith": 1,
@@ -1846,7 +1846,7 @@
    "deref_arith": 16,
    "goto_count": 20,
    "ptr_arith": 24,
-   "void_ptr": 41
+   "void_ptr": 40
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,
@@ -1879,7 +1879,7 @@
    "void_ptr": 15
   },
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
    "deref_arith": 2,
@@ -1911,7 +1911,7 @@
    "goto_count": 1,
    "pseudo_member": 4,
    "ptr_arith": 1,
-   "void_ptr": 15
+   "void_ptr": 14
   },
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
@@ -2039,7 +2039,7 @@
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
    "goto_count": 7,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "goto_count": 9,
@@ -2079,12 +2079,12 @@
   },
   "src/kyoshin/code_800B06A4.cpp": {
    "deref_arith": 8,
-   "extern_c_nonlbl_decl": 34,
+   "extern_c_nonlbl_decl": 33,
    "extern_c_nonlbl_def": 30,
    "goto_count": 59,
    "pseudo_member": 5,
    "ptr_arith": 50,
-   "void_ptr": 232
+   "void_ptr": 231
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,
@@ -2145,10 +2145,7 @@
   "src/kyoshin/help/CHelp_CloseSysMenu.cpp": {},
   "src/kyoshin/help/CHelp_EndEvent.cpp": {},
   "src/kyoshin/help/CHelp_EnemyCount.cpp": {},
-  "src/kyoshin/help/CHelp_EnemyEnable.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/help/CHelp_EnemyEnable.cpp": {},
   "src/kyoshin/help/CHelp_EtherMake.cpp": {},
   "src/kyoshin/help/CHelp_Exchange.cpp": {},
   "src/kyoshin/help/CHelp_GameOver.cpp": {},
@@ -2163,9 +2160,7 @@
   "src/kyoshin/help/CHelp_Talk.cpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/help/CHelp_Target.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/help/CHelp_Target.cpp": {},
   "src/kyoshin/help/CHelp_ToAttack.cpp": {},
   "src/kyoshin/main.cpp": {
    "void_ptr": 6
@@ -2250,10 +2245,10 @@
    "self_params": 1
   },
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 2,
    "goto_count": 3,
-   "void_ptr": 34
+   "void_ptr": 30
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "extern_c_nonlbl_decl": 1,

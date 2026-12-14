@@ -27,6 +27,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
@@ -633,9 +634,9 @@ void cf::CfObjectMove::resetMoveTarget() {
         ColiSetAxisBlockInverse(&this->mColi, &this->mPos.x);
     }
     int force = 0;
-    void* enemy = getEffOwner((void*)this);
+    cf::CfObjectEne* enemy = getEffOwner__(this);
     if (enemy != 0) {
-        if (((cf::CfObjectMoveAD86View*)enemy)->field_45CA & 1) {
+        if (enemy->field_0x45ca & 1) {
             force = 1;
         }
     }

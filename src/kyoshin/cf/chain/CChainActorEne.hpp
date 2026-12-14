@@ -3,10 +3,10 @@
 #include <types.h>
 #include "kyoshin/cf/chain/CChainActor.hpp"
 
-struct EneChainObj;
 struct BattleActor;
 
 namespace cf {
+    class CfObjectEne;
     // Enemy chain participant (size 0x80). Its vtable (retail 0x80538458) is
     // emitted by CChainActorEne.o, the key-function TU; the ctor and dtor
     // live in CChainActorList.o, so the dtor is declared after the overrides.
@@ -32,8 +32,8 @@ namespace cf {
 
         // Inline helpers used by the enemy-chain virtuals. Definitions live
         // in CChainActorEne.cpp next to the view types.
-        static inline bool isChainEneSpecial(EneChainObj* obj);
-        static inline EneChainObj* findChainEneTimeline();
-        static inline BattleActor* findChainEneActor(EneChainObj* obj);
+        static inline bool isChainEneSpecial(CfObjectEne* obj);
+        static inline CfObjectEne* findChainEneTimeline();
+        static inline BattleActor* findChainEneActor(CfObjectEne* obj);
     };
 }

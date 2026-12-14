@@ -143,14 +143,6 @@ struct CfResLookupEntry {
     /* 0x32 */ u8 field_32;   // attribute id
 };
 
-// Enemy-object flag view returned by getEffOwner: the u16 flag word at
-// +0x45CA and the u32 at +0x3374 are read/written by tickReloadState.
-struct CfResEneObj {
-    u8 field_00[0x3374];
-    /* 0x3374 */ u32 field_3374;
-    u8 field_3378[0x1252];    // 0x3378..0x45C9
-    /* 0x45CA */ u16 field_45CA;
-};
 
 // Entry returned by CfRes_findIdInRange (device search); bumpReloadDeviceCounts increments
 // the s16 counters at +0x38/+0x3A.
@@ -204,11 +196,6 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2, u16*
 int testReloadSub(u32 type, int sub);
 void runReloadMain(const ml::CVec3* pos);
 
-// getEffOwner__ (retail C++ symbol getEffOwner____FPv, single void*
-// parameter): a plain C++ declaration (not extern "C") yields the matching
-// linker name. Return type is void* to match CfObjectPc.hpp (the same
-// function is declared there first; C++ rejects differing return types).
-extern void* getEffOwner__(void* obj);
 
 // Forward decl for the C-ABI player helpers declared above.
 namespace cf { class CfObjectMove; }

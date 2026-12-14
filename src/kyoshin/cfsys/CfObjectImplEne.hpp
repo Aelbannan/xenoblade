@@ -21,11 +21,6 @@ struct CfObjectImplEneActor {
 };
 
 // Object at field_14->field_C4: float written at +0x50C.
-// Result of getEffOwner(self->field_14): u16 flag word at +0x45CA.
-struct CfObjectImplEneFlag {
-    u8 _pad00[0x45CA];                       // 0x00-0x45C9
-    u16 field_45CA;                          // 0x45CA
-};
 
 // Position block returned by the vtable[0x128] target objects: x/y/z floats.
 struct CfImplEnePos {
@@ -85,7 +80,6 @@ void* CfRes_getInstPtr224();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // C++-mangled imports (declared so MWCC emits the retail mangled names).
-extern "C" void* getEffOwner____FPv(void* obj);
 
 // findObjectById__Fi is declared (void* return) by code_802B8A3C.hpp via
 // CBattleManager.hpp - same mangled name, do not redeclare here.

@@ -628,7 +628,5 @@ extern u16 gmGlobalFlag44;
 // ml::rad2deg / ml::deg2rad are already declared `const float` in
 // CfObjectModel.hpp (in the CfObjectActor.hpp chain) - reuse those.
 
-// .sbss bdat table pointers used by CObjectParam_UnkVirtualFunc4.
-extern u8* gpBdatFetchCache;
 
 #endif

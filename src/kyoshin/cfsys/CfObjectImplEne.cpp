@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
@@ -68,8 +69,8 @@ void cf::CfObjectImplEne::updateState() {
     int subOk = 0;
     int stateOk = 0;
     int actorOk = 0;
-    cf::CfObjectImplEneFlag* flags = (cf::CfObjectImplEneFlag*)getEffOwner____FPv(mDriver);
-    if ((flags->field_45CA & 2) == 0) {
+    cf::CfObjectEne* ene = getEffOwner__(mDriver);
+    if ((ene->field_0x45ca & 2) == 0) {
         battleObj = mActor;
         int id = *battleObj->CActorState::unk4->getStateData();
         if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
@@ -260,7 +261,7 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 // already tracked by the battle manager, applies the shared action from
 // vtable[0x4C] of the own sub-object and counts it.
 int cf::CfObjectImplEne::scanTimelineCount() {
-    void* obj = getEffOwner____FPv(static_cast<cf::CfObjectMove*>(mActor));
+    cf::CfObjectEne* obj = getEffOwner__(mActor);
 
     cf::CfObjectImplEneActor* actor = (cf::CfObjectImplEneActor*)lookupCA0By45C0(obj);
     int count = 0;
@@ -268,7 +269,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
         BOOL v = mActor->CObjectParam_getSelfObjectId();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = (cf::CfObjectActor*)getEffOwner____FPv((void*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
+            cf::CfObjectActor* p = getEffOwner__((cf::CfObject*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
             if (p == 0) continue;
             if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;

@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
@@ -597,15 +598,12 @@ bool cf::CfObjectEff::testFlagA4___(u16 flags) {
 } // namespace cf
 
 
-// Container-of helper (retail symbol getEffOwner____FPv): obj points at a
-// CfObject-family sub-object embedded at +0x3E9C inside its owner. Returns
-// the owner when the +0x64 flag word has bit 4 set, else nullptr. The
-// nested null guard returns `obj` (0 there) so MWCC tail-returns via
-// `beqlr cr1`, matching retail.
-void* getEffOwner__(void* obj) {
-    if (obj != 0 && (static_cast<cf::CfObject*>(obj)->unk64 & 0x4) != 0) {
-        if (obj == 0) return obj;
-        return static_cast<u8*>(obj) - 0x3E9C;
+// Enemy downcast: bit 4 of the +0x64 flag word marks an enemy object. The
+// static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
+// carries its own null guard (the retail `beqlr cr1`).
+cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
+    if (obj != 0 && (obj->unk64 & 0x4) != 0) {
+        return static_cast<cf::CfObjectEne*>(obj);
     }
     return 0;
 }

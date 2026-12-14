@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/chain/CChainActorEne.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
@@ -21,19 +22,7 @@
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindActorByObj(void* list, void* obj);
 extern "C" void* CPartsChange_FindActorById(void* list, u32 id);
-void* getEffOwner__(void* obj);
 
-
-// Layout view of the enemy chain actor's timeline object (the object reached
-// through this->unk0 (rebased +0x3E9C) and passed through getEffOwner).
-struct EneChainObj {
-    u8  _pad0[0x3f00];
-    u32 flag;   //0x3f00 - bit2 indicates a valid/vital timeline itself
-    u8  _pad1[0x24];
-    u16 type;   //0x3f28
-    u8  _pad2[0x696];
-    u16 id;     //0x45c0
-};
 
 // Battle-actor mash returned by CPartsChange_FindActorById; only the low flag word is read.
 struct BattleActor {
@@ -45,7 +34,7 @@ struct BattleActor {
 struct GlistNode {
     struct GlistNode* next;   //0x00
     u32  field_04;            //0x04
-    void* obj;                //0x08
+    cf::CfObject* obj;        //0x08
 };
 
 // List header whose 0x04 field is the sentinel node of the circular list.
@@ -105,10 +94,10 @@ void cf::CChainActorEne::makeEffect() {
 // True if this actor's timeline object is the one currently wired into the
 // battle parts system, or if it carries the special 0x96b enemy-chain type.
 int cf::CChainActorEne::isPrimary() const {
-    EneChainObj* obj = (EneChainObj*)getEffOwner__(static_cast<cf::CfObjectMove*>(unk0));
+    cf::CfObjectEne* obj = getEffOwner__(unk0);
     if (obj != 0) {
-        if (obj == (EneChainObj*)CPartsChange_FindActorByObj(CPartsChange_GetActorTable(), (void*)obj)) return 1;
-        if (obj->type == 0x96b) return 1;
+        if (obj == (cf::CfObjectEne*)CPartsChange_FindActorByObj(CPartsChange_GetActorTable(), (void*)obj)) return 1;
+        if (obj->unk8C_3 == 0x96b) return 1;
     }
     return 0;
 }
@@ -118,13 +107,13 @@ int cf::CChainActorEne::isPrimary() const {
 // second object.
 int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
     if (arg2->unk64 & 4) {
-        void* a1 = static_cast<cf::CfObjectMove*>(unk0);
-        EneChainObj* e1 = (EneChainObj*)getEffOwner__(a1);
-        EneChainObj* e2 = (EneChainObj*)getEffOwner__(static_cast<cf::CfObjectMove*>(arg2));
-        if (e1->id == e2->id) return 1;
-        int s1 = (e1->type == 0x96b) || (e1->type == 0x96c);
+        cf::CfObject* a1 = unk0;
+        cf::CfObjectEne* e1 = getEffOwner__(a1);
+        cf::CfObjectEne* e2 = getEffOwner__(arg2);
+        if (e1->field_0x45c0 == e2->field_0x45c0) return 1;
+        int s1 = (e1->unk8C_3 == 0x96b) || (e1->unk8C_3 == 0x96c);
         if (s1) {
-            int s2 = (e2->type == 0x96b) || (e2->type == 0x96c);
+            int s2 = (e2->unk8C_3 == 0x96b) || (e2->unk8C_3 == 0x96c);
             if (s2) return 1;
         }
     }
@@ -137,42 +126,42 @@ int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
 // 0x96b timeline and uses that id; otherwise it falls back to the actor's own
 // timeline object.
 // Special enemy-chain types (0x96b/0x96c) share the 0x96b timeline.
-inline bool cf::CChainActorEne::isChainEneSpecial(EneChainObj* obj) {
+inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return obj->type == 0x96b || obj->type == 0x96c;
+        return obj->unk8C_3 == 0x96b || obj->unk8C_3 == 0x96c;
     }
     return false;
 }
 
 // Scan the gimmick-object circular list for the 0x96b timeline owner.
-inline EneChainObj* cf::CChainActorEne::findChainEneTimeline() {
+inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     GlistList* list = (GlistList*)getReslistB48();
     for (GlistNode* node = list->field_04->next; node != list->field_04; node = node->next) {
-        EneChainObj* o = (EneChainObj*)getEffOwner__(node->obj);
-        if (o != 0 && (int)o->type == 0x96b) {
+        cf::CfObjectEne* o = getEffOwner__(node->obj);
+        if (o != 0 && (int)o->unk8C_3 == 0x96b) {
             return o;
         }
     }
     return 0;
 }
 
-inline BattleActor* cf::CChainActorEne::findChainEneActor(EneChainObj* obj) {
+inline BattleActor* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj->id);
+        return (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj->field_0x45c0);
     }
     return 0;
 }
 
 int cf::CChainActorEne::hasStock() const {
-    void* a0 = static_cast<cf::CfObjectMove*>(unk0);
-    if (cf::CChainActorEne::isChainEneSpecial((EneChainObj*)getEffOwner__(a0))) {
+    cf::CfObject* a0 = unk0;
+    if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a0))) {
         BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->flagA0 >> 1) & 1;
     }
-    void* a2 = static_cast<cf::CfObjectMove*>(unk0);
-    EneChainObj* o2 = (EneChainObj*)getEffOwner__(a2);
+    cf::CfObject* a2 = unk0;
+    cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        BattleActor* act = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), o2->id);
+        BattleActor* act = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), o2->field_0x45c0);
         if (act != 0) return (act->flagA0 >> 1) & 1;
     }
     return 0;
@@ -182,15 +171,15 @@ int cf::CChainActorEne::hasStock() const {
 // through the timeline object of this chain actor, for both the special
 // enemy chain case and the plain self case.
 void cf::CChainActorEne::clearStock() const {
-    void* a1 = static_cast<cf::CfObjectMove*>(unk0);
-    if (cf::CChainActorEne::isChainEneSpecial((EneChainObj*)getEffOwner__(a1))) {
+    cf::CfObject* a1 = unk0;
+    if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a1))) {
         BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) act->flagA0 &= ~2;
     }
-    void* a2 = static_cast<cf::CfObjectMove*>(unk0);
-    EneChainObj* obj2 = (EneChainObj*)getEffOwner__(a2);
+    cf::CfObject* a2 = unk0;
+    cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        BattleActor* act2 = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj2->id);
+        BattleActor* act2 = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj2->field_0x45c0);
         if (act2 != 0) act2->flagA0 &= ~2;
     }
 }
@@ -198,11 +187,11 @@ void cf::CChainActorEne::clearStock() const {
 // Classifies the actor's timeline object: 0x96b -> 0, 0x96c -> 1, missing -> 4,
 // otherwise 3 minus (vtable state hook result truth).
 int cf::CChainActorEne::getSlotType() {
-    void* addr = static_cast<cf::CfObjectMove*>(unk0);
-    EneChainObj* obj = (EneChainObj*)getEffOwner__(addr);
+    cf::CfObject* addr = unk0;
+    cf::CfObjectEne* obj = getEffOwner__(addr);
     if (obj != 0) {
-        if (obj->type == 0x96b) return 0;
-        if (obj->type == 0x96c) return 1;
+        if (obj->unk8C_3 == 0x96b) return 0;
+        if (obj->unk8C_3 == 0x96c) return 1;
         int v = isPrimary();
         // 3 when hook false, 2 when true - a small-constant ternary if-converts
         // to MWCC's branchless neg/or/srawi/addi (sign mask of v plus 3).

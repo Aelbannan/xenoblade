@@ -43,6 +43,7 @@
 // properly-typed declarations from those headers.
 #define Tok_FormatStr cfObjectMapFunc_800AA33C
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #undef Tok_FormatStr
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -1079,7 +1080,6 @@ void MiniMapResetLayoutAnims();
 // lwz getters - return global vars
 extern u32 gCachedFldMapRow;
 extern u32 gCurFldMapRow;
-extern u32 gpBdatFetchCache;
 extern u8 gmGlobalFlag34;
 extern u8 gmVoiceFlag5D;
 extern u8 gNandTeardownByte;
@@ -4827,17 +4827,14 @@ void cf::CfGameManager::func_80085978(int param) {
             CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
         }
 
-        // Item-list sweep through getEffOwner's flag view. Retail table
-        // lbl_eu_80528600 (cf::CfObjectColl) has copyCollPosition at +0xB8;
-        // call through the Coll tree (macro-included above) so MWCC emits a
-        // no-arg bctrl (main-tree applyMoveOffset(vec,float) would load r4/f1).
+        // Enemy sweep: refresh each enemy's battle status (CActorParam
+        // primary-vtable slot 0xB8).
         reslist<cf::CfObject*>* list = getReslistB48();
         _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
         while (node != list->mStartNodePtr) {
-            cf::CfObjectColl* obj =
-                static_cast<cf::CfObjectColl*>(getEffOwner(node->mItem));
+            cf::CfObjectEne* obj = getEffOwner__(node->mItem);
             if (obj != nullptr) {
-                obj->copyCollPosition();
+                obj->CActorParam_refreshBattleStatus();
             }
             node = node->mNext;
         }
@@ -5179,7 +5176,7 @@ int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtA
 
 u32 cf::CfGameManager::getGlobalWord64184Dup() { return gCurFldMapRow; }
 
-u32 cf::CfGameManager::getGlobalPtr6409C() { return gpBdatFetchCache; }
+u32 cf::CfGameManager::getGlobalPtr6409C() { return reinterpret_cast<u32>(gpBdatFetchCache); }
 
 u32 cf::CfGameManager::getGlobalPtr640A8() { return (u32)::cf::CfBdat::spFldMapListFileData; }
 

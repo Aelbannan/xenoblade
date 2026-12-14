@@ -276,7 +276,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         u8 letter = (u8)((w456c & 0xF) + 0x30);
         eneLvColumn[3] = letter;
         eneScaleColumn[3] = letter;
-        u8* bdat9c = gpBdatFetchCache;
+        u8* bdat9c = static_cast<u8*>(gpBdatFetchCache);
         s8 sn = (s8)getBdatStringColumnValue(bdat9c, eneScaleColumn, (u16)half);
         u0A.w = getBdatStringColumnValue(bdat, "scale", this->unk8C_3);
         s8 s2 = (s8)getBdatStringColumnValue(bdat9c, eneScaleColumn, (u16)half);

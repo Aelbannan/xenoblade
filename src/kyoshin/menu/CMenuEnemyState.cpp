@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -27,8 +28,6 @@ extern "C" void* CPartsChange_GetEnemySlotAt(void* a, u32 idx);
 extern "C" void* lookupCA0By45C0(void);
 int sprintf(char*, const char*, ...);
 // Retail linker name is the already-mangled C++ symbol.
-extern "C" void* getEffOwner____FPv(void* obj);
-void* getEffOwner(void* obj);
 
 // CPcSelectCursor vtable (.data; the retail ctor stores its address at +0x00).
 // (Mini-vtable decl lives in the .cpp: MWCC rejects an hpp extern for it.)
@@ -61,6 +60,7 @@ extern s16 sEnemyColorQuad7[];
 
 #include "monolib/scn.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -224,17 +224,7 @@ struct ObjFlagBits {
     u32 f30 : 1;     // msb 30  -> panelData[0x1C]
 };
 
-// getEffOwner(obj) result: u16 id at +0x3F28 (BdatGetU8Direct key).
-struct AD860Result {
-    u8 gap00[0x3F28];
-    u16 id3F28;           // +0x3F28
-};
 
-// CPartsChange_GetEnemySlotAt list entry: actor id at +0x3F10.
-struct EnemySlotListEntry {
-    u8 gap00[0x3F10];
-    u32 id3F10;           // +0x3F10
-};
 
 // actor2 vt[0x298]() result: sub-object pointer at +0x50.
 struct Obj298View {
@@ -1824,10 +1814,10 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
                       0xEDE80000 - 0x2501);
         this->EneSt_ScanSlotHighlight(actor2);
 
-        void* sub = getEffOwner____FPv(obj);
+        cf::CfObjectEne* sub = getEffOwner__(reinterpret_cast<cf::CfObject*>(obj));
         if (sub != NULL) {
             u8 v = BdatGetU8Direct((const void*)::cf::CfBdat::spCurBtlEneListFileData, "frame",
-                                 static_cast<AD860Result*>(sub)->id3F28);
+                                 sub->unk8C_3);
             // Retail clrlwi's the result - keep the u8 narrowing.
             switch (v) {
             case 1:
@@ -2088,7 +2078,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
     // colorer always pops sub first (degree-driven), so no declaration order
     // reaches mismatch 0; see session notes for the full tried matrix.
     void* list;
-    void* sub;
+    cf::CfObjectEne* sub;
 
     // Retail initialises the special flag (r28) before the actor lookup.
     s32 special = 0;
@@ -2161,16 +2151,16 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
     Obj64_91* lastObj = reinterpret_cast<Obj64_91*>(
         findObjectById(static_cast<int>(lastId)));
     if (lastObj != NULL) {
-        sub = getEffOwner____FPv(lastObj);
+        sub = getEffOwner__(reinterpret_cast<cf::CfObject*>(lastObj));
         if (sub != NULL) {
             list = lookupCA0By45C0();
             if (list != NULL) {
                 // Wide counter (retail cmplwi r30,0x10), truncated to u8 only
                 // at the call site (clrlwi).
                 for (u32 i = 0; i < 0x10; i++) {
-                    EnemySlotListEntry* e = static_cast<EnemySlotListEntry*>(
+                    cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(
                         CPartsChange_GetEnemySlotAt(list, static_cast<u8>(i)));
-                    if (e != NULL && e != sub && e->id3F10 == panel->actorId) {
+                    if (e != NULL && e != sub && e->field_0x74 == panel->actorId) {
                         // Retail clears bit 0 then sets it (rlwinm + ori).
                         reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB =
                             (reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB & 0xFE) | 1;

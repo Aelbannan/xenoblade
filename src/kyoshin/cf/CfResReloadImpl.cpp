@@ -7,6 +7,7 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // CActorParam_getScale on the owning actor
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // real owner of parent+0x98 (vfunc64/vfunc88)
@@ -504,11 +505,8 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(1.0f);
     }
     if (self->field_00->field_64 & 0x4) {
         cf::CfResReloadParent* p = self->field_00;
-        cf::CfResEneObj* ene = (cf::CfResEneObj*)p;
-        if (p != 0) {
-            ene = (cf::CfResEneObj*)((u8*)p - 0x3E9C);
-        }
-        if (ene->field_45CA & 0x6) {
+        cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(reinterpret_cast<cf::CfObjectMove*>(p));
+        if (ene->field_0x45ca & 0x6) {
             // retail performs no null check on field_98 here
             reinterpret_cast<CScnItemModel*>(p->field_98)->vfunc88(0);
             // fresh parent load: retail does not keep the pointer live
@@ -535,8 +533,8 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
     if (reloadImpl->field_08 == 0) {
         return;
     }
-    cf::CfResEneObj* obj = (cf::CfResEneObj*)getEffOwner__(reloadImpl->field_00);
-    if (obj != 0 && (obj->field_45CA & 0x2)) {
+    cf::CfObjectEne* obj = getEffOwner__(reinterpret_cast<cf::CfObject*>(reloadImpl->field_00));
+    if (obj != 0 && (obj->field_0x45ca & 0x2)) {
         if (reinterpret_cast<cf::CfObject*>(reloadImpl->field_00)->CfObject_checkTargetState() != 0) {
             reloadImpl->field_1C = 0;
         } else {
@@ -557,20 +555,20 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
             if (skipReload == 0) {
                 // volatile read: retail re-loads 45CA before the clear (first load is
                 // clobbered by the rlwinm.), so the CSE must be broken.
-                if (!(*(volatile u16*)&obj->field_45CA & 0x6)) {
-                    obj->field_45CA &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
+                if (!(*(volatile u16*)&obj->field_0x45ca & 0x6)) {
+                    obj->field_0x45ca &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
                     // own +0x3374 bit 15 suppresses it.
                     if (!(reloadImpl->field_00->field_C4 != 0 &&
                           (reloadImpl->field_00->field_C4->field_0C & 0x2))) {
-                        if (!(obj->field_3374 & 0x10000)) {
-                            obj->field_45CA |= 0x1;
+                        if (!(obj->unk3374 & 0x10000)) {
+                            obj->field_0x45ca |= 0x1;
                         }
                     }
                     // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
                     if (reloadImpl->field_00->field_C4 != 0 && (reloadImpl->field_00->field_C4->field_4EC & 0x2)) {
-                        obj->field_45CA &= 0xFFFE;
+                        obj->field_0x45ca &= 0xFFFE;
                     }
-                    if (!(obj->field_45CA & 0x1)) {
+                    if (!(obj->field_0x45ca & 0x1)) {
                         u8 v = reloadImpl->field_1E;
                         reloadImpl->field_1E = (u8)(v - 1);
                         if ((s8)v <= 0) {
@@ -582,13 +580,13 @@ void tickReloadState(cf::CfResReloadImpl* reloadImpl) {
                     return;
                 efe8:
                     reloadImpl->field_1E = 0;
-                    obj->field_45CA &= 0xFFFE;
+                    obj->field_0x45ca &= 0xFFFE;
                 }
             }
         }
     }
     if (obj != 0) {
-        obj->field_45CA &= 0xFFF9;
+        obj->field_0x45ca &= 0xFFF9;
     }
     ((cf::CfObjectMove*)reloadImpl->field_00)->setMoveSpeedGated(20.0f);
     reloadImpl->field_08++;

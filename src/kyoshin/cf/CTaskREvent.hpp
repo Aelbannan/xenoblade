@@ -330,7 +330,6 @@ extern "C" {
     REvtMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
     REvtMgrView* getGimmickList__Q22cf13CfGameManagerFv();
     REvtActor* getCfObjectPc__FPQ22cf12CfObjectMove(REvtActor* obj);
-    REvtActor* getEffOwner____FPv(REvtActor* obj);
     // Imports for cf::CTaskREvent::Move
 
 

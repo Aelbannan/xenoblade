@@ -8,6 +8,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlEnemy.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -96,7 +97,7 @@ gateOk:
     // Attack-gauge reset when the actor's flag word shows it; then drive the
     // embedded move sub-object by battle-cmd state. (actor survives the fail
     // block in r3 - retail reuses the pre-fail load for the +0x45CA read.)
-    if (((cf::CfObjectMoveAD86View*)actor)->field_45CA & 0x6) this->mField14 = 0.0f;
+    if (static_cast<cf::CfObjectEne*>(actor)->field_0x45ca & 0x6) this->mField14 = 0.0f;
     if (this->field_0x80->checkStateFlags(0x200) == 0) goto L_8839C;
     if (this->field_0x80->mTarget[0] == 0) {
         if (this->field_0x80->unk3374 & 0x08000000) {

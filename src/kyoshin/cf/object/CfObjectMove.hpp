@@ -314,10 +314,4 @@ namespace cf {
         float y;                // 0x110
         float z;                // 0x114
     };
-    // View of the getEffOwner result's +0x45CA u16 (CfObjectMove_resetMoveTarget tests its
-    // bit 0).
-    struct CfObjectMoveAD86View {
-        u8 _pad[0x45CA];        // 0x00-0x45C9
-        u16 field_45CA;         // 0x45CA
-    };
 }

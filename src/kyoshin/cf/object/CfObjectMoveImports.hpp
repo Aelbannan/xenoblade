@@ -30,9 +30,6 @@ extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, vo
 extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);
 // nw4r math sweep functions come from <nw4r/math.h>; the real C++ declarations
 // emit the retail mangled symbols.
-// Enemy-state query (mangled global C++ symbol func_800AD860__FPv; defined
-// outside this repo's src tree) used by CfObjectMove_resetMoveTarget.
-void* getEffOwner(void* obj);
 // vtable +0x14C flag-word bit queries (defined in CfObjectModel.cpp as plain
 // global C++ functions) used by CfObjectMove_initAnimTarget's dispatch tail. extern "C":
 // the retail symbols are the unmangled names.

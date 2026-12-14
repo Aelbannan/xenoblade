@@ -135,11 +135,6 @@ struct CAIElemA4View {
     s16 fieldA2;
 };
 
-// Character-data object (getEffOwner result): u16 id at +0x45C0.
-struct CAIChDataView {
-    u8 pad00[0x45C0];
-    u16 field45C0;
-};
 
 // Imports used by CAIAction::judgeAction
 long testActorStatus(void* p, void* out, u32 arg);
@@ -151,7 +146,6 @@ u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index = 0); // canonical ocBdat.hpp form; default keeps 2-arg call sites compiling
 extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
-void* getEffOwner(void* obj);   // C++ linkage -> getEffOwner____FPv
 extern "C" void* CPartsChange_GetActorTable(void);
 int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and

@@ -2,13 +2,13 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 
 
 
 // Defined in CfObjectEff.cpp with the real C++ name; a plain declaration
 // emits the retail linker symbol.
-void* getEffOwner__(void* obj);
 
 namespace cf{
     // Validate whether the current help target satisfies conditions
@@ -30,12 +30,12 @@ namespace cf{
         switch(unkC){
             case 1:
                 // Simple existence check
-                if(getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;
+                if(getEffOwner__((cf::CfObject*)findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;
             break;
             case 2:
             {
-                cf::CActorParam* actor = static_cast<cf::CActorParam*>(
-                    getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId())));
+                cf::CActorParam* actor =
+                    getEffOwner__((cf::CfObject*)findObjectById(objPc->CObjectParam_getSelfObjectId()));
                 if(actor == nullptr) return false;
                 if(actor->unk15F0 == 2) break;
                 else return false;

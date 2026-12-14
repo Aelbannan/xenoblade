@@ -61,9 +61,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 
-// Retail C++ symbol getEffOwner____FPv (0x800AE12C); the plain C++ name
-// getEffOwner__ mangles to it (same declaration as CChainActorEne.cpp).
-void* getEffOwner__(void* obj);
 
 // Arts-data row returned by CtrlObjectParam_GetCharEntry: the per-entry table scanned by
 // scanArtsEntries starts at +0x1C (passed to CtrlObjectParam_GetArtsStatsRow). (CtrlObjectParam_GetCharEntry
@@ -10528,9 +10525,9 @@ void cf::CBattleManager::refreshChainEnum() {
             ((cf::CfObjectActor*)actor)->mFlags68 |= 0x40;
 
             {
-                u8* result = (u8*)getEffOwner__(static_cast<cf::CfObjectMove*>(actor));
+                cf::CfObjectEne* result = getEffOwner__(actor);
                 if (result != nullptr) {
-                    *(u32*)((u8*)result + 0x3f08) |= 0x8000000;
+                    result->field_0x6C |= 0x8000000;
                     CPartsChange_ResetBattleEntry(result, 0, 0);
                 }
             }

@@ -17,6 +17,7 @@
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -716,11 +717,9 @@ void cf::CtrlAct::parseActEntry() {
         if ((this->mPlayer->unk64 & 4) == 0) {
             break;
         }
-        void* arg =
-            (this->mPlayer != NULL) ? (void*)&static_cast<cf::CfObjectMove&>(*this->mPlayer) : NULL;
-        CtrlActChainObj* obj = (CtrlActChainObj*)getEffOwner(arg);
+        cf::CfObjectEne* obj = getEffOwner__(this->mPlayer);
         void* o2 = CPartsChange_GetActorTable();
-        if (CPartsChange_FindActorById(o2, obj->mField45C0) != NULL) {
+        if (CPartsChange_FindActorById(o2, obj->field_0x45c0) != NULL) {
             ((CtrlActChainObj*)o2)->mFieldA0 |= 2;
         }
         break;

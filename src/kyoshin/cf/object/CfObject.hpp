@@ -389,3 +389,10 @@ namespace cf {
         virtual int getCharEffect();  //0xE4
     };
 }
+
+namespace cf {
+class CfObjectEne;
+}
+// Enemy downcast (defined in CfObjectEff.cpp): the owning CfObjectEne when the
+// object's +0x64 enemy bit (0x4) is set, else null.
+cf::CfObjectEne* getEffOwner__(cf::CfObject* obj);

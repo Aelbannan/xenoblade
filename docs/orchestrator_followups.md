@@ -3909,8 +3909,27 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - CfRes_findEntryById/CfRes_findKypEntryA have one canonical declaration in IResInfo.hpp
   (`ResInfoEntry*`). The three local copies are gone, and CfObjectEff::mFieldA8 is a
   `ResInfoEntry*`.
+
+## cp246: getEffOwner__ is the CfObject → CfObjectEne downcast (2026-12-14)
+
+- `cf::CfObjectEne* getEffOwner__(cf::CfObject*)` is declared once, in CfObject.hpp. Its body
+  is `static_cast<CfObjectEne*>(obj)` gated on unk64&4, and it matches retail byte for byte.
+- Removed the three spellings it had: `getEffOwner____FPv` extern "C", `void* getEffOwner__(void*)`
+  and `getEffOwner(void*)`. The last one mangled to getEffOwner__FPv, a symbol that does not
+  exist.
+- Views folded into CfObjectEne fields:
+  - EneChainObj: type is unk8C_3, id is field_0x45c0.
+  - CfResEneObj: unk3374, field_0x45ca.
+  - CfObjectImplEneFlag, CfObjectMoveAD86View, CAIChDataView, AD860Result, EnemySlotListEntry
+    (field_0x74), CHelp_EnemyEnableObj/Sub (slot 0x74 is CfObject_isMoveActiveNow), and
+    CtrlActChainObj.mField45C0.
+- Semantic fixes found along the way:
+  - CfGameManager's enemy sweep calls CActorParam_refreshBattleStatus (primary slot 0xB8). It
+    was calling CfObjectColl::copyCollPosition.
+  - CTaskREvent's fade calls CfObject_syncModelRate (CfObjectMove slot 0x168).
+- gpBdatFetchCache is declared once, in CfBdat.hpp (`void*`).
 - Open:
-  - getEffOwner__ (FPv) is really `CfObject* → CfObjectActor*`: a static_cast with a null check
-    across the CfObjectMove base at +0x3E9C, gated on the actor flag unk64&4. About 25 callers in 8
-    TUs use views (EneChainObj, REvtActor, B8D5CObj, CfResEneObj) or `void*`. Retyping it needs
-    those views folded into CfObjectActor first.
+  - code_800B06A4 still casts the result to B8D5CObj. Its vf1C/vf1D/vf58/vf5B/unk2B slots need
+    mapping to CfObjectMove virtuals, and CfObjectEne.hpp can't be included in that TU yet.
+  - findObjectById returns `void*` in about 10 headers. The real return is `CfObject*`.
+  - CTaskREvent's REvtActor/REvtMoveSub views still cover the getCfObjectPc path.

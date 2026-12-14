@@ -71386,7 +71386,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "getEffOwner(...*, v)",
-      "symbol": "getEffOwner____FPv",
+      "symbol": "getEffOwner____FPQ22cf8CfObject",
       "address": "0x800AE12C",
       "size": "0x28",
       "unit": "kyoshin/cf/object/CfObjectEff",

@@ -74,7 +74,6 @@ extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 void fillReslistC28(UnkClass_805764CC* mgr, int id);
-extern "C" void* getEffOwner____FPv(void* data);
 extern void* func_800B61FFC();
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
 
@@ -3051,7 +3050,7 @@ int scanBattleReady() {
     // Sentinel re-read from the list header every iteration; the cursor
     // advance sits at the single continue-target (retail label .L_800B988C).
     while (cur != *(CfReslistNode**)((u8*)list + 4)) {
-        B8D5CObj* obj = (B8D5CObj*)getEffOwner____FPv(cur->mItem);
+        B8D5CObj* obj = (B8D5CObj*)getEffOwner__((cf::CfObject*)cur->mItem);
         if (obj == 0) {
             goto advance;
         }
@@ -3861,7 +3860,7 @@ s32 scanBattleObjects() {
     CfReslistNode* cur = *(CfReslistNode**)((u8*)list + 4);
     B47Vec3 delta;
     for (;;) {
-        B8D5CObj* obj = (B8D5CObj*)getEffOwner____FPv(cur->mItem);
+        B8D5CObj* obj = (B8D5CObj*)getEffOwner__((cf::CfObject*)cur->mItem);
         if (obj != 0) {
             processed++;
             u32 f4 = obj->field_3F04;

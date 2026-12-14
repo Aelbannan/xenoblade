@@ -10,7 +10,6 @@
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
 extern UNKTYPE* findObjectById(BOOL r3);
-extern UNKTYPE* getEffOwner(UNKTYPE* r3);
 extern UNKTYPE* getValidObject(UNKTYPE* r3);
 
 // Retail data labels referenced by the CfObjectPc methods.
@@ -195,7 +194,7 @@ namespace cf {
         inline UNKTYPE* unkInline1(){
             BOOL thing = CObjectParam_getSelfObjectId();
             UNKTYPE* idk = findObjectById(thing);
-            return getEffOwner(idk);
+            return getEffOwner__(static_cast<CfObject*>(idk));
         }
 
         inline UNKTYPE* unkInline2(){

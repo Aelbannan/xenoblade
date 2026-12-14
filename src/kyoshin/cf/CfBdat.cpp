@@ -28,7 +28,6 @@ u32 Tok_Pack10(u32 a, u32 b, u32 c);
 extern "C" u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
 extern u32 gCurFldMapRow;
 extern void* gEveBdatData;
-extern void* gpBdatFetchCache;
 extern void* gQuestBdatTables[0x1C];
 
 // The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns

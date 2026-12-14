@@ -138,8 +138,6 @@ struct CtrlActRotFrame {
 struct CtrlActChainObj {
     u8 _00[0xA0];
     u16 mFieldA0;            // 0xA0 (bit 1 latch)
-    u8 _A2[0x45C0 - 0xA2];
-    u16 mField45C0;          // 0x45C0 (probe id fed to CPartsChange_FindActorById)
 };
 
 // ---------------------------------------------------------------------------

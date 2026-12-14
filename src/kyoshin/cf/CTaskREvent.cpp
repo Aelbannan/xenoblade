@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <string.h>
 #include "kyoshin/cf/CTaskREvent.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
@@ -1024,12 +1025,12 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
             for (REvtListNode* n = gf2->list->first;
                  n != getGimmickList__Q22cf13CfGameManagerFv()->list->first;
                  n = n->next) {
-                REvtActor* ad = getEffOwner____FPv(n->item);
+                cf::CfObjectEne* ad = getEffOwner__(reinterpret_cast<cf::CfObject*>(n->item));
                 if (ad != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ad->field_0x3F0C, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ad->mSub.vfn88(0.99f);
+                        ad->CfObject_syncModelRate(0.99f);
                     }
                 }
             }
@@ -1048,12 +1049,12 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
             for (REvtListNode* n = gf2->list->first;
                  n != getGimmickList__Q22cf13CfGameManagerFv()->list->first;
                  n = n->next) {
-                REvtActor* ad = getEffOwner____FPv(n->item);
+                cf::CfObjectEne* ad = getEffOwner__(reinterpret_cast<cf::CfObject*>(n->item));
                 if (ad != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ad->field_0x3F0C, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ad->mSub.vfn88(lbl_eu_80667628);
+                        ad->CfObject_syncModelRate(lbl_eu_80667628);
                     }
                 }
             }

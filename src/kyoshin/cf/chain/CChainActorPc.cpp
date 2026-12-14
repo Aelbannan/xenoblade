@@ -18,10 +18,10 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 
 // Enumeration-list helpers defined in CfObjectEnumList.cpp (flat retail names).
 void* findObjectById(int id);
-extern void* getEffOwner__(void* obj);
 
 // Shared external declarations
 extern "C" void ColiSetMoveEnableFlag(void*, int);
@@ -285,7 +285,7 @@ int findChainBattleActor(cf::CChainActorPc* actor) {
         return 0;
     }
     int id = holder.get()->findFirstCleanObjectId();
-    if (getEffOwner__(findObjectById(id)) == 0) {
+    if (getEffOwner__((cf::CfObject*)findObjectById(id)) == 0) {
         return 0;
     }
     return id;

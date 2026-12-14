@@ -333,7 +333,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     }
     if ((u32)target != actorKey) return;
     if (mHead.field_3 != 0) return;
-    updateChainCombo(&((cf::CChain*)mirror)->mChainCombo, (cf::CfObjectActor*)target);
+    ((cf::CChain*)mirror)->mChainCombo.update((cf::CfObjectActor*)target);
     if (mHead.field_8 == 0) return;
     cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
     cf::CAttackParam* arts = holder->unk50;
@@ -403,7 +403,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
     // Tail: register the combo once, then mark the next actor index from the
     // arts-holder's count byte.
     if (mHead.field_3 == 0) {
-        payoutChainCombo(&mChainCombo, (cf::CfObjectActor*)target);
+        mChainCombo.payout((cf::CfObjectActor*)target);
     }
     mHead.field_3 = 1;
     cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();

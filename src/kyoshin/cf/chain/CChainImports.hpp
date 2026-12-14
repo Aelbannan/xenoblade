@@ -115,8 +115,8 @@ extern "C" {
     // decl on kyoshin/cf/CBattleManager.hpp (extern "C", retail-unmangled
     // symbol); the C++-linkage copy here clashed with it (10197).
     // Voice-act / chain arts-combo helpers. aiRebootAction lives in
-    // CVision.hpp (same signature, no clash); aiRingCompact and
-    // updateChainCombo have no header declaration, so they are declared here.
+    // CVision.hpp (same signature, no clash); aiRingCompact has no header
+    // declaration, so it is declared here.
 
     // Same-TU helper (defined in CChain.cpp after its first caller).
     // Same-TU chain-voice reset (defined in CChain.cpp); used by the ctor.
@@ -167,7 +167,5 @@ int CCharVoiceMan_IsNodeActive(u32 arg);
 int CCharVoiceMan_AllocChainVoiceId();
 void requestAnimReset(CBattleChainMenuState* self);
 void requestArtsRef(CBattleChainMenuState* self);
-void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor);
-void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor);
 void fillChainStock();
 void CChain_DiscardVoiceId(void* self);

@@ -206,3 +206,6 @@ void CMenuArtsSelect_ResetSlotAnims();
 CArtsSelectStateView* CMenuArtsSelect_getSelectState();
 void tickChainCounter(CMenuBattleChain* menu);
 void applyChainColorScheme(CMenuBattleChain* menu);
+
+// Switches the chain menu (if open) to its cancel animation.
+void requestCancelChain();

@@ -4,29 +4,26 @@
 
 namespace cf {
 
-// Two-float chain gauge at CChainCombo+0xC (written by initChainGauge/34/44).
+// Two-float chain gauge at CChainCombo+0xC. Its out-of-line constructor,
+// reset and set live in their own small TU (code_80296E20.cpp).
 struct CChainGauge {
-    float mVal0; // 0x0 first gauge value (initialized by initChainGauge)
-    float mVal1; // 0x4 second gauge value (written by resetChainGauge/44)
+    float mVal0; // 0x0
+    float mVal1; // 0x4
+
+    CChainGauge();
+    void reset();
+    // name-guess: set. Clears both values, then above 1.0 stores 2*(v-1)-1.
+    void set(float value);
 };
 
 } // namespace cf
-
-// Gauge pair helpers (CSysWinSave.cpp).
-// Declared as extern "C" with explicit mangled names so callers in this TU
-// reference the correct retail symbols without re-mangling when the parameter
-// type is not void*.  The gauges these operate on live at CChainCombo+0xC.
-extern "C" void initChainGauge__FPv(cf::CChainGauge* gauge);
-extern "C" void resetChainGauge__FPv(cf::CChainGauge* gauge);
-extern "C" void setChainGauge(cf::CChainGauge* gauge, float value);
-
-// Resets/respawns chain combo state (CMenuBattleChain.cpp).
-extern "C" void requestCancelChain__Fv();
 
 // __vt__Q22cf11CChainCombo (retail .data:0x80538994, dtor-only): emitted here
 // by the compiler, next to the out-of-line constructor in CChainCombo.cpp.
 
 namespace cf {
+
+class CfObjectActor;
 
 /* Chain arts combo tracker. Size 0x18. Polymorphic after its members, so the
    vptr sits at 0x14; the dtor is inline (retail keeps only a weak copy) and
@@ -34,13 +31,19 @@ namespace cf {
 struct CChainCombo {
     int mArtsType;   // 0x0 - last arts category byte (0..8)
     int mComboCount; // 0x4 - steps 0..5
-    bool mPending;   // 0x8 - set externally; consumed by payoutChainCombo
+    bool mPending;   // 0x8 - set externally; consumed by payout
     u8 pad9[3];
     CChainGauge mGauge; // 0xC - chain gauge pair
 
     CChainCombo();
     virtual ~CChainCombo() {}
     void func1();
+    // name-guess: update. Counts consecutive arts of one category (up to 5)
+    // and sets the gauge from the count.
+    void update(CfObjectActor* actor);
+    // name-guess: payout. Pays a random second-gauge bonus to the actor's
+    // owner when a payout is pending.
+    void payout(CfObjectActor* actor);
 };
 
 } // namespace cf

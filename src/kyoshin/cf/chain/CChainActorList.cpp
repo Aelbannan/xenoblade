@@ -14,6 +14,7 @@
 // conflict with the owner declarations in CfMapItemManager.hpp.
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
+#include "kyoshin/menu/CMenuBattleChain.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -877,7 +878,7 @@ int cf::CChainList::CheckCondition(int target, int check) {
 // If the counter is positive, runs chain update steps and resets it.
 void ChainCounter_Drain(cf::CChainCounter* counter) {
     if (counter->field_0x0 > 0) {
-        requestCancelChain__Fv();
+        requestCancelChain();
         UIWin_GetInstance();
         UIWin_Create6F8B0Win(counter->field_0x0);
         Chain_EmitTallyEvents(counter->field_0x0);

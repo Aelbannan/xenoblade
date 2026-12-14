@@ -1809,8 +1809,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/chain/CChainCombo.cpp": {
-   "ptr_arith": 1,
-   "self_params": 1
+   "ptr_arith": 1
   },
   "src/kyoshin/cf/chain/CChainEffect.cpp": {
    "goto_count": 4,
@@ -2124,10 +2123,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/code_80296898.cpp": {},
-  "src/kyoshin/code_80296E20.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "void_ptr": 2
-  },
+  "src/kyoshin/code_80296E20.cpp": {},
   "src/kyoshin/code_802B8A3C.cpp": {
    "self_params": 3,
    "void_ptr": 1

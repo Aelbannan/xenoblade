@@ -5,6 +5,8 @@
 #include "kyoshin/menu/MenuSndApi.hpp"
 
 #include <types.h>
+#include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfResImpl.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -22,16 +24,6 @@ class CfObjectModel;
 // to CfRes_cancelPendingRead by CfResPcImpl_teardownLookupEntry).
 struct CfResPcEntryObj {
     u8 field_00[4];
-};
-
-// Entry returned by the resource-table lookup; +0x2C holds the resource
-// object detached by CfResPcImpl_teardownLookupEntry, +0x04 is the resource pointer fed to
-// Tok_FormatStr by CfResPcImpl_open.
-struct CfResPcLookupEntry {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u8* field_04;
-    u8 field_08[0x2C - 0x08];
-    /* 0x2C */ cf::IResInfo* field_2C;
 };
 
 // 0x3C-byte resource-table entry returned by CfRes_getPcGridEntry: an array base
@@ -87,14 +79,6 @@ struct CfResPcFindEntry {
 };
 
 
-// 8-byte entry of the area-id table at lbl_eu_805327F8 (walked by
-// CfResPcImpl_refreshMapAreaEvents): scene id plus area id/sub-id pair.
-struct CfResPcAreaEntry {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u16 field_04;
-    /* 0x06 */ u16 field_06;
-};
-
 // 8-byte float pair of the position table copied from cfResPcPosTableData by
 // CfResPcImpl_open (indexed by the slot id).
 struct CfResPcPosTableEntry {
@@ -120,56 +104,42 @@ struct CfResPcPosTable {
 // Byte view of the object returned by CtrlObjectParam_GetCharEntry: +0x18 holds the text
 // id (u16) read by CfResPcImpl_lookupPackedToken.
 
-// Prefix pushing vptr to +0x10 (CHelp / CfResReloadImpl pattern):
-// base holds 0x00-0x0E, vptr follows at +0x10, then the 0x14 tail.
-struct CfResPcImplPrefix {
-    /* 0x00 */ CfObjectMove* field_00; // owning object (the CfObjectMove subobject that built it)
-    /* 0x04 */ f32 field_04;
-    /* 0x08 */ u16 field_08; // handler index (selected by CfResPcImpl_dispatchReloadHandler)
-    /* 0x0A */ s16 field_0A; // state (-1 = invalid)
-    /* 0x0C */ u16 field_0C;
-    /* 0x0E */ s16 field_0E; // state (-1 = invalid)
-};
-
-// Real class tree for cf::CfResPcImpl (retail lbl_eu_80532774, 0x6C:
-// RTTI + 0 + 25 slots). novtable: TU has no .data vtable, ctor writes
-// lbl_eu_80532774 at +0x10 like CToken / CHelp.
-class __declspec(novtable) CfResPcImpl : public CfResPcImplPrefix {
+// cf::CfResPcImpl - player-character resource impl (retail __vt__ at .data
+// 0x80532774: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+class CfResPcImpl : public CfResImpl {
 public:
-    CfResPcImpl();
+    CfResPcImpl(CfObjectMove* parent);
     int requestResourceByBits(u32 arg2, u32 arg3);
     void loadPcState(int arg2);
-    virtual ~CfResPcImpl();                 // 0x08
-    virtual void CfResPcImpl_dispatchReloadHandler();           // 0x0C
-    virtual void CfResPcImpl_cleanupStateCounters();           // 0x10
-    virtual int CfResPcImpl_isHandlerActive();            // 0x14
-    virtual void CfObjectMove_relaySubB0Slot14();           // 0x18
-    virtual void ResObj_Noop_CD64();           // 0x1C
-    virtual int CfResPcImpl_getHandlerLimit();            // 0x20
-    virtual void CfResPcImpl_detachResources();           // 0x24
-    virtual void CfResPcImpl_teardown();           // 0x28
-    virtual void CfResPcImpl_euReregisterOnFlag();        // 0x2C
-    virtual void CfResPcImpl_setSlotTableEntry(int idx, u32 value); // 0x30
-    virtual u32 CfResPcImpl_getSlotTableEntry(int idx);     // 0x34
-    virtual int CfResPcImpl_lookupPackedToken();            // 0x38
-    virtual int CfResPcImpl_requestBdatResource(u32 arg2, u32 arg3); // 0x3C
-    virtual void CfResPcImpl_setResourceOpen(int arg2);   // 0x40
-    virtual void CfResPcImpl_teardownLookupEntry();           // 0x44
-    virtual void CfResPcImpl_requestResourceMasked(u32 a, u32 b); // 0x48
-    virtual int CfResPcImpl_probeAndDispatch0(int arg2);    // 0x4C
-    virtual int CfResPcImpl_probeAndCapHandler(int arg2);    // 0x50
-    virtual void CfResPcImpl_notifySound(int arg2, int arg3, int arg4, float f1, float f2); // 0x54
-    virtual void CfResPcImpl_notifyReloadSimple(int arg2, int arg3); // 0x58
-    virtual void CfResPcImpl_notifyReloadEvent(int arg2, int arg3, int arg4); // 0x5C
-    virtual int CfResPcImpl_getLiveStateId();            // 0x60
-    virtual int ResObj_ZeroStubA_CD54();            // 0x64
-    virtual int CfResObj_true68();            // 0x68
+    void reload();
+    void advance();
+    void open();
+    void reloadStateMachine();
+    virtual ~CfResPcImpl();                                                     // 0x08
+    virtual void ResObj_DispatchState_CCE0();                                   // 0x0C reload-handler dispatch
+    virtual void CfResObj_noop10();                                             // 0x10 cleanup state counters
+    virtual int ResObj_IsInUse_C860();                                          // 0x14 handler active
+    virtual int ResObj_DefaultParam_C880();                                     // 0x20 handler limit
+    virtual void CfResObj_noop24();                                             // 0x24 detach resources
+    virtual void CfResObj_noop28();                                             // 0x28 teardown
+    virtual void CfResObj_noop2C();                                             // 0x2C EU re-register on flag
+    virtual void ResObj_SetWork_CD68(int index, u32 value);                     // 0x30 slot table set
+    virtual u32 ResObj_GetWork_CCBC(int index);                                 // 0x34 slot table get
+    virtual int CfResObj_false38();                                             // 0x38 packed-token lookup
+    virtual int CfResObj_unk3C(u32 id, u32 flag);                               // 0x3C bdat resource request
+    virtual void CfResObj_noop40(int arg);                                      // 0x40 set resource open
+    virtual void CfResObj_noop44();                                             // 0x44 teardown lookup entry
+    virtual int CfResObj_unk48(u32 arg);                                        // 0x48 masked resource request
+    virtual int CfResObj_unk4C(int arg);                                        // 0x4C probe + dispatch 0
+    virtual int ResObj_ZeroStubB_CD5C(int arg);                                 // 0x50 probe + cap handler
+    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
+    virtual void CfResObj_noop58(int arg2, int arg3);                           // 0x58 reload notify
+    virtual void CfResObj_unk5C(int arg2, int arg3, int arg4);                  // 0x5C reload event notify
+    virtual int ResObj_PollActive_C950();                                       // 0x60 live state id
 
-    void*& vtbl() { return *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x10); }
-
-    /* 0x14 */ u32 field_14[8]; // 8-slot table (get/set by CfResPcImpl_getSlotTableEntry / CfResPcImpl_setSlotTableEntry)
+    /* 0x14 */ u32 field_14[8]; // 8-slot table (ResObj_GetWork_CCBC / ResObj_SetWork_CD68)
     /* 0x34 */ u32 field_34;
-    /* 0x38 */ s16 field_38; // state (-1 = invalid; lha by CfResPcImpl_euReregisterOnFlag)
+    /* 0x38 */ s16 field_38; // state (-1 = invalid; lha by CfResObj_noop2C)
     /* 0x3A */ s16 field_3A;
     /* 0x3C */ s16 field_3C;
     /* 0x3E */ s16 field_3E;
@@ -217,22 +187,7 @@ struct CfResPcEntry38 {
 
 // Forward decl so the C-ABI import below can name the type.
 
-// PMTF dispatch table (4 x 12-byte member pointers) selected by field_08 in
-// CfResPcImpl_dispatchReloadHandler. Declared at global scope so MWCC keeps the retail name
-// unmangled; the (self->*table[idx].p)() call lowers to `bl __ptmf_scall`.
-// The free-function targets are not expressible as PMFs in C++, so entries
-// are initialized via the raw-word view w ({0,-1,func}) and dispatched via
-// p (same CfPmfEntry pattern as CfResObjImpl.hpp).
-typedef void (cf::CfResPcImpl::*CfResPcImplPMF)();
-struct CfResPcImplPmf3 { u32 w0; u32 w1; u32 w2; };
-union CfResPcImplPmfEntry {
-    CfResPcImplPmf3 w;
-    CfResPcImplPMF p;
-};
-extern CfResPcImplPmfEntry cfResPcPmfDispatch[4];
 
-// Secondary vtable for CfResPcImpl, stored at +0x10 by the ctor (.data).
-extern "C" void* lbl_eu_80532774[];
 
 // C-ABI import previously pulled in via cf/CfBdat.hpp (not included here;
 // see the note in CfResPcImpl.cpp).
@@ -244,15 +199,12 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, const char* name);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void CfScript_LoadSlot0(const char* name);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
-extern "C" void runMgrTeardownSeq();
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
@@ -280,14 +232,9 @@ u8* CfRes_getInstanceField();
 void CfRes_tryReregisterSlot(int index, u8* ptr);
 int CfRes_resolveSelfPacked(void* self, int arg2);
 
-// C-ABI imports used by CfResPcImpl_reloadMapSection (defined in CfGameManager.cpp / the
-// CfGameManagerUnityHelpers.hpp wrappers / code_80187F14.cpp). The Fv-mangled
-extern "C" void CTaskGame_setLoadScreen(int a, int b);
-
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
 extern u32 gmPauseFlags;
-extern u16 gmGlobalFlag46;
 extern u16 gmGlobalFlag42;  // current area id (written by CfResPcImpl_reloadMapSection)
 extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
 
@@ -298,15 +245,9 @@ extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloa
 // C-ABI imports used by CfResPcImpl_handleFileEventLoad / CfResPcImpl_refreshMapAreaEvents (defined in
 // CfTFile.cpp / CfRes.cpp / CfScript.cpp / CfCamEvent_1.cpp / the model
 // layer). extern "C" keeps the call-site relocs at the plain retail names.
-u32 CfTFile_TestField828(u8* self);
 void CfRes_runUpdatePipeline();
-void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);
-extern "C" void CfScript_FlagSlot0();
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void updateReloadTypeState(u32 a, u32 b);
-// Defined in code_800B06A4.cpp with C++ linkage.
-void scanTboxByXY();
 
 
 // C-ABI imports used by CfResPcImpl_open / CfResPcImpl_reload (defined in IResInfo.cpp /
@@ -323,10 +264,6 @@ CScn* CfRes_getScene();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);
 
-// Area-id table walked by CfResPcImpl_refreshMapAreaEvents (8 x 8-byte entries, .data).
-// Defined as struct bytes in CfResPcImpl.cpp (Elv pattern); this decl stays
-// the reader's opaque view (see the .cpp note).
-extern cf::CfResPcAreaEntry lbl_eu_805327F8[8];
 
 // Position table copied by CfResPcImpl_open (.data, 0x50 bytes).
 extern const cf::CfResPcPosTable cfResPcPosTableData;
@@ -341,28 +278,7 @@ namespace cf { class CfObjectModel; } class CScnItemModelNw4r; void CfModel_Inst
 #include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" char* Tok_FormatRes(void* handle);
-extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
-                                const void* dst_type, void* src2dst);
 
-// RTTI typeinfo pair for the __dynamic_cast in CfResPcImpl_advance (.sdata).
-extern const void* lbl_eu_806624C0[2];
-extern const void* lbl_eu_806624C8[2];
-extern const void* lbl_eu_806624D0[2];
-extern const void* lbl_eu_806624D8[2];
-
-// Inherited cf::CfResImpl inline virtuals the hand vtable lbl_eu_80532774
-// names (weak copies kept by CfObjectMove.cpp / CfResObjImpl.cpp). Spelled
-// by their link names until CfResPcImpl derives from cf::CfResImpl and the
-// compiler emits its vtable.
-extern "C" void CfObjectMove_relaySubB0Slot14__Q22cf9CfResImplFv();
-extern "C" void ResObj_Noop_CD64__Q22cf9CfResImplFv();
-extern "C" void ResObj_ZeroStubA_CD54__Q22cf9CfResImplFv();
-extern "C" void CfResObj_true68__Q22cf9CfResImplFv();
-// Compiler-generated deleting destructor (defined in this TU's .text).
-extern "C" void __dt__Q22cf11CfResPcImplFv();
-// sdata locator owned by another TU (first word of the .data descriptor at
-// lbl_eu_805327E0; same forward-decl pattern as CfResObjImpl.hpp).
-extern const void* __RTTI__Q22cf9CfResImpl[2];
 extern const float lbl_eu_80666B08;
 extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/10505 on mixed spellings)
 

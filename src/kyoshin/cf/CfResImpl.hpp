@@ -19,6 +19,7 @@ class CfResImpl {
 public:
     CfResImpl(CfObjectMove* parent)
         : field_00(parent), field_04(0.0f), field_08(0), field_0A(-1), field_0C(0), field_0E(-1) {}
+    CfResImpl() : field_04(0.0f), field_08(0), field_0A(-1), field_0C(0), field_0E(-1) {}
 
     /* 0x00 */ CfObjectMove* field_00; // owning object
     /* 0x04 */ f32 field_04;

@@ -1252,20 +1252,20 @@ kyoshin/menu/code_8018C5FC.cpp:
 
 	.sdata2        start:0x80667a30 end:0x80667a40
 kyoshin/cf/CfResPcImpl.cpp:
-	extab       start:0x8000F060 end:0x8000F1A4
-	extabindex  start:0x80029FEC end:0x8002A190
-	.text       start:0x8018DF78 end:0x80190F20
+	extab       start:0x8000F060 end:0x8000F14C
+	extabindex  start:0x80029FEC end:0x8002A10C
+	.text       start:0x8018DF78 end:0x80190584
 
-	.data        start:0x80532730 end:0x80532838
+	.data        start:0x80532730 end:0x805327F8
 	.rodata        start:0x80503b30 end:0x80503bd8
 	.sdata        start:0x806624c0 end:0x806624e0
 	.sdata2        start:0x80667a40 end:0x80667a6c
 kyoshin/cf/code_8018F8D8.cpp:
-	extab       start:0x8000F1A4 end:0x8000F2C4
-	extabindex  start:0x8002A190 end:0x8002A2EC
-	.text       start:0x80190F20 end:0x80192B3C
+	extab       start:0x8000F14C end:0x8000F2C4
+	extabindex  start:0x8002A10C end:0x8002A2EC
+	.text       start:0x80190584 end:0x80192B3C
 
-	.data        start:0x80532838 end:0x80532a38
+	.data        start:0x805327F8 end:0x80532a38
 	.sdata2     start:0x80667a70 end:0x80667a98
 kyoshin/menu/CMenuPTState.cpp:
 	extab       start:0x8000F2C4 end:0x8000F378

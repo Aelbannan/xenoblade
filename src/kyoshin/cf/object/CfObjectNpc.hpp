@@ -17,7 +17,6 @@ extern "C" int UIWin_HasPendingUpdate(int v);
 // including CfResReloadImpl.hpp would collide its typed CfObjectMove_setRegionAttached
 // declaration with the void* form above.
 namespace cf { class CfResPcImpl; }
-extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* self, cf::CfObjectMove* parent);
 extern "C" void* __ct__cf_CfResReloadImpl(void* self, void* parent);
 
 

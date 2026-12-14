@@ -1672,10 +1672,7 @@
   },
   "src/kyoshin/cf/CfResObjImpl.cpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {
-   "extern_c_nonlbl_def": 2,
-   "pseudo_member": 23,
-   "ptr_arith": 1,
-   "void_ptr": 9
+   "ptr_arith": 1
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
    "deref_arith": 3,
@@ -1829,8 +1826,8 @@
    "void_ptr": 8
   },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
-   "extern_c_nonlbl_decl": 9,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 8,
+   "void_ptr": 2
   },
   "src/kyoshin/cf/code_80194310.cpp": {
    "extern_c_nonlbl_def": 2,

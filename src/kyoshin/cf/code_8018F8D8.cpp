@@ -8,6 +8,9 @@
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"  // real CfResBuffer (popRecord ring pump)
+#include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/cf/CfMapObjList.hpp"
+#include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/code_8018F8D8.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -42,7 +45,6 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
 // Imports used only by CfCmd_PickChain.
-extern u32 lbl_eu_80532A28[3];   // 12-byte member-function-pointer pool entry
 
 
 // C-linkage (unmangled) helpers referenced by the catalog functions below.
@@ -76,7 +78,6 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
 
 
     // getAnimModelId: canonical u32(void*) decl comes from CfObjectMove.hpp.
-    long __ptmf_cmpr(u32* slot, u32* pmf1, u32* pmf2);
     // get__16CfEnumListHolderFv: canonical void*(void*) decl comes from CPartyStateWin.hpp
     // (included via code_8018F8D8.hpp).
 }
@@ -91,6 +92,308 @@ void UIBattleReleaseAll();
 
 namespace cf {}
 using namespace cf;
+
+// Area events that pause the game when a queued file event lands on them.
+cf::CfResPcAreaEntry sMapAreaEventTable[8] = {
+    {0x72, 0x0E, 0x01}, {0xC5, 0x0A, 0x01}, {0xC9, 0x0C, 0x01}, {0xE2, 0x0A, 0x01},
+    {0xE5, 0x0E, 0x01}, {0x143, 0x0E, 0x01}, {0x163, 0x17, 0x01}, {0x183, 0x0C, 0x02},
+};
+
+CfResBuffer::CfResBuffer()
+{
+    field_400 = 0;
+    field_404 = 0;
+}
+
+CfResBuffer::~CfResBuffer()
+{
+    field_404 = 0;
+    field_400 = 0;
+    memset(this, 0, 0x400);
+}
+
+void CfResBuffer::clear()
+{
+    field_404 = 0;
+    field_400 = 0;
+    memset(buffer, 0, 0x400);
+}
+
+int CfResBuffer::isLoadReady(u16, u32, u32*, u32) { return 1; }
+
+// Load the file-event archive for `param` through the archive pair at +0x408
+// (slot chosen by `flag`), then always report success.
+int CfResBuffer::loadFileEventArchive(u16 flag, u32 param, u32*, u32)
+{
+    cf::CfTFile* file;
+    if (flag != 0) {
+        file = mManager->mFiles[1];
+    } else {
+        file = mManager->mFiles[0];
+    }
+    CfTFile_LoadEventArchive(file, param);
+    return 1;
+}
+
+// CfResPcImpl_handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
+// by arg2 (field_04 when arg2 != 0, field_00 otherwise) and, depending on the
+// archive state (CfTFile_TestField828), either clears the event flags and cancels
+// the archive (CfTFile_CancelResetNibble), runs the 9-event, the 0xa-event or the
+// 0x26-event.
+int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
+    cf::CfTFile* file;
+    if (arg2 != 0) {
+        file = mManager->mFiles[1];
+    } else {
+        file = mManager->mFiles[0];
+    }
+    int result = 0;
+    if (CfTFile_TestField828((u8*)file) == 0) {
+        if ((gmGameFlags & 0x2) != 0) {
+            // Retail reloads the flag word for the mask store even though the
+            // test read it moments earlier; the volatile load keeps MWCC from
+            // CSE-eliminating the second read (same pattern as getReloadCand).
+            *(volatile u32*)&gmGameFlags &= ~0x2;
+            gmPauseFlags &= ~0x10000;
+            CfTFile_CancelResetNibble(file);
+        } else {
+            pushBackwards(9, arg2, arg3, arg4, arg5);
+            result = 1;
+        }
+    } else if (arg2 != 0) {
+        pushRec(0xa, arg2, arg3, 0, 0);
+    } else {
+        // Retail loads the flag word twice for the two bit pairs; the volatile
+        // first read keeps MWCC from CSE-merging the second pair's load.
+        u32 v24 = *(volatile u32*)&gmGameFlags;
+        u32 v24b = gmGameFlags;
+        if (((v24 & 0x2000000) | (v24 & 0x400)) == 0 &&
+            ((v24b & 0x40000) | (v24b & 0x8000)) == 0) {
+            CfRes_runUpdatePipeline();
+            if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
+                gmPauseFlags &= ~0x10000;
+            } else {
+                pushBackwards(0x26, 0, arg3, 0, 0);
+            }
+        }
+    }
+    return result;
+}
+
+// CfResPcImpl::requestResourceLoad - PC resource load request: when CfRes_resolveSelfPacked(arg3, 5)
+// succeeds, clears the game-manager mode flag bit 16 (0x10000); otherwise
+// runs the 0x26 event with (arg2+1, arg3) and reports success.
+int CfResBuffer::requestResourceLoad(u16 arg2, u32 arg3, u32*, u32) {
+    int result = 0;
+    if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
+        gmPauseFlags &= ~0x10000;
+    } else {
+        pushBackwards(0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
+        result = 1;
+    }
+    return result;
+}
+
+// CfResPcImpl_reloadMapSection - PC map/section reload: resets manager helpers, latches the
+// area id/sub-id halfwords into the event-flag block (clearing its bits
+// 19/20), reloads the map bdat pointers, detaches the active lookup entry,
+// then requests the section via the manager and re-enables pads. Always
+// returns 1.
+int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
+    cf::CfGameManager::stubEmptyC(0);
+    setMgrFixStrName(0);
+    mManager->func_8007D84C();
+    u32 v = gmGameFlags;
+    gmGlobalFlag42 = arg2;
+    v &= ~0x1800;
+    gmGlobalFlag44 = arg3;
+    gmGameFlags = v;
+    mManager->unkA0->releaseHandle();
+    mManager->mMapObjList->freeSlots();
+    cf::CfBdat::resetMapBdatFileDataPointers();
+    cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
+    CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
+    cf::CfGameManager::loadPartyResources(1);
+    mManager->syncGameTime(arg2, (u16)arg3);
+    mManager->clearPartyMaskFlag();
+    cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
+    if (MenuSnd_IsSlotLive_892C(1) != 0) {
+        cf::CfGameManager::resetGameFlags(1);
+    }
+    CTaskGame_setLoadScreen(1, 0);
+    return 1;
+}
+
+// CfResPcImpl_handleMapChangeEvent - PC resource load request: when the game-manager event
+// flag bit 22 (0x400000) is clear, runs the event (arg2, 1), enables the
+// pad mask 0x1FE01EFF and seeds the event timer to 0x5A; then stops voice
+// id 4 and pokes character slots 1..13.
+int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
+    if (!(gmGameFlags & 0x400000)) {
+        cf::CfGameManager::func_8008413C(arg2, 1);
+        cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
+        gmGlobalFlag46 = 0x5A;
+    }
+    cf::CfGameManager::processMapChange(4);
+    for (int i = 1; i <= 13; i++) {
+        CtrlObjectParam_GetCharEntry((u16)i)->activateCharRow();
+    }
+    return 0;
+}
+
+// CfResPcImpl_cleanupMgrSlotTable2 - slot cleanup for the manager's second inner object: gated
+// on the inner +0x82C bit 2 flag, the game-manager event-flag bit 5 and
+// arg3 matching the inner +0x830 word. Each of the three record groups
+// (handles at inner+0x834/+0x934/+0xA34, counts at +0xE4C/+0xE4E/+0xE50)
+// is reset via CfRes_tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
+// register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
+// own cond through the tail call). Returns 0.
+int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
+    cf::CfTFile* file = mManager->mFiles[1];
+    if (!(file->mField82C & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mField830) {
+        cf::CfTFileData* tab = &file->mData;
+        for (int i = 0; i < tab->mCount0; i++) {
+            u32 handle = tab->mEntries0[i].mField00;
+            if (handle != 0) {
+                CfRes_tryDelegateLoad1((int)handle, 4);
+            }
+        }
+        for (int i = 0; i < tab->mCount1; i++) {
+            u32 handle = tab->mEntries1[i].mField00;
+            if (handle != 0) {
+                CfRes_tryDelegateLoad1((int)handle, 4);
+            }
+        }
+        for (int i = 0; i < tab->mCount2; i++) {
+            u32 handle = tab->mEntries2[i].mField00;
+            if (handle != 0) {
+                CfRes_tryDelegateLoad1((int)handle, 4);
+            }
+        }
+    }
+    return 0;
+}
+
+// CfResPcImpl_cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
+// is clear, walks the 8-byte slot records (count at inner+0xE56) and, for
+// each live handle, ensures the manager global is initialized
+// (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
+// the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
+// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0.
+int CfResBuffer::cleanupMgrSlots() {
+    cf::CfTFile* file = mManager->mFiles[0];
+    if (!(file->mField82C & 0x4)) {
+        cf::CfTFileData* tab = &file->mData;
+        for (int i = 0; i < tab->mCount5; i++) {
+            u32 obj = tab->mEntries5[i].mField00;
+            if (obj != 0) {
+                if (KyoshinHeap_GetField34() == 0) {
+                    KyoshinHeap_AllocFld34(0x200000);
+                }
+                CfRes_tryRefreshSlot16C((int)obj, 4);
+            }
+        }
+    }
+    refreshMapAreaEvents();
+    mManager->notifyObjectMapChange();
+    runMgrTeardownSeq();
+    return 0;
+}
+
+int CfResBuffer::dispatchSlotCleanup(u16 cond, u32 arg3, u32*, u32) {
+    if (cond != 0)
+        return cleanupMgrSlotTable2(cond, arg3);
+    return cleanupMgrSlots();
+}
+
+// CfResPcImpl_loadFileEventTable - file-event loader: queries the file-event table
+// (CtrlRemote_GetFileEventIds), loads the archive selected by arg2's packed bit fields
+// into the manager name buffer at +0x28 (func_8009EB2C), re-opens it
+// (loadBdatTableCache) with the result's two u16 ids, runs the script slot and
+// latches the game-manager event flag bit 13 (0x2000).
+int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
+    cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
+    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
+    mManager->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
+    CfScript_LoadSlot0(mManager->mScriptName.c_str());
+    gmGameFlags |= 0x2000;
+    return 0;
+}
+
+// CfResPcImpl_loadPlayerOrEvent2 - PC resource load: when the manager's unk90 is live
+// (vtable slot +0x74 returns 0), runs the 0x2 event with four caller args
+// and reports success; otherwise falls back to loadPlayerResources with
+// (arg2, arg3).
+int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
+    int result = 0;
+    cf::CfGameManager* manager = mManager;
+    UnkClass_80083298* obj = manager->unk90;
+    if (obj != 0 && reinterpret_cast<cf::CfObject*>(obj)->CfObject_isMoveActiveNow() == 0) {
+        pushBackwards(2, arg2, arg3, arg4, arg5);
+        result = 1;
+    } else {
+        cf::CfGameManager::loadPlayerResources(arg2, (u16)arg3);
+    }
+    return result;
+}
+
+// CfResPcImpl_refreshMapAreaEvents - PC map/area file-event refresh: resets two manager
+// helpers, loads the packed area token through the file-event table (mode
+// 0x1b event when the area flag is set), then - unless a load flag is set -
+// resets the three handler slots, checks a set of area/event conditions
+// against the static table and finally copies the file pair and syncs the
+// area ids.
+void CfResBuffer::refreshMapAreaEvents() {
+    CamEvtSearchStateVal(0);
+    loadLayoutScales();
+    if (gmGameFlags & 0x80000) {
+CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)4);
+        pushRec(0x1b, 0,
+                      ((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 0, 0);
+    } else {
+CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)5);
+    }
+    if (!(gmPauseFlags & 0x2000000)) {
+        CfScript_FlagSlot0();
+        pushRec(6, 2, 0, 0, 0);
+        pushRec(0x19, 0, 0, 0, 0);
+        pushRec(0x1a, 0, 0, 0, 0);
+        if (CtrlRemote_TouchBitByArg(0x3520) != 0) {
+            gmPauseFlags |= 0x2;
+        } else if (gmPauseFlags & 0x8000) {
+            // Retail reloads the flag word for the mask store (test read it
+            // moments earlier); volatile keeps MWCC from CSE-eliminating the
+            // second read (same pattern as CfResPcImpl_handleFileEventLoad).
+            *(volatile u32*)&gmPauseFlags |= 0x2;
+        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
+                   gmGlobalFlag42 == 2 && gmGlobalFlag44 == 1 &&
+                   CtrlRemote_TouchBitByArg(0x1e85) == 0) {
+            gmPauseFlags |= 0x2;
+        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x53 &&
+                   gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1 &&
+                   ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
+            gmPauseFlags |= 0x2;
+        }
+        cf::CfResPcAreaEntry* entry = sMapAreaEventTable;
+        for (u32 i = 0; i < 8; i++, entry++) {
+            if ((u32)cf::CfGameManager::getQueuedFileEventCount() == entry->field_00 &&
+                entry->field_04 == gmGlobalFlag42 &&
+                entry->field_06 == gmGlobalFlag44 &&
+                ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
+                gmPauseFlags |= 0x2;
+                break;
+            }
+        }
+    }
+    gmGameFlags |= 0x800;
+    CfTFile_CopyPayload(mManager->mFiles[2], mManager->mFiles[0]);
+    if (((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
+        updateReloadTypeState(gmGlobalFlag42, gmGlobalFlag44);
+    }
+    if (!(gmPauseFlags & 0x2000000)) {
+        scanTboxByXY();
+    }
+}
 
 int CfResBuffer::gate8000Fwd(u16 p1, u32 p2, u32* p3, u32 p4) {
     if (gmGameFlags & 0x8000) {
@@ -124,7 +427,7 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
 
 // Party-rebuild event: reposition/notify all players from the shared offset
 // table, refresh the nine party slots, then raise the rebuild task events.
-int CfResBuffer::partyRebuild(u32 p1, u32 p2, u32 p3, u32 p4) {
+int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     // Selector byte defaults to 0 and is only loaded when bit20 is set.
     u32 selectId = 0;
     if (gmGameFlags & 0x100000) {
@@ -198,7 +501,7 @@ int CfResBuffer::partyRebuild(u32 p1, u32 p2, u32 p3, u32 p4) {
     return 0;
 }
 
-int CfResBuffer::lookupResKeys(void*, u32 p2, u32* p3) {
+int CfResBuffer::lookupResKeys(u16, u32 p2, u32* p3, u32) {
     cf::CfGameManager::lookupResourceByKeys(p2, *p3, 0);
     return 0;
 }
@@ -298,14 +601,14 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     return 0;
 }
 
-int CfResBuffer::call82C48() {
+int CfResBuffer::call82C48(u16, u32, u32*, u32) {
     cf::CfGameManager::func_80082C48(mManager->unk94[0]);
     return 0;
 }
 
-int CfResBuffer::stub0060() { return 0; }
+int CfResBuffer::stub0060(u16, u32, u32*, u32) { return 0; }
 
-int CfResBuffer::stub0068() { return 0; }
+int CfResBuffer::stub0068(u16, u32, u32*, u32) { return 0; }
 
 int CfResBuffer::fwdCmd6(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
@@ -316,7 +619,7 @@ int CfResBuffer::fwdCmd6(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::refreshUI(int a, int b) {
+int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
     if (a != 0) {
         UIBattleMarkFlags82();
     }
@@ -338,7 +641,7 @@ int CfResBuffer::fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::call86778() {
+int CfResBuffer::call86778(u16, u32, u32*, u32) {
     mManager->func_80086778();
     return 0;
 }
@@ -347,7 +650,7 @@ int CfResBuffer::call86778() {
 // floats (byte * scale) and hand them to the scene vec4 setter when bit 7 of
 // the mode word is clear. Retail leaves arg2 (r4) unset at the call site, so
 // the local is intentionally uninitialized.
-int CfResBuffer::fadeColor(u32 p1, u32 color) {
+int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
     u8* c = reinterpret_cast<u8*>(&color);
     // Colour-unpack scale (1/255).
     float scale = 0.003921569f;
@@ -364,11 +667,11 @@ int CfResBuffer::fadeColor(u32 p1, u32 color) {
     return 0;
 }
 
-int CfResBuffer::callC0094(int b) { CfSoundMan_StopAllModes(b); return 0; }
+int CfResBuffer::callC0094(u16 b, u32, u32*, u32) { CfSoundMan_StopAllModes(b); return 0; }
 
-int CfResBuffer::stub027C() { return 0; }
+int CfResBuffer::stub027C(u16, u32, u32*, u32) { return 0; }
 
-unsigned long CfResBuffer::setFlag8() {
+int CfResBuffer::setFlag8(u16, u32, u32*, u32) {
     gmGameFlags |= 8;
     return 0;
 }
@@ -411,7 +714,7 @@ int CfResBuffer::fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::setPAnimMode(void* p1) {
+int CfResBuffer::setPAnimMode(u16 p1, u32, u32*, u32) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
         player->setAnimModeArgs((int)p1, 0, 0, 1);
@@ -427,7 +730,7 @@ int CfResBuffer::fwd18IfCam(u16 p1, u32 p2, u32* p3, u32 p4) {
     return 0;
 }
 
-int CfResBuffer::fadeSetup() {
+int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
     // If the colour-fade is already active (bit30 of lbl28), just clear it.
     // Otherwise set up an all-zero colour mix and dispatch a full-colour
     // request event when the colour-change latch (bit12) is set.
@@ -493,19 +796,19 @@ int CfResBuffer::fwd1EIfBusy(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-unsigned long CfResBuffer::clear80000() {
+int CfResBuffer::clear80000(u16, u32, u32*, u32) {
     gmGameFlags &= ~0x80000;
     return 0;
 }
 
-int CfResBuffer::flushUI() {
+int CfResBuffer::flushUI(u16, u32, u32*, u32) {
     UIBattleMarkFlags82();
     CUICfManager_createQueuedMenus();
     CUICfManager_prepareMenus();
     return 0;
 }
 
-int CfResBuffer::cond338C8() {
+int CfResBuffer::cond338C8(u16, u32, u32*, u32) {
     if (MiniMapHasGlobalData() == 0) {
         CUICfManager_createQueuedMenus();
     }
@@ -521,7 +824,7 @@ int CfResBuffer::fwd1BIfLocal(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::fadeClear() {
+int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
     if (!(gmGameFlags & 0x400000)) {
         float f = 0.0f;
         ml::CCol4 v;
@@ -536,7 +839,7 @@ int CfResBuffer::fadeClear() {
     return 0;
 }
 
-int CfResBuffer::resolveSlot1E4(u32 arg1, u32 arg2) {
+int CfResBuffer::resolveSlot1E4(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
     func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
     if (CfRes_tryResolveSlot1E4(work->copy.ids.field_02, work->copy.ids.field_00, 3) == 0) {
@@ -560,6 +863,49 @@ int CfResBuffer::fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4) {
 // bit 19 suppresses dispatch for that record. A handler returning nonzero
 // publishes the command byte and ends the pump.
 int CfResBuffer::pumpCommands(u32* outFlag) {
+    static MenuCmdHandler table[0x29] = {
+        &CfResBuffer::isLoadReady,
+        &CfResBuffer::loadFileEventTable,
+        &CfResBuffer::loadPlayerOrEvent2,
+        &CfResBuffer::lookupResKeys,
+        &CfResBuffer::partyMove,
+        &CfResBuffer::call82C48,
+        &CfResBuffer::fwdCmd6,
+        &CfResBuffer::stub0068,
+        &CfResBuffer::loadFileEventArchive,
+        &CfResBuffer::handleFileEventLoad,
+        &CfResBuffer::dispatchSlotCleanup,
+        &CfResBuffer::reloadMapSection,
+        &CfResBuffer::partyRebuild,
+        &CfResBuffer::stub0060,
+        &CfResBuffer::refreshUI,
+        &CfResBuffer::call86778,
+        &CfResBuffer::fadeColor,
+        &CfResBuffer::stub027C,
+        &CfResBuffer::openMenu12,
+        &CfResBuffer::fwd13OrClear,
+        &CfResBuffer::setFlag8,
+        &CfResBuffer::handleMapChangeEvent,
+        &CfResBuffer::fwd16IfItem,
+        &CfResBuffer::setPAnimMode,
+        &CfResBuffer::fwd18IfCam,
+        &CfResBuffer::fadeSetup,
+        &CfResBuffer::flushUI,
+        &CfResBuffer::fwd1BIfLocal,
+        &CfResBuffer::partyMenuDisp,
+        &CfResBuffer::clear80000,
+        &CfResBuffer::fwd1EIfBusy,
+        &CfResBuffer::fwd1FOrFlush,
+        &CfResBuffer::cond338C8,
+        &CfResBuffer::callC0094,
+        &CfResBuffer::fadeClear,
+        &CfResBuffer::gate8000Fwd,
+        &CfResBuffer::recoverFwd24,
+        &CfResBuffer::clearOrFwd25,
+        &CfResBuffer::requestResourceLoad,
+        &CfResBuffer::resolveSlot1E4,
+        &CfResBuffer::fwd28IfClear,
+    };
     *outFlag = 0;
     if (!(gmPauseFlags & 0x10000) && cf::CfGameManager::isSceneLoading()) {
         return field_404 == 0;
@@ -574,8 +920,7 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
             result = 1;
             u32 idx = cmd >> 24;
             if (idx < 0x29) {
-                result = (this->*lbl_eu_80532838[idx])((u16)cmd, rec[1], data,
-                                                       (cmd >> 20) & 0xF);
+                result = (this->*table[idx])((u16)cmd, rec[1], data, (cmd >> 20) & 0xF);
             }
             if (result != 0) {
                 *outFlag = rec[0] >> 24;
@@ -778,12 +1123,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int m
             armed = 1;
         }
         if (armed) {
-            u32 pmfLocal[3];
-            pmfLocal[0] = lbl_eu_80532A28[0];
-            pmfLocal[1] = lbl_eu_80532A28[1];
-            pmfLocal[2] = lbl_eu_80532A28[2];
-            if (__ptmf_cmpr(reinterpret_cast<BmPtmf28354*>(bm)->field_0x28354,
-                            pmfLocal, lbl_eu_80532A28) != 0) {
+            if (cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) {
                 gate = 2;
             }
         }

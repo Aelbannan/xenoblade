@@ -4001,3 +4001,35 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   RTTI hand-defined in CfCam.cpp/CfCamEvent.cpp; CfCamFollow is `novtable`), and CfResPcImpl.cpp
   (hand CfResPcImpl vtable lbl_eu_80532774 and the RTTI tables). Each needs its class converted to
   a real one first.
+
+## cp252: CfResPcImpl real class; CfResBuffer split into code_8018F8D8 (2026-12-14)
+
+- `cf::CfResPcImpl` is now a real `class CfResPcImpl : public CfResImpl` with out-of-line virtual
+  overrides. The compiler emits its vtable/RTTI, and the hand vtable (80532774), base lists, name
+  strings and sdata RTTI pairs are gone. The ctor is `new (CfRes_getAllocHandle()) cf::CfResPcImpl(this)`
+  at both callers (CfObjectNpc, CfObjectPc). Retail stores `field_00 = parent` after the vptr and
+  the member inits, so `CfResImpl` gained a default ctor and the derived ctor assigns `field_00` in its body.
+- `advance` uses `dynamic_cast<CScnItemModelNw4r*>` on the `loadModel` result.
+- reload/advance/open/reloadStateMachine are members. The 0x30 PMF table is the function-local
+  static in `ResObj_DispatchState_CCE0`, renamed `@LOCAL@…@table` to match the CfResObjImpl/CfResTboxImpl
+  siblings.
+- TU split: compiler vtable/RTTI data always comes at the end of a TU's `.data`. The retail area-event
+  table at 805327F8 follows the vtable, so it (and the CfResBuffer map/file-event handlers
+  0x80190584..) is the head of the next retail TU, `code_8018F8D8`. The table is now a plain named
+  array `sMapAreaEventTable` (was a `__data_head` blob plus an opaque extern). `refreshMapAreaEvents`
+  stays ✓ in the new TU.
+- The retail compiler base lists 80532760/805327E0/805327EC were renamed `lbl_eu_*` → `@N`, so the
+  weak-dedup view treats them as anonymous locals and drops the unreferenced weak
+  `__vt__Q22cf9CfResImpl`. CfResPcImpl `.data` is now 200/200 identical.
+- Allowance `data:.data 64`: the 0x40 table moved into code_8018F8D8, whose 0x240 retail `.data`
+  is not yet defined, so it cannot score there yet.
+- Open: reload 94.2, advance 93.2, open 91.4, CfResObj_unk5C 61.1 (all pre-existing).
+- code_8018F8D8 command table: `pumpCommands` owns the 0x29-entry handler table as a function-local
+  static. Any PMF cast in its initializer makes MWCC build the table at run time (guard variable,
+  0xF8 → 0x4AC), so retail's handlers all shared `int (u16, u32, u32*, u32)`. 25 handlers were
+  re-signed (`…FUsUlPUlUl`). None has a direct caller, and every handler that was ✓ stays ✓.
+  dispatchSlotCleanup now returns its tail calls.
+- CfCmd_PickChain: the hand `__ptmf_cmpr` against `lbl_eu_80532A28` is now
+  `CBattleManager::isVisionState(&CVision::pollVisionSlots)` (mVision 0x219C + mState 0x261B8 =
+  0x28354); 83.2 → 84.3. Open: retail `.data` has a 4-byte gap at 0x22C before that PMF constant
+  (0x240 vs our 0x238), from an unidentified object, so the unit's `.data` still doesn't score.

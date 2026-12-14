@@ -15,12 +15,7 @@ extern UNKTYPE* getValidObject(UNKTYPE* r3);
 // Retail data labels referenced by the CfObjectPc methods.
 extern const char lbl_eu_804FC5EC[];    // .rodata column-name string table
 
-// Old-style retail ctor symbol of the CfResPcImpl resource object
-// (CfResPcImpl.cpp). A real C++ member ctor would mangle to
-// __ct__Q22cf11CfResPcImplF..., so the C-linkage form keeps the retail name;
-// declared returning the object pointer (MWCC ctor ABI keeps this in r3).
 namespace cf { class CfResPcImpl; }
-extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* self, cf::CfObjectMove* parent);
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
 

@@ -6,6 +6,7 @@
 // relationship meet value (rlt_meet), and a timer for dialogue triggers.
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
+#include "kyoshin/cf/CfResPcImpl.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
@@ -33,11 +34,7 @@ class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserve
 // CfResReloadImpl otherwise).
 CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
-        cf::CfResPcImpl* mem = (cf::CfResPcImpl*)mtl::MemManager::allocate(0x44, CfRes_getAllocHandle());
-        if (mem != NULL) {
-            mem = __ct__cf_CfResPcImpl(mem, this);
-        }
-        mSubObjB0 = mem;
+        mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
     } else {
         CfResReloadImpl* mem = (CfResReloadImpl*)mtl::MemManager::allocate(0x20, CfRes_getAllocHandle());
         if (mem != NULL) {

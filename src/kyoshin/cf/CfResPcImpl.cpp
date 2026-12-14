@@ -42,25 +42,16 @@ using namespace cf;
 // zeroes the 8-slot table via memset and seeds the three state halfwords at
 // +0x38/+0x3A/+0x3C to -1. The parent's +0x8E halfword is cleared when a
 // parent is present.
-extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* impl, cf::CfObjectMove* parent) {
-    impl->field_04 = 0.0f;
-    impl->field_08 = 0;
-    impl->field_0A = -1;
-    impl->field_0C = 0;
-    impl->field_0E = -1;
-    impl->vtbl() = &lbl_eu_80532774;
-    impl->field_34 = 0;
-    impl->field_3E = 3;
-    impl->field_40 = 0;
-    impl->field_00 = parent;
+cf::CfResPcImpl::CfResPcImpl(CfObjectMove* parent)
+    : field_34(0), field_3E(3), field_40(0) {
+    field_00 = parent;
     if (parent != 0) {
         parent->field_0x8E = 0;
     }
-    memset(&impl->field_14, 0, sizeof(impl->field_14));
-    impl->field_38 = -1;
-    impl->field_3A = -1;
-    impl->field_3C = -1;
-    return impl;
+    memset(field_14, 0, sizeof(field_14));
+    field_38 = -1;
+    field_3A = -1;
+    field_3C = -1;
 }
 
 // Retail dtor: re-installs the secondary vtable at +0x10, and when the
@@ -71,7 +62,6 @@ extern "C" cf::CfResPcImpl* __ct__cf_CfResPcImpl(cf::CfResPcImpl* impl, cf::CfOb
 cf::CfResPcImpl::~CfResPcImpl() {
     int ok;
     s16 state = field_0E;
-    vtbl() = &lbl_eu_80532774;
     if (state >= 0) {
         ok = 0;
         if (field_00->mFlags68 & 0x200000) {
@@ -85,55 +75,55 @@ cf::CfResPcImpl::~CfResPcImpl() {
     }
 }
 
-int CfResPcImpl_isHandlerActive(cf::CfResPcImpl* impl)
+int cf::CfResPcImpl::ResObj_IsInUse_C860()
 {
-    return (unsigned int)impl->field_08 >= 3;
+    return (unsigned int)field_08 >= 3;
 }
 
-int CfResPcImpl_getHandlerLimit() { return 2; }
+int cf::CfResPcImpl::ResObj_DefaultParam_C880() { return 2; }
 
 // CfResPcImpl_teardown - PC resource teardown: dispatches the parent's vtable slots
 // +0x1CC/+0x17C/+0x178 around CfModel_ReattachTrg, zeroes the parent's
 // +0x90/+0x94/+0x704 words, runs CfObjectMove::resetAnimModeArgs, then invalidates the three
 // state halfwords (+0x38/+0x3A/+0x3C) and clears the +0x34 slot.
-void CfResPcImpl_teardown(cf::CfResPcImpl* impl) {
-    impl->field_00->CfObjectMove_detachModelList();
-    impl->field_00->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(impl->field_00);
-    impl->field_00->CfObjectModel_releaseModelSub();
-    impl->field_00->field_0x90 = 0;
-    impl->field_00->field_0x94 = 0;
-    impl->field_00->mField704 = 0;
-    impl->field_00->resetAnimModeArgs();
-    impl->field_38 = -1;
-    impl->field_3A = -1;
-    impl->field_3C = -1;
-    impl->field_34 = 0;
+void cf::CfResPcImpl::CfResObj_noop28() {
+    field_00->CfObjectMove_detachModelList();
+    field_00->CfObjectModel_releaseModelList();
+    CfModel_ReattachTrg(field_00);
+    field_00->CfObjectModel_releaseModelSub();
+    field_00->field_0x90 = 0;
+    field_00->field_0x94 = 0;
+    field_00->mField704 = 0;
+    field_00->resetAnimModeArgs();
+    field_38 = -1;
+    field_3A = -1;
+    field_3C = -1;
+    field_34 = 0;
 }
 
 // EU-only PC-resource helper: when the parent flag bit 31 (0x80000000) is
 // set, queries the +0x10 table slot +0x34 for a resource object; when the
 // instance field is live and the local state at field_38 is positive,
 // notifies the resource (CfRes_tryReregisterSlot) and dispatches table slot +0x28.
-void CfResPcImpl_euReregisterOnFlag(cf::CfResPcImpl* impl) {
-    if (impl->field_00->unk64 & 0x80000000) {
-        int res = (impl)->CfResPcImpl_getSlotTableEntry(0);
+void cf::CfResPcImpl::CfResObj_noop2C() {
+    if (field_00->unk64 & 0x80000000) {
+        int res = ResObj_GetWork_CCBC(0);
         if (res != 0) {
             u8* inst = CfRes_getInstanceField();
-            s16 state = impl->field_38;
+            s16 state = field_38;
             if (inst != 0 && state > 0) {
                 CfRes_tryReregisterSlot(state, (u8*)res);
-                (impl)->CfResPcImpl_teardown();
+                CfResObj_noop28();
             }
         }
     }
 }
 
 // Getter for the 8-slot table at +0x14; out-of-range indexes return 0.
-u32 CfResPcImpl_getSlotTableEntry(cf::CfResPcImpl* impl, int idx)
+u32 cf::CfResPcImpl::ResObj_GetWork_CCBC(int idx)
 {
     if (idx < 8) {
-        return impl->field_14[idx];
+        return field_14[idx];
     }
     return 0;
 }
@@ -144,20 +134,20 @@ u32 CfResPcImpl_getSlotTableEntry(cf::CfResPcImpl* impl, int idx)
 // The +0x30 slot index order (0,1,2,4,3,5,6) matches retail.
 void cf::CfResPcImpl::loadPcState(int arg2) {
     CfSpawnRecord buf;
-    CfResPcImpl_teardown();
+    CfResObj_noop28();
     cf::CfGameManager::fillPcSpawnRecord(field_00->unk8C_3, &buf, 0, 1);
     field_40 = arg2;
     if (arg2 == 0) {
-        CfResPcImpl_setSlotTableEntry(0, buf.w00);
-        CfResPcImpl_setSlotTableEntry(1, buf.w04);
-        CfResPcImpl_setSlotTableEntry(2, buf.w08);
-        CfResPcImpl_setSlotTableEntry(4, buf.w0C);
-        CfResPcImpl_setSlotTableEntry(3, buf.w10);
-        CfResPcImpl_setSlotTableEntry(5, buf.w14);
-        CfResPcImpl_setSlotTableEntry(6, buf.w18);
+        ResObj_SetWork_CD68(0, buf.w00);
+        ResObj_SetWork_CD68(1, buf.w04);
+        ResObj_SetWork_CD68(2, buf.w08);
+        ResObj_SetWork_CD68(4, buf.w0C);
+        ResObj_SetWork_CD68(3, buf.w10);
+        ResObj_SetWork_CD68(5, buf.w14);
+        ResObj_SetWork_CD68(6, buf.w18);
     }
     if (buf.h1E != 0) {
-        CfResPcImpl_setSlotTableEntry(7, buf.w18);
+        ResObj_SetWork_CD68(7, buf.w18);
     }
     field_00->field_70C[0] = buf.h1C;
     field_00->field_70C[1] = buf.h1E;
@@ -175,12 +165,12 @@ void cf::CfResPcImpl::loadPcState(int arg2) {
 // CfSoundMan_PlayActorParam and, when the resulting sound slot holds a live sound object
 // and arg4 is nonzero, sets its player priority to arg4. arg3 (r5) is an
 // unused register-slot parameter (retail never reads it).
-void CfResPcImpl_notifySound(cf::CfResPcImpl* impl, int arg2, int arg3, int arg4, f32 f1, f32 f2) {
-    s16 state = impl->field_0E;
+void cf::CfResPcImpl::ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2) {
+    s16 state = field_0E;
     if (state < 0) {
         return;
     }
-    cf::CfObjectMove* parent = impl->field_00;
+    cf::CfObjectMove* parent = field_00;
     int ok = 0;
     if (parent->mFlags68 & 0x200000) {
         if (parent->CfObject_isMoveActiveNow() != 0) {
@@ -188,7 +178,7 @@ void CfResPcImpl_notifySound(cf::CfResPcImpl* impl, int arg2, int arg3, int arg4
         }
     }
     if (ok != 0) {
-        cf::CfResPcSoundSlotEntry* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, arg2, (u8*)impl->field_00->field_0x74, f1, f2));
+        cf::CfResPcSoundSlotEntry* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, arg2, (u8*)field_00->field_0x74, f1, f2));
         if (slot != 0 && arg4 != 0 && slot->field_00 != 0) {
             slot->field_00->SetPlayerPriority(arg4);
         }
@@ -197,12 +187,12 @@ void CfResPcImpl_notifySound(cf::CfResPcImpl* impl, int arg2, int arg3, int arg4
 
 // CfResPcImpl_notifyReloadSimple - same dispatch shape as CfResPcImpl_notifyReloadEvent but forwards state+2
 // with only two caller args to CfSoundMan_StopSlotByMode.
-void CfResPcImpl_notifyReloadSimple(cf::CfResPcImpl* impl, int arg2, int arg3) {
-    s16 state = impl->field_0E;
+void cf::CfResPcImpl::CfResObj_noop58(int arg2, int arg3) {
+    s16 state = field_0E;
     if (state < 0) {
         return;
     }
-    cf::CfObjectMove* parent = impl->field_00;
+    cf::CfObjectMove* parent = field_00;
     int ok = 0;
     if (parent->mFlags68 & 0x200000) {
         if (parent->CfObject_isMoveActiveNow() != 0) {
@@ -218,15 +208,15 @@ void CfResPcImpl_notifyReloadSimple(cf::CfResPcImpl* impl, int arg2, int arg3) {
 // is valid and the parent's +0x68 flag bit 21 (0x200000) is set and its
 // vtable slot +0x74 reports the resource live; forwards state+2 with the
 // three caller args to CfSoundMan_PauseSlotByMode.
-void CfResPcImpl_notifyReloadEvent(cf::CfResPcImpl* impl, int arg2, int arg3, int arg4) {
+void cf::CfResPcImpl::CfResObj_unk5C(int arg2, int arg3, int arg4) {
     // ok declared first so MWCC assigns it r31 (retail keeps state in r30);
     // the zero-init stays after the parent load to match retail ordering.
     int ok;
-    s16 state = impl->field_0E;
+    s16 state = field_0E;
     if (state < 0) {
         return;
     }
-    cf::CfObjectMove* parent = impl->field_00;
+    cf::CfObjectMove* parent = field_00;
     ok = 0;
     if (parent->mFlags68 & 0x200000) {
         if (parent->CfObject_isMoveActiveNow() != 0) {
@@ -241,14 +231,14 @@ void CfResPcImpl_notifyReloadEvent(cf::CfResPcImpl* impl, int arg2, int arg3, in
 // CfResPcImpl_getLiveStateId - returns state+2 when the state at field_0E is valid and
 // the parent's +0x68 flag bit 21 is set and its vtable slot +0x74 reports
 // the resource live; otherwise -1.
-int CfResPcImpl_getLiveStateId(cf::CfResPcImpl* impl) {
+int cf::CfResPcImpl::ResObj_PollActive_C950() {
     // Same regalloc shape as CfResPcImpl_notifyReloadEvent (ok in r31, state in r30); the
     // nested-success / single-fail-exit layout makes MWCC share one
     // `li r3,-1` tail like retail.
     int ok;
-    s16 state = impl->field_0E;
+    s16 state = field_0E;
     if (state >= 0) {
-        cf::CfObjectMove* parent = impl->field_00;
+        cf::CfObjectMove* parent = field_00;
         ok = 0;
         if (parent->mFlags68 & 0x200000) {
             if (parent->CfObject_isMoveActiveNow() != 0) {
@@ -268,11 +258,11 @@ int CfResPcImpl_getLiveStateId(cf::CfResPcImpl* impl) {
 // equal 0x2B, else 0x3800000A) and queries the table via CfRes_tryResolveByBits;
 // returns the packed token (0 when gated out). Retail reuses one register
 // for result/idx/packed, so the source reuses one int variable.
-int CfResPcImpl_lookupPackedToken(cf::CfResPcImpl* impl) {
+int cf::CfResPcImpl::CfResObj_false38() {
     int result = 0;
-    cf::CfObjectMove* parent = impl->field_00;
+    cf::CfObjectMove* parent = field_00;
     if (parent->unk64 & 0x2) {
-        s16 state = impl->field_0A;
+        s16 state = field_0A;
         result = parent->unk8C_3;
         if (state < 0) {
             return 0;
@@ -292,16 +282,16 @@ int CfResPcImpl_lookupPackedToken(cf::CfResPcImpl* impl) {
 // resource object (CfRes_cancelPendingRead), cleans the entry (parent flag bit 1), then
 // clears the entry/reload slots at +0x6DC/+0x6E0. All parent accesses go
 // through impl->field_00 directly (retail reloads it at every site).
-void CfResPcImpl_teardownLookupEntry(cf::CfResPcImpl* impl) {
-    cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)impl->field_00->mField6DC;
+void cf::CfResPcImpl::CfResObj_noop44() {
+    cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)field_00->mField6DC;
     if (entry != 0) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
-        if (impl->field_00->unk64 & 0x2) {
-            CfRes_releaseCachedBase((cf::CfResPcLookupEntry*)impl->field_00->mField6DC, true);
+        if (field_00->unk64 & 0x2) {
+            CfRes_releaseCachedBase((cf::CfResPcLookupEntry*)field_00->mField6DC, true);
         }
     }
-    impl->field_00->mField6DC = 0;
-    impl->field_00->mField6E0 = 0;
+    field_00->mField6DC = 0;
+    field_00->mField6E0 = 0;
 }
 
 // CfResPcImpl::requestResourceByBits - PC resource request: when arg2 != 0 and the state at
@@ -321,7 +311,7 @@ int cf::CfResPcImpl::requestResourceByBits(u32 arg2, u32 arg3) {
     int ret = CfRes_tryResolveByBits(state, arg2, 3);
     int ok = (u32)(-ret | ret) >> 31;
     if (ok) {
-        (this)->CfResPcImpl_setSlotTableEntry(arg3, arg2);
+        ResObj_SetWork_CD68(arg3, arg2);
         if ((int)arg3 == 1) {
             field_00->field_0x6C |= 0x20;
         } else if ((int)arg3 == 2) {
@@ -339,8 +329,8 @@ int cf::CfResPcImpl::requestResourceByBits(u32 arg2, u32 arg3) {
 }
 
 // retail: clrlwi r5, r4, 22; b CfResPcImpl::requestResourceByBits (r5 = arg2 & 0x3FF)
-extern "C" void CfResPcImpl_requestResourceMasked(cf::CfResPcImpl* impl, u32 a, u32 b){
-    impl->requestResourceByBits(a, a & 0x3FF);
+int cf::CfResPcImpl::CfResObj_unk48(u32 arg) {
+    return requestResourceByBits(arg, arg & 0x3FF);
 }
 
 // CfResPcImpl_probeAndDispatch0 - PC lookup probe: when the state at field_0A is valid,
@@ -349,22 +339,22 @@ extern "C" void CfResPcImpl_requestResourceMasked(cf::CfResPcImpl* impl, u32 a, 
 // slot +0x30 with (0, arg2), sets parent flag bit 4 (0x10) and selects
 // handler index 1. Returns whether the query succeeded (retail
 // neg/or/srwi normalize reused for branch+return).
-int CfResPcImpl_probeAndDispatch0(cf::CfResPcImpl* impl, int arg2) {
-    s16 v = impl->field_0A;
+int cf::CfResPcImpl::CfResObj_unk4C(int arg2) {
+    s16 v = field_0A;
     if (v < 0) {
         return 0;
     }
     int ret;
-    if (impl->field_00->unk64 & 0x80000000) {
-        ret = CfRes_tryResolveType0(impl->field_38, arg2, 5);
+    if (field_00->unk64 & 0x80000000) {
+        ret = CfRes_tryResolveType0(field_38, arg2, 5);
     } else {
         ret = CfRes_tryResolveByBits(v, arg2, 3);
     }
     int ok = (u32)(-ret | ret) >> 31;
     if (ok) {
-        (impl)->CfResPcImpl_setSlotTableEntry(0, arg2);
-        impl->field_00->field_0x6C |= 0x10;
-        impl->field_08 = 1;
+        ResObj_SetWork_CD68(0, arg2);
+        field_00->field_0x6C |= 0x10;
+        field_08 = 1;
     }
     return ok;
 }
@@ -374,22 +364,22 @@ int CfResPcImpl_probeAndDispatch0(cf::CfResPcImpl* impl, int arg2) {
 // depending on parent flag bit 0; on success sets parent flag bit 17
 // (0x20000) and caps the handler index field_08 at 2. Returns whether the
 // query succeeded (retail neg/or/srwi normalize reused for branch+return).
-int CfResPcImpl_probeAndCapHandler(cf::CfResPcImpl* impl, int arg2) {
-    s16 v = impl->field_0A;
+int cf::CfResPcImpl::ResObj_ZeroStubB_CD5C(int arg2) {
+    s16 v = field_0A;
     if (v < 0) {
         return 0;
     }
     int ret;
-    if (impl->field_00->unk64 & 0x80000000) {
-        ret = CfRes_tryResolveType0(impl->field_3C, arg2, 5);
+    if (field_00->unk64 & 0x80000000) {
+        ret = CfRes_tryResolveType0(field_3C, arg2, 5);
     } else {
         ret = CfRes_tryResolveByBits(v, arg2, 3);
     }
     int ok = (u32)(-ret | ret) >> 31;
     if (ok) {
-        impl->field_00->field_0x6C |= 0x20000;
-        if ((u32)impl->field_08 > 1) {
-            impl->field_08 = 2;
+        field_00->field_0x6C |= 0x20000;
+        if ((u32)field_08 > 1) {
+            field_08 = 2;
         }
     }
     return ok;
@@ -402,26 +392,26 @@ int CfResPcImpl_probeAndCapHandler(cf::CfResPcImpl* impl, int arg2) {
 // (6, arg2); on success sets parent flag bit 0x2000 (arg3 == 1) or 0x1000
 // and caps the handler index at 2; when the query failed, success is
 // reported only when arg2 == 0.
-int CfResPcImpl_requestBdatResource(cf::CfResPcImpl* impl, u32 arg2, u32 arg3) {
+int cf::CfResPcImpl::CfResObj_unk3C(u32 arg2, u32 arg3) {
     if (arg3 > 1) {
         return 0;
     }
-    s16 state = impl->field_0A;
+    s16 state = field_0A;
     if (state < 0) {
         return 0;
     }
-    impl->field_00->CfObjectMove_releaseSlotById(arg3);
+    field_00->CfObjectMove_releaseSlotById(arg3);
     int ret = CfRes_tryResolveByBits(state, cf::CfBdat::resolveWpnTok(arg2), 3);
     int ok = (u32)(-ret | ret) >> 31;
-    (impl)->CfResPcImpl_setSlotTableEntry(6, arg2);
+    ResObj_SetWork_CD68(6, arg2);
     if (ok) {
         if ((int)arg3 == 1) {
-            impl->field_00->field_0x6C |= 0x2000;
+            field_00->field_0x6C |= 0x2000;
         } else {
-            impl->field_00->field_0x6C |= 0x1000;
+            field_00->field_0x6C |= 0x1000;
         }
-        if (impl->field_08 > 1) {
-            impl->field_08 = 2;
+        if (field_08 > 1) {
+            field_08 = 2;
         }
     } else if (arg2 == 0) {
         ok = 1;
@@ -432,13 +422,13 @@ int CfResPcImpl_requestBdatResource(cf::CfResPcImpl* impl, u32 arg2, u32 arg3) {
 // Setter for the 8-slot table at +0x14. Indexes 6/7 run the value through
 // the bdat token resolver first (retail: subi/cmplwi range test, then
 // resolveWpnTok__Q22cf6CfBdatFUl).
-void CfResPcImpl_setSlotTableEntry(cf::CfResPcImpl* impl, int idx, u32 value)
+void cf::CfResPcImpl::ResObj_SetWork_CD68(int idx, u32 value)
 {
     if (idx < 8) {
         if ((u32)(idx - 6) <= 1) {
             value = cf::CfBdat::resolveWpnTok(value);
         }
-        impl->field_14[idx] = value;
+        field_14[idx] = value;
     }
 }
 
@@ -448,30 +438,30 @@ void CfResPcImpl_setSlotTableEntry(cf::CfResPcImpl* impl, int idx, u32 value)
 // resource entry by state and, when its +0x04 id matches the secondary
 // vtable slot +0x34 result, bumps the entry's +0x38 counter (and +0x3A too
 // when parent flag bit 0 of +0x6C is set).
-void CfResPcImpl_cleanupStateCounters(cf::CfResPcImpl* impl) {
-    if (!(impl->field_00->unk64 & 0x80000000)) {
+void cf::CfResPcImpl::CfResObj_noop10() {
+    if (!(field_00->unk64 & 0x80000000)) {
         return;
     }
     if (CfRes_getInstanceField() == 0) {
         return;
     }
     for (int i = 0; i < 3; i++) {
-        s16 state = (&impl->field_38)[i];
+        s16 state = (&field_38)[i];
         if (state < 0) {
             continue;
         }
-        if (impl->field_00->unk64 & 0x10000) {
+        if (field_00->unk64 & 0x10000) {
             continue;
         }
         cf::CfResPcEntry38* obj = (cf::CfResPcEntry38*)CfRes_getEntryPtrCol0(state);
         if (obj == 0) {
             continue;
         }
-        if (obj->field_04 != (u32)(impl)->CfResPcImpl_getSlotTableEntry(0)) {
+        if (obj->field_04 != (u32)ResObj_GetWork_CCBC(0)) {
             continue;
         }
         obj->field_38++;
-        if (impl->field_00->field_0x6C & 0x1) {
+        if (field_00->field_0x6C & 0x1) {
             obj->field_3A++;
         }
     }
@@ -486,35 +476,35 @@ void CfResPcImpl_cleanupStateCounters(cf::CfResPcImpl* impl) {
 // secondary vtable slot +0x38 and forwards (state, result) to
 // CfRes_setTblHandle, clears parent flag bit 0x4 and sets bit 0x1, then latches
 // field_3E = 3.
-void CfResPcImpl_setResourceOpen(cf::CfResPcImpl* impl, int arg2) {
+void cf::CfResPcImpl::CfResObj_noop40(int arg2) {
     if (arg2 != 0) {
-        impl->field_00->CfObjectMove_detachModelList();
-        impl->field_00->CfObjectModel_releaseModelList();
-        CfModel_ReattachTrg(impl->field_00);
-        impl->field_00->CfObjectModel_releaseModelSub();
-        impl->field_00->field_0x90 = 0;
-        impl->field_00->field_0x94 = 0;
-        impl->field_00->mField704 = 0;
-        impl->field_38 = -1;
-        impl->field_3A = -1;
-        impl->field_3C = -1;
-        impl->field_00->field_0x6C &= 0xFFD88C0C;
-        impl->field_00->field_0x6C |= 0x4;
-        s16 state = impl->field_0E;
-        impl->field_08 = 0;
-        impl->field_3E = 3;
+        field_00->CfObjectMove_detachModelList();
+        field_00->CfObjectModel_releaseModelList();
+        CfModel_ReattachTrg(field_00);
+        field_00->CfObjectModel_releaseModelSub();
+        field_00->field_0x90 = 0;
+        field_00->field_0x94 = 0;
+        field_00->mField704 = 0;
+        field_38 = -1;
+        field_3A = -1;
+        field_3C = -1;
+        field_00->field_0x6C &= 0xFFD88C0C;
+        field_00->field_0x6C |= 0x4;
+        s16 state = field_0E;
+        field_08 = 0;
+        field_3E = 3;
         if (state >= 0) {
             CfRes_decTblRefByIdx(state);
         }
     } else {
-        s16 state = impl->field_0E;
+        s16 state = field_0E;
         if (state >= 0) {
-            int result = (impl)->CfResPcImpl_lookupPackedToken();
+            int result = CfResObj_false38();
             CfRes_setTblHandle(state, result);
         }
-        impl->field_00->field_0x6C &= ~0x4;
-        impl->field_00->field_0x6C |= 0x1;
-        impl->field_3E = 3;
+        field_00->field_0x6C &= ~0x4;
+        field_00->field_0x6C |= 0x1;
+        field_3E = 3;
     }
 }
 
@@ -525,26 +515,26 @@ void CfResPcImpl_setResourceOpen(cf::CfResPcImpl* impl, int arg2) {
 // and 6), find/install the resource entries, run the slot-0xB area handling,
 // refresh the character-slot ids and finally dispatch the +0x50 slot (or
 // install the +0x34 slot result via CfRes_findMidEntry / findResEntry).
-void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
-    impl->field_00->CfObjectMove_detachModelList();
-    impl->field_00->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(impl->field_00);
-    impl->field_00->CfObjectModel_releaseModelSub();
-    impl->field_00->CfObjectMove_releaseSlotById(0);
-    impl->field_00->CfObjectMove_releaseSlotById(1);
-    impl->field_00->field_0x90 = 0;
-    impl->field_00->field_0x94 = 0;
-    impl->field_38 = -1;
-    impl->field_3A = -1;
-    impl->field_3C = -1;
-    impl->field_34 = 0;
+void cf::CfResPcImpl::reload() {
+    field_00->CfObjectMove_detachModelList();
+    field_00->CfObjectModel_releaseModelList();
+    CfModel_ReattachTrg(field_00);
+    field_00->CfObjectModel_releaseModelSub();
+    field_00->CfObjectMove_releaseSlotById(0);
+    field_00->CfObjectMove_releaseSlotById(1);
+    field_00->field_0x90 = 0;
+    field_00->field_0x94 = 0;
+    field_38 = -1;
+    field_3A = -1;
+    field_3C = -1;
+    field_34 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
-    if (!(impl->field_00->mFlags68 & 0x100000)) {
+    if (!(field_00->mFlags68 & 0x100000)) {
         return;
     }
-    if (impl->field_0A < 0) {
+    if (field_0A < 0) {
         return;
     }
     int cond = 1;
@@ -553,23 +543,23 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
         cond = 0;
     }
     u8* inst = CfRes_getInstanceField();
-    u32 f6c = impl->field_00->field_0x6C;
+    u32 f6c = field_00->field_0x6C;
     if (f6c & 0x2) {
-        impl->field_00->field_0x6C &= ~0x3;
+        field_00->field_0x6C &= ~0x3;
         return;
     }
     if (!(f6c & 0x1)) {
         return;
     }
-    if (impl->field_3E > 0) {
-        impl->field_3E--;
+    if (field_3E > 0) {
+        field_3E--;
         return;
     }
-    int v034_0 = (impl)->CfResPcImpl_getSlotTableEntry(0);
-    int v034_6 = (impl)->CfResPcImpl_getSlotTableEntry(6);
+    int v034_0 = ResObj_GetWork_CCBC(0);
+    int v034_6 = ResObj_GetWork_CCBC(6);
     int runSync = 1;
     int reloadReady = 0;
-    if (impl->field_00->unk64 & 0x80000000) {
+    if (field_00->unk64 & 0x80000000) {
         if (inst != 0) {
             int ret;
             if (cond != 0) {
@@ -583,12 +573,12 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
                 u32 sp14;
                 cf::CfResPcFindEntry* found = findResEntry(inst, (u32)v034_0, &sp18, &sp14);
                 if (found != 0) {
-                    impl->field_38 = (u16)sp14;
+                    field_38 = (u16)sp14;
                     reloadReady = 1;
                     found->field_0C = 0;
                 }
                 if (v034_6 != 0 &&
-                    ((impl->field_00->field_0x6C & 0x80000) || (impl->field_00->field_0x6C & 0x100000))) {
+                    ((field_00->field_0x6C & 0x80000) || (field_00->field_0x6C & 0x100000))) {
                     reloadReady = 1;
                     runSync = 1;
                 }
@@ -598,119 +588,118 @@ void CfResPcImpl_reload(cf::CfResPcImpl* impl) {
     if (reloadReady == 0) {
         return;
     }
-    if (impl->field_00->unk64 & 0x2) {
-        int v6 = (impl)->CfResPcImpl_getSlotTableEntry(6);
+    if (field_00->unk64 & 0x2) {
+        int v6 = ResObj_GetWork_CCBC(6);
         if (v6 != 0) {
-            int v6b = (impl)->CfResPcImpl_getSlotTableEntry(6);
+            int v6b = ResObj_GetWork_CCBC(6);
             if (((v6b >> 5) & 0x7F) != 0) {
-                u16 slot = impl->field_00->unk8C_3;
+                u16 slot = field_00->unk8C_3;
                 if (slot == 0xB) {
-                    if (impl->field_0A >= 0 && !(impl->field_00->unk64 & 0x80000000)) {
-                        if (CfRes_tryResolveByBits(impl->field_0A, 0x7E30400, 3) != 0) {
-                            impl->field_00->field_0x6C |= 0x40000;
+                    if (field_0A >= 0 && !(field_00->unk64 & 0x80000000)) {
+                        if (CfRes_tryResolveByBits(field_0A, 0x7E30400, 3) != 0) {
+                            field_00->field_0x6C |= 0x40000;
                         }
                     }
-                    if (impl->field_0A >= 0) {
-                        if (CfRes_tryResolveByBits(impl->field_0A, 0xA630400, 3) != 0) {
-                            impl->field_00->field_0x6C |= 0x200000;
-                            impl->field_08 = 1;
+                    if (field_0A >= 0) {
+                        if (CfRes_tryResolveByBits(field_0A, 0xA630400, 3) != 0) {
+                            field_00->field_0x6C |= 0x200000;
+                            field_08 = 1;
                         }
                     }
                 } else {
                     u32 t = ((u32)v6b >> 5 & 0x7F) << 10;
-                    if (impl->field_0A >= 0 && !(impl->field_00->unk64 & 0x80000000)) {
-                        if (CfRes_tryResolveByBits(impl->field_0A, t | 0x78000000 | ((u32)slot << 20), 3) != 0) {
-                            impl->field_00->field_0x6C |= 0x40000;
+                    if (field_0A >= 0 && !(field_00->unk64 & 0x80000000)) {
+                        if (CfRes_tryResolveByBits(field_0A, t | 0x78000000 | ((u32)slot << 20), 3) != 0) {
+                            field_00->field_0x6C |= 0x40000;
                         }
                     }
                     u32 token = t | 0xA0000000 | ((u32)slot << 20);
-                    if (token != 0 && impl->field_0A >= 0) {
-                        if (CfRes_tryResolveByBits(impl->field_0A, token, 3) != 0) {
-                            impl->field_00->field_0x6C |= 0x200000;
-                            impl->field_08 = 1;
+                    if (token != 0 && field_0A >= 0) {
+                        if (CfRes_tryResolveByBits(field_0A, token, 3) != 0) {
+                            field_00->field_0x6C |= 0x200000;
+                            field_08 = 1;
                         }
                     }
                 }
             } else {
-                impl->field_00->field_0x6C &= ~0x20000;
+                field_00->field_0x6C &= ~0x20000;
             }
         }
     }
-    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(impl->field_00->unk8C_3);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(field_00->unk8C_3);
     u32 idx = 0;
     for (int i = 1; i <= 5; i++, idx++) {
-        int v = (impl)->CfResPcImpl_getSlotTableEntry(i);
+        int v = ResObj_GetWork_CCBC(i);
         u32 slotRes;
-        if (impl->field_00->unk64 & 0x8) {
+        if (field_00->unk64 & 0x8) {
             slotRes = charData->getSlotRes((u16)(i - 1));
-        } else if (impl->field_40 != 0) {
+        } else if (field_40 != 0) {
             slotRes = (u32)v;
         } else {
-            slotRes = bdatPcPartsRes(impl->field_00->unk8C_3, (s16)charData->field_0E[idx], (u16)(idx + 1), 0);
+            slotRes = bdatPcPartsRes(field_00->unk8C_3, (s16)charData->field_0E[idx], (u16)(idx + 1), 0);
         }
         if ((u32)v != slotRes) {
             v = (int)slotRes;
-            (impl)->CfResPcImpl_setSlotTableEntry(i, slotRes);
+            ResObj_SetWork_CD68(i, slotRes);
         }
-        ((cf::CfResPcImpl*)impl)->requestResourceByBits((u32)v, (u32)i);
+        requestResourceByBits((u32)v, (u32)i);
     }
-    if (impl->field_00->unk64 & 0x2) {
-        impl->field_00->setModelListLock(1);
+    if (field_00->unk64 & 0x2) {
+        field_00->setModelListLock(1);
     }
-    (impl)->CfResPcImpl_probeAndDispatch0(v034_0);
+    CfResObj_unk4C(v034_0);
     if (runSync != 0) {
-        if (impl->field_00->field_0x6C & 0x100000) {
+        if (field_00->field_0x6C & 0x100000) {
             CfSpawnRecord buf;
-            cf::CfGameManager::fillPcSpawnRecord(impl->field_00->unk8C_3, &buf, impl->field_00->unk64 >> 31, 0);
-            impl->field_00->field_70C[0] = buf.h1C;
-            impl->field_00->field_70C[1] = buf.h1E;
+            cf::CfGameManager::fillPcSpawnRecord(field_00->unk8C_3, &buf, field_00->unk64 >> 31, 0);
+            field_00->field_70C[0] = buf.h1C;
+            field_00->field_70C[1] = buf.h1E;
         }
         for (int j = 0; j < 2; j++) {
-            if ((j == 0 && impl->field_00->field_70C[0] != 0) || (j == 1 && impl->field_00->field_70C[1] != 0)) {
-                int v = (impl)->CfResPcImpl_getSlotTableEntry(j + 6);
+            if ((j == 0 && field_00->field_70C[0] != 0) || (j == 1 && field_00->field_70C[1] != 0)) {
+                int v = ResObj_GetWork_CCBC(j + 6);
                 if (v != 0) {
-                    (impl)->CfResPcImpl_requestBdatResource(j, v);
-                    if (impl->field_00->field_70C[j] == 0) {
-                        impl->field_00->field_70C[j] = 4;
+                    CfResObj_unk3C(j, v);
+                    if (field_00->field_70C[j] == 0) {
+                        field_00->field_70C[j] = 4;
                     }
                 }
             }
         }
     }
     int token = 0;
-    int v6 = (impl)->CfResPcImpl_getSlotTableEntry(6);
+    int v6 = ResObj_GetWork_CCBC(6);
     if (v6 != 0) {
         token = (v6 & 0xFE0) | 0x58000400;
     }
-    if (impl->field_00->unk64 & 0x2) {
+    if (field_00->unk64 & 0x2) {
         if (token != 0) {
-            (impl)->CfResPcImpl_probeAndCapHandler(token);
+            ResObj_ZeroStubB_CD5C(token);
         }
-    } else if ((impl->field_00->unk64 & 0x80000000) && runSync != 0 &&
+    } else if ((field_00->unk64 & 0x80000000) && runSync != 0 &&
                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
         u32 sp10 = 0xFFFFFFFF;
         u8* res = 0;
-        if (cf::CfGameManager::initParticleSystem(impl->field_00->unk8C_3) != 0) {
+        if (cf::CfGameManager::initParticleSystem(field_00->unk8C_3) != 0) {
             res = (u8*)CfRes_findMidEntry(inst, (u32)token, &sp10);
         }
         if (res != 0) {
-            impl->field_34 = (u32)res;
-            impl->field_3C = -1;
-            impl->field_00->field_0x6C |= 0x20000;
+            field_34 = (u32)res;
+            field_3C = -1;
+            field_00->field_0x6C |= 0x20000;
         } else if (CfRes_tryDelegateLoad1((int)token, 4) != 0) {
             u32 spC;
             u32 sp8;
             cf::CfResPcFindEntry* found = findResEntry(inst, (u32)token, &spC, &sp8);
             if (found != 0) {
-                impl->field_3C = (u16)sp8;
-                impl->field_00->field_0x6C |= 0x20000;
+                field_3C = (u16)sp8;
+                field_00->field_0x6C |= 0x20000;
                 found->field_0C = 0;
             }
         }
     }
 }
 
-void CfResPcImpl_open(cf::CfResPcImpl* impl);
 
 // CfResPcImpl_advance - PC resource advance driver: validates the resource entries
 // (in-use checks on the +0x40 slots), builds the model/sound handles into
@@ -719,45 +708,45 @@ void CfResPcImpl_open(cf::CfResPcImpl* impl);
 // CfResPcImpl_open. When the player is the current character and the event-flag
 // bit is set, a positioning block moves the player model (VEC3Add ps math)
 // and notifies the +0xB8 vtable slot.
-void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
-    s16 state = impl->field_0A;
+void cf::CfResPcImpl::advance() {
+    s16 state = field_0A;
     if (state < 0) {
         return;
     }
-    u16 slot = impl->field_00->unk8C_3;
+    u16 slot = field_00->unk8C_3;
     cf::CfResPcTableEntry* a = CfRes_getPcGridEntry(state, 0);
     cf::CfResPcLookupEntry* b = (cf::CfResPcLookupEntry*)CfRes_getArrayElem12Idx(state);
     cf::CfResPcLookupEntry* c = (cf::CfResPcLookupEntry*)CfRes_getArrayElem22Idx(state);
     cf::CfResPcLookupEntry* f = (cf::CfResPcLookupEntry*)CfRes_getArrayElem20Idx(state);
-    if ((impl->field_00->unk64 & 0x80000000) != 0) {
-        b = (cf::CfResPcLookupEntry*)CfRes_getEntryPtrCol0(impl->field_38);
+    if ((field_00->unk64 & 0x80000000) != 0) {
+        b = (cf::CfResPcLookupEntry*)CfRes_getEntryPtrCol0(field_38);
         c = 0;
     }
     int ok = 1;
-    int v = (impl)->CfResPcImpl_getSlotTableEntry(0);
+    int v = ResObj_GetWork_CCBC(0);
     if ((u32)b->field_04 != (u32)v) {
-        impl->field_00->field_0x6C &= 0xFFD88C0F;
-        impl->field_08 = 0;
+        field_00->field_0x6C &= 0xFFD88C0F;
+        field_08 = 0;
         // Log the mismatching resource handle through the format string.
         u8 msgBuf[0x84];
         ml::FixStr<128>* msg = (ml::FixStr<128>*)msgBuf;
         msg->clear();
-        int v1 = (impl)->CfResPcImpl_getSlotTableEntry(0);
-        int v2 = (impl)->CfResPcImpl_getSlotTableEntry(0);
+        int v1 = ResObj_GetWork_CCBC(0);
+        int v2 = ResObj_GetWork_CCBC(0);
         msg->format("%s(%x)", (const char*)Tok_FormatRes((void*)v2), v1);
         return;
     }
-    if (impl->field_00->field_0x6C & 0x2) {
-        impl->field_00->field_0x6C &= 0xFFD88C0E;
-        impl->field_08 = 0;
+    if (field_00->field_0x6C & 0x2) {
+        field_00->field_0x6C &= 0xFFD88C0E;
+        field_08 = 0;
         return;
     }
     int flag = 0;
-    if (impl->field_00 == cf::CfGameManager::getPlayer(0) &&
+    if (field_00 == cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & 0x4000)) {
         // Position the player: add a fixed offset to its current position,
         // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
-        ml::CVec3 pos = *impl->field_00->CfObject_getPosVector();
+        ml::CVec3 pos = *field_00->CfObject_getPosVector();
         ml::CVec3 off;
         off.x = 0.0f;
         off.y = 2.0f;
@@ -775,12 +764,12 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
         ScnRes_ResolveGroundHeight(&pos, &zero, 0x44A05, 0, 0, 0, 0.7f,
                       1.4f, -0.1f, lbl_eu_8066AF20,
                       0.3f);
-        impl->field_00->CfObject_applyMoveOffset(&pos, 3.0f);
+        field_00->CfObject_applyMoveOffset(&pos, 3.0f);
         flag = 1;
     }
     for (int i = 1; i <= 5; i++) {
-        if (impl->field_00->field_0x6C & 0x20) {
-            int v2 = (impl)->CfResPcImpl_getSlotTableEntry(i);
+        if (field_00->field_0x6C & 0x20) {
+            int v2 = ResObj_GetWork_CCBC(i);
             if (v2 != 0) {
                 cf::CfResPcLookupEntry* e = (cf::CfResPcLookupEntry*)&a[i];
                 if ((e->field_2C)->isInUse((ResInfoEntry*)e) == 0) {
@@ -790,22 +779,22 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
             }
         }
     }
-    if (impl->field_00->field_0x6C & 0x10) {
+    if (field_00->field_0x6C & 0x10) {
         if ((b->field_2C)->isInUse((ResInfoEntry*)b) == 0) {
             ok = 0;
         }
     }
-    if (impl->field_00->field_0x6C & 0x10000) {
+    if (field_00->field_0x6C & 0x10000) {
         if ((f->field_2C)->isInUse((ResInfoEntry*)f) == 0) {
             ok = 0;
         }
     }
-    if (impl->field_00->field_0x6C & 0x40000) {
+    if (field_00->field_0x6C & 0x40000) {
         if ((c->field_2C)->isInUse((ResInfoEntry*)c) == 0) {
             ok = 0;
         }
     }
-    u32 f64 = impl->field_00->unk64;
+    u32 f64 = field_00->unk64;
     if ((f64 & 0x80000000) && !(f64 & 0x10000) && (gmGameFlags & 0x09800000)) {
         return;
     }
@@ -815,13 +804,13 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
-    impl->field_08++;
+    field_08++;
     mtl::MemManager::setMemInitFlag(false);
-    if ((impl->field_00->field_0x6C & 0x20) && impl->field_00->mSubObj98 == 0) {
+    if ((field_00->field_0x6C & 0x20) && field_00->mSubObj98 == 0) {
         u8* h = 0;
-        int v1 = (impl)->CfResPcImpl_getSlotTableEntry(1);
+        int v1 = ResObj_GetWork_CCBC(1);
         if (v1 != 0) {
-            s16 st = impl->field_0A;
+            s16 st = field_0A;
             if (st < 0) {
                 h = 0;
             } else {
@@ -829,84 +818,84 @@ void CfResPcImpl_advance(cf::CfResPcImpl* impl) {
                 h = (u8*)(a2[1].field_2C)->getResourceBase((ResInfoEntry*)((cf::CfResPcLookupEntry*)&a2[1]), slot);
             }
         }
-        impl->field_00->field_0x90 = (u8*)h;
-        void* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)impl->field_00->field_0x90, -1, 1);
-        u8* d = (u8*)__dynamic_cast(hnd, 0, &lbl_eu_806624C0, &lbl_eu_806624D0, 0);
-        CfModel_InstallSub(impl->field_00, (CScnItemModelNw4r*)d);
-        simResetAnimAtC(impl->field_00->mSubObj98, "JUspA");
-        impl->field_00->mSubObj98->flags7A4 |= 0x400000;
-        if (impl->field_00->mSubObj98 != 0) {
-            reinterpret_cast<CScnItemModel*>(impl->field_00->mSubObj98)->vfunc64(0);
+        field_00->field_0x90 = (u8*)h;
+        CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)field_00->field_0x90, -1, 1);
+        CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
+        CfModel_InstallSub(field_00, d);
+        simResetAnimAtC(field_00->mSubObj98, "JUspA");
+        field_00->mSubObj98->flags7A4 |= 0x400000;
+        if (field_00->mSubObj98 != 0) {
+            reinterpret_cast<CScnItemModel*>(field_00->mSubObj98)->vfunc64(0);
         }
         for (int i = 2; i <= 5; i++) {
-            int v2 = (impl)->CfResPcImpl_getSlotTableEntry(i);
+            int v2 = ResObj_GetWork_CCBC(i);
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].field_2C)->getResourceBase((ResInfoEntry*)((cf::CfResPcLookupEntry*)&a[i]), slot);
                 if (*(u32*)res != 0) {
-                    simAttachModel((CScnItemModel*)impl->field_00->mSubObj98, (nw4r::g3d::ResFileData*)res);
+                    simAttachModel((CScnItemModel*)field_00->mSubObj98, (nw4r::g3d::ResFileData*)res);
                 }
             }
         }
     }
-    if (impl->field_00->field_0x6C & 0x10) {
+    if (field_00->field_0x6C & 0x10) {
         // FixStr<64> name buffer (mString[64] + mLength); cleared inline
         // (retail stb/stw - the out-of-line FixStr ctor would emit a bl).
         u8 buf64[0x44];
         ml::FixStr<64>& name = *(ml::FixStr<64>*)buf64;
         name.mString[0] = 0;
         name.mLength = 0;
-        if (impl->field_00->field_0x9C == 0) {
+        if (field_00->field_0x9C == 0) {
             Tok_FormatStr(name, (u32)b->field_04, 1, 0);
-            impl->field_00->field_0x94 = (s32)(b->field_2C)->getResourceBase((ResInfoEntry*)b, slot);
-            impl->field_00->field_0x9C = initMcaFile(CfRes_getScene(),
-                                                         (u8*)impl->field_00->field_0x94,
+            field_00->field_0x94 = (s32)(b->field_2C)->getResourceBase((ResInfoEntry*)b, slot);
+            field_00->field_0x9C = initMcaFile(CfRes_getScene(),
+                                                         (u8*)field_00->field_0x94,
                                                          (const char*)&name);
         }
-        if (impl->field_00->field_0x6C & 0x10000) {
-            if (impl->field_00->mField6D4 == 0) {
+        if (field_00->field_0x6C & 0x10000) {
+            if (field_00->mField6D4 == 0) {
                 Tok_FormatStr(name, (u32)f->field_04, 1, 0);
-                impl->field_00->mField708 = (u32)(f->field_2C)->getResourceBase((ResInfoEntry*)f, slot);
-                impl->field_00->mField6D4 = initMcaFile(CfRes_getScene(),
-                                                              (u8*)impl->field_00->mField708,
+                field_00->mField708 = (u32)(f->field_2C)->getResourceBase((ResInfoEntry*)f, slot);
+                field_00->mField6D4 = initMcaFile(CfRes_getScene(),
+                                                              (u8*)field_00->mField708,
                                                               (const char*)&name);
             }
         }
     }
-    if (impl->field_00->field_0x6C & 0x40000) {
-        impl->field_00->mField6DC = c;
-        int v6 = (impl)->CfResPcImpl_getSlotTableEntry(6);
-        impl->field_00->mField6E0 = ((u32)slot << 20) | 0x78000000 | ((u32)v6 >> 10) & 0x3F8000;
+    if (field_00->field_0x6C & 0x40000) {
+        field_00->mField6DC = c;
+        int v6 = ResObj_GetWork_CCBC(6);
+        field_00->mField6E0 = ((u32)slot << 20) | 0x78000000 | ((u32)v6 >> 10) & 0x3F8000;
     }
     mtl::MemManager::setMemInitFlag(true);
-    u32 f68 = impl->field_00->mFlags68;
+    u32 f68 = field_00->mFlags68;
     int b20 = (f68 >> 11) & 1;
     if (f68 & 0x100000) {
-        CfModel_SyncVisFlag(impl->field_00, 0);
-impl->field_00->CfObject_syncModelRate(1.0f);
-        if (!(impl->field_00->mFlags68 & 0x10000000)) {
-            impl->field_00->setMoveSpeedGated(20.0f);
+        CfModel_SyncVisFlag(field_00, 0);
+field_00->CfObject_syncModelRate(1.0f);
+        if (!(field_00->mFlags68 & 0x10000000)) {
+            field_00->setMoveSpeedGated(20.0f);
         }
     }
-    if (impl->field_00 != cf::CfGameManager::getPlayer(0)) {
-        impl->field_00->field_6CC = 1;
+    if (field_00 != cf::CfGameManager::getPlayer(0)) {
+        field_00->field_6CC = 1;
     }
-    impl->field_00->initAnimTarget();
+    field_00->initAnimTarget();
     if (b20 != 0) {
-        impl->field_00->mFlags68 |= 0x100000;
+        field_00->mFlags68 |= 0x100000;
     }
-    impl->field_00->CfObject_setMoveValue(lbl_eu_80666B08);
-    impl->field_00->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
-    if (impl->field_00->unk64 & 0x2) {
-        impl->field_00->setAnimModeArgs(1, 0, -1, 1);
+    field_00->CfObject_setMoveValue(lbl_eu_80666B08);
+    field_00->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
+    if (field_00->unk64 & 0x2) {
+        field_00->setAnimModeArgs(1, 0, -1, 1);
         if (flag != 0) {
-            if (impl->field_00->mTarget[0] != 0) {
-                ((cf::CfResPcC4Obj*)impl->field_00->mTarget[0])->field_4EC =
-                    (((cf::CfResPcC4Obj*)impl->field_00->mTarget[0])->field_4EC & 0xFFF5FFFF) | 0x40000;
-                ((cf::CfResPcC4Obj*)impl->field_00->mTarget[0])->field_4EC |= 0x40;
+            if (field_00->mTarget[0] != 0) {
+                ((cf::CfResPcC4Obj*)field_00->mTarget[0])->field_4EC =
+                    (((cf::CfResPcC4Obj*)field_00->mTarget[0])->field_4EC & 0xFFF5FFFF) | 0x40000;
+                ((cf::CfResPcC4Obj*)field_00->mTarget[0])->field_4EC |= 0x40;
             }
         }
     }
-    CfResPcImpl_open(impl);
+    open();
 }
 
 // CfResPcImpl_detachResources - PC resource detach: looks up six resource-table entries
@@ -915,35 +904,35 @@ impl->field_00->CfObject_syncModelRate(1.0f);
 // 0x10000 -> f, 0x10 -> a; the 0x40000 case also runs CfRes_releaseCachedBase with
 // cleanup), then folds the +0x6C flag word with 0xFFD88C0F and resets the
 // handler index field_08.
-void CfResPcImpl_detachResources(cf::CfResPcImpl* impl) {
-    s16 state = impl->field_0A;
+void cf::CfResPcImpl::CfResObj_noop24() {
+    s16 state = field_0A;
     cf::CfResPcLookupEntry* a = (cf::CfResPcLookupEntry*)CfRes_getArrayElem12Idx(state);
     cf::CfResPcLookupEntry* b = (cf::CfResPcLookupEntry*)CfRes_getArrayElem22Idx(state);
     cf::CfResPcLookupEntry* c = (cf::CfResPcLookupEntry*)CfRes_getArrayElem21Idx(state);
     cf::CfResPcLookupEntry* d = (cf::CfResPcLookupEntry*)CfRes_getArrayElem18Idx(state);
     cf::CfResPcLookupEntry* e = (cf::CfResPcLookupEntry*)CfRes_getArrayElem19Idx(state);
     cf::CfResPcLookupEntry* f = (cf::CfResPcLookupEntry*)CfRes_getArrayElem20Idx(state);
-    if (impl->field_00->field_0x6C & 0x40000) {
+    if (field_00->field_0x6C & 0x40000) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)b->field_2C, (CfResCleanupEntry*)b);
         CfRes_releaseCachedBase(b, true);
     }
-    if (impl->field_00->field_0x6C & 0x3000) {
+    if (field_00->field_0x6C & 0x3000) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)d->field_2C, (CfResCleanupEntry*)d);
     }
-    if (impl->field_00->field_0x6C & 0x20000) {
+    if (field_00->field_0x6C & 0x20000) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)e->field_2C, (CfResCleanupEntry*)e);
     }
-    if (impl->field_00->field_0x6C & 0x200000) {
+    if (field_00->field_0x6C & 0x200000) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)c->field_2C, (CfResCleanupEntry*)c);
     }
-    if (impl->field_00->field_0x6C & 0x10000) {
+    if (field_00->field_0x6C & 0x10000) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)f->field_2C, (CfResCleanupEntry*)f);
     }
-    if (impl->field_00->field_0x6C & 0x10) {
+    if (field_00->field_0x6C & 0x10) {
         CfRes_cancelPendingRead((CfResCleanupEntry*)a->field_2C, (CfResCleanupEntry*)a);
     }
-    impl->field_00->field_0x6C &= 0xFFD88C0F;
-    impl->field_08 = 0;
+    field_00->field_0x6C &= 0xFFD88C0F;
+    field_08 = 0;
 }
 
 // CfResPcImpl_open - PC resource open: looks up three table entries by the
@@ -953,7 +942,7 @@ void CfResPcImpl_detachResources(cf::CfResPcImpl* impl) {
 // CMcaFile handle and finally cleans up the slot handles. All parent
 // accesses go through impl->field_00 directly (retail reloads it at every
 // site; the model object at +0x98 is held in one register across the block).
-void CfResPcImpl_open(cf::CfResPcImpl* impl) {
+void cf::CfResPcImpl::open() {
     // Declared to steer MWCC onto the retail register map:
     // slot=r31, entry_c=r30, entry_d=r29, entry_e=r28, ok/state=r27.
     u16 slot;
@@ -962,20 +951,20 @@ void CfResPcImpl_open(cf::CfResPcImpl* impl) {
     cf::CfResPcLookupEntry* entry_d;
     cf::CfResPcLookupEntry* entry_e;
     int ok;
-    slot = impl->field_00->unk8C_3;
-    state = impl->field_0A;
+    slot = field_00->unk8C_3;
+    state = field_0A;
     entry_c = (cf::CfResPcLookupEntry*)CfRes_getArrayElem21Idx(state);
     entry_d = (cf::CfResPcLookupEntry*)CfRes_getArrayElem18Idx(state);
     entry_e = (cf::CfResPcLookupEntry*)CfRes_getArrayElem19Idx(state);
     ok = 1;
-    if (impl->field_00->unk64 & 0x80000000) {
-        if (impl->field_00->field_0x6C & 0x20000) {
-            if (impl->field_34 != 0) {
-                entry_e = (cf::CfResPcLookupEntry*)impl->field_34;
-            } else if (impl->field_3C >= 0) {
-                entry_e = (cf::CfResPcLookupEntry*)CfRes_getEntryPtrCol0(impl->field_3C);
+    if (field_00->unk64 & 0x80000000) {
+        if (field_00->field_0x6C & 0x20000) {
+            if (field_34 != 0) {
+                entry_e = (cf::CfResPcLookupEntry*)field_34;
+            } else if (field_3C >= 0) {
+                entry_e = (cf::CfResPcLookupEntry*)CfRes_getEntryPtrCol0(field_3C);
             } else {
-                impl->field_00->field_0x6C &= ~0x20000;
+                field_00->field_0x6C &= ~0x20000;
             }
         }
     }
@@ -984,94 +973,94 @@ void CfResPcImpl_open(cf::CfResPcImpl* impl) {
     // the FixStr buffer below (retail stack layout).
     cf::CfResPcPosTableEntry table[11];
     *(cf::CfResPcPosTable*)(table + 1) = cfResPcPosTableData;
-    if ((impl->field_00->field_0x6C & 0x3000) &&
+    if ((field_00->field_0x6C & 0x3000) &&
         (entry_d->field_2C)->isInUse((ResInfoEntry*)entry_d) == 0) {
         ok = 0;
     }
-    if ((impl->field_00->field_0x6C & 0x20000) &&
+    if ((field_00->field_0x6C & 0x20000) &&
         (entry_e->field_2C)->isInUse((ResInfoEntry*)entry_e) == 0) {
         ok = 0;
     }
-    if ((impl->field_00->field_0x6C & 0x200000) &&
+    if ((field_00->field_0x6C & 0x200000) &&
         (entry_c->field_2C)->isInUse((ResInfoEntry*)entry_c) == 0) {
         ok = 0;
     }
     if (ok != 0) {
-        impl->field_08++;
-        impl->field_00->CfObjectMove_flushEffectSlots();
+        field_08++;
+        field_00->CfObjectMove_flushEffectSlots();
         mtl::MemManager::setMemInitFlag(false);
-        CScnItemModel* obj98 = reinterpret_cast<CScnItemModel*>(impl->field_00->mSubObj98);
-        if ((impl->field_00->field_0x6C & 0x1000) && impl->field_00->mField6F8[0] == 0) {
-            impl->field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
-            if (((cf::CfResPc700Obj*)impl->field_00->mField700)->field_00 != 0) {
-                impl->field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, impl->field_00->mField700, -1, 0, 0, 0x70);
-                if (impl->field_00->mField6F8[0] != 0) {
-                    impl->field_00->mField6F8[0]->flags7A4 |= 0x400000;
+        CScnItemModel* obj98 = reinterpret_cast<CScnItemModel*>(field_00->mSubObj98);
+        if ((field_00->field_0x6C & 0x1000) && field_00->mField6F8[0] == 0) {
+            field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
+            if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
+                field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
+                if (field_00->mField6F8[0] != 0) {
+                    field_00->mField6F8[0]->flags7A4 |= 0x400000;
                 }
-                if (obj98 != 0 && impl->field_00->mField6F8[0] != 0) {
-                    if ((impl->field_00->unk64 & 0x2) && !(gmGameFlags & 0x20400)) {
-                        impl->field_00->CfObject_getProgressLow();
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[0])->vfunc48(1.0f);
+                if (obj98 != 0 && field_00->mField6F8[0] != 0) {
+                    if ((field_00->unk64 & 0x2) && !(gmGameFlags & 0x20400)) {
+                        field_00->CfObject_getProgressLow();
+                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[0])->vfunc48(1.0f);
                     }
-                    if ((obj98)->vfuncC4((CScnItemModel*)impl->field_00->mField6F8[0], (const char*)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[0]), 0) == 0) {
-                        impl->field_00->CfObjectMove_releaseSlotById(0);
+                    if ((obj98)->vfuncC4((CScnItemModel*)field_00->mField6F8[0], (const char*)cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 0) == 0) {
+                        field_00->CfObjectMove_releaseSlotById(0);
                     } else {
-u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[0]);
+u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
                         scnImN4SetShadowNd(obj98, bdat, 1);
                         if (slot <= 10) {
                             scnImN4StampShadNd(obj98, bdat, table[slot].field_00, table[slot].field_04);
                         }
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[0])->vfunc9C(2, 0);
+                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[0])->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((impl->field_00->field_0x6C & 0x2000) && impl->field_00->mField6F8[1] == 0) {
-            impl->field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
-            if (((cf::CfResPc700Obj*)impl->field_00->mField700)->field_00 != 0) {
-                impl->field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, impl->field_00->mField700, -1, 0, 0, 0x70);
-                if (impl->field_00->mField6F8[1] != 0) {
-                    impl->field_00->mField6F8[1]->flags7A4 |= 0x400000;
+        if ((field_00->field_0x6C & 0x2000) && field_00->mField6F8[1] == 0) {
+            field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_2C)->getResourceBase((ResInfoEntry*)entry_d, slot);
+            if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
+                field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
+                if (field_00->mField6F8[1] != 0) {
+                    field_00->mField6F8[1]->flags7A4 |= 0x400000;
                 }
-                if (obj98 != 0 && impl->field_00->mField6F8[1] != 0) {
-                    if ((impl->field_00->unk64 & 0x2) && (gmGameFlags & 0x20400)) {
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(1.0f);
+                if (obj98 != 0 && field_00->mField6F8[1] != 0) {
+                    if ((field_00->unk64 & 0x2) && (gmGameFlags & 0x20400)) {
+                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc48(1.0f);
                     } else {
-                        impl->field_00->CfObject_getProgressLow();
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc48(1.0f);
+                        field_00->CfObject_getProgressLow();
+                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc48(1.0f);
                     }
-                    if ((obj98)->vfuncC4((CScnItemModel*)impl->field_00->mField6F8[1], (const char*)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]), 0) == 0) {
-                        impl->field_00->CfObjectMove_releaseSlotById(1);
+                    if ((obj98)->vfuncC4((CScnItemModel*)field_00->mField6F8[1], (const char*)cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 0) == 0) {
+                        field_00->CfObjectMove_releaseSlotById(1);
                     } else {
-u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]);
+u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
                         scnImN4SetShadowNd(obj98, bdat2, 1);
                         if (slot <= 10) {
                             scnImN4StampShadNd(obj98, bdat2, table[slot].field_00, table[slot].field_04);
                         }
-                        reinterpret_cast<CScnItemModel*>(impl->field_00->mField6F8[1])->vfunc9C(2, 0);
+                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((impl->field_00->field_0x6C & 0x20000) && impl->field_00->mField6D8 == 0) {
+        if ((field_00->field_0x6C & 0x20000) && field_00->mField6D8 == 0) {
             ml::FixStr<64> buf;
             Tok_FormatStr(buf, (u32)entry_e->field_04, 1, 0);
-            impl->field_00->mField704 = (entry_e->field_2C)->getResourceBase((ResInfoEntry*)entry_e, slot);
+            field_00->mField704 = (entry_e->field_2C)->getResourceBase((ResInfoEntry*)entry_e, slot);
             CfResPcMca mca;
-            __ct__CMcaFile((CMcaFile*)&mca, impl->field_00->mField704);
-            impl->field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.field_0C, buf.c_str());
-            impl->field_00->ensureAnimTargets();
+            __ct__CMcaFile((CMcaFile*)&mca, field_00->mField704);
+            field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.field_0C, buf.c_str());
+            field_00->ensureAnimTargets();
         }
-        if (!(impl->field_00->mFlags68 & 0x100000)) {
+        if (!(field_00->mFlags68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {
-                if (impl->field_00->mField6F8[i] != 0) {
-                    simSetFlag2OnTree((CScnItemModel*)impl->field_00->mField6F8[i], 0);
+                if (field_00->mField6F8[i] != 0) {
+                    simSetFlag2OnTree((CScnItemModel*)field_00->mField6F8[i], 0);
                 }
             }
         }
         mtl::MemManager::setMemInitFlag(true);
-        if (impl->field_00->mSubObj38 != 0) {
-            impl->field_00->mSubObj38->pushEventId();
+        if (field_00->mSubObj38 != 0) {
+            field_00->mSubObj38->pushEventId();
         }
     }
 }
@@ -1082,8 +1071,8 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(impl->field_00->field_70C[1]);
 // flag bit. With bit 0 clear and bit 1 set, invalidates the three state
 // halfwords, notifies CfModel_ReleaseAll, clears the +0x6C flag bits and resets
 // the handler index.
-void CfResPcImpl_reloadStateMachine(cf::CfResPcImpl* impl) {
-    cf::CfObjectMove* parent = impl->field_00;
+void cf::CfResPcImpl::reloadStateMachine() {
+    cf::CfObjectMove* parent = field_00;
     u32 flags6C = parent->field_0x6C;
     if (flags6C & 0x1) {
         int ok = 1;
@@ -1095,326 +1084,35 @@ void CfResPcImpl_reloadStateMachine(cf::CfResPcImpl* impl) {
             }
         }
         if (ok == 0) {
-            impl->field_00->field_0x6C &= ~0x3;
+            field_00->field_0x6C &= ~0x3;
         }
     } else if (flags6C & 0x2) {
-        impl->field_38 = -1;
-        impl->field_3A = -1;
-        impl->field_3C = -1;
+        field_38 = -1;
+        field_3A = -1;
+        field_3C = -1;
         CfModel_ReleaseAll(parent);
-        impl->field_00->field_0x6C &= 0xFFD88C0D;
-        impl->field_08 = 0;
+        field_00->field_0x6C &= 0xFFD88C0D;
+        field_08 = 0;
     }
 }
 
 // Dispatch one of the 4 reload handlers selected by field_08 (u16) when the
 // state at field_0A is valid (>= 0). MWCC lowers the pmf call to
-// mulli/lis/addi + `bl __ptmf_scall` against the cfResPcPmfDispatch table.
-void CfResPcImpl_dispatchReloadHandler(cf::CfResPcImpl* impl)
+// mulli/lis/addi + `bl __ptmf_scall` against the local handler table.
+void cf::CfResPcImpl::ResObj_DispatchState_CCE0()
 {
-    if (impl->field_0A >= 0 && impl->field_08 < 4) {
-        (impl->*cfResPcPmfDispatch[impl->field_08].p)();
+    static void (cf::CfResPcImpl::*table[4])() = {
+        &cf::CfResPcImpl::reload,
+        &cf::CfResPcImpl::advance,
+        &cf::CfResPcImpl::open,
+        &cf::CfResPcImpl::reloadStateMachine,
+    };
+    if (field_0A >= 0 && field_08 < 4) {
+        (this->*table[field_08])();
     }
 }
 
 
-
-CfResBuffer::CfResBuffer()
-{
-    field_400 = 0;
-    field_404 = 0;
-}
-
-CfResBuffer::~CfResBuffer()
-{
-    field_404 = 0;
-    field_400 = 0;
-    memset(this, 0, 0x400);
-}
-
-void CfResBuffer::clear()
-{
-    field_404 = 0;
-    field_400 = 0;
-    memset(buffer, 0, 0x400);
-}
-
-int CfResBuffer::isLoadReady() { return 1; }
-
-// Load the file-event archive for `param` through the archive pair at +0x408
-// (slot chosen by `flag`), then always report success.
-int CfResBuffer::loadFileEventArchive(int flag, u32 param)
-{
-    cf::CfTFile* file;
-    if (flag != 0) {
-        file = mManager->mFiles[1];
-    } else {
-        file = mManager->mFiles[0];
-    }
-    CfTFile_LoadEventArchive(file, param);
-    return 1;
-}
-
-// CfResPcImpl_handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
-// by arg2 (field_04 when arg2 != 0, field_00 otherwise) and, depending on the
-// archive state (CfTFile_TestField828), either clears the event flags and cancels
-// the archive (CfTFile_CancelResetNibble), runs the 9-event, the 0xa-event or the
-// 0x26-event.
-int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
-    cf::CfTFile* file;
-    if (arg2 != 0) {
-        file = mManager->mFiles[1];
-    } else {
-        file = mManager->mFiles[0];
-    }
-    int result = 0;
-    if (CfTFile_TestField828((u8*)file) == 0) {
-        if ((gmGameFlags & 0x2) != 0) {
-            // Retail reloads the flag word for the mask store even though the
-            // test read it moments earlier; the volatile load keeps MWCC from
-            // CSE-eliminating the second read (same pattern as getReloadCand).
-            *(volatile u32*)&gmGameFlags &= ~0x2;
-            gmPauseFlags &= ~0x10000;
-            CfTFile_CancelResetNibble(file);
-        } else {
-            pushBackwards(9, arg2, arg3, arg4, arg5);
-            result = 1;
-        }
-    } else if (arg2 != 0) {
-        pushRec(0xa, arg2, arg3, 0, 0);
-    } else {
-        // Retail loads the flag word twice for the two bit pairs; the volatile
-        // first read keeps MWCC from CSE-merging the second pair's load.
-        u32 v24 = *(volatile u32*)&gmGameFlags;
-        u32 v24b = gmGameFlags;
-        if (((v24 & 0x2000000) | (v24 & 0x400)) == 0 &&
-            ((v24b & 0x40000) | (v24b & 0x8000)) == 0) {
-            CfRes_runUpdatePipeline();
-            if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
-                gmPauseFlags &= ~0x10000;
-            } else {
-                pushBackwards(0x26, 0, arg3, 0, 0);
-            }
-        }
-    }
-    return result;
-}
-
-// CfResPcImpl::requestResourceLoad - PC resource load request: when CfRes_resolveSelfPacked(arg3, 5)
-// succeeds, clears the game-manager mode flag bit 16 (0x10000); otherwise
-// runs the 0x26 event with (arg2+1, arg3) and reports success.
-int CfResBuffer::requestResourceLoad(int arg2, int arg3) {
-    int result = 0;
-    if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
-        gmPauseFlags &= ~0x10000;
-    } else {
-        pushBackwards(0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
-        result = 1;
-    }
-    return result;
-}
-
-// CfResPcImpl_reloadMapSection - PC map/section reload: resets manager helpers, latches the
-// area id/sub-id halfwords into the event-flag block (clearing its bits
-// 19/20), reloads the map bdat pointers, detaches the active lookup entry,
-// then requests the section via the manager and re-enables pads. Always
-// returns 1.
-int CfResBuffer::reloadMapSection(u32 arg2, u32 arg3) {
-    cf::CfGameManager::stubEmptyC(0);
-    setMgrFixStrName(0);
-    mManager->func_8007D84C();
-    u32 v = gmGameFlags;
-    gmGlobalFlag42 = arg2;
-    v &= ~0x1800;
-    gmGlobalFlag44 = arg3;
-    gmGameFlags = v;
-    mManager->unkA0->releaseHandle();
-    mManager->mMapObjList->freeSlots();
-    cf::CfBdat::resetMapBdatFileDataPointers();
-    cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
-    CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
-    cf::CfGameManager::loadPartyResources(1);
-    mManager->syncGameTime(arg2, (u16)arg3);
-    mManager->clearPartyMaskFlag();
-    cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
-    if (MenuSnd_IsSlotLive_892C(1) != 0) {
-        cf::CfGameManager::resetGameFlags(1);
-    }
-    CTaskGame_setLoadScreen(1, 0);
-    return 1;
-}
-
-// CfResPcImpl_handleMapChangeEvent - PC resource load request: when the game-manager event
-// flag bit 22 (0x400000) is clear, runs the event (arg2, 1), enables the
-// pad mask 0x1FE01EFF and seeds the event timer to 0x5A; then stops voice
-// id 4 and pokes character slots 1..13.
-int CfResBuffer::handleMapChangeEvent(u16 arg2) {
-    if (!(gmGameFlags & 0x400000)) {
-        cf::CfGameManager::func_8008413C(arg2, 1);
-        cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
-        gmGlobalFlag46 = 0x5A;
-    }
-    cf::CfGameManager::processMapChange(4);
-    for (int i = 1; i <= 13; i++) {
-        CtrlObjectParam_GetCharEntry((u16)i)->activateCharRow();
-    }
-    return 0;
-}
-
-// CfResPcImpl_cleanupMgrSlotTable2 - slot cleanup for the manager's second inner object: gated
-// on the inner +0x82C bit 2 flag, the game-manager event-flag bit 5 and
-// arg3 matching the inner +0x830 word. Each of the three record groups
-// (handles at inner+0x834/+0x934/+0xA34, counts at +0xE4C/+0xE4E/+0xE50)
-// is reset via CfRes_tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
-// register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
-// own cond through the tail call). Returns 0.
-int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
-    cf::CfTFile* file = mManager->mFiles[1];
-    if (!(file->mField82C & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mField830) {
-        cf::CfTFileData* tab = &file->mData;
-        for (int i = 0; i < tab->mCount0; i++) {
-            u32 handle = tab->mEntries0[i].mField00;
-            if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
-            }
-        }
-        for (int i = 0; i < tab->mCount1; i++) {
-            u32 handle = tab->mEntries1[i].mField00;
-            if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
-            }
-        }
-        for (int i = 0; i < tab->mCount2; i++) {
-            u32 handle = tab->mEntries2[i].mField00;
-            if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
-            }
-        }
-    }
-    return 0;
-}
-
-// CfResPcImpl_cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
-// is clear, walks the 8-byte slot records (count at inner+0xE56) and, for
-// each live handle, ensures the manager global is initialized
-// (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
-// the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
-// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0.
-int CfResBuffer::cleanupMgrSlots() {
-    cf::CfTFile* file = mManager->mFiles[0];
-    if (!(file->mField82C & 0x4)) {
-        cf::CfTFileData* tab = &file->mData;
-        for (int i = 0; i < tab->mCount5; i++) {
-            u32 obj = tab->mEntries5[i].mField00;
-            if (obj != 0) {
-                if (KyoshinHeap_GetField34() == 0) {
-                    KyoshinHeap_AllocFld34(0x200000);
-                }
-                CfRes_tryRefreshSlot16C((int)obj, 4);
-            }
-        }
-    }
-    refreshMapAreaEvents();
-    mManager->notifyObjectMapChange();
-    runMgrTeardownSeq();
-    return 0;
-}
-
-void CfResBuffer::dispatchSlotCleanup(u32 cond, u32 arg3){
-    if (cond != 0)
-        cleanupMgrSlotTable2(cond, arg3);
-    else
-        cleanupMgrSlots();
-}
-
-// CfResPcImpl_loadFileEventTable - file-event loader: queries the file-event table
-// (CtrlRemote_GetFileEventIds), loads the archive selected by arg2's packed bit fields
-// into the manager name buffer at +0x28 (func_8009EB2C), re-opens it
-// (loadBdatTableCache) with the result's two u16 ids, runs the script slot and
-// latches the game-manager event flag bit 13 (0x2000).
-int CfResBuffer::loadFileEventTable(u32 arg1, u32 arg2) {
-    cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
-    mManager->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
-    CfScript_LoadSlot0(mManager->mScriptName.c_str());
-    gmGameFlags |= 0x2000;
-    return 0;
-}
-
-// CfResPcImpl_loadPlayerOrEvent2 - PC resource load: when the manager's unk90 is live
-// (vtable slot +0x74 returns 0), runs the 0x2 event with four caller args
-// and reports success; otherwise falls back to loadPlayerResources with
-// (arg2, arg3).
-int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
-    int result = 0;
-    cf::CfGameManager* manager = mManager;
-    UnkClass_80083298* obj = manager->unk90;
-    if (obj != 0 && reinterpret_cast<cf::CfObject*>(obj)->CfObject_isMoveActiveNow() == 0) {
-        pushBackwards(2, arg2, arg3, arg4, arg5);
-        result = 1;
-    } else {
-        cf::CfGameManager::loadPlayerResources(arg2, (u16)arg3);
-    }
-    return result;
-}
-
-// CfResPcImpl_refreshMapAreaEvents - PC map/area file-event refresh: resets two manager
-// helpers, loads the packed area token through the file-event table (mode
-// 0x1b event when the area flag is set), then - unless a load flag is set -
-// resets the three handler slots, checks a set of area/event conditions
-// against the static table and finally copies the file pair and syncs the
-// area ids.
-void CfResBuffer::refreshMapAreaEvents() {
-    CamEvtSearchStateVal(0);
-    loadLayoutScales();
-    if (gmGameFlags & 0x80000) {
-CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)4);
-        pushRec(0x1b, 0,
-                      ((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 0, 0);
-    } else {
-CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)5);
-    }
-    if (!(gmPauseFlags & 0x2000000)) {
-        CfScript_FlagSlot0();
-        pushRec(6, 2, 0, 0, 0);
-        pushRec(0x19, 0, 0, 0, 0);
-        pushRec(0x1a, 0, 0, 0, 0);
-        if (CtrlRemote_TouchBitByArg(0x3520) != 0) {
-            gmPauseFlags |= 0x2;
-        } else if (gmPauseFlags & 0x8000) {
-            // Retail reloads the flag word for the mask store (test read it
-            // moments earlier); volatile keeps MWCC from CSE-eliminating the
-            // second read (same pattern as CfResPcImpl_handleFileEventLoad).
-            *(volatile u32*)&gmPauseFlags |= 0x2;
-        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
-                   gmGlobalFlag42 == 2 && gmGlobalFlag44 == 1 &&
-                   CtrlRemote_TouchBitByArg(0x1e85) == 0) {
-            gmPauseFlags |= 0x2;
-        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x53 &&
-                   gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1 &&
-                   ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
-            gmPauseFlags |= 0x2;
-        }
-        cf::CfResPcAreaEntry* entry = lbl_eu_805327F8;
-        for (u32 i = 0; i < 8; i++, entry++) {
-            if ((u32)cf::CfGameManager::getQueuedFileEventCount() == entry->field_00 &&
-                entry->field_04 == gmGlobalFlag42 &&
-                entry->field_06 == gmGlobalFlag44 &&
-                ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
-                gmPauseFlags |= 0x2;
-                break;
-            }
-        }
-    }
-    gmGameFlags |= 0x800;
-    CfTFile_CopyPayload(mManager->mFiles[2], mManager->mFiles[0]);
-    if (((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
-        updateReloadTypeState(gmGlobalFlag42, gmGlobalFlag44);
-    }
-    if (!(gmPauseFlags & 0x2000000)) {
-        scanTboxByXY();
-    }
-}
 
 // Typified retail data (replaces the old generated byte blobs). Layout from
 // build/us/asm/kyoshin/cf/CfResPcImpl.s. Reloc sites are zero bytes in the
@@ -1427,82 +1125,4 @@ const cf::CfResPcPosTable cfResPcPosTableData = { {
     {0.1f, 0.9f}, {0.04f, 0.9f}, {0.19f, 0.9f}, {0.07f, 0.9f}, {0.1f, 0.9f},
     {0.19f, 0.9f}, {0.1f, 0.9f}, {0.19f, 0.9f}, {0.1f, 0.9f}, {0.1f, 0.9f},
 } };
-// .rodata strings with retail padding gaps (sizes = gaps to next label).
-__declspec(section ".rodata") __attribute__((aligned(8), used))
-char lbl_eu_80503B80[0x18] = "CScnItemModelNw4r";
-__declspec(section ".rodata") __attribute__((aligned(8), used))
-char lbl_eu_80503B98[0x10] = "cf::CfResPcImpl";
-__declspec(section ".rodata") __attribute__((aligned(8), used))
-char lbl_eu_80503BA8[0x10] = "CScnItemModel";
-__declspec(section ".rodata") __attribute__((aligned(8), used))
-char lbl_eu_80503BB8[0x0C] = "CScnItem";
-// .data 0x30: PMF dispatch rows ({0,-1,func}; free-function targets are not
-// expressible as PMFs, so init via the raw-word view like CfResObjImpl).
-__attribute__((aligned(8), used))
-// name-guess: 0x30 dispatch table walked by CfResPcImpl_reload.
-CfResPcImplPmfEntry cfResPcPmfDispatch[4] = {
-    { 0, 0xFFFFFFFFu, (u32)CfResPcImpl_reload },
-    { 0, 0xFFFFFFFFu, (u32)CfResPcImpl_advance },
-    { 0, 0xFFFFFFFFu, (u32)CfResPcImpl_open },
-    { 0, 0xFFFFFFFFu, (u32)CfResPcImpl_reloadStateMachine },
-};
-// .data 0x14: RTTI descriptor pairs.
-__declspec(section ".data") __attribute__((aligned(8), used))
-const void* lbl_eu_80532760[5] = { lbl_eu_806624D8, 0, lbl_eu_806624D0, 0, 0 };
-// .data 0x6C: hand-built secondary vtable (RTTI + 0 + dtor + 24 slots).
-__declspec(section ".data") __attribute__((aligned(8), used))
-void* lbl_eu_80532774[27] = {
-    (void*)lbl_eu_806624C8,
-    0,
-    (void*)__dt__Q22cf11CfResPcImplFv,
-    (void*)CfResPcImpl_dispatchReloadHandler,
-    (void*)CfResPcImpl_cleanupStateCounters,
-    (void*)CfResPcImpl_isHandlerActive,
-    (void*)CfObjectMove_relaySubB0Slot14__Q22cf9CfResImplFv,
-    (void*)ResObj_Noop_CD64__Q22cf9CfResImplFv,
-    (void*)CfResPcImpl_getHandlerLimit,
-    (void*)CfResPcImpl_detachResources,
-    (void*)CfResPcImpl_teardown,
-    (void*)CfResPcImpl_euReregisterOnFlag,
-    (void*)CfResPcImpl_setSlotTableEntry,
-    (void*)CfResPcImpl_getSlotTableEntry,
-    (void*)CfResPcImpl_lookupPackedToken,
-    (void*)CfResPcImpl_requestBdatResource,
-    (void*)CfResPcImpl_setResourceOpen,
-    (void*)CfResPcImpl_teardownLookupEntry,
-    (void*)CfResPcImpl_requestResourceMasked,
-    (void*)CfResPcImpl_probeAndDispatch0,
-    (void*)CfResPcImpl_probeAndCapHandler,
-    (void*)CfResPcImpl_notifySound,
-    (void*)CfResPcImpl_notifyReloadSimple,
-    (void*)CfResPcImpl_notifyReloadEvent,
-    (void*)CfResPcImpl_getLiveStateId,
-    (void*)ResObj_ZeroStubA_CD54__Q22cf9CfResImplFv,
-    (void*)CfResObj_true68__Q22cf9CfResImplFv,
-};
-// .data 0x0C + 0x0C: RTTI descriptors.
-__declspec(section ".data") __attribute__((aligned(8), used))
-const void* lbl_eu_805327E0[3] = { __RTTI__Q22cf9CfResImpl, 0, 0 };
-__declspec(section ".data") __attribute__((aligned(8), used))
-const void* lbl_eu_805327EC[3] = { lbl_eu_806624D8, 0, 0 };
-// .data tail 0x40: area-id table (CfResPcAreaEntry[8]) walked by CfResPcImpl_refreshMapAreaEvents.
-// Elv pattern (typed struct bytes, zero absorbs): F63C keeps reading the
-// UNDEF hpp decl, because any locally-named def (plain or volatile) makes
-// MWCC reorder its bit tests 100% -> 96.4% (bisect-proven twice), so there
-// is deliberately no lbl_eu_805327F8 #define here.
-struct __data_CfResPcImplTail { cf::CfResPcAreaEntry area[8]; };
-__declspec(section ".data") __attribute__((used, aligned(8)))
-const __data_CfResPcImplTail __data_tail_CfResPcImpl = { {
-    {0x72, 0x0E, 0x01}, {0xC5, 0x0A, 0x01}, {0xC9, 0x0C, 0x01}, {0xE2, 0x0A, 0x01},
-    {0xE5, 0x0E, 0x01}, {0x143, 0x0E, 0x01}, {0x163, 0x17, 0x01}, {0x183, 0x0C, 0x02},
-} };
-// .sdata 0x20: RTTI typeinfo pairs (string + descriptor).
-__declspec(section ".sdata") __attribute__((aligned(8), used))
-const void* lbl_eu_806624C0[2] = { lbl_eu_80503B80, lbl_eu_80532760 };
-__declspec(section ".sdata") __attribute__((aligned(8), used))
-const void* lbl_eu_806624C8[2] = { lbl_eu_80503B98, lbl_eu_805327E0 };
-__declspec(section ".sdata") __attribute__((aligned(8), used))
-const void* lbl_eu_806624D0[2] = { lbl_eu_80503BA8, lbl_eu_805327EC };
-__declspec(section ".sdata") __attribute__((aligned(8), used))
-const void* lbl_eu_806624D8[2] = { lbl_eu_80503BB8, 0 };
 

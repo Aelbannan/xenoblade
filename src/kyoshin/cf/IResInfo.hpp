@@ -166,6 +166,16 @@ public:
     virtual u32 getFlags() { return 0x10004; }
 };
 
+// Entry returned by the resource-table lookup; +0x2C holds the resource
+// object (detached by CfResPcImpl::CfResObj_noop44 and the map-section reload),
+// +0x04 is the resource pointer fed to Tok_FormatStr by CfResPcImpl_open.
+struct CfResPcLookupEntry {
+    /* 0x00 */ u32 field_00;
+    /* 0x04 */ u8* field_04;
+    u8 field_08[0x2C - 0x08];
+    /* 0x2C */ IResInfo* field_2C;
+};
+
 } // namespace cf
 
 // 0x3C-byte resource record operated on by the IResInfo accessors.

@@ -735,14 +735,14 @@ kyoshin/menu/code_8018C5FC.cpp:
 	.text       start:0x8018DBB0 end:0x8018DF78
 
 kyoshin/cf/CfResPcImpl.cpp:
-	extab       start:0x8000F060 end:0x8000F1A4
-	extabindex  start:0x80029FEC end:0x8002A190
-	.text       start:0x8018DF78 end:0x80190F20
+	extab       start:0x8000F060 end:0x8000F14C
+	extabindex  start:0x80029FEC end:0x8002A10C
+	.text       start:0x8018DF78 end:0x80190584
 
 kyoshin/cf/code_8018F8D8.cpp:
-	extab       start:0x8000F1A4 end:0x8000F33C
-	extabindex  start:0x8002A190 end:0x8002A328
-	.text       start:0x80190F20 end:0x801941D4
+	extab       start:0x8000F14C end:0x8000F33C
+	extabindex  start:0x8002A10C end:0x8002A328
+	.text       start:0x80190584 end:0x801941D4
 
 kyoshin/menu/CMenuPTState.cpp:
 	extab       start:0x8000F33C end:0x8000F3A0

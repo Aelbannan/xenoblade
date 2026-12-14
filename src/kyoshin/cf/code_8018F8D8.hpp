@@ -60,10 +60,6 @@ struct BmByte261A4 {
     u8 _0[0x261a4];
     volatile u8 field_0x261a4;
 };
-struct BmPtmf28354 {
-    u8 _0[0x28354];
-    u32 field_0x28354[3];             // 12-byte member-function pointer slot
-};
 
 // Sub-object at talk/state pointer +0x374.
 // Enum list view used by CfCmd_PickChain's candidate sweep.
@@ -101,11 +97,31 @@ extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
 // member-function pointers.
 typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 
-// 0x29-entry handler table indexed by the popped command byte (lbl_eu_80532838).
-extern MenuCmdHandler lbl_eu_80532838[];
-
 
 // Party-slot character-data lookups used by CfCmd_PartyRebuild.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).
+
+// Imports of the CfResBuffer map/file-event handlers at the head of this TU
+// (defined in CfRes.cpp / CfTFile.cpp / CfScript.cpp / CtrlRemote.cpp /
+// CfGameManager.cpp / code_800B06A4.cpp).
+namespace cf { struct CtrlObjectParamWork; }
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
+extern "C" void CfScript_LoadSlot0(const char* name);
+int CfRes_tryRefreshSlot16C(int a, int b);
+extern "C" void runMgrTeardownSeq();
+extern "C" int CfRes_tryDelegateLoad1(int a, int b);
+char* CfRes_getInstPtr170();
+int CfRes_resolveSelfPacked(void* self, int arg2);
+extern "C" void CTaskGame_setLoadScreen(int a, int b);
+extern u16 gmGlobalFlag46;
+extern u16 gmGlobalFlag42;  // current area id (reloadMapSection)
+extern u16 gmGlobalFlag44;  // current area sub-id (reloadMapSection)
+u32 CfTFile_TestField828(u8* self);
+void CfRes_runUpdatePipeline();
+void loadLayoutScales();
+int CfRes_tryRefreshByBits(int a, int b);
+extern "C" void CfScript_FlagSlot0();
+extern "C" void updateReloadTypeState(u32 a, u32 b);
+void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)

@@ -2453,7 +2453,7 @@ f32 atan2AnimFIdx(f32 a, f32 b) {
     return 0.02454369328916073f * nw4r::math::Atan2FIdx(a, b);
 }
 
-extern "C" void setAnimCount(CActParamAnim* anim, u32 value) {
+void setAnimCount(CActParamAnim* anim, u32 value) {
     anim->field374 = value;
 }
 

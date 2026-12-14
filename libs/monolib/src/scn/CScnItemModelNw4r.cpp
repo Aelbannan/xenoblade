@@ -584,9 +584,9 @@ void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[1].field_0x1E |= 1;
 }
 
-extern "C" void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(&model->mDynamics); }
+void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(&model->mDynamics); }
 
-extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(&model->mDynamics, vec); }
+void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(&model->mDynamics, vec); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on

@@ -232,10 +232,9 @@ int isReloadReady(u32 type) {
 // `type` (2 -> "wb_time", otherwise "wa_time"): bit 0 always passes; bit pairs
 // 1-2, 3-4, 5-6 and 7-8 pass for frame-count slots 1..4.
 int testReloadSub(u32 type, int sub) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)gCurFldMapRow;
     BdatValue time;
-    time.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
+    time.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, type == 2 ? "wb_time" : "wa_time", row);
     if (time.h & 1) {
         return 1;
     }
@@ -393,12 +392,7 @@ void runReloadMain(const ml::CVec3* pos) {
     if (typeRet == 1) {
         u16 p = sReloadType;
         u16 row = (u16)gCurFldMapRow;
-        void* bdat = ::cf::CfBdat::spFldMapListFileData;
-        char* col = "wa_type";
-        if (p == 2) {
-            col = "wb_type";
-        }
-        sReloadCount = BdatValue::toU8(getBdatStringColumnValue(bdat, col, row));
+        sReloadCount = BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, p == 2 ? "wb_type" : "wa_type", row));
         return;
     }
     // Compound -=: ties the subtract to the store so the stfs lands ahead

@@ -1180,7 +1180,7 @@ queue_found:
 // Window factory: create the quest window on the primary queue. Returns 0
 // when the manager singleton is absent or the entry check rejects the id;
 // note this creator does NOT null-check the factory result before queueing.
-extern "C" IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2) {
+IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1586,7 +1586,7 @@ queue_found:
 // Retail window creator: create the shop-select window and queue it on the
 // primary list (expanded inlined reslist::push_back). A quest-menu open guard
 // can veto the creation.
-extern "C" IUIWindow* UIWin_CreateShopWin(u32 id) {
+IUIWindow* UIWin_CreateShopWin(u32 id) {
     volatile u32 savedRet;
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
@@ -1642,7 +1642,7 @@ queue_found:
 }
 // Retail window creator: create the item-exchange window and queue it on the
 // primary window list.
-extern "C" IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
+IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1699,7 +1699,7 @@ queue_found:
 // Window factory: create an item-multi window on the primary queue. The
 // entry guard only runs when arg7 is clear. The 9th argument is a byte flag
 // forwarded to the factory (retail reads it from the stack slot's low byte).
-extern "C" IUIWindow* UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5,
+IUIWindow* UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5,
                                     u32 a6, u32 a7, u32 a8, u8 a9) {
     volatile u32 savedRet;
     // Retail homes the stack byte arg into a callee-saved register with a
@@ -1762,7 +1762,7 @@ queue_found:
 // Window factory: create an item-multi related window on the primary queue.
 // Returns 0 when the singleton is absent, the entry guard rejects (only
 // consulted when arg2 is clear), or the factory returned 0.
-extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2) {
+IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -2969,7 +2969,7 @@ extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
     }
     return NULL;
 }
-extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c) {}
+void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c) {}
 // Flag-slot availability query: map the page id into the flag-memory index
 // (1000..1543 -> 544..1087) and report whether the slot is not locked to the
 // 0xFE/0xFF pair.
@@ -2991,7 +2991,7 @@ extern "C" int UIWin_QueryPageFlag(s32 page) {
 // The 28 base offsets live in a 112-byte block; retail copies it wholesale
 // (backend struct-assign copy loop) once into `work`, and again into a
 // scratch block per row visited.
-extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target) {
+CFlagBuffer* UIWin_BuildFlagBuf(u32 target) {
     // Declared up-front: retail forms both table addresses and zeroes the
     // index/cursors before the first block copy.
     CFlagOffsets tmp;

@@ -90,11 +90,11 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 // ModelDispTeardownSlot (retail stmw frame + indexed loop).
 // extern "C" keeps the call-site relocs at the retail unmangled name;
 // noinline keeps -ipa from folding the body into its callers.
-__declspec(noinline) void ModelDispTeardownSlot(void* disp, CActParamHolder* h);
+__declspec(noinline) void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h);
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
-void ModelDispTeardownSlot(void* disp, CActParamHolder* h) {
+void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
     if (h->field_0x00 == NULL) {
         return;
     }
@@ -128,7 +128,7 @@ void ModelDispTeardownAll(CModelDisp* disp) {
 }
 #pragma optimize_for_size off
 
-int ModelDispGetDoneFlag(void* self) { return ((CModelDisp*)self)->mDoneFlag; }
+int ModelDispGetDoneFlag(void* disp) { return ((CModelDisp*)disp)->mDoneFlag; }
 
 // retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
 void ModelDispStartFadeIn(CModelDisp* disp) {
@@ -401,7 +401,7 @@ void ModelDispInitPoseSlots(CModelDisp* disp) {
     // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
     // pointer live across calls; the SECOND dest flows straight into arg3.
     f32* pVecA;
-    void* pose = disp->mInitParam->findCamera(-1);
+    CScnItemCamera* pose = disp->mInitParam->findCamera(-1);
     f32* pVecB;
     pVecA = static_cast<f32*>(writeVec3f(&vecA[0], lbl_eu_806681EC, lbl_eu_806681E8, lbl_eu_806681EC));
     pVecB = static_cast<f32*>(writeVec3f(&vecB[0], lbl_eu_806681EC, lbl_eu_806681F0, lbl_eu_806681F4));

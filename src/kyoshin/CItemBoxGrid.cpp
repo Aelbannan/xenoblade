@@ -619,7 +619,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
 }
 
 // Round to the nearest integer, ties away from zero.
-extern "C" s32 RoundHalfAway0(float f) {
+s32 RoundHalfAway0(float f) {
     return f + (f > 0.0f ? 0.5 : -0.5);
 }
 
@@ -5042,7 +5042,7 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
 }
 
 
-extern "C" void CopyVec4s(GXColorS10* dst, const GXColorS10* src) {
+void CopyVec4s(GXColorS10* dst, const GXColorS10* src) {
     dst->r = src->r;
     dst->g = src->g;
     dst->b = src->b;

@@ -576,7 +576,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 {
     // One function-scope fileData so both archive branches share the r29 color
     // (per-branch locals were r29 in file 1 and r28 in file 2).
-    void* fileData;
+    u8* fileData;
     if (mFileHandle1 == pEventFile->mFileHandle) {
         // === crystal list file 1 loaded ===
         mMemRegion1.createRegion(

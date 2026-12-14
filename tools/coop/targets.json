@@ -190023,7 +190023,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "ModelDispTeardownSlot",
-      "symbol": "ModelDispTeardownSlot__FPvP15CActParamHolder",
+      "symbol": "ModelDispTeardownSlot__FP10CModelDispP15CActParamHolder",
       "address": "0x801FDF70",
       "size": "0xFC",
       "unit": "kyoshin/CModelDisp",

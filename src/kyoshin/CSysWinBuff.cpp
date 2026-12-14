@@ -186,8 +186,7 @@ CSysWinBuff* CSysWinBuff::getInstance() { return lbl_eu_806648E0; }
 // ---------------------------------------------------------------------------
 bool CSysWinBuff::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        void* data = mFileHandle->getData();
-        CBdat::setBdatEntry(2, data);
+        CBdat::setBdatEntry(2, mFileHandle->getData());
         Bdat_GetTable_AA34();
         sBuffMenuBdat = (u32)getFP("MNU_buff");
         mFileHandle = 0;

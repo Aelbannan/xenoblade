@@ -1203,7 +1203,7 @@ void cf::CBattleState::CBattleState_setBattleParam(int id) {
 // hi word bit 18 folded into retail's rlwimi r0,r3,0,13,13). Two separate
 // result locals so the no-call path stays in r0 while the __shl2i path
 // uses r31 (live across bl).
-extern "C" int isArtsUsable(u32 id, u32 flag) {
+int isArtsUsable(u32 id, u32 flag) {
     if (flag != 0) {
         int r = 0;
 

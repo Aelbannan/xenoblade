@@ -19,7 +19,7 @@ BdatNameIndexHdr* sBdatTables[8];
 
 // Defining TU; canonical declaration lives in plugin/ocBdat.hpp
 // (retail signature u32 (void*, const char*, s32)).
-extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
+u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     BdatColEntry* colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col));
@@ -138,7 +138,7 @@ void Bdat_DecodeEntries(void* tblVoid) {
 }
 
 
-extern "C" void* Bdat_GetTable_AA34() {
+void* Bdat_GetTable_AA34() {
     if (!sBdatTableInit) {
         sBdatTableInit = 1;
     }
@@ -355,7 +355,7 @@ u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
     return *reinterpret_cast<u16*>(colHdr + 0x4);
 }
 
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* p) {
+u32 Bdat_GetMaxRow_B1EC(void* p) {
     if (p == 0) {
         return 0;
     }

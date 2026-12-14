@@ -1861,7 +1861,7 @@ bool simRefreshFadeDist2(CScnItemModel* itemModel) {
 // (tail call) with the next node. extern "C" keeps the self-recursion and
 // simToggleWordBits tail-call reloc names verbatim (reloc-site gate, same as
 // simGetLeafAnimDist).
-extern "C" void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
+void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;

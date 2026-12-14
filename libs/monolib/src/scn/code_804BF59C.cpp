@@ -405,7 +405,7 @@ void ScnEnvLgt_EnableFlag80(CScnEnvLgtData* lgt, int enable) {
 
 // Sets bit 0x100 of mFlags when 'enable' is non-zero, and clears bit 0x80
 // either way.
-extern "C" void ScnEnvLgt_EnableFlag100(CScnEnvLgtData* lgt, int enable) {
+void ScnEnvLgt_EnableFlag100(CScnEnvLgtData* lgt, int enable) {
     if (enable != 0) {
         lgt->mFlags = (lgt->mFlags & ~0x80) | 0x100;
     } else {

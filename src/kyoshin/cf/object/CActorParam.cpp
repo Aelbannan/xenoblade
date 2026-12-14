@@ -241,7 +241,7 @@ void requestItemLoad(CfMapItemLoader* self, u32 id) {
 // Item-status dispatch: ids below 0x3f first open the 0x3f range (and, other
 // than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
-extern "C" void dispatchItemLoad(void* actor, u32 id) {
+void dispatchItemLoad(void* actor, u32 id) {
     CfMapItemLoader* loader = static_cast<CfMapItemLoader*>(actor);
     if (id < 0x3f) {
         loader->mpLoad->beginRange(0x3f);

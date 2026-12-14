@@ -170,9 +170,9 @@ CTimeLightGrp::~CTimeLightGrp() {
 // reslist<CVirtualLightObjPtr>::push_back (inlined). Finds the first empty slot
 // (mList[i].mNext == 0), stores the item (setItem try/catch reproduces the
 // retail EH frame), and links the node before the head sentinel.
-extern "C" void TimeLightPushBack(CTimeLightGrp_BaseLayout* self, CVirtualLightObjPtr item) {
+extern "C" void TimeLightPushBack(CTimeLightGrp_BaseLayout* grp, CVirtualLightObjPtr item) {
     reslist<CVirtualLightObjPtr>* base =
-        (reslist<CVirtualLightObjPtr>*)&self->resVtbl;
+        (reslist<CVirtualLightObjPtr>*)&grp->resVtbl;
 
     _reslist_node<CVirtualLightObjPtr>* startNode = base->mStartNodePtr;
     int i = base->findFirstEmptySlotIndex();
@@ -186,8 +186,8 @@ extern "C" void TimeLightPushBack(CTimeLightGrp_BaseLayout* self, CVirtualLightO
 }
 
 // ================== TimeLightApplyScaledColor ==================
-extern "C" void TimeLightApplyScaledColor(CTimeLightGrp_BaseLayout* self) {
-    CTimeLightGrp_BaseLayout* p = self;
+extern "C" void TimeLightApplyScaledColor(CTimeLightGrp_BaseLayout* grp) {
+    CTimeLightGrp_BaseLayout* p = grp;
 
     // Scaled colour components. Retail keeps mScale in one FPR and computes
     // sz, sy, sx (with sw loaded in between). Declaration order matters here:
@@ -213,8 +213,8 @@ extern "C" void TimeLightApplyScaledColor(CTimeLightGrp_BaseLayout* self) {
     // fields with the bit patterns. obj is declared before the loop so MWCC
     // assigns cur r9 and obj r8 like retail; the byte flag gates the write.
     CVirtualLightObjFields* obj;
-    _reslist_node<CVirtualLightObjPtr>* cur = self->mStartNodePtr->mNext;
-    while (cur != self->mStartNodePtr) {
+    _reslist_node<CVirtualLightObjPtr>* cur = grp->mStartNodePtr->mNext;
+    while (cur != grp->mStartNodePtr) {
         obj = (CVirtualLightObjFields*)cur->mItem;
         if (obj->mByte19 == 0) {
             *(u32*)&obj->mScaleX = *(u32*)&vals[0];   // sx

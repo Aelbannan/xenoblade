@@ -554,7 +554,9 @@ void LayoutBindAnimResource(
     // Declaration order drives MWCC's saved-reg allocation: resource must
     // land in r30 and mem in r31 to match retail.
     nw4r::lyt::AnimResource* mem;
-    void* resource = accessor->GetResource(0, name, 0);
+    const nw4r::lyt::res::BinaryFileHeader* resource =
+        static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
+            accessor->GetResource(0, name, 0));
     mem = (nw4r::lyt::AnimResource*)mtl::MemManager::allocate(
         0x10, CLibLayout::getAllocHandle());
     if (mem != NULL) {
@@ -1429,7 +1431,7 @@ char* MakeIconTplName(u32 row) {
         gSysIconListBdat = (u32)getFP(&lbl_eu_80500664[0x1AF]);
     }
     const char* col = &lbl_eu_80500664[0x1C7];
-    void* fp = (void*)gSysIconListBdat;
+    BdatHeader* fp = (BdatHeader*)gSysIconListBdat;
     char* result;
     if (fp == NULL) {
         result = NULL;

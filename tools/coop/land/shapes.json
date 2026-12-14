@@ -67,6 +67,12 @@
   "counter": null,
   "added": "WRTTI4"
  },
+ "extern-c-decl-trade": {
+  "desc": "An `extern \"C\"` definition whose linkage is moved onto a newly added `extern \"C\"` forward declaration (same .cpp, an extern \"C\" { } block, or the unit's own header) so the extern_c_nonlbl_def counter drops while the number of extern \"C\" declarations goes up; the C linkage is only relocated, not fixed.",
+  "example": "-extern \"C\" void CfRes_attachEntryData(ResInfoEntry* e, u32* d, u32 n) {\n+extern \"C\" void CfRes_attachEntryData(ResInfoEntry* e, u32* d, u32 n);\n+void CfRes_attachEntryData(ResInfoEntry* e, u32* d, u32 n) {",
+  "counter": null,
+  "added": "WM7"
+ },
  "extern-label-rename": {
   "desc": "An address-label extern (`extern u8 lbl_eu_X[]`) for missing/rule-stripped data merely renamed to an invented name (+ .renames), so the label counter drops while the extern still papers over the missing data object.",
   "example": "e.g. `extern u8 lbl_eu_80538320[];` -> `extern u8 reslist_cf_CChainActor_rttiBaseList[];` with lbl_eu_80538320=reslist_cf_CChainActor_rttiBaseList.",

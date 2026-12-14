@@ -7,6 +7,7 @@
 #include "monolib/core/CSchedule.hpp"
 
 namespace cf{
+    class CfObjectActor;
     // One of the four vision-effect objects referenced by CVision::effectArray.
     // Only the fields touched by this TU are declared; the rest are opaque.
     class CVisionEffect {
@@ -116,7 +117,10 @@ namespace cf{
     public:
         u8 unk0[0x2C];      // 0x00
         float field_2C;     // 0x2C
-        u8 unk30[0x78 - 0x30];
+        u8 unk30[0x42 - 0x30];
+        s8 field_42;        // 0x42 (forwardVisionShowRequests gate; retail cmpwi)
+        u8 unk43[0x77 - 0x43];
+        u8 field_77;        // 0x77 (move-request id)
         u32 field_78;       // 0x78 flag bits (bit 0x8000 tested by func_801A70DC)
         float field_7C;     // 0x7C
     };
@@ -379,7 +383,7 @@ namespace cf{
     public:
         u32 field_00;        // 0x00 model / id
         u32 field_04;        // 0x04
-        u8 unk08[0x0C - 0x08];
+        u32 field_08;        // 0x08
         CVisionSubRef* field_0C;  // 0x0C
         u32 field_10;        // 0x10
         u32 field_14;        // 0x14
@@ -405,9 +409,18 @@ namespace cf{
         u32 field_C8;        // 0xC8
         CVisionInitBlock items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
         u32 field_824;       // 0x824 flag bits
-        u32 field_828;       // 0x828
-        u32 field_82C;       // 0x82C
+        u32 field_828[2];    // 0x828 (memset 8 in reset)
         f32 field_830;       // 0x830 (effective alpha/fader)
+
+        // Defined in kyoshin/cf/code_800F42AC.cpp.
+        f32 getRoundedMetric();
+        f32 getRatio();
+        void reset();
+        int getSummedInt();
+        int isDistinctFrom(CfObjectActor* actor);
+        u32 decodeFlagPriority();
+        CVisionSubRef* getSubObject();
+        CVisionSubRef* getOptSubObject();
     };
 
     // Field block at CVisionSub+0x10, copied wholesale from the vf298

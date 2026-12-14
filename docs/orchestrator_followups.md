@@ -3560,3 +3560,20 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - The battle-manager actor-list counts walk the raw _reslist_node chain from mStartNodePtr with getInstance() re-called per list. reslist::size() loses because its iterator != emits subf/or/rlwinm. CfBattleChainNode deleted.
 - CfObjectImplPcSub (mField378) stays a view: retail allocates CPcEffect07 and keeps its +4 IPcEffect base, but forwardVf0C passes 4 args through slot 0x0C while IPcEffect::getSchedHolder is mangled Flll. The real interface type is unresolved.
 - getNonZeroSlot1 is CVision::getActiveSub() (this in r3, returns &sub when sub.field_00 != 0). CBattleMan_FetchVisionObj returns cf::CVisionSub*. Folded views: E484_VisionPair, CfObjectImplPcEA444, CfWalkEA444, CfImplEneTarget, CfMoveBMId, CfMoveBM824, MenuVisionBattleData, BattleTargetView. ScMain (code_800F42AC) duplicates CVisionSub field for field; the merge is next.
+
+### 2026-12-14 cp235 — code_800F42AC TU is cf::CVisionSub members
+- ScMain was a view of `cf::CVisionSub` (CVision+4, size 0x834). The eight free functions in
+  code_800F42AC.cpp are now members: `getRoundedMetric`, `getRatio`, `reset`, `getSummedInt`,
+  `isDistinctFrom(CfObjectActor*)`, `decodeFlagPriority`, `getSubObject()` (returns
+  `CVisionSubRef*`), `getOptSubObject`. Symbols renamed in all regions and targets. All 8, plus
+  `previewBattleDamage(CVisionSub*, …)`, stay at 100.
+- Views folded: CVisionBtlSlot, CVisionRefObj, BattleMgrResult (CMenuEnemyState), the pluginUnit
+  CfUnknownSub/CfCode800F42AC decls, ScMain casts in CMenuVision/CfObjectImplMove. The CfObjectImplMove
+  no-arg `CfCode_GetSubObject()` stale-r3 view is now `bmId->getSubObject()` (retail passes bmId in r3).
+  `CVisionSubRef::field_77` (move-request id), `field_42` and `CVisionSub::field_828[2]` were declared.
+- isDistinctFrom: MWCC commutes an integer `!=` between a call result and a local (cmplw r30,r3),
+  while retail has cmplw r3,r30. A pointer compare keeps source order, so the operands are compared as
+  `void*`, the same form CBattleManager.cpp:7099 and CArtsParam.cpp:645 use for getSelfObjectId. Follow-up: slot 0x4C
+  (`CObjectParam_getSelfObjectId`) may really return a pointer-like handle; retype it when evidence turns up.
+- Still open: pluginUnit compares `getSubObject()` against `CActorParam_UnkStruct2*` (likely the same
+  type as CVisionSubRef, to be folded); CMenuVision reads `getSubObject()+0x5E` raw.

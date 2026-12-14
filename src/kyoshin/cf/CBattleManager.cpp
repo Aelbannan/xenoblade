@@ -6828,7 +6828,7 @@ void cf::CBattleManager::preCalcTotalDamage(void* actor, f32* outDamage, u32* ou
     if (*outDamage < 0.0f) *outDamage = 0.0f;
   // 0x800E9CCC
 }
-void cf::CBattleManager::previewBattleDamage(ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
+void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
 
     // r23: selected target sub-object from obj's move slot; r31: its action.
     cf::CAttackParam* subObj = (cf::CAttackParam*)obj->CActorParam_getBattleStats()->unk50;
@@ -6837,14 +6837,14 @@ void cf::CBattleManager::previewBattleDamage(ScMain* actor, cf::CActorParam* obj
 
     *outDamage = 0.0f;
     *outFlag = 0;
-    std::memset(actor->zero_828, 0, sizeof(actor->zero_828));
+    std::memset(actor->field_828, 0, sizeof(actor->field_828));
 
     if (action == nullptr) return;
     if (subObj == nullptr) return;
 
     // Talent-gauge-full one-round path: the preview becomes the computed value.
-    if (actor->flags_824 & 0x20000) {  // bit14 (rlwinm 14,14)
-        *outDamage = (f32)(s32)(intptr_t)ScMain_GetSummedInt(actor);
+    if (actor->field_824 & 0x20000) {  // bit14 (rlwinm 14,14)
+        *outDamage = (f32)(s32)(intptr_t)actor->getSummedInt();
         return;
     }
 
@@ -6910,20 +6910,20 @@ void cf::CBattleManager::previewBattleDamage(ScMain* actor, cf::CActorParam* obj
         } else {
             u32 fl = ((E2A9C_BattleMoveData*)obj->CActorParam_getBattleStats())->field_74;
             if (fl & 0x80000000) {
-                actor->flags_84 |= fl;
+                actor->field_84 |= fl;
             } else {
                 actor->field_88 |= fl;
             }
         }
 
         // Per-member move snapshot at actor + v2A8()*0xBC + 0xCC.
-        *(E2A9C_BattleMoveData*)(&actor->subs[obj->CActorParam_getStatsSlot()]) =
+        *(E2A9C_BattleMoveData*)(&actor->items[obj->CActorParam_getStatsSlot()]) =
             *(const E2A9C_BattleMoveData*)slot;
 
         if (slot->field_78 & 0x1000) {
-            *(u32*)&actor->zero_828[0] = 0;
+            actor->field_828[0] = 0;
             actor->field_88 |= 0x40001000;
-            *(u32*)&actor->zero_828[4] = 0;
+            actor->field_828[1] = 0;
         }
 
         // Round base+variance to the nearest int and accumulate.

@@ -19,7 +19,6 @@ struct BattleObjAccessor;
 struct BattleMoveObjAccessor;
 struct BattleMoveData;
 struct E2A9C_BattleMoveData;
-struct ScMain;
 
 namespace cf {
     class CfObject;
@@ -114,7 +113,7 @@ namespace cf{
         s32 applyHitStop10(BattleObjAccessor* accessor, void* event, void* targetArg);
         void runBattleEvent(void* accessor, void* event, void* target);
         void preCalcTotalDamage(void* actor, f32* outDamage, u32* outCount);
-        void previewBattleDamage(ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
+        void previewBattleDamage(CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
         void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move);
         CfObjectActor* getFirstActor();
         CfObjectActor* getNextActor(CfObject* obj);

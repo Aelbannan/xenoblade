@@ -31,8 +31,7 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
-// groundProbeB ground probes; TU-local no-arg view of CfCode_GetSubObject below.
-extern "C" void* CfCode_GetSubObject();
+// groundProbeB ground probes.
 typedef int (*BE398PtrF32)(void*, u32, u32, u32, void*, f32);
 
 // name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
@@ -310,12 +309,12 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         if (bmId == nullptr ||
             mActor->field_0x74 != bmId->field_00)
             break;
-        void* src = CfCode_GetSubObject();
+        cf::CVisionSubRef* src = bmId->getSubObject();
         CfMoveAcReq req;
         memset(&req.at4.raw, 0, 0xe);
         memset(&req, 0, sizeof(req));
         if (src != nullptr) {
-            u8 id = ((u8*)src)[0x77];
+            u8 id = src->field_77;
             req.at4.body.field_D = 0x5a;
             req.field_12 = id;
             req.field_14 = 0.0f;
@@ -359,12 +358,12 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId != nullptr &&
             mActor->field_0x74 == bmId->field_00) {
-            void* src = CfCode_GetSubObject();
+            cf::CVisionSubRef* src = bmId->getSubObject();
             CfMoveAcReq req;
             memset(&req.at4.raw, 0, 0xe);
             memset(&req, 0, sizeof(req));
             if (src != nullptr) {
-                u8 id = ((u8*)src)[0x77];
+                u8 id = src->field_77;
                 req.at4.body.field_D = 0x5a;
                 req.field_12 = id;
                 req.field_14 = 0.0f;
@@ -1209,7 +1208,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
             mActor->CBattleState_isStatusActive(0xc) == 0 &&
             mActor->CBattleState_isStatusActive(0xb) == 0 &&
             (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x800) == 0) {
-            ScMain_Reset((ScMain*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
+            cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->reset();
         }
         cf::CfObjectActor* ac2 = mActor;
         cf::CActParamAnimGame* evt = ac2->mTarget[0];

@@ -1534,7 +1534,7 @@
    "extern_c_nonlbl_def": 7,
    "ptr_arith": 18,
    "self_params": 15,
-   "void_ptr": 40
+   "void_ptr": 38
   },
   "src/kyoshin/cf/CfBdat.cpp": {
    "extern_c_nonlbl_decl": 7,
@@ -1835,8 +1835,7 @@
    "pseudo_member": 3
   },
   "src/kyoshin/cf/code_800F42AC.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "pseudo_member": 8,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 3
   },
   "src/kyoshin/cf/code_8016F2E0.cpp": {
@@ -2061,10 +2060,9 @@
    "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "goto_count": 9,
    "ptr_arith": 2,
-   "void_ptr": 18
+   "void_ptr": 15
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {
@@ -2275,7 +2273,7 @@
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "goto_count": 3,
-   "void_ptr": 35
+   "void_ptr": 34
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -2499,9 +2497,8 @@
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 9,
    "ptr_arith": 2,
-   "self_params": 1,
    "void_ptr": 2
   },
   "src/kyoshin/plugin/pluginVoice.cpp": {},

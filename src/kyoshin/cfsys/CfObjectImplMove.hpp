@@ -257,9 +257,6 @@ void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
 // Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.
 void CCharVoiceMan_FlushPendingActorVoice(void* actor);
-// Vision-system refresh (code_800F42AC.cpp), called by CfObjectImplMove::driveTransition.
-struct ScMain;
-void ScMain_Reset(ScMain* obj);
 // Battle-status add helper (CActParamAnimGame.cpp), used by CfObjectImplMove::driveTransition.
 
 // (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
@@ -324,7 +321,6 @@ extern const char* sMoveNeckJoint;
 
 // Presentation / sound / effect helpers used by the move-event dispatchers.
 extern "C" void releaseVisionSlot(void* actor, int param); // canonical (void*,int) form (CfObjectActor.hpp)
-// CfCode_GetSubObject
 extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CVision.hpp/CtrlPc.hpp)
 #include <string.h>
 // Single shared flat-name form (CfGimmickEne/CfGimmickObject/CVision/

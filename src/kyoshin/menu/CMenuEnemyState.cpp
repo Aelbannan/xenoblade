@@ -3,7 +3,7 @@
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"  // ScMain_GetSummedInt
+#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -444,15 +444,6 @@ struct SubSlot5CResult {
     u16 id0C;    // +0x0C
     u8 gap0E[0x30 - 0x0E];
     u32 word30;  // +0x30
-};
-
-// CBattleMan_FetchVisionObj result view: the current battle-target actor id at +0x04 and
-// the status flag word at +0x824 (bit 17 / bit 10 drive the indicator).
-struct BattleMgrResult {
-    u8 gap00[0x04];
-    u32 targetId04;           // +0x04
-    u8 gap08[0x824 - 0x08];
-    u32 flags824;             // +0x824
 };
 
 // Scale helper used by EneSt_ScalePaneWidths: keep the pane's current height, set the
@@ -1990,23 +1981,22 @@ void EneSt_UpdateIndicator(CMenuEnemyState* state, u8* panelData, f32 v128, f32 
     }
     reinterpret_cast<ObjBBFlag*>(panel->unk48)->flagBB &= 0xFE;
 
-    void* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bmRes == NULL) {
         return;
     }
-    BattleMgrResult* bm = static_cast<BattleMgrResult*>(bmRes);
 
     // Target decision: status bit17 requires the persistent-flag panel,
     // otherwise the panel actor must be the battle manager's current target.
     // Written bit-clear-first so MWCC lays the compare path as fallthrough
     // and branches forward over it to the unk1C check (retail layout).
-    if ((bm->flags824 & 0x20000) == 0) {
+    if ((bmRes->field_824 & 0x20000) == 0) {
         Obj64_91* cur = reinterpret_cast<Obj64_91*>(
             findObjectById(static_cast<int>(panel->actorId)));
         if (cur == NULL) {
             return;
         }
-        u32 targetId = bm->targetId04;
+        u32 targetId = bmRes->field_04;
         if (targetId == 0) {
             return;
         }
@@ -2027,7 +2017,7 @@ void EneSt_UpdateIndicator(CMenuEnemyState* state, u8* panelData, f32 v128, f32 
     // The double damage adjustment is formed before the divisor test so the
     // fsubs pair sits between the compare and the branch (retail schedule).
     // hp-adjusted ratio: the double difference is formed before the tests.
-    f64 dmgVal = ScMain_GetSummedInt((ScMain*)bmRes);
+    f64 dmgVal = bmRes->getSummedInt();
     f64 dmgAdj = dmgVal - sEnemyTextDoubleBias;
     f64 hpDiff = v128 - dmgAdj;
     f32 ratio = sEnemyPanelAnimMarker;
@@ -2048,7 +2038,7 @@ void EneSt_UpdateIndicator(CMenuEnemyState* state, u8* panelData, f32 v128, f32 
 
     // Pane f3: only when either battle-status bit is set - re-highlight and
     // reset its y (x/z preserved through the temp).
-    if (((bm->flags824 & 0x400) != 0) || ((bm->flags824 & 0x20000) != 0)) {
+    if (((bmRes->field_824 & 0x400) != 0) || ((bmRes->field_824 & 0x20000) != 0)) {
         PanePosLayout* pp = reinterpret_cast<PanePosLayout*>(
             panel->layout1->GetRootPane()
                 ->FindPaneByName("pic_pic_death", true));

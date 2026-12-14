@@ -37,7 +37,6 @@ extern CMenuVision* sVisionMenuInstance;
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"  // ScMain_* typed exports
 
 
 void tickVisionExpiry(CMenuVision*, CMenuVisionEntry*);
@@ -556,7 +555,7 @@ void driveVisionUpdate(int flags) {
     if (flags & 2) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
-        u32 font = (u32)CfCode_GetOptPtr0C((cf::CfCode800F42AC*)battle);
+        u32 font = (u32)battle->getOptSubObject();
         LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1AB, (char*)font, 0);
         LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1B8, (char*)font, 0);
         LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1C5, (char*)font, 0);
@@ -611,7 +610,7 @@ void driveVisionUpdate(int flags) {
         PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1D2, color1);
         PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1ED, color2, color3);
 
-        u16 range = *(u16*)((u8*)CfCode_GetSubObject((cf::CfCode800F42AC*)battle) + 0x5E);
+        u16 range = *(u16*)((u8*)battle->getSubObject() + 0x5E);
         void* image;
         switch (range) {
         case 4:
@@ -746,9 +745,9 @@ void driveVisionUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x550, true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true)->SetVisible(true);
-            if ((battle->field_84 & 1) || (battle->field_88 & 0x100) || ScMain_GetSummedInt((ScMain*)battle) > 0) {
+            if ((battle->field_84 & 1) || (battle->field_88 & 0x100) || battle->getSummedInt() > 0) {
                 setLayoutTextBoxNumber(
-                    entry.mLayout, lbl_eu_80504268 + 0x1FB, ScMain_GetSummedInt((ScMain*)battle));
+                    entry.mLayout, lbl_eu_80504268 + 0x1FB, battle->getSummedInt());
                 nw4r::math::VEC2 scale;
                 scale.x = 0.63f;
                 scale.y = 0.63f;
@@ -814,8 +813,8 @@ void driveVisionUpdate(int flags) {
             PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1FB, color1, color2);
             PaneMatSetTevColorsByName(entry.mLayout, lbl_eu_80504268 + 0x1FB, (const GXColorS10*)&first, (const GXColorS10*)&second);
 
-            u32 current = battle->field_828;
-            u32 previous = battle->field_82C;
+            u32 current = battle->field_828[0];
+            u32 previous = battle->field_828[1];
             if (current == previous) {
                 previous = 0;
             }
@@ -922,7 +921,7 @@ void driveVisionUpdate(int flags) {
     if (flags & 0x10) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[5];
-        int value = (int)ScMain_GetRoundedMetric(reinterpret_cast<ScMain*>(battle));
+        int value = (int)battle->getRoundedMetric();
         if (value > 999) {
             value = 999;
         } else if (value < 0) {
@@ -935,7 +934,7 @@ void driveVisionUpdate(int flags) {
         CMenuVisionEntry& barEntry = menu->mEntries[4];
         nw4r::lyt::Pane* bar = barEntry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
         nw4r::lyt::Size size = bar->GetSize();
-        size.width = 298.0f * ScMain_GetRatio((ScMain*)battle);
+        size.width = 298.0f * battle->getRatio();
         bar = barEntry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
         bar->SetSize(size);
         menuVisionBegin(barEntry);
@@ -1061,7 +1060,7 @@ void CMenuVision::Move() {
         return;
     }
 
-    ScMain* bmObj;
+    cf::CVisionSub* bmObj;
     for (u8 i = 0; i < 6; i++) {
         CMenuVisionEntry* e = &mEntries[i];
 
@@ -1074,14 +1073,14 @@ void CMenuVision::Move() {
             break;
 
         case 2: {
-            bmObj = reinterpret_cast<ScMain*>(cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
+            bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (bmObj != NULL) {
                 // While the HP-bar pane is visible, track the target position.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x195, true);
                 if (pane1->IsVisible()) {
                     nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
                     nw4r::lyt::Size size = posPane->GetSize();
-                    size.width = 298.0f * ScMain_GetRatio(bmObj);
+                    size.width = 298.0f * bmObj->getRatio();
                     posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
                     posPane->SetSize(size);
                 }

@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"   // exported ScMain_* / CfCode_* declarations
+#include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include <string.h>
 

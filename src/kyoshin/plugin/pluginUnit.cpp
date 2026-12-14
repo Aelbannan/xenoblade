@@ -14,8 +14,6 @@
 
 namespace cf {
 class CfObjectActor;
-class CfUnknownSub;
-class CfCode800F42AC;
 }
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -30,8 +28,6 @@ extern "C" {
     // to satisfy the no_void_ptr lint rule while keeping C linkage.
     cf::CfObjectActor* findObjB28ById(int);
     cf::CfObjectActor* findObjB48ById(int);
-
-    cf::CfUnknownSub* CfCode_GetSubObject(cf::CfCode800F42AC* self);
 
     // 100.0f constant used by getPcHpRate / getEneHpRate (lives in .sdata2).
 
@@ -335,14 +331,10 @@ int onEneArtsAttack(VMThread* pThread) {
                     // Mode 1: check if battle manager's current target sub-object
                     // matches unk50.
                     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-                    u8* bmTarget = reinterpret_cast<u8*>(((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj());
+                    cf::CVisionSub* bmTarget = bm->CBattleMan_FetchVisionObj();
                     if (bmTarget != nullptr) {
-                        CfCode800F42AC* bmTargetObj =
-                            reinterpret_cast<CfCode800F42AC*>(bmTarget);
-                        // CfCode_GetSubObject returns CfUnknownSub*; compare as
-                        // UnkStruct2* to match unk50's type.
                         if (reinterpret_cast<CActorParam_UnkStruct2*>(
-                                CfCode_GetSubObject(bmTargetObj)) == unk1->unk50) {
+                                bmTarget->getSubObject()) == unk1->unk50) {
                             result.value.intVal = 1;
                         }
                     }
@@ -350,14 +342,11 @@ int onEneArtsAttack(VMThread* pThread) {
                     // Mode 2: same as mode 1 but also requires bit 17 of
                     // bmTarget+0x824 to be set.
                     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-                    u8* bmTarget = reinterpret_cast<u8*>(((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj());
+                    cf::CVisionSub* bmTarget = bm->CBattleMan_FetchVisionObj();
                     if (bmTarget != nullptr) {
-                        CfCode800F42AC* bmTargetObj =
-                            reinterpret_cast<CfCode800F42AC*>(bmTarget);
                         if (reinterpret_cast<CActorParam_UnkStruct2*>(
-                                CfCode_GetSubObject(bmTargetObj)) == unk1->unk50) {
-                            u32 bmFlags = *reinterpret_cast<u32*>(
-                                bmTarget + 0x824);
+                                bmTarget->getSubObject()) == unk1->unk50) {
+                            u32 bmFlags = bmTarget->field_824;
                             if (bmFlags & (1u << 17)) {
                                 result.value.intVal = 1;
                             }

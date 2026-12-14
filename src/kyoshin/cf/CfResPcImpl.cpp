@@ -1229,7 +1229,7 @@ int CfResBuffer::reloadMapSection(u32 arg2, u32 arg3) {
     gmGlobalFlag44 = arg3;
     gmGameFlags = v;
     mManager->unkA0->releaseHandle();
-    ArtsSelect_FreeSlots(mManager->field_0xA4);
+    mManager->mMapObjList->freeSlots();
     cf::CfBdat::resetMapBdatFileDataPointers();
     cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
     CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);

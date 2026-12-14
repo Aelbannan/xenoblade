@@ -22,7 +22,7 @@ struct CArtsSelectSrc {
 // Sized to land in normal .bss (not SDA) so its address materializes as lis+addi.
 u8 lbl_eu_80574090[0x1708];
 s8 lbl_eu_806642C8;
-u32 lbl_eu_806642D0;
+cf::CfMapObjList* cf::CfMapObjList::spInstance;
 
 /* One-time init guard: set the SDA flag on first call, then hand out the
    singleton object's address. Sign-extension in retail matches a signed byte. */
@@ -112,11 +112,10 @@ void* ArtsSelect_Remove(void* container, void* src){
 }
 
 // Constructor: clears structure and stores this pointer to singleton
-extern "C" void* __ct__80186578(void* container){
-    lbl_eu_806642D0 = reinterpret_cast<u32>(container);
-    memset(container, 0, 0x100);
-    memset(reinterpret_cast<u8*>(container) + 0x100, 0, 0x80);
-    return container;
+cf::CfMapObjList::CfMapObjList() {
+    spInstance = this;
+    memset(mObjects, 0, sizeof(mObjects));
+    memset(mStates, 0, sizeof(mStates));
 }
 
 // ArtsSelect_Lookup: widget id lookup. Fast path: the last-hit id returns
@@ -144,60 +143,28 @@ void* ArtsSelect_Lookup(void* pObj, int slot) {
 // ArtsSelect_FreeSlots (free armed slots, clear pointer + halfword flag at
 // +0x100), then clear the singleton pointer and delete the object when the
 // scalar-deleting flag is set (> 0). Body guarded by a null-this check.
-extern "C" void* __dt__801865C4(void* container, int flags) {
-    s32 i;
-    void** p;
-    u16* f;
-    if (container != NULL) {
-        p = (void**)container;
-        f = (u16*)container;
-        for (i = 0; i < 64; i++) {
-            void* ptr = *p;
-            if (ptr != 0) {
-                if (lookupWorkAtAddr(ptr) != 0) {
-                    // Reload the slot pointer for the free call (retail
-                    // re-reads through the slot address each time).
-                    gmFileObject(*p);
-                    *p = (void*)0;
-                }
-                *p = (void*)0;
-                *(f + 0x80) = (u16)0;
-            }
-            p++;
-            f++;
-        }
-        lbl_eu_806642D0 = 0;
-        if (flags > 0) {
-            operator delete(container);
-        }
-    }
-    return container;
+
+cf::CfMapObjList::~CfMapObjList() {
+    freeSlots();
+    spInstance = NULL;
 }
 
 // ArtsSelect_FreeSlots (recovered): teardown loop over 64 widget slots.  For each
 // armed slot: run the check helper (lookupWorkAtAddr) and, when it passes, the
 // free helper (gmFileObject); both the slot pointer and the slot's halfword
 // flag at +0x100 are cleared on the armed path only.
-void ArtsSelect_FreeSlots(u8* slotBase) {
-    MapProxy** p = (MapProxy**)slotBase;
-    u16* f = (u16*)slotBase;
-    s32 i;
-    // Retail clears the flag only when the slot was armed (the ptr==0 branch
+void cf::CfMapObjList::freeSlots() {
+    // Retail clears the state only when the slot was armed (the null branch
     // skips both stores).
-    for (i = 0; i < 64; i++) {
-        MapProxy* ptr = *p;
-        if (ptr != 0) {
-            if (lookupWorkAtAddr(ptr) != 0) {
-                // Retail re-reads the slot pointer for the second call (no
-                // local kept across calls; the calls may alias the array).
-                gmFileObject(*p);
-                *p = NULL;
+    for (s32 i = 0; i < 64; i++) {
+        if (mObjects[i] != 0) {
+            if (lookupWorkAtAddr(mObjects[i]) != 0) {
+                gmFileObject(mObjects[i]);
+                mObjects[i] = NULL;
             }
-            *p = NULL;
-            *(f + 0x80) = (u16)0;
+            mObjects[i] = NULL;
+            mStates[i] = 0;
         }
-        p++;
-        f++;
     }
 }
 
@@ -208,7 +175,8 @@ void ArtsSelect_FreeSlots(u8* slotBase) {
    radians; the scale column is tenths. The gravity column doubles as an
    invert-visibility flag, and the disp column sets/clears state bits in the
    object's 0x6C flag word. */
-void ArtsSelect_SpawnRow(MapProxy** objects, int row) {
+void cf::CfMapObjList::spawnRow(int row) {
+    MapProxy** objects = mObjects;
     // Refresh the bdat manager (result unused; it populates ::cf::CfBdat::spCurMapObjListFileData).
     Bdat_GetTable_AA34();
     const char* cols = (const char*)lbl_eu_805038C8;
@@ -282,7 +250,7 @@ void ArtsSelect_SpawnRow(MapProxy** objects, int row) {
    (getResourceFromTable); otherwise a second counter (getQueuedFileEventCount) must fall in
    either the [c4,c5] or [c6,c7] window (a zero upper bound disables a
    window). Returns 1 when any applicable window contains the counter. */
-int ArtsSelect_CheckAvail(void* object, s32 row, const char* c1, const char* c2,
+int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
     void* bdat;
@@ -328,17 +296,17 @@ int ArtsSelect_CheckAvail(void* object, s32 row, const char* c1, const char* c2,
 // array, restricted to the bdat table's valid row range
 // [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
 // the requested index, or the slot itself is absent.
-void* ArtsSelect_GetEntry(int id) {
+void* cf::CfMapObjList::getEntry(int id) {
     BdatFileData* bdat;
     MapProxy** entries;
     int rowBase;
     int rowCount;
     int i;
-    if (lbl_eu_806642D0 != 0 && id != 0) {
+    if (spInstance != NULL && id != 0) {
         bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
         rowBase = (int)Bdat_GetRowBase_B41C(bdat);
         rowCount = (int)Bdat_GetMaxRow_B1EC(bdat) + rowBase;
-        entries = (MapProxy**)lbl_eu_806642D0;
+        entries = spInstance->mObjects;
         for (i = rowBase; i < rowCount; i++) {
             if (entries[i] != NULL && i == id) {
                 return entries[i];
@@ -354,11 +322,11 @@ void* ArtsSelect_GetEntry(int id) {
 // 0x10000000 is set AND the argument is non-zero, else 0. The container
 // pointer is re-read from the singleton each iteration (retail reloads it;
 // the virtual call may mutate it).
-void ArtsSelect_NotifyAll(void* context) {
-    if (lbl_eu_806642D0 != 0) {
+void cf::CfMapObjList::notifyAll(void* context) {
+    if (spInstance != NULL) {
         s32 i;
         for (i = 0; i < 64; i++) {
-            MapProxy** entries = reinterpret_cast<MapProxy**>(lbl_eu_806642D0);
+            MapProxy** entries = spInstance->mObjects;
             MapProxy* widget = entries[i];
             if (widget == NULL) {
                 continue;
@@ -384,69 +352,54 @@ void ArtsSelect_NotifyAll(void* context) {
    (flag + clear) when it is occupied but no longer available. Occupied rows
    then optionally apply a state id read from the bdat columns, gated on the
    global flag words gmGameFlags/28 and a second availability window. */
-void ArtsSelect_SyncRows(void* p) {
+void cf::CfMapObjList::syncRows() {
     BdatFileData* bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
-    const char* gateCol;
-    const char* cols;
-    MapProxy** slots;
-    u16* slotFlags;
-    BdatFileData* curTable;
-    s32 end;
     s32 row;
+    s32 end;
+    const char* cols;
+    const char* gateCol;
 
     row = Bdat_GetRowBase_B41C(bdat);
     end = row + Bdat_GetMaxRow_B1EC(bdat);
     cols = (const char*)lbl_eu_805038C8;
-    slots = reinterpret_cast<MapProxy**>(p) + row;
-    slotFlags = reinterpret_cast<u16*>(reinterpret_cast<u8*>(p) + row * 2);
     // Retail hoists the availability-check's last column pointer into a
     // callee-saved register ahead of the loop.
     gateCol = cols + 0xe4;
-    for (; row < end; row++, slots++, slotFlags++) {
-        int avail = ArtsSelect_CheckAvail(p, row, cols + 0xa0, cols + 0xac,
+    for (; row < end; row++) {
+        int avail = checkAvail(row, cols + 0xa0, cols + 0xac,
                                   cols + 0xb9, cols + 0xc6, cols + 0xd0,
                                   cols + 0xda, gateCol);
-        MapProxy* entry = *slots;
+        MapProxy* entry = mObjects[row];
         if (entry == NULL && avail != 0) {
-            ArtsSelect_SpawnRow(reinterpret_cast<MapProxy**>(p), row);
+            spawnRow(row);
+        } else if (entry != NULL && avail == 0) {
+            entry->field_68 |= 0x40;
+            mObjects[row] = NULL;
+            mStates[row] = 0;
         }
-        if (*slots != NULL && avail == 0) {
-            (*slots)->field_68 |= 0x40;
-            *slots = NULL;
-            slotFlags[0x80] = 0;
-        }
-        if (*slots != NULL) {
-            // Bits 6/10 of the global flag word gate the state refresh.
-            int flag = ((((gmGameFlags >> 6) & 1) |
-                         ((gmGameFlags >> 10) & 1)) != 0);
-            curTable = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
-            u8 hasName = (u8)getBdatStringColumnValue(curTable, cols + 0x45, row);
+        if (mObjects[row] != NULL) {
+            // Same 0x02000400 game-flag mask CUICfManager tests.
+            bool flag = (gmGameFlags & 0x02000400) != 0;
+            BdatFileData* curTable = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
+            u8 hasName = BdatValue::toU8(getBdatStringColumnValue(curTable, cols + 0x45, row));
             if (hasName != 0) {
-                (*slots)->unk158(!flag); // retail slot 0x158, takes !flag
+                mObjects[row]->unk158(!flag); // retail slot 0x158, takes !flag
             }
-            int doState = 1;
-            if (flag != 0) {
-                // Busy bit in the second flag word blocks the whole refresh.
-                if ((gmPauseFlags & 0x01000000) == 0) {
-                    doState = 0;
-                }
-            }
-            if (doState) {
-                u8 stateId = (u8)getBdatStringColumnValue(curTable, cols + 0x4b, row);
+            // While flagged, the state refresh only runs with bit 24 of the
+            // second flag word set.
+            if (flag == 0 || (gmPauseFlags & 0x01000000) != 0) {
+                u32 stateId = BdatValue::toU8(getBdatStringColumnValue(curTable, cols + 0x4b, row));
                 if (stateId != 0 &&
-                    ArtsSelect_CheckAvail(p, row, cols + 0x52, cols + 0x5e,
+                    checkAvail(row, cols + 0x52, cols + 0x5e,
                                   cols + 0x6b, cols + 0x78, cols + 0x82,
                                   cols + 0x8c, cols + 0x96) != 0 &&
-                    stateId != slotFlags[0x80]) {
-                    CfObjectMove_setAnimModeArgs((u8*)*slots, stateId, 1, -1, 1);
-                    slotFlags[0x80] = stateId;
+                    stateId != mStates[row]) {
+                    CfObjectMove_setAnimModeArgs((u8*)mObjects[row], stateId, 1, -1, 1);
+                    mStates[row] = stateId;
                 }
             }
         }
     }
-}
-void ArtsSelect_SyncRows_UNUSED(void* p) {
-    (void)p;
 }
 
 // ArtsSelect_NotifyAll: notify every armed widget in the arts-select container.

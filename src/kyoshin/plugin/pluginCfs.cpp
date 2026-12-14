@@ -1727,7 +1727,7 @@ int setActMapObj(VMThread* vmThread) {
         state = vmArgIntGet(3, arg);
     }
 
-    cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(ArtsSelect_GetEntry(mapObjId & 0xFFFF));
+    cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(mapObjId & 0xFFFF));
     if (mapObj != NULL) {
         if (mapObj->mTarget[0] != 0) {
             CfObjectMove_setAnimModeArgs((u8*)mapObj, state, 0, -1, 1);

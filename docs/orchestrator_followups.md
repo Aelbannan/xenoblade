@@ -3360,3 +3360,20 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - Allocation: retail uses the monolib heap `new (CfRes_getAllocHandle()) T()`. The placement `new (memory) T()` form emits an EH __throw cleanup that retail lacks. Switching CfTFile x3, CfMapEffectManager, CfSoundMan and CfResBuffer to the heap form took func_8007C6C0 from 64.2 to 88.9. The remaining raw ctor shims (__ct__80075298 = CfCamEventManager, __ct__80186578 for +0xA4, MenuSnd_ClearSlot_88584 = SoundSlot, BattleWork_InitStateWork = UnkClass_8007E864) need real classes to get the same treatment.
 - ringprims: CfRes_pushRec, pushBackwards, CfRes_markKey and CfRes_findKey are CfResBuffer::pushRec/pushBackwards/markKey/findKey. pushBackwards has 5 args; retail never reads r9, so the old headerBits parameter was fake. Forwarding handlers take the PMF shape (u16 cmd, u32 data, u32* args, u32 count). The ring push cmd parameter is u32, because syncGameTime passes a u32 with no mask. markKey and findKey are now scored (31 / 96); pushRec and pushBackwards stay unpaired (retail 0x210/0x1DC vs decomp 0xBC/0xC4, needs a dedicated pass).
 - Next: real classes for the func_8007C6C0 ctor shims; partyRebuild's FuncHostMgrView (CfGameManager +0xC/+0x24 layout); non-forwarding handlers (lookupResKeys, refreshUI, setPAnimMode, fadeColor, callC0094) to the PMF signature.
+
+## DONE cp217
+- mapobjlist: CfGameManager +0xA4 (was field_0xA4) is `cf::CfMapObjList* mMapObjList`, a 0x180 class in the new header kyoshin/cf/CfMapObjList.hpp: `MapProxy* mObjects[64]` plus `u16 mStates[64]` at +0x100, with spInstance (was lbl_eu_806642D0).
+  - The ArtsSelect_FreeSlots/SpawnRow/CheckAvail/SyncRows functions and the ctor/dtor shims (__ct__80186578/__dt__801865C4) are now members. GetEntry and NotifyAll are statics that read spInstance.
+  - It is heap-allocated with `new (CfRes_getAllocHandle())` and deleted with `delete`.
+  - Evidence: retail strength-reduces `mObjects[row]` / `mStates[row]` into this+row*4 / this+row*2 with the +0x100 displacement, so the code is indexed member access and not byte-offset views.
+  - The dtor is `freeSlots(); spInstance = NULL;`; freeSlots is auto-inlined even though it is defined after the dtor (100%, and retail text order is kept).
+- syncRows: 83.1 -> 93.9.
+  - The second test is `else if (entry != NULL && avail == 0)` using the cached entry.
+  - The flag is `(gmGameFlags & 0x02000400) != 0`, the same mask CUICfManager uses.
+  - Both column reads go through BdatValue::toU8.
+  - stateId is u32 (retail uses cmplw against the u16 state).
+  - The state gate is `flag == 0 || (gmPauseFlags & 0x01000000)`.
+  - Residual: register coloring and the order of the two toU8 stack slots. lbl_eu_805038C8 is the unit's column-name string pool, so turning it into literals is the likely fix (separate pass).
+- Removed the fake ArtsSelect_SyncRows_UNUSED stub (not in retail).
+- Deferred: CfCamEventManager heap-new in func_8007C6C0. Including CfCamEvent_1.hpp in CfGameManager.cpp clashes with the CamEvtCreateSlotObj types: UnkClass_800821F8 is defined five times, plus CfCamEventObj. The unkB0 camera-object type needs to be unified first. __ct__80075298/__dt__8007540C are CfCamEventManager's ctor/dtor, and CamEvtClearSlotBytes should become a member.
+- Next: SoundSlot (MenuSnd_ClearSlot_88584, 0x39C, dtor __dt__801886EC; gmSubManager60 is typed u32) and CtrlWork (BattleWork_InitStateWork, 0x1C20, dtor __dt__801A9F78; unkA8 is typed UnkClass_8007E864) real classes for the remaining func_8007C6C0 shims.

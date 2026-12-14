@@ -181,7 +181,7 @@ extern "C" {
 extern "C" cf::CfSoundSlot* CfSoundMan_TouchSlotById(u32 id);  // CfSoundMan.cpp: tail-calls CfSoundMan_FindSlotById
 void ScnData_FwdB7D9C(void* snd, u8 id);
 void ScnData_FwdB7DD4(void* snd, u8 id);
-void* ArtsSelect_GetEntry(int id);
+#include "kyoshin/cf/CfMapObjList.hpp"
 void ColiSetMoveEnableFlag(void* self, int mode);
 // Same-TU call targets (scaffold stubs; signatures match the stubs in the .cpp).
 int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table);

@@ -35,7 +35,7 @@ extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
 #include "monolib/core/CPadManager.hpp"
 int lookupWorkAtAddr(void* obj);
 extern "C" void gmFileObject(void* obj);
-extern "C" void* ArtsSelect_GetEntry(int id);
+#include "kyoshin/cf/CfMapObjList.hpp"
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 extern "C" void CItemData_enableFamFlag(void* item);
 extern "C" void CItemData_callVf0C(void* item, u16 v);

@@ -1580,11 +1580,11 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 143,
+   "extern_c_nonlbl_decl": 141,
    "extern_c_nonlbl_def": 13,
    "goto_count": 9,
    "ptr_arith": 7,
-   "void_ptr": 118
+   "void_ptr": 116
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -2120,9 +2120,8 @@
    "void_ptr": 88
   },
   "src/kyoshin/code_801862C0.cpp": {
-   "extern_c_nonlbl_def": 2,
-   "pseudo_member": 9,
-   "void_ptr": 16
+   "pseudo_member": 5,
+   "void_ptr": 10
   },
   "src/kyoshin/code_801A929C.cpp": {
    "extern_c_nonlbl_decl": 3,

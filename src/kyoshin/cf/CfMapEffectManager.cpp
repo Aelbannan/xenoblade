@@ -297,7 +297,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         u32 attachCol = getBdatStringColumnValue(bdat, "caster", index);
         CfObject* extra = 0;
         if ((u8)attachCol != 0) {
-            extra = (CfObject*)ArtsSelect_GetEntry((u8)attachCol);
+            extra = (CfObject*)cf::CfMapObjList::getEntry((u8)attachCol);
             if (extra == 0) {
                 return;
             }

@@ -386,7 +386,7 @@ void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b) {
             }
         }
         if (statusId != 0) {
-            u8* obj = (u8*)ArtsSelect_GetEntry(gimObj->field_68);
+            u8* obj = (u8*)cf::CfMapObjList::getEntry(gimObj->field_68);
             if (obj != 0) {
                 // With flags 0x10000|0x8000|0x01000000 all raised the status
                 // is forced to 0x24 (hidden-state override).
@@ -555,7 +555,7 @@ void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode) {
     }
 
     if (gimObj->field_68 != 0) {
-        cf::CfObjectMove* mapObj = (cf::CfObjectMove*)ArtsSelect_GetEntry(gimObj->field_68);
+        cf::CfObjectMove* mapObj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(gimObj->field_68);
         if (mapObj != 0) {
             mapObj->setPointEnabled(mode);
             ColiSetMoveEnableFlag(&mapObj->mColi, mode);
@@ -748,7 +748,7 @@ void GimObjUpdateStep(cf::CfGimmickObject* self) {
     }
 
     if (step->field_04 != 0 && self->field_68 != 0) {
-        u8* obj = (u8*)ArtsSelect_GetEntry(self->field_68);
+        u8* obj = (u8*)cf::CfMapObjList::getEntry(self->field_68);
         if (obj != 0)
             CfObjectMove_setAnimModeArgs(obj, step->field_04, 0, step->field_06, 1);
     }
@@ -938,7 +938,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
         self->field_18A = 30;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
                 obj->setMoveSpeedGated(20.0f);
@@ -951,7 +951,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
         self->field_18A = 60;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
                 obj->setMoveSpeedGated(20.0f);
@@ -964,7 +964,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
         self->field_18A = 90;
         self->field_74 |= 2;
         if (self->field_68 != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
             if (obj != 0) {
                 obj->CfObject_syncModelRate(1.0f);
                 obj->setMoveSpeedGated(20.0f);
@@ -978,7 +978,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             self->field_18A = 30;
             self->field_74 |= 4;
             if (self->field_68 != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
                     obj->setMoveSpeed(20.0f);
@@ -993,7 +993,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             self->field_18A = 60;
             self->field_74 |= 4;
             if (self->field_68 != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
                     obj->setMoveSpeed(20.0f);
@@ -1008,7 +1008,7 @@ void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg) {
             self->field_18A = 90;
             self->field_74 |= 4;
             if (self->field_68 != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_GetEntry(self->field_68);
+                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(self->field_68);
                 if (obj != 0) {
                     obj->CfObject_syncModelRate(1.0f);
                     obj->setMoveSpeed(20.0f);

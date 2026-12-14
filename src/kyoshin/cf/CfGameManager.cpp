@@ -103,7 +103,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // (retail C-linkage names; signature params are informational, the emitted
 // reloc symbol is the unmangled name)
 extern "C" void* __ct__80075298(void* gmObj);
-extern "C" void* __ct__80186578(void* gmObj);
 extern "C" void MenuSnd_ClearSlot_88584(void* gmObj);
 extern "C" void BattleWork_InitStateWork(void* gmObj);
 
@@ -962,7 +961,6 @@ void CfRes_callFunc_68110(u32 value);
 extern "C" float lbl_eu_8066656C;
 
 extern "C" float lbl_eu_8066653C;
-extern "C" void ArtsSelect_NotifyAll(void* object);
 
 extern "C" bool CfScript_LoadSlot2(const char* text);
 extern "C" void CfScript_FlagSlot2();
@@ -1092,7 +1090,7 @@ namespace cf {
 CfGameManager::CfGameManager() {
     unk8C = 0;
     unkA0 = 0;
-    field_0xA4 = 0;
+    mMapObjList = 0;
     unkA8 = 0;
     unkAC = 0;
     unkB0 = 0;
@@ -1332,8 +1330,8 @@ cf::CfGameManager::~CfGameManager() {
     if (unkA0 != 0) {
         unkA0->releaseHandle();
     }
-    if (field_0xA4 != nullptr) {
-        ArtsSelect_FreeSlots(field_0xA4);
+    if (mMapObjList != nullptr) {
+        mMapObjList->freeSlots();
     }
     if (unkB4 != nullptr) {
         CamEvtReleaseAllSlots(unkB4);
@@ -1351,8 +1349,8 @@ void cf::CfGameManager::resetManagerState() {
     if (manager->unkA0 != 0) {
         manager->unkA0->releaseHandle();
     }
-    if (manager->field_0xA4 != nullptr) {
-        ArtsSelect_FreeSlots(manager->field_0xA4);
+    if (manager->mMapObjList != nullptr) {
+        manager->mMapObjList->freeSlots();
     }
     if (manager->unkA8 != nullptr) {
         BattleWork_InitCtrlWork((CtrlWork*)manager->unkA8);
@@ -1437,13 +1435,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
 
     unkA0 = new (CfRes_getAllocHandle()) cf::CfMapEffectManager;
 
-    heap = CfRes_getAllocHandle();
-    memory = mtl::MemManager::allocate(0x180, heap);
-    object = memory;
-    if (memory != nullptr) {
-        object = __ct__80186578(memory);
-    }
-    field_0xA4 = static_cast<u8*>(object);
+    mMapObjList = new (CfRes_getAllocHandle()) cf::CfMapObjList();
 
     gmSubManager64 = new (CfRes_getAllocHandle()) cf::CfSoundMan();
 
@@ -1497,7 +1489,7 @@ void* cf::CfGameManager::func_8007C8C8() {
         ++gmFrameCounter;
         if (!(gmFrameCounter & 1)) {
             if (gmGameFlags & 0x1000) {
-                ArtsSelect_SyncRows(this->field_0xA4);
+                this->mMapObjList->syncRows();
             }
         } else if ((gmFrameCounter & 1) == 1 && (gmGameFlags & 0x1000)) {
             this->unkA0->forwardReload();
@@ -2026,7 +2018,7 @@ bool cf::CfObjectMap::CfObject_isMoveActiveNow() {
 
 void cf::CfGameManager::notifyObjectMapChange() {
     if (gmGameFlags & 0x1000) {
-        ArtsSelect_SyncRows(field_0xA4);
+        mMapObjList->syncRows();
     }
 }
 
@@ -2062,8 +2054,8 @@ void cf::CfGameManager::func_8007D84C() {
     if (unkA0 != 0) {
         unkA0->releaseHandle();
     }
-    if (field_0xA4 != nullptr) {
-        ArtsSelect_FreeSlots(field_0xA4);
+    if (mMapObjList != nullptr) {
+        mMapObjList->freeSlots();
     }
     CfCamEventManager* camManager = unkB4;
     {
@@ -2338,8 +2330,8 @@ void cf::CfGameManager::teardownGameManager() {
     if (manager->unkA0 != 0) {
         manager->unkA0->releaseHandle();
     }
-    if (manager->field_0xA4 != nullptr) {
-        ArtsSelect_FreeSlots(manager->field_0xA4);
+    if (manager->mMapObjList != nullptr) {
+        manager->mMapObjList->freeSlots();
     }
     if (manager->unkB4 != nullptr) {
         CamEvtReleaseAllSlots(manager->unkB4);
@@ -2353,9 +2345,9 @@ void cf::CfGameManager::teardownGameManager() {
         delete manager->unkA0;
         manager->unkA0 = 0;
     }
-    if (manager->field_0xA4 != nullptr) {
-        __dt__801865C4(manager->field_0xA4, 1);
-        manager->field_0xA4 = nullptr;
+    if (manager->mMapObjList != nullptr) {
+        delete manager->mMapObjList;
+        manager->mMapObjList = nullptr;
     }
     if (manager->unkB4 != nullptr) {
         __dt__8007540C(manager->unkB4, 1);
@@ -2457,7 +2449,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
     gmPauseFlags &= ~0x100000;
     BattleWork_InitCtrlWork((CtrlWork*)manager->unkA8);
     manager->unkA0->releaseHandle();
-    ArtsSelect_FreeSlots(manager->field_0xA4);
+    manager->mMapObjList->freeSlots();
     manager->field_0x86 = 0;
     gmFieldCountdown = 0.0f;
     for (u32 i = 0; i < 3; ++i) {
@@ -4962,7 +4954,7 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     gm->field_0x8A = static_cast<u16>(second);
     // Retail expands the helper here (static-init guard + the 3-player walk).
     updatePlayerContainersWalk(0);
-    ArtsSelect_NotifyAll(nullptr);
+    cf::CfMapObjList::notifyAll(nullptr);
 }
 
 // cf::CfGameManager::func_80085FB8 - battle/scene reset hook. Masks the
@@ -5032,7 +5024,7 @@ void cf::CfGameManager::func_80085FB8() {
         }
     }
     loadLayoutScales();
-    ArtsSelect_NotifyAll(reinterpret_cast<void*>(1));
+    cf::CfMapObjList::notifyAll(reinterpret_cast<void*>(1));
     if ((gmPauseFlags & 0x20000000) == 0) {
         ItemListManager* list = (ItemListManager*)getListB28();
         ItemListNode* node = list->sentinel->next;

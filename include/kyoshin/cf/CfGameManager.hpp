@@ -32,6 +32,7 @@ namespace cf {
 class CHelpManager;
 class CfMapEffectManager;
 class CfTFile;
+class CfMapObjList;
 class CfObject;
 // Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
@@ -200,7 +201,7 @@ namespace cf{
         CfMapEffectManager* unkA0; // map-effect manager (releaseHandle on map change)
         // opaque widget-list block torn down by func_80186664 (u8* ABI; the
         // func_80186D20 helper also takes void*), so keep the member as u8*.
-        u8* field_0xA4;
+        CfMapObjList* mMapObjList;
         UnkClass_8007E864* unkA8;
         CfResBuffer* unkAC;
         UnkClass_800821F8* unkB0;
@@ -561,7 +562,6 @@ void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
 extern "C" void* __dt__801A9F78(void* gmObj, s32 deleteFlag);
-extern "C" void* __dt__801865C4(void* gmObj, int flags);
 extern "C" void* __dt__8007540C(void* gmObj, s32 deleteFlag);
 extern "C" void* __dt__801886EC(void* gmObj, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();

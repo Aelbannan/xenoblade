@@ -222,7 +222,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
     ml::CVec3 aim = root->field_C->mPos;
 
     if (self->m35 != 0) {
-        MapProxy* obj = (MapProxy*)ArtsSelect_GetEntry(self->m35);
+        MapProxy* obj = (MapProxy*)cf::CfMapObjList::getEntry(self->m35);
         if (obj == NULL) {
             return;
         }

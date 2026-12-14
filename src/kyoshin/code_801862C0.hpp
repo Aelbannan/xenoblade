@@ -42,10 +42,6 @@ void* ArtsSelect_Insert(void* self, void* src);
 
 void* ArtsSelect_Remove(void* self, void* src);
 void* ArtsSelect_Lookup(void* pObj, int slot);
-void ArtsSelect_FreeSlots(u8* self);
-void ArtsSelect_SpawnRow(MapProxy** objects, int row);
-void* ArtsSelect_GetEntry(int p);
-void ArtsSelect_NotifyAll(void* p);
 
 
 #ifdef __cplusplus
@@ -53,17 +49,7 @@ void ArtsSelect_NotifyAll(void* p);
 #endif
 void* ArtsSelect_CacheEntry(void* dst, void* src);
 
-// Sync loop (C++ linkage; defined in code_801862C0.cpp).
-void ArtsSelect_SyncRows(void* p);
-
-// Arts-availability check (retail keeps the unmangled C symbol even though
-// the 9-argument form spills the last column pointer to the stack).
-extern "C" int ArtsSelect_CheckAvail(void* p, s32 row, const char* c1, const char* c2,
-                             const char* c3, const char* c4, const char* c5,
-                             const char* c6, const char* c7);
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 lbl_eu_806642D0; // SDA singleton pointer for the arts select object (opaque pointer)
+#include "kyoshin/cf/CfMapObjList.hpp"
 extern "C" void* memset(void*, int, unsigned long);
 
 // Imported data symbols (other splits) referenced by ArtsSelect_GetContainer

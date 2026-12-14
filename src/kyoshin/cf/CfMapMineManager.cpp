@@ -335,7 +335,7 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
                 pt->mPointId1C, 1,
                 (f32)(0xA0 & ~(u32)-(s32)((gmGameFlags >> 20) & 1)));
         } else {
-            void* v = ArtsSelect_GetEntry(pt->mPointId1C);
+            void* v = cf::CfMapObjList::getEntry(pt->mPointId1C);
             if (v != 0) {
                 // Retail reuses the ArtsSelect_GetEntry result register as the
                 // id argument (r3 flows straight through).
@@ -525,7 +525,7 @@ void CfMapMineManager::ScanPoints() {
                         found->mItem.mPointId1C, 1,
                         (f32)(0xA0 & ~(u32)-(s32)((g >> 20) & 1)));
                 } else {
-                    cf::CfObjectObj* obj = (cf::CfObjectObj*)ArtsSelect_GetEntry(found->mItem.mPointId1C);
+                    cf::CfObjectObj* obj = (cf::CfObjectObj*)cf::CfMapObjList::getEntry(found->mItem.mPointId1C);
                     if (obj != 0) {
                         obj->setMoveId(1);
                     }
@@ -541,7 +541,7 @@ void CfMapMineManager::ScanPoints() {
                             found->mItem.mPointId1C, 0,
                             (f32)(0xA0 & ~(u32)-(s32)((g >> 20) & 1)));
                     } else {
-                        cf::CfObjectObj* obj = (cf::CfObjectObj*)ArtsSelect_GetEntry(found->mItem.mPointId1C);
+                        cf::CfObjectObj* obj = (cf::CfObjectObj*)cf::CfMapObjList::getEntry(found->mItem.mPointId1C);
                         if (obj != 0) {
                             obj->setMoveId(2);
                         }
@@ -816,7 +816,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
                         nearest->mItem.mPointId1C, 0,
                         (f32)(0xA0 & ~(u32)-(s32)bit));
                 } else {
-                    void* v = ArtsSelect_GetEntry(nearest->mItem.mPointId1C);
+                    void* v = cf::CfMapObjList::getEntry(nearest->mItem.mPointId1C);
                     if (v != 0) {
                         ((cf::CfObjectObj*)v)->setMoveId(2);
                     }

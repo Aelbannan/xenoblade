@@ -69,9 +69,6 @@ void* scnImN4AllocFromBuf(u8* self, unsigned int size);
 void scnImN4AllocFree(void);
 void scnImN4ScanUserData(CScnItemModelNw4r* self);
 void scnImN4UpdateShadowPos(CScnItemModelNw4r* self);
-extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount);
-extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx);
-extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -1040,7 +1037,7 @@ int CScnItemModelNw4r::vfuncAC(CScnItemModel* node) {
 // `amount` more bytes fit in the 0xC00-byte region starting at +0x864.
 // Unsigned `>` selects MWCC's branchless cntlzw compare idiom (xor/cntlzw/
 // slw/srwi 31 - the high differing bit of (free ^ amount) is tested in free).
-u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount) {
+extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount) {
     u32 free = 0xC00 - model->field_860;
     return free > amount;
 }
@@ -1298,7 +1295,7 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
 }
 
 extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx);
-void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
+extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
     applyCullByGroup(&model->mMaterial, show, subIdx);
 }
 
@@ -2841,7 +2838,7 @@ void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
 // pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
 // reflects whether any entry is active (the set path re-checks `enable`,
 // matching retail's kept redundant test).
-void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
+extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {

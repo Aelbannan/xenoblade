@@ -19,9 +19,7 @@ void SchedList_StepBoth(f32);
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 
-extern "C" void sinit_804CC2B4(void);
-
-void sinit_804CC2B4() {}
+extern "C" void sinit_804CC2B4(void) {}
 
 // ---------------------------------------------------------------------------
 // Effect-manager singleton (gEffectSystem) partial layout. The retail class
@@ -328,16 +326,6 @@ void EffRender_PassFlag5(EffectRoot* root);
 void EffSys_InitRoot(EffectRoot* root);
 void EffRender_PassFirst(EffectRoot* root);
 void EffRender_PassSecond(EffectRoot* root);
-void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2);
-void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg);
-void EffSys_DriveRandom(u16* flags, f32 f1);
-void EffRender_PassFilteredA(EffectRoot* root);
-void EffRender_PassFilteredB(EffectRoot* root);
-void EffSys_ResetAlpha(EffectRoot* root);
-void EffSys_Teardown(EffectRoot* root);
-u32 EffSched_LookupA(EffectRoot* root, u32 key);
-u32 EffSched_LookupB(EffectRoot* root, u32 key);
-void EffObj_StepNode(EffObject* obj);
 // (memberized: EffRender_PassNoHide -> EffectRoot::EffRender_PassNoHide; declaration moved into class EffectRoot)
 // (memberized: EffRender_PassHideSet -> EffectRoot::EffRender_PassHideSet; declaration moved into class EffectRoot)
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
@@ -606,7 +594,7 @@ void* EffSys_GetConstBase(void){ return (void*)0x2FDA00; }
 // arena base (each setup helper returns its input pointer for chaining), arms
 // the GQR fast-cast registers, builds the sin/cos table, seeds the CE random
 // generator, marks the 0x8800 flags, then creates the effect memory region.
-void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
+extern "C" void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
@@ -624,7 +612,7 @@ void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
 
 // EffSys_InitScene: when the 0x8000 flag is set, fold clz(arg) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
-void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) {
+extern "C" void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) {
     if (root->mFlags.mEnabled) {
         root->mFlags.mDirty = 1;
         root->mFlags.mNoScene = (arg == 0);
@@ -639,7 +627,7 @@ void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) {
 
 // When bit 12 or bit 11 of the u16 flag is set, run the shared randomizer
 // execute (CERand::execute) and the anim driver with the incoming float.
-void EffSys_DriveRandom(u16* flags, f32 f1) {
+extern "C" void EffSys_DriveRandom(u16* flags, f32 f1) {
     u16 flag = *flags;
     if (((flag >> 13) & 1) != 0 || ((flag >> 12) & 1) != 0) {
         CERand::execute(f1);
@@ -716,7 +704,7 @@ void EffRender_PassBase(EffectRoot* root) {
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
 // EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
-void EffRender_PassFilteredA(EffectRoot* root) {
+extern "C" void EffRender_PassFilteredA(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
@@ -764,7 +752,7 @@ void EffRender_PassFlag5(EffectRoot* root) {
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
-void EffRender_PassFilteredB(EffectRoot* root) {
+extern "C" void EffRender_PassFilteredB(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
     if (lbl_eu_80665A30 == 0) return;
     EffRender_SetupGX();
@@ -817,7 +805,7 @@ void EffRender_SetupGX() {
 
 // EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
-void EffSys_ResetAlpha(EffectRoot* root) {
+extern "C" void EffSys_ResetAlpha(EffectRoot* root) {
     SchedRes_ClearLiveCount();
     root->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
@@ -825,7 +813,7 @@ void EffSys_ResetAlpha(EffectRoot* root) {
 
 // EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
-void EffSys_Teardown(EffectRoot* root) {
+extern "C" void EffSys_Teardown(EffectRoot* root) {
     if (root->mFlags.mDirty) {
         __dt__804DF744();
         SchedList_TeardownAll(0);
@@ -842,14 +830,14 @@ void EffSys_Teardown(EffectRoot* root) {
 // result; otherwise 0. The retail halfword is read once (lhz) and the flag
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
 extern "C" u32 SchedRes_FindOrClaim(u32 key);
-u32 EffSched_LookupA(EffectRoot* root, u32 key) {
+extern "C" u32 EffSched_LookupA(EffectRoot* root, u32 key) {
     if (root->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
     }
     return 0;
 }
 
-u32 EffSched_LookupB(EffectRoot* root, u32 key) {
+extern "C" u32 EffSched_LookupB(EffectRoot* root, u32 key) {
     if (root->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(key);
     }
@@ -1521,7 +1509,7 @@ extern "C" void EffFrame_Update(EffFrameObj* obj) {
         node = (EffectNode*)((EffectNode*)(obj->renderArg))->EffFxStepNextNode();
     }
 }
-void EffObj_StepNode(EffObject* obj) {
+extern "C" void EffObj_StepNode(EffObject* obj) {
     ((EffectNode*)obj->renderArg)->EffFxProcessNodeChain();
     obj->field_0x0c += obj->field_0x14;
 }

@@ -2605,8 +2605,8 @@ extern u8 gMenuStateMain;
 int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
-extern "C" void UIWin_ControlWindowLists(u32, u32);
-void MenuStateSet64059Notify() {
+extern "C" void MenuStateSet64059Notify() {
+    extern void UIWin_ControlWindowLists(u32, u32);
     gMenuNotifyFlag = 1;
     UIWin_ControlWindowLists(0, 0);
 }

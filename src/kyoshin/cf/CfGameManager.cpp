@@ -3594,7 +3594,9 @@ s32 cf::CfGameManager::getTableIndexForPair(s32 first, s32 second) {
     if (1 > second || 8 < second) {
         return -1;
     }
-    return *(s8*)((char*)table.values + (first - 1) * 8 + (second - 1));
+    s32 row = first - 1;
+    s32 col = second - 1;
+    return table.values[row][col];
 }
 
 

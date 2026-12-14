@@ -410,15 +410,11 @@ inline CScnChild80496B0C::~CScnChild80496B0C() {
 // match the cursor does NOT advance -- the shift pulls the next binding into
 // the current slot, so it is re-examined on the next pass.
 void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
-    CScnChild80496B0C* walk;
     CScnNode80496B0C* node;
     u32 i;
-    u32 off;
     i = 0;
-    off = 0;
-    walk = child;
     while (i < 3) {
-        node = walk->field_0x84[0];
+        node = child->field_0x84[i];
         if (node == 0) {
             return;
         }
@@ -437,10 +433,7 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
                 child->field_0x84[k + 1] = 0;
             }
         } else {
-            // Not our binding: advance to the next overlapping slot view.
-            walk = (CScnChild80496B0C*)((u8*)walk + 4);
             i++;
-            off += 4;
         }
     }
 }

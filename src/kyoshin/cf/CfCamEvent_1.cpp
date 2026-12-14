@@ -14,6 +14,7 @@
 #include <math.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamEvent_1.hpp"
+#include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
@@ -23,55 +24,6 @@ using nw4r::math::CosFIdx;
 #include "kyoshin/code_802405F4.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
-// Typed vtables only.
-// belongs to CfCam.cpp's split (cfCam_quatSlerp / cfCam_xzLength) and is
-// no longer emitted here. lbl_eu_80527260 (0x88 = 34 words): CfCamFollow
-// vtable - [typeinfo, 0, dtor + 27 virtuals, typeinfo, 0,0,0].
-// lbl_eu_805272E8vt (0x70 = 28 words): CfCam vtable. Reloc slots emit zero
-// bytes in the .o, matching retail (data_match skips reloc-name comparison
-// when bytes are identical).
-extern "C" {
-extern char __RTTI__Q22cf11CfCamFollow[];
-// lbl_eu_80661B30 is owned by the header as `const void*` (pointer-object,
-// so MWCC emits sda21 li's at use sites); the vtable needs its address.
-void __dt__Q22cf11CfCamFollowFv();
-void __dt__Q22cf5CfCamFv();
-void resetCamEntry(); void cfCam_getPlus1C(); void cfCam_copyToPlus28(); void cfCam_updFollowPos();
-void cfCam_nestedPlus118(); void frameDriver(); void cfCam_nopVirt24(); void resetCamConsts();
-void cfCam_copyToPlus10(); void cfCam_getPlus10(); void cfCam_getPlus40(); void cfCam_initFollowS();
-void cfCam_setFollowD(); void cfCam_storeUnk08(); void cfCam_returnZero(); void cfCam_copyCamState();
-void camPluginNoopV4C(); void camPluginNoopV50(); void camPluginNoopV54(); void cfCam_get1E0Again();
-void cfCam_setFollowTg(); void cfCam_loadUnk164(); void camPluginNoopV64(); void propagateFollowParam();
-void camPluginNoopV6C(); void cfCam_getActivePad(); void camPluginNoopV68();
-}
-const void* lbl_eu_80527260[34] = {
-    __RTTI__Q22cf11CfCamFollow, 0,
-    (const void*)__dt__Q22cf11CfCamFollowFv,
-    (const void*)resetCamEntry, (const void*)cfCam_getPlus1C, (const void*)cfCam_copyToPlus28,
-    (const void*)cfCam_updFollowPos, (const void*)cfCam_nestedPlus118, (const void*)frameDriver,
-    (const void*)cfCam_nopVirt24, (const void*)resetCamConsts, (const void*)cfCam_copyToPlus10,
-    (const void*)cfCam_getPlus10, (const void*)cfCam_getPlus40, (const void*)cfCam_initFollowS,
-    (const void*)cfCam_setFollowD, (const void*)cfCam_storeUnk08, (const void*)cfCam_returnZero,
-    (const void*)cfCam_copyCamState, (const void*)camPluginNoopV4C, (const void*)camPluginNoopV50,
-    (const void*)camPluginNoopV54, (const void*)cfCam_get1E0Again, (const void*)cfCam_setFollowTg,
-    (const void*)cfCam_loadUnk164, (const void*)camPluginNoopV64, (const void*)propagateFollowParam,
-    (const void*)camPluginNoopV6C, (const void*)cfCam_getActivePad, (const void*)runCamAction,
-    &lbl_eu_80661B30, 0, 0, 0
-};
-const void* lbl_eu_805272E8vt[28] = {
-    &lbl_eu_80661B30, 0,
-    (const void*)__dt__Q22cf5CfCamFv,
-    0, 0, 0, 0,
-    (const void*)cfCam_nestedPlus118,
-    0, 0, 0, 0,
-    (const void*)cfCam_getPlus10,
-    0, 0, 0,
-    (const void*)cfCam_storeUnk08, (const void*)cfCam_returnZero,
-    0,
-    (const void*)camPluginNoopV4C, (const void*)camPluginNoopV50, (const void*)camPluginNoopV54,
-    0, 0, 0,
-    (const void*)camPluginNoopV64, (const void*)camPluginNoopV68, (const void*)camPluginNoopV6C
-};
 // Typed float table cfCamEventWeightTable (0x168..0x3D8 = 12 x 0x34).
 // Retail static bytes decoded from the former absorb: v0/v1 are zeros,
 // f_1C is 0, _00 is 1.0 (entries 0-8) / 2.0 (9-11); f_20/f_24/f_28/_2C
@@ -154,17 +106,17 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
     if (first == 0) {
         if (oldState != 0 && cur != 0) {
             CfCamEventManager* m = cfCamEventManagerPtr;
-            m->field_0x54 = *cur->cfCam_getPlus1C();
-            m->field_0x60 = *cur->cfCam_getPlus40();
-            m->field_0x6C = *cur->cfCam_nestedPlus118();
+            m->field_0x54 = *cur->getTargetPos();
+            m->field_0x60 = *cur->getFollowPos();
+            m->field_0x6C = *cur->getDir();
             m->field_0x78 = cur->getFov();
         }
     } else {
         if (cur != 0) {
             CfCamEventManager* m = cfCamEventManagerPtr;
-            m->field_0x54 = *cur->cfCam_getPlus1C();
-            m->field_0x60 = *cur->cfCam_getPlus40();
-            m->field_0x6C = *cur->cfCam_nestedPlus118();
+            m->field_0x54 = *cur->getTargetPos();
+            m->field_0x60 = *cur->getFollowPos();
+            m->field_0x6C = *cur->getDir();
             m->field_0x78 = cur->getFov();
         }
     }
@@ -190,13 +142,13 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                 g2->slots[idx] = 0;
             }
             g2->field_0x47 = 0;
-            CfCamEventObj* pose = (CfCamEventObj*)CfRes_getScene()->findCamera(0);
+            CScnItemCamera* pose = CfRes_getScene()->findCamera(0);
             if (idx == 0) {
-                g2->slots[idx] = (cf::CfCam*)cfCam_newFollowCam(second, pose);
+                g2->slots[idx] = cf::CfCamFollow::create((cf::CfObject*)second, pose);
             } else if (idx == 2) {
-                g2->slots[idx] = (cf::CfCam*)__ct__8006B310(second, pose);
+                g2->slots[idx] = cf::CfCamEvent::create((cf::CfObject*)second, pose);
             } else if (idx == 1) {
-                g2->slots[idx] = (cf::CfCam*)__ct__8006B310(second, pose);
+                g2->slots[idx] = cf::CfCamEvent::create((cf::CfObject*)second, pose);
             }
         }
         cfCamEventManagerPtr->field_0x3C = (s16)idx;
@@ -219,14 +171,14 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
             cf::CfCam* s0 =
                 cfCamEventManagerPtr->slots[idx];
             if (s0 != 0) {
-                s0->setTarget(second);
+                s0->setTarget((cf::CfObject*)second);
             }
             // Feed the outgoing slot's vectors into the new slot; the
             // trailing three arguments select blend-vs-hold mode.
             cf::CfCam* cs = cur;
             f32 f = cs->getFov();
-            ml::CVec3* p34 = cs->cfCam_getPlus40();
-            ml::CVec3* p10 = cs->cfCam_getPlus1C();
+            ml::CVec3* p34 = cs->getFollowPos();
+            ml::CVec3* p10 = cs->getTargetPos();
             if (third != 0) {
                 cfCam_recomputeEyeTarget(
                     cfCamEventManagerPtr->slots[idx],
@@ -1042,8 +994,8 @@ int CfCamEventManager::advanceEvent() {
     idx++;
     if (field_0x48 & 0x40) {
         cf::CfCam* s0 = slots[0];
-        ml::CVec3* va = s0->cfCam_getPlus40();
-        ml::CVec3* vb = s0->cfCam_getPlus1C();
+        ml::CVec3* va = s0->getFollowPos();
+        ml::CVec3* vb = s0->getTargetPos();
         camEventAnglePair(vb, va, &tab0.elems[idx],
                           &shake[0].u.elems[idx]);
     }
@@ -1312,8 +1264,8 @@ void* CfCamEventManager::setupFollowCam(int unk34,
     // Push the follow state into the manager's follow-cam object.
     cf::CfCam* obj4 = slots[1];
     field_0x34 = (u32)followObj;
-    obj4->cfCam_storeUnk08(unk34);
-    obj4->setTarget(voice);
+    obj4->setType(unk34);
+    obj4->setTarget((cf::CfObject*)voice);
 
     field_0x48 = cam->h02;
     field_0x4C = cam->h04;
@@ -1335,9 +1287,9 @@ void* CfCamEventManager::setupFollowCam(int unk34,
         CamEventVecSrc tmp;
         if (slots[0] != 0) {
             cf::CfCam* s = slots[0];
-            tmp.v0 = *s->cfCam_getPlus1C();
-            tmp.v1 = *s->cfCam_getPlus40();
-            tmp.v2 = *s->cfCam_nestedPlus118();
+            tmp.v0 = *s->getTargetPos();
+            tmp.v1 = *s->getFollowPos();
+            tmp.v2 = *s->getDir();
             tmp.f_24 = s->getFov();
         }
         dispatchState(0, 1, &tmp, 0);
@@ -1370,9 +1322,9 @@ void* CfCamEventManager::setupFollowCam(int unk34,
         CamEventVecSrc tmp2;
         if (slots[0] != 0) {
             cf::CfCam* s = slots[0];
-            tmp2.v0 = *s->cfCam_getPlus1C();
-            tmp2.v1 = *s->cfCam_getPlus40();
-            tmp2.v2 = *s->cfCam_nestedPlus118();
+            tmp2.v0 = *s->getTargetPos();
+            tmp2.v1 = *s->getFollowPos();
+            tmp2.v2 = *s->getDir();
             tmp2.f_24 = s->getFov();
         }
         dispatchState((u16)(stateArg + 0x1E), 0, &tmp2, 0);
@@ -2283,8 +2235,7 @@ bool CfCamEventManager::isShakeActive() {
 // finished (or the delegate's result when busy).
 int CfCamEventManager::updateFrame() {
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
-    cf::CfCam* dyn = (cf::CfCam*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
-                                                (const void*)&lbl_eu_80661B30, 0);
+    cf::CfCamEvent* dyn = dynamic_cast<cf::CfCamEvent*>(gm);
     if (dyn == 0) return 0;
     if (dyn->field_0x04 & 0x04000000) return 0;
 
@@ -2335,17 +2286,17 @@ int CfCamEventManager::updateFrame() {
     if (state == 9) {
         // Normalize the unit-0 base anchor, then push it (and the table-0
         // base anchor) into the dynamic object's vector setters.
-        CamTripletLocals v;
+        ml::CVec3 v;
         v.x = u0->u.tab.baseX;
         v.y = u0->u.tab.baseY;
         v.z = u0->u.tab.baseZ;
-        VecMath_WrapAnglesPi((ml::CVec3*)&v);
-        adv->setPos(&tab0.baseX);
+        VecMath_WrapAnglesPi(&v);
+        adv->setPos(reinterpret_cast<ml::CVec3*>(&tab0.baseX));
         adv->setDir(&v);
     } else if (state == 8) {
         if (field_0x47 != 0) {
                 // One-shot: table-0 base into slot 2, unit-0 base into slot 1.
-                CamTripletLocals a, b;
+                ml::CVec3 a, b;
                 a.x = tab0.baseX;
                 a.y = tab0.baseY;
                 a.z = tab0.baseZ;
@@ -2405,11 +2356,11 @@ int CfCamEventManager::updateFrame() {
             f32 o1x = Vx - mx;
             f32 o1y = Vy + my;
             f32 o1z = Vz - mz;
-            CamTripletLocals out1;
+            ml::CVec3 out1;
             out1.x = o1x;
             out1.y = o1y;
             out1.z = o1z;
-            CamTripletLocals out2;
+            ml::CVec3 out2;
             out2.x = Vx;
             out2.y = Vy;
             out2.z = Vz;
@@ -2595,9 +2546,7 @@ int CfCamEventManager::advanceBusy() {
     }
 
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
-    cf::CfCam* adv =
-        (cf::CfCam*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
-                                     (const void*)&lbl_eu_80661B30, 0);
+    cf::CfCamEvent* adv = dynamic_cast<cf::CfCamEvent*>(gm);
     adv->setPos(&vA);
     adv->setLookat(&vB);
     adv->setFov(shake[1].u.tab.baseX);
@@ -2650,9 +2599,9 @@ void CamEvtSearchStateVal(int val) {
 #define slotSnapRaw(dst, slot) \
     do { \
         cf::CfCam* s = (cf::CfCam*)(slot); \
-        (dst).v0 = *s->cfCam_getPlus1C(); \
-        (dst).v1 = *s->cfCam_getPlus40(); \
-        (dst).v2 = *s->cfCam_nestedPlus118(); \
+        (dst).v0 = *s->getTargetPos(); \
+        (dst).v1 = *s->getFollowPos(); \
+        (dst).v2 = *s->getDir(); \
         (dst).f_24 = s->getFov(); \
     } while (0)
 
@@ -2719,10 +2668,9 @@ void CamEvtProgramEventCam(int idx) {
     // Mirror the dynamic-cast target's "busy" flag byte.
     u8 dynFlag = (getColB(mgr, "collision", idx) != 0);
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
-    void* casted = __dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
-                                  (const void*)&lbl_eu_80661B30, 0);
+    cf::CfCamEvent* casted = dynamic_cast<cf::CfCamEvent*>(gm);
     if (casted != 0)
-        ((CfCamDynObj*)casted)->field_0x294 = dynFlag;
+        casted->field_0x294 = dynFlag;
 
     u32 angle = 0;
     if (getColB(mgr, "startCutChange", idx) == 1) {

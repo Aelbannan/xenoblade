@@ -477,9 +477,6 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent.cpp"),
-            Object(Matching, "kyoshin/cf/CfCamDirectionIntf.cpp"),
-            Object(Matching, "kyoshin/cf/CfCamLookatIntf.cpp"),
-            Object(Matching, "kyoshin/cf/CfCamTargetIntf.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp", extra_cflags=["-inline noauto"]),  # retail never auto-inlines same-TU helpers (yawFromVec/resetHist/absFloat/xzLength/getBit1_4EC/offsetFromDir keep real bl); replaces 120 __declspec(noinline) + 6 split decls
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp", mw_version="GC/3.0a5.2", extra_cflags=["-inline noauto"]),  # was -sdata 0 (SDA wall: lis+lwz vs retail SDA21; removal 10/39->17/39 FULL; GC/3.0a5.2 kept for two-cmpi range form; -O4,s probe REVERTED: 17->14, broke ReleaseAllSlots/MappedSlot/ThenFire)
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),

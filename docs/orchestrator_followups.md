@@ -4033,3 +4033,33 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   `CBattleManager::isVisionState(&CVision::pollVisionSlots)` (mVision 0x219C + mState 0x261B8 =
   0x28354); 83.2 → 84.3. Open: retail `.data` has a 4-byte gap at 0x22C before that PMF constant
   (0x240 vs our 0x238), from an unidentified object, so the unit's `.data` still doesn't score.
+
+## camreal: CfCam / CfCamFollow / CfCamEvent real classes; intf TUs merged into CfCamEvent (2026-12-14)
+
+- `CfCam` and `CfCamFollow` are now real polymorphic classes (CfCamBase.hpp). The hand vtables
+  `lbl_eu_80527260` and `lbl_eu_805272E8` and the hand RTTI pairs are gone. The compiler emits
+  `__vt__Q22cf11CfCamFollow` (key function ~CfCamFollow) and `__vt__Q22cf5CfCam` in CfCam.o.
+  Free "slot" functions became members: resetCamConsts, setTarget, setFov, updateFollowPos,
+  resetCamEntry, initFollowState, frameDriver, postUpdate, setLookatSrc, setPosOfs, copyCamState,
+  getActivePad, runCamAction and create. Tiny accessors are inline in the class.
+- Merge: CfCamDirectionIntf, CfCamLookatIntf and CfCamTargetIntf are one TU with CfCamEvent.
+  Retail CfCamEvent.o holds all three leaf vtables and RTTI, plus getCamIntf's three function-local
+  statics (`@GUARD@/@LOCAL@getCamIntf…@sDirection/@sLookat@0/@sTarget@1`), so the leaf methods
+  were compiled there. `CfCamIntf` is abstract. Its unreferenced weak vtable is dropped by the
+  weak-dedup view.
+- CfCamEvent: the 0x34 block at +0x25C is a `CfCamEventState` sub-object. Retail addresses
+  resetCamConsts/getDir/setRotX/setRotY relative to `this+0x25C` held in one register. An inlined
+  member `this` gets copy-propagated by MWCC, so the shape is an explicit local pointer to the
+  block. `mType` is u32 because retail's 16..43 range test in cfCam_nop07C0 is unsigned.
+- CfCamBlock48 is the 3x4 view matrix (rows right/up/dir, each with a translation term). It is
+  typed by rows rather than padded with `u8[0x20]`.
+- symbols.txt (US/EU): the hand blobs were split into vt + `@17478` base list, and
+  `__vt__Q22cf5CfCam` + `lbl_eu_80527358`. The latter is retail's own unreferenced copy of the
+  nw4r AcosRad/FSqrt assert strings. Base lists and type-name strings are renamed to `@N`.
+  JP has no labels for those data symbols, so only the function renames applied there.
+- Allowances: 3× `merge:CfCamEvent`; `CfCam split:CfCamEvent` (the weak inline accessors are
+  emitted at the tail of CfCamEvent.o's text, where they are ✓).
+- Open: CfCamEvent::frameDriver 15.3 and CfCamFollow::frameDriver 18.4 (pre-existing, were 15.1/5.8).
+  The `cfCam_*` extern "C" helpers (nopCtorSlot, copyBlock48, vecToAngles …) are still
+  pre-mangled names. nopCtorSlot (empty, 4 bytes) and copyBlock48 (0x84) look like
+  out-of-line ctor/assign members of the view-matrix type.

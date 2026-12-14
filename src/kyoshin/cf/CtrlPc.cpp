@@ -115,7 +115,7 @@ void cf::CtrlPad::updateAim() {
         }
     }
     if ((gmSub->field_0x04 & 0x10) != 0) {
-        gmSub->cfCam_copyToPlus10(vh->CfObject_getPosVector());
+        gmSub->setLookatSrc(vh->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
         cfCam_setClear04(gmSub, 0x20, 1);

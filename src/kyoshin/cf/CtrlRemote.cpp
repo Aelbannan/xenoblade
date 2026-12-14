@@ -795,7 +795,7 @@ void cf::CtrlRemote::updateAim()
         }
     }
     if ((gm8->field_0x04 & 0x10) != 0 && actionSrc != 0) {
-        gm8->cfCam_copyToPlus10(actionSrc->CfObject_getPosVector());
+        gm8->setLookatSrc(actionSrc->CfObject_getPosVector());
     }
 
     // 0x802 gate: clear the 0x20 flag range when the mask-19 word is set

@@ -3567,16 +3567,16 @@ void cf::CfGameManager::getCamManagerData(u32 mode) {
 
 enabled:
     cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
+    cf::CfGameManager::getCameraDataBlock()->setType(mode);
     return;
 
 enabledSingle:
     cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
+    cf::CfGameManager::getCameraDataBlock()->setType(mode);
     return;
 
 direct:
-    cf::CfGameManager::getCameraDataBlock()->cfCam_storeUnk08(mode);
+    cf::CfGameManager::getCameraDataBlock()->setType(mode);
     return;
 
 disabled:

@@ -4,68 +4,193 @@
 #include <monolib/math/CVec3.hpp>
 
 // cf::CfCam - base camera object. Split out of CfCam.hpp so TUs that only
-// dispatch through the camera vtable (CfCamEvent_1's slot array and the
-// dynamic-cast camera) can see the real class without pulling in CfCam.hpp's
-// flat extern-C import blocks.
+// dispatch through the camera vtable (CfCamEvent_1, pluginCam, the map
+// windows) can see the real class without pulling in CfCam.hpp's import
+// blocks.
 
 class CScnItemCamera;
+class CPad;
+namespace nw4r { namespace math { struct VEC3; } }
+
+// 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.
+struct CfCamWordBlock48 {
+    u32 words[12];
+};
 
 namespace cf {
 
 class CfObject;
 
-// Base camera object (+0x00..+0x10). Retail table lbl_eu_805272E8
-// (cf::CfCam: dtor + 25 virtuals through +0x6C; zero words are pure
-// virtuals overridden by the leaves below).
-// __declspec(novtable): the tables live in retail .data (this TU has no
-// .data), never emitted here - the ctors store the symbols.txt labels
-// manually (this->vtbl() = lbl_eu_...), same as CToken / CHelp. Virtual
-// calls emit no relocs, so members mirror the flat retail words (CHelp
-// pattern: func_802B7CBC). Pure signatures are forced by the leaf
-// overrides (an override must match the base).
-// Defined before CfCamFollow so the follow camera can really derive from it
-// (the derived dtor must emit the retail `bl __dt__Q22cf5CfCamFv`).
-class __declspec(novtable) CfCam {
+// Base camera object (+0x00..+0x10). Retail vtable __vt__Q22cf5CfCam
+// (emitted in CfCam.o: ~CfCam is the key function). Pure slots are zero
+// words in the retail table; the inline no-op setters are emitted weak in
+// pluginCam, their first caller.
+class CfCam {
 public:
-    virtual ~CfCam();                               // 0x08
-    virtual void resetCamEntry(int arg) = 0;        // 0x0C (leaf: reset entry)
-    virtual ml::CVec3* cfCam_getPlus1C() = 0;         // 0x10 (leaf: this+0x1C, CfCamFollow::mTarget)
-    virtual void setPos(void* src) = 0;      // 0x14 (leaf: copy 3 words to +0x28)
-    virtual void cfCam_updFollowPos(void* arg, float f) = 0; // 0x18 (leaf: vector prep)
-    virtual ml::CVec3* cfCam_nestedPlus118();             // 0x1C (field_0x0C + 0x118, a vec3)
-    // Retail callers (CamEvtCheckAimAngles) dispatch 0x20 with no f1 set up,
-    // and the frameDriver body's float test follows two calls without a
-    // spill (it reads a call result, not a parameter): the slot is no-arg.
-    virtual void frameDriver() = 0;               // 0x20 (leaf: per-frame driver)
-    virtual void cfCam_nopVirt24() = 0;               // 0x24 (leaf: no-op)
-    virtual void resetCamConsts() = 0;               // 0x28 (leaf: constants reset)
-    virtual void* cfCam_copyToPlus10(void* src) = 0;     // 0x2C (leaf: this+0x10 copy)
-    virtual void* cfCam_getPlus10();                  // 0x30 (this+0x10)
-    virtual ml::CVec3* cfCam_getPlus40() = 0;         // 0x34 (leaf: this+0x40, CfCamFollow::field_0x40)
-    virtual void cfCam_initFollowS(void* src) = 0;      // 0x38 (leaf: state-block copy)
-    virtual void setFov(float f) = 0;        // 0x3C (leaf: store heading)
-    virtual void cfCam_storeUnk08(int arg);            // 0x40 (stores arg at +0x08)
-    virtual void* cfCam_returnZero();                  // 0x44 (returns 0)
-    virtual void cfCam_copyCamState(CfObject* src) = 0;  // 0x48 (leaf: state copy)
-    virtual void setDir(void* vec) {}                    // 0x4C (no-op; emitted in pluginCam)
-    virtual void setRotX(f32 rot) {}                     // 0x50 (no-op; emitted in pluginCam)
-    virtual void setRotY(f32 rot) {}                     // 0x54 (no-op; emitted in pluginCam)
-    virtual float getFov() = 0;              // 0x58 (leaf: +0x1E0 getter)
-    virtual void setTarget(void* target) = 0;   // 0x5C (leaf: stash +0x164)
-    virtual void* getTarget() = 0;              // 0x60 (leaf: +0x164 handle)
-    virtual void setLookat(void* src) {}                 // 0x64 (no-op; emitted in pluginCam)
-    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x68 (no-op; CfCamFollow overrides)
-    virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C (no-op; emitted in pluginCam)
+    CfCam(CScnItemCamera* camera);
+    virtual ~CfCam();                                            // 0x08
+    virtual void resetCamEntry(int arg) = 0;                     // 0x0C
+    virtual ml::CVec3* getTargetPos() = 0;                       // 0x10
+    virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
+    virtual void updateFollowPos(void* arg, float f) = 0;        // 0x18
+    virtual ml::CVec3* getDir();                                 // 0x1C
+    // Retail callers (CfCamEventManager::checkAimAngles) dispatch 0x20 with
+    // no f1 set up; the follow body's float test reads a call result.
+    virtual void frameDriver() = 0;                              // 0x20
+    virtual void postUpdate() = 0;                               // 0x24
+    virtual void resetCamConsts() = 0;                           // 0x28
+    virtual void setLookatSrc(const ml::CVec3* src) = 0;         // 0x2C
+    virtual ml::CVec3* getLookatSrc() { return &mLookatSrc; }    // 0x30
+    virtual ml::CVec3* getFollowPos() = 0;                       // 0x34
+    virtual void initFollowState(const ml::CVec3* src) = 0;      // 0x38
+    virtual void setFov(float fov) = 0;                          // 0x3C
+    virtual void setType(int type);                              // 0x40
+    virtual bool isEventCam() { return false; }                  // 0x44
+    virtual void copyCamState(CfCam* src) = 0;                   // 0x48
+    virtual void setDir(const ml::CVec3* dir) {}                 // 0x4C
+    virtual void setRotX(f32 rot) {}                             // 0x50
+    virtual void setRotY(f32 rot) {}                             // 0x54
+    virtual float getFov() = 0;                                  // 0x58
+    virtual void setTarget(CfObject* target) = 0;                // 0x5C
+    virtual CfObject* getTarget() = 0;                           // 0x60
+    virtual void setLookat(const ml::CVec3* lookat) {}           // 0x64
+    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
+    virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
-    // Overlay on the implicit vptr at +0 so the ctors can store the retail
-    // table labels manually (novtable suppresses the compiler store).
-    void*& vtbl() {
-        return *reinterpret_cast<void**>(this);
-    }
-
-    u32 field_0x04;    // 0x04
-    u32 field_0x08;    // 0x08
+    u32 field_0x04;           // 0x04 flag word
+    u32 mType;                // 0x08 camera type id
     CScnItemCamera* mCamera;  // 0x0C scene camera (ctor arg)
+    ml::CVec3 mLookatSrc;     // 0x10
+};
+
+// 3x4 camera view matrix: the scene camera's local matrix (CScnItemCamera
+// +0x9C) and the follow camera's copy at +0x130. Each row is one camera axis
+// plus its translation term; the forward axis used by the angle check is the
+// third row (+0x20).
+struct CfCamBlock48 {
+    ml::CVec3 right;      // 0x00
+    f32 transX;           // 0x0C
+    ml::CVec3 up;         // 0x10
+    f32 transY;           // 0x1C
+    ml::CVec3 dir;        // 0x20
+    f32 transZ;           // 0x2C
+};
+
+// Derived follow camera; base CfCam occupies +0x00..+0x1C, follow extends
+// through 0x25C. Retail vtable __vt__Q22cf11CfCamFollow is emitted in
+// CfCam.o (~CfCamFollow is the key function); the inline accessors are
+// emitted weak in the first TU whose vtable references them.
+class CfCamFollow : public CfCam {
+public:
+    CfCamFollow(CfObject* target, CScnItemCamera* camera);
+    static CfCamFollow* create(CfObject* target, CScnItemCamera* camera);
+
+    // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
+    // slot, +0x10..+0x70 and +0x168..+0x1D4).
+    ml::CVec3 mTarget; // 0x1C name-guess: point-at target fed to ScnCamPointAt
+    ml::CVec3 mEye;    // 0x28 name-guess: camera (eye) position
+    ml::CVec3 field_0x34;
+    ml::CVec3 field_0x40; // state-block vector
+    ml::CVec3 field_0x4C;
+    ml::CVec3 field_0x58; // state-block vector
+    ml::CVec3 field_0x64;
+    u8 unk70[0x9C - 0x70]; // 0x70..0x9C
+    CfCamWordBlock48 field_0x9C; // 0x9C..0xCC (real type: cfCam_copyBlock48 block)
+    u8 unkCC[0x130 - 0xCC]; // 0xCC..0x130
+    CfCamBlock48 unk130; // 0x130 copy of the scene camera's local matrix
+    CScnItemCamera* mScnCamera; // 0x160 scene camera item (ctor arg2)
+    CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
+    ml::CVec3 mRotA;  // 0x168 name-guess: rotation angles fed to setRotZXY (quat A)
+    ml::CVec3 mRotB;  // 0x174 name-guess: rotation angles fed to setRotZXY (quat B)
+    ml::CVec3 field_0x180; // x: snapshot source for unk1F8, y: blended heading angle
+    ml::CVec3 field_0x18C;
+    ml::CVec3 field_0x198;
+    ml::CVec3 field_0x1A4;
+    ml::CVec3 field_0x1B0;
+    ml::CVec3 field_0x1BC;
+    ml::CVec3 field_0x1C8;
+    u32 unk1D4; // 0x1D4
+    u16 unk1D8; // 0x1D8
+    u8 unk1DA[0x1DC - 0x1DA];
+    f32 unk1DC;
+    f32 unk1E0;
+    f32 unk1E4;
+    f32 unk1E8;
+    f32 unk1EC;
+    f32 unk1F0;
+    f32 unk1F4;
+    f32 unk1F8;
+    f32 unk1FC;
+    f32 unk200;
+    f32 unk204;
+    f32 unk208;
+    f32 unk20C;
+    f32 unk210;
+    u32 unk214;
+    f32 unk218;
+    f32 unk21C;
+    f32 unk220;
+    f32 unk224;
+    f32 unk228;
+    f32 unk22C;
+    f32 unk230;
+    f32 unk234;
+    f32 unk238;
+    f32 unk23C;              // 0x23C follow/decay heading float
+    f32 unk240;
+    f32 unk244;
+    f32 unk248;
+    u32 unk24C;
+    s16 unk250;
+    u16 unk252;
+    u16 unk254;
+    s16 unk256;
+    s16 unk258;
+    u8 unk25A[0x25C - 0x25A];
+
+    virtual ~CfCamFollow();                                      // 0x08
+    virtual void resetCamEntry(int arg);                         // 0x0C
+    virtual ml::CVec3* getTargetPos() { return &mTarget; }       // 0x10
+    virtual void setPos(const ml::CVec3* pos) { mEye = *pos; }   // 0x14
+    virtual void updateFollowPos(void* arg, float f);            // 0x18
+    virtual void frameDriver();                                  // 0x20
+    virtual void postUpdate();                                   // 0x24
+    virtual void resetCamConsts();                               // 0x28
+    virtual void setLookatSrc(const ml::CVec3* src);             // 0x2C
+    virtual ml::CVec3* getFollowPos() { return &field_0x40; }    // 0x34
+    virtual void initFollowState(const ml::CVec3* src);          // 0x38
+    virtual void setFov(float fov);                              // 0x3C
+    virtual void copyCamState(CfCam* src);                       // 0x48
+    virtual float getFov() { return unk1E0; }                    // 0x58
+    virtual void setTarget(CfObject* target);                    // 0x5C
+    virtual CfObject* getTarget() { return unk164; }             // 0x60
+    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x68
+    virtual CPad* getActivePad();                                // 0x70
+    virtual int runCamAction(int id);                            // 0x74
+
+    // Non-virtual follow-camera helpers (CfCam.cpp; retail keeps them out of line).
+    bool nop2194(void* arg);
+    int canAimFree();
+    void frameUpdate(void* arg, int a, int b, int c, int d, int e);
+    void resetHist(u8* src);
+    int clampHeading(float* angle);
+    int maintainFlg(float val);
+    int selectCamTarget(void* arg, float* out1, float* out2);
+    void advanceFollowCam(ml::CVec3* arg2);
+    void andcUnk1D4(u32 mask);
+    void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
+    void decayCamHeading(const ml::CVec3* dir, float input);
+    void nopC1C8();
+    void rampFollowY(int flag);
+    void selectDistance(float* outA, float* outB);
+    void setClear1D4(u32 mask, int flag);
+    void syncFollowSnapshot(void* arg, void* srcPos);
+    void syncSelFlags();
+    void tuneZoomDist();
+    void updateCamHeading(const nw4r::math::VEC3* arg, float input);
+    void updateFollowCam(void* arg);
+    void updateFrame();
+    void zero1D4Word();
 };
 
 } // namespace cf

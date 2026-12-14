@@ -11,184 +11,120 @@
 #include <math.h>
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-extern "C" {
-s8 sCamType8DispatchInit;
-char* sCamType8Dispatch;
-s8 sCamType9DispatchInit;
-char* sCamType9Dispatch;
-s8 sCamType10DispatchInit;
-char* sCamType10Dispatch;
+using namespace cf;
 
-#pragma push
-#pragma section data_type ".data" ".data"
-#pragma push
-#pragma section data_type ".data" ".data"
-extern "C" const unsigned char lbl_eu_80527130[];
-extern "C" const unsigned char lbl_eu_80527108[];
-extern "C" const unsigned char lbl_eu_805270D8[];
-extern "C" const unsigned char lbl_eu_805270C0[];
-extern "C" const unsigned char lbl_eu_805270F0[];
-extern "C" const unsigned char lbl_eu_80527120[];
-extern "C" const unsigned char lbl_eu_80527148[];
-extern "C" const unsigned char lbl_eu_80527048[];
-#pragma pop
+// Refresh the camera vectors: zero the direction/lookat/pos block, adopt the
+// source position and lookat, recompute the direction via cfCam_vecToAngles,
+// and capture the resulting distance.
+void CfCamEvent::resetCamConsts() {
+    CfCamEventState* state = &mState;
+    memset(state, 0, sizeof(*state));
+    state->pos = field_0x34;
+    state->lookat = mLookatSrc;
+    state->fov = unk1E0;
+    state->distance = cfCam_vecToAngles(&field_0x34, &mLookatSrc, &state->dir.x);
+    state->dir.z = 0.0f;
 }
 
-cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* camEvt) {
-    if (!sCamType8DispatchInit) {
-        sCamType8Dispatch = (char*)lbl_eu_80527130;
-        sCamType8DispatchInit = 1;
-    }
-    if (!sCamType9DispatchInit) {
-        sCamType9Dispatch = (char*)lbl_eu_80527108;
-        sCamType9DispatchInit = 1;
-    }
-    if (!sCamType10DispatchInit) {
-        sCamType10Dispatch = (char*)lbl_eu_805270D8;
-        sCamType10DispatchInit = 1;
-    }
+// Reset the camera event state: rerun the vector reset, then restore the
+// default factor and clear the flag word.
+void CfCamEvent::resetCamEntry(int arg) {
+    resetCamConsts();
+    unk238 = 0.0f;
+    unk1D4 = 0;
+}
 
-    s32 type = camEvt->unk8;
-    cf::CfCamDispatch* result = (cf::CfCamDispatch*)&sCamType9Dispatch;
+// Select a cam type id, then refresh the direction vector.
+void CfCamEvent::setType(int type) {
+    mType = type;
+    mState.dir = *getDir();
+}
+
+// The interface for the current cam type (lookat by default).
+CfCamIntf* CfCamEvent::getCamIntf() {
+    static CfCamDirectionIntf sDirection;
+    static CfCamLookatIntf sLookat;
+    static CfCamTargetIntf sTarget;
+
+    s32 type = mType;
+    CfCamIntf* result = &sLookat;
     if (type == 8) {
-        return (cf::CfCamDispatch*)&sCamType9Dispatch;
+        return &sLookat;
     }
     if (type == 9) {
-        return (cf::CfCamDispatch*)&sCamType8Dispatch;
+        return &sDirection;
     }
     if (type == 10) {
-        return (cf::CfCamDispatch*)&sCamType10Dispatch;
+        return &sTarget;
     }
     return result;
 }
 
-void CfCamEvt_StoreFactor280(cf::CfCamEvent* camEvt, float value) {
-    camEvt->unk280 = value;
-}
-float CfCamEvt_LoadFactor280(cf::CfCamEvent* camEvt) {
-    return camEvt->unk280;
-}
-
-using namespace cf;
-
-// Refresh the camera vectors: zero the direction/lookat/pos block, adopt the
-// source position and lookat, recompute the direction via cfCam_vecToAngles, and
-// capture the resulting distance into the speed factor.
-void CfCamEvt_InitCamVectors(CfCamEvent* camEvt) {
-    CfCamBody25C* body = (CfCamBody25C*)&camEvt->unk25C;
-    memset(body, 0, 0x34);
-    body->pos = camEvt->unk34;
-    body->lookat = camEvt->unk10;
-    body->unk24 = camEvt->field_0x1E0;
-    body->unk28 = cfCam_vecToAngles(&camEvt->unk34, &camEvt->unk10, &body->dir);
-    body->dir.z = lbl_eu_80666268;
+// Recompute the direction from the base position to the lookat point.
+ml::CVec3* CfCamEvent::getDir() {
+    CfCamEventState* state = &mState;
+    cfCam_vecToAngles(&state->pos, &state->lookat, &state->dir.x);
+    return &state->dir;
 }
 
-// Select a cam type id, then refresh the direction vector from the camera's
-// v_05 accessor (which returns the current direction).
-void CfCamEvt_SetCamTypeCopy(CfCamEvent* camEvt, s32 type) {
-    camEvt->unk8 = type;
-    camEvt->unk25C = *camEvt->virt05();
+void CfCamEvent::setPos(const ml::CVec3* pos) {
+    getCamIntf()->setPos(this, pos);
 }
 
-// Adopt a new lookat target, then hand it to the interface's setLookat.
-void CfCamEvt_DispatchSetLookat(CfCamEvent* camEvt, ml::CVec3* lookat) {
-    camEvt->mLookat = *lookat;
-    CfCamDispatch* intf = CfCamEvent_initCamIntfInstances(camEvt);
-    intf->setLookat(camEvt, lookat);
+void CfCamEvent::setLookat(const ml::CVec3* lookat) {
+    mState.lookat = *lookat;
+    getCamIntf()->setLookat(this, lookat);
 }
 
-// Set the direction vector's x component, then forward it to setDir.
-void CfCamEvt_SetDirX(CfCamEvent* camEvt, f32 value) {
-    ml::CVec3* dir = &camEvt->unk25C;
-    dir->x = value;
-    CfCamDispatch* intf = CfCamEvent_initCamIntfInstances(camEvt);
-    intf->setDir(camEvt, dir);
+void CfCamEvent::setRotX(f32 rot) {
+    ml::CVec3* dir = &mState.dir;
+    dir->x = rot;
+    getCamIntf()->setDir(this, dir);
 }
 
-// Set the direction vector's y component, then forward it to setDir.
-void CfCamEvt_SetDirY(CfCamEvent* camEvt, f32 value) {
-    ml::CVec3* dir = &camEvt->unk25C;
-    dir->y = value;
-    CfCamDispatch* intf = CfCamEvent_initCamIntfInstances(camEvt);
-    intf->setDir(camEvt, dir);
+void CfCamEvent::setRotY(f32 rot) {
+    ml::CVec3* dir = &mState.dir;
+    dir->y = rot;
+    getCamIntf()->setDir(this, dir);
 }
 
-// Reset the speed factor, clear the 0x1200 flag bit, adopt the direction
-// vector, then forward it to setDir.
-void CfCamEvt_DispatchSetDir(CfCamEvent* camEvt, ml::CVec3* vec) {
-    camEvt->unk288 = lbl_eu_80666268;
-    cfCam_andcUnk04(camEvt, 0x1200);
-    camEvt->unk25C = *vec;
-    CfCamDispatch* intf = CfCamEvent_initCamIntfInstances(camEvt);
-    intf->setDir(camEvt, vec);
+void CfCamEvent::setDir(const ml::CVec3* dir) {
+    mState.unk2C = 0.0f;
+    cfCam_andcUnk04(this, 0x1200);
+    mState.dir = *dir;
+    getCamIntf()->setDir(this, dir);
 }
 
-// Recompute the lookat point from the base position, then hand back the
-// direction vector (used as the camera "get direction" entry).
-ml::CVec3* CfCamEvt_RefreshCamVectors(CfCamEvent* camEvt) {
-    ml::CVec3* out = &camEvt->unk25C;
-    cfCam_vecToAngles((ml::CVec3*)((u8*)out + 0x18), (ml::CVec3*)((u8*)out + 0x0C), out);
-    return out;
-}
-
-// Reset the camera event state: run the virtual reset hook, then restore the
-// default factor and clear the flag word.
-void CfCamEvt_ResetCamState(CfCamEvent* camEvt) {
-    camEvt->reset();
-    camEvt->field_0x238 = lbl_eu_80666268;
-    camEvt->field_0x1D4 = 0;
-}
-
-// Dispatch a "set position" request to the interface selected by the cam type.
-void CfCamEvt_DispatchSetPos(CfCamEvent* camEvt, ml::CVec3* pos) {
-    CfCamDispatch* intf = CfCamEvent_initCamIntfInstances(camEvt);
-    intf->setPos(camEvt, pos);
-}
-
-// Conditional "set follow" dispatch: build the follow parameter block and
-// hand it to the follow virtual.
-void CfCamEvt_RequestFollowStd(CfCamEvent* camEvt, s32 cond) {
-    if (cond != 0) {
-        ml::CVec3 local;
-        cfCam_pickFollowAim(&local);
-        camEvt->dispatchFollow(&local);
+// With a source object, resolve its aim point and use it as the position.
+void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
+    if (src != 0) {
+        ml::CVec3 aim;
+        cfCam_pickFollowAim(&aim, src, pos, sel);
+        setPos(&aim);
     }
 }
 
-// Same shape as CfCamEvt_RequestFollowStd but dispatched through a later vtable slot.
-void CfCamEvt_RequestFollowAlt64(CfCamEvent* camEvt, s32 cond) {
-    if (cond != 0) {
-        ml::CVec3 local;
-        cfCam_pickFollowAim(&local);
-        camEvt->dispatchFollow64(&local);
+// Same as setPosOfs, for the lookat point.
+void CfCamEvent::setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {
+    if (src != 0) {
+        ml::CVec3 aim;
+        cfCam_pickFollowAim(&aim, src, pos, sel);
+        setLookat(&aim);
     }
 }
 
-// Factory constructor for the camera event state: allocate a 0x298-byte
-// block, run the CfCamFollow base constructor on it, install the CfCamEvent
-// vtable, then attach the event object returned by the camera manager.
-extern "C" CfCamEvent* __ct__8006B310(void* camEvt, void* arg2) {
-    u32 heap = CfRes_getHeapHandle();
-    CfCamEvent* obj = (CfCamEvent*)mtl::MemManager::allocate(0x298, heap);
-    if (obj != nullptr) {
-        __ct__cf_CfCamFollow(obj, camEvt, arg2);
-        ((CfCamFollowSlot*)obj)->table = (void*)lbl_eu_80527048;
-        obj->field_0x290 = 0;
-        obj->field_0x294 = 0;
-        obj->unk8 = 8;
-        obj->unk25C = ml::CVec3::zero;
-        obj->virt16(cf::CfGameManager::getActiveCameraObject());
-        obj->reset();
-        cf::CfGameManager::cleanupMapEffects();
-    }
-    return obj;
+void CfCamEvent::setFov(float fov) {
+    mState.fov = fov;
+}
+
+float CfCamEvent::getFov() {
+    return mState.fov;
 }
 
 // Per-frame camera event update: refresh the aim/position vectors, run the
 // follow hook, recompute the lookat from the source block, and gate a node
 // flush on the angle trigger countdown.
-void CfCamEvt_Update(CfCamEvent* camEvt) {
+void CfCamEvent::frameDriver() {
     // All locals declared at function top: MWCC's allocation order for this
     // function matches the original TU's C-style declaration layout.
     ml::CVec3 aim;
@@ -200,7 +136,7 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
     CfCamNodeList* nodeList;
     CfCamNode* node;
     cf::CfObjectModel* payload;
-    void* o164;
+    CfObject* o164;
     int follow;
     u8 flagByte;
     u32 evtFlags;
@@ -209,37 +145,36 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
     // the follow dispatch once and bail out.
-    if ((camEvt->unk4 & 0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
-        if ((camEvt->unk4 & 0x04000000) != 0) {
-            camEvt->virt22();
-            cfCam_nopVirtFloat(camEvt);
+    if ((field_0x04 & 0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
+        if ((field_0x04 & 0x04000000) != 0) {
+            cfCam_nopVirtFloat(this, getFov());
             return;
         }
     }
 
     CScn* scene = CfRes_getScene();
-    if (scene == 0 || scene->getFrameDelta() == lbl_eu_80666268) {
+    if (scene == 0 || scene->getFrameDelta() == 0.0f) {
         return;
     }
 
     // Refresh the position/aim copies and recompute the error-checked
     // direction vector from the last lookat target.
-    camEvt->unk28 = camEvt->unk274;
-    aim = camEvt->unk28;
-    pos = camEvt->mLookat;
-    diff = pos - camEvt->unk58;
-    camEvt->unk18C = diff;
-    if (camEvt->unk18C.isErr()) {
-        camEvt->unk18C = ml::CVec3::zero;
+    mEye = mState.pos;
+    aim = mEye;
+    pos = mState.lookat;
+    diff = pos - field_0x58;
+    field_0x18C = diff;
+    if (field_0x18C.isErr()) {
+        field_0x18C = ml::CVec3::zero;
     }
 
-    o164 = camEvt->unk164;
+    o164 = unk164;
     if (lookupWorkAtAddr(o164) == 0) {
         o164 = 0;
     }
     follow = 0;
-    flagByte = camEvt->field_0x294;
-    if ((u32)camEvt->unk8 >= 0x10 && (u32)camEvt->unk8 <= 0x2B) {
+    flagByte = field_0x294;
+    if ((u32)mType >= 0x10 && (u32)mType <= 0x2B) {
         follow = 1;
     }
     evtFlags = gmGameFlags;
@@ -251,13 +186,13 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
     }
 
     if (flagByte != 0 || follow != 0) {
-        cfCam_syncCamFlags(camEvt, func_800BBC0C(o164));
+        cfCam_syncCamFlags(this, func_800BBC0C(o164));
         if (follow != 0) {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
             // follow hook.
             if (ScnRes_VertRayForward_E398(&pos, 0, 0x04000000, 0, 2.0f,
-                              lbl_eu_80666268) != 0) {
+                              0.0f) != 0) {
                 ScnRes_CopyEntryHead(&probe1, 0);
                 if (pos.y < probe1.y + sCamGroundProbeOffsetY) {
                     pos.y = probe1.y + sCamGroundProbeOffsetY;
@@ -265,21 +200,21 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
             }
             ml::CVec3 probe2_unused;
             if (ScnRes_VertRayForward_E398(&aim, 0, 0x04000000, 0, 3.0f,
-                              lbl_eu_80666268) != 0) {
+                              0.0f) != 0) {
                 ScnRes_CopyEntryHead(&probe2, 0);
                 if (aim.y < 0.1f + probe2.y) {
                     aim.y = 0.1f + probe2.y;
                 }
             }
-            cfCam_nop07C0(camEvt, &aim, &pos);
+            cfCam_nop07C0(this, &aim, &pos);
         } else {
             // Non-follow path: pull the aim point part-way toward the
             // camera position.
-            if (cfCam_correctCamGround(camEvt, &camEvt->mLookat, &aim, &camEvt->unk34, 0) != 0) {
-                diff = aim - camEvt->unk34;
+            if (cfCam_correctCamGround(this, &mState.lookat, &aim, &field_0x34, 0) != 0) {
+                diff = aim - field_0x34;
                 probe1 = diff * 0.5f;
-                aim = camEvt->unk34 + probe1;
-                camEvt->field_0x1DC = lbl_eu_80666268;
+                aim = field_0x34 + probe1;
+                unk1DC = 0.0f;
             }
         }
     }
@@ -287,25 +222,25 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
     // Copy the source block, run the camera-position hook, then compute
     // the yaw angle from the direction vector and gate the node flush on
     // the countdown trigger.
-    srcBlock = camEvt->unk160->block;
-    cfCam_applyRelPos(camEvt, &aim, &pos, 0, camEvt->unk280, camEvt->unk25C.z);
-    camEvt->unk34 = aim;
-    camEvt->unk130 = camEvt->unk160->block;
-    camEvt->unk58 = pos;
-    camEvt->unk40 = pos;
+    srcBlock = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
+    cfCam_applyRelPos(this, &aim, &pos, 0, mState.fov, mState.dir.z);
+    field_0x34 = aim;
+    unk130 = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
+    field_0x58 = pos;
+    field_0x40 = pos;
     if (follow == 0) {
-        camEvt->unk64 = pos;
+        field_0x64 = pos;
     }
-    f32 ang = ml::CVec3::dot(srcBlock.dir, camEvt->unk160->block.dir);
+    f32 ang = ml::CVec3::dot(srcBlock.dir, reinterpret_cast<CfCamSrc160*>(mScnCamera)->block.dir);
     if (ang < -1.0f) {
         ang = -1.0f;
     } else if (ang > 1.0f) {
         ang = 1.0f;
     }
     if (nw4r::math::AcosRad(ang) * ml::rad2deg < 5.0f) {
-        camEvt->field_0x290 = 1;
+        field_0x290 = 1;
     }
-    if (camEvt->field_0x290 > 0 && --camEvt->field_0x290 == 0) {
+    if (field_0x290 > 0 && --field_0x290 == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
         nodeList = reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick());
         node = nodeList->sentinel->next;
@@ -323,127 +258,87 @@ void CfCamEvt_Update(CfCamEvent* camEvt) {
     }
 }
 
-// fixed absorb for CfCamEvent - typed arrays (rodata strings + data/sdata)
-extern "C" {
-void cfCam_nopVirt24();
-void cfCam_copyToPlus10();
-void cfCam_copyCamState();
-void cfCam_getActivePad();
-
-extern const char lbl_eu_804FB470[];
-extern const char lbl_eu_804FB480[];
-extern const char lbl_eu_804FB494[];
-extern const char lbl_eu_804FB4A8[];
-extern const char lbl_eu_804FB4C0[];
-void CfCamTargetIntf_update();
-void CfCamTargetIntf_setPos();
-void CfCamTargetIntf_setDir();
-void CfCamTargetIntf_setLookat();
-void CamLookatIntf_update();
-void CamLookatIntf_setPos();
-void CamLookatIntf_setDir();
-void CamLookatIntf_setLookat();
-void CfCamDirectionIntf_update();
-void CfCamDirectionIntf_setPos();
-void CfCamDirectionIntf_setDir();
-void CfCamDirectionIntf_setLookat();
-extern const void* lbl_eu_80661B00[];
-extern const void* __RTTI__Q22cf15CfCamTargetIntf[];
-extern const void* __RTTI__Q22cf15CfCamLookatIntf[];
-extern const void* __RTTI__Q22cf18CfCamDirectionIntf[];
-extern const void* __RTTI__Q22cf9CfCamIntf[];
+inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
+    : CfCamFollow(target, camera) {
+    field_0x290 = 0;
+    field_0x294 = 0;
+    mType = 8;
+    mState.dir = ml::CVec3::zero;
+    copyCamState(CfGameManager::getActiveCameraObject());
+    resetCamConsts();
+    CfGameManager::cleanupMapEffects();
 }
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) const void* lbl_eu_80661B00[2] = {
-    (void*)lbl_eu_804FB470,
-    (void*)lbl_eu_805270C0
-};
+CfCamEvent* CfCamEvent::create(CfObject* target, CScnItemCamera* camera) {
+    return new (CfRes_getHeapHandle()) CfCamEvent(target, camera);
+}
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) const void* __RTTI__Q22cf15CfCamTargetIntf[2] = {
-    (void*)lbl_eu_804FB480,
-    (void*)lbl_eu_805270F0
-};
+void CfCamDirectionIntf::update(CfCamEvent* cam) {
+}
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) const void* __RTTI__Q22cf15CfCamLookatIntf[2] = {
-    (void*)lbl_eu_804FB494,
-    (void*)lbl_eu_80527120
-};
+// Copy the position into both the eye and the orbit pivot.
+void CfCamDirectionIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
+    cam->mEye = *pos;
+    cam->mState.pos = *pos;
+}
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) const void* __RTTI__Q22cf18CfCamDirectionIntf[2] = {
-    (void*)lbl_eu_804FB4A8,
-    (void*)lbl_eu_80527148
-};
+// Set the camera direction and compute the resulting lookat target.
+void CfCamDirectionIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
+    ml::CVec3 result;
+    cfCam_posMinusOff(&result, &cam->mState.pos, dir, cam->mState.distance);
+    cam->mState.lookat = result;
+    cam->mState.dir = *dir;
+}
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) const void* __RTTI__Q22cf9CfCamIntf[2] = {
-    (void*)lbl_eu_804FB4C0,
-    0
-};
+// Set the lookat target and derive the direction from the base position.
+void CfCamDirectionIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
+    ml::CVec3 result;
+    cfCam_vecToAngles(&cam->mState.pos, &cam->mState.lookat, &result.x);
+    result.z = 0.0f;
+    cam->mState.lookat = *lookat;
+    cam->mState.dir = result;
+}
 
-__declspec(section ".rodata") __attribute__((used)) const char lbl_eu_804FB470[0x10] = "cf::CfCamEvent";
-__declspec(section ".rodata") __attribute__((used)) const char lbl_eu_804FB480[0x14] = "cf::CfCamTargetIntf";
-__declspec(section ".rodata") __attribute__((used)) const char lbl_eu_804FB494[0x14] = "cf::CfCamLookatIntf";
-__declspec(section ".rodata") __attribute__((used)) const char lbl_eu_804FB4A8[0x18] = "cf::CfCamDirectionIntf";
-__declspec(section ".rodata") __attribute__((used)) const char lbl_eu_804FB4C0[0x10] = "cf::CfCamIntf";
+void CfCamLookatIntf::update(CfCamEvent* cam) {
+}
 
-// Force .data to be file-backed with 0x1C0 zeros (retail .data is 0x1C0 with zeros for first part and 3F80... for float table)
-// The actual data objects (lbl_eu_80527*) are currently in bss with zeros, but we need data with 0x1C0
-// Add a single pad object in .data with 0x1C1 bytes (last byte 0x01 to force D), then drop the last byte via UNIT_RULES
+// Copy the position and reset the roll.
+void CfCamLookatIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
+    cam->mEye = *pos;
+    cam->mState.pos = *pos;
+    cam->mState.dir.z = 0.0f;
+}
 
-#pragma push
-#pragma section data_type ".data" ".data"
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_80527048[0x78] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_805270C0[0x18] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_805270D8[0x18] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_805270F0[0x18] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_80527108[0x18] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_80527120[0x10] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char lbl_eu_80527130[0x18] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(4))) const unsigned char lbl_eu_80527148[0x0C] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(4))) const unsigned char lbl_eu_80527154[0x0C] = {0};
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned int sCamDefaultTable[39] = {
-    0x3F800000,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0x3FC00000,
-    0x3F800000,
-    0x3E4CCCCD,
-    0x3F800000,
-    0x3F800000,
-    0x40000000,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0x3FC00000,
-    0,
-    0x3F800000,
-    0x3F000000,
-    0x3F000000,
-    0x40000000,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0x3F800000,
-    0,
-    0x3F000000,
-    0x3F000000,
-    0x3F000000
-};
-#pragma pop
+// Set the camera direction and compute the resulting base position.
+void CfCamLookatIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
+    ml::CVec3 result;
+    cfCam_posFromLookat(&result, &cam->mState.lookat, dir, cam->mState.distance);
+    cam->mState.pos = result;
+    cam->mState.dir = *dir;
+}
 
-__declspec(section ".sdata2") __attribute__((used)) const float lbl_eu_80666268 = 0.0f;
+void CfCamLookatIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
+    cam->mState.lookat = *lookat;
+    cam->mState.dir.z = 0.0f;
+}
 
+void CfCamTargetIntf::update(CfCamEvent* cam) {
+}
 
+void CfCamTargetIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
+    cam->mEye = *pos;
+    cam->mState.pos = *pos;
+    cam->mState.dir.z = 0.0f;
+}
 
+void CfCamTargetIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
+    ml::CVec3 result;
+    cfCam_posFromLookat(&result, &cam->mState.lookat, dir, cam->mState.distance);
+    cam->mState.pos = result;
+    cam->mState.dir = *dir;
+}
+
+void CfCamTargetIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
+    cam->mState.lookat = *lookat;
+    cam->mState.dir.z = 0.0f;
+}

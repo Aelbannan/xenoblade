@@ -461,7 +461,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
         if (Selector_GetInstance() != 0) {
             void* obj = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
             if (obj != 0) {
-                gm->cfCam_copyToPlus10(((cf::CfWalkObjAC*)obj)->vfAC());
+                gm->setLookatSrc(static_cast<ml::CVec3*>(((cf::CfWalkObjAC*)obj)->vfAC()));
             }
         }
     }

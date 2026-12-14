@@ -302,39 +302,24 @@ kyoshin/cf/CfTFile.cpp:
 	.sdata2     start:0x80668AA8 end:0x80668AF0
 
 kyoshin/cf/CfCamEvent.cpp:
-	extab       start:0x8000800C end:0x80008088
-	extabindex  start:0x80023300 end:0x8002339C
-	.text       start:0x8006A82C end:0x8006B3EC
-	.rodata     start:0x804F6C80 end:0x804F6CF0
+	extab       start:0x8000800C end:0x800080B0
+	extabindex  start:0x80023300 end:0x800233D8
+	.text       start:0x8006A82C end:0x8006B720
+	.rodata     start:0x804F6C80 end:0x804F6D00
 	.data       start:0x8052A818 end:0x8052A930
-	.sdata      start:0x806643F8 end:0x80664428
+	.sdata      start:0x806643F8 end:0x80664430
 	.sbss       start:0x806666B0 end:0x806666C8
 	.sdata2     start:0x80668AF0 end:0x80668B10
 
-kyoshin/cf/CfCamDirectionIntf.cpp:
-	extab       start:0x80008088 end:0x80008098
-	extabindex  start:0x8002339C end:0x800233B4
-	.text       start:0x8006B3EC end:0x8006B508
-
-kyoshin/cf/CfCamLookatIntf.cpp:
-	extab       start:0x80008098 end:0x800080A0
-	extabindex  start:0x800233B4 end:0x800233C0
-	.text       start:0x8006B508 end:0x8006B5D4
-
-kyoshin/cf/CfCamTargetIntf.cpp:
-	extab       start:0x800080A0 end:0x800080A8
-	extabindex  start:0x800233C0 end:0x800233CC
-	.text       start:0x8006B5D4 end:0x8006B6A0
-
 kyoshin/cf/CfCam.cpp:
-	extab       start:0x800080A8 end:0x8000836C
-	extabindex  start:0x800233CC end:0x800237D4
-	.text       start:0x8006B6A0 end:0x80074F4C
+	extab       start:0x800080B0 end:0x8000836C
+	extabindex  start:0x800233D8 end:0x800237D4
+	.text       start:0x8006B720 end:0x80074F4C
 	.ctors      start:0x804F591C end:0x804F5920
-	.rodata     start:0x804F6CF0 end:0x804F6E40
+	.rodata     start:0x804F6D00 end:0x804F6E40
 	.data       start:0x8052A930 end:0x8052AB98
 	.bss        start:0x80574218 end:0x80574488
-	.sdata      start:0x80664428 end:0x806644B0
+	.sdata      start:0x80664430 end:0x806644B0
 	.sbss       start:0x806666C8 end:0x806666F0
 	.sdata2     start:0x80668B10 end:0x80668CA0
 

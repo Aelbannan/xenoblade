@@ -146,7 +146,7 @@ extern "C" int setTarget(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     // The handle word is passed through as the follow target.
-    cam->setTarget((void*)oc->field_0x04);
+    cam->setTarget((cf::CfObject*)oc->field_0x04);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
 }

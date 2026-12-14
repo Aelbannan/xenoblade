@@ -17,13 +17,9 @@ namespace cf { class CfObjectMove; }
 #include <monolib/scn/CScnItemCamera.hpp>
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.
-struct CfCamWordBlock48 {
-    u32 words[12];
-};
 
 namespace cf {
-struct CfCamFollow; // fwd decl for extern-C imports below (full layout later)
+class CfCamFollow; // fwd decl for extern-C imports below (full layout later)
 class CfObject;     // active camera-state object (cfCam_getActiveObj return)
 class CfObjectActor;
 } // namespace cf
@@ -59,7 +55,7 @@ extern "C" int cfCam_getE28Bit24();
 extern "C" int cfCam_maskUnk1D4(int self, int mask);        // CfCam sibling flag probe (0x1D4 word)
 extern "C" u8* cfCam_vec3AtIndex(u8*, int); // CfCam sibling (retail 0x8006BF14), body at bottom of CfCam.cpp; noinline keeps the retail bl at call sites
 // In-TU ctor helpers whose bodies MWCC would otherwise inline; noinline keeps
-// the retail `bl func_8006BE*` calls in __ct__cf_CfCamFollow.
+// the retail `bl func_8006BE*` calls in the CfCamFollow ctor.
 extern "C" void cfCam_nopBef8(void* self);
 extern "C" void cfCam_nopCtorSlot(void* self);
 extern "C" void cfCam_zeroUnk04(cf::CfCamFollow* self);
@@ -108,128 +104,17 @@ namespace cf {
 // breaks qualified lookups (cf::X -> "undefined identifier") when types are
 // declared across multiple re-openings of namespace cf, so later blocks were
 // merged here on purpose.
-struct CfCamFollow; // fwd decl for extern-C imports below (full layout later)
+class CfCamFollow; // fwd decl for extern-C imports below (full layout later)
 class CfObject;     // active camera-state object (cfCam_getActiveObj return)
 // cf::CfCam (base camera object) is defined in kyoshin/cf/CfCamBase.hpp.
 
-// Derived follow camera; base CfCam occupies +0x00..+0x10, follow extends
-// through ~0x25A.
-struct __declspec(novtable) CfCamFollow : CfCam {
-    // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
-    // slot, +0x10..+0x70 and +0x168..+0x1D4).
-    ml::CVec3 field_0x10;
-    ml::CVec3 mTarget; // 0x1C name-guess: point-at target fed to ScnCamPointAt
-    ml::CVec3 mEye;    // 0x28 name-guess: camera (eye) position
-    ml::CVec3 field_0x34;
-    ml::CVec3 field_0x40; // state-block vector
-    ml::CVec3 field_0x4C;
-    ml::CVec3 field_0x58; // state-block vector
-    ml::CVec3 field_0x64;
-    u8 unk70[0x9C - 0x70]; // 0x70..0x9C
-    CfCamWordBlock48 field_0x9C; // 0x9C..0xCC (real type: cfCam_copyBlock48 block)
-    u8 unkCC[0x130 - 0xCC]; // 0xCC..0x130
-    u8 unk130[0x160 - 0x130];
-    CScnItemCamera* mScnCamera; // 0x160 scene camera item (ctor arg2)
-    CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
-    ml::CVec3 mRotA;  // 0x168 name-guess: rotation angles fed to setRotZXY (quat A)
-    ml::CVec3 mRotB;  // 0x174 name-guess: rotation angles fed to setRotZXY (quat B)
-    ml::CVec3 field_0x180; // x: snapshot source for unk1F8, y: blended heading angle
-    ml::CVec3 field_0x18C;
-    ml::CVec3 field_0x198;
-    ml::CVec3 field_0x1A4;
-    ml::CVec3 field_0x1B0;
-    ml::CVec3 field_0x1BC;
-    ml::CVec3 field_0x1C8;
-    u32 unk1D4; // 0x1D4
-    u16 unk1D8; // 0x1D8
-    u8 unk1DA[0x1DC - 0x1DA];
-    f32 unk1DC;
-    f32 unk1E0;
-    f32 unk1E4;
-    f32 unk1E8;
-    f32 unk1EC;
-    f32 unk1F0;
-    f32 unk1F4;
-    f32 unk1F8;
-    f32 unk1FC;
-    f32 unk200;
-    f32 unk204;
-    f32 unk208;
-    f32 unk20C;
-    f32 unk210;
-    u32 unk214;
-    f32 unk218;
-    f32 unk21C;
-    f32 unk220;
-    f32 unk224;
-    f32 unk228;
-    f32 unk22C;
-    f32 unk230;
-    f32 unk234;
-    f32 unk238;
-    f32 unk23C;              // 0x23C follow/decay heading float
-    f32 unk240;
-    f32 unk244;
-    f32 unk248;
-    u32 unk24C;
-    s16 unk250;
-    u16 unk252;
-    u16 unk254;
-    s16 unk256;
-    s16 unk258;
-    u8 unk25A[0x4EC - 0x25A]; // padding
-    u32 field_0x4EC;          // 0x4EC raw flag word
+// cf::CfCamFollow is defined in kyoshin/cf/CfCamBase.hpp.
 
-    virtual ~CfCamFollow(); // retail __dt__Q22cf11CfCamFollowFv (defined outside this TU)
+// Scene camera rotation (weak; emitted at the end of CfCam.o).
+inline ml::CVec3* CfCam::getDir() {
+    return &mCamera->mTransform.mPrevRot;
+}
 
-    // Retail table lbl_eu_80527260 (cf::CfCamFollow: 28 virtuals through
-    // +0x74). Overrides redeclare the base slots they fill with the same
-    // signature (a true override, not an append); the +0x70/+0x74 pair is
-    // new on this class. Slots the leaf shares with the base
-    // (0x1C/0x30/0x40/0x44/0x4C/0x50/0x54/0x64/0x6C) are inherited as-is.
-    virtual void resetCamEntry(int arg);             // 0x0C
-    virtual ml::CVec3* cfCam_getPlus1C();             // 0x10
-    virtual void setPos(void* src);          // 0x14
-    virtual void cfCam_updFollowPos(void* arg, float f); // 0x18
-    virtual void frameDriver();                   // 0x20
-    virtual void cfCam_nopVirt24();                   // 0x24
-    virtual void resetCamConsts();                   // 0x28
-    virtual void* cfCam_copyToPlus10(void* src);         // 0x2C
-    virtual ml::CVec3* cfCam_getPlus40();             // 0x34
-    virtual void cfCam_initFollowS(void* src);          // 0x38
-    virtual void setFov(float f);            // 0x3C
-    virtual void cfCam_copyCamState(CfObject* src);      // 0x48
-    virtual float getFov();                  // 0x58
-    virtual void setTarget(void* target);       // 0x5C
-    virtual void* getTarget();                  // 0x60
-    virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (base holds camPluginNoopV68 here)
-    virtual void* cfCam_getActivePad();                  // 0x70 (new: pad-action source)
-    virtual int runCamAction(int id);              // 0x74 (new: pad-action dispatch)
-
-    // Non-virtual follow-camera helpers (CfCam.cpp; retail keeps them out of line).
-    bool nop2194(void* arg);
-    int canAimFree();
-    void frameUpdate(void* arg, int a, int b, int c, int d, int e);
-    void resetHist(u8* src);
-    int clampHeading(float* angle);
-    int maintainFlg(float val);
-    int selectCamTarget(void* arg, float* out1, float* out2);
-    void advanceFollowCam(ml::CVec3* arg2);
-    void andcUnk1D4(u32 mask);
-    void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
-    void decayCamHeading(const ml::CVec3* dir, float input);
-    void nopC1C8();
-    void rampFollowY(int flag);
-    void selectDistance(float* outA, float* outB);
-    void setClear1D4(u32 mask, int flag);
-    void syncFollowSnapshot(void* arg, void* srcPos);
-    void syncSelFlags();
-    void tuneZoomDist();
-    void updateCamHeading(const nw4r::math::VEC3* arg, float input);
-    void updateFollowCam(void* arg);
-    void updateFrame();
-    void zero1D4Word();
-};
 
 // cf::CfCamEvent - camera event state. Full definition lives in
 // CfCamEvent.hpp (which includes this header); keep only the forward
@@ -302,21 +187,20 @@ float cfCamDebugVecB[3];                            // .bss vec3 (retail 0x80570
 extern const char lbl_eu_804FB4F0[];                       // .rodata message string (retail 0x804FB4F0)
 int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
-// .bss second camera-defaults block (retail 0x80527160): three stride-0x34
-// records plus trailing space, keeping the original 0x100 footprint.
-// Per-camera-id default entry in the 0x80527160 table (stride 0x34).
+// Per-camera-id default entry (retail .data 0x80527160, stride 0x34). The
+// vec3s are filled by the sinit; the scalars are static.
 struct CamDefEntry {
-    u32 field_0x00;
+    f32 field_0x00;
     ml::CVec3 unk04;
     ml::CVec3 unk10;
+    f32 field_0x1C;
+    f32 field_0x20;
+    f32 field_0x24;
+    f32 field_0x28;
+    f32 field_0x2C;
+    f32 field_0x30;
 };
-struct CamDefTable {
-    CamDefEntry entries[3]; // 0x00..0xcc
-    u8 tail[0x34];          // 0xcc..0x100
-};
-// Owned by another TU (CfCamEvent.o defines the .data instance); extern
-// here so this TU's .bss does not gain a bogus 0x88 tentative.
-extern CamDefTable sCamDefaultTable;
+extern CamDefEntry sCamDefaultTable[3];
 extern const char* sCamBdatTableNameTable[];                // .data bdat-table-name entries (retail 0x805271FC)
 CScn* cfCam_getScnParent(CScnItem* item);              // item->mParent
 float cfCam_getScnFovY(CScnItemCamera* cam);           // cam->mFovY
@@ -390,7 +274,6 @@ float dotVec3f(const f32* a, const f32* b); // vec dot product
 float cfCam_mulSda2Const(float x);
 }
 
-extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* arg1, CScnItemCamera* arg2);
 
 // .sdata2 pool code symbols (added postprocess by UnitRules; storage lives
 // in CfCam.cpp as const cam_ objects so values never fold, while these

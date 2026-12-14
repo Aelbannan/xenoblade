@@ -81,8 +81,8 @@ cf::CREvtCamera::~CREvtCamera() {
                 z = mMatrix58[2][3];
                 y = mMatrix58[1][3];
                 x = mMatrix58[0][3];
-                f32 pos[3] = { x, y, z };
-                cf::CfGameManager::getCameraDataBlock()->setPos(pos);
+                ml::CVec3 pos(x, y, z);
+                cf::CfGameManager::getCameraDataBlock()->setPos(&pos);
             }
 
             cf::CfGameManager::getCameraDataBlock()->setFov(mField8C);

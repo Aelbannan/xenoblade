@@ -269,10 +269,6 @@ struct CamEventVecSrc {
 // declarations keep call relocs unmangled while the .cpp defines them as
 // plain C++ bodies). Forward-declared for the cross-referencing bodies.
 extern "C" int CamEvtAdvanceShake(CfCamShakeState* self, int mode);
-extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
-                                const void* dst_type, void* src2dst);
-extern const void* lbl_eu_80661B00;  // RTTI typeinfo pair used by the cam advance cast
-extern const void* lbl_eu_80661B30;  // (pointer-object decls so MWCC emits @sda21 li's)
 #include <nw4r/math/math_triangular.h>
 using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -296,12 +292,6 @@ extern "C" void  CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src);
 
 #include <nw4r/db/db_assert.h>
 using nw4r::db::Warning;
-// Dynamic-cast result region (getCameraDataBlock -> __dynamic_cast): a single
-// flag byte is stored at +0x294 by the cam-event setup.
-struct CfCamDynObj {
-    u8 _000[0x294];
-    u8 field_0x294;   // +0x294
-};
 
 // CfGameManager cam-event hooks (defined in this TU; retail symbols unmangled).
 
@@ -313,8 +303,6 @@ extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                                                       CfCamEventObj* fifth,
                                                       CfCamDataTable* sixth,
                                                       CfCamEventObj* seventh);
-extern "C" void* cfCam_newFollowCam(void* self, void* arg2);
-extern "C" void* __ct__8006B310(void* self, void* arg2);
 extern "C" void  cfCam_andcUnk04(void* obj, u32 mask);
 extern "C" void  cfCam_setClear04(void* obj, u32 mask, int flag);
 extern "C" void  cfCam_recomputeEyeTarget(void* a, void* b, void* c, f32 f,

@@ -1830,25 +1830,25 @@ void CfRes_delegateCleanup(void* self) {
 }
 
 unsigned long CfRes_isField4Zero(u8* self) {
-    unsigned long v = ((CfRes_64994*)self)->field_04;
+    unsigned long v = ((CfRes_64994*)self)->packedToken;
     return v == 0 ? 1 : 0;
 }
 
 void CfRes_64994::initStruct() {
-    field_04 = 0;
-    field_08 = 0;
-    field_28 = 0;
-    field_00 = 0;
+    packedToken = 0;
+    data = 0;
+    fileHandle = 0;
+    flags = 0;
     field_24 = 0;
     field_20 = 0;
 }
 
 extern "C" void CfRes_initStruct_64994(u8* self) {
     CfRes_64994* s = (CfRes_64994*)self;
-    s->field_04 = 0;
-    s->field_08 = 0;
-    s->field_28 = 0;
-    s->field_00 = 0;
+    s->packedToken = 0;
+    s->data = 0;
+    s->fileHandle = 0;
+    s->flags = 0;
     s->field_24 = 0;
     s->field_20 = 0;
 }

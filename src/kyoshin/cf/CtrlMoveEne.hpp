@@ -64,26 +64,26 @@ public:
     ml::CVec3 mVec144;                  // 0x144 (ctor copies ml::CVec3::zero)
     ml::CVec3 mVec150;                  // 0x150 re-approach target point
     int mLatchedActorId;                    // 0x15C latched actor id (TryLatchTargetActor / ConsumeTargetResolve)
-    f32 field_0x160;                    // 0x160 (ctor stores 10.0f; CtrlMoveEne_TickMoveControl reads)
-    f32 field_0x164;                    // 0x164 (ctor zeroes)
+    f32 mTargetHeight;                    // 0x160 name-guess: latched target Y (ctor 10.0f; set from the goal/player y or the scaled "p_type" column at init, read against the sub y in StepMoveList)
+    f32 mApproachHeight;                  // 0x164 name-guess: latched approach height from the owner/ground probe in UpdateBattleAI (reused while mApproachHeightTimer > 0)
     f32 field_0x168;                    // 0x168 (zeroed by CtrlMoveEne_ResetMoveState)
     f32 mAvoidDistSq;            // 0x16C name-guess: squared avoid-distance threshold ("avoid" column squared, default 2500)
     f32 mSpeedScaleTarget;       // 0x170 name-guess: speed-class scale target (sSpeedClassScale / 0.7f default)
     f32 mSpeedScaleSmoothed;     // 0x174 name-guess: speed scale lerped 10% per frame toward mSpeedScaleTarget
     f32 field_0x178;                    // 0x178 (zeroed by CtrlMoveEne_ResetMoveState)
-    u32 field_0x17C;                    // 0x17C flags word
-    u32 field_0x180;                    // 0x180 flags word (ctor / CtrlMoveEne_InitMoveHook raise bit 0x800)
+    u32 mStateFlags;                    // 0x17C name-guess: controller state flags word (0x1000 gate, 0x08000000 battle latch, heading/turn bits)
+    u32 mMoveFlags;                     // 0x180 name-guess: move-request flags word (bits mirrored from the battle object / bdat columns in InitMoveList; ctor raises 0x800)
     u16 mIdleTimer;              // 0x184 name-guess: frames spent idle near the mVec138 waypoint (capped at 60)
     u16 mEscapeTimer;            // 0x186 name-guess: out-of-reach/escape frame count (capped at 600)
-    s16 field_0x188;                    // 0x188 (CheckKeepMoving countdown)
+    s16 mAnimDelayTimer;                  // 0x188 name-guess: CheckKeepMoving countdown (mtRand(60)+30)*30 to the delayed startAnimSlot restart
     u16 field_0x18A;                    // 0x18A (ctor stores mtRand(0x3C))
     u16 mMoveMode;               // 0x18C name-guess: setup-path state (0 reset, 1 move-list, 2 pursuit/flee, 3 battle-init)
-    s16 field_0x18E;                    // 0x18E (CheckKeepMoving target flag)
+    s16 mPartsMode;                       // 0x18E name-guess: parts-elem mode 1/2/3 from the +0x24 byte bits 0x10/0x20 (selects the snap/anim path; 0 = none)
     u16 field_0x190;                    // 0x190 (zeroed by CtrlMoveEne_ResetMoveState)
-    u16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height field_0x164 is reused
+    u16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height mApproachHeight is reused
     s16 mFallHoldTimer;          // 0x194 name-guess: fall-state hold countdown (set to 15 on a fall probe)
     s16 field_0x196;                    // 0x196 (zeroed by CtrlMoveEne_ResetMoveState)
-    s16 field_0x198;                    // 0x198 (CtrlMoveEne_TickMoveControl lha's and compares to 90)
+    s16 mBattleTickTimer;                 // 0x198 name-guess: battle-update frame counter (capped at 300; >=90 lets TickMoveControl reset the move state)
     u8 unk_19A[2];                     // 0x19A-0x19B (never touched)
     f32 field_0x19C;                    // 0x19C (zeroed by CtrlMoveEne_ResetMoveState)
 
@@ -570,7 +570,7 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // facing-alignment cosine threshold.
 // CtrlMoveEne_StepMoveList turn-range / close thresholds.
 // CtrlMoveEne_UpdateBattleAI ground-probe / pursuit constants.
-// CtrlMoveEne_InitBattleMove field_0x160/0x4 scale (mode 2), mAvoidDistSq fallbacks for the
+// CtrlMoveEne_InitBattleMove mTargetHeight/0x4 scale (mode 2), mAvoidDistSq fallbacks for the
 // bdat bytes 0xFC / 0xFB, and the mAvoidDistSq squaring threshold.
 // MWCC int->float conversion doubles (CtrlMoveEne_InitMoveHook): 80666620 is the signed
 // 2^52+2^31 constant, 80666650 the plain 2^52 constant.

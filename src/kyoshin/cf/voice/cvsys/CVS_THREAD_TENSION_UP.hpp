@@ -17,10 +17,10 @@ namespace cf {
 class CVS_THREAD_TENSION_UP : public CVS_THREAD {
 public:
     CVS_THREAD_TENSION_UP(cf::CfObjectActor* owner, int index)
-        : field_0x20(owner), field_0x24(index), field_0x28(0) {}
+        : voiceHandle(owner), threadIndex(index), reversedFlag(0) {}
 
     // The owner is the voice handle itself: create() tests its
-    // factory-active flag (+0x3F00 bit 1) and stores it in field_0x20.
+    // factory-active flag (+0x3F00 bit 1) and stores it in voiceHandle.
     static CVS_THREAD_TENSION_UP* create(cf::CfObjectActor* owner, int index);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
@@ -31,9 +31,9 @@ public:
     void selectAndPlay();
     void tryRunSlotAction();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: owning voice handle
-    s32 field_0x24;            // 0x24: thread index
-    u8 field_0x28;             // 0x28: flag (0 = normal, 1 = reversed)
+    cf::CfObjectActor* voiceHandle;  // 0x20: owning voice handle
+    s32 threadIndex;                 // 0x24: thread index
+    u8 reversedFlag;                 // 0x28: flag (0 = normal, 1 = reversed)
 };
 
 } // namespace cf

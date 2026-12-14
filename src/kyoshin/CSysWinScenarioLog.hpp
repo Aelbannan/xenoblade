@@ -87,12 +87,12 @@ struct CSysWinOwnerSubView {
 // SysWinLog_OpenContent texture-result view: the GetResource result carries a dims
 // pointer at +0x8 (u16 width at +2, u16 height at +0).
 struct CSysWinTexDims {
-    u16 field_0x0;            // +0x0 height
-    u16 field_0x2;            // +0x2 width
+    u16 mHeight;            // +0x0 height
+    u16 mWidth;             // +0x2 width
 };
 struct CSysWinTexMeta {
     u8 _0[0x8];
-    CSysWinTexDims* field_0x8;  // +0x8
+    CSysWinTexDims* mpDims;  // +0x8 dims pointer (GetResource 'timg' result)
 };
 
 // u16 -> f32 conversion helper (CfTFile.cpp convention): build the

@@ -22,15 +22,15 @@ namespace cf{
         virtual void Term() override;
         virtual void Draw() override;
 
-        bool chkUnk54(u32 bit){
-            return unk_54 & (1 << bit);
+        bool chkFlagBit(u32 bit){
+            return mFlags & (1 << bit);
         }
 
-        void setUnk54(u32 bit, bool state){
+        void setFlagBit(u32 bit, bool state){
             if(state){
-                unk_54 |= (1 << bit);
+                mFlags |= (1 << bit);
             } else {
-                unk_54 &= ~(1 << bit);
+                mFlags &= ~(1 << bit);
             }
         }
 
@@ -52,7 +52,7 @@ namespace cf{
         void finishExit();
 
         //0x0-0x54: CTTask
-        u32 unk_54; // 0x54
+        u32 mFlags; // 0x54 bitfield // name-guess (bit0 exit-requested, bit1 exit-finished, bit2 skip-teardown, bit3 restart/pause-mode from ctor arg2)
         CTaskGame* pTaskGame; // 0x58
         u16 mMapId; // 0x5C (mapId arg of CfGameManager::func_8007E514)
         u16 mMapSub; // 0x5E (mapSub arg of CfGameManager::func_8007E514)

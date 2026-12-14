@@ -63,7 +63,7 @@ struct MovieEntry {
     u32 mCprmFlags;          // 0x1C - cprm[5] = 1
     u8* mWorkBuf;            // 0x20 - CRI work buffer (allocated in startMovie)
     u32 mWorkSize;           // 0x24 - calculated work buffer size (inside cprm)
-    u32 field_0x28;          // 0x28 - zeroed before playback starts
+    u32 mCprmReserved8;    // 0x28 - cprm[8], zeroed before playback starts (name-guess: cprm tail word, cf. cprm[8] = 0 in getMovieWorkSize)
     u8 field_0x2C[0x28];     // 0x2C - unused cprm tail
     u32 mAllocHandle;        // 0x54 - CRI alloc handle
     u32 mAllocHandle2;       // 0x58 - secondary allocation handle
@@ -80,7 +80,7 @@ struct MovieEntry {
     u16 mTexHeight;          // 0xF6 - texture height
     s32 mAction;             // 0xF8 - movie action/state machine (signed: retail cmpi)
     u32 mPlayerId;           // 0xFC - player identifier / packed ID
-    u32 mField100;           // 0x100
+    u32 mTexBufYFixedAddr; // 0x100 - pre-set fixed address for the Y texture buffer (name-guess: read in viBeforeDrawDone's fixed-address branch, zeroed in startMovie)
     float mColor[4];         // 0x104 - RGBA overlay color
     s32 mPlaybackState;      // 0x114 - playback state from mwPlyGetStat (signed: retail cmpi switch)
     bool mGlobalPause;       // 0x118 - global pause flag

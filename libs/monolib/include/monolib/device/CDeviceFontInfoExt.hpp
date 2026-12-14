@@ -24,7 +24,7 @@ public:
     virtual u32 getState();
     virtual s32 getFlags();
 
-    u32 field_04;
+    u32 mFlags;
     void* mFontData;  //written from allocate_tail void*
     void* mFontInfo;
     u16 mState;
@@ -33,8 +33,8 @@ public:
     // name-guess: the destructor deallocates this pointer with MemManager.
     void* mFontBuffer;
     u8 _1C[0x3C];
-    u32 field_58;
-    u16 field_5C;
+    u32 mBufferSize;
+    u16 mLineHeight;
     u16 _5E;
-    u32 field_60;
+    u32 mInitState;
 };

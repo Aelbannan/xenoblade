@@ -16,7 +16,7 @@ namespace cf {
 class CVS_THREAD_HP : public CVS_THREAD {
 public:
     CVS_THREAD_HP(cf::CfObjectActor* handle, int voiceId)
-        : field_0x20(handle), field_0x24(voiceId) {}
+        : mVoiceHandle(handle), mVoiceId(voiceId) {}
 
     static CVS_THREAD_HP* create(cf::CfObjectActor* handle, int arg);
 
@@ -28,8 +28,8 @@ public:
     void playChange();
     void notifyComplete();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    int field_0x24;            // 0x24: voice ID for HP-change playback
+    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach)
+    int mVoiceId;                     // 0x24: voice ID for HP-change playback
 };
 
 } // namespace cf

@@ -87,9 +87,9 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)&field_0x28[0], 3, 0);
+    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)&mVoiceHandleSlots[0], 3, 0);
     s16 scnt = (s16)cnt;
-    field_0x38 = scnt;
+    mSlotCount = scnt;
     if (scnt > 0) return;
     PlayThreadVoice();
 }
@@ -106,19 +106,19 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    if (field_0x3a == 0) {
+    if (mReverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit
-        int nv = field_0x36 + 1;
-        field_0x36 = (s16)nv;
-        if (field_0x38 <= (s16)nv) field_0x36 = 0;
+        int nv = mActiveSlotIndex + 1;
+        mActiveSlotIndex = (s16)nv;
+        if (mSlotCount <= (s16)nv) mActiveSlotIndex = 0;
     } else {
         // reverse direction: decrement, wrap to limit-1 on underflow
-        s16 newv = (s16)(field_0x36 - 1);
-        field_0x36 = newv;
-        if (newv < 0) field_0x36 = (s16)(field_0x38 - 1);
+        s16 newv = (s16)(mActiveSlotIndex - 1);
+        mActiveSlotIndex = newv;
+        if (newv < 0) mActiveSlotIndex = (s16)(mSlotCount - 1);
     }
 
-    if (field_0x36 != 0) return;
+    if (mActiveSlotIndex != 0) return;
     PlayThreadVoice();
 }
 
@@ -133,7 +133,7 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     // (retail walks with base = this, load offset 0x28, step 4).
     u32* w = (u32*)this;
     int i = 0;
-    while (i < field_0x38) {
+    while (i < mSlotCount) {
         handle = *(cf::CfObjectActor**)(w + 0xA);
         vp = handle;
         if (vp == voicePtr) {
@@ -142,10 +142,10 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
         w++;
         i++;
     }
-    handle = field_0x24;
+    handle = mDedicatedVoiceHandle;
     vp = handle;
     if (vp == voicePtr) {
-        field_0x24 = NULL;
+        mDedicatedVoiceHandle = NULL;
     }
 }
 

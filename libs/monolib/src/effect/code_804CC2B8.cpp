@@ -157,7 +157,7 @@ inline f32 s32ToF_b170(s32 v) {
 }
 
 // s16 -> float through the magic constant 0x4330000080000000 (2^52 + 2^31,
-// the signed-conversion pool entry). Retail func_804CD9EC references
+// the signed-conversion pool entry). Retail EffFxAccumToneVec references
 // that pool entry for its s16 tone-node conversions.
 inline f32 s16ToF_b0f0(s16 v) {
     return (f32)(s32)v;
@@ -534,7 +534,7 @@ struct EffectScene {
 // Retail: lwz r3,0(r3); blr  - returns the node/scene type from field_0x00.
 s32 EffFxGetSceneClass(const SceneSubObj* self) { return self->field_0x00; }
 
-// Sample/tone table node for func_804CD9EC (r8): s16 values, a u8 flag and a f32 scale.
+// Sample/tone table node for EffFxAccumToneVec (r8): s16 values, a u8 flag and a f32 scale.
 struct ToneNode {
     s16 field_0x00;
     s16 field_0x02;
@@ -543,7 +543,7 @@ struct ToneNode {
     u8 pad_0x07;
     f32 field_0x08;
 };
-// Material/target flags object for func_804CD9EC (r5): u16 flags + a 3-float scale.
+// Material/target flags object for EffFxAccumToneVec (r5): u16 flags + a 3-float scale.
 struct MatFlags {
     u16 field_0x00;
     u8 pad_0x02[0x0c - 0x02];
@@ -555,7 +555,7 @@ struct MatFlags {
     f32 field_0x3c;
 };
 // MSB-first bitfield view of MatFlags.field_0x00. b11 = 0x0800 is the
-// "apply material scale" gate read by func_804CD9EC / EffFxComputeInheritDir.
+// "apply material scale" gate read by EffFxAccumToneVec / EffFxComputeInheritDir.
 struct MatFlagBits {
     u16 b15 : 1;
     u16 b14 : 1;
@@ -566,7 +566,8 @@ struct MatFlagBits {
 };
 
 // Target 5: accumulate a scaled tone/dir vector into field_0xb8.
-void func_804CD9EC(EffectScene* self) {
+// name-guess: EffFxAccumToneVec accumulates the scaled ToneNode s16 triple.
+void EffFxAccumToneVec(EffectScene* self) {
     SceneSubObj* sub = self->field_0x0c;
     ToneNode* t = (ToneNode*)sub->field_0x100;
     if (t) {
@@ -722,14 +723,14 @@ extern "C" void CERotYConcat(Mtx* out, f32 a);
 
 void EffFxTransformStoredDir(EffectScene* scene, Vec* out);
 void EffFxUpdateSceneAim(EffectScene* self);
-void func_804CD9EC(EffectScene* self);
+void EffFxAccumToneVec(EffectScene* self);
 void EffFxAccumSubObjDir(EffectScene* self, Vec* p1);
 void EffFxTestSegmentRegionA(EffectScene* scene, const Vec* p2, const Vec* p3);
 void EffFxTestSegmentRegionB(EffectScene* scene, const Vec* p2, const Vec* p3);
 
 void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, const ml::CVec3* b);
 void EffFxCondClearFlag15(EffectScene* scene);
-void func_804CE264(EffectScene* scene, Vec* p1, Vec* p3);
+void EffFxSetupSceneMatrices(EffectScene* scene, Vec* p1, Vec* p3);
 void EffFxDriveAttachedLight(EffectScene* scene, Vec* p);
 void EffFxArmNodeFlag40(EffectScene* scene);
 // (memberized: EffFxApplySceneMatrix -> EffectScene::EffFxApplySceneMatrix; declaration moved into class EffectScene)
@@ -746,7 +747,7 @@ void EffectScene::EffFxSceneTickDispatch() {
     ((SceneFlagBits*)&this->field_0x06)->b9 = 0;
     EffFxTransformStoredDir(this, &stackB);
     EffFxUpdateSceneAim(this);
-    func_804CD9EC(this);
+    EffFxAccumToneVec(this);
     EffFxAccumSubObjDir(this, &stackB);
     EffFxTransformStoredDir(this, &stackA);
     if (lbl_eu_8066B0D8 < *(const f32*)&this->field_0x10) {
@@ -757,7 +758,7 @@ void EffectScene::EffFxSceneTickDispatch() {
         EffFxCondClearFlag15(this);
     }
     EffFxNormalizeDirDelta(this, (const ml::CVec3*)&stackB, (const ml::CVec3*)&stackA);
-    func_804CE264(this, &stackA, &this->field_0x190);
+    EffFxSetupSceneMatrices(this, &stackA, &this->field_0x190);
     if (type == 0xd) EffFxDriveAttachedLight(this, &stackA);
     if (type == 0x8) EffFxArmNodeFlag40(this);
 }
@@ -1089,7 +1090,7 @@ void EffFxTestSegmentRegionA(EffectScene* scene, const Vec* p2, const Vec* p3) {
     *(volatile f32*)&scene->field_0x1c = z;
 }
 
-// Forward decls used by func_804CE264 and EffFxSceneTickDispatch.
+// Forward decls used by EffFxSetupSceneMatrices and EffFxSceneTickDispatch.
 
 u32 EffFxGetSubWord04(const SceneSubObj* subObj);
 u32 EffFxGetSubWord5C(const SceneSubObj* subObj);
@@ -1101,9 +1102,10 @@ void EffFxUpdateLightColor(EffectScene* scene, f32* a, Vec* p1);
 void EffFxComputeInheritDir(EffectScene* scene, Vec* out, u32 type);
 
 
-// TK func_804CE264: builds a stack matrix + vector, feeds child position/type
+// TK EffFxSetupSceneMatrices: builds a stack matrix + vector, feeds child position/type
 // helpers, sets a flag bit from field_0x1d8, then posts updates.
-void func_804CE264(EffectScene* scene, Vec* p1, Vec* p3) {
+// name-guess: sets up axis rotation, inherit dir, light colour and the matrix pair.
+void EffFxSetupSceneMatrices(EffectScene* scene, Vec* p1, Vec* p3) {
     u32 type = EffFxGetSubWord04(scene->field_0x0c);
     Mtx stackA;
     Vec stackB;

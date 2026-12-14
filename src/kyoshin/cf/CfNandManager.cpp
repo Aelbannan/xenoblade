@@ -666,8 +666,8 @@ u16 NandPackEntry(u8* dst) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
         CfNandPlayerC4* c4 = (CfNandPlayerC4*)player;
-        if (c4->fieldC4 != 0) {
-            placeFlag = (u8)((c4->fieldC4->field4EC >> 30) & 1);
+        if (c4->mTarget0 != 0) {
+            placeFlag = (u8)((c4->mTarget0->mFlags >> 30) & 1);
         }
     }
 
@@ -821,10 +821,10 @@ u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 slot) {
     buf->mMessageCount = (u8)CtrlRemote_TouchBitByArg(0x3508);
     buf->field10 = (u8)(buf->field10 & ~0xFF);
     u32 timer = CfT_FrameTimerGet();
-    buf->field0A = (u16)((timer >> 4) & 0xFFFF);
-    buf->field0C = (u16)((timer >> 20) & 0x3F);
-    buf->field0E = source->fieldB262;
-    buf->field11 = (u8)((buf->field11 & 0xFF00) | (u8)source->fieldB260);
+    buf->mFrameTimerLow = (u16)((timer >> 4) & 0xFFFF);
+    buf->mFrameTimerHigh = (u16)((timer >> 20) & 0x3F);
+    buf->mProgressHi = source->mProgressHi;
+    buf->mProgressByte = (u8)((buf->mProgressByte & 0xFF00) | (u8)source->mProgressLo);
     for (u32 i = 0; i < 2; i++) {
         buf->mRecord[i] = source->mRecord[i];
     }
@@ -849,15 +849,15 @@ void NandImageMake(void* buf, bool flag) {
     std::memset(image, 0, sizeof(*image));
     image->magic = 0x55535244;
     image->totalSize = sizeof(*image);
-    image->unk08 = 0x10;
+    image->headerSize = 0x10;
     image->version = 0x70002;
     image->slotTag.tag = 0x444D4D59;
     image->slotTag.length = sizeof(CfNandSaveBuf);
-    image->slotTag.unk08 = 0x10;
+    image->slotTag.headerSize = 0x10;
     NandCopyParty((CfNandPartySnapshot*)&image->snapshot);
     image->partyTag.tag = 0x50415254;
     image->partyTag.length = sizeof(CfNandPartySnapshot);
-    image->partyTag.unk08 = 0x10;
+    image->partyTag.headerSize = 0x10;
     image->partyTag.crc = OSCalcCRC16((const u8*)&image->snapshot, sizeof(CfNandPartySnapshot));
     image->progress.frameTimer = CfT_FrameTimerGet();
     image->progress.f04 = gCfTPlayClockSeconds;

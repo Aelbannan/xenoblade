@@ -99,7 +99,7 @@ struct CModelDispCharRecord {
 struct CModelDispParamSlot;
 
 // (was a +0x08 lookup pad here: virtual dispatch at +0x08 on the equipment param-slot
-// objects (param[idx].field_2C), taking the owning slot and the weapon id.
+// objects (param[idx].resInfo), taking the owning slot and the weapon id.
 // The +0x2C word is a cf::IResInfo (cf. CfResPcTableEntry in CfResPcImpl.hpp),
 // whose first virtual is getResourceBase(void*, int) at +0x08; call sites now
 // use the owning class directly.)
@@ -107,7 +107,7 @@ struct CModelDispParamSlot;
 // Per-equipment param slot (stride 0x3C); +0x2C holds a vtable-slot-0x8 obj.
 struct CModelDispParamSlot {
     u8 _00[0x2C];
-    cf::IResInfo* field_2C; // +0x2C
+    cf::IResInfo* resInfo; // +0x2C resource info (getResourceBase/isInUse target)
     u8 _30[0x3C - 0x30];
 };
 
@@ -132,7 +132,7 @@ struct CModelDispParamSlot {
 // Call sites now use the owning class directly.)
 
 // (was a +0x28 notify pad here: virtual dispatch at vtable offset +0x28 taking a
-// string and a flag. The field_3F34 target carries the +0x7A4 word of
+// string and a flag. The itemModel target carries the +0x7A4 word of
 // CScnItemModel, and retail table lbl_eu_8056DD70 word 10 is
 // CScnItemModel::vfunc28; call sites now use the owning class directly.)
 
@@ -145,11 +145,11 @@ struct CModelDispMca {
     u8* mDataAdj;  // +0x0C (passed to Scn_InitGlobalA)
 };
 
-// Parent object whose +0x3A0 field must equal the holder's model pointer
+// Parent object whose +0x3A0 model pointer must equal the holder's model pointer
 // (CModelDispEquip::SwapPartyEquip's early guard).
 struct CModelDispParent {
     u8 _00[0x3A0];
-    CModelDispObj* field_0x3A0; // +0x3A0
+    CModelDispObj* modelPtr; // +0x3A0 display model pointer (must equal holder model pointer)
 };
 
 // 12-byte filter triple copied by value out of equipFilterTriple in
@@ -162,12 +162,12 @@ struct CModelDispFilterTbl {
 struct CModelDispActor {
     u8 _00[0x3E9C];
     u8 move[0x3F08 - 0x3E9C]; // embedded CfObjectMove (vtable at +0)
-    u32 field_3F08;           // +0x3F08 flags (bits 12/13/17 tested)
+    u32 flags;           // +0x3F08 flags (bits 12/13 gate anim slots 0/1, bit 17 gates the anim build)
     u8 _3F0C[0x3F28 - 0x3F0C];
-    u16 field_3F28;           // +0x3F28
-    nw4r::g3d::ResFileData* field_3F2C; // +0x3F2C loaded model ResFile
-    u32 field_3F30;           // +0x3F30
-    u32 field_3F34;           // +0x3F34
+    u16 weaponId;        // +0x3F28 // name-guess: model/weapon id passed to LoadModelArc and getResourceBase, gated on == 6/8
+    nw4r::g3d::ResFileData* modelResFile; // +0x3F2C loaded model ResFile (null-checked, loadModel arg)
+    u32 mcaData;         // +0x3F30 // name-guess: MCA anim data pointer passed to initMcaFile/pushAnimNode
+    u32 itemModel;       // +0x3F34 // name-guess: CScnItemModel* (vfunc28 announce target, "core" gate)
 };
 
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.

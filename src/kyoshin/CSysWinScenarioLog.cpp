@@ -296,8 +296,8 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     }
     PaneSetTexPaletteByName(self->mpLayout, "pic_btn00", (TPLPalette*)mat);
     CSysWinTexMeta* meta = (CSysWinTexMeta*)mat;
-    u16 w = meta->field_0x8->field_0x2;
-    u16 h = meta->field_0x8->field_0x0;
+    u16 w = meta->mpDims->mWidth;
+    u16 h = meta->mpDims->mHeight;
     nw4r::lyt::Pane* pane =
         self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
     if (pane == 0) {

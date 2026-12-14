@@ -4,15 +4,17 @@
 #include "kyoshin/code_800AA008.hpp"   // Tok_ParseFile: extern "C" there
 
 // Callback table record (retail .bss 0x805739F8, size 0x28).
-// Owns an array of callbacks invoked by func_800C1EB8; field20 is the index
-// of the "active" callback slot, field24 is the continue-flag that a callback
-// can set to keep the dispatch loop running.
+// Owns an array of callbacks invoked by CmText_DispatchCallbacks; activeIndex
+// is the index of the "active" callback slot, continueFlag is the flag that a
+// callback can set to keep the dispatch loop running.
+// name-guess: activeIndex/continueFlag name the 0x20/0x24 words by their use
+// as the fns[] index and the dispatch-loop repeat flag in this TU.
 struct Unk805739F8 {
-    Unk805739F8() : field20(0), field24(0) {}
+    Unk805739F8() : activeIndex(0), continueFlag(0) {}
 
     void (*fns[8])(void);   // 0x00 - 0x1F  callback pointers
-    u32 field20;            // 0x20  active slot index
-    u8 field24;             // 0x24  continue flag
+    u32 activeIndex;        // 0x20  active slot index
+    u8 continueFlag;        // 0x24  continue flag
 };
 // name-guess: no real retail name at 0x805739F8 (JP __vt__9CMdlMouth is a different
 // 0x10-byte .data object); this 0x28-byte record owns the callback array and flags.
@@ -23,8 +25,8 @@ extern Unk805739F8 sCmTextCallbackTable;
 // sth, off+6`.
 struct TextEntry {
     u32 hash;      // 0x00  Tok_ParseFile(path) result
-    u16 field4;    // 0x04  atoi(value) when provided
-    u16 field6;    // 0x06  running sequence counter
+    u16 id;        // 0x04  atoi(value) when provided (name-guess: RegisterEntry's id)
+    u16 seq;       // 0x06  buf->cntAll at registration (name-guess: RegisterEntry's seq)
 };
 
 // The 0x628-byte parsed-scenario/table buffer owned by CmTextProc::buf.
@@ -83,7 +85,7 @@ extern TextKeyword sCmTextKeywords[6];
 // source spelling or C++ mangling survives, so the roles come from their bodies.
 extern "C" {
 int CmText_DecodeSjisChar(const char* str, int* type, int* len);
-int func_800C1900(char* str, char** out, int maxLen);
+int CmText_SplitLineIntoWords(char* str, char** out, int maxLen);  // name-guess: splits a cue-script line into word-start pointers (see TU)
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
 void CmText_RegisterCallback(void (*callback)(void), u8 flag);
 }

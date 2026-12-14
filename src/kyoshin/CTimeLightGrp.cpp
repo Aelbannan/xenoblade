@@ -217,10 +217,10 @@ extern "C" void TimeLightApplyScaledColor(CTimeLightGrp_BaseLayout* self) {
     while (cur != self->mStartNodePtr) {
         obj = (CVirtualLightObjFields*)cur->mItem;
         if (obj->mByte19 == 0) {
-            *(u32*)&obj->mField1C = *(u32*)&vals[0];   // sx
-            *(u32*)&obj->mField20 = *(u32*)&vals[1];   // sy
-            *(u32*)&obj->mField24 = *(u32*)&vals[2];   // sz
-            *(u32*)&obj->mField28 = *(u32*)&vals[3];   // sw
+            *(u32*)&obj->mScaleX = *(u32*)&vals[0];   // sx
+            *(u32*)&obj->mScaleY = *(u32*)&vals[1];   // sy
+            *(u32*)&obj->mScaleZ = *(u32*)&vals[2];   // sz
+            *(u32*)&obj->mScaleW = *(u32*)&vals[3];   // sw
         }
         cur = cur->mNext;
     }

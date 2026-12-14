@@ -11,13 +11,13 @@ is 0xA0 instead of 0xA4) */
 CDeviceClock::CDeviceClock(const char* pName, CWorkThread* pWorkThread) :
 CDeviceBase(pName,pWorkThread,0),
 unk1C8(0),
-unk1F0(0),
+mStartTime(0),
 mUpdateTime(0),
 mFrameStartTime(0),
 mFrameDuration(0) {
     spInstance = this;
     std::memset((void*)&mCalendar, 0, sizeof(OSCalendarTime));
-    unk1F0 = getTimeNow();
+    mStartTime = getTimeNow();
     unk1C8 |= 1;
     mFrameList.reserve(mAllocHandle, 16);
 }

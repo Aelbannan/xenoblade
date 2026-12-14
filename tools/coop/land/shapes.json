@@ -183,6 +183,12 @@
   "counter": null,
   "added": "W9"
  },
+ "placeholder-respell": {
+  "desc": "A never-read/opaque placeholder field renamed to another placeholder in disguise (`reserved5C`, `unusedXX`) so the unknown-name counter drops without recovering any role; leave genuinely opaque fields as `field_0x*`.",
+  "example": "-    u32 field_0x5C;   // zeroed by startStream, never read\n+    u32 reserved5C;   // (name-guess: zeroed by startStream, never read)",
+  "counter": null,
+  "added": "WUNK2"
+ },
  "pointer-cursor-steer": {
   "desc": "A hand-written pre-increment pointer cursor (`T* d = arr - 1; *++d = *s++;`) that imitates MWCC's lwzu/stwu output for an aggregate initializer or loop, instead of writing that initializer or loop.",
   "example": "Example: `int* dst = arr - 1; *++dst = *src++; *++dst = *src++; *++dst = *src;` where the original is `int arr[3] = {0x44, 0x58, 0};`.",

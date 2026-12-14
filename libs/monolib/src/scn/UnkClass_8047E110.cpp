@@ -26,15 +26,15 @@ struct ScnSlot8 {
 struct ScnManagerLayout {
     u32 spawnDesc;       // 0x00 spawn descriptor (name-guess)
     ScnWalkNode* nodes;    // 0x04 node pool
-    u32 field_0x8;         // 0x08 quantized waypoint pool
+    u32 quantWaypointPool; // 0x08 quantized waypoint pool (name-guess)
     u32 rec10Pool;       // 0x0C stride-10 record pool (name-guess)
     u32 field_0x10;        // 0x10 (retail loads edges from 0x14 - keep the hole)
     u16* edges;            // 0x14 edge pool
-    f32 field_0x18;        // 0x18
-    f32 field_0x1C;        // 0x1C
+    f32 waypointCellSize; // 0x18 quantized waypoint cell size (name-guess)
+    f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
     f32 vertClearance;   // 0x20 vertical clearance (name-guess)
-    f32 field_0x24;        // 0x24
-    f32 field_0x28;        // 0x28
+    f32 heightDropLimit; // 0x24 max height drop to a neighbour (name-guess)
+    f32 heightRiseLimit; // 0x28 max height rise to a neighbour (name-guess)
     u32 field_0x2C;        // 0x2C
     u32 field_0x30;        // 0x30
     u32 field_0x34;        // 0x34
@@ -56,9 +56,9 @@ struct ScnManagerLayout {
     f32 boxRadius;        // 0x7C walk-box radius (name-guess)
     f32 farthestMissDist2; // 0x80 farthest-miss dist^2 (name-guess)
     f32 bestProj;          // 0x84 best forward projection (name-guess)
-    f32 field_0x88;        // 0x88 x-portal threshold scale
-    f32 field_0x8C;        // 0x8C z-portal threshold scale
-    u16 field_0x90;        // 0x90
+    f32 portalScaleX;        // 0x88 x-portal threshold scale (name-guess)
+    f32 portalScaleZ;        // 0x8C z-portal threshold scale (name-guess)
+    u16 contactFlags;        // 0x90 contact-probe flags (name-guess)
     u8 field_0x92[2];      // 0x92
     u32 waypointTable;  // 0x94 waypoint table pointer (name-guess)
     u32 tableCursor;    // 0x98 current table cursor (name-guess)
@@ -139,12 +139,12 @@ extern "C" void init__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     // clearance radius: loaded up front so the f-sum below reuses it
     f32 clearance = 1.0f;
     self->nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
-    self->field_0x8 = (u32)desc + desc->offEdges;
+    self->quantWaypointPool = (u32)desc + desc->offEdges;
     self->rec10Pool = (u32)desc + desc->offField14;
     self->field_0x10 = (u32)desc + desc->offField24;
     self->edges = (u16*)((u32)desc + desc->offField1C);
-    self->field_0x18 = desc->field_0x2C;
-    self->vertClearance = self->field_0x1C = clearance + desc->field_0x30;
+    self->waypointCellSize = desc->waypointCellSize;
+    self->vertClearance = self->baseVertClearance = clearance + desc->vertClearanceMargin;
     const WalkDescRef* ref = (const WalkDescRef*)((u32)desc + desc->offRef);
     self->boundsBlock = (u32)ref;
     self->kdNodePool = (u32)desc + ref->relField1C;
@@ -207,10 +207,10 @@ s32 UnkClass_8047E110::findNodeContaining(const ml::CVec3* pos)
             const u16* q = &list[e + 1];
             for (s32 k = list[e]; k > 0; --k) {
                 u16 ent = *q++;
-                const ScnWpQ& wp = ((const ScnWpQ*)m.field_0x8)[ent];
+                const ScnWpQ& wp = ((const ScnWpQ*)m.quantWaypointPool)[ent];
                 f32 fy = __OSs16tof32((s16*)&wp.q0); // GQR5 dequantized
                 f32 fz = __OSs16tof32((s16*)&wp.q1);
-                f32 cc = m.field_0x18;
+                f32 cc = m.waypointCellSize;
                 if (fy + cc > pos->x && fy > pos->x && fz + cc > pos->z
                     && fz > pos->z)
                     return ent;
@@ -237,8 +237,8 @@ s32 UnkClass_8047E110::findClosestNeighbor(const ml::CVec3* pos,
     f32 pzLo = pos->z - clearance; // f7
     f32 pxHi = pos->x + clearance; // f8
     f32 pzHi = pos->z + clearance; // f9
-    s32 count1 = ((const u16*)(m.field_0x8 + index * 12))[0];
-    s32 count2 = ((const u16*)(m.field_0x8 + index * 12))[1];
+    s32 count1 = ((const u16*)(m.quantWaypointPool + index * 12))[0];
+    s32 count2 = ((const u16*)(m.quantWaypointPool + index * 12))[1];
     const ScnWalkNode* node = m.nodes;
     node += count1;
     s32 best = -1;                  // r7
@@ -423,10 +423,10 @@ extern "C" s32 resolveNodeAtPos__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
             // flagged neighbour: distance-gated toward the reference plane
             f32 diff = __fabs(node.xPos - nb.xPos);
             if (node.xPos >= nb.xPos) {
-                if (m.field_0x24 >= diff)
+                if (m.heightDropLimit >= diff)
                     best = ep[k];
             } else {
-                if (diff <= m.field_0x28)
+                if (diff <= m.heightRiseLimit)
                     best = ep[k];
             }
         } else {
@@ -464,7 +464,7 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     const ScnWalkNode& nb = m.nodes[b];
     const ScnWalkNode* nodes = m.nodes;
     // locate the edge list via walk-table record a (+4 halfword)
-    u16 edgeIdx = ((const u16*)m.field_0x8)[a * 6 / 2 + 2];
+    u16 edgeIdx = ((const u16*)m.quantWaypointPool)[a * 6 / 2 + 2];
     u16 cnt = m.edges[edgeIdx];
     const u16* p = &m.edges[edgeIdx + 1];
     const u8* pool = (const u8*)m.rec10Pool;
@@ -496,7 +496,7 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     // BFS path: expand from b, collecting the first flagged node's matches
     const Fe48Table& tbl = sWalkTableLocator;
     u32* bitmap = (u32*)::Coli_GetBitTable_5A68();
-    memset(bitmap, 0, (((const u16*)m.field_0x8)[a * 3 + 1] >> 5) * 4);
+    memset(bitmap, 0, (((const u16*)m.quantWaypointPool)[a * 3 + 1] >> 5) * 4);
     u16* work = (u16*)tbl.field_0x8;
     u16* frontier = work + cnt;
     u16* other = frontier;
@@ -585,7 +585,7 @@ bool UnkClass_8047E110::scanNeighbors(const WalkQueryInfo* info,
                 f32 dv = nodes[value].xPos;
                 if (dv < dn) {
                     // byte-granular threshold slot selected by leading zeros
-                    f32 thr = ((const f32*)&this->field_0x24)[slotSel == 0];
+                    f32 thr = ((const f32*)&this->heightDropLimit)[slotSel == 0];
                     if (!(thr >= dn - dv))
                         goto fail;
                     return true;
@@ -593,7 +593,7 @@ bool UnkClass_8047E110::scanNeighbors(const WalkQueryInfo* info,
                     if (dv == dn)
                         return true;
                     // stride-4 threshold slot indexed by the selector
-                    f32 thr = ((const f32*)&this->field_0x24)[slotSel];
+                    f32 thr = ((const f32*)&this->heightDropLimit)[slotSel];
                     if (!(thr >= dv - dn))
                         goto fail;
                     return true;
@@ -663,7 +663,7 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 dir)
             const ScnRec10* rec = (const ScnRec10*)m.rec10Pool + best;
             for (s32 axis = 0; axis < 2; ++axis) {
                 s32 cc = rec->coord[axis];
-                const ScnBlockC* blk = (const ScnBlockC*)m.field_0x8 + cc;
+                const ScnBlockC* blk = (const ScnBlockC*)m.quantWaypointPool + cc;
                 u32 eb = blk->edgeBase;
                 u8 g = rec->grp[axis];
                 u16 cnt = m.edges[eb];
@@ -860,8 +860,8 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
     u32* bitmap = (u32*)::Coli_GetBitTable_5A68();
     const WalkSpawnDesc* desc = (const WalkSpawnDesc*)m.spawnDesc;
     u16* buf = (u16*)m.tableCursor;
-    u16* other = buf + (desc->field_0x10 >> 1) + 10;
-    memset(bitmap, 0, ((desc->field_0x10 >> 5) + 1) * 4);
+    u16* other = buf + (desc->walkTableEntryCount >> 1) + 10;
+    memset(bitmap, 0, ((desc->walkTableEntryCount >> 5) + 1) * 4);
 
     // seed phase flags: list one = 0x8000, list two = 0x4000
     u16* sp = buf;
@@ -877,7 +877,7 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
     }
 
     const ScnRec10* recs = (const ScnRec10*)m.rec10Pool;
-    const ScnBlockC* blocks = (const ScnBlockC*)m.field_0x8;
+    const ScnBlockC* blocks = (const ScnBlockC*)m.quantWaypointPool;
     s32 remaining = count1 + count2;
     u16* cur = buf;
     u16* nxt = other;
@@ -936,7 +936,7 @@ extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     u32 wpTable = sWalkTableLocator.field_0x8;
     m.waypointTable = wpTable;
     const WalkSpawnDesc* desc = (const WalkSpawnDesc*)m.spawnDesc;
-    m.tableCursor = wpTable + desc->field_0x10 * 2;
+    m.tableCursor = wpTable + desc->walkTableEntryCount * 2;
     s32 count1 = self->buildCandidateList(
         (u16*)m.tableCursor, p1, p2, 0);
     if (count1 == 0)
@@ -1090,7 +1090,7 @@ extern "C" s32 findPathBfs__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
         *outBuf = rec[2 + selFlag];
         return 1;
     }
-    ScnWpKey& wp = ((ScnWpKey*)m.field_0x8)[key];
+    ScnWpKey& wp = ((ScnWpKey*)m.quantWaypointPool)[key];
     const Fe48Table& tbl = sWalkTableLocator;
     u32* bitmap = (u32*)::Coli_GetBitTable_5A68();
     memset(bitmap, 0, ((wp.range >> 5) + 1) * 4);
@@ -1154,7 +1154,7 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
     u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB) {
     UnkClass_8047E110& m = *self;
     const ScnWalkNode* nodes = m.nodes;
-    u32 total = ((const WalkSpawnDesc*)m.spawnDesc)->field_0x0;
+    u32 total = ((const WalkSpawnDesc*)m.spawnDesc)->nodeCount;
     u32 cap = (total >= 500) ? total >> 1 : total;
     u16* work = (u16*)sWalkTableLocator.field_0x8;
     u16* qA = work + cap; // forward queue half
@@ -1437,8 +1437,8 @@ extern "C" void setWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self, f32 a
             goto clear;
     }
     // set: write the clearance pair, position words and raise the flag
-    m.field_0x24 = b;
-    m.field_0x28 = a;
+    m.heightDropLimit = b;
+    m.heightRiseLimit = a;
     m.field_0x2C = v->field_0x0;
     m.field_0x30 = v->field_0x4;
     m.field_0x34 = v->field_0x8;
@@ -1447,7 +1447,7 @@ extern "C" void setWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self, f32 a
 clear:
     m.flags &= ~1;
 end:
-    m.vertClearance = m.field_0x1C + c;
+    m.vertClearance = m.baseVertClearance + c;
 }
 
 // probeWalkerContact -- walker contact probe: build the world position of the
@@ -1468,10 +1468,10 @@ extern "C" s32 probeWalkerContact__17UnkClass_8047E110Fv(UnkClass_8047E110* self
     if (m.boxRadius * m.boxRadius < dist2
         || m.dir.x * dx + m.dir.z * dz <= lbl_eu_8066A8AC) {
         // outside the box or moving away: track farthest miss only
-        u16 flags = m.field_0x90;
+        u16 flags = m.contactFlags;
         if (!(flags & 2) && m.farthestMissDist2 < dist2) {
             m.farthestMissDist2 = dist2;
-            m.field_0x90 = flags | 1;
+            m.contactFlags = flags | 1;
             m.contactPosX = wx;
             m.contactPosY = py;
             m.contactPosZ = wz;
@@ -1489,7 +1489,7 @@ extern "C" s32 probeWalkerContact__17UnkClass_8047E110Fv(UnkClass_8047E110* self
         m.contactPosZ = wz;
         return 1;
     }
-    u16 flags = m.field_0x90;
+    u16 flags = m.contactFlags;
     if (flags & 2) {
         if (m.bestProj < proj) {
             m.contactPosX = wx;
@@ -1498,7 +1498,7 @@ extern "C" s32 probeWalkerContact__17UnkClass_8047E110Fv(UnkClass_8047E110* self
             m.bestProj = proj;
         }
     } else {
-        m.field_0x90 = flags | 2;
+        m.contactFlags = flags | 2;
         m.contactPosX = wx;
         m.contactPosY = py;
         m.contactPosZ = wz;
@@ -1558,12 +1558,12 @@ fail:
 }
 
 // rebuildWalkBox -- rebuild the walk box corners from two points, derive the
-// travel direction (normalized, with degenerate handling), reset the visit
-// counter and refresh the reference block at 0x9C.
+// travel direction (normalized, with degenerate handling), reset the contact
+// flags and refresh the reference block at 0x9C.
 extern "C" void rebuildWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
     UnkClass_8047E110& mgr = *self;
-    mgr.field_0x90 = 0;
+    mgr.contactFlags = 0;
     *(ScnVecWords*)&mgr.boxMin = *(const ScnVecWords*)cornerA;
     *(ScnVecWords*)&mgr.boxMax = *(const ScnVecWords*)cornerB;
     const CVec3& boxMin = mgr.boxMin;
@@ -1596,11 +1596,11 @@ extern "C" void rebuildWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     mgr.callback.field_0x8 = *ref;}
 
 // func_8048163C -- build the walk box (half-size lbl_eu_8066A890) around `v`
-// into 0x48-0x5C, reset the 0x90 counter and refresh the reference block at
-// 0x9C from the data global.
+// into 0x48-0x5C, reset the contact flags (0x90) and refresh the reference
+// block at 0x9C from the data global.
 extern "C" void setWalkBoxCenter__17UnkClass_8047E110Fv(UnkClass_8047E110* self, const ml::CVec3* v) {
     ScnManagerLayout& m = *(ScnManagerLayout*)self;
-    m.field_0x90 = 0;
+    m.contactFlags = 0;
     m.field_0x4C = v->y;
     m.field_0x58 = v->y;
     m.field_0x48 = v->x - lbl_eu_8066A890;
@@ -1618,13 +1618,12 @@ extern "C" void setWalkBoxCenter__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 
 // func_8048169C -- build the walk box from a min/max corner pair: corners go
 // to 0x48/0x54, the size delta seeds the travel direction at 0x60-0x68, the
-// x/z portal threshold scales start at 1.0 and fall back to the cross-axis
 // ratios z/x and x/z whenever the corresponding direction axis isn't 1.0,
-// the visit counter clears and the reference block at 0x9C reloads.
+// the contact flags clear and the reference block at 0x9C reloads.
 extern "C" void setWalkBoxBounds__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
     ScnManagerLayout& m = *(ScnManagerLayout*)self;
-    m.field_0x90 = 0;
+    m.contactFlags = 0;
     *(ScnVecWords*)&m.field_0x48 = *(const ScnVecWords*)cornerMin;
     *(ScnVecWords*)&m.field_0x54 = *(const ScnVecWords*)cornerMax;
     const CVec3& boxMin = *(const CVec3*)&m.field_0x48;
@@ -1634,13 +1633,13 @@ extern "C" void setWalkBoxBounds__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     // into the direction member.
     CVec3 dir = boxMax - boxMin;
     m.dir = dir;
-    m.field_0x8C = lbl_eu_8066A8AC;
-    m.field_0x88 = lbl_eu_8066A8AC;
+    m.portalScaleZ = lbl_eu_8066A8AC;
+    m.portalScaleX = lbl_eu_8066A8AC;
     if (m.dir.x != lbl_eu_8066A8AC) {
-        m.field_0x88 = m.dir.z / m.dir.x;
+        m.portalScaleX = m.dir.z / m.dir.x;
     }
     if (m.dir.z != lbl_eu_8066A8AC) {
-        m.field_0x8C = m.dir.x / m.dir.z;
+        m.portalScaleZ = m.dir.x / m.dir.z;
     }
     // w-locals declared first: scratch allocator colors low-to-high by birth;
     // w1 born before w0 gives w1->r0, w0->r4 like retail
@@ -1669,7 +1668,7 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     // self + 0x9C recomputed at each call site
     if ((self->**(ScnWalkFn*)&self->callback)(&mgr.nodes[startNode]))
         return 1;
-    u32 total = ((const WalkSpawnDesc*)mgr.spawnDesc)->field_0x0;
+    u32 total = ((const WalkSpawnDesc*)mgr.spawnDesc)->nodeCount;
     // speculative shift shape: compute cap>>1 first, overwrite when small
     u32 cap = total >> 1;
     if (total < 500)
@@ -1681,7 +1680,7 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     bits = (u32*)::Coli_GetBitTable_5A68();
     // size re-read through the manager so the load isn't reused
     memset(bits, 0,
-        ((((const WalkSpawnDesc*)mgr.spawnDesc)->field_0x0 >> 5) + 1) * 4);
+        ((((const WalkSpawnDesc*)mgr.spawnDesc)->nodeCount >> 5) + 1) * 4);
     front[0] = (u16)startNode;
     bits[startNode >> 5] |= 1u << (startNode & 31);
     count = 1;
@@ -1719,7 +1718,7 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
             break;
         ++pass;
     }
-    if (mgr.field_0x90 & 3)
+    if (mgr.contactFlags & 3)
         return 1;
     return 0;
 }
@@ -1774,18 +1773,18 @@ extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     continue;
                 f32 portalHi = (curMaxZ >= nMaxZ) ? nMaxZ : curMaxZ;
                 f32 portalLo = (curMinZ >= nMinZ) ? curMinZ : nMinZ;
-                if (m.field_0x88 == zeroF)
+                if (m.portalScaleX == zeroF)
                     continue;
-                f32 thr = m.field_0x5C + m.field_0x88 * (curMaxX - m.field_0x54);
+                f32 thr = m.field_0x5C + m.portalScaleX * (curMaxX - m.field_0x54);
                 if (!(portalHi < thr) || !(portalLo <= thr))
                     continue;
             } else if (curMaxZ == nMinZ) {
                 // neighbour above (-z): horizontal portal
                 if (!(m.dir.z < zeroF))
                     continue;
-                if (m.field_0x8C == zeroF)
+                if (m.portalScaleZ == zeroF)
                     continue;
-                f32 thr = m.field_0x54 + m.field_0x8C * (curMaxZ - m.field_0x5C);
+                f32 thr = m.field_0x54 + m.portalScaleZ * (curMaxZ - m.field_0x5C);
                 f32 hiX = (curMaxX >= nMaxX) ? nMaxX : curMaxX;
                 f32 loX = (curMinX >= nMinX) ? nMinX : curMinX;
                 if (!(hiX >= thr) || !(loX <= thr))
@@ -1794,9 +1793,9 @@ extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                 // neighbour below (+z): horizontal portal
                 if (!(m.dir.z > zeroF))
                     continue;
-                if (m.field_0x8C == zeroF)
+                if (m.portalScaleZ == zeroF)
                     continue;
-                f32 thr = m.field_0x54 + m.field_0x8C * (nMaxZ - m.field_0x5C);
+                f32 thr = m.field_0x54 + m.portalScaleZ * (nMaxZ - m.field_0x5C);
                 f32 hiX = (curMaxX >= nMaxX) ? nMaxX : curMaxX;
                 f32 loX = (curMinX >= nMinX) ? nMinX : curMinX;
                 if (!(hiX >= thr) || !(loX <= thr))

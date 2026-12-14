@@ -384,7 +384,7 @@ extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1) { unsigned int low = 
 // default-constructs its sentinel, then reserves 8 node slots from the
 // scene's alloc handle). Closes with the global timer-id reset.
 CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
-    : unk58(pScene) {
+    : mScene(pScene) {
     mChildCTestProcess = NULL;
     mRequestRemoveAllWindows = false;
     mForceUpdateMarkRequest = false;
@@ -454,7 +454,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
             return;
         }
         u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                        CUIWindowManager::spInstance->unk58, 1, 0, 0, 0);
+                                        CUIWindowManager::spInstance->mScene, 1, 0, 0, 0);
         questWin = winRet;
         if (winRet == 0) {
             return;
@@ -507,7 +507,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
             return;
         }
         u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)inst->mChildCTestProcess,
-                                        inst->unk58, 2, 0, 0, 0);
+                                        inst->mScene, 2, 0, 0, 0);
         plainWin = winRet;
         if (winRet == 0) {
             return;
@@ -573,7 +573,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
             return;
         }
         u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)inst->mChildCTestProcess,
-                                        inst->unk58, 2, 0, 0, 0);
+                                        inst->mScene, 2, 0, 0, 0);
         talkWin = winRet;
         if (winRet == 0) {
             return;
@@ -628,7 +628,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst != NULL) {
             u32 winRet = (u32)createLandTelop((CProcess*)inst->mChildCTestProcess,
-                                            inst->unk58,
+                                            inst->mScene,
                                             (u16)(id - 0x20c8), 0);
             slotWin = winRet;
             if (winRet != 0) {
@@ -759,7 +759,7 @@ extern "C" IUIWindow* UIWin_CreateTalkWin(u32 id, const u8* msgSrc, u32 a3) {
         // NOTE: retail does NOT null-check the factory result here - the
         // window (or 0) is queued regardless.
         u32 tempRet = (u32)TalkWin_Create_CC78((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         (u32)CUIWindowManager::spInstance->unk58, id,
+                                         (u32)CUIWindowManager::spInstance->mScene, id,
                                          msgSrc, found, 0, a3);
         savedRet = tempRet;
     }
@@ -840,7 +840,7 @@ extern "C" IUIWindow* UIWin_CreateEveTalkWin(u32 text, const u8* msgSrc) {
         // Retail reloads the singleton for the factory args (its live range
         // ends at the guard check) instead of keeping it in a saved register.
         u32 tempRet = (u32)eveTalkWinCreateRegister((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         CUIWindowManager::spInstance->unk58, text, msgSrc,
+                                         CUIWindowManager::spInstance->mScene, text, msgSrc,
                                          0);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -907,7 +907,7 @@ IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2) {
         // and the branch, as in retail.
         u32 tempRet = (u32)SysWinCreateSingleton(
             (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-            arg1 != NULL ? arg1 : CUIWindowManager::spInstance->unk58, 0, (u32)str, 0);
+            arg1 != NULL ? arg1 : CUIWindowManager::spInstance->mScene, 0, (u32)str, 0);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -967,7 +967,7 @@ IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3) {
     {
         u32 tempRet = (u32)SysWinCreateSingleton((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
                                          arg2 != NULL ? arg2
-                                                      : CUIWindowManager::spInstance->unk58,
+                                                      : CUIWindowManager::spInstance->mScene,
                                          1, arg0, (u32)arg1);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1025,7 +1025,7 @@ IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
         return NULL;
     }
     {
-        u32 tempRet = (u32)create__11CSysWinBuffFv((CProcess*)inst->mChildCTestProcess, inst->unk58, (u16)id);
+        u32 tempRet = (u32)create__11CSysWinBuffFv((CProcess*)inst->mChildCTestProcess, inst->mScene, (u16)id);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1082,7 +1082,7 @@ int UIWin_CreateExtraWin() {
         return 0;
     }
     {
-        u32 tempRet = (u32)SysWinLog_Create((CProcess*)inst->mChildCTestProcess, (u8*)inst->unk58);
+        u32 tempRet = (u32)SysWinLog_Create((CProcess*)inst->mChildCTestProcess, (u8*)inst->mScene);
         savedRet = tempRet;
         if (tempRet == 0) {
             return 0;
@@ -1133,7 +1133,7 @@ extern "C" IUIWindow* UIWin_Create25070Win(u32 a1, u32 a2, u32 a3) {
         return NULL;
     }
     {
-        u32 tempRet = (u32)SysWinSelectCreate((CProcess*)inst->mChildCTestProcess, inst->unk58,
+        u32 tempRet = (u32)SysWinSelectCreate((CProcess*)inst->mChildCTestProcess, inst->mScene,
                                          a1, a2, a3);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1193,7 +1193,7 @@ extern "C" IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2) {
         // Note this creator does NOT null-check the factory result before
         // queueing - retail stores it and walks the list unconditionally.
         u32 tempRet = (u32)createQuestWindow((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         CUIWindowManager::spInstance->unk58, id,
+                                         CUIWindowManager::spInstance->mScene, id,
                                          (u32)arg1);
         savedRet = tempRet;
     }
@@ -1256,7 +1256,7 @@ extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
     }
     {
         u32 tempRet = (u32)MenuUpdate_SpawnProcessForMode(
-            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->unk58,
+            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene,
             (int)first, (int)second, (int)third, (int)fourth);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1308,7 +1308,7 @@ IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
         return NULL;
     }
     {
-        u32 tempRet = (u32)createLandTelop((CProcess*)inst->mChildCTestProcess, inst->unk58,
+        u32 tempRet = (u32)createLandTelop((CProcess*)inst->mChildCTestProcess, inst->mScene,
                                          (u16)a1, (u8)a2);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1367,7 +1367,7 @@ IUIWindow* UIWin_Create602F4Win() {
         return NULL;
     }
     {
-        u32 tempRet = (u32)col6SysCreate((CProcess*)inst->mChildCTestProcess, inst->unk58);
+        u32 tempRet = (u32)col6SysCreate((CProcess*)inst->mChildCTestProcess, inst->mScene);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1421,7 +1421,7 @@ IUIWindow* UIWin_Create5DCD0Win() {
         return NULL;
     }
     {
-        u32 tempRet = (u32)col6HintAlloc((CProcess*)inst->mChildCTestProcess, inst->unk58);
+        u32 tempRet = (u32)col6HintAlloc((CProcess*)inst->mChildCTestProcess, inst->mScene);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1595,7 +1595,7 @@ extern "C" IUIWindow* UIWin_CreateShopWin(u32 id) {
         return NULL;
     }
     CUIWindowManager* inst = CUIWindowManager::spInstance;
-    u32 tempRet = (u32)ShopSel_CreateSingleton((CProcess*)inst->mChildCTestProcess, inst->unk58, id);
+    u32 tempRet = (u32)ShopSel_CreateSingleton((CProcess*)inst->mChildCTestProcess, inst->mScene, id);
     savedRet = tempRet;
     if (tempRet == 0) {
         return NULL;
@@ -1650,7 +1650,7 @@ extern "C" IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
     }
     {
         u32 tempRet =
-            (u32)ItemEx_Create((CProcess*)inst->mChildCTestProcess, inst->unk58, id);
+            (u32)ItemEx_Create((CProcess*)inst->mChildCTestProcess, inst->mScene, id);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1715,7 +1715,7 @@ extern "C" IUIWindow* UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 
     {
         u32 tempRet = (u32)((GetItemMultiCreateInstanceFn)GetItemMulti_CreateInstance)(  // DEBT(callcast): mangled last param is Uc; retail forwards raw byte without rlwinm remask
                                          (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         CUIWindowManager::spInstance->unk58, a1, a2, a3,
+                                         CUIWindowManager::spInstance->mScene, a1, a2, a3,
                                          a4, a6, a8, flag);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1773,7 +1773,7 @@ extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2) {
     }
     {
         u32 tempRet = (u32)GetItemMulti_CreateSimple((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         (u32)CUIWindowManager::spInstance->unk58, arg1);
+                                         (u32)CUIWindowManager::spInstance->mScene, arg1);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1829,7 +1829,7 @@ extern "C" IUIWindow* UIWin_CreateKizunaTalk(u32 charId) {
     {
         u32 tempRet =
             (u32)createKizunaTalkSingleton((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                               CUIWindowManager::spInstance->unk58, charId);
+                               CUIWindowManager::spInstance->mScene, charId);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1885,7 +1885,7 @@ IUIWindow* UIWin_CreateQuestLog0(u32 a1, u32 a2, u32 a3, u32 a4) {
     }
     {
         u32 tempRet = (u32)QstCnt_GetOrCreate(
-            (CProcess*)inst->mChildCTestProcess, inst->unk58,
+            (CProcess*)inst->mChildCTestProcess, inst->mScene,
             (u16)a1, (u16)a2, (u8)a3, (u8)a4, 0);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1941,7 +1941,7 @@ IUIWindow* UIWin_CreateQuestLog1(u32 a1, u32 a2, u32 a3, u32 a4) {
     }
     {
         u32 tempRet = (u32)QstCnt_GetOrCreate(
-            (CProcess*)inst->mChildCTestProcess, inst->unk58,
+            (CProcess*)inst->mChildCTestProcess, inst->mScene,
             (u16)a1, (u16)a2, (u8)a3, (u8)a4, 1);
         savedRet = tempRet;
         if (tempRet == 0) {
@@ -1998,7 +1998,7 @@ extern "C" IUIWindow* UIWin_Create6F8B0Win(u32 id) {
     }
     {
         u32 tempRet =
-            (u32)createBattleEndMenu((CProcess*)inst->mChildCTestProcess, inst->unk58, 2, id);
+            (u32)createBattleEndMenu((CProcess*)inst->mChildCTestProcess, inst->mScene, 2, id);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -2057,7 +2057,7 @@ IUIWindow* UIWin_CreatePTChange(u32 flag) {
     }
     {
         u32 tempRet = (u32)PTNotice_Create_3B9C(
-            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->unk58);
+            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -2111,7 +2111,7 @@ IUIWindow* UIWin_CreateSaveWin() {
         return NULL;
     }
     {
-        u32 tempRet = (u32)SysWinSave_Create((CProcess*)inst->mChildCTestProcess, inst->unk58);
+        u32 tempRet = (u32)SysWinSave_Create((CProcess*)inst->mChildCTestProcess, inst->mScene);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -2166,7 +2166,7 @@ extern "C" IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
     }
     {
         u32 tempRet =
-            (u32)createBattleChainMenu((CProcess*)inst->mChildCTestProcess, inst->unk58, (u8)id);
+            (u32)createBattleChainMenu((CProcess*)inst->mChildCTestProcess, inst->mScene, (u8)id);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -2269,13 +2269,13 @@ void UIWin_FlagBufCommit(CFlagBuffer* flagBuf) {
     if (id == -1) {
         return;
     }
-    int state = flagBuf->field_0x04;
+    int state = flagBuf->mFlagMemoryState;
     if (state == 0xFC) {
         CtrlRemote_SetSharedBit(id, 0xFE);
-        flagBuf->field_0x04 = 0xFE;
+        flagBuf->mFlagMemoryState = 0xFE;
     } else if (state == 0xFD) {
         CtrlRemote_SetSharedBit(id, 0xFF);
-        flagBuf->field_0x04 = 0xFF;
+        flagBuf->mFlagMemoryState = 0xFF;
     }
 }
 // Reset the buffer's layout and mission slots: commit slot 0x52 as value 1,
@@ -2459,7 +2459,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
     if ((self->mActiveFlag & 1) != 0) {
         return 0;
     }
-    u32 saved04 = self->field_0x04;
+    u32 saved04 = self->mFlagMemoryState;
     // Pick the owned slot: when both shared-buffer rows are populated, ask
     // them; otherwise trust their population bytes alone.
     CFlagBuffer* glob = &sWindowFlagBuffer;
@@ -2518,7 +2518,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             row->mEntryLimits[j] > cur) {
                             int ok = 1;
                             if (row->mFlagTableEnabled != 0 && j > 0 &&
-                                times[j - 1] > self->field_0x04) {
+                                times[j - 1] > self->mFlagMemoryState) {
                                 ok = 0;
                             }
                             if (ok) {
@@ -2555,7 +2555,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                         }
                         if (ok != 0) {
                             if (row->mFlagTableEnabled != 0 && j > 0 &&
-                                times[j - 1] > self->field_0x04) {
+                                times[j - 1] > self->mFlagMemoryState) {
                                 ok = 0;
                             }
                             if (self->field_0x6C[0] == 0) {
@@ -2574,7 +2574,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                         }
                         int ok = 1;
                         if (row->mFlagTableEnabled != 0 && j > 0 &&
-                            times[j - 1] > self->field_0x04) {
+                            times[j - 1] > self->mFlagMemoryState) {
                             ok = 0;
                         }
                         if (ok) {
@@ -2608,7 +2608,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             goto next;
                         }
                         if (row->mFlagTableEnabled == 0 ||
-                            !(j > 0 && times[j - 1] > self->field_0x04)) {
+                            !(j > 0 && times[j - 1] > self->mFlagMemoryState)) {
                             cells[j] = cells[j] + 1;
                             UIWin_CreateMenuUpdate(1, self->mQuestId, 0, 0);
                         }
@@ -2630,12 +2630,12 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             // Chained rows must have the previous entry
                             // available and inside its time window; the
                             // first entry just needs a started timer.
-                            if (j != 0 || self->field_0x04 >= 1) {
+                            if (j != 0 || self->mFlagMemoryState >= 1) {
                                 if (j == 0 ||
                                     (UIWin_QueryItemAvail((CItemQuery*)self,
                                                    (u32)slot,
                                                    (u32)(j - 1)) != 0 &&
-                                     times[j - 1] <= self->field_0x04)) {
+                                     times[j - 1] <= self->mFlagMemoryState)) {
                                     if (UIWin_QueryItemAvail((CItemQuery*)self,
                                                       (u32)slot,
                                                       (u32)j) != 0) {
@@ -2708,26 +2708,26 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                 // as li + slw against a shift-count local.
                 int bitIdx = 0;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->field_0x04 < times[0]) {
-                        self->field_0x04 = times[0];
+                    if (self->mFlagMemoryState < times[0]) {
+                        self->mFlagMemoryState = times[0];
                     }
                 }
                 bitIdx = 1;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->field_0x04 < times[1]) {
-                        self->field_0x04 = times[1];
+                    if (self->mFlagMemoryState < times[1]) {
+                        self->mFlagMemoryState = times[1];
                     }
                 }
                 bitIdx = 2;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->field_0x04 < times[2]) {
-                        self->field_0x04 = times[2];
+                    if (self->mFlagMemoryState < times[2]) {
+                        self->mFlagMemoryState = times[2];
                     }
                 }
                 bitIdx = 3;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->field_0x04 < times[3]) {
-                        self->field_0x04 = times[3];
+                    if (self->mFlagMemoryState < times[3]) {
+                        self->mFlagMemoryState = times[3];
                     }
                 }
             }
@@ -2737,7 +2737,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                 if (changed != 0) {
                     UIWin_CreateMenuUpdate(1, self->mQuestId, 0, 0);
                 }
-                if (self->field_0x04 != saved04) {
+                if (self->mFlagMemoryState != saved04) {
                     return 1;
                 }
             } else {
@@ -2756,7 +2756,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                     }
                 }
                 if (ok != 0) {
-                    self->field_0x04 = (slot == 0) ? 0xFC : 0xFD;
+                    self->mFlagMemoryState = (slot == 0) ? 0xFC : 0xFD;
                 }
                 // Commit the deferred 0xFC/0xFD states into flag memory.
                 if (glob->field_0x6C[0] != 0 && ok != 0) {
@@ -2765,12 +2765,12 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                         id = self->mQuestId + 0x220;
                     }
                     if (id != -1) {
-                        if (self->field_0x04 == 0xFC) {
+                        if (self->mFlagMemoryState == 0xFC) {
                             CtrlRemote_SetSharedBit(id, 0xFE);
-                            self->field_0x04 = 0xFE;
-                        } else if (self->field_0x04 == 0xFD) {
+                            self->mFlagMemoryState = 0xFE;
+                        } else if (self->mFlagMemoryState == 0xFD) {
                             CtrlRemote_SetSharedBit(id, 0xFF);
-                            self->field_0x04 = 0xFF;
+                            self->mFlagMemoryState = 0xFF;
                         }
                     }
                     return 1;
@@ -2905,7 +2905,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
                         return NULL;
                     }
                     u32 res = CtrlRemote_TouchBitByArg((u32)id);
-                    (&sWindowFlagBuffer)->field_0x04 = res;
+                    (&sWindowFlagBuffer)->mFlagMemoryState = res;
                     if (res == 1) {
                         return &sWindowFlagBuffer;
                     }
@@ -2961,7 +2961,7 @@ extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
             if (col.h == target) {
                 UIWin_SetTableFlag(&sWindowFlagBuffer, entry, v);
                 if (sWindowFlagBuffer.mWindowOpenGuard == 0 && UIWin_FlagBufCanShow(&sWindowFlagBuffer) != 0) {
-                    sWindowFlagBuffer.field_0x04 = 0;
+                    sWindowFlagBuffer.mFlagMemoryState = 0;
                     return &sWindowFlagBuffer;
                 }
             }

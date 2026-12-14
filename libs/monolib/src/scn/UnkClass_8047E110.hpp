@@ -63,19 +63,19 @@ struct ScnPtmf {
 // Spawn descriptor consumed by func_8047E110 (offsets are rebased against
 // the descriptor address itself).
 struct WalkSpawnDesc {
-    u32 field_0x0;
+    u32 nodeCount;       // 0x00 walk node count (name-guess)
     u32 offNodes;      // 0x04 relative pointer
     u32 field_0x8;
     u32 offEdges;      // 0x0C relative pointer
-    u32 field_0x10;
+    u32 walkTableEntryCount; // 0x10 walk-table entry count (name-guess)
     u32 offField14;    // 0x14 relative pointer
     u32 field_0x18;
     u32 offField1C;    // 0x1C relative pointer
     u32 field_0x20;
     u32 offField24;    // 0x24 relative pointer
     u32 offRef;        // 0x28 relative pointer to a DescRef block
-    f32 field_0x2C;
-    f32 field_0x30;
+    f32 waypointCellSize; // 0x2C quantized waypoint cell size (name-guess)
+    f32 vertClearanceMargin; // 0x30 added to 1.0f in init for the base vertical clearance (name-guess)
 };
 
 // Block referenced by WalkSpawnDesc::offRef.
@@ -145,15 +145,15 @@ class UnkClass_8047E110 {
 public:
     u32 spawnDesc; // 0x00 spawn descriptor (name-guess)
     ScnWalkNode* nodes;   // 0x04 node pool
-    u32 field_0x8;
+    u32 quantWaypointPool; // 0x08 quantized waypoint pool (name-guess)
     u32 rec10Pool; // 0x0C stride-10 record pool (name-guess)
     u32 field_0x10;
     u16* edges;           // 0x14 edge pool
-    f32 field_0x18;       // 0x18
-    f32 field_0x1C;
+    f32 waypointCellSize; // 0x18 quantized waypoint cell size (name-guess)
+    f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
     f32 vertClearance; // 0x20 vertical clearance (name-guess)
-    f32 field_0x24;
-    f32 field_0x28;
+    f32 heightDropLimit; // 0x24 max height drop to a neighbour (name-guess)
+    f32 heightRiseLimit; // 0x28 max height rise to a neighbour (name-guess)
     u32 field_0x2C;
     u32 field_0x30;
     u32 field_0x34;
@@ -169,9 +169,9 @@ public:
     f32 boxRadius;        // 0x7C walk-box radius (name-guess)
     f32 farthestMissDist2; // 0x80 farthest-miss dist^2 (name-guess)
     f32 bestProj;          // 0x84 best forward projection (name-guess)
-    f32 field_0x88;       // x-portal threshold scale
+    f32 portalScaleX;       // 0x88 x-portal threshold scale (name-guess)
     u8 pad_0x8C[4];
-    u16 field_0x90;
+    u16 contactFlags; // 0x90 contact-probe flags: bit 0 farthest miss, bit 1 best projection (name-guess)
     u8 field_0x92[2];
     u32 waypointTable; // 0x94 waypoint table pointer (name-guess)
     u32 tableCursor;   // 0x98 current table cursor (name-guess)

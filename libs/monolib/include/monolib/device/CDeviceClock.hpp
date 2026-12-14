@@ -39,7 +39,7 @@ public:
     u32 unk1C8;
     reslist<IDeviceClockFrame*> mFrameList; //0x1CC
     u32 unk1EC;
-    s64 unk1F0;
+    s64 mStartTime; //0x1F0 (name-guess: set to getTimeNow() at construction)
     s64 mUpdateTime; //0x1F8
     s64 mFrameStartTime; //0x200
     s64 mFrameDuration; //0x208

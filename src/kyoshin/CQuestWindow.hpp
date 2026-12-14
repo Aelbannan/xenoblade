@@ -90,17 +90,17 @@ public:
     u8  mWindowState;                        // 0xBC window state byte
     u8  padBD[0xC0 - 0xBD];                // 0xBD
     s32 mCursorIndex;                        // 0xC0 cursor selection index (signed; -1 hides cursor)
-    u32 field_0xC4;                        // 0xC4
+    u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
     u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
-    u32 field_0xCC;                        // 0xCC
+    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (bindIndexedEffect; name-guess)
     u32 mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
     u16 mRewardItemId0;                      // 0xD4 reward item id 0 (name-guess)
     u16 mRewardItemId1;                      // 0xD6 reward item id 1 (name-guess)
     u16 mRewardItemId2;                      // 0xD8 reward item id 2 (name-guess)
     u8  mRewardItemCount;                    // 0xDA reward item count/index (name-guess)
-    u32 field_0xDC;                        // 0xDC
-    u32 field_0xE0;                        // 0xE0
-    u8  field_0xE4;                        // 0xE4
+    u32 mRewardExp;                        // 0xDC bdat 'reward_exp' * 10 (txt_exp pane; name-guess)
+    u32 mRewardMoney;                      // 0xE0 bdat 'reward_money' * 10 (txt_gold00 pane; name-guess)
+    u8  mRewardMesKind;                    // 0xE4 bdat 'reward_mes' kind (1=message-only, 3=no item reward; name-guess)
     u32 mSavedPadFlags;                      // 0xE8 pad flags saved in ctor, restored by Term
 };
 
@@ -116,7 +116,7 @@ struct QuestWinObj {
     nw4r::lyt::Layout* mpLayout;             // 0x54 layout (enableAnimA/FC)
     u8 pad58[0x60 - 0x58];                   // 0x58
     u32 mChoiceResult;                       // 0x60 confirm result = cursor index + 1 (name-guess)
-    u8 field_64;                             // 0x64 (closeQuestWindow sets 1)
+    u8 mPendingRemoval;                    // 0x64 IUIWindow pending-removal flag (closeQuestWindow sets 1; name-guess)
     u8 pad65[0x88 - 0x65];                   // 0x65
     u32 mpWindowArcFile;                     // 0x88 window-arc file handle (idle gate)
     u32 mpCommonArcFile;                     // 0x8C common-arc file handle (idle gate)
@@ -128,17 +128,17 @@ struct QuestWinObj {
     u8 mWindowState;                           // 0xBC window state byte
     u8 padBD[0xC0 - 0xBD];                   // 0xBD
     s32 mCursorIndex;                          // 0xC0 cursor selection index (signed)
-    u32 field_0xC4;                          // 0xC4
+    u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
     u8 mReportOnly;                           // 0xC8 report-only flag (name-guess)
-    u32 field_0xCC;                          // 0xCC
+    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (bindIndexedEffect; name-guess)
     u32 mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (name-guess)
     u16 mRewardItemId0;                      // 0xD4 reward item id 0 (name-guess)
     u16 mRewardItemId1;                      // 0xD6 reward item id 1 (name-guess)
     u16 mRewardItemId2;                      // 0xD8 reward item id 2 (name-guess)
     u8 mRewardItemCount;                     // 0xDA reward item count/index (name-guess)
-    u32 field_0xDC;                          // 0xDC
-    u32 field_0xE0;                          // 0xE0
-    u8 field_0xE4;                           // 0xE4
+    u32 mRewardExp;                        // 0xDC bdat 'reward_exp' * 10 (txt_exp pane; name-guess)
+    u32 mRewardMoney;                      // 0xE0 bdat 'reward_money' * 10 (txt_gold00 pane; name-guess)
+    u8 mRewardMesKind;                     // 0xE4 bdat 'reward_mes' kind (1=message-only, 3=no item reward; name-guess)
     u32 mSavedPadFlags;                      // 0xE8 saved pad flags
     void enableAnimB();
 };

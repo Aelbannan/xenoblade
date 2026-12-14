@@ -67,9 +67,9 @@ public:
     CScn* mScene;                     // 0x5C
     CFileHandle* mFileHandle;         // 0x60 async file handle
     u8* field_64;                     // 0x64 palette / loaded data
-    u8* field_68;                     // 0x68 palette / loaded data (alias of 0x64)
+    u8* mTexData;                     // 0x68 loaded TPL texture/palette data (alias of 0x64; OnFileEvent binds it, cbRenderBefore reads it as CTaskGamePicTexData)
     GXTexObj mTexObj;                 // 0x6C loaded GX texture object (0x20: 0x6C..0x8B)
-    u8 field_8C;                      // 0x8C texture-ready flag (ctor zeroes it; cbRenderBefore gates on it)
+    u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)
     u8 field_8D[3];                   // 0x8D..0x8F gap after GXTexObj
     // 0x90-0xC4: colour fade state (current, from, to, countdown/total)
     ml::CCol4 mColCur;                // 0x90

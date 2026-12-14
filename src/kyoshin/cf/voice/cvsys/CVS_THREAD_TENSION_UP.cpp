@@ -42,7 +42,7 @@ void CVS_THREAD_TENSION_UP::update() {
     CVS_THREAD_TENSION_UP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->voiceHandle;
 
     if (handle != NULL) {
         // Voice still active: nothing to do.
@@ -50,17 +50,17 @@ void CVS_THREAD_TENSION_UP::update() {
             goto tail;
         }
 
-        if (self->field_0x24 == 4) {
-            handle = self->field_0x20;
-            self->field_0x28 = 0;
+        if (self->threadIndex == 4) {
+            handle = self->voiceHandle;
+            self->reversedFlag = 0;
             cf::CfObjectMove* embedded = handle;
             if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
                 return;
             }
         }
 
-        if (self->field_0x24 == 3) {
-            int ownerState = HpVoice_MapSubState(self->field_0x20);
+        if (self->threadIndex == 3) {
+            int ownerState = HpVoice_MapSubState(self->voiceHandle);
             int isThird;
             if (ownerState != 4) {
                 isThird = 0;
@@ -72,15 +72,15 @@ void CVS_THREAD_TENSION_UP::update() {
             }
 
             if (isThird != 0) {
-                handle = self->field_0x20;
-                self->field_0x28 = 0;
+                handle = self->voiceHandle;
+                self->reversedFlag = 0;
                 cf::CfObjectMove* embedded = handle;
                 if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
                     return;
                 }
             } else {
-                handle = self->field_0x20;
-                self->field_0x28 = 1;
+                handle = self->voiceHandle;
+                self->reversedFlag = 1;
                 cf::CfObjectMove* embedded = handle;
                 if (TryRequestVoice(self, embedded, 0x5DD) != 0) {
                     return;
@@ -106,7 +106,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->voiceHandle;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle == NULL) {
@@ -115,27 +115,27 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     // Retail lowers this as a sequential cmpwi/beq chain over the owner state;
     // each arm re-reads the flag byte.
-    switch (HpVoice_MapSubState(self->field_0x20)) {
+    switch (HpVoice_MapSubState(self->voiceHandle)) {
     case 1:
-        voiceId = (self->field_0x28 != 0) ? 0x5DF : 0x5E6;
+        voiceId = (self->reversedFlag != 0) ? 0x5DF : 0x5E6;
         break;
     case 2:
-        voiceId = (self->field_0x28 != 0) ? 0x5E0 : 0x5E7;
+        voiceId = (self->reversedFlag != 0) ? 0x5E0 : 0x5E7;
         break;
     case 3:
-        voiceId = (self->field_0x28 != 0) ? 0x5E1 : 0x5E8;
+        voiceId = (self->reversedFlag != 0) ? 0x5E1 : 0x5E8;
         break;
     case 4:
-        voiceId = (self->field_0x28 != 0) ? 0x5E2 : 0x5E9;
+        voiceId = (self->reversedFlag != 0) ? 0x5E2 : 0x5E9;
         break;
     case 5:
-        voiceId = (self->field_0x28 != 0) ? 0x5E3 : 0x5EA;
+        voiceId = (self->reversedFlag != 0) ? 0x5E3 : 0x5EA;
         break;
     case 6:
-        voiceId = (self->field_0x28 != 0) ? 0x5E4 : 0x5EB;
+        voiceId = (self->reversedFlag != 0) ? 0x5E4 : 0x5EB;
         break;
     case 7:
-        voiceId = (self->field_0x28 != 0) ? 0x5E5 : 0x5EC;
+        voiceId = (self->reversedFlag != 0) ? 0x5E5 : 0x5EC;
         break;
     default:
         voiceId = -1;
@@ -143,10 +143,10 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     }
 
     // Special-case overrides checked against the freshly selected ID.
-    if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, self->field_0x20) != 0) {
+    if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, self->voiceHandle) != 0) {
         voiceId = 0x89F;
     }
-    if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, self->field_0x20) != 0) {
+    if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, self->voiceHandle) != 0) {
         voiceId = 0x451;
     }
 
@@ -171,16 +171,16 @@ void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
 
 // us-802ab9b0 (TensUp_RemoveVoice)
 // Remove a voice by matching its embedded CCharVoice pointer against the
-// single slot (field_0x20). A cf::CfObjectActor stores the CCharVoice at offset
+// single slot (voiceHandle). A cf::CfObjectActor stores the CCharVoice at offset
 // 0x3E9C, so a non-null handle is biased by 0x3E9C before comparing.
 void CVS_THREAD_TENSION_UP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_TENSION_UP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->voiceHandle;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->field_0x20 = NULL;
+        self->voiceHandle = NULL;
     }
 }
 

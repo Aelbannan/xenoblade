@@ -53,11 +53,12 @@ bool IntersectionCapsule(const CAPSULE* pCapsule0, const CAPSULE* pCapsule1);
 // Global window-active flags cleared by the Term functions (.sbss words).
 extern u32 lbl_eu_80664C28;
 
-// Sub-object embedded at CErrMesEntry +0x09, managed by the func_802B5148 /
-// ErrWin_UpdateSub_515C / ErrWin_ClearAllLists_58A4 family. Its first byte is an active flag;
+// Sub-object embedded at CErrMesEntry +0x09, managed by the
+// ErrWin_ClearSubIfActive / ErrWin_UpdateSub_515C /
+// ErrWin_ClearAllLists_58A4 family. Its first byte is an active flag;
 // the rest of the layout is opaque to this TU.
 struct CErrMesSub {
-    u8 field_0;  // +0x00 - active flag
+    u8 isActive;  // +0x00 - active flag (cleared by Win_ClearAllLists)
     void Win_UpdateSub(int flag);
     void Win_ClearAllLists();
 };
@@ -71,9 +72,11 @@ struct CErrMesEntry {
 };
 
 // Error-message sub-object update (defined in this TU; declared extern "C" +
-// noinline so ErrWin_ResetRecord_4B84's call stays a direct `bl func_802B5148` instead
-// of an inlined stub body).
-extern "C" __declspec(noinline) void func_802B5148(CErrMesSub* sub);
+// noinline so ErrWin_ResetRecord_4B84's call stays a direct
+// `bl ErrWin_ClearSubIfActive` instead of an inlined stub body).
+// name-guess: body only calls Win_ClearAllLists() when the sub-object's
+// isActive flag is set; suffix follows this TU's ErrWin_*_<addr> helpers.
+extern "C" __declspec(noinline) void ErrWin_ClearSubIfActive(CErrMesSub* sub);
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.

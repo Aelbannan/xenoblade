@@ -29,15 +29,15 @@ public:
     u32 getFlags();
 
 private:
-    u32 field_04;
+    u32 mFlags;
     u8 field_08[0x14];        // 0x08..0x1C
     nw4r::ut::Font mFont;     // 0x1C
     u8 field_24[0x34];        // 0x24..0x58
-    u32 field_58;
-    u16 field_5C;
+    u32 mBufferSize;
+    u16 mLineHeight;
     u16 mMode;
     u16 mState;
     u16 field_5E_pad;
-    u32 field_60;
+    u32 mInitState;
 };
 

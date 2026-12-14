@@ -46,9 +46,9 @@ public:
     virtual ~CScnMem();
     virtual void vf0C() = 0;   // +0x0C pure (zero slot in retail vtable)
 
-    u32 field_0x4;   // +0x04 - init 0
+    u32 mRegionHandle;   // +0x04 - init 0; region handle stored by allocScnMem (name-guess)
     u32 mAllocId;    // +0x08 - MemManager alloc handle (init -1)
-    u32 field_0xc;   // +0x0c - init 0
+    u32 mAllocSize;   // +0x0c - init 0; size stored by allocScnMem, also passed to MemManager::create (name-guess)
 };
 
 

@@ -57,8 +57,8 @@ static void (cf::CtrlMoveEne::*sRateSelectors[])(u32* timer, f32* rate) = {
 // field_0x4C and raises the +0x800 flag.
 cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     mMoveHook = 0;
-    field_0x17C = 0;
-    field_0x180 = 0;
+    mStateFlags = 0;
+    mMoveFlags = 0;
     mIdleTimer = 0;
     mEscapeTimer = 0;
     field_0x190 = 0;
@@ -66,11 +66,11 @@ cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     field_0x168 = 0.0f;
     field_0x178 = 0.0f;
     field_0x196 = 0;
-    field_0x198 = 0;
+    mBattleTickTimer = 0;
     mVec138 = ml::CVec3::zero;
     mVec144 = ml::CVec3::zero;
-    field_0x160 = 10.0f;
-    field_0x164 = 0.0f;
+    mTargetHeight = 10.0f;
+    mApproachHeight = 0.0f;
     field_0x19C = 0.0f;
     field_0x18A = (u16)ml::math::mtRand(0x3c);
     startMoveHeading();
@@ -90,7 +90,7 @@ void cf::CtrlMoveEne::startMoveHeading() {
     maskMoveBaseFlags((void*)this);
     mMoveHook = &cf::CtrlMoveEne::UpdateMoveHeading;
     field_0x4C = mpDataPtr->mPosObj->CfObject_getMoveHeadAngle();
-    field_0x180 |= 0x800;
+    mMoveFlags |= 0x800;
 }
 
 void cf::CtrlMoveEne::startPursuit() {
@@ -158,9 +158,9 @@ static void A2C8CopyPos(cf::CtrlMoveEne* view,
 extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
     cf::CtrlMoveEne* view = self;
     moveBaseSyncVel((cf::CtrlMoveBase*)self);
-    view->field_0x17C &= 0x7F613E7F;
-    if ((view->field_0x17C & 0x1000u) == 0) {
-        if ((view->field_0x17C & 0x08000000u) == 0) {
+    view->mStateFlags &= 0x7F613E7F;
+    if ((view->mStateFlags & 0x1000u) == 0) {
+        if ((view->mStateFlags & 0x08000000u) == 0) {
             // Face the move-sub heading.
             cf::CFunc8008FE8CSub* sub =
                 (cf::CFunc8008FE8CSub*)self->mpDataPtr->mPosObj;
@@ -171,11 +171,11 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 nw4r::math::SinFIdx(40.7436637878418f * h);
             view->mVelocity.y = 0.0f;
         }
-        s16 t = (s16)(view->field_0x198 + 1);
-        view->field_0x198 = t;
-        view->field_0x17C |= 0x08000000;
+        s16 t = (s16)(view->mBattleTickTimer + 1);
+        view->mBattleTickTimer = t;
+        view->mStateFlags |= 0x08000000;
         if (t > 0x12C) {
-            view->field_0x198 = 0x12C;
+            view->mBattleTickTimer = 0x12C;
         }
         cf::CFunc8008B580Obj* obj = (cf::CFunc8008B580Obj*)(
             self->mpDataPtr->mPosObj
@@ -185,8 +185,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
         cf::CFunc8008A2C8F60* f60 =
             (cf::CFunc8008A2C8F60*)obj->field_3F60;
         if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
-            if (f60 != 0 && (self->field_0x180 & 0x8u) != 0) {
-                view->field_0x17C &= ~0x8000u;
+            if (f60 != 0 && (self->mMoveFlags & 0x8u) != 0) {
+                view->mStateFlags &= ~0x8000u;
                 setSnapFlags(f60, 0, 1, 0.0f);
                 reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_setMoveBusyState(0);
             }
@@ -203,15 +203,15 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 }
             }
             self->CheckActorState(obj, 1, actorStateOk);
-            u32 f180 = self->field_0x180;
+            u32 f180 = self->mMoveFlags;
             if ((f180 & 0x1C000000u) != 0) {
                 if ((f180 & 0x8u) != 0) {
-                    view->field_0x17C &= ~0x8000u;
+                    view->mStateFlags &= ~0x8000u;
                     u32 w3 = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0;
                     if (testActorStatus(obj, &w3, 0x1C) != 0) {
                         setSnapFlags(f60, 0, 1, 0.0f);
                         reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_setMoveBusyState(0);
-                    } else if ((view->field_0x17C & 0x800000u) != 0) {
+                    } else if ((view->mStateFlags & 0x800000u) != 0) {
                         setSnapFlags(f60, 0, 1, 0.0f);
                         reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_setMoveBusyState(0);
                     } else {
@@ -244,7 +244,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                         usePosY = 1;
                                     }
                                 }
-                                view->field_0x164 = f31;
+                                view->mApproachHeight = f31;
                                 view->mApproachHeightTimer = 0x3C;
                             } else {
                                 // Collision height-band scan.
@@ -256,7 +256,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                 s16 t192 = (s16)(view->mApproachHeightTimer - 1);
                                 view->mApproachHeightTimer = t192;
                                 if (t192 > 0) {
-                                    f31 = view->field_0x164;
+                                    f31 = view->mApproachHeight;
                                 } else {
                                     ml::CVec3 vec(0.0f,
                                                  3.0f,
@@ -306,13 +306,13 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                             }
                                         }
                                         if (probeHit != 0) {
-                                            view->field_0x164 =
+                                            view->mApproachHeight =
                                                 1.0f + f30;
                                         } else {
-                                            view->field_0x164 = f31;
+                                            view->mApproachHeight = f31;
                                         }
                                     } else {
-                                        view->field_0x164 = f31;
+                                        view->mApproachHeight = f31;
                                     }
                                     view->mApproachHeightTimer = 0x3C;
                                 }
@@ -329,13 +329,13 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 }
             }
         a2c8_b2c4:
-            u32 f180b = self->field_0x180;
+            u32 f180b = self->mMoveFlags;
             if ((f180b & 0x08000000u) != 0) {
                 f60->field_C |= 0x2000;
             } else if ((f180b & 0x04000000u) != 0) {
                 f60->field_C |= 0x4000;
             }
-            if ((self->field_0x180 & 0x40u) != 0) {
+            if ((self->mMoveFlags & 0x40u) != 0) {
                 f60->field_4EC |= 4;
             }
             // Heading / pursuit gates.
@@ -356,7 +356,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             } else {
                 obj->field_4550 &= ~0x200u;
             }
-            if ((view->field_0x17C & 0x02000000u) != 0) {
+            if ((view->mStateFlags & 0x02000000u) != 0) {
                 f32 f1;
                 if ((f60->field_4EC & 1u) != 0) {
                     view->field_0x19C = 0.0f;
@@ -366,7 +366,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                     view->field_0x19C = f1;
                     if (f1 >= 90.0f) {
                         if (f1 >= 150.0f) {
-                            view->field_0x17C &= 0xFC7FFFFF;
+                            view->mStateFlags &= 0xFC7FFFFF;
                             view->field_0x19C = 0.0f;
                         }
                         f1 = view->mSpeedScaleTarget;
@@ -405,7 +405,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         view->field_0x19C = f1;
                         if (f1 > 60.0f) {
                             view->field_0x19C = 60.0f;
-                            view->field_0x17C |= 0x02000000;
+                            view->mStateFlags |= 0x02000000;
                         }
                     } else {
                         view->mVec138.x = *(u32*)&pp->x;
@@ -422,8 +422,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 }
             }
             view->mFloatParam2 = 0.10000000149011612f;
-            if ((self->field_0x180 & 0x2u) != 0) {
-                view->field_0x17C &= 0xF9FFFFFF;
+            if ((self->mMoveFlags & 0x2u) != 0) {
+                view->mStateFlags &= 0xF9FFFFFF;
                 return;
             }
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) != 0) return;
@@ -444,7 +444,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 actor->CActorParam_addHp(-hp);
                 r0 = 1;
             } else if ((f4ec & 0x100000u) != 0) {
-                view->field_0x17C |= 0x40000000;
+                view->mStateFlags |= 0x40000000;
                 view->field_0x178 = 0.0f;
                 if (((cf::CFunc8008B580F60*)f60)->field_532 >= 100) {
                     f32 hp = actor->CActorParam_getHp();
@@ -456,13 +456,13 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             }
             if (r0 != 0) return;
             int commitMove = 1;
-            if ((view->field_0x17C & 0x04000000u) != 0) {
-                view->field_0x17C &= 0xFC7FFFFF;
+            if ((view->mStateFlags & 0x04000000u) != 0) {
+                view->mStateFlags &= 0xFC7FFFFF;
                 commitMove = 0;
                 skipMark = 1;
             } else if ((f60->field_4EC & 0x100u) == 0 ||
                        (obj->field_3374 & 0x100000u) != 0) {
-                if ((view->field_0x17C & 0x4u) != 0) {
+                if ((view->mStateFlags & 0x4u) != 0) {
                     void* b89 = lookupCA0ById(obj->field_45C0);
                     if (b89 != 0 && CPartsChange_ResolveLinkedObj() != 0) {
                         cf::CFunc8008B580Obj* ro =
@@ -477,7 +477,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                 (tgt->field_200 & 0x08000000u) != 0) {
                                 view->field_0x196 = 0;
                                 int r0b = 0;
-                                if ((self->field_0x180 & 0x40u) != 0) {
+                                if ((self->mMoveFlags & 0x40u) != 0) {
                                     if (f60->field_4F8 > 0.0f) {
                                         r0b = 1;
                                     } else {
@@ -487,7 +487,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                                     ->y;
                                         r0b = 0;
                                     }
-                                } else if ((self->field_0x180 & 0x8u) !=
+                                } else if ((self->mMoveFlags & 0x8u) !=
                                            0) {
                                     r0b = 1;
                                 } else if ((f60->field_4EC & 0x2u) == 0) {
@@ -506,13 +506,13 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         }
                     }
                 }
-                if ((view->field_0x17C & 0x40000000u) != 0) {
+                if ((view->mStateFlags & 0x40000000u) != 0) {
                     f32 f1 = view->field_0x178 + f28;
                     view->field_0x178 = f1;
                     if (f1 >= 90.0f) {
                         if (f1 <= 900.0f) {
                             view->field_0x178 = 0.0f;
-                            view->field_0x17C &= 0xBFFFFFFF;
+                            view->mStateFlags &= 0xBFFFFFFF;
                             return;
                         }
                     } else {
@@ -528,7 +528,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         commitMove = 0;
                     }
                 }
-                if ((self->field_0x180 & 0x40u) != 0) {
+                if ((self->mMoveFlags & 0x40u) != 0) {
                     if (resetTimer != 0) {
                         view->field_0x168 = 0.0f;
                     } else {
@@ -580,8 +580,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 f32 d2 = dx * dx + dz * dz;
                 f32 th;
                 int sel;
-                if ((view->field_0x17C & 0x800u) != 0) {
-                    if ((view->field_0x17C & 0x10u) != 0) {
+                if ((view->mStateFlags & 0x800u) != 0) {
+                    if ((view->mStateFlags & 0x10u) != 0) {
                         th = 10000.0f;
                         sel = 1;
                     } else {
@@ -589,7 +589,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         sel = 0;
                     }
                 } else {
-                    if ((view->field_0x17C & 0x10u) != 0) {
+                    if ((view->mStateFlags & 0x10u) != 0) {
                         th = 57600.0f;
                         sel = 1;
                     } else {
@@ -597,13 +597,13 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                         th = view->mAvoidDistSq;
                     }
                 }
-                if ((self->field_0x180 & 0x4u) != 0 || d2 >= th) {
+                if ((self->mMoveFlags & 0x4u) != 0 || d2 >= th) {
                     commitMove = 0;
                     if (sel != 1) {
-                        if ((self->field_0x180 & 0x100u) != 0) {
+                        if ((self->mMoveFlags & 0x100u) != 0) {
                             sel = 2;
                         }
-                        if ((self->field_0x180 & 0x400u) != 0) {
+                        if ((self->mMoveFlags & 0x400u) != 0) {
                             f28 = view->mAvoidDistSq;
                         } else {
                             f28 = cf::lbl_eu_804FB9C8[sel];
@@ -670,7 +670,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
             }
             if (commitMove != 0) {
                 int r0b = 0;
-                if ((self->field_0x180 & 0x40u) != 0) {
+                if ((self->mMoveFlags & 0x40u) != 0) {
                     if (f60->field_4F8 > 0.0f) {
                         r0b = 1;
                     } else {
@@ -680,7 +680,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                     ->y;
                         r0b = 0;
                     }
-                } else if ((self->field_0x180 & 0x8u) != 0) {
+                } else if ((self->mMoveFlags & 0x8u) != 0) {
                     r0b = 1;
                 } else if ((f60->field_4EC & 0x2u) == 0) {
                     r0b = 1;
@@ -690,7 +690,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 }
                 if (r0b != 0) return;
             }
-            if (skipMark == 0 && (view->field_0x17C & 0x4u) != 0) {
+            if (skipMark == 0 && (view->mStateFlags & 0x4u) != 0) {
                 // Mark the party targets with the +0x08000000 flag.
                 void* b89 = lookupCA0ById(obj->field_45C0);
                 if (b89 != 0) {
@@ -729,8 +729,8 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
         }
         return;
     }
-    if ((view->field_0x17C & 0x4000u) != 0) {
-        view->field_0x17C &= ~0x6000u;
+    if ((view->mStateFlags & 0x4000u) != 0) {
+        view->mStateFlags &= ~0x6000u;
         cf::CFunc8008B580Obj* obj2 = (cf::CFunc8008B580Obj*)(
             self->mpDataPtr->mPosObj
                 ? (u8*)self->mpDataPtr->mPosObj - 0x3E9C
@@ -739,7 +739,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
         if (reinterpret_cast<cf::CObjectState*>(&obj2->mSub2)
                 ->checkStateFlags(0x200) == 0) {
             obj2->field_3374 &= 0xFBFFFFFF;
-            view->field_0x17C &= 0xEFFFFFFF;
+            view->mStateFlags &= 0xEFFFFFFF;
         }
     }
 }
@@ -750,8 +750,8 @@ cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getMoveRecord() { retur
 void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
     cf::CtrlMoveEne* v = ctrl;
     moveBaseSyncVel((cf::CtrlMoveBase*)ctrl);
-    u32 flags = ctrl->field_0x17C & 0x7F613E7Fu;
-    ctrl->field_0x17C = flags;
+    u32 flags = ctrl->mStateFlags & 0x7F613E7Fu;
+    ctrl->mStateFlags = flags;
     if ((flags & 0x1000u) != 0) return;
     if ((flags & 0x08000000u) == 0) {
         // Face the +0xCC heading: velocity = {sin, 0, cos} of the scaled index.
@@ -762,12 +762,12 @@ void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
         v->mVelocity.y = 0.0f;
         v->mVelocity.z = cz;
     }
-    s16 t = ctrl->field_0x198;
-    u32 f17c = ctrl->field_0x17C | 0x08000000u;
-    ctrl->field_0x198 = t + 1;
-    ctrl->field_0x17C = f17c;
-    if (ctrl->field_0x198 > 300) {
-        ctrl->field_0x198 = 300;
+    s16 t = ctrl->mBattleTickTimer;
+    u32 f17c = ctrl->mStateFlags | 0x08000000u;
+    ctrl->mBattleTickTimer = t + 1;
+    ctrl->mStateFlags = f17c;
+    if (ctrl->mBattleTickTimer > 300) {
+        ctrl->mBattleTickTimer = 300;
     }
     cf::CfObj3F60View* f60;
     cf::CFunc8008B580Obj* obj =
@@ -779,21 +779,21 @@ void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
     f60 = obj->field_3F60;
     if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
         if (f60 == 0) return;
-        if ((ctrl->field_0x180 & 0x8u) == 0) return;
-        ctrl->field_0x17C &= ~0x10000u;
+        if ((ctrl->mMoveFlags & 0x8u) == 0) return;
+        ctrl->mStateFlags &= ~0x10000u;
         setSnapFlags(f60, 0, 1, 0.0f);
         ((cf::CfObject*)&obj->mSub2)->CfObject_setMoveBusyState(0);
         return;
     }
     if (f60 == 0) return;
     ctrl->CheckActorState(obj, 1, 0);
-    if ((ctrl->field_0x180 & 0x38u) != 0) {
-        if ((ctrl->field_0x180 & 0x8u) != 0) {
+    if ((ctrl->mMoveFlags & 0x38u) != 0) {
+        if ((ctrl->mMoveFlags & 0x8u) != 0) {
             // Death/forced-stop states: clear the +0x10000 move flag, then
             // check the bdat action columns 0x1C / 0x805 / 0x18 (each with a
             // fresh state word); on a hit kill the enemy via the flag object
             // and the sub-object's +0x150 slot.
-            ctrl->field_0x17C &= ~0x10000u;
+            ctrl->mStateFlags &= ~0x10000u;
             u32 w1 = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0;
             if (testActorStatus(obj, &w1, 0x1C) != 0) {
                 setSnapFlags(f60, 0, 1, 0.0f);
@@ -810,9 +810,9 @@ void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
             }
         }
         // Mirror the +0x10 / +0x20 flags into the battle sub-object.
-        if ((ctrl->field_0x180 & 0x10u) != 0) {
+        if ((ctrl->mMoveFlags & 0x10u) != 0) {
             f60->field_C |= 0x2000;
-        } else if ((ctrl->field_0x180 & 0x20u) != 0) {
+        } else if ((ctrl->mMoveFlags & 0x20u) != 0) {
             f60->field_C |= 0x4000;
         }
     }
@@ -822,7 +822,7 @@ void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* ctrl) {
         actor->CActorParam_addHp(-actor->CActorParam_getHp());
     } else if ((f4ec & 0x100000u) != 0) {
         ctrl->field_0x178 = 0.0f;
-        ctrl->field_0x17C |= 0x40000000u;
+        ctrl->mStateFlags |= 0x40000000u;
         if (((cf::CFunc8008B580F60*)f60)->field_532 >= 100) {
             actor->CActorParam_addHp(-actor->CActorParam_getHp());
         }
@@ -839,9 +839,9 @@ extern "C" void CtrlMoveEne_ForwardBaseRefresh(cf::CtrlMoveBase* move) { moveBas
 // Flag-guarded set of the +0x8000 flag bit and the +0x15C actor id; returns
 // 0 when the +0x2 bit is set (1 otherwise).
 int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg) {
-    u32 flags = ctrl->field_0x17C;
+    u32 flags = ctrl->mStateFlags;
     if (flags & 0x2u) {
-        ctrl->field_0x17C = flags | 0x8000u;
+        ctrl->mStateFlags = flags | 0x8000u;
         ctrl->mLatchedActorId = arg;
         return 0;
     }
@@ -850,17 +850,17 @@ int CtrlMoveEne_TryLatchTargetActor(cf::CtrlMoveEne* ctrl, int arg) {
 
 // Sets the +0x04000000 flag bit when the +0x08000000 bit is already set.
 void CtrlMoveEne_MarkActiveSteady(cf::CtrlMoveEne* ctrl) {
-    if (ctrl->field_0x17C & 0x08000000u) {
-        ctrl->field_0x17C |= 0x04000000u;
+    if (ctrl->mStateFlags & 0x08000000u) {
+        ctrl->mStateFlags |= 0x04000000u;
     }
 }
 
 // Clears the +0x4000 flag bit and resolves the +0x15C actor id; returns 1
 // only when the id resolves to a live action source.
 int CtrlMoveEne_ConsumeTargetResolve(cf::CtrlMoveEne* ctrl) {
-    u32 flags = ctrl->field_0x17C;
+    u32 flags = ctrl->mStateFlags;
     if (flags & 0x4000u) {
-        ctrl->field_0x17C = flags & ~0x4000u;
+        ctrl->mStateFlags = flags & ~0x4000u;
         if (findObjectById(ctrl->mLatchedActorId) != 0) {
             return 1;
         }
@@ -904,10 +904,10 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
     nw4r::math::VEC3Sub(diff, pos, *((cf::CfObject*)sub)->CfObject_getPosVector());
     f32 th = 0.30000001192092896f * f1;
     if (diff.x * diff.x + diff.z * diff.z >= th * th) {
-        if ((field_0x180 & 0x8u) != 0) {
+        if ((mMoveFlags & 0x8u) != 0) {
             // Adopt the point; return the normalized direction to the sub.
             mPosition = pos;
-            field_0x17C |= 0x20;
+            mStateFlags |= 0x20;
             *out = mPosition - *((cf::CfObject*)sub)->CfObject_getPosVector();
             if (out->x == 0.0f && out->y == 0.0f &&
                 out->z == 0.0f) {
@@ -966,7 +966,7 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
             }
             f32 span = hi - low;
             f32 lim = 0.30000001192092896f;
-            if ((field_0x180 & 0x40u) != 0) {
+            if ((mMoveFlags & 0x40u) != 0) {
                 if (sub->mTarget[0] != 0) {
                     lim = 0.5f *
                           ((cf::CFunc8008B9C0Target*)sub->mTarget[0])->field_0x508;
@@ -980,14 +980,14 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
                 if (span > lim) return 0;
             }
         } else {
-            if ((field_0x180 & 0x40u) != 0) return 0;
+            if ((mMoveFlags & 0x40u) != 0) return 0;
         }
         if (any) {
             pos.y = lo;
             if (moveBaseQuery((cf::CtrlMoveBase*)this, &pos) != 0) {
                 if (moveBaseUpdate(this, out, &pos, 0, 0) != 0) {
                     mPosition = pos;
-                    field_0x17C |= 0x20;
+                    mStateFlags |= 0x20;
                     return 1;
                 }
             }
@@ -1013,8 +1013,8 @@ void cf::CtrlMoveEne::CheckActorState(
     int mode = 10;
     int canMove = 1;
     int locked = 0;
-    if ((field_0x17C & 0x01000000u) == 0) {
-        field_0x17C |= 0x01000000;
+    if ((mStateFlags & 0x01000000u) == 0) {
+        mStateFlags |= 0x01000000;
         s32 speedClass = obj->field_15E4;
         if (1 <= speedClass && speedClass <= 6) {
             static f32 sSpeedClassScale[] = {0.7f, 0.7f, 0.7f, 2.0f, 4.5f, 4.5f};
@@ -1025,10 +1025,10 @@ void cf::CtrlMoveEne::CheckActorState(
         mSpeedScaleSmoothed = mSpeedScaleTarget;
     }
     if (active != 0) {
-        if ((field_0x180 & 0x80u) != 0) {
-            field_0x17C |= 0x800;
+        if ((mMoveFlags & 0x80u) != 0) {
+            mStateFlags |= 0x800;
         }
-        if ((field_0x17C & 0x200u) != 0) {
+        if ((mStateFlags & 0x200u) != 0) {
             int done = 1;
             void* b89 = lookupCA0ById(obj->field_45C0);
             if (b89 != 0) {
@@ -1062,15 +1062,15 @@ void cf::CtrlMoveEne::CheckActorState(
                 }
             }
             if (done != 0) {
-                field_0x17C &= ~0x200u;
+                mStateFlags &= ~0x200u;
             }
         }
-        if ((field_0x180 & 0x8u) != 0) {
+        if ((mMoveFlags & 0x8u) != 0) {
             u32 st1;
             u32 st2;
             if (testActorStatus(obj, &(st1 = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0), 0x805) != 0 ||
                 testActorStatus(obj, &(st2 = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0), 0x18) != 0) {
-                field_0x17C |= 0x00800000;
+                mStateFlags |= 0x00800000;
                 canMove = 1;
             } else {
                 canMove = 0;
@@ -1080,18 +1080,18 @@ void cf::CtrlMoveEne::CheckActorState(
         } else {
             u32 w = ((cf::CFunc8008B580Word*)obj->field_04->getStateData())->field_0;
             if (testActorStatus(obj, &w, 0x19) != 0) {
-                field_0x17C &= ~0x400u;
+                mStateFlags &= ~0x400u;
                 mode = 1;
                 canMove = 0;
                 locked = 1;
             }
         }
-        if ((field_0x180 & 0x48u) == 0 && canMove != 0 &&
+        if ((mMoveFlags & 0x48u) == 0 && canMove != 0 &&
             mpDataPtr->field_0x14 >= 0.1f) {
-            if ((field_0x17C & 0x400u) != 0) {
+            if ((mStateFlags & 0x400u) != 0) {
                 if (--mFallHoldTimer <= 0) {
                     mFallHoldTimer = 0;
-                    field_0x17C &= ~0x400u;
+                    mStateFlags &= ~0x400u;
                 }
                 if ((f60->field_4EC & 0x40000u) == 0) {
                     keepFlag = 0;
@@ -1109,7 +1109,7 @@ void cf::CtrlMoveEne::CheckActorState(
                     ((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                     fall = 0;
                 }
-                if ((field_0x180 & 0x200u) != 0 && fall == 0) {
+                if ((mMoveFlags & 0x200u) != 0 && fall == 0) {
                     f32 ground = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(0))->y;
                     if (reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_getPosVector()->y - ground >= 1.1f) {
                         fall = 1;
@@ -1119,16 +1119,16 @@ void cf::CtrlMoveEne::CheckActorState(
                     if ((f60->field_4EC & 0x40000u) == 0) {
                         mFallHoldTimer = 15;
                         keepFlag = 0;
-                        field_0x17C |= 0x400;
+                        mStateFlags |= 0x400;
                     }
                     mpDataPtr->field_0x14 = 0.0f;
-                } else if ((field_0x180 & 0x100u) != 0 &&
+                } else if ((mMoveFlags & 0x100u) != 0 &&
                            ((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y < 0.89f) {
                     mpDataPtr->field_0x14 = 0.0f;
                 }
             }
         }
-    } else if ((field_0x180 & 0x8u) != 0 || (f60->field_4EC & 0x2u) != 0) {
+    } else if ((mMoveFlags & 0x8u) != 0 || (f60->field_4EC & 0x2u) != 0) {
         canMove = 0;
     }
     if (canMove != 0) {
@@ -1149,9 +1149,9 @@ void cf::CtrlMoveEne::CheckActorState(
     }
     f60->field_494 = mSpeedScaleSmoothed;
     f60->field_490 = 2.0f * mSpeedScaleSmoothed;
-    if ((field_0x17C & 0x40u) != 0) {
+    if ((mStateFlags & 0x40u) != 0) {
         obj->field_455A = 0x10E;
-    } else if ((field_0x17C & 0x4u) != 0 && (f60->field_4EC & 0x400u) == 0) {
+    } else if ((mStateFlags & 0x4u) != 0 && (f60->field_4EC & 0x400u) == 0) {
         obj->field_455A = level + 0xD2;
     } else {
         obj->field_455A = level + 0xE6;
@@ -1171,35 +1171,35 @@ void cf::CtrlMoveEne::TickMoveControl() {
         (cf::CFunc8008D444Obj*)mpDataPtr->mPosObj;
     if (obj != 0) obj = (cf::CFunc8008D444Obj*)((u8*)obj - 0x3E9C);
     mFloatParam2 = 0.10000000149011612f;
-    if ((field_0x17C & 0x08000000u) != 0 &&
-        (field_0x17C & 0x1000u) == 0 &&
-        field_0x198 >= 90 && (field_0x180 & 0x2u) == 0) {
+    if ((mStateFlags & 0x08000000u) != 0 &&
+        (mStateFlags & 0x1000u) == 0 &&
+        mBattleTickTimer >= 90 && (mMoveFlags & 0x2u) == 0) {
         ResetMoveState(obj, 0);
     }
     // Reload after the opaque call: retail re-reads +0x17C from memory.
-    u32 newFlags = field_0x17C & ~0x5C000000u & ~0x400u;
-    field_0x17C = newFlags;
-    field_0x198 = 0;
+    u32 newFlags = mStateFlags & ~0x5C000000u & ~0x400u;
+    mStateFlags = newFlags;
+    mBattleTickTimer = 0;
     field_0x190 = 0;
     if (obj->field_3F60 != 0) {
         cf::CfObj3F60View* f60 = obj->field_3F60;
         CheckActorState(obj, 0, (newFlags >> 12) & 1u);
-        if ((field_0x180 & 0x38u) != 0) {
-            if ((field_0x180 & 0x8u) != 0) {
-                if ((field_0x17C & 0x10000u) == 0) {
-                    setSnapFlags(f60, 1, 1, field_0x160);
+        if ((mMoveFlags & 0x38u) != 0) {
+            if ((mMoveFlags & 0x8u) != 0) {
+                if ((mStateFlags & 0x10000u) == 0) {
+                    setSnapFlags(f60, 1, 1, mTargetHeight);
                     writeMoveSlotFloat((void*)this, 20.0f);
                 } else {
                     setSnapFlags(f60, 0, 1, 0.0f);
                 }
             }
-            if ((field_0x180 & 0x10u) != 0) {
+            if ((mMoveFlags & 0x10u) != 0) {
                 f60->field_C |= 0x2000;
-            } else if ((field_0x180 & 0x20u) != 0) {
+            } else if ((mMoveFlags & 0x20u) != 0) {
                 f60->field_C |= 0x4000;
             }
         }
-        if ((field_0x180 & 0x40u) != 0) {
+        if ((mMoveFlags & 0x40u) != 0) {
             f60->field_4EC |= 4;
         }
     }
@@ -1215,11 +1215,11 @@ void cf::CtrlMoveEne::TickMoveControl() {
 int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
     ml::CVec3* target = &mPosition;
     cf::CfObject* sub = mpDataPtr->mPosObj;
-    if ((field_0x17C & 0x40000u) != 0) {
+    if ((mStateFlags & 0x40000u) != 0) {
         f32 dx = mVec150.x - sub->CfObject_getPosVector()->x;
         f32 dz = mVec150.z - sub->CfObject_getPosVector()->z;
         if (dx * dx + dz * dz <= 1.0f) {
-            field_0x17C &= ~0x40000u;
+            mStateFlags &= ~0x40000u;
         } else {
             target = &mVec150;
         }
@@ -1232,7 +1232,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         moved = moveBaseUpdate(this, out, target, 1, 0);
     }
     if (moved != 0) {
-    if ((field_0x17C & 0x20000u) != 0) {
+    if ((mStateFlags & 0x20000u) != 0) {
         // Side-step probe: perpendicular to the move direction, alternating
         // sides with the timer parity and widening with the timer.
         ml::CVec3 base(sub->CfObject_getPosVector()->x,
@@ -1254,7 +1254,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
                 ml::CVec3 detour;
                 ml::CVec3::add(detour, *sub->CfObject_getPosVector(), offset);
                 mVec150 = detour;
-                field_0x17C = (field_0x17C | 0x40000) & ~0x20000u;
+                mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
                 field_0x18A = 30;
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
                 cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(mpDataPtr->mPosObj);
@@ -1263,7 +1263,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
                     (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
-                    field_0x17C |= 1;
+                    mStateFlags |= 1;
                 }
                 *out = dir;
                 mVelocity = *out;
@@ -1273,7 +1273,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         }
         field_0x18A--;
     } else if (field_0x18A-- == 0) {
-        if ((field_0x17C & 0x80000u) != 0) {
+        if ((mStateFlags & 0x80000u) != 0) {
             // Stuck: sweep straight down from just above the position.
             ml::CVec3 up(0.0f, 0.5f, 0.0f);
             ml::CVec3 probe;
@@ -1283,7 +1283,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
                 mEscapeTimer = 600;
             }
             field_0x18A = 15;
-            field_0x17C &= ~0x80000u;
+            mStateFlags &= ~0x80000u;
         } else {
             // Probe straight ahead along the move direction.
             ml::CVec3 base(sub->CfObject_getPosVector()->x,
@@ -1295,12 +1295,12 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi,
                                 &base, &dest, 2, 1, &sEneColiProbeBuffer) != 0) {
                 field_0x18A = 9;
-                field_0x17C |= 0x20000;
+                mStateFlags |= 0x20000;
             } else {
                 field_0x18A = 15;
             }
             if (mEscapeTimer >= 100) {
-                field_0x17C |= 0x80000;
+                mStateFlags |= 0x80000;
             }
         }
     }
@@ -1315,11 +1315,11 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
             reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
             ((cf::CfObject*)moveSub)->setStateBitFlag(4);
-            field_0x17C |= 1;
+            mStateFlags |= 1;
         }
     }
     } else {
-        field_0x17C &= ~0x60000u;
+        mStateFlags &= ~0x60000u;
     }
     return 0;
 }
@@ -1333,24 +1333,24 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
 // steps the timer and retries after a delay.
 void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 f1) {
     cf::CfObject* sub = mpDataPtr->mPosObj;
-    if ((field_0x17C & 0x40000u) != 0) {
+    if ((mStateFlags & 0x40000u) != 0) {
         f32 dx = mVec150.x - sub->CfObject_getPosVector()->x;
         f32 dz = mVec150.z - sub->CfObject_getPosVector()->z;
         if (dx * dx + dz * dz <= 1.0f) {
             field_0x18A = 0x3c;
-            field_0x17C &= ~0x60000u;
+            mStateFlags &= ~0x60000u;
         } else {
             if (moveBaseUpdate(this, out, &mVec150, 0, 0) != 0) {
                 u16 t = field_0x18A;
                 field_0x18A = t - 1;
                 if (t == 0) {
                     field_0x18A = 0x3c;
-                    field_0x17C &= ~0x60000u;
+                    mStateFlags &= ~0x60000u;
                     return;
                 }
             }
             field_0x18A = 0x3c;
-            field_0x17C &= ~0x60000u;
+            mStateFlags &= ~0x60000u;
             return;
         }
     }
@@ -1371,7 +1371,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
     } else {
         moveBaseUpdate(this, out, &mPosition, 0, 0);
     }
-    if ((field_0x17C & 0x20000u) != 0) {
+    if ((mStateFlags & 0x20000u) != 0) {
         // Probe the ground ahead: sub position plus a heading/rand-scaled
         // offset, gated on the +0x20000 flag and the +0x18A timer parity.
         ml::CVec3 tgt;
@@ -1398,7 +1398,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
             ml::CVec3 dest2 = *sub->CfObject_getPosVector() + scaled;
             if (moveBaseRoute(this, &dest2, 1) != 0) {
                 mVec150 = *sub->CfObject_getPosVector() + scaled;
-                field_0x17C = (field_0x17C | 0x40000) & ~0x20000u;
+                mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
                 field_0x18A = 0x96;
                 return;
             }
@@ -1407,7 +1407,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         field_0x18A = t;
         if (t >= 3) {
             field_0x18A = 0x3c;
-            field_0x17C &= ~0x60000u;
+            mStateFlags &= ~0x60000u;
         }
     } else {
         u16 t = field_0x18A;
@@ -1424,7 +1424,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
             if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi, &tgt, &dest,
                               2, 1, &sEneColiProbeBuffer) != 0) {
                 field_0x18A = 0;
-                field_0x17C |= 0x20000;
+                mStateFlags |= 0x20000;
             } else {
                 field_0x18A = 0x1e;
             }
@@ -1439,9 +1439,9 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
 // +0x08000000 battle flag, clears +0x200 of the +0x4550 word and refreshes the
 // movement data block.
 void cf::CtrlMoveEne::ResetMoveState(cf::CFunc8008D444Obj* obj, int flag) {
-    u32 flags = field_0x17C;
+    u32 flags = mStateFlags;
     field_0x168 = 0.0f;
-    field_0x17C = (flags | 0x1000) & 0xB9FFB7EF;
+    mStateFlags = (flags | 0x1000) & 0xB9FFB7EF;
     field_0x178 = 0.0f;
     field_0x19C = 0.0f;
     mIdleTimer = 0;
@@ -1452,7 +1452,7 @@ void cf::CtrlMoveEne::ResetMoveState(cf::CFunc8008D444Obj* obj, int flag) {
     if (flag != 0) {
         reinterpret_cast<cf::CObjectState*>(&obj->mSub)->setStateBitMask(0x200);
     } else {
-        field_0x17C |= 0x2000;
+        mStateFlags |= 0x2000;
     }
     obj->field_3374 |= 0x08000000;
     obj->field_4550 &= ~0x200u;
@@ -1488,21 +1488,21 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             : 0);
     cf::CfObj3F60View* f60 = obj->field_3F60;
     int keepMoving = 1;
-    if ((field_0x17C & 0x8u) != 0 && f60 != 0) {
+    if ((mStateFlags & 0x8u) != 0 && f60 != 0) {
         if (((CActParamAnim*)f60)->getAnimModelId() == 0x66) {
             keepMoving = 0;
         } else {
-            field_0x17C &= ~0x8u;
+            mStateFlags &= ~0x8u;
         }
     }
-    if ((field_0x17C & 0x1000u) == 0) goto d51c_938;
-    if ((field_0x17C & 0x20000000u) != 0) {
+    if ((mStateFlags & 0x1000u) == 0) goto d51c_938;
+    if ((mStateFlags & 0x20000000u) != 0) {
         // Battle-state track: refresh the +0x168 accumulator, then reset the
         // battle object once it crosses the threshold.
         mpDataPtr->field_0x14 =
             0.0f;
-        if (f60 != 0 && (field_0x180 & 0x8u) != 0) {
-            if (field_0x18E != 0) {
+        if (f60 != 0 && (mMoveFlags & 0x8u) != 0) {
+            if (mPartsMode != 0) {
                 setSnapFlags(f60, 0, 1, 0.0f);
                 setAnimPosVec(f60, &ml::CVec3::zero);
                 reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_setMoveBusyState(1);
@@ -1515,7 +1515,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
         field_0x168 =
             gmScene->getFrameDelta() * f31 + field_0x168;
         if (field_0x168 >= 150.0f) {
-            field_0x17C &= 0xDDFFC7FF;
+            mStateFlags &= 0xDDFFC7FF;
             D51CZeroSlots(obj);
             reinterpret_cast<cf::CObjectParam*>(&obj->mSub)->CObjectParam_signalActionEnd(0);
             if (((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
@@ -1538,7 +1538,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
     mSpeedScaleSmoothed = 0.10000000149011612f *
                             (0.699999988079071f - mSpeedScaleSmoothed) +
                         mSpeedScaleSmoothed;
-    field_0x17C &= ~0x8000u;
+    mStateFlags &= ~0x8000u;
     obj->field_455A = 0xF9;
     obj->field_3374 |= 0x08000000;
     ml::CVec3 z(0.0f, 0.0f, 0.0f);
@@ -1548,23 +1548,23 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
         // Close: turn toward the +0x144 target point and engage the move.
         cf::CFunc8008D51CSub* sub2 = &obj->mSub;
         ml::CVec3 diff = mVec144 - *reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getPosVector();
-        f32 th = (field_0x18E != 0) ? 0.25f
+        f32 th = (mPartsMode != 0) ? 0.25f
                                           : 1.0f;
         if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= th) {
-            if (field_0x18E != 0) {
+            if (mPartsMode != 0) {
                 reinterpret_cast<cf::CfObject*>(sub2)->CfObject_setMoveTargetVec(&mVec144);
             }
             mpDataPtr->field_0x14 =
                 0.0f;
-            field_0x17C |= 0x20000000;
+            mStateFlags |= 0x20000000;
             D51CZeroSlots(obj);
             reinterpret_cast<cf::CObjectParam*>(sub2)->CObjectParam_signalActionEnd(0);
             if (((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
                 dispatchItemLoad(obj, 3);
             }
             field_0x168 = 0.0f;
-            if ((field_0x180 & 0x8u) != 0 &&
-                field_0x18E != 0) {
+            if ((mMoveFlags & 0x8u) != 0 &&
+                mPartsMode != 0) {
                 cf::CfObj3F60View* w = obj->field_3F60;
                 if (w != 0) {
                     setSnapFlags(w, 0, 1, 0.0f);
@@ -1574,7 +1574,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             }
         } else {
             // Far: flee / close in with the +0x180 & 8 flag set.
-            if ((field_0x180 & 0x8u) != 0) {
+            if ((mMoveFlags & 0x8u) != 0) {
                 ml::CVec3 dir = mVec144 -
                                 *reinterpret_cast<cf::CfObject*>(sub2)->CfObject_getPosVector();
                 if (dir.x != 0.0f ||
@@ -1610,14 +1610,14 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
         reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_setMoveTargetVec(&mVec144);
         mpDataPtr->field_0x14 =
             0.0f;
-        field_0x17C |= 0x20000000;
+        mStateFlags |= 0x20000000;
         D51CZeroSlots(obj);
         reinterpret_cast<cf::CObjectParam*>(&obj->mSub)->CObjectParam_signalActionEnd(0);
         if (((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
             dispatchItemLoad(obj, 3);
         }
         field_0x168 = 0.0f;
-        if ((field_0x180 & 0x8u) != 0 && field_0x18E != 0) {
+        if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
             cf::CfObj3F60View* w = obj->field_3F60;
             if (w != 0) {
                 setSnapFlags(w, 0, 1, 0.0f);
@@ -1633,14 +1633,14 @@ d51c_780:
     reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_setMoveTargetVec(&mVec144);
     mpDataPtr->field_0x14 =
         0.0f;
-    field_0x17C |= 0x20000000;
+    mStateFlags |= 0x20000000;
     D51CZeroSlots(obj);
     reinterpret_cast<cf::CObjectParam*>(&obj->mSub)->CObjectParam_signalActionEnd(0);
     if (((cf::CActorParam*)obj)->CActorParam_isBattleLocked() == 0) {
         dispatchItemLoad(obj, 3);
     }
     field_0x168 = 0.0f;
-    if ((field_0x180 & 0x8u) != 0 && field_0x18E != 0) {
+    if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
         cf::CfObj3F60View* w = obj->field_3F60;
         if (w != 0) {
             setSnapFlags(w, 0, 1, 0.0f);
@@ -1670,19 +1670,19 @@ d51c_938:
     // fallthrough to the +0x100 / +0x200 timer flags
 
 d51c_97c:
-    if ((field_0x17C & 0x80u) != 0) {
-        if ((field_0x17C & 0x100u) != 0) {
-            s16 t = (s16)(field_0x188 - 1);
-            field_0x188 = (s16)t;
+    if ((mStateFlags & 0x80u) != 0) {
+        if ((mStateFlags & 0x100u) != 0) {
+            s16 t = (s16)(mAnimDelayTimer - 1);
+            mAnimDelayTimer = (s16)t;
             if (t <= 0) {
-                field_0x17C &= ~0x180u;
+                mStateFlags &= ~0x180u;
                 if (f60 != 0) {
                     startAnimSlot(reinterpret_cast<CActParamAnim*>(f60), 1, 0, 2, 0);
                 }
             }
         } else {
-            field_0x17C |= 0x100;
-            field_0x188 =
+            mStateFlags |= 0x100;
+            mAnimDelayTimer =
                 (s16)((ml::math::mtRand(0x3C) + 0x1E) * 0x1E);
             if (f60 != 0) {
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(f60), 1, 0, 0, 0);
@@ -1778,7 +1778,7 @@ void cf::CtrlMoveEne::InitMoveList() {
                 view->field_0x4C = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posX", i));
                 *(f32*)&view->field_0x50 = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posY", i));
                 *(f32*)&view->field_0x54 = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posZ", i));
-                view->field_0x17C |= 0x2;
+                view->mStateFlags |= 0x2;
                 view->field_0x70 |= 0x8;
                 if ((flags & 0x8u) != 0) {
                     view->field_0x70 |= 0x10;
@@ -1848,23 +1848,23 @@ void cf::CtrlMoveEne::initMove() {
     } else {
         active = (lookupCA0BySelf(obj) == 0);
     }
-    view->field_0x17C = 0;
+    view->mStateFlags = 0;
     view->mMoveMode = 0;
     if ((obj->field_3374 & 0x800u) != 0) {
         // MWCC forwards the just-stored zero into this read-modify-write
         // (retail: ori r0, <zero reg>, 0x40).
-        view->field_0x17C |= 0x40;
+        view->mStateFlags |= 0x40;
     }
     BdatValue row53;
     row53.w = ((cf::CfObjectEne*)obj)->getEneBdatColumn("snap");
     if (row53.b == 0) {
-        self->field_0x180 |= 1;
+        self->mMoveFlags |= 1;
     }
     if (active != 0) {
         // Battle state active: pick the hook / init path from the flags.
-        if ((view->field_0x17C & 0x40u) != 0) {
+        if ((view->mStateFlags & 0x40u) != 0) {
             self->startMoveHeading();
-            self->field_0x180 &= ~0x80000u;
+            self->mMoveFlags &= ~0x80000u;
         } else {
             BdatValue row58;
             row58.w = ((cf::CfObjectEne*)obj)->getEneBdatColumn("pop_type");
@@ -1911,7 +1911,7 @@ void cf::CtrlMoveEne::initMove() {
                 f32 sum = obj->field_44D8 + player->field_44D8;
                 cf::CfPartyInfo info;
                 info.InitRecord(&tmp20, f1, esc, seedOrCount, f31, sum);
-                if ((self->field_0x180 & 1) != 0) info.field_2D = 0;
+                if ((self->mMoveFlags & 1) != 0) info.field_2D = 0;
                 int r = CPartsChange_ProcessPartyInfo(&info, &view->mPosition);
                 if ((obj->field_3374 & 0x100u) != 0) {
                     view->field_0x58 |= 4;
@@ -1921,7 +1921,7 @@ void cf::CtrlMoveEne::initMove() {
                     view->field_0x58 |= 4;
                     reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_setMoveTargetVec(reinterpret_cast<const ml::CVec3*>(&view->mPosition));
                 }
-                if ((self->field_0x180 & 1) != 0) view->field_0x17C |= 0x200;
+                if ((self->mMoveFlags & 1) != 0) view->mStateFlags |= 0x200;
             }
         }
         // Commit the battle position and the movement-rate divisor.
@@ -1935,37 +1935,37 @@ void cf::CtrlMoveEne::initMove() {
         view->field_0x70 = 0;
         view->field_0x72 = 0;
         view->field_0x76 = 0;
-        view->field_0x17C |= 0x80000004u;
+        view->mStateFlags |= 0x80000004u;
         view->mMoveMode = 3;
     }
     // Shared tail: resolve the mode byte and the scale values.
-    view->field_0x18E = 0;
+    view->mPartsMode = 0;
     BdatValue row61;
     row61.w = ((cf::CfObjectEne*)obj)->getEneBdatColumn("posATR");
     u8 mode = row61.b;
     if ((obj->field_3374 & 0x100u) != 0) {
-        self->field_0x180 |= 0x8;
+        self->mMoveFlags |= 0x8;
         s16 m = (s16)view->mMoveMode;
         if (m != 1 && m != 2) {
             void* p = CPartsChange_FindPartsElem((void*)CPartsChange_GetActorTable(), obj);
             if (p != 0 && (*(u8*)((u8*)p + 0x24) & 0xB0) != 0) {
-                self->field_0x17C |= 0x10000;
+                self->mStateFlags |= 0x10000;
                 u8 b24 = *(u8*)((u8*)p + 0x24);
-                if ((b24 & 0x10) != 0) view->field_0x18E = 1;
-                else if ((b24 & 0x20) != 0) view->field_0x18E = 2;
-                else view->field_0x18E = 3;
+                if ((b24 & 0x10) != 0) view->mPartsMode = 1;
+                else if ((b24 & 0x20) != 0) view->mPartsMode = 2;
+                else view->mPartsMode = 3;
             }
         }
         BdatValue conv160;
         conv160.w = ((cf::CfObjectEne*)obj)->getEneBdatColumn("p_type");
         f32 f160 = (f32)conv160.s;
-        view->field_0x160 = f160;
-        if (mode == 1) view->field_0x160 = f160 * 0.10000000149011612f;
-        else if (mode == 2) view->field_0x160 = f160 * 0.009999999776482582f;
-        view->field_0x164 = view->field_0x160;
+        view->mTargetHeight = f160;
+        if (mode == 1) view->mTargetHeight = f160 * 0.10000000149011612f;
+        else if (mode == 2) view->mTargetHeight = f160 * 0.009999999776482582f;
+        view->mApproachHeight = view->mTargetHeight;
     }
-    if (mode == 5) self->field_0x180 |= 0x200;
-    if ((obj->field_3374 & 0x10000u) != 0) self->field_0x180 |= 0x40;
+    if (mode == 5) self->mMoveFlags |= 0x200;
+    if ((obj->field_3374 & 0x10000u) != 0) self->mMoveFlags |= 0x40;
     void* fp = getFP(obj->field_3F14);
     u32 bval = getBdatStringColumnValue(fp, "avoid",
                                         obj->field_3F28);
@@ -1973,26 +1973,26 @@ void cf::CtrlMoveEne::initMove() {
     rowC.w = bval;
     u8 v = rowC.b;
     view->mAvoidDistSq = (f32)v;
-    if (mode == 3 || v == 0xFF) self->field_0x180 |= 0x2;
-    else if (v == 0xFE) self->field_0x180 |= 0x4;
-    else if (v == 0xFD) self->field_0x180 |= 0x80;
+    if (mode == 3 || v == 0xFF) self->mMoveFlags |= 0x2;
+    else if (v == 0xFE) self->mMoveFlags |= 0x4;
+    else if (v == 0xFD) self->mMoveFlags |= 0x80;
     else if (v == 0xFC) {
-        self->field_0x180 |= 0x100;
+        self->mMoveFlags |= 0x100;
         view->mAvoidDistSq = 70.0f;
     } else if (v == 0xFB) {
-        self->field_0x180 |= 0x400;
+        self->mMoveFlags |= 0x400;
         view->mAvoidDistSq = 80.0f;
     }
     f32 f16C = view->mAvoidDistSq;
     if (f16C >= 5.0f) view->mAvoidDistSq = f16C * f16C;
     else view->mAvoidDistSq = 2500.0f;
-    if ((obj->field_3374 & 0x200u) != 0) self->field_0x180 |= 0x10;
-    if ((obj->field_3374 & 0x400u) != 0) self->field_0x180 |= 0x20;
+    if ((obj->field_3374 & 0x200u) != 0) self->mMoveFlags |= 0x10;
+    if ((obj->field_3374 & 0x400u) != 0) self->mMoveFlags |= 0x20;
     const u32* pw2 = (const u32*)reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_getPosVector();
     *(u32*)&view->field_0x00.x = pw2[0];
     *(u32*)&view->field_0x00.y = pw2[1];
     *(u32*)&view->field_0x00.z = pw2[2];
-    if ((self->field_0x180 & 0x40) != 0) {
+    if ((self->mMoveFlags & 0x40) != 0) {
         BdatValue conv4;
         conv4.w = ((cf::CfObjectEne*)obj)->getEneBdatColumn("p_type");
         f32 f4 = (f32)conv4.s;
@@ -2011,8 +2011,8 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
     cf::CtrlMoveEne* v = this;
     // Battle-start pulse: with the +0x18E mode, +0x8 flag and no +0x10000 flag,
     // dismiss the +0xC4 target icon and refresh the move sub's +0x150 slot.
-    if (v->field_0x18E != 0 && (this->field_0x180 & 0x8u) != 0 &&
-        (this->field_0x17C & 0x10000u) == 0) {
+    if (v->mPartsMode != 0 && (this->mMoveFlags & 0x8u) != 0 &&
+        (this->mStateFlags & 0x10000u) == 0) {
         void* c4 =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->mTarget[0];
         if (c4 != 0) {
@@ -2024,7 +2024,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
     // state bit is set in the +0x98 object; a live talk state makes the sub's
     // +0xC4 slot take over instead (returns nonzero -> skip heading logic).
     int done;
-    if ((this->field_0x17C & 1u) != 0) {
+    if ((this->mStateFlags & 1u) != 0) {
         cf::CfObjectMove* sub =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
         CScnItemModelNw4r* p98 = sub->mSubObj98;
@@ -2038,7 +2038,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
             done = 1;
             goto check;
         }
-        this->field_0x17C &= ~1u;
+        this->mStateFlags &= ~1u;
         done = 0;
     } else {
         done = 0;
@@ -2068,23 +2068,23 @@ check:
                 (p98->flags7A4 & 0x10000u) == 0) {
                 reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
                 ((cf::CfObject*)sub)->setStateBitFlag(4);
-                this->field_0x17C |= 1;
+                this->mStateFlags |= 1;
             }
         } else {
             // Not facing: with mode 2/3, raise the +0x10000 flag and issue the
             // matching battle-event / icon-dismiss sequence.
-            s16 mode = v->field_0x18E;
-            if (mode != 0 && (this->field_0x17C & 0x10000u) == 0 &&
+            s16 mode = v->mPartsMode;
+            if (mode != 0 && (this->mStateFlags & 0x10000u) == 0 &&
                 (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
                         ->mTarget[0] != 0) {
-                this->field_0x17C |= 0x10000;
+                this->mStateFlags |= 0x10000;
                 if (mode == 2) {
                     static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->setAnimModeArgs(1, 0, 0, 1);
                     setSnapFlags(
                         (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
                             ->mTarget[0],
                         0, 1, 0.0f);
-                    if ((this->field_0x180 & 0x8u) != 0) {
+                    if ((this->mMoveFlags & 0x8u) != 0) {
                         this->mpDataPtr->mPosObj->CfObject_setMoveBusyState(1);
                     }
                 } else if (mode == 3) {
@@ -2093,7 +2093,7 @@ check:
                         (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
                             ->mTarget[0],
                         0, 1, 0.0f);
-                    if ((this->field_0x180 & 0x8u) != 0) {
+                    if ((this->mMoveFlags & 0x8u) != 0) {
                         this->mpDataPtr->mPosObj->CfObject_setMoveBusyState(1);
                     }
                 }
@@ -2138,7 +2138,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
             this->field_0x54 = 0;
         }
     }
-    if ((this->field_0x17C & 0x20u) == 0) {
+    if ((this->mStateFlags & 0x20u) == 0) {
         if ((s32)this->field_0x54-- > 0) {
             return;
         }
@@ -2151,7 +2151,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
         ml::CVec3 dir;
         if (this->ProbeApproachPoint(&dir, this, *(f32*)&this->field_0x5C, 0.0f,
                                            retry) != 0) {
-            if ((this->field_0x180 & 8u) != 0 || moveBaseRoute(this, &this->mPosition, 1) != 0) {
+            if ((this->mMoveFlags & 8u) != 0 || moveBaseRoute(this, &this->mPosition, 1) != 0) {
                 // Face the approach point: commit the normalized direction.
                 dir = this->mPosition - *this->mpDataPtr->mPosObj->CfObject_getPosVector();
                 if (dir.x != 0.0f || dir.y != 0.0f || dir.z != 0.0f) {
@@ -2168,20 +2168,20 @@ void cf::CtrlMoveEne::UpdatePursuit() {
                     (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
-                    this->field_0x17C |= 1;
+                    this->mStateFlags |= 1;
                 }
                 this->mVelocity = dir;
             } else {
                 // Route blocked: sidestep for 12 frames.
                 this->field_0x54 = 12;
-                this->field_0x17C |= 0x100000;
+                this->mStateFlags |= 0x100000;
             }
         }
         this->mpDataPtr->field_0x14 = 0.0f;
         this->mIdleTimer = 0;
         return;
     }
-    if ((this->field_0x17C & 0x100000u) != 0) {
+    if ((this->mStateFlags & 0x100000u) != 0) {
         ml::CVec3 dir;
         moveBaseUpdate(this, &dir, &this->mPosition, 0, 0);
         if ((s32)this->field_0x54-- <= 0) {
@@ -2192,10 +2192,10 @@ void cf::CtrlMoveEne::UpdatePursuit() {
                 (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
                 reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
                 ((cf::CfObject*)moveSub)->setStateBitFlag(4);
-                this->field_0x17C |= 1;
+                this->mStateFlags |= 1;
             }
             this->mVelocity = dir;
-            this->field_0x17C &= ~0x100000u;
+            this->mStateFlags &= ~0x100000u;
         }
         this->mpDataPtr->field_0x14 = 0.0f;
         return;
@@ -2203,7 +2203,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
     // Clear the +1 state flag when the talk state is over; a live talk state
     // makes the sub's +0xC4 slot take over instead (skip the pursuit logic).
     int done;
-    if ((this->field_0x17C & 1u) != 0) {
+    if ((this->mStateFlags & 1u) != 0) {
         cf::CfObjectMove* moveSub = static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
         CScnItemModelNw4r* p98 = moveSub->mSubObj98;
         if (p98 != 0 && (p98->flags7A4 & 0x10000u) != 0) {
@@ -2215,7 +2215,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
             done = 1;
             goto check;
         }
-        this->field_0x17C &= ~1u;
+        this->mStateFlags &= ~1u;
     }
     done = 0;
 check:
@@ -2255,7 +2255,7 @@ check:
         &this->field_0x54, (f32*)&this->field_0x58);
     this->mEscapeTimer = 0;
     this->mIdleTimer = 0;
-    this->field_0x17C &= ~0x160020u;
+    this->mStateFlags &= ~0x160020u;
     this->mpDataPtr->field_0x14 = 0.0f;
     } else {
         return;
@@ -2283,7 +2283,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
         static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
     if (sub->mTarget[0] != 0) {
     if (sub->CfObject_checkTargetState() != 0) {
-    if ((this->field_0x17C & 0x20u) == 0) {
+    if ((this->mStateFlags & 0x20u) == 0) {
         // Wander: refresh the movement-rate divisor, then either pick a
         // random direction (when the +0x5C-scaled probe succeeds) or idle.
         if (this->field_0x50 != 0) {
@@ -2385,7 +2385,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
     // Flee over: clear the wander/flee flag bits.
     this->mEscapeTimer = 0;
     this->mIdleTimer = 0;
-    this->field_0x17C &= 0xFFF9FFDF;
+    this->mStateFlags &= 0xFFF9FFDF;
     } else {
         return;
     }
@@ -2400,7 +2400,7 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
 // StepMoveList's.
 // name-guess: checkGimmickScan
 int cf::CtrlMoveEne::checkGimmickScan() {
-    if ((field_0x17C & 0x8000u) != 0) {
+    if ((mStateFlags & 0x8000u) != 0) {
         mMoveHook = &cf::CtrlMoveEne::ScanGimmickTargets;
         field_0x72 = 0;
         mStepTimer = 0;
@@ -2408,10 +2408,10 @@ int cf::CtrlMoveEne::checkGimmickScan() {
         *(u32*)&mPosition.x = *(u32*)&field_0x4C;
         *(u32*)&mPosition.y = *(u32*)&field_0x50;
         *(u32*)&mPosition.z = *(u32*)&field_0x54;
-        if ((field_0x180 & 0x8u) != 0) {
-            field_0x160 = mPosition.y;
+        if ((mMoveFlags & 0x8u) != 0) {
+            mTargetHeight = mPosition.y;
         }
-        field_0x17C &= 0xFBFFFFFF;
+        mStateFlags &= 0xFBFFFFFF;
         mpDataPtr->field_0x14 = 0.0f;
         return 1;
     }
@@ -2433,7 +2433,7 @@ void cf::CtrlMoveEne::StepMoveList() {
     cf::CFunc8008FE8CSub* sub;
     if (checkGimmickScan()) return;
 
-    if ((view->field_0x17C & 0x20u) == 0) {
+    if ((view->mStateFlags & 0x20u) == 0) {
         u32 t = view->mStepTimer;
         view->mStepTimer = t - 1;
         if (t > 0) return;
@@ -2450,9 +2450,9 @@ void cf::CtrlMoveEne::StepMoveList() {
         *(u32*)&view->mPosition.x = *(u32*)&entry2->mPosX;
         *(u32*)&view->mPosition.y = *(u32*)&entry2->mPosY;
         *(u32*)&view->mPosition.z = *(u32*)&entry2->mPosZ;
-        view->field_0x17C |= 0x20;
-        if ((this->field_0x180 & 0x8u) != 0) {
-            view->field_0x160 = view->mPosition.y;
+        view->mStateFlags |= 0x20;
+        if ((this->mMoveFlags & 0x8u) != 0) {
+            view->mTargetHeight = view->mPosition.y;
             view->field_0x74 = 0x3C;
             view->field_0x70 |= 0x80;
         } else {
@@ -2481,7 +2481,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                      0x10000u) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
-                    view->field_0x17C |= 1;
+                    view->mStateFlags |= 1;
                 }
             } else if ((view->field_0x70 & 0x100u) != 0) {
                 view->field_0x70 |= 0x80;
@@ -2489,7 +2489,7 @@ void cf::CtrlMoveEne::StepMoveList() {
             } else if (sub->field_63C <= 10.0f) {
                 moveBaseUpdate(this, &dir, &view->mPosition, 0, 0);
                 view->mStepTimer = 12;
-                view->field_0x17C |= 0x100000;
+                view->mStateFlags |= 0x100000;
             } else {
                 moveBaseUpdate(this, &dir, &view->mPosition, 0, 0);
                 ml::CVec3 d = view->mPosition - *reinterpret_cast<cf::CfObject*>(sub)->CfObject_getPosVector();
@@ -2512,7 +2512,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                      0x10000u) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
-                    view->field_0x17C |= 1;
+                    view->mStateFlags |= 1;
                 }
             }
             if ((view->field_0x70 & 0x80u) != 0) {
@@ -2521,7 +2521,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                 return;
             }
         }
-    } else if ((view->field_0x17C & 0x100000u) != 0) {
+    } else if ((view->mStateFlags & 0x100000u) != 0) {
         // Pursuit: turn toward the controller position, then hand off.
         ml::CVec3 dir;
         moveBaseUpdate(this, &dir, &view->mPosition, 0, 0);
@@ -2540,12 +2540,12 @@ void cf::CtrlMoveEne::StepMoveList() {
              0x10000u) == 0) {
             reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
             reinterpret_cast<cf::CObjectState*>(sub)->setStateBitFlag(4);
-            view->field_0x17C |= 1;
+            view->mStateFlags |= 1;
         }
         *(u32*)&view->mVelocity.x = *(u32*)&dir.x;
         *(u32*)&view->mVelocity.y = *(u32*)&dir.y;
         *(u32*)&view->mVelocity.z = *(u32*)&dir.z;
-        view->field_0x17C &= ~0x100000u;
+        view->mStateFlags &= ~0x100000u;
         this->mpDataPtr->field_0x14 =
             0.0f;
         return;
@@ -2553,7 +2553,7 @@ void cf::CtrlMoveEne::StepMoveList() {
 
     // Talk-state takeover / +0x74 heading gate / pursuit distance.
     int r0 = 0;
-    if ((view->field_0x17C & 1u) != 0) {
+    if ((view->mStateFlags & 1u) != 0) {
         sub = (cf::CFunc8008FE8CSub*)this->mpDataPtr->mPosObj;
         CScnItemModelNw4r* p98 = sub->field_98;
         if (p98 != 0 &&
@@ -2570,11 +2570,11 @@ void cf::CtrlMoveEne::StepMoveList() {
             }
         }
         if (r0 == 0) {
-            view->field_0x17C &= ~1u;
+            view->mStateFlags &= ~1u;
         }
     }
     if (r0 != 0) return;
-    view->field_0x17C |= 0x10000000;
+    view->mStateFlags |= 0x10000000;
     if ((view->field_0x70 & 0x80u) != 0) {
         s16 t74 = (s16)(view->field_0x74 - 1);
         view->field_0x74 = (s16)t74;
@@ -2592,7 +2592,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                                                  : 1.0f;
     int beyondReach = (dist2 > th);
     ml::CVec3 dir74(0.0f, 0.0f, 0.0f);
-    if ((this->field_0x180 & 0x8u) != 0 ||
+    if ((this->mMoveFlags & 0x8u) != 0 ||
         (view->field_0x70 & 0x40u) != 0) {
         ml::CVec3 d = view->mPosition - *reinterpret_cast<cf::CfObject*>(sub)->CfObject_getPosVector();
         if (d.x != 0.0f || d.y != 0.0f ||
@@ -2615,7 +2615,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         f32 dot = dir74.x * sin + dir74.z * cos;
         if (dot <= 0.0f) {
             view->mStepTimer = 6;
-            view->field_0x17C |= 0x100000;
+            view->mStateFlags |= 0x100000;
             this->mpDataPtr->field_0x14 =
                 0.0f;
             return;
@@ -2677,11 +2677,11 @@ void cf::CtrlMoveEne::StepMoveList() {
         setMoveFacing((cf::CtrlMoveBase*)this, &dir74, view->field_0x6C);
     }
     if (beyondReach != 0) {
-        if ((this->field_0x180 & 0x8u) != 0) {
+        if ((this->mMoveFlags & 0x8u) != 0) {
             // Keep the sub within reach of the controller.
             if (sub->field_C4 == 0 || sub->field_98 == 0) {
                 ml::CVec3 stk = *reinterpret_cast<cf::CfObject*>(sub)->CfObject_getPosVector();
-                f32 diff = view->field_0x160 - stk.y;
+                f32 diff = view->mTargetHeight - stk.y;
                 if (fabsf(diff) > 1.0f) {
                     if (diff > 0.0f) {
                         stk.y += 0.25f;
@@ -2693,16 +2693,16 @@ void cf::CtrlMoveEne::StepMoveList() {
             }
             return;
         }
-        view->field_0x17C &= 0xFFEFFFDF;
+        view->mStateFlags &= 0xFFEFFFDF;
         cf::CfMoveSubEntry* entry4 =
             &view->mMoveEntries[(s16)view->mCurrMoveEntryIndex];
         if ((entry4->mFlags & 0x8u) != 0) {
             if (sub->field_C4 != 0) {
                 reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(0x66, 0, -1, 1);
-                view->field_0x17C |= 0x8;
+                view->mStateFlags |= 0x8;
             }
         } else if ((entry4->mFlags & 0x10u) != 0) {
-            view->field_0x17C |= 0x80;
+            view->mStateFlags |= 0x80;
         }
         cf::CfMoveSubEntry* entry5 =
             &view->mMoveEntries[(s16)view->mCurrMoveEntryIndex];
@@ -2794,7 +2794,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
             }
         }
         view->mStepTimer = 0;
-        view->field_0x17C &= 0xFFE9FFDF;
+        view->mStateFlags &= 0xFFE9FFDF;
         this->mpDataPtr->field_0x14 =
             0.0f;
         view->mIdleTimer = 0;
@@ -2804,7 +2804,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
     // Gate set: step it and run the approach / pursuit logic. Retail keeps
     // the move sub-object in a callee-saved register across the branches.
     view->field_0x72 = view->field_0x72 - 1;
-    u32 flags = view->field_0x17C;
+    u32 flags = view->mStateFlags;
     cf::CFunc80090DB4Sub* sub =
         (cf::CFunc80090DB4Sub*)this->mpDataPtr->mPosObj;
     if ((flags & 0x20u) == 0) {
@@ -2816,11 +2816,11 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         ml::CVec3 out;
         if (this->ProbeApproachPoint(&out, (cf::CtrlMoveEne*)entry,
                           entry->mPatR, 0.0f, 0) != 0) {
-            if ((this->field_0x180 & 0x8u) == 0 &&
+            if ((this->mMoveFlags & 0x8u) == 0 &&
                 moveBaseRoute(this, &view->mPosition, 1) == 0) {
                 // Probe rejected: retry after a short delay.
                 view->mStepTimer = 12;
-                view->field_0x17C |= 0x100000;
+                view->mStateFlags |= 0x100000;
             } else {
                 // Commit: turn the sub toward the adopted point and mirror
                 // the normalized direction into the velocity.
@@ -2843,7 +2843,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
                      0x10000u) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(sub2)->setAnimModeArgs(3, 0, -1, 1);
                     reinterpret_cast<cf::CObjectState*>(sub2)->setStateBitFlag(4);
-                    view->field_0x17C |= 1;
+                    view->mStateFlags |= 1;
                 }
                 *(u32*)&view->mVelocity.x = *(u32*)&dir.x;
                 *(u32*)&view->mVelocity.y = *(u32*)&dir.y;
@@ -2874,12 +2874,12 @@ void cf::CtrlMoveEne::StepMoveEntry() {
                  0x10000u) == 0) {
                 reinterpret_cast<cf::CfObjectMove*>(sub2)->setAnimModeArgs(3, 0, -1, 1);
                 reinterpret_cast<cf::CObjectState*>(sub2)->setStateBitFlag(4);
-                view->field_0x17C |= 1;
+                view->mStateFlags |= 1;
             }
             *(u32*)&view->mVelocity.x = *(u32*)&dir.x;
             *(u32*)&view->mVelocity.y = *(u32*)&dir.y;
             *(u32*)&view->mVelocity.z = *(u32*)&dir.z;
-            view->field_0x17C &= ~0x100000u;
+            view->mStateFlags &= ~0x100000u;
         }
         this->mpDataPtr->field_0x14 =
             0.0f;
@@ -2906,7 +2906,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
             }
         }
         if (done == 0) {
-            view->field_0x17C &= ~1u;
+            view->mStateFlags &= ~1u;
         }
     }
     if (done != 0) return;
@@ -2961,7 +2961,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
     view->mIdleTimer = 0;
     view->mStepTimer = entry->mWaitTime * 30;
     view->mEscapeTimer = 0;
-    view->field_0x17C &= 0xFFE9FFDF;
+    view->mStateFlags &= 0xFFE9FFDF;
     this->mpDataPtr->field_0x14 =
         0.0f;
 }
@@ -2972,16 +2972,16 @@ void cf::CtrlMoveEne::StepMoveEntry() {
 // two-tick gate before scanning the gimmick list for nearby targets to mark.
 inline void cf::CtrlMoveEne::markGimmickTarget(int actorId, int flag) {
     if (static_cast<cf::CfObjectMove*>(mpDataPtr->mPosObj)->mTarget[0] != 0) {
-        field_0x17C |= 0x4010;
+        mStateFlags |= 0x4010;
         mLatchedActorId = actorId;
         if (flag != 0) {
-            field_0x17C |= 0x800;
+            mStateFlags |= 0x800;
         }
     }
 }
 
 void cf::CtrlMoveEne::ScanGimmickTargets() {
-    if ((this->field_0x17C & 0x8000u) != 0) {
+    if ((this->mStateFlags & 0x8000u) != 0) {
         f32 dx = this->mPosition.x -
                  this->mpDataPtr->mPosObj->CfObject_getPosVector()->x;
         f32 dz = this->mPosition.z -
@@ -2998,14 +2998,14 @@ void cf::CtrlMoveEne::ScanGimmickTargets() {
                 if ((static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
                         ->mTarget[0] != 0) {
                     static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->setAnimModeArgs(0x66, 0, -1, 1);
-                    this->field_0x17C |= 0x8;
+                    this->mStateFlags |= 0x8;
                 }
             } else if ((this->field_0x70 & 0x20u) != 0) {
-                this->field_0x17C |= 0x80;
+                this->mStateFlags |= 0x80;
             }
         }
         this->field_0x72 = this->field_0x72 + 1;
-        this->field_0x17C |= 0x10000000u;
+        this->mStateFlags |= 0x10000000u;
         if (this->field_0x72 >= 2) {
             // Scan the gimmick list: mark any target whose XZ distance to the
             // move sub is at most the threshold.
@@ -3021,12 +3021,12 @@ void cf::CtrlMoveEne::ScanGimmickTargets() {
                 if (nw4r::math::VEC3LenSq(diff) <= th) {
                     u8* t = (u8*)gimmick->CfObject_getCurrentTarget();
                     if (t != 0) {
-                        ((cf::CtrlMoveEne*)(t + 0x84))->markGimmickTarget(this->mLatchedActorId, (this->field_0x180 >> 7) & 1);
+                        ((cf::CtrlMoveEne*)(t + 0x84))->markGimmickTarget(this->mLatchedActorId, (this->mMoveFlags >> 7) & 1);
                     }
                 }
             }
             markGimmickTarget(mLatchedActorId, 0);
-            this->field_0x17C &= ~0x8000u;
+            this->mStateFlags &= ~0x8000u;
         } else {
             this->mpDataPtr->field_0x14 =
                 0.0f;
@@ -3038,7 +3038,7 @@ void cf::CtrlMoveEne::ScanGimmickTargets() {
     this->mMoveHook = &cf::CtrlMoveEne::StepMoveList;
     this->field_0x72 = 0;
     this->mStepTimer = 0;
-    this->field_0x17C &= ~0x20u;
+    this->mStateFlags &= ~0x20u;
     this->mpDataPtr->field_0x14 =
         0.0f;
 }
@@ -3076,8 +3076,8 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
 
     player = (cf::CFunc80091864Actor*)CPartsChange_ResolveLinkedObj();
     if (player == 0) {
-        if ((this->field_0x180 & 0x8) != 0) {
-            this->field_0x160 = this->field_0x00.y;
+        if ((this->mMoveFlags & 0x8) != 0) {
+            this->mTargetHeight = this->field_0x00.y;
         }
         this->mpDataPtr->field_0x14 =
             0.0f;
@@ -3089,7 +3089,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
     }
 
     int blocked = 0;
-    if ((this->field_0x17C & 1) != 0) {
+    if ((this->mStateFlags & 1) != 0) {
         cf::CfObjectMove* movesub =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj);
         CScnItemModelNw4r* s98 = movesub->mSubObj98;
@@ -3105,7 +3105,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
             blocked = 1;
         }
         if (blocked == 0) {
-            this->field_0x17C &= ~1u;
+            this->mStateFlags &= ~1u;
         }
     }
     if (blocked != 0) return;
@@ -3142,14 +3142,14 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         *(u32*)&goal.x = this->field_0x00.x;
         *(u32*)&goal.y = this->field_0x00.y;
         *(u32*)&goal.z = this->field_0x00.z;
-        if ((this->field_0x180 & 0x8) != 0) {
+        if ((this->mMoveFlags & 0x8) != 0) {
             if ((player->field_3374 & 0x100) != 0) {
-                this->field_0x160 =
+                this->mTargetHeight =
                     reinterpret_cast<cf::CfObject*>(&player->mSub)
                         ->CfObject_getPosVector()
                         ->y;
             } else {
-                this->field_0x160 =
+                this->mTargetHeight =
                     1.5f +
                     reinterpret_cast<cf::CfObject*>(&player->mSub)
                         ->CfObject_getPosVector()
@@ -3246,16 +3246,16 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         cf::CfPartyInfo pi;
         pi.InitRecord(&pos, head2, (int)esc, (int)seedOrCount, partyR,
                       ene->field_44D8 + player->field_44D8);
-        if ((this->field_0x180 & 1) != 0) pi.field_2D = 0;
-        if ((this->field_0x180 & 0x8) != 0) {
+        if ((this->mMoveFlags & 1) != 0) pi.field_2D = 0;
+        if ((this->mMoveFlags & 0x8) != 0) {
             pi.field_2D = 0;
             if ((player->field_3374 & 0x100) != 0) {
-                this->field_0x160 =
+                this->mTargetHeight =
                     reinterpret_cast<cf::CfObject*>(&player->mSub)
                         ->CfObject_getPosVector()
                         ->y;
             } else {
-                this->field_0x160 =
+                this->mTargetHeight =
                     1.5f +
                     reinterpret_cast<cf::CfObject*>(&player->mSub)
                         ->CfObject_getPosVector()
@@ -3267,7 +3267,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         int ok = CPartsChange_ProcessPartyInfo(&pi, &goal);
         int accept = 1;
         if (ok != 0) {
-            if ((this->field_0x17C & 0x80000000u) != 0 && esc == 1) {
+            if ((this->mStateFlags & 0x80000000u) != 0 && esc == 1) {
                 s16 n = (s16)(this->field_0x76 + 1);
                 this->field_0x76 = n;
                 if (n <= 6) {
@@ -3293,12 +3293,12 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 CopyVecWords(this->mVec144, this->field_0x00);
                 this->field_0x58 = st;
                 if ((st & 4) != 0 &&
-                    (this->field_0x17C & 0x80000000u) != 0) {
+                    (this->mStateFlags & 0x80000000u) != 0) {
                     reinterpret_cast<cf::CfObject*>(&ene->mSub)
                         ->CfObject_setMoveTargetVec(
                             reinterpret_cast<const ml::CVec3*>(&this->field_0x00));
                 }
-                this->field_0x17C &= 0x7FFFFFFFu;
+                this->mStateFlags &= 0x7FFFFFFFu;
             }
         }
         if (planned != 0) {
@@ -3311,7 +3311,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                             ->CfObject_getPosVector();
             }
         }
-        this->field_0x17C &= ~0x200u;
+        this->mStateFlags &= ~0x200u;
         this->field_0x58 = (u16)(this->field_0x58 & ~4u);
     }
 
@@ -3451,7 +3451,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 0) {
             reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
             ((cf::CfObject*)sub)->setStateBitFlag(4);
-            this->field_0x17C |= 1;
+            this->mStateFlags |= 1;
         }
         f32 ps = nw4r::math::SinFIdx(40.7436637878418f * ph);
         f32 pc = nw4r::math::CosFIdx(40.7436637878418f * ph);
@@ -3463,7 +3463,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         return;
     }
 
-    this->field_0x17C &= ~0x8000u;
+    this->mStateFlags &= ~0x8000u;
     f32 scaled =
         speed * *reinterpret_cast<cf::CfObject*>(&ene->mSub)
                      ->CfObject_getMoveRateScale();
@@ -3575,7 +3575,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
     ml::CVec3 savedVel = this->mVelocity;
     ml::CVec3 dir;
     ml::CVec3 goal2 = goal;
-    if ((this->field_0x180 & 0x8) != 0) {
+    if ((this->mMoveFlags & 0x8) != 0) {
         aimMoveTarget(this, &dir, &goal2, 0);
     } else {
         this->TrackMoveTarget(&dir, &goal2,
@@ -3606,7 +3606,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                      0x10000) == 0) {
                     reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)sub)->setStateBitFlag(4);
-                    this->field_0x17C |= 1;
+                    this->mStateFlags |= 1;
                 }
                 this->field_0x58 = (u16)(this->field_0x58 & ~0x80u);
             } else if ((this->field_0x58 & 0x80) == 0) {
@@ -3780,7 +3780,7 @@ void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
         }
         *out2 = result;
         *out1 = 0x3C;
-        this->field_0x17C |= 0x80;
+        this->mStateFlags |= 0x80;
     } else {
         f32 div = *this->mpDataPtr->mPosObj->CfObject_getMoveRateScale();
         f32 result;
@@ -3814,7 +3814,7 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
         }
         *out2 = result;
         *out1 = 0x3C;
-        this->field_0x17C |= 0x80;
+        this->mStateFlags |= 0x80;
     } else {
         if (r >= 0x3C) {
             *out2 = 1.0f;

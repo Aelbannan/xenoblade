@@ -33,15 +33,15 @@ namespace cf {
  *   0x00-0x18  base CVS_THREAD fields, vptr at 0x1C
  *   0x20-0x2B  3 voice-handle slots (slotHandles[3])
  *   0x2C-0x37  3 voice-ID slots    (slotIds[3])
- *   0x38       field_0x38: number of scheduled voices (limit / count)
- *   0x3C       field_0x3c: current slot index
+ *   0x38       voiceCount: number of scheduled voices (limit / count)
+ *   0x3C       currentSlotIndex: current slot index
  */
 class CVS_THREAD_BUF : public CVS_THREAD {
 public:
-    CVS_THREAD_BUF(cf::CfObjectActor** handles, int* ids, int count) : field_0x3c(0) {
+    CVS_THREAD_BUF(cf::CfObjectActor** handles, int* ids, int count) : currentSlotIndex(0) {
         memcpy(slotHandles, handles, sizeof(slotHandles));
         memcpy(slotIds, ids, sizeof(slotIds));
-        field_0x38 = count;
+        voiceCount = count;
     }
 
     // owner1/owner2/arg are forwarded unchanged to BufVxFillSchedDesc.
@@ -56,8 +56,8 @@ public:
 
     cf::CfObjectActor* slotHandles[3];  // 0x20-0x2B: per-slot voice handles
     int           slotIds[3];      // 0x2C-0x37: per-slot voice IDs
-    int           field_0x38;      // 0x38: scheduled voice count (limit)
-    int           field_0x3c;      // 0x3C: current slot index
+    int           voiceCount;        // 0x38: scheduled voice count (limit)
+    int           currentSlotIndex;  // 0x3C: current slot index
 };
 
 } // namespace cf

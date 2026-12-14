@@ -57,13 +57,13 @@ int CfRes_checkMask_64A08(u8* res, u32 mask);
 int CfRes_dispatchLoad(void* self, u32 packed, int flag, int kind);
 
 struct CfRes_64994 {
-    u32 field_00;
-    u32 field_04;
-    u32 field_08;
+    u32 flags;        // 0x00 - flags word (ResInfoEntry twin at +0x00; bit-tested by isInUse)
+    u32 packedToken;  // 0x04 - packed resource token (stored by CfRes_packFourFields; compared by cmpField4Eq)
+    u32 data;         // 0x08 - data word (ResInfoEntry `data`, cleared alongside the token/handle on abort)
     u8 _0C[0x14];
     u32 field_20;
     u32 field_24;
-    u32 field_28;
+    u32 fileHandle;   // 0x28 - pending device file handle word (CDeviceFile::cancel; isReading tests it)
 
     void initStruct();
 };

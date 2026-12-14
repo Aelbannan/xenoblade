@@ -124,7 +124,7 @@ struct CamEventBody {
     u32   stateWord;   // +0x50 - state/flag word (0 gates pickWeightedRow)
     u8    _54[0x5E - 0x54];
     u16   typeB;   // +0x5E - type passed to CamEvtCheckCapability
-    f32   field_0x60;   // +0x60
+    f32   baseDamage;   // +0x60 - move-record base damage (unk60; <= 4.0f selects state 1 in pickWeightedRow)
 };
 
 

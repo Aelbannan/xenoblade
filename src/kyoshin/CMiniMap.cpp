@@ -1791,7 +1791,7 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
 }
 
 // Move: per-frame minimap process update. Early-exit gate chain, then a
-// four-state machine on mField8D4 (0 off / 1 fade-in / 2 active / 3 fade-out)
+// four-state machine on mDisplayState (0 off / 1 fade-in / 2 active / 3 fade-out)
 // that arms the clock+minimap animations, followed by the clock layout state
 // machine (mClock.mState) that advances the clock hand to the game time.
 // Snap the clock hand animation to the current play time.
@@ -1813,7 +1813,7 @@ void CMenuMiniMap2::Move() {
         (gmPauseFlags & 0x200000)) return;
     if (isMapSelectActive() || MapSelectSCIsCreated()) return;
 
-    switch (mField8D4) {
+    switch (mDisplayState) {
     case 0: {
         // Idle -> fade in: no menu overlay, clock and minimap loaded, and the
         // clock-show flag (mField38) plus minimap ready bit both set.
@@ -1823,7 +1823,7 @@ void CMenuMiniMap2::Move() {
         // Load the cached resource first (retail hoists lwz r5,0xc4 above the
         // store sequence); the fresh GetResource result merges into it.
         u8* res = mMiniMap.mSub.mData;
-        mField8D4 = 1;
+        mDisplayState = 1;
         mClock.mState = 1;
         mClock.mTransDone = 0;
         mMiniMap.mState = 1;
@@ -1840,14 +1840,14 @@ void CMenuMiniMap2::Move() {
     case 1:
         // Fade-in done once both sub-layouts report finished.
         if (mClock.mTransDone != 0 && mMiniMap.mTransDone != 0) {
-            mField8D4 = 2;
+            mDisplayState = 2;
         }
         break;
     case 2:
         // Active -> fade out: camera is in the map mode and event flag 0x1000
         // is cleared, so restart both animations.
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
-            mField8D4 = 3;
+            mDisplayState = 3;
             mClock.mState = 3;
             mClock.mTransDone = 0;
             if (mClock.mLayout != 0) {
@@ -1868,7 +1868,7 @@ void CMenuMiniMap2::Move() {
         // Fade-out done -> back to idle.
         if (mClock.mReady != 0) {
             if ((mMiniMap.mSub.mReady != 0 ? mMiniMap.mReady : 0) != 0) {
-                mField8D4 = 0;
+                mDisplayState = 0;
             }
         }
         break;
@@ -1909,7 +1909,7 @@ void CMenuMiniMap2::Move() {
     if (gmGameFlags & 0xBFE40000) return;
     if (isVisionAnimating()) return;
     // Active state: Classic/Wiimote A dismisses the minimap.
-    if (mField8D4 == 2) {
+    if (mDisplayState == 2) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
         // Pre-mangled form with an int arg: retail emits `li r3,-1` before the
@@ -1951,7 +1951,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
 
 // Real constructor: base-class vptrs and member subobjects are constructed by
 // MWCC; only the scene pointer and trailing flag byte are body assignments.
-CMenuMiniMap2::CMenuMiniMap2(CScn* scn) : mScn(scn), mField8D4(0) {}
+CMenuMiniMap2::CMenuMiniMap2(CScn* scn) : mScn(scn), mDisplayState(0) {}
 
 // Singleton factory for the minimap process.
 CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
@@ -1980,7 +1980,7 @@ void MiniMapResetLayoutAnims(void) {
     // from g so the pointer is not saved across bctrl (retail: r31 only).
     CMenuMiniMap2* g = (CMenuMiniMap2*)spMiniMap2;
     if (g != 0) {
-        g->mField8D4 = 3;
+        g->mDisplayState = 3;
         g->mClock.mState = 3;
         g->mClock.mTransDone = 0;
         nw4r::lyt::Layout* lay = g->mClock.mLayout;
@@ -2030,11 +2030,11 @@ extern "C" void sinit_8011C418() {
 MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
     f32 zero = 0.0f;
     table->field_00 = 0;
-    table->field_08 = 0;
-    table->field_0C = zero;
-    table->field_13C = 0;
+    table->mLayout = 0;
+    table->mScale = zero;
+    table->mMarkerParentPane = 0;
     Bdat_GetTable_AA34();
-    table->field_04 = (u32)getFP("landmarklist");
+    table->mBdatTable = (u32)getFP("landmarklist");
     // Inner 5-wide sweep: the two flat flag columns share one running byte
     // row offset, so MWCC recomputes their address as base+index with the
     // column delta in the displacement, while the u16/pane rows get pointer
@@ -2042,10 +2042,10 @@ MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
     u32 idx = 0;
     for (u32 i = 0; i < 3; i++) {
         for (u32 j = 0; j < 5; j++) {
-            table->field_10[i][j] = 0;
-            table->field_100[i][j] = 0;
+            table->mMarkerIds[i][j] = 0;
+            table->mMarkerPanes[i][j] = 0;
             table->field_2E[idx + j] = 0;
-            table->field_3D[idx + j] = 0;
+            table->mPaneAttached[idx + j] = 0;
         }
         idx += 5;
     }
@@ -2058,23 +2058,23 @@ MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
 // flag into the marker tables (max 15 entries; hitting 16 ends the scan).
 // ============================================================================
 void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
-    this->field_08 = (u32)layout;
-    this->field_04 = (u32)table;
-    this->field_0C = scale;
+    this->mLayout = (u32)layout;
+    this->mBdatTable = (u32)table;
+    this->mScale = scale;
 
     // Marker parent pane, looked up once through the layout's pane manager.
-    this->field_13C = ((nw4r::lyt::Layout*)layout)->GetRootPane()->FindPaneByName("txt_land", true);
+    this->mMarkerParentPane = ((nw4r::lyt::Layout*)layout)->GetRootPane()->FindPaneByName("txt_land", true);
 
     Bdat_GetTable_AA34();
-    u16 count = Bdat_GetMaxRow_B1EC((void*)this->field_04);
+    u16 count = Bdat_GetMaxRow_B1EC((void*)this->mBdatTable);
     // Loaded after the row count (retail keeps the constant off the fast path).
     f32 zero = 0.0f;
     u8 n = 0;
     for (u16 i = 1; i <= count; i++) {
-        if ((int)gCurFldMapRow != (int)(u8)BdatGetU8Direct((const void*)this->field_04,
+        if ((int)gCurFldMapRow != (int)(u8)BdatGetU8Direct((const void*)this->mBdatTable,
                                    "mapID", i))
             continue;
-        if ((u8)BdatGetU8Direct((const void*)this->field_04,
+        if ((u8)BdatGetU8Direct((const void*)this->mBdatTable,
                               "category", i) == 2)
             continue;
 
@@ -2093,11 +2093,11 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
             PaneSetVtxColorAll(pane, -1);            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetVisible(true);
         }
         if (pane == 0) continue;
-        this->field_100[0][n] = pane;
-        this->field_10[0][n] = i;
+        this->mMarkerPanes[0][n] = pane;
+        this->mMarkerIds[0][n] = i;
         bdatGetPosXYZ(&pos, i);
-        this->field_4C[0][n] = pos;
-        this->field_3D[n] = 0;
+        this->mMarkerPositions[0][n] = pos;
+        this->mPaneAttached[n] = 0;
         if (n >= 15) return;
         n++;
     }
@@ -2109,7 +2109,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
 // at +0x3E9C is addressed with a constant displacement.
 void MiniMapPlaceMarkers(void* self, u32 row) {
     MiniMapTable* table = (MiniMapTable*)self;
-    if (table->field_08 == 0) return;
+    if (table->mLayout == 0) return;
 
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -2126,18 +2126,18 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
         }
     }
 
-    f32 scale = 45.0f * table->field_0C;
+    f32 scale = 45.0f * table->mScale;
     for (u8 j = 0; j < 16; j++) {
-        u16 markerId = table->field_10[0][j];
+        u16 markerId = table->mMarkerIds[0][j];
         if (markerId == 0) return;
-        if (table->field_100[0][j] == 0) continue;
+        if (table->mMarkerPanes[0][j] == 0) continue;
         if (CtrlRemote_TouchBitByArg(markerId + 0x20c8) == 0) continue;
 
         // Marker in the player's band -> the pane is shown and positioned.
         bool found = false;
         for (u8 k = 1; k <= count; k++) {
             s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-            if ((f32)v > table->field_4C[0][j].y) {
+            if ((f32)v > table->mMarkerPositions[0][j].y) {
                 if (best == k) found = true;
                 break;
             }
@@ -2146,24 +2146,24 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
         // diff via operator-: VEC3Sub temp + set() copy, so MWCC allocates the
         // temp as a temporary (retail: temp@sp+8, out@sp+0x20).
         ml::CVec3 diff = *player->CfObject_getPosVector() -
-                         table->field_4C[0][j];
+                         table->mMarkerPositions[0][j];
         f32 lenSq = nw4r::math::VEC3LenSq(diff);
         if (lenSq > scale * scale || !found) {
             // Out of range: detach the marker pane from the root.
-            if (table->field_3D[j] != 0) {
-                table->field_13C->RemoveChild(table->field_100[0][j]);
-                table->field_3D[j] = 0;
+            if (table->mPaneAttached[j] != 0) {
+                table->mMarkerParentPane->RemoveChild(table->mMarkerPanes[0][j]);
+                table->mPaneAttached[j] = 0;
             }
         } else {
             // In range: attach the pane on first use, then place it.
-            if (table->field_3D[j] == 0) {
-                table->field_13C->PrependChild(table->field_100[0][j]);
-                table->field_100[0][j]->SetVisible(true);
-                table->field_3D[j] = 1;
+            if (table->mPaneAttached[j] == 0) {
+                table->mMarkerParentPane->PrependChild(table->mMarkerPanes[0][j]);
+                table->mMarkerPanes[0][j]->SetVisible(true);
+                table->mPaneAttached[j] = 1;
             }
-            nw4r::lyt::Pane* pane = table->field_100[0][j];
-            s32 gx = -(s32)(diff.x / table->field_0C);
-            s32 gz = (s32)(diff.z / table->field_0C);
+            nw4r::lyt::Pane* pane = table->mMarkerPanes[0][j];
+            s32 gx = -(s32)(diff.x / table->mScale);
+            s32 gz = (s32)(diff.z / table->mScale);
             pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
         }
     }

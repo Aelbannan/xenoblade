@@ -10,16 +10,16 @@ void* findObjectById(int id);
 
 namespace cf {
 
-// Reset the talk help: enable the switch flag and clear the state byte.
+// Reset the talk help: enable the switch flag and clear the latched condition.
 void CHelp_Talk::reset() {
     CHelpSwitch::reset();
-    field_0x16 = false;
+    mConditionMet = false;
 }
 
 // Evaluate whether the talk help condition is satisfied.
 //
-// NOTE (open item): retail schedules the `field_0x16 = true` store before the
-// field_0x10 guard load (`li r0,1 ; stb ; lwz`); this build hoists the load
+// NOTE (open item): retail schedules the `mConditionMet = true` store before the
+// mTalkTargetId guard load (`li r0,1 ; stb ; lwz`); this build hoists the load
 // above the store (`lwz ; li r3,1 ; stb`).  Everything else - control flow,
 // sizes, save set and the this -> r29 / voice -> r31 / flag -> r30 colours -
 // reproduces retail exactly.  Same cross-version scheduler split documented
@@ -42,10 +42,10 @@ UNKWORD CHelp_Talk::isTriggered() {
     // Slot 0x20 is CHelpSwitch::changeSwitch (not a Talk-only vf20).
     if (changeSwitch(voiceActive)) {
         if (voiceActive) {
-        field_0x16 = true;
+        mConditionMet = true;
 
-        // If field_0x10 is set, validate it against the talk target's id (+0x8C).
-        if (field_0x10 != 0) {
+        // If mTalkTargetId is set, validate it against the talk target's id (+0x8C).
+        if (mTalkTargetId != 0) {
             cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             // The embedded CfObjectMove's CObjectParam slot yields the actor id.
@@ -54,16 +54,16 @@ UNKWORD CHelp_Talk::isTriggered() {
                     targetResult->CObjectParam_getSelfObjectId()))->getSelfIfActive()
                 : nullptr;
 
-            field_0x16 = targetObj != nullptr && field_0x10 == targetObj->field_8C;
+            mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->mActorId;
         }
 
-        // If state is still set and field_0x14 is set, check a global flag.
-        if (field_0x16 && field_0x14 != 0) {
-            field_0x16 = CtrlRemote_TouchBitByArg(0x7D0) != 0;
+        // If the condition is still met and mCheckTouchBit7D0 is set, check a global flag.
+        if (mConditionMet && mCheckTouchBit7D0 != 0) {
+            mConditionMet = CtrlRemote_TouchBitByArg(0x7D0) != 0;
         }
 
-        // If state is still set and field_0x15 is set, check the actor's state id.
-        if (field_0x16 && field_0x15 != 0) {
+        // If the condition is still met and mCheckActorState is set, check the actor's state id.
+        if (mConditionMet && mCheckActorState != 0) {
             cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             // vtable 0x228: current state id; success when it equals 3.
@@ -75,11 +75,11 @@ UNKWORD CHelp_Talk::isTriggered() {
             if (stateObj != nullptr && stateObj->vf228() == 3) {
                 stateOk = true;
             }
-            field_0x16 = stateOk;
+            mConditionMet = stateOk;
         }
         } else {
-            // No voice active: report the current state byte as-is.
-            return field_0x16;
+            // No voice active: report the current latched condition as-is.
+            return mConditionMet;
         }
     }
     return false;

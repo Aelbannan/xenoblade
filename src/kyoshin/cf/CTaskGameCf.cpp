@@ -31,7 +31,7 @@ extern u32 __ptmf_null[3];
 // CTTask ctor (vtable + null PTMFs) and the derived vtable/member stores, then
 // create() calls it directly (no placement-new null guard).
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
-    : unk_54(0),
+    : mFlags(0),
       pTaskGame(reinterpret_cast<CTaskGame*>(taskGame)),
       mMapId(1),
       mMapSub(1),
@@ -40,9 +40,9 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     mScriptName.mString[0] = 0;
     mScriptName.mLength = 0;
     if (arg2 != 0) {
-        unk_54 |= 8;
+        mFlags |= 8;
     } else {
-        unk_54 = 0;
+        mFlags = 0;
     }
 }
 
@@ -62,7 +62,7 @@ CTaskGameCf* CTaskGameCf::getInstance() {
 }
 
     void CTaskGameCf::reqExit(){
-        unk_54 |= 1;
+        mFlags |= 1;
         if(cf::CfGameManager::isManagerInitialized()){
             gmPauseFlags |= 0x200000;
         }
@@ -133,8 +133,8 @@ void CTaskGameCf::setPooledMove(){
 
     void CTaskGameCf::bootGameWorld(){
         // New-game/continue boot path: build the battle scene, managers and UI
-        // tasks. Bit 3 of unk_54 marks a restart (skip the scene-color reset).
-        if(!(unk_54 & 8)){
+        // tasks. Bit 3 of mFlags marks a restart (skip the scene-color reset).
+        if(!(mFlags & 8)){
             (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
@@ -143,13 +143,13 @@ void CTaskGameCf::setPooledMove(){
 
         // No mission ids queued: fresh campaign (extra controller setup path).
         bool newCampaign = mMapId == 0 && mMapSub == 0;
-        bool padInit = (unk_54 & 8) == 0;
+        bool padInit = (mFlags & 8) == 0;
         if(newCampaign){
             padInit = false;
         }
 
         UnkClass_8007DAE0_init(pTaskGame->getScene(), pTaskGame->unk70, padInit);
-        cf::CfGameManager::setPauseMode((unk_54 >> 3) & 1);
+        cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
 
         if((gmPauseFlags & 0x01000000) == 0){
             // Scene argument is evaluated before the MEM2 handle query.
@@ -208,7 +208,7 @@ void CTaskGameCf::setPooledMove(){
         CDeviceVI::setGammaValue(Class_80296898::getInstance()->mFrameCount - 1);
 
         // volatile forces MWCC to emit the retail load/test + reload/clear shape
-        volatile u32& flags = unk_54;
+        volatile u32& flags = mFlags;
         if(flags & 1){
             flags &= ~1u;
 
@@ -243,7 +243,7 @@ void CTaskGameCf::beginExit() {
         CUICfManager::getInstance()->SetRemove();
     }
 
-    setUnk54(2, false);
+    setFlagBit(2, false);
     pTaskGame->getScene()->unk_3E4 = 1;
     mExitWaitCount = 2;
     mMoveFunc = &CTaskGameCf::waitExit;
@@ -252,7 +252,7 @@ void CTaskGameCf::beginExit() {
     void CTaskGameCf::waitExit(){
         mExitWaitCount--;
         if(mExitWaitCount <= 0){
-            if(!chkUnk54(2)){
+            if(!chkFlagBit(2)){
                 CfGameManager::teardownGameManager();
             }
             cf::CfObjectSelectorObj::destroy();
@@ -263,7 +263,7 @@ void CTaskGameCf::beginExit() {
 void CTaskGameCf::finishExit() {
     CScnNw4r* sceneData = pTaskGame->getScene();
     sceneData->unk_3E4 = 0;
-    unk_54 |= 2;
+    mFlags |= 2;
 }
 
 } //namespace cf

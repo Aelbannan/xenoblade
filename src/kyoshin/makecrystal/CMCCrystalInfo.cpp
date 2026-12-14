@@ -349,16 +349,16 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data,
     buf.count = count;
     buf.str = (char*)BdatTouchStringCell("MNU_item", "name",
                                    0x1e - (count - 1));
-    buf.field21 = 0;
+    buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item2);
         u16 n = (u16)inst2->getSlotSkillId((CItemData*)item2, (u8)i);
         if (n > 0) {
-            buf.names[buf.field21] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
+            buf.names[buf.storedEntryCount] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", n);
             CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)item2);
-            buf.flags[buf.field21] = (u8)inst3->getSlotSkillValue((CItemData*)item2, (u8)i);
-            buf.field21++;
+            buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue((CItemData*)item2, (u8)i);
+            buf.storedEntryCount++;
         }
     }
     // Word-pair block copy of the buffer (counted lwzu/stwu loop under -O4,s).
@@ -387,7 +387,7 @@ void CMCCrystalInfo::ShowSlots(u16 arg2, CMCCItemHandle* item) {
     *++dst = *++src;
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_value30",
                   slots.str, 0);
-    u8 count = slots.field21;
+    u8 count = slots.storedEntryCount;
     for (u8 i = 0; i < count; i++) {
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, buf, slots.names[i], 0);
@@ -415,8 +415,8 @@ void CMCCrystalInfo::ClearTexts() {
 }
 
 // Sets the ready/active flags once both the layout and its resource accessor
-// are present.
-void func_8021B500(CMCCrystalInfo* info) {
+// are present. // name-guess: ActivateIfReady
+void ActivateIfReady(CMCCrystalInfo* info) {
     if (info->mLayout == 0 || info->mField30 == 0) return;
     info->mIsActive = 1;
     info->mEnabled = 1;
@@ -543,7 +543,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         sPane2Alpha0.a = sPane2Color0.a;
         sPane2Alpha1.a = sPane2Color1.a;
 
-        func_8021B500(this);
+        ActivateIfReady(this);
         mFileHandle1 = 0;
         mMemRegion1.validateHeap();
         return true;
@@ -562,7 +562,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         ((nw4r::lyt::ArcResourceAccessor*)mField30)
             ->Attach(fileData, "arc");
 
-        func_8021B500(this);
+        ActivateIfReady(this);
         mFileHandle2 = 0;
         mMemRegion2.validateHeap();
         return true;

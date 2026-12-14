@@ -293,8 +293,8 @@ struct CfNandRecord {
 // from (progress words near +0xB260 and two records at +0xD1FC).
 struct CfNandSaveSource {
     u8 _pad0[0xB260];
-    u16 fieldB260;
-    u16 fieldB262;
+    u16 mProgressLo; // 0xB260: low halfword of the source progress word; its low byte is OR-merged into CfNandSaveBuf::mProgressByte by NandSaveBuild
+    u16 mProgressHi; // 0xB262: high halfword of the source progress word; copied to CfNandSaveBuf::mProgressHi by NandSaveBuild
     u8 _pad4[0xD1FC - 0xB264];
     CfNandRecord mRecord[2];
 };
@@ -308,11 +308,11 @@ struct CfNandSaveBuf {
     u16 mWeekday;         // 0x06: weekday + 1
     u8 mMonth;            // 0x08: month
     u8 mYear;             // 0x09: year
-    u16 field0A;          // 0x0A: progress bits 4..19
-    u16 field0C;          // 0x0C: progress bits 20..25
-    u16 field0E;          // 0x0E: source progress word
+    u16 mFrameTimerLow;  // 0x0A: frame-timer bits 4..19 ((CfT_FrameTimerGet() >> 4) & 0xFFFF in NandSaveBuild)
+    u16 mFrameTimerHigh; // 0x0C: frame-timer bits 20..25 ((CfT_FrameTimerGet() >> 20) & 0x3F)
+    u16 mProgressHi;     // 0x0E: high halfword of the source progress word (CfNandSaveSource::mProgressHi in NandSaveBuild)
     u8 field10;
-    u8 field11;           // 0x11: OR-merged source progress byte
+    u8 mProgressByte;    // 0x11: OR-merged low byte of CfNandSaveSource::mProgressLo (NandSaveBuild)
     u16 field12;
     CfNandRecord mRecord[2]; // 0x14
     char mName[0x20];        // 0x44: bdat string column
@@ -337,11 +337,11 @@ extern "C" void KizunagramPackChart(u8* dst, const u8* src);   // kizuna compact
 // at an object whose +0x4EC word bit30 becomes the per-entry flag byte.
 struct CfNandSub4EC {
     u8 _pad[0x4EC];
-    u32 field4EC;
+    u32 mFlags; // +0x4EC flags word (CActParamAnimGame::field4EC); bit30 is read as the placement flag by NandPackEntry
 };
 struct CfNandPlayerC4 {
     u8 _pad[0xC4];
-    CfNandSub4EC* fieldC4;
+    CfNandSub4EC* mTarget0; // player+0xC4: CfObjectMove::mTarget[0] (see CfObjectMove.hpp); null-checked before the flag read in NandPackEntry
 };
 
 // Unaligned head fields of a work entry (offsets 0x02..0x24 are 2-mod-4),
@@ -512,7 +512,7 @@ extern f32 gCfTPlayClockSeconds;                         // progress-area float 
 struct CfNandSaveTagBlock {
     u32 tag;     // four-character region tag
     u32 length;  // region length
-    u32 unk08;   // always 0x10
+    u32 headerSize; // always 0x10 (the tag-block size; the region data follows the block)
     u32 crc;     // CRC16 of the following region
 };
 
@@ -600,7 +600,7 @@ struct CfNandSaveNameTable {
 struct CfNandSaveImage {
     u32 magic;                    // 0x00: 'USRD'
     u32 totalSize;                // 0x04: 0x248F0
-    u32 unk08;                    // 0x08: 0x10
+    u32 headerSize;               // 0x08: 0x10, the file-header size preceding the first tag block
     u32 version;                  // 0x0C: 0x70002
     CfNandSaveTagBlock slotTag;   // 0x10
     CfNandSaveBuf slot;           // 0x20: save-slot payload built by NandSaveBuild

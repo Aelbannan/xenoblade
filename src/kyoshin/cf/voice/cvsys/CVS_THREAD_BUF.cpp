@@ -67,7 +67,7 @@ void CVS_THREAD_BUF::advanceSlot() {
     CVS_THREAD_BUF* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
 
-    cf::CfObjectActor* handle = self->slotHandles[self->field_0x3c];
+    cf::CfObjectActor* handle = self->slotHandles[self->currentSlotIndex];
     if (handle == NULL) {
         goto restart;
     }
@@ -77,9 +77,9 @@ void CVS_THREAD_BUF::advanceSlot() {
     }
 
     // Voice not active -- try to play the slot's recorded voice ID.
-    handle = self->slotHandles[self->field_0x3c];
+    handle = self->slotHandles[self->currentSlotIndex];
     cf::CfObjectMove* vp = handle;
-    if (TryRequestVoice(self, vp, self->slotIds[self->field_0x3c]) == 0) {
+    if (TryRequestVoice(self, vp, self->slotIds[self->currentSlotIndex]) == 0) {
         goto restart;
     }
     return;
@@ -97,9 +97,9 @@ void CVS_THREAD_BUF::advanceIndex() {
         return;
     }
 
-    int idx = self->field_0x3c + 1;
-    self->field_0x3c = idx;
-    if (idx < self->field_0x38) {
+    int idx = self->currentSlotIndex + 1;
+    self->currentSlotIndex = idx;
+    if (idx < self->voiceCount) {
         mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceSlot);
     } else {
         self->PlayThreadVoice();

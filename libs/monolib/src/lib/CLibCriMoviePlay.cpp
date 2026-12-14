@@ -199,7 +199,7 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     // writes cprm[0..5] in order). zero/one stay live as shared constants.
     u32 zero = 0;
     u32 one = 1;
-    entry->field_0x28 = zero;
+    entry->mCprmReserved8 = zero;
     entry->mCprmMode = one;
     entry->mCprmFormat = 0x5B8D80;
     entry->mCprmWidth = 0x280;
@@ -246,7 +246,7 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     entry->mColor[2] = 0.0f;
     entry->mColor[3] = 0.0f;
     entry->mAction = 3;
-    entry->mField100 = 0;
+    entry->mTexBufYFixedAddr = 0;
     entry->mPauseOverride = false;
 
     // Kick off playback
@@ -434,7 +434,7 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                             } else {
                                 // Fixed address mode: park the Y plane at the
                                 // pre-set address, aligned up to 32 bytes.
-                                u32 addr = entry->mField100;
+                                u32 addr = entry->mTexBufYFixedAddr;
                                 if (addr != 0) {
                                     u32 rem = addr & 0x1F;
                                     if (rem != 0) {

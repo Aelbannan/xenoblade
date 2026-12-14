@@ -1081,7 +1081,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, CamEve
     if ((const void*)src != (const void*)other) {
         u32 v = body->stateWord;
         if (v == 0) return 0;
-        state = (body->field_0x60 <= 4.0f) ? 1 : 0;
+        state = (body->baseDamage <= 4.0f) ? 1 : 0;
         typeB = body->typeB;
         typeA = other->typeA;
     }

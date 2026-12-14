@@ -15,8 +15,8 @@ class CScn;
 struct SymbolMarkRenderItem;
 
 struct SymbolMarkEntry {
-    u32 unk00;    // 0x00
-    u32 unk04;    // 0x04
+    u32 kindId;   // 0x00 marker kind id (SymMark_Store id arg; name-guess: evidenced by kindId macro arg and values 5/7/9/10/0x15-0x18)
+    u32 nameId;   // 0x04 dedup/lookup key: actor name word (field_0x74) or measured id, resolving via findObjectById (name-guess)
     u8* layout; // 0x08
     u8 flag0;     // 0x0C
     u8 flag1;     // 0x0D

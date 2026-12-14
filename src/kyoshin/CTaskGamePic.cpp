@@ -19,7 +19,7 @@
 
 
 CTaskGamePic::CTaskGamePic(CScn* scene)
-    : mScene(scene), mFileHandle(nullptr), field_64(nullptr), field_68(nullptr), field_8C(0),
+    : mScene(scene), mFileHandle(nullptr), field_64(nullptr), mTexData(nullptr), mRenderActive(0),
       mColCur(0.0f, 0.0f, 0.0f, 0.0f),
       mColFrom(0.0f, 0.0f, 0.0f, 0.0f),
       mColTo(0.0f, 0.0f, 0.0f, 0.0f),
@@ -138,11 +138,11 @@ void CTaskGamePic::Move() {
 // ---------------------------------------------------------------------------
 void CTaskGamePic::cbRenderBefore(CScn*) {
     const CTaskGamePicTexData* tex;
-    if (field_8C == 0) return;
+    if (mRenderActive == 0) return;
     CView* view = CView::getCurrentView();
-    if (field_68 == 0) return;
+    if (mTexData == 0) return;
     CDeviceGX::getCacheInstance()->resetGXStateA();
-    tex = reinterpret_cast<const CTaskGamePicTexData*>(field_68);
+    tex = reinterpret_cast<const CTaskGamePicTexData*>(mTexData);
 
     // View-sized rect: narrow it to 3/4 width (centred) on 16:9.
     // (s16) casts on the u16 render-mode fields fold the sign extension
@@ -231,9 +231,9 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
         if (pEvent->unk0 == 1) {
             u8* data = static_cast<u8*>(this->mFileHandle->getData());
             this->field_64 = data;
-            this->field_68 = data;
+            this->mTexData = data;
             TPLBind((TPLPalette*)data);
-            TPLGetGXTexObjFromPalette((TPLPalette*)this->field_68, &this->mTexObj, 0);
+            TPLGetGXTexObjFromPalette((TPLPalette*)this->mTexData, &this->mTexObj, 0);
             f32 bias = 0.0f;
             GXInitTexObjLOD(&this->mTexObj, GX_LINEAR, GX_LINEAR,
                             bias, bias, bias, GX_FALSE, GX_FALSE, GX_ANISO_1);

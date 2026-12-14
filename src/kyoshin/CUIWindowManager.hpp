@@ -48,7 +48,7 @@ struct CFlagBuffer {
 
     u8  mActiveFlag;              //0x00 - bit0: active/build flag
     u8  field_0x01[3];           //0x01-0x03
-    u32 field_0x04;              //0x04 - accepted flag-memory result
+    u32 mFlagMemoryState;       //0x04 - accepted flag-memory result
     u8  mQuestLogMode;              //0x08 - quest-log factory selector (0/3: Log0, !=2: Log1)
     u8  mWindowOpenGuard;              //0x09 - window-open guard
     u8  field_0x0A[2];           //0x0A-0x0B
@@ -297,7 +297,7 @@ public:
 public:
     //0x00-0x54 CTTask
     //0x54-0x58 cf::IFlagEvent
-    CScn* unk58; //0x58 - scene passed to the window factories
+    CScn* mScene; //0x58 - scene stored from pScene and passed to the window factories
     reslist<IUIWindow*> mWindowList1; //0x5C - primary window queue
     reslist<IUIWindow*> mWindowList2; //0x7C - secondary window queue
     CProcess* mChildCTestProcess; //0x9C - child CTest process flagged for removal on Term

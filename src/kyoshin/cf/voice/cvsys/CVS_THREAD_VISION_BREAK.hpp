@@ -19,7 +19,7 @@ namespace cf {
 class CVS_THREAD_VISION_BREAK : public CVS_THREAD {
 public:
     CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int param)
-        : field_0x20(handle), field_0x24(param) {}
+        : mOwnerActor(handle), mPhase(param) {}
 
     static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int param);
 
@@ -30,8 +30,8 @@ public:
     void dispatchPlayback();
     void tryRunSlotAction();
 
-    cf::CfObjectActor* field_0x20;   // 0x20: voice handle pointer
-    s32 field_0x24;             // 0x24: phase counter / state selector
+    cf::CfObjectActor* mOwnerActor;   // 0x20: voice owner actor (battle-lock check, voice target)
+    s32 mPhase;                       // 0x24: phase counter / state selector (>= 3 selects late-phase voice table)
 };
 
 } // namespace cf

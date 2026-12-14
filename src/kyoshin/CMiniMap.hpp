@@ -247,22 +247,22 @@ public:
     CScn* mScn;                   // 0x60 - owning scene (removeRenderCB receiver)
     CMMClock mClock;              // 0x64..0x90 (declared first -> destroyed last)
     CMiniMap mMiniMap;            // 0x90..0x8D4 (declared second -> destroyed first)
-    u8 mField8D4;                 // 0x8D4
+    u8 mDisplayState;             // 0x8D4 - name-guess: display state machine (0 off / 1 fade-in / 2 active / 3 fade-out)
 };
 
 // Table object initialized by MiniMapInitTable3x5: BDAT table pointer plus 3x5
 // element columns (row strides 0xA/0x5/0x5/0x14).
 struct MiniMapTable {
     u32 field_00;                 // 0x00
-    u32 field_04;                 // 0x04 - getFP() table pointer
-    u32 field_08;                 // 0x08 - nonzero when the table is live
-    f32 field_0C;                 // 0x0C - grid scale divisor
-    u16 field_10[3][5];           // 0x10..0x2E - marker resource ids (0 = end)
+    u32 mBdatTable;               // 0x04 - name-guess: getFP() BDAT table pointer ("landmarklist"; BuildMarkerPanes table arg)
+    u32 mLayout;                  // 0x08 - name-guess: layout pointer stored as u32 (nonzero = live; BuildMarkerPanes layout arg)
+    f32 mScale;                   // 0x0C - name-guess: grid scale divisor (BuildMarkerPanes scale arg)
+    u16 mMarkerIds[3][5];         // 0x10..0x2E - name-guess: per-marker BDAT row ids (0 = end)
     u8 field_2E[15];              // 0x2E..0x3D
-    u8 field_3D[15];              // 0x3D..0x4C - pane-attached flag
-    ml::CVec3 field_4C[3][5];     // 0x4C..0x100 - per-marker world position
-    nw4r::lyt::Pane* field_100[3][5]; // 0x100..0x13C - per-marker pane
-    nw4r::lyt::Pane* field_13C;   // 0x13C - pane parent (layout root pane)
+    u8 mPaneAttached[15];         // 0x3D..0x4C - name-guess: per-marker pane-attached flag
+    ml::CVec3 mMarkerPositions[3][5]; // 0x4C..0x100 - name-guess: per-marker world position
+    nw4r::lyt::Pane* mMarkerPanes[3][5]; // 0x100..0x13C - name-guess: per-marker pane
+    nw4r::lyt::Pane* mMarkerParentPane; // 0x13C - name-guess: marker parent pane ("txt_land" via layout root)
     void BuildMarkerPanes(void* table, void* layout, f32 scale);
 };
 

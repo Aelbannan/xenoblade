@@ -37,19 +37,20 @@ public:
 
     CScn* mInitParam;            // 0x04 - owning scene
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects
-    u8 field_2FD8;               // 0x2FD8
+    // name-guess: mFadeState/mDisplayAlpha/mFadeOutTimer/mDoneFlag (see ModelDispTickState/DriveFadeOut/DriveFadeIn/GetDoneFlag).
+    u8 mFadeState;               // 0x2FD8 - fade state (0 idle, 1 fade-out, 2 slots active, 3 fade-in)
     u8 _pad2FD9[3];              // 0x2FD9
-    f32 field_2FDC;              // 0x2FDC - display alpha/transition value
-    f32 field_2FE0;              // 0x2FE0 - accumulator timer
-    u8 field_2FE4;               // 0x2FE4
+    f32 mDisplayAlpha;           // 0x2FDC - display alpha (fade-out 1.0 -> 0.0, fade-in back to 1.0)
+    f32 mFadeOutTimer;           // 0x2FE0 - fade-out delay accumulator (+1.0 per DriveFadeOut call; alpha drops once it reaches 5.0)
+    u8 mDoneFlag;                // 0x2FE4 - transition done flag (ModelDispGetDoneFlag; 1 idle/complete, 0 while fading)
 };
 
 // --- retail data symbols (imports; global scope keeps names unmangled) ---
-extern const f32 lbl_eu_806681E8;  // .sdata2 float -> field_2FDC target
-extern const f32 lbl_eu_806681EC;       // .sdata2 float -> field_2FE0
+extern const f32 lbl_eu_806681E8;  // .sdata2 float -> mDisplayAlpha target
+extern const f32 lbl_eu_806681EC;       // .sdata2 float -> mFadeOutTimer init / alpha floor
 extern const f32 lbl_eu_806681F0; // .sdata2 float (ModelDispInitPoseSlots vec arg)
 extern const f32 lbl_eu_806681F4; // .sdata2 float (ModelDispInitPoseSlots vec arg)
-extern const f32 lbl_eu_806681F8; // .sdata2 float -> field_2FDC increment
+extern const f32 lbl_eu_806681F8; // .sdata2 float -> mDisplayAlpha step
 
 // (runtime imports and act-param view types come from
 // kyoshin/menu/parts/CModelDispEquip.hpp, pulled in via harness_catalog.hpp)

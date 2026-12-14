@@ -238,14 +238,14 @@ void CfCamEvent::frameDriver() {
         ang = 1.0f;
     }
     if (nw4r::math::AcosRad(ang) * ml::rad2deg < 5.0f) {
-        field_0x290 = 1;
+        mAngleTriggerCountdown = 1;
     }
-    if (field_0x290 > 0 && --field_0x290 == 0) {
+    if (mAngleTriggerCountdown > 0 && --mAngleTriggerCountdown == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
         nodeList = reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick());
         node = nodeList->sentinel->next;
         while (node != reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick())->sentinel) {
-            payload = static_cast<cf::CfObjectModel*>(node->field_8);
+            payload = static_cast<cf::CfObjectModel*>(node->payload);
             if (payload->mSubObj98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
                     scnImN4DynStart(payload->mSubObj98);
@@ -260,7 +260,7 @@ void CfCamEvent::frameDriver() {
 
 inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
     : CfCamFollow(target, camera) {
-    field_0x290 = 0;
+    mAngleTriggerCountdown = 0;
     field_0x294 = 0;
     mType = 8;
     mState.dir = ml::CVec3::zero;

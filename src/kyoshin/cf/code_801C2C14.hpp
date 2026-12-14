@@ -16,7 +16,7 @@ struct FxSoundSlot {
 
     u32 mBusId;   // 0x00
     u32 mActive;  // 0x04 - work buffer handed to AssignWorkBuffer (0 = idle)
-    u32 mField08; // 0x08 - work buffer size
+    u32 mWorkBufferSize; // 0x08 - work buffer size
     u32 mFxType;  // 0x0C - 0 reverb, 1 chorus, 2 delay
     nw4r::snd::detail::FxReverbStdParam mReverbParam; // 0x10
     nw4r::snd::detail::FxChorusParam mChorusParam;    // 0x38

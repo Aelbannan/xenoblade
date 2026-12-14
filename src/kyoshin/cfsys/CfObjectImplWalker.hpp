@@ -76,7 +76,7 @@ public:
 // instantiated; only cast + call a slot, so no vtable is emitted.
 // ---------------------------------------------------------------------------
 
-// Battle sub-object (CfWalkActorObj::field_C4): position query virtuals.
+// Battle sub-object (CfWalkActorObj::battleSubObject): position query virtuals.
 class CfWalkSubC4 {
 public:
     virtual void f0();                       // index 0
@@ -91,13 +91,13 @@ public:
 class CfWalkActorObj {
 public:
     u8 _pad00[0x64];                       // 0x00-0x63 (vtable at 0)
-    u32 field_64;                          // 0x64 flags
+    u32 flags;                          // 0x64 flags
     u8 _pad68[0x74 - 0x68];                // 0x68-0x73
-    void* field_74;                        // 0x74
+    void* objectHandle;                        // 0x74 object handle/id (findObjectById key, battleObjectHandle)
     u8 _pad78[0x98 - 0x78];                // 0x78-0x97
-    void* field_98;                        // 0x98
+    void* subObject;                        // 0x98 sub-object pointer
     u8 _pad9C[0xC4 - 0x9C];                // 0x9C-0xC3
-    CfWalkSubC4* field_C4;                 // 0xC4 battle sub-object
+    CfWalkSubC4* battleSubObject;                 // 0xC4 battle sub-object
     u8 _padC8[0x734 - 0xC8];               // 0xC8-0x733
     s32 areaId;                              // 0x734 area id
     u16 areaStep;                            // 0x738 step
@@ -278,16 +278,16 @@ public:
     virtual u32 vf22C();                       // index 137 -> vtable 0x22C
 
     u8 _pad04[0x64 - 0x04];                    // 0x04-0x63
-    u32 field_64;                              // 0x64 (flags)
-    u32 field_68;                              // 0x68 (flags)
+    u32 flags;                              // 0x64 (flags)
+    u32 flags2;                              // 0x68 (second flags word)
     u8 _pad6C[0x74 - 0x6C];                    // 0x6C-0x73
-    u32 field_74;                              // 0x74
+    u32 objectHandle;                              // 0x74 object handle/id (CreateTalkWin obj arg)
     u8 _pad78[0x8C - 0x78];                    // 0x78-0x8B
     u16 objectId;                            // 0x8C object id (BySlot/SetWorkTailValue id arg)
     u8 _pad8E[0x98 - 0x8E];                    // 0x8E-0x97
-    u32 field_98;                              // 0x98
+    u32 subObject;                              // 0x98 sub-object pointer
     u8 _pad9C[0xC4 - 0x9C];                    // 0x9C-0xC3
-    u32 field_C4;                              // 0xC4
+    u32 battleSubObject;                              // 0xC4 battle sub-object pointer
 };
 
 
@@ -312,7 +312,7 @@ public:
 };
 
 
-// Battle sub-object (talk-source field_C4): flags at +0x270 and +0x4EC.
+// Battle sub-object (talk-source battleSubObject): flags at +0x270 and +0x4EC.
 struct CfWalkBattleSubC4 {
     u8 _00[0x270];                           // 0x00-0x26F
     u32 flags;                               // 0x270 flags

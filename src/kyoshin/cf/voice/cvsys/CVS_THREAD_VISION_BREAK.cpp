@@ -16,8 +16,8 @@
 // TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
 
 // Voice-ID tables indexed by mtRand(3) (halfword entries).
-extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for field_0x24 >= 3 phase
-extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
+extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
+extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase
 
 // C-linkage imports from sibling voice TUs (retail-unmangled names).
 extern "C" {
@@ -57,7 +57,7 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
 // Playback/iteration dispatcher. Resets the state triple, checks if the
 // handle is inactive, iterates the global object list to process active
 // voice handles, then selects a voice ID from one of two tables (based on
-// field_0x24 threshold) and plays it. Falls back to vtable[2] if play fails.
+// mPhase threshold) and plays it. Falls back to vtable[2] if play fails.
 void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     CVS_THREAD_VISION_BREAK* self = this;
     // Declared first so MWCC colours the object-list walk into r31/r30,
@@ -65,7 +65,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     reslist<cf::CfObject*>* list;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->mOwnerActor;
 
     if (handle == NULL) {
         return;
@@ -87,15 +87,15 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         }
     }
 
-    // Select a voice ID from the appropriate phase table based on field_0x24.
+    // Select a voice ID from the appropriate phase table based on mPhase.
     // h declared once ahead of the branch so its web claims a fresh saved
     // register (retail r31) rather than reusing the dead iterator register.
     cf::CfObjectActor* h;
     cf::CfObjectMove* voicePtr;
     int voiceId;
-    if (self->field_0x24 >= 3) {
+    if (self->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
-        h = self->field_0x20;
+        h = self->mOwnerActor;
         voicePtr = h;
         voiceId = visionBreakLateVoiceIds[ml::math::mtRand(3)];
         if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
@@ -105,7 +105,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
-        h = self->field_0x20;
+        h = self->mOwnerActor;
         voicePtr = h;
         voiceId = visionBreakEarlyVoiceIds[ml::math::mtRand(3)];
         if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
@@ -129,17 +129,17 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 
 
 // us-802abcdc (VisBreak_RemoveVoiceSlot)
-// Remove a voice from the field_0x20 slot by matching its embedded CCharVoice.
+// Remove a voice from the mOwnerActor slot by matching its embedded CCharVoice.
 // A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
 void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD_VISION_BREAK* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->mOwnerActor;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->field_0x20 = NULL;
+        self->mOwnerActor = NULL;
     }
 }
 

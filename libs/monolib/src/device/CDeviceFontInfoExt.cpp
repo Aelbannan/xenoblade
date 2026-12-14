@@ -16,26 +16,26 @@ extern const char lbl_8066DCF8[4] = {0, 0, 0, 0};
 
 extern "C" void* getFont__18CDeviceFontInfoExtFv(CDeviceFontInfoExt* self) { return (void*)((u8*)self + 0x1c); }
 extern "C" void* getFontConst__18CDeviceFontInfoExtFv(CDeviceFontInfoExt* self) { return (void*)((u8*)self + 0x1c); }
-u16 CDeviceFontInfoExt::getLineHeight() { return field_5C; }
-u32 CDeviceFontInfoExt::getBufferSize() { return field_58; }
+u16 CDeviceFontInfoExt::getLineHeight() { return mLineHeight; }
+u32 CDeviceFontInfoExt::getBufferSize() { return mBufferSize; }
 u32 CDeviceFontInfoExt::getMode() { return mMode; }
 u32 CDeviceFontInfoExt::getState() { return mState; }
-s32 CDeviceFontInfoExt::getFlags() { return field_04; }
+s32 CDeviceFontInfoExt::getFlags() { return mFlags; }
 
 void CDeviceFontInfoExt::advanceState() {
-    u32 v = field_60;
-    if (v - 1 <= 1) field_60 = v + 1;
+    u32 v = mInitState;
+    if (v - 1 <= 1) mInitState = v + 1;
 }
 void CDeviceFontInfoExt::initState() {
-    u32 v = field_60;
-    if (v == 0) field_60 = v + 1;
+    u32 v = mInitState;
+    if (v == 0) mInitState = v + 1;
 }
 u32 CDeviceFontInfoExt::isStateNonZero() {
-    u32 v = field_60;
+    u32 v = mInitState;
     return ((u32)(-(s32)v | (s32)v)) >> 31;
 }
 u32 CDeviceFontInfoExt::isStateReady() {
-    s32 v = (s32)field_60;
+    s32 v = (s32)mInitState;
     return v >= 3;
 }
 
@@ -155,12 +155,12 @@ extern "C" void Destroy__Q34nw4r2ut10PackedFontFv(void* self);
 extern "C" void __dt__Q34nw4r2ut10PackedFontFv(void* self, int flag);
 
 CDeviceFontInfoExt::CDeviceFontInfoExt() {
-    field_04 = 0;
+    mFlags = 0;
     mFontData = 0;
     mFontInfo = 0;
     mFontBuffer = 0;
     __ct__Q34nw4r2ut10PackedFontFv((u8*)this + 0x1C);
-    field_60 = 0;
+    mInitState = 0;
 }
 
 // CDeviceFontInfoExt::~CDeviceFontInfoExt() (us-8045742c, 0x88) -- mirrors the

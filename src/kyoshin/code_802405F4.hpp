@@ -61,9 +61,9 @@ struct MapFxChannel {
 // position vectors at +0x170/+0x17C.
 struct MenuFxObj {
     MenuFxObj();
-    u8 field_00;           // +0x00 active flag
+    u8 flag;             // +0x00 active flag
     u8 _01[3];
-    u32 field_04;          // +0x04 live counter (from sMapFxAllocCounter)
+    u32 id;              // +0x04 entry id (live counter from sMapFxAllocCounter)
     MapFxChannel fx[6];    // +0x08 primary 0-2 (8/0x44/0x80), secondary 3-5 (0xBC/0xF8/0x134)
     ml::CVec3 pos;         // +0x170
     ml::CVec3 pos2;        // +0x17C
@@ -72,19 +72,19 @@ struct MenuFxObj {
 /* Per-entry FX parameter block passed to MapFxAllocEntry. Only the fields the
    initializer reads are named; the rest is padding. */
 struct FxParams {
-    float field_00;   // +0x00 swing amplitude
-    float field_04;   // +0x04 swing width (channel 0)
-    float field_08;   // +0x08 swing width (channel 1)
-    float field_0c;   // +0x0c swing width (channel 2)
-    float field_10;   // +0x10 pi/2-scaled width source (channel 4)
-    float field_14;   // +0x14 pi/2-scaled width source (channel 3)
-    float field_18;   // +0x18 pi/2-scaled width source (channel 5)
-    float field_1c;   // +0x1c hold-in scale factor
-    float field_20;   // +0x20 duration reference
-    float field_24;   // +0x24 lead-in fade length
-    float field_28;   // +0x28 tail fade length
-    float field_2c;   // +0x2c end-scale (channels 0-2)
-    float field_30;   // +0x30 end-scale (channels 3-5)
+    float swingAmplitude;    // +0x00 -> channel swingAmplitude
+    float swingWidth0;       // +0x04 swing width (channel 0)
+    float swingWidth1;       // +0x08 swing width (channel 1)
+    float swingWidth2;       // +0x0c swing width (channel 2)
+    float swingWidth3;       // +0x10 pi/2-scaled width source (channel 3)
+    float swingWidth4;       // +0x14 pi/2-scaled width source (channel 4)
+    float swingWidth5;       // +0x18 pi/2-scaled width source (channel 5)
+    float holdInTime;        // +0x1c hold-in time (x30 -> channel holdInTime)
+    float durationAfterHoldIn; // +0x20 duration after hold-in (x30; gate for init)
+    float leadInFadeTime;    // +0x24 lead-in fade time (x30 -> leadInFadeLength)
+    float tailFadeTime;      // +0x28 tail fade time (x30 -> tailFadeLength)
+    float endScalePrimary;   // +0x2c end-scale (channels 0-2)
+    float endScaleSecondary; // +0x30 end-scale (channels 3-5)
 };
 
 struct MapPointEntry;

@@ -8,9 +8,9 @@
 #include "libs/monolib/src/scn/CScnRootNw4r.hpp"
 
 CScnMem::CScnMem() {
-    field_0x4 = 0;
+    mRegionHandle = 0;
     mAllocId = -1;
-    field_0xc = 0;
+    mAllocSize = 0;
 }
 
 CScnMem::~CScnMem() {
@@ -19,10 +19,10 @@ CScnMem::~CScnMem() {
 }
 
 // Allocate a MemManager-backed block through this CScnMem. The region handle
-// (a) tags field_0x4, the size (c) is shared by field_0xc and the allocation.
+// (a) tags mRegionHandle, the size (c) is shared by mAllocSize and the allocation.
 void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c) {
-    mem->field_0x4 = a;
-    mem->field_0xc = c;
+    mem->mRegionHandle = a;
+    mem->mAllocSize = c;
     mem->mAllocId = mtl::MemManager::create(b, c, "CScnMem");
 }
 

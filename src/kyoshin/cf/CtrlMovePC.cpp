@@ -1644,7 +1644,7 @@ int cf::CtrlMovePC::updateTop() {
 
     if (mpSomePtr != 0) {
         own->field0C &= ~0x3000u;
-        ((cf::CfBase30Obj*)mpSomePtr)->mField22 = 6;
+        ((cf::CfBase30Obj*)mpSomePtr)->mLimit = 6;
     }
 
     if (mFlags4C & 0x8u) {

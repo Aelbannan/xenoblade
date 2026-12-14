@@ -101,11 +101,11 @@ void CVS_THREAD_HP::advancePlay() {
         &CVS_THREAD_HP::playChange);
 
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    cf::CfObjectActor* handle = self->field_0x20;
+    cf::CfObjectActor* handle = self->mVoiceHandle;
     if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
-        cf::CfObjectMove* biased = self->field_0x20;
-        if (TryRequestVoice(self, biased, self->field_0x24) == 0) {
+        cf::CfObjectMove* biased = self->mVoiceHandle;
+        if (TryRequestVoice(self, biased, self->mVoiceId) == 0) {
             self->PlayThreadVoice();
         }
     }
@@ -124,7 +124,7 @@ void CVS_THREAD_HP::playChange() {
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(self->field_0x20);
+    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(self->mVoiceHandle);
     if (handle == NULL) {
         self->PlayThreadVoice();
         return;
@@ -152,10 +152,10 @@ void CVS_THREAD_HP::notifyComplete() {
 void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectActor* handle = mVoiceHandle;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        field_0x20 = NULL;
+        mVoiceHandle = NULL;
     }
 }
 

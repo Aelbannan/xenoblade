@@ -26,7 +26,7 @@ struct CrystalItemBuf {
     u32 pad18;         // 0x18
     u8 flags[4];       // 0x1c per-item flags
     u8 field20;        // 0x20
-    u8 field21;        // 0x21 running count of stored entries
+    u8 storedEntryCount;   // 0x21 running count of stored entries
     u8 pad22[2];       // 0x22 (size 0x24)
 };
 

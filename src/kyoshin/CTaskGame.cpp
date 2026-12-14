@@ -1128,7 +1128,7 @@ void CTaskGame::moveStartMission() {
 }
 // Target us-80042a58: when the game instance is absent / its flag bit 0x1 is
 // set (isFlag01Set) or this task's bit 0x2 is set, raise bit 0x8, request
-// cf::CTaskGameCf exit, set its unk_54 bit 0x4 when bit 0x2 is still set, and
+// cf::CTaskGameCf exit, set its mFlags bit 0x4 when bit 0x2 is still set, and
 // switch the move hook to &CTaskGame::moveSetCaption.
 void CTaskGame::moveReqExit() {
     if (CTaskGame::isFlag01Set() || (unk68 & 0x2) != 0) {
@@ -1136,13 +1136,13 @@ void CTaskGame::moveReqExit() {
         cf::CTaskGameCf::getInstance()->reqExit();
         if ((unk68 & 0x2) != 0) {
             cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
-            inst->unk_54 |= 0x4;
+            inst->mFlags |= 0x4;
         }
         mMoveFunc = &CTaskGame::moveSetCaption;
     }
 }
 // Retail CTaskGame::moveSetCaption: when the cf::CTaskGameCf singleton is live and its
-// unk_54 bit 0x2 is set, set the byte flag at +0x39 (three separate
+// mFlags bit 0x2 is set, set the byte flag at +0x39 (three separate
 // getInstance() calls mirror the retail re-fetches; a clear bit 0x2 skips
 // the caption copy entirely); then copy the default caption into the
 // FixStr<32> at +0x104, clear the 0x4/0x8 unk68 bits, and switch the
@@ -1150,7 +1150,7 @@ void CTaskGame::moveReqExit() {
 // -O4,s: retail saves r30-r31 with a single stmw.
 void CTaskGame::moveSetCaption() {
     if (cf::CTaskGameCf::getInstance() != nullptr) {
-        if ((cf::CTaskGameCf::getInstance()->unk_54 & 0x2) == 0) {
+        if ((cf::CTaskGameCf::getInstance()->mFlags & 0x2) == 0) {
             return;
         }
         cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();

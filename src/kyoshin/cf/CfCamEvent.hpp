@@ -61,7 +61,7 @@ struct CfCamSrc160 {
 struct CfCamNode {
     CfCamNode* next;      // 0x00
     u8 unk04[4];          // 0x04
-    void* field_8;        // 0x08 - payload object
+    void* payload;      // 0x08 - payload object (name-guess: flushed as CfObjectModel* in frameDriver)
 };
 
 // List head returned by CfGameManager::getFirstGimmick. field_4 is a sentinel
@@ -112,7 +112,7 @@ public:
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x6C
 
     CfCamEventState mState;   // 0x25C
-    s32 field_0x290;          // 0x290 - angle trigger countdown
+    s32 mAngleTriggerCountdown; // 0x290 - angle trigger countdown (name-guess)
     u8 field_0x294;           // 0x294
 };
 

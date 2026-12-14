@@ -219,13 +219,13 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     mQuestId = id;
     mWindowState = 0;
     mCursorIndex = 0;
-    field_0xC4 = 0;
+    mForce = 0;
     mReportOnly = (u8)flag;
-    field_0xCC = 0;
+    mCloseEffectIndex = 0;
     mQuestFileDataPtr = 0;
-    field_0xDC = 0;
-    field_0xE0 = 0;
-    field_0xE4 = 0;
+    mRewardExp = 0;
+    mRewardMoney = 0;
+    mRewardMesKind = 0;
     mSavedPadFlags = 0;
     mRewardItemId0 = 0;
     mRewardItemId1 = 0;
@@ -301,7 +301,7 @@ void handleQuestInput(QuestWinObj* win) {
             win->mWindowState = 3;
             win->mCursor.SetVisible(0);
         }
-    } else if (win->field_0xC4 == 0) {
+    } else if (win->mForce == 0) {
         // Two-choice window: the cursor wraps between rows 0 and 1.
         const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         u32 back;
@@ -388,17 +388,17 @@ void handleQuestInput(QuestWinObj* win) {
 // ---------------------------------------------------------------------------
 // closeQuestWindow (us-801239d4): quest-window close transition. Waits for the
 // open animation, releases the party member slot, runs the per-member sound
-// loop (indexed by field_0xDC), then plays the quest-complete jingle and the
+// loop (indexed by mRewardExp), then plays the quest-complete jingle and the
 // close-sequence sounds for the window's quest id.
 // ---------------------------------------------------------------------------
 void closeQuestWindow(QuestWinObj* self) {
     if (AnimRewindFrame(self->mAnimA, lbl_eu_80667140) == 0) return;
-    if (self->field_0xCC > 0) {
-        bindIndexedEffect(self->field_0xCC, cf::CfGameManager::getPlayer(0));
+    if (self->mCloseEffectIndex > 0) {
+        bindIndexedEffect(self->mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
-    self->field_64 = 1;
+    self->mPendingRemoval = 1;
     if (self->mReportOnly == 0) return;
-    if (self->field_0xDC != 0) {
+    if (self->mRewardExp != 0) {
         f64 two52 = 4503599627370496.0;
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
@@ -417,7 +417,7 @@ void closeQuestWindow(QuestWinObj* self) {
                     f64 d;
                 } cvt;
                 cvt.w[0] = 0x43300000;
-                cvt.w[1] = (u32)(self->field_0xDC * v);
+                cvt.w[1] = (u32)(self->mRewardExp * v);
                 f64 val = (cvt.d - two52) * 0.01f;
                 s32 result =
                     (s32)(val + ((val > lbl_eu_8066713C) ? 0.5
@@ -426,8 +426,8 @@ void closeQuestWindow(QuestWinObj* self) {
             }
         }
     }
-    CItemBlock_setCount((s32)((char*)CItemBlock_getPtr20E8() + self->field_0xE0));
-    if (self->field_0xE4 != 1 && self->mRewardItemId0 != 0) {
+    CItemBlock_setCount((s32)((char*)CItemBlock_getPtr20E8() + self->mRewardMoney));
+    if (self->mRewardMesKind != 1 && self->mRewardItemId0 != 0) {
         UIWin_CreateItemMulti(self->mRewardItemId0, self->mRewardItemId1, self->mRewardItemId2,
                       0, 1, 1, 0, 1, 0);
     }
@@ -482,11 +482,11 @@ void refreshQuestContent(CQuestWindow* self) {
     u32 questId = self->mQuestId;
     u32 questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
 
-    self->field_0xDC =
+    self->mRewardExp =
         (BdatGetU16Direct((const void*)questRow, &base[0xb5], questId) & 0xFFFF) * 10;
-    self->field_0xE0 =
+    self->mRewardMoney =
         (BdatGetU16Direct((const void*)questRow, &base[0xc0], questId) & 0xFFFF) * 10;
-    self->field_0xE4 = BdatGetU8Direct((const void*)questRow, &base[0xcd], questId);
+    self->mRewardMesKind = BdatGetU8Direct((const void*)questRow, &base[0xcd], questId);
     u8 v = BdatGetU8Direct((const void*)questRow, &base[0xa2], questId);
     if (v == 1) {
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0xd8], true), 0);
@@ -519,7 +519,7 @@ void refreshQuestContent(CQuestWindow* self) {
             CtrlRemote_SetSharedBit(questId + 0x220, 1);
         }
     }
-    self->field_0xC4 = BdatGetU8Direct((const void*)questRow, &base[0x144], questId);
+    self->mForce = BdatGetU8Direct((const void*)questRow, &base[0x144], questId);
     char* s;
     if (self->mReportOnly != 0) {
         s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x38);
@@ -564,8 +564,8 @@ void refreshQuestContent(CQuestWindow* self) {
             setLayoutTextBoxNumber(self->mLayout, &base[0x61], 0);
             setLayoutTextBoxNumber(self->mLayout, &base[0x77], 0);
         } else {
-            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->field_0xE0);
-            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->field_0xDC);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->mRewardMoney);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->mRewardExp);
             ml::FixStr<32> buf2(false);
             buf2.mString[0] = 0;
             buf2.mLength = 0;
@@ -618,16 +618,16 @@ void refreshQuestContent(CQuestWindow* self) {
         if (vcd == 3) {
             s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x32);
             LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], s, 0);
-            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->field_0xE0);
-            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->field_0xDC);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->mRewardMoney);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->mRewardExp);
         } else if (vcd == 1) {
             s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x33);
             LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], s, 0);
             setLayoutTextBoxNumber(self->mLayout, &base[0x61], 0);
             setLayoutTextBoxNumber(self->mLayout, &base[0x77], 0);
         } else {
-            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->field_0xE0);
-            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->field_0xDC);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x61], self->mRewardMoney);
+            setLayoutTextBoxNumber(self->mLayout, &base[0x77], self->mRewardExp);
             ml::FixStr<32> buf2(false);
             buf2.mString[0] = 0;
             buf2.mLength = 0;
@@ -744,7 +744,7 @@ void refreshQuestContent(CQuestWindow* self) {
                     u16 pid = ((PlayerView*)cf::CfGameManager::getPlayer(0))->field_8C;
                     UIWin_CreateMenuUpdate(4, pid, v27b & 0xFF, v30 & 0xFFFF);
                     if ((v30 & 0xFFFF) != 0) {
-                        self->field_0xCC = (u32)c26;
+                        self->mCloseEffectIndex = (u32)c26;
                         playUISound(0x34);
                     }
                 }
@@ -757,7 +757,7 @@ void refreshQuestContent(CQuestWindow* self) {
     setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2e3], true), 0);
     setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2ec], true), 0);
     if (self->mReportOnly == 0) {
-        if (self->field_0xC4 == 0) {
+        if (self->mForce == 0) {
             setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2cc], true), 1);
         } else {
             setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0x2d7], true), 1);
@@ -803,7 +803,7 @@ void QuestWinObj::enableAnimB() {
 void placeQuestCursor(QuestWinObj* self) {
     if (self->mCursorIndex < 0) return;
     if (self->mReportOnly == 0) {
-        if (self->field_0xC4 == 0) {
+        if (self->mForce == 0) {
             // Cursor-slot name built from the two float tables (raw bytes).
             f32 arr[2];
             arr[0] = lbl_eu_80667178[self->mCursorIndex];

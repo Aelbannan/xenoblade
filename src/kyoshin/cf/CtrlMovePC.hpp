@@ -85,7 +85,7 @@ public:
 // Object referenced by CtrlMovePC::mpSomePtr (u16 at +0x22).
 struct CfBase30Obj {
     u8 pad_00[0x22];
-    u16 mField22;             // 0x22
+    u16 mLimit;               // 0x22 walk step limit (name-guess: shared walker layout in code_8047D2AC.cpp; initScnDefaults sets 4)
 };
 
 // Embedded move-object slots (CfObjectActor's CfObjectMove base at +0x3E9C) are

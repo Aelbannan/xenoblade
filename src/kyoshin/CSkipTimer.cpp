@@ -62,7 +62,7 @@ void CSkipTimer2DriveState(CSkipTimer2* timer) {
     switch (timer->mField21) {
     case 1: CSkipTimer2OnFwdDone(timer); break;
     case 3: CSkipTimer2OnRewindDone(timer); break;
-    case 4: func_8029F6EC(timer); break;
+    case 4: CSkipTimer2OnSlotChangeRewindDone(timer); break;
     case 5: CSkipTimer2OnAdvanceEnd(timer); break;
     }
     reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)->Animate(0);
@@ -134,7 +134,8 @@ void CSkipTimer2OnRewindDone(CSkipTimer2* timer) {
         ->SetAlpha(pan52->GetAlpha());
 }
 
-void func_8029F6EC(CSkipTimer2* timer) {
+// name-guess: state 4 rewind completes the slot change started by CSkipTimer2HoldRelease
+void CSkipTimer2OnSlotChangeRewindDone(CSkipTimer2* timer) {
     if (AnimRewindFrame(timer->mAnimTransform, 1.0f) != 0) {
         timer->mField21 = 5;
         CSkipTimer2SelectSlotPane(timer, timer->mField24);

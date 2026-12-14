@@ -86,15 +86,15 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x90
     nw4r::lyt::AnimTransform* mAnim;     // 0x94
     u32 mCharId;                         // 0x98
-    s8 mField9C;                         // 0x9C
-    s32 mFieldA0;                        // 0xA0 Move state (0..4)
-    u8 mFieldA4;                         // 0xA4
+    s8 mPage;                            // 0x9C page (0..1 pane index; wraps in driveKizunaTalkPad)
+    s32 mMoveState;                      // 0xA0 Move state (0..4)
+    u8 mWindowState;                     // 0xA4 window state (0..2; set by checkKizunaGate)
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8
     CSysWin mSysWin;                     // 0xC0 - CSysWin panel storage
 };
 
-// Move's per-state handlers (mFieldA0 = 0..4), defined after Move in the TU.
+// Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
 void kickoffKizunaWindow(CMenuKizunaTalk* window);
 void updateKizunaTalkWindow(CMenuKizunaTalk* window);
 void advanceKizunaWindow(CMenuKizunaTalk* window);

@@ -74,15 +74,15 @@ static inline void InitFxChannel(MapFxChannel* fx, const FxParams* p, float widt
     fx->phaseBase = 0.0f;
     fx->clampEnable = 0;
 
-    if (p->field_20 == 0.0f || width == 0.0f) return;
+    if (p->durationAfterHoldIn == 0.0f || width == 0.0f) return;
 
     fx->swingWidth = width;
-    fx->swingAmplitude = p->field_00;
-    fx->holdInTime = 30.0f * p->field_1c;
-    fx->leadInFadeLength = 30.0f * p->field_24;
-    fx->tailFadeLength = 30.0f * p->field_28;
+    fx->swingAmplitude = p->swingAmplitude;
+    fx->holdInTime = 30.0f * p->holdInTime;
+    fx->leadInFadeLength = 30.0f * p->leadInFadeTime;
+    fx->tailFadeLength = 30.0f * p->tailFadeTime;
     fx->endScale = endScale;
-    fx->duration = 30.0f * (p->field_1c + p->field_20);
+    fx->duration = 30.0f * (p->holdInTime + p->durationAfterHoldIn);
 
     float rnd1 = ml::MTRand::getInstance()->randFloat1();
     fx->phaseBase = rnd1 * 0.5f;
@@ -178,7 +178,7 @@ bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
 }
 
 // Constructed eight at a time by the CfCamEventManager ctor (0x188 stride).
-MenuFxObj::MenuFxObj() : field_00(0), field_04(0) {}
+MenuFxObj::MenuFxObj() : flag(0), id(0) {}
 
 // Retail keeps these helpers as unmangled symbols.
 
@@ -228,29 +228,29 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
     if (!mainHit && !subHit) {
         obj->pos = ml::CVec3::zero;
         obj->pos2 = ml::CVec3::zero;
-        obj->field_00 = 0;
-        obj->field_04 = 0;
+        obj->flag = 0;
+        obj->id = 0;
     }
 }
 
 void MenuFx_ClearSlotFlags(u8* base) {
     MenuFxObj* entries = (MenuFxObj*)base;
-    entries[0].field_00 = 0;
-    entries[0].field_04 = 0;
-    entries[1].field_00 = 0;
-    entries[1].field_04 = 0;
-    entries[2].field_00 = 0;
-    entries[2].field_04 = 0;
-    entries[3].field_00 = 0;
-    entries[3].field_04 = 0;
-    entries[4].field_00 = 0;
-    entries[4].field_04 = 0;
-    entries[5].field_00 = 0;
-    entries[5].field_04 = 0;
-    entries[6].field_00 = 0;
-    entries[6].field_04 = 0;
-    entries[7].field_00 = 0;
-    entries[7].field_04 = 0;
+    entries[0].flag = 0;
+    entries[0].id = 0;
+    entries[1].flag = 0;
+    entries[1].id = 0;
+    entries[2].flag = 0;
+    entries[2].id = 0;
+    entries[3].flag = 0;
+    entries[3].id = 0;
+    entries[4].flag = 0;
+    entries[4].id = 0;
+    entries[5].flag = 0;
+    entries[5].id = 0;
+    entries[6].flag = 0;
+    entries[6].id = 0;
+    entries[7].flag = 0;
+    entries[7].id = 0;
 }
 
 // Advances the landmark FX for every active map point entry.
@@ -326,27 +326,27 @@ extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
 extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal) {
     MenuFxObj* obj = entries;
     for (int i = 0; i < 8; i++, obj++) {
-        if (obj->field_00 != 0) continue;
+        if (obj->flag != 0) continue;
         // NOTE: retail returns immediately after initializing the first
         // inactive entry (returns the new counter value); 0 only when all
         // 8 entries were already active.
 
-        InitFxChannel(&obj->fx[0], params, params->field_04, params->field_2c);
-        InitFxChannel(&obj->fx[1], params, params->field_08, params->field_2c);
-        InitFxChannel(&obj->fx[2], params, params->field_0c, params->field_2c);
+        InitFxChannel(&obj->fx[0], params, params->swingWidth0, params->endScalePrimary);
+        InitFxChannel(&obj->fx[1], params, params->swingWidth1, params->endScalePrimary);
+        InitFxChannel(&obj->fx[2], params, params->swingWidth2, params->endScalePrimary);
 
         // Channels 3-5 take pi/2-scaled widths from the reserved param block.
         // volatile pins the pi/2-scaled widths to stack slots across the
         // intervening randFloat1 calls (retail keeps no f14+ live ranges).
         float pi2 = ml::deg2rad;
-        volatile float w3 = params->field_10 * pi2;
-        volatile float w4 = params->field_14 * pi2;
-        volatile float w5 = params->field_18 * pi2;
-        InitFxChannel(&obj->fx[3], params, w3, params->field_30);
-        InitFxChannel(&obj->fx[4], params, w4, params->field_30);
-        InitFxChannel(&obj->fx[5], params, w5, params->field_30);
+        volatile float w3 = params->swingWidth3 * pi2;
+        volatile float w4 = params->swingWidth4 * pi2;
+        volatile float w5 = params->swingWidth5 * pi2;
+        InitFxChannel(&obj->fx[3], params, w3, params->endScaleSecondary);
+        InitFxChannel(&obj->fx[4], params, w4, params->endScaleSecondary);
+        InitFxChannel(&obj->fx[5], params, w5, params->endScaleSecondary);
 
-        obj->field_00 = 1;
+        obj->flag = 1;
 
         const float eps = ml::epsilon;
         if (obj->fx[0].duration > eps) obj->fx[0].clampEnable = flagVal;
@@ -363,7 +363,7 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
             count = count + 1;
             sMapFxAllocCounter = count;
         }
-        obj->field_04 = count;
+        obj->id = count;
         return count;
     }
     return 0;

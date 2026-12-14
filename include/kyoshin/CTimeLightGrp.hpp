@@ -17,10 +17,10 @@ struct CVirtualLightObjFields {
     u8 pad00[0x19];   // +0x00..+0x18
     u8 mByte19;       // +0x19 - flag; 0 means "write the light transform"
     u8 pad1A[2];      // +0x1A..+0x1B
-    f32 mField1C;     // +0x1C (sx)
-    f32 mField20;     // +0x20 (sy)
-    f32 mField24;     // +0x24 (sz)
-    f32 mField28;     // +0x28 (sw)
+    f32 mScaleX;      // +0x1C (sx)
+    f32 mScaleY;      // +0x20 (sy)
+    f32 mScaleZ;      // +0x24 (sz)
+    f32 mScaleW;      // +0x28 (sw)
 };
 
 // ---------------------------------------------------------------------------

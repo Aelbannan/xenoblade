@@ -124,8 +124,8 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     // homes. Pointer-walk form: MWCC expands this as peel + x8 unroll with a
     // remainder loop (trip count computed by pointer subtraction).
     SymbolMarkEntry clearEntry;
-    clearEntry.unk00 = 0;
-    clearEntry.unk04 = 0;
+    clearEntry.kindId = 0;
+    clearEntry.nameId = 0;
     clearEntry.layout = 0;
     clearEntry.flag0 = 0;
     clearEntry.flag1 = 0;
@@ -258,8 +258,8 @@ void CMenuSymbolMark::Term() {
 // Raw-word view over an entry used by the reset pass: the world floats are
 // written as raw words copied from uninitialized stack locals (retail stw).
 struct EntryClearView {
-    u8 pad00[4];       // unk00
-    u32 unk04;
+    u8 pad00[4];       // kindId
+    u32 nameId;
     u8 pad08[8];       // layout
     u8 flag0;
     u8 flag1;
@@ -278,7 +278,7 @@ struct EntryClearView {
         for (u8 i = 0; i < 16; i++) {                                          \
             EntryClearView& clr =                                              \
                 reinterpret_cast<EntryClearView&>(mEntries[i]);                \
-            clr.unk04 = 0;                                                     \
+            clr.nameId = 0;                                                     \
             clr.flag0 = 0;                                                     \
             clr.flag1 = 0;                                                     \
             clr.worldX = jx;                                                   \
@@ -340,7 +340,7 @@ public:
             u8 count = self->mEntryCount;                                      \
             u8 isNew = 1;                                                      \
             for (u8 k = 0; k < count; k++) {                                   \
-                if (self->mEntries[k].unk04 == name) {                         \
+                if (self->mEntries[k].nameId == name) {                         \
                     isNew = 0;                                                 \
                     break;                                                     \
                 }                                                              \
@@ -348,7 +348,7 @@ public:
             if (!isNew) {                                                      \
                 continue;                                                      \
             }                                                                  \
-            self->mEntries[count].unk04 = name;                                \
+            self->mEntries[count].nameId = name;                                \
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100); \
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();                                  \
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                    \
@@ -531,7 +531,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
     if (palette != 0) {
         PaneSetTexPaletteByName((nw4r::lyt::Layout*)entry->layout, S + 0x8d, palette);
     }
-    entry->unk00 = id;
+    entry->kindId = id;
     entry->flag0 = 1;
     entry->flag1 = (u8)argD;
     entry->worldX = pos->x;
@@ -632,7 +632,7 @@ void SymMark_Place(
 
 // ---------- SymMark_Refresh ----------
 // Per-entry update: resolves the actor bound to the entry (findObjectById on
-// unk04) when flag1 is set; entries without an actor are released. Live
+// nameId) when flag1 is set; entries without an actor are released. Live
 // actors are polled (vtable 0x160 gate for ids 9-10) and their measured
 // values (vtable 0x12C / 0xAC) are forwarded to SymMark_Place.
 void CMenuSymbolMark::SymMark_Refresh() {
@@ -642,13 +642,13 @@ void CMenuSymbolMark::SymMark_Refresh() {
     for (i = 0; i < this->mEntryCount; i++) {
         SymbolMarkEntry* entry = &this->mEntries[i];
         if (entry->flag1 != 0) {
-            cf::CfObject* actor = (cf::CfObject*)findObjectById(entry->unk04);
+            cf::CfObject* actor = (cf::CfObject*)findObjectById(entry->nameId);
             if (actor == 0) {
                 entry->flag0 = zero;
                 continue;
             }
-            // unk00 == 9 or 10: gate on the actor's live flag (vtable 0x160).
-            if ((entry->unk00 - 9) <= 1 && actor->CfObject_checkSubReady() == 0) {
+            // kindId == 9 or 10: gate on the actor's live flag (vtable 0x160).
+            if ((entry->kindId - 9) <= 1 && actor->CfObject_checkSubReady() == 0) {
                 entry->flag0 = zero;
                 continue;
             }
@@ -861,7 +861,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -869,7 +869,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             if (!isNew) {
                 return;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
@@ -897,7 +897,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == id) {
+                if (this->mEntries[k].nameId == id) {
                     isNew = false;
                     break;
                 }
@@ -905,7 +905,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             if (!isNew) {
                 return;
             }
-            this->mEntries[count].unk04 = id;
+            this->mEntries[count].nameId = id;
             this->SymMark_Store(7, (Vec*)row, 0, 0, 0);
             SYMBOL_ITEM_TAIL(this, row);
             return;
@@ -934,7 +934,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -942,7 +942,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             if (!isNew) {
                 return;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
@@ -966,7 +966,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -974,7 +974,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             if (!isNew) {
                 return;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
@@ -998,7 +998,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -1006,7 +1006,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             if (!isNew) {
                 return;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
@@ -1065,7 +1065,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             u32 count = this->mEntryCount;
             u32 isNew = 1;
             for (u32 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = 0;
                     break;
                 }
@@ -1073,7 +1073,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             if (isNew == 0) {
                 continue;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
@@ -1124,7 +1124,7 @@ extern "C" void bdatGetPosXYZ(Vec* out, int id);
         bool dupQ = false;                                                       \
         u8 cntQ = (selfP)->mEntryCount;                                          \
         for (u8 kQ = 0; kQ < cntQ; kQ++) {                                       \
-            if ((selfP)->mEntries[kQ].unk04 == (u32)(nameV)) {                   \
+            if ((selfP)->mEntries[kQ].nameId == (u32)(nameV)) {                   \
                 dupQ = true;                                                     \
                 break;                                                           \
             }                                                                    \
@@ -1232,7 +1232,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (SYM_ENTRY_DUP(this, name)) {
                     continue;
                 }
-                this->mEntries[this->mEntryCount].unk04 = name;
+                this->mEntries[this->mEntryCount].nameId = name;
                 if (kindNonzero) {
                     nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
                     this->SymMark_Store(5, pos, speed, argD, 0);
@@ -1278,7 +1278,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (SYM_ENTRY_DUP(this, rowId)) {
                     continue;
                 }
-                this->mEntries[this->mEntryCount].unk04 = rowId;
+                this->mEntries[this->mEntryCount].nameId = rowId;
                 if (kindNonzero) {
                     this->SymMark_Store(5, pos, 0, 0, 0);
                 } else {
@@ -1313,7 +1313,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &worldPos)) {
                 break;
             }
-            this->mEntries[this->mEntryCount].unk04 = id;
+            this->mEntries[this->mEntryCount].nameId = id;
             if (kindNonzero) {
                 this->SymMark_Store(5, &worldPos, 0, 0, 0);
             } else {
@@ -1353,7 +1353,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &rawPos)) {
                 break;
             }
-            this->mEntries[this->mEntryCount].unk04 = id;
+            this->mEntries[this->mEntryCount].nameId = id;
             if (kindNonzero) {
                 Vec posA = rawPos;
                 this->SymMark_Store(5, &posA, 0, 0, 0);
@@ -1394,7 +1394,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), &recPos)) {
                 break;
             }
-            this->mEntries[this->mEntryCount].unk04 = id;
+            this->mEntries[this->mEntryCount].nameId = id;
             if (kindNonzero) {
                 Vec posA = recPos;
                 this->SymMark_Store(5, &posA, 0, 0, 0);
@@ -1440,7 +1440,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -1448,7 +1448,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             if (!isNew) {
                 continue;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
@@ -1474,7 +1474,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -1482,7 +1482,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             if (!isNew) {
                 continue;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
@@ -1508,7 +1508,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -1516,7 +1516,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             if (!isNew) {
                 continue;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);
@@ -1542,7 +1542,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             u8 count = this->mEntryCount;
             bool isNew = true;
             for (u8 k = 0; k < count; k++) {
-                if (this->mEntries[k].unk04 == name) {
+                if (this->mEntries[k].nameId == name) {
                     isNew = false;
                     break;
                 }
@@ -1550,7 +1550,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             if (!isNew) {
                 continue;
             }
-            this->mEntries[count].unk04 = name;
+            this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
             void* player = cf::CfGameManager::getPlayer(0);

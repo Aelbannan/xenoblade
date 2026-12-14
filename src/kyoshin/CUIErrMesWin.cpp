@@ -20,7 +20,7 @@
 #include <revolution/gx/GXPixel.h>
 
 // Forward declarations (retail functions defined later in this TU).
-// func_802B5148 is declared extern "C" + noinline in CUIErrMesWin.hpp so its
+// ErrWin_ClearSubIfActive is declared extern "C" + noinline in CUIErrMesWin.hpp so its
 // call sites stay out-of-line. ErrWin_PlayVoice_5254 is a noinline stub (matched in a
 // separate session) so ErrWin_UpdateSub_515C's call stays a direct `bl ErrWin_PlayVoice_5254`.
 // All three keep C linkage so call-site relocs emit the retail unmangled names.
@@ -35,15 +35,16 @@ __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* sub,
 int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c);
 
 // ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then hand the
-// embedded sub-object to func_802B5148. Defined BEFORE func_802B5148's body so
-// MWCC keeps the call out-of-line (retail emits `bl func_802B5148`; placing it
-// after the stub definition would inline the empty stub away).
+// embedded sub-object to ErrWin_ClearSubIfActive. Defined BEFORE
+// ErrWin_ClearSubIfActive's body so MWCC keeps the call out-of-line
+// (retail emits `bl ErrWin_ClearSubIfActive`; placing it after the stub
+// definition would inline the empty stub away).
 void ErrWin_ResetRecord_4B84(CErrMesEntry* entry) {
     cf::CfGameManager::lookupEffectForResource(0, 0, 0);
     entry->field_0 = 0;
     entry->field_4 = 0;
     entry->field_8 = 0;
-    func_802B5148(&entry->sub);
+    ErrWin_ClearSubIfActive(&entry->sub);
 }
 
 // Dispatch the window-state ptmf table (lbl_eu_8053AEB0, indexed by the state
@@ -143,10 +144,11 @@ void ErrWin_MarkActive6_5054(CUIErrMesWin* win) {
 // CProcess::mIsRemove is the +0x39 byte this retail helper sets.
 void ErrWin_SetFlag39_5094(CProcess* proc) { proc->SetRemove(); }
 
-// func_802B5148 (us-802b7bb8) - if the sub-object's active flag is set, run its
+// ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
-void func_802B5148(CErrMesSub* sub) {
-    if (sub->field_0 != 0) {
+// name-guess: named for the Win_ClearAllLists() call gated on isActive.
+void ErrWin_ClearSubIfActive(CErrMesSub* sub) {
+    if (sub->isActive != 0) {
         sub->Win_ClearAllLists();
     }
 }
@@ -183,7 +185,7 @@ void CErrMesSub::Win_UpdateSub(int flag) {
             this->Win_ClearAllLists();
         }
     } else {
-        if (this->field_0 != 0) {
+        if (this->isActive != 0) {
             this->Win_ClearAllLists();
         }
     }
@@ -213,7 +215,7 @@ void CErrMesSub::Win_ClearAllLists() {
         static_cast<cf::CfObjectMove*>(*it)->_6F4 = 0;
     }
 
-    this->field_0 = 0;
+    this->isActive = 0;
 }
 
 // ErrWin_PlayBattleVoice_5970 (us-802b83e0) - play an error-message voice for a battle
@@ -289,12 +291,12 @@ template<> void CTTask<CUIErrMesWin>::Draw() {
     }
 }
 // func_802B48A0 (us-802b7310) - reset an error-message record, then hand the
-// embedded sub-object to func_802B5148.
+// embedded sub-object to ErrWin_ClearSubIfActive.
 void func_802B48A0(CErrMesEntry* entry) {
     entry->field_0 = 0;
     entry->field_4 = 0;
     entry->field_8 = 0;
-    func_802B5148(&entry->sub);
+    ErrWin_ClearSubIfActive(&entry->sub);
 }
 
 // func_802B48B8 (us-802b7328) - forward the record's sub-object to

@@ -91,7 +91,7 @@ void CSkipTimer2HoldRelease(CSkipTimer2* timer, u8 arg);
 void CSkipTimerStampSlotText(CSkipTimer2* timer, int arg1, int arg2);
 void CSkipTimer2OnFwdDone(CSkipTimer2* timer);
 void CSkipTimer2OnRewindDone(CSkipTimer2* timer);
-void func_8029F6EC(CSkipTimer2* timer);
+void CSkipTimer2OnSlotChangeRewindDone(CSkipTimer2* timer); // name-guess: state 4, rewinds then selects the new slot pane
 void CSkipTimer2OnAdvanceEnd(CSkipTimer2* timer);
 void CSkipTimer2MarkActive(CSkipTimer2* timer);
 void CSkipTimer2RebindAnim(CSkipTimer2* timer);

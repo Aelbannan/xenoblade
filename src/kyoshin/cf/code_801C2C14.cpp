@@ -156,21 +156,21 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
         self->mReverb.SetParam(self->mReverbParam);
         self->mReverb.GetRequiredMemSize();
         self->mActive = memSize;
-        self->mField08 = size;
+        self->mWorkBufferSize = size;
         self->mFxType = fxType;
         self->mReverb.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 1) {
         self->mChorus.SetParam(self->mChorusParam);
         self->mChorus.GetRequiredMemSize();
         self->mActive = memSize;
-        self->mField08 = size;
+        self->mWorkBufferSize = size;
         self->mFxType = fxType;
         self->mChorus.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 2) {
         self->mDelay.SetParam(self->mDelayParam);
         self->mDelay.GetRequiredMemSize();
         self->mActive = memSize;
-        self->mField08 = size;
+        self->mWorkBufferSize = size;
         self->mFxType = fxType;
         self->mDelay.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     }

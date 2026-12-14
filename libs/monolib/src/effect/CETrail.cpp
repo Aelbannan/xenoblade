@@ -60,13 +60,13 @@ void EffFxEmptyStub();
 // ---------------------------------------------------------------------------
 // Target 2: singly-linked node and list-control layout.
 struct Node2 {
-    Node2* field_0x00;       // next
-    Node2* field_0x04;
+    Node2* m_next; // 0x00: next (cf. CETrailNode::m_next)
+    Node2* m_prev; // 0x04: prev (cf. CETrailNode::m_prev)
 };
 
 struct Node2Control {
     u8 pad_0x00[0x04];
-    Node2* field_0x04;
+    Node2* m_head; // 0x04: head node (cf. CETrail::m_head)
 };
 
 // Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
@@ -126,27 +126,27 @@ s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
     // matching retail's reloads inside the branches.
     Node2* a = *p5;
     *p6 = a;
-    *p6 = a->field_0x04;
+    *p6 = a->m_prev;
     *p7 = *p5;
     Node2* b = *p5;
     *p8 = b;
-    *p8 = b->field_0x00;
+    *p8 = b->m_next;
     Node2* e = *p5;
     *p9 = e;
-    e = e->field_0x00;
+    e = e->m_next;
     *p9 = e;
-    *p9 = e->field_0x00;
+    *p9 = e->m_next;
     // Volatile pointee forces the fresh *p7 load retail emits in the body
     // (each *p7 read is a real load, no caching).
-    if (*p7 == c->field_0x04->field_0x00) {
+    if (*p7 == c->m_head->m_next) {
         *p6 = *p7;
     }
-    if (*p8 == c->field_0x04) {
+    if (*p8 == c->m_head) {
         *p8 = *p7;
         *p9 = *p7;
         return 1;
     }
-    if ((u32)*p9 == (u32)c->field_0x04) *p9 = *p8;
+    if ((u32)*p9 == (u32)c->m_head) *p9 = *p8;
     return 0;
 }
 

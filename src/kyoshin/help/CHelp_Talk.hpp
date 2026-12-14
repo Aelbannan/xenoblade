@@ -70,26 +70,26 @@ struct CTalkActor : public CParamSub4C {
     virtual s32 vf228();  // index 136 -> vtable 0x228 (state id)
 
     u8 _pad04[0x8C - 0x04];
-    u16 field_8C; // 0x8C
+    u16 mActorId; // 0x8C - actor id, compared against CHelp_Talk::mTalkTargetId
 };
 
 // CHelp_Talk inherits CHelpSwitch (mFlag at +0xC). Extra fields at +0x10..+0x16.
 class CHelp_Talk : public CHelpSwitch {
 public:
-    CHelp_Talk(u32 owner, u32 param, s32 count, u8 flag14, u8 flag15) : CHelpSwitch(owner, param) {
-        field_0x10 = count;
-        field_0x14 = flag14;
-        field_0x15 = flag15;
-        field_0x16 = false;
+    CHelp_Talk(u32 owner, u32 param, s32 talkTargetId, u8 checkTouchBit, u8 checkActorState) : CHelpSwitch(owner, param) {
+        mTalkTargetId = talkTargetId;
+        mCheckTouchBit7D0 = checkTouchBit;
+        mCheckActorState = checkActorState;
+        mConditionMet = false;
     }
 
     virtual void reset();
     virtual UNKWORD isTriggered();
 
-    s32 field_0x10;  // 0x10 - compared (signed cmp) against a u16 from another object
-    u8 field_0x14;   // 0x14 - flag checked before CtrlRemote_TouchBitByArg call
-    u8 field_0x15;   // 0x15 - flag checked before final block
-    bool field_0x16; // 0x16 - main state/result byte, read and written throughout
+    s32 mTalkTargetId;     // 0x10 - 0 = any talk target; else must equal the actor's mActorId (+0x8C)
+    u8 mCheckTouchBit7D0;  // 0x14 - if set, also require CtrlRemote_TouchBitByArg(0x7D0) != 0
+    u8 mCheckActorState;   // 0x15 - if set, also require the talk actor's state id (vf228) == 3
+    bool mConditionMet; // 0x16 - latched trigger result: cleared by reset(), narrowed by each enabled check in isTriggered()
 };
 
 // TIPS variant: same trigger, but dispatchHelp refreshes the party menu instead of queueing the
@@ -97,8 +97,8 @@ public:
 // CHelpManager.o, the TU that constructs it.
 class CHelp_TalkTIPS : public CHelp_Talk {
 public:
-    CHelp_TalkTIPS(u32 owner, u32 param, s32 count, u8 flag14, u8 flag15)
-        : CHelp_Talk(owner, param, count, flag14, flag15) {}
+    CHelp_TalkTIPS(u32 owner, u32 param, s32 talkTargetId, u8 checkTouchBit, u8 checkActorState)
+        : CHelp_Talk(owner, param, talkTargetId, checkTouchBit, checkActorState) {}
 
     virtual void dispatchHelp() { refreshPartyMenu(); }
 };

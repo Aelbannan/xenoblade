@@ -388,10 +388,10 @@ void CModelDispEquip::BuildPartyModel() {
             int ready = actor != 0;
             nw4r::g3d::ResFileData* m = 0;
             if (actor != 0) {
-                m = actor->field_3F2C;
+                m = actor->modelResFile;
                 if (m == 0) ready = 0;
                 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_isMoveActiveNow() == 0) ready = 0;
-                if (this->LoadModelArc(actor->field_3F28) == 0) ready = 0;
+                if (this->LoadModelArc(actor->weaponId) == 0) ready = 0;
             }
             if (holder->field_0x00 == 0 && ready != 0) {
                 // ---- build the display model (retail statement order) ----
@@ -405,19 +405,19 @@ void CModelDispEquip::BuildPartyModel() {
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                        cf::IResInfo* obj = param[idx].field_2C;
+                        cf::IResInfo* obj = param[idx].resInfo;
                         simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->field_3F28)));
+                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->weaponId)));
                         holder->equipPtrs[idx] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
                 }
-                holder->field_0x04 = initMcaFile(this->somePtr, (u8*)actor->field_3F30, &lbl_eu_80507FF8[0]);
+                holder->field_0x04 = initMcaFile(this->somePtr, (u8*)actor->mcaData, &lbl_eu_80507FF8[0]);
                 holder->field_0x08 = initMcaFile(this->somePtr,
                     static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()), &lbl_eu_80507FF8[4]);
                 reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
                 holder->actParam.attachAnimObj(reinterpret_cast<CScnItemModel*>(holder->field_0x00), holder->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimState()));
-                holder->actParam.pushAnimNode(holder->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->field_3F30));
+                holder->actParam.pushAnimNode(holder->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->mcaData));
                 holder->actParam.field0C &= ~0x100;
                 struct EquipV3 {
                     u32 w[3];
@@ -436,16 +436,16 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 *(EquipV3*)&this->colorR = EquipV3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
                 CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
-                if ((actor->field_3F08 & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0));
+                if ((actor->flags & 0x1000) != 0) {
+                    holder->animModelPtrs[0] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->resInfo->getResourceBase((ResInfoEntry*)mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
                             reinterpret_cast<const char*>((reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(0)), 0);
                     }
                 }
-                if ((actor->field_3F08 & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_2C->getResourceBase((ResInfoEntry*)mainSlot, 0));
+                if ((actor->flags & 0x2000) != 0) {
+                    holder->animModelPtrs[1] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->resInfo->getResourceBase((ResInfoEntry*)mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
@@ -454,7 +454,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
                 // getAnimFlags() so the two beqs skip the loop as well.
-                if ((actor->field_3F08 & 0x20000) != 0) {
+                if ((actor->flags & 0x20000) != 0) {
                     if (reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags() != 0) {
                         CMcaFile mca((u8*)reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
                         holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
@@ -471,9 +471,9 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                         }
                     }
                 }
-                if (actor->field_3F28 == 8) {
+                if (actor->weaponId == 8) {
                     if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-                        reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(&lbl_eu_80507FF8[0xC], 0);
+                        reinterpret_cast<CScnItemModel*>(actor->itemModel)->vfunc28(&lbl_eu_80507FF8[0xC], 0);
                     }
                 }
                 holder->timer = 0x96;
@@ -883,7 +883,7 @@ void CModelDispEquip::RearmAnimSlotChecked(void* move, void* arg, int index) {
 void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &actParamHolder;
-    if (holder->field_0x00 != parent->field_0x3A0) return;
+    if (holder->field_0x00 != parent->modelPtr) return;
     // 12-byte filter triple: retail copies it as one struct value (lis/lwzu/
     // lwz/lwz into r6/r5/r4/r0) before storing to the stack slot.
     CModelDispFilterTbl tbl = *(const CModelDispFilterTbl*)equipFilterTriple;

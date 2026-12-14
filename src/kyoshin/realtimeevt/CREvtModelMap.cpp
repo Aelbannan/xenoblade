@@ -107,7 +107,7 @@ CREvtModelMap::CREvtModelMap(void* pData)
 {
     memset(mCreatureState, 0, sizeof(mCreatureState));
     u32 out0, out1, out2, out3;
-    Tok_Unpack(static_cast<CREvtModelMapNameInfo*>(mPtr1C)->field_0x20, &out0, &out1, &out2, &out3);
+    Tok_Unpack(static_cast<CREvtModelMapNameInfo*>(mPtr1C)->mPackedToken, &out0, &out1, &out2, &out3);
     if (out0 == 1) {
         mIsGuest = 1;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::loadFiles);
@@ -116,7 +116,7 @@ CREvtModelMap::CREvtModelMap(void* pData)
     } else {
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::probeSlot);
         insertRtEvent();
-        if (static_cast<CREvtModelMapNameInfo*>(mPtr1C)->field_0x30 != 0) {
+        if (static_cast<CREvtModelMapNameInfo*>(mPtr1C)->mHasExtMapFlags != 0) {
             mFlags |= 0x30;
         }
     }
@@ -259,7 +259,7 @@ void CREvtModelMap::loadFiles()
         filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
         filePath += ".map";
         if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-            u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
+            u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags;
             if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                 mFileHandle1 = CDeviceFile::readFile(
                     gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
@@ -273,14 +273,14 @@ void CREvtModelMap::loadFiles()
                 CDeviceFile::setHandleParam(mFileHandle1, getScnCounter__Fv());
             }
             CDeviceFile::setHandleParam(mFileHandle1, mtl::MemManager::getHandleMEM1());
-            if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
+            if (((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags & 1) {
                 CDeviceFile::setHandleFlag1(mFileHandle1);
             }
             filePath = baseBuf;
             filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
             filePath += ".lod";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-                u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
+                u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags;
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle2 = CDeviceFile::readFile(
                         gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
@@ -294,7 +294,7 @@ void CREvtModelMap::loadFiles()
                     CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
                 }
                 CDeviceFile::setHandleParam(mFileHandle2, mtl::MemManager::getHandleMEM1());
-                if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
+                if (((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags & 1) {
                     CDeviceFile::setHandleFlag1(mFileHandle2);
                 }
             }
@@ -302,7 +302,7 @@ void CREvtModelMap::loadFiles()
             filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
             filePath += ".lgt";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-                u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
+                u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags;
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle3 = CDeviceFile::readFile(
                         gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
@@ -316,7 +316,7 @@ void CREvtModelMap::loadFiles()
                     CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
                 }
                 CDeviceFile::setHandleParam(mFileHandle3, mtl::MemManager::getHandleMEM1());
-                if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
+                if (((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags & 1) {
                     CDeviceFile::setHandleFlag1(mFileHandle3);
                 }
             }

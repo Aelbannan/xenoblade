@@ -255,7 +255,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         (cf::CfWalkTalkSrc*)findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
     if (gid0 == 0) goto L3284;
     if (actor == 0 || actor->t160() == 0) goto L320C;
-    if (!(actor->field_64 & 8) || actor->t16C() == 0.0f) goto L3234;
+    if (!(actor->flags & 8) || actor->t16C() == 0.0f) goto L3234;
 L320C:
     rebindHandler(0);
     dispatchItemLoad(mActor, 0x800000);
@@ -288,8 +288,8 @@ L3294:
         v3 = *battleObj->CActorState::unk4->getStateData();
         if (testActorStatus(battleObj, &v3, 0x800000) != 0) goto L3360;
         if (actor == 0) goto L34E4;
-        if (actor->field_64 & 0x4) goto L34E4;
-        if (actor->field_64 & 0x2) goto L34E4;
+        if (actor->flags & 0x4) goto L34E4;
+        if (actor->flags & 0x2) goto L34E4;
     }
 L3360:
     // New-battle path: enumerate fight-capable actors, feed the walker's
@@ -516,7 +516,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
         cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (src == mgr) continue;
-        if (src->field_64 & 0x10000) continue;
+        if (src->flags & 0x10000) continue;
         if (src->t160() == 0) continue;
         ((cf::CfObjectMove*)src)->setMoveSpeed(lbl_eu_80666BA4);
     }
@@ -563,14 +563,14 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     }
     // Talk-source gate: bit 3 of the actor flags selects the talk path
     // (retail computes the boolean via the cntlzw/srwi idiom).
-    u32 f64 = ((cf::CfWalkActorObj*)actor)->field_64;
+    u32 f64 = ((cf::CfWalkActorObj*)actor)->flags;
 #undef __cntlzw
     if (((u32)__cntlzw((u32)__cntlzw(f64 & 8) >> 5) >> 5) != 0) {
         cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
         if (mgr->vf228() == 9) return;
         if (mgr->vf174() < 1.0f) return;
-        if (!(mgr->field_68 & 0x100000)) return;
-        if (mgr->field_68 & 0x6000) return;
+        if (!(mgr->flags2 & 0x100000)) return;
+        if (mgr->flags2 & 0x6000) return;
         if (((CScn*)gmScene)->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
         mgr->t110();
@@ -603,10 +603,10 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         MenuUpdate_SignalGlobalField64();
         mgr->t00(1);
         mgr->t48(mActor->field_0x74);
-        cf::CfWalkBattleSubC4* sub = (cf::CfWalkBattleSubC4*)mgr->field_C4;
+        cf::CfWalkBattleSubC4* sub = (cf::CfWalkBattleSubC4*)mgr->battleSubObject;
         if (sub != 0) {
             if (!(sub->flags & 0x400000)) {
-                if (mgr->field_64 & 1) {
+                if (mgr->flags & 1) {
                     ((cf::CfObject*)mgr)->requestVoice(
                         0x1195, -1, 1.0f, 30.0f);
                 } else {
@@ -623,7 +623,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             mActor->CfObject_setMoveTargetVec(&mActor->mTarget[0]->vec3B4());
         }
         gmGameFlags |= 0x1000000;
-        if (((cf::CfWalkActorObj*)actor)->field_C4 != 0) {
+        if (((cf::CfWalkActorObj*)actor)->battleSubObject != 0) {
             mActor->CfObjectModel_bindModelTo((cf::CfObject*)actor, "JUhead");
         }
         // Clamp the sight-line of every other talk source in the area.
@@ -711,9 +711,9 @@ void cf::CfObjectImplWalker::noopDC() {
             if (src->t16C() != 0.0f) goto L3ADC;
             if (src->vf174() != 1.0f) goto L3ADC;
             if (src->t160() == 0) goto L3ADC;
-            if (src->field_C4 == 0) goto L3ADC;
+            if (src->battleSubObject == 0) goto L3ADC;
             if (src->t164() == 0) goto L3ADC;
-            if (src->field_98 == 0) goto L3ADC;
+            if (src->subObject == 0) goto L3ADC;
             if (((CScn*)gmScene)->isFadeInDone() == 0) goto L3ADC;
             // Target found: run the target-query checks to decide the hook.
             cf::CfObjectActor* bo = mActor;
@@ -724,7 +724,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (testActorStatus(bo, &v2, 4) != 0) goto L3B20;
     L3ADC:
             if (src->t04(8) == 0) goto L3B48;
-            UIWin_ShowTalkWindow((void*)(uintptr_t)src->field_74);
+            UIWin_ShowTalkWindow((void*)(uintptr_t)src->objectHandle);
             src->t08(8);
             goto L3B48;
     L3B20:
@@ -752,7 +752,7 @@ void cf::CfObjectImplWalker::noopDC() {
             ((cf::CfWalkTalkSrc*)actor)->t08(1);
             ((cf::CfWalkTalkSrc*)actor)->t10(3);
             ((cf::CfWalkTalkSrc*)actor)->t48(0);
-            if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
+            if (((cf::CfWalkActorObj*)actor)->flags & 8) {
                 ((cf::CfWalkTalkSrc*)actor)->t1AC(0, "JUhead");
             }
             goto L4070;
@@ -790,7 +790,7 @@ void cf::CfObjectImplWalker::noopDC() {
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(
                     findObjectById(holder.get()->getObjectIdAt(i)));
-                if (src->field_68 & 0x100000) {
+                if (src->flags2 & 0x100000) {
                     ((cf::CfObjectMove*)src)->setMoveSpeedGated(20.0f);
                 }
             }
@@ -829,7 +829,7 @@ void cf::CfObjectImplWalker::noopDC() {
                             }
                         }
                     }
-                if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
+                if (((cf::CfWalkActorObj*)actor)->flags & 8) {
                     cf::CfWalkTalkSrc* mgr =
                         (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
                     if (mgr->vf22C() != 0) {
@@ -845,7 +845,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     }
                     CtrlObjectParam_SetWorkTailValue(mgr->objectId);
                 } else {
-                    u32 f64 = ((cf::CfWalkActorObj*)actor)->field_64;
+                    u32 f64 = ((cf::CfWalkActorObj*)actor)->flags;
                     if ((f64 & 0x20000) != 0 || (f64 & 0x10000) != 0) {
                         UIWin_BuildFlagBufRec(5, ((cf::CfWalkTalkSrc*)actor)->objectId,
                                       0);
@@ -980,7 +980,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
                             fp, mField390 ? "high_receiver"
                                                 : "low_receiver",
                             idx);
-                        UIWin_CreateTalkWin(talk->field_74, col5, 1);
+                        UIWin_CreateTalkWin(talk->objectHandle, col5, 1);
                         mField38C = idx;
                         mField388++;
                         cf::CfObjectMove* msub = mActor;
@@ -1052,11 +1052,11 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
 
-    if (((cf::CfWalkActorObj*)actor)->field_64 & 8) {
+    if (((cf::CfWalkActorObj*)actor)->flags & 8) {
         cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
         if ((s32)mgr->vf228() != 2) return;
         if (mgr->vf174() < 1.0f) return;
-        if (!(mgr->field_68 & 0x100000) || (mgr->field_68 & 0x6000)) return;
+        if (!(mgr->flags2 & 0x100000) || (mgr->flags2 & 0x6000)) return;
         if (mgr->t1C(0x1000) != 0) return;
         UIWin_ControlWindowLists(1, 1);
         if (isQuestLogMenuActive() != 0 ||
@@ -1153,9 +1153,9 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             char* col = (char*)getBdatStringColumnValue(
                 ::cf::CfBdat::spCurExTalkListFileData, "exc_talk1", kind);
             UIWin_ControlWindowLists(1, 1);
-            mField394 = mgr->field_74;
+            mField394 = mgr->objectHandle;
             mField38C = kind;
-            UIWin_CreateTalkWin(mgr->field_74, col, 1);
+            UIWin_CreateTalkWin(mgr->objectHandle, col, 1);
             // Retail converts the sdata2 constant through __cvt_fp2unsigned.
             ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x65, 0,
                           (u32)__cvt_fp2unsigned(80.0f),
@@ -1376,9 +1376,9 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     actor =
         (cf::CfWalkActorObj*)findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
     if (actor == 0) return;
-    u32 flags = actor->field_64;
+    u32 flags = actor->flags;
     if ((flags & 0x100) == 0) return;
-    sub = (cf::CfWalkSub88*)actor->field_98;
+    sub = (cf::CfWalkSub88*)actor->subObject;
     if (sub != 0) {
         sub->vf88(0);
     }
@@ -1386,7 +1386,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     reinterpret_cast<cf::CfObjectTbox*>(actor)->syncChildState(1);
     UIWin_ControlWindowLists(1, 0);
     gmGameFlags |= 0x200000;
-    ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = actor->field_74;
+    ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = actor->objectHandle;
     mField39C = 1;
 }
 
@@ -1400,7 +1400,7 @@ void cf::CfObjectImplWalker::finishLeave() {
     cf::CfWalkActorObj* obj = (cf::CfWalkActorObj*)findObjectById(
         (int)(uintptr_t)((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle);
     if (obj == nullptr) return;
-    if (!(obj->field_64 & 0x100)) return;
+    if (!(obj->flags & 0x100)) return;
     // Validate that the player really is out of battle before leaving.
     u32 ok = 1;
     cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
@@ -1419,12 +1419,12 @@ void cf::CfObjectImplWalker::finishLeave() {
     if (ok == 0) {
         // Abort the leave: detach the battle sub-object and clear the binding.
         mField39C = 0;
-        if (obj != nullptr && obj->field_98 != nullptr)
-            simSetLeafAnimTag(obj->field_98, 0);
+        if (obj != nullptr && obj->subObject != nullptr)
+            simSetLeafAnimTag(obj->subObject, 0);
         gmGameFlags &= ~0x200000;
         ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = nullptr;
     } else {
-        cf::CfWalkSubC4* sub = obj->field_C4;
+        cf::CfWalkSubC4* sub = obj->battleSubObject;
         if (sub != nullptr) {
             // Named temp forces MWCC to load the float constant between the two
             // virtual calls, matching retail's instruction order.

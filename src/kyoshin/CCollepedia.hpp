@@ -124,8 +124,8 @@ struct CLPPageInfo {
     nw4r::lyt::Layout* mpLayout;                // +0x04
     nw4r::lyt::AnimTransform* mpAnimTrans;      // +0x08
     u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
-    u8 field_0D;                                // +0x0D
-    u8 field_0E;                                // +0x0E detail view shown
+    u8 mAnimDone;                               // +0x0D open/close animation finished
+    u8 mDetailShown;                            // +0x0E detail view shown
 };
 
 // CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.

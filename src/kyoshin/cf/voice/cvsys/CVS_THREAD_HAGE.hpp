@@ -20,7 +20,7 @@ namespace cf {
 class CVS_THREAD_HAGE : public CVS_THREAD {
 public:
     CVS_THREAD_HAGE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : field_0x20(owner1), field_0x24(owner2) {}
+        : slot1(owner1), slot2(owner2) {}
 
     static CVS_THREAD_HAGE* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
 
@@ -34,8 +34,8 @@ public:
     void advanceSlot2();
     void onComplete();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    cf::CfObjectActor* field_0x24;  // 0x24: voice handle pointer (slot 2)
+    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle (slot 1)
+    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle (slot 2)
 };
 
 } // namespace cf

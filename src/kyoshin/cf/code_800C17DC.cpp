@@ -71,7 +71,8 @@ int CmText_DecodeSjisChar(const char* str, int* type, int* len) {
 /// separated by spaces/tabs; `#` and `//` start a comment that ends the line.
 /// The source buffer is modified in place (separators become NUL).  Returns the
 /// number of words.  (`maxLen` is accepted for ABI/register setup but unused.)
-int func_800C1900(char* str, char** out, int maxLen) {
+/// name-guess: CmText_SplitLineIntoWords describes the in-place split above.
+int CmText_SplitLineIntoWords(char* str, char** out, int maxLen) {
     int count = 0;
     char* s = str;
     int inWord = 0;
@@ -161,33 +162,33 @@ void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
     if (key == 0) {
         TextEntry* e = &this->buf->set0[this->buf->cnt0++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     } else if (key == 1) {
         TextEntry* e = &this->buf->set1[this->buf->cnt1++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     } else if (key == 2) {
         TextEntry* e = &this->buf->set2[this->buf->cnt2++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     } else if (key == 3) {
         TextEntry* e = &this->buf->set3[this->buf->cnt3++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     } else if (key == 4) {
         TextEntry* e = &this->buf->set4[this->buf->cnt4++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     } else if (key == 5) {
         TextEntry* e = &this->buf->set5[this->buf->cnt5++];
         e->hash = hash;
-        e->field4 = id;
-        e->field6 = seq;
+        e->id = id;
+        e->seq = seq;
     }
 }
 
@@ -218,7 +219,7 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
         if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
         names[2] = 0;
         names[1] = 0;
-        if (!func_800C1900(token, names, 0x10)) continue;
+        if (!CmText_SplitLineIntoWords(token, names, 0x10)) continue;
         // Look the keyword up in the dispatch table; unknown keywords are skipped.
         int id = -1;
         for (u32 i = 0; i < 6; i++) {
@@ -243,18 +244,18 @@ void CmText_VariadicNoop(...) {}
 // (Re)initialise the callback table: clear every slot, reset the active index
 // and flag, then install the default no-op callback in slot 0.
 void CmText_InitCallbackTable() {
-    sCmTextCallbackTable.field20 = 0;
-    sCmTextCallbackTable.field24 = 0;
+    sCmTextCallbackTable.activeIndex = 0;
+    sCmTextCallbackTable.continueFlag = 0;
     memset(&sCmTextCallbackTable, 0, sizeof(sCmTextCallbackTable.fns));
-    sCmTextCallbackTable.fns[sCmTextCallbackTable.field20] = CmText_DefaultNoopCallback;
+    sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] = CmText_DefaultNoopCallback;
 }
 
 
-// Register a callback into the table slot selected by field20 and set the
+// Register a callback into the table slot selected by activeIndex and set the
 // continue flag that the dispatch loop CmText_DispatchCallbacks checks.
 void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
-    sCmTextCallbackTable.fns[sCmTextCallbackTable.field20] = callback;
-    sCmTextCallbackTable.field24 = flag;
+    sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] = callback;
+    sCmTextCallbackTable.continueFlag = flag;
 }
 
 
@@ -263,11 +264,11 @@ void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
 // continue flag, invoke the callback, and keep iterating if the callback
 // re-set the flag.
 void CmText_DispatchCallbacks() {
-    if (sCmTextCallbackTable.fns[sCmTextCallbackTable.field20] != 0) {
+    if (sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] != 0) {
         do {
-            sCmTextCallbackTable.field24 = 0;
-            sCmTextCallbackTable.fns[sCmTextCallbackTable.field20]();
-        } while (sCmTextCallbackTable.field24 != 0);
+            sCmTextCallbackTable.continueFlag = 0;
+            sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex]();
+        } while (sCmTextCallbackTable.continueFlag != 0);
     }
 }
 

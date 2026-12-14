@@ -36,7 +36,7 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
 }
 
 // us-802a83c4 (downVoiceAdvanceSlot1)
-// Advance/play function for voice slot 1 (field_0x20).
+// Advance/play function for voice slot 1 (slot1).
 // Copies init data from lbl_eu_80539A74 into the base state words 0x00-0x08,
 // checks if the voice is still active (vtable method at offset 0x2BC), and
 // if inactive, plays a random voice ID (mtRand(2) + 0x70C).
@@ -44,14 +44,14 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     CVS_THREAD_DOWN* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_DOWN::advanceSlot2);
-    cf::CfObjectActor* handle20 = self->field_0x20;
+    cf::CfObjectActor* handle20 = self->slot1;
 
     if (handle20 != NULL) {
         // Call vtable method at offset 0x2BC (is-active check) as a real
         // virtual so MWCC emits the r12 dispatch retail shows.
         if (handle20->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- try to play a random voice
-            handle20 = self->field_0x20;
+            handle20 = self->slot1;
             cf::CfObjectMove* embedded = handle20;
             if (TryRequestVoice(self, embedded, ml::math::mtRand(2) + 0x70C) == 0) {
                 self->PlayThreadVoice();
@@ -61,7 +61,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
 }
 
 // us-802a8480 (downVoiceAdvanceSlot2)
-// Advance/play function for voice slot 2 (field_0x24).
+// Advance/play function for voice slot 2 (slot2).
 // Copies init data from lbl_eu_80539A80 into the base state words 0x00-0x08,
 // checks if the voice is still active, and if inactive, plays a voice ID
 // chosen by mtRand(2): 0x713 when rand==0, otherwise 0x70E.
@@ -73,7 +73,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_DOWN::onComplete);
-    cf::CfObjectActor* handle24 = self->field_0x24;
+    cf::CfObjectActor* handle24 = self->slot2;
 
     if (handle24 != NULL) {
         // Call vtable method at offset 0x2BC (is-active check) as a real
@@ -83,7 +83,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
             // Retail computes the random voice ID first, then reloads the
             // slot handle so it is NOT live across the mtRand call.
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
-            handle24 = self->field_0x24;
+            handle24 = self->slot2;
             cf::CfObjectMove* embedded = handle24;
             if (TryRequestVoice(self, embedded, voiceId) == 0) {
                 self->PlayThreadVoice();
@@ -106,16 +106,16 @@ void CVS_THREAD_DOWN::onComplete() {
 void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectActor* handle = slot1;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        field_0x20 = NULL;
+        slot1 = NULL;
     }
 
-    handle = field_0x24;
+    handle = slot2;
     embedded = handle;
     if (embedded == voice) {
-        field_0x24 = NULL;
+        slot2 = NULL;
     }
 }
 

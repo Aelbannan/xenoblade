@@ -39,6 +39,7 @@ public:
     CfTFile();
     virtual ~CfTFile();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+    bool isFlag82C();
 
     // 0x000: vtable (retail lbl_eu_80526F98, stored by __ct__cf_CfTFile)
     u8 mPad004[0x824 - 0x004];  // 0x004

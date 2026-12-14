@@ -50429,7 +50429,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfGameManager::isManagerFlag82C()",
-      "symbol": "isManagerFlag82C__Q22cf13CfGameManagerFv",
+      "symbol": "isFlag82C__Q22cf7CfTFileFv",
       "address": "0x80082134",
       "size": "0xC",
       "unit": "kyoshin/cf/CfGameManager",

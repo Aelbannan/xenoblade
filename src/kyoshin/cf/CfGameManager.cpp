@@ -783,12 +783,9 @@ extern "C" u16 gmGlobalFlag44;
 extern "C" char lbl_eu_804FB824[];
 extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
 extern "C" void setObjectFlags64__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 flags);
-class Unk817A8Object;
 struct ResourceLookup81694 {
     u32 value;
 };
-extern "C" Unk817A8Object* getManagerObjectA8__Q22cf13CfGameManagerFv();
-extern "C" bool isManagerFlag82C__Q22cf13CfGameManagerFv();
 
 extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 
@@ -1115,9 +1112,9 @@ CfGameManager::CfGameManager() {
     gmSubManager64 = 0;
     gmGameFlags = 0;
     gmPauseFlags = 0;
-    unk0 = 0;
-    field_0x4 = 0;
-    mObjectFlags = 0;
+    mFiles[0] = 0;
+    mFiles[1] = 0;
+    mFiles[2] = 0;
 }
 }
  // namespace cf
@@ -1449,7 +1446,7 @@ void cf::CfGameManager::func_8007C6C0(CScn* scene) {
         if (memory != nullptr) {
             object = new (memory) CfTFile();
         }
-        unk94[i] = static_cast<cf::CfObjectMove*>(object);
+        mFiles[i] = static_cast<CfTFile*>(object);
     }
 
     u32 heap = CfRes_getAllocHandle();
@@ -2419,12 +2416,11 @@ void cf::CfGameManager::teardownGameManager() {
     // destructor and null the slot (retail's reload + paired null tests come
     // from the library call potentially clearing the slot).
     for (u32 i = 0; i < 3; ++i) {
-        CfGameManagerSlotArray* slots = reinterpret_cast<CfGameManagerSlotArray*>(manager);
-        if (slots->slots[i] != nullptr) {
-            CfTFile_CancelResetFull((CfTFile*)slots->slots[i]);
-            if (slots->slots[i] != nullptr) {
-                delete reinterpret_cast<CfDtor08*>(slots->slots[i]);
-                slots->slots[i] = nullptr;
+        if (manager->mFiles[i] != nullptr) {
+            CfTFile_CancelResetFull(manager->mFiles[i]);
+            if (manager->mFiles[i] != nullptr) {
+                delete manager->mFiles[i];
+                manager->mFiles[i] = nullptr;
             }
         }
     }
@@ -2499,10 +2495,9 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
     ArtsSelect_FreeSlots(manager->field_0xA4);
     manager->field_0x86 = 0;
     gmFieldCountdown = 0.0f;
-    CfGameManagerSlotArray* slots = reinterpret_cast<CfGameManagerSlotArray*>(manager);
     for (u32 i = 0; i < 3; ++i) {
-        if (slots->slots[i] != nullptr) {
-            CfTFile_CancelResetFull((CfTFile*)slots->slots[i]);
+        if (manager->mFiles[i] != nullptr) {
+            CfTFile_CancelResetFull(manager->mFiles[i]);
         }
     }
     if (name != nullptr) {
@@ -3389,16 +3384,15 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj) {
 // helper out-of-line (see MWCC_CASES CScnFilterMan note); with auto-inlining
 // MWCC folds the CCharVoice-style ctor bodies in.
 Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 secondKey) {
-    cf::CfGameManager::getInstance();
-    Unk817A8Object* object = getManagerObjectA8__Q22cf13CfGameManagerFv();
+    CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     Unk80EE4Data* result = nullptr;
     ResourceLookup81694* first;
     ResourceLookup81694* second;
-    if (isManagerFlag82C__Q22cf13CfGameManagerFv()) {
+    if (file->isFlag82C()) {
         goto done;
     }
-    first = (ResourceLookup81694*)CfTFile_FindEntryByKey((CfTFile*)object, (int)firstKey);
-    second = (ResourceLookup81694*)CfTFile_FindEntryByKey((CfTFile*)object, (int)secondKey);
+    first = (ResourceLookup81694*)CfTFile_FindEntryByKey(file, (int)firstKey);
+    second = (ResourceLookup81694*)CfTFile_FindEntryByKey(file, (int)secondKey);
     if (first == nullptr || first->value == 0) {
         goto done;
     }
@@ -3426,21 +3420,20 @@ done:
 }
 
 
-Unk817A8Object* cf::CfGameManager::getManagerObjectA8() {
-    return (Unk817A8Object*)this->mObjectFlags;
+CfTFile* cf::CfGameManager::getManagerObjectA8() {
+    return mFiles[2];
 }
 
 
-bool cf::CfGameManager::isManagerFlag82C() {
-    return (*reinterpret_cast<const u32*>(reinterpret_cast<const u8*>(this) + 0x82C) >> 2) & 1;
+bool cf::CfTFile::isFlag82C() {
+    return (mField82C >> 2) & 1;
 }
 
 void* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
-    cf::CfGameManager::getInstance();
-    Unk817A8Object* object = getManagerObjectA8__Q22cf13CfGameManagerFv();
+    CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     UnkClass_800817BC* result = nullptr;
-    if (!isManagerFlag82C__Q22cf13CfGameManagerFv() &&
-        CfTFile_FirstEntry3((CfTFile*)object) != nullptr) {
+    if (!file->isFlag82C() &&
+        CfTFile_FirstEntry3(file) != nullptr) {
         u32 packed = CfRes_packThreeFields(12, gmGlobalFlag42,
                                            gmGlobalFlag44);
         u32 resource = CfRes_packFourFields(12, gmGlobalFlag42,
@@ -5303,7 +5296,7 @@ void* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
 
 void* cf::CfGameManager::getFirstGimmick() { return getReslistB68(); }
 
-void* cf::CfGameManager::spawnGimmickEntity() { return getReslistB88(); }
+reslist<cf::CfObject*>* cf::CfGameManager::spawnGimmickEntity() { return getReslistB88(); }
 
 
 void* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }

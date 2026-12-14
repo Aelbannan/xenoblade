@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
 #include "monolib/mpfsys/code_8047BB54.hpp"
 
+template <typename T> class reslist;
 class CPad;
 struct CfSpawnRecord;
 struct CItemData;
@@ -22,7 +23,6 @@ class UnkClass_800821F8;
 class UnkClass_80085334;
 class UnkClass_8007E864;
 class CSysWinBuff;
-class Unk817A8Object;
 class Unk80EE4Data;
 class UnkClass_800817BC;
 typedef UnkClass_800817BC Unk8187CData;
@@ -31,6 +31,7 @@ namespace ml { class CVec3; class CCol4; }
 namespace cf {
 class CHelpManager;
 class CfMapEffectManager;
+class CfTFile;
 class CfObject;
 // Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
@@ -172,9 +173,9 @@ namespace cf{
             else gmGameFlags &= ~(1 << bit);
         }
 
-        u32 unk0;
-        CfObject* field_0x4;
-        u32 mObjectFlags;
+        // Per-player file streams (func_8007C6C0 allocates three CfTFile;
+        // teardownGameManager cancels and deletes them).
+        CfTFile* mFiles[3];
         u8 field_0xC[0xC];
         u16 field_0x18;
         u8 field_0x1A[2];
@@ -298,8 +299,7 @@ public:
     static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
     static Unk80EE4Data* createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth);
     static Unk80EE4Data* createPlayerEffectInstance(u32 firstKey, u32 secondKey);
-    Unk817A8Object* getManagerObjectA8();
-    bool isManagerFlag82C();
+    CfTFile* getManagerObjectA8();
     // Creates the area's work/effect object for a gimmick or effect id (r3);
     // the second argument is always 0 at the call sites.
     static void* createBattleActor(u32 id, u32 mode);
@@ -426,7 +426,7 @@ public:
     static void* getGimmickListHead();
     static void* getGimmickList();
     static void* getFirstGimmick();
-    static void* spawnGimmickEntity();
+    static reslist<CfObject*>* spawnGimmickEntity();
     static void* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
     static u32 getGlobalWord64184Dup();
@@ -549,14 +549,6 @@ struct CfDtor08 {
     virtual ~CfDtor08();  // vtable+0x08
 };
 
-// The player-file slots live at the very start of CfGameManager (0x00, 0x04,
-// 0x08): func_8007C6C0 allocates the three CfTFile streams there and
-// teardownGameManager tears them down with a 3-element pointer loop. The class
-// proper types unk0/field_0x4/mObjectFlags as scalars, so the loop goes
-// through this offset view.
-struct CfGameManagerSlotArray {
-    cf::CfObjectMove* slots[3];  // 0x00-0x0B
-};
 
 class CProcess;
 // CProcess hooks removed by teardownGameManager (defined in other TUs, .sbss).

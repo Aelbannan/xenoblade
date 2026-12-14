@@ -3348,3 +3348,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Tested and refuted: moving FixStr::clear / operator=(const char*) out of class makes 16 functions drop and none gain, because retail inlines them in those TUs. writeBdatTextEntry / clearTempTextBuffer are therefore not plain FixStr<32> template instances; leave them.
 - Finding: the CfGameManager F8C0 trio plus getObjectNodePtr and compareFlagValues are reslist<cf::CfObject*> begin() / end() (hidden-pointer return) / operator* / operator++(int) / operator!=, kept out of line in retail. The IFactoryEvent instance uses explicit specializations in code_800B06A4.hpp; the generic fix would change the monolib template (needs a dedicated pass).
 - Next: unify the +0x408 host views (CfResPcMgrHost/FileHost/HostGM/CFuncHost/UnkClass_80085334); CfGameManager +0x0/+0x4 look like CfTFile streams; CTaskREvent CEventCharBlob is the work eventTable (+0x3890).
+
+## DONE cp215
+- gmfiles: CfGameManager +0x0/+0x4/+0x8 are `CfTFile* mFiles[3]` (retail allocates three CfTFiles in func_8007C6C0 and deletes them in teardown); the u32 unk0 / CfObject* field_0x4 / mObjectFlags placeholders and the CfGameManagerSlotArray view are gone. getManagerObjectA8 returns mFiles[2]; isManagerFlag82C was CfTFile::isFlag82C (bit 2 of +0x82C). spawnGimmickEntity returns reslist<CfObject*>* (CREvtModelMap reads mStartNodePtr).
+- Next: CfResPcImpl +0x408 host views (CfResPcMgrHost/FileHost/MgrFileHost/HostGM) are all UnkClass_8018EF3C with field_408 = CfGameManager* (mFiles[0..2]).

@@ -1580,11 +1580,11 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 150,
+   "extern_c_nonlbl_decl": 148,
    "extern_c_nonlbl_def": 13,
    "goto_count": 9,
    "ptr_arith": 7,
-   "void_ptr": 124
+   "void_ptr": 123
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,

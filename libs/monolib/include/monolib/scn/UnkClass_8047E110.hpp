@@ -12,9 +12,11 @@
  * Status: only sinit_80481E68 is FULL_MATCH (empty .ctors hook).
  * Remaining functions are NOT_STARTED.
  */
+struct WalkSpawnDesc;
+
 class UnkClass_8047E110 {
 public:
-    void func_8047E110();
+    void init(WalkSpawnDesc* desc);
     void findNodeContaining();
     void findClosestNeighbor();
     void func_8047E62C();

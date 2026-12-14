@@ -129,31 +129,30 @@ extern "C" void sinit_80481E68() {}
 // lwzu @l at first use instead of an eager addi.
 extern const u32 __ptmf_null[3];
 
-extern "C" void init__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    WalkSpawnDesc* desc) {
+void UnkClass_8047E110::init(WalkSpawnDesc* desc) {
     // null member-pointer slot: triplet copy; elem0 through a temp stored
     // late (retail keeps it across the [4]-slot store), elem1/elem2 direct
     u32 w0;
     const u32* src = __ptmf_null;
-    self->spawnDesc = (u32)desc;
+    spawnDesc = (u32)desc;
     // clearance radius: loaded up front so the f-sum below reuses it
     f32 clearance = 1.0f;
-    self->nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
-    self->quantWaypointPool = (u32)desc + desc->offEdges;
-    self->rec10Pool = (u32)desc + desc->offField14;
-    self->field_0x10 = (u32)desc + desc->offField24;
-    self->edges = (u16*)((u32)desc + desc->offField1C);
-    self->waypointCellSize = desc->waypointCellSize;
-    self->vertClearance = self->baseVertClearance = clearance + desc->vertClearanceMargin;
+    nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
+    quantWaypointPool = (u32)desc + desc->offEdges;
+    rec10Pool = (u32)desc + desc->offField14;
+    field_0x10 = (u32)desc + desc->offField24;
+    edges = (u16*)((u32)desc + desc->offField1C);
+    waypointCellSize = desc->waypointCellSize;
+    vertClearance = baseVertClearance = clearance + desc->vertClearanceMargin;
     const WalkDescRef* ref = (const WalkDescRef*)((u32)desc + desc->offRef);
-    self->boundsBlock = (u32)ref;
-    self->kdNodePool = (u32)desc + ref->relField1C;
-    self->projSlotPool = (u32)desc + ref->relField18;
+    boundsBlock = (u32)ref;
+    kdNodePool = (u32)desc + ref->relField1C;
+    projSlotPool = (u32)desc + ref->relField18;
     w0 = *src++;
-    self->callback.field_0x4 = *src++;
-    self->callback.field_0x0 = w0;
+    callback.field_0x4 = *src++;
+    callback.field_0x0 = w0;
     u32 w2 = *src++;
-    self->callback.field_0x8 = w2;
+    callback.field_0x8 = w2;
 }
 
 // findNodeContaining -- point-in-walk-region lookup: validate the position against
@@ -342,12 +341,11 @@ gEnd:
 // (retail Fv mangling; signatures recovered from caller register setup).
 // func_8047E62C -- two-stage segment solve: E1B0 (point-in-box) then E390
 // (neighbour search with clearance); both results stored, 1 on success.
-extern "C" s32 findNode__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32* outSeg,
-    u32* outNode, const ml::CVec3* pos, f32 clearance) {
-    s32 seg = self->findNodeContaining(pos);
+s32 UnkClass_8047E110::findNode(u32* outSeg, u32* outNode, const ml::CVec3* pos, f32 clearance) {
+    s32 seg = findNodeContaining(pos);
     *outSeg = seg;
     if (seg != -1) {
-        s32 node = self->findClosestNeighbor(pos, seg, clearance);
+        s32 node = findClosestNeighbor(pos, seg, clearance);
         *outNode = node;
         if (node != -1)
             return 1;
@@ -358,10 +356,9 @@ extern "C" s32 findNode__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32* out
 // resolveNodeAtPos -- resolve the walk node under `pos`: test node `idx`'s cell
 // (expanded by clearance, then strictly), otherwise scan idx's edge list for
 // the closest visible flagged neighbour and re-probe through findNodeContaining.
-extern "C" s32 resolveNodeAtPos__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u32* outValue, u32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
+s32 UnkClass_8047E110::resolveNodeAtPos(u32* outValue, u32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
     f32 clearance) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     const ScnWalkNode* nodes = m.nodes;
     const ScnWalkNode& node = nodes[idx];
     f32 posX = pos->x;
@@ -437,7 +434,7 @@ extern "C" s32 resolveNodeAtPos__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
         }
     }
     if (best != -1) {
-        s32 hit = self->findNodeContaining(pos);
+        s32 hit = findNodeContaining(pos);
         *outValue = hit;
         if (hit != -1) {
             *outNode = best;
@@ -930,18 +927,17 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 // queryWalkTable -- query the walk table: fetch two candidate lists via
 // buildCandidateList (modes 0/1), report the first common entry, falling back to
 // floodFillWalkTable when the lists share nothing.
-extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     u32 wpTable = sWalkTableLocator.field_0x8;
     m.waypointTable = wpTable;
     const WalkSpawnDesc* desc = (const WalkSpawnDesc*)m.spawnDesc;
     m.tableCursor = wpTable + desc->walkTableEntryCount * 2;
-    s32 count1 = self->buildCandidateList(
+    s32 count1 = buildCandidateList(
         (u16*)m.tableCursor, p1, p2, 0);
     if (count1 == 0)
         return 0;
-    s32 count2 = self->buildCandidateList(
+    s32 count2 = buildCandidateList(
         (u16*)(m.tableCursor + count1 * 2), p3, p4, 1);
     if (count2 == 0)
         return 0;
@@ -960,7 +956,7 @@ extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
             }
         }
     }
-    u16 res = (u16)self->floodFillWalkTable(
+    u16 res = (u16)floodFillWalkTable(
         outValue, count1, count2);
     *outResult = res;
     return res != 0;
@@ -1071,9 +1067,8 @@ void UnkClass_8047E110::stepToBestNeighbor(u16* out, const u16* weights,
 // expand the graph (distance map + visited bitmap in the scratch area, frontier
 // queues in the FE48 work buffer) until `goal` is reached; stepToBestNeighbor
 // backfills the path into outBuf.
-extern "C" s32 findPathBfs__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx) {
-    UnkClass_8047E110& m = *self;
+s32 UnkClass_8047E110::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx) {
+    UnkClass_8047E110& m = *this;
     u32 recOff = recIdx * 10;
     const u16* rec = (const u16*)(m.rec10Pool + recOff);
     u16 start;
@@ -1119,14 +1114,14 @@ extern "C" s32 findPathBfs__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     continue;
                 if (bitmap[c >> 5] & (1 << (c & 31)))
                     continue;
-                if (!self->scanNeighbors(
+                if (!scanNeighbors(
                         (const WalkQueryInfo*)&m.nodes[nEnt], id, 1))
                     continue;
                 buf[c] = (u16)dist;
                 if (goal == nEnt) {
                     if (dist + 1 >= limit)
                         return 0;
-                    self->stepToBestNeighbor(outBuf, buf,
+                    stepToBestNeighbor(outBuf, buf,
                         bitmap, goal, dist, *(const WalkDistInfo*)&wp);
                     outBuf[dist] = rec[selFlag];
                     *outFound = (u16)(dist + 1);
@@ -1150,9 +1145,8 @@ extern "C" s32 findPathBfs__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // remaining capacity (dist map capped at 10000), and when both sides added
 // nodes, swap the queue halves. seedPathTable backfills the path once a
 // connection is found.
-extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB) {
-    UnkClass_8047E110& m = *self;
+s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB) {
+    UnkClass_8047E110& m = *this;
     const ScnWalkNode* nodes = m.nodes;
     u32 total = ((const WalkSpawnDesc*)m.spawnDesc)->nodeCount;
     u32 cap = (total >= 500) ? total >> 1 : total;
@@ -1183,7 +1177,7 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
                 u16 nEnt = ep[k];
                 if (bitmap[nEnt >> 5] & (1 << (nEnt & 31)))
                     continue;
-                if (!self->scanNeighbors(
+                if (!scanNeighbors(
                         (const WalkQueryInfo*)&nodes[nEnt], id, sel))
                     continue;
                 if (nextDist < 10000)
@@ -1194,7 +1188,7 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
                 *dst++ = nEnt;
                 bitmap[nEnt >> 5] |= 1 << (nEnt & 31);
                 if (nextDist >= limit)
-                    return self->seedPathTable(
+                    return seedPathTable(
                         outPath, qB, bitmap, 0, 0, seedA, seedB, limit);
             }
         }
@@ -1209,12 +1203,11 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
     return 0;
 }
 
-extern "C" bool testPortalCrossing__17UnkClass_8047E110Fv(
-    UnkClass_8047E110* self, const CVec3* position, s32 startNode,
+bool UnkClass_8047E110::testPortalCrossing(const CVec3* position, s32 startNode,
     s32 goalNode, f32 clearance) {
     if (startNode == goalNode) return true;
 
-    ScnWalkGraph& graph = *(ScnWalkGraph*)self;
+    ScnWalkGraph& graph = *(ScnWalkGraph*)this;
     const ScnWalkNode& goalNodeData = graph.nodes[goalNode];
     CVec3 goalCenter;
     goalCenter.y = position->y;
@@ -1378,8 +1371,8 @@ crossingAccepted:
 }
 
 // func_80480EF0 -- scan a node's neighbour list for `value` (direct edge test).
-extern "C" s32 hasNeighbor__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32 nodeIndex, s32 value) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::hasNeighbor(u32 nodeIndex, s32 value) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     u16* edges = m.edges;
     s32 count = edges[m.nodes[nodeIndex].edgeOffset];
     const u16* e = &edges[m.nodes[nodeIndex].edgeOffset + 1];
@@ -1430,8 +1423,8 @@ bool UnkClass_8047E110::compareRecords(s32 value, s32 idxA, s32 idxB)
 // func_80481014 -- activate/clear the walk box: a==b==0 clears it (flag bit 0
 // off); otherwise write the clearance pair, position words and set the flag.
 // Either way, advance the accumulated distance by `c`.
-extern "C" void setWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self, f32 a, f32 b, const ScnVecWords* v, f32 c) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+void UnkClass_8047E110::setWalkBox(f32 a, f32 b, const ScnVecWords* v, f32 c) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     if (a == lbl_eu_8066A8AC) {
         if (b == lbl_eu_8066A8AC)
             goto clear;
@@ -1560,9 +1553,8 @@ fail:
 // rebuildWalkBox -- rebuild the walk box corners from two points, derive the
 // travel direction (normalized, with degenerate handling), reset the contact
 // flags and refresh the reference block at 0x9C.
-extern "C" void rebuildWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
-    UnkClass_8047E110& mgr = *self;
+void UnkClass_8047E110::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
+    UnkClass_8047E110& mgr = *this;
     mgr.contactFlags = 0;
     *(ScnVecWords*)&mgr.boxMin = *(const ScnVecWords*)cornerA;
     *(ScnVecWords*)&mgr.boxMax = *(const ScnVecWords*)cornerB;
@@ -1598,8 +1590,8 @@ extern "C" void rebuildWalkBox__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // func_8048163C -- build the walk box (half-size lbl_eu_8066A890) around `v`
 // into 0x48-0x5C, reset the contact flags (0x90) and refresh the reference
 // block at 0x9C from the data global.
-extern "C" void setWalkBoxCenter__17UnkClass_8047E110Fv(UnkClass_8047E110* self, const ml::CVec3* v) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+void UnkClass_8047E110::setWalkBoxCenter(const ml::CVec3* v) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     m.contactFlags = 0;
     m.field_0x4C = v->y;
     m.field_0x58 = v->y;
@@ -1620,9 +1612,8 @@ extern "C" void setWalkBoxCenter__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // to 0x48/0x54, the size delta seeds the travel direction at 0x60-0x68, the
 // ratios z/x and x/z whenever the corresponding direction axis isn't 1.0,
 // the contact flags clear and the reference block at 0x9C reloads.
-extern "C" void setWalkBoxBounds__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+void UnkClass_8047E110::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     m.contactFlags = 0;
     *(ScnVecWords*)&m.field_0x48 = *(const ScnVecWords*)cornerMin;
     *(ScnVecWords*)&m.field_0x54 = *(const ScnVecWords*)cornerMax;
@@ -1661,12 +1652,11 @@ extern "C" void setWalkBoxBounds__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // in a scratch bitmap and swaps double-buffered frontiers (work area comes
 // from the FE48 locator block). Returns 1 when the callback accepts a node or
 // the finish flags are set.
-extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    s32 startNode) {
-    UnkClass_8047E110& mgr = *self;
+s32 UnkClass_8047E110::searchWalkGraph(s32 startNode) {
+    UnkClass_8047E110& mgr = *this;
     // the ptmf slot stays in memory; calls lower to __ptmf_scall with r12 =
-    // self + 0x9C recomputed at each call site
-    if ((self->**(ScnWalkFn*)&self->callback)(&mgr.nodes[startNode]))
+    // this + 0x9C recomputed at each call site
+    if ((this->**(ScnWalkFn*)&callback)(&mgr.nodes[startNode]))
         return 1;
     u32 total = ((const WalkSpawnDesc*)mgr.spawnDesc)->nodeCount;
     // speculative shift shape: compute cap>>1 first, overwrite when small
@@ -1700,11 +1690,11 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     continue;
                 // entries re-read through ep/front after every call: the dst/
                 // bitmap stores may alias the queues, forcing the reloads
-                if (!self->scanNeighbors(
+                if (!scanNeighbors(
                         (const WalkQueryInfo*)&mgr.nodes[ep[k]], front[i],
                         0))
                     continue;
-                if ((self->**(ScnWalkFn*)&self->callback)(&mgr.nodes[ep[k]]))
+                if ((this->**(ScnWalkFn*)&callback)(&mgr.nodes[ep[k]]))
                     return 1;
                 *dst++ = ep[k];
                 bits[ep[k] >> 5] |= 1u << (ep[k] & 31);
@@ -1725,8 +1715,8 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 
 // func_804819AC -- test bit 1 of the node flag word (offset 0x8); the walker
 // skips nodes whose closed/blocked bit is set.
-extern "C" s32 isNodeBlocked__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32 nodeIndex) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::isNodeBlocked(u32 nodeIndex) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     return (m.nodes[nodeIndex].reserved8 & 2) != 0;
 }
 
@@ -1736,13 +1726,12 @@ extern "C" s32 isNodeBlocked__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32
 // passes the per-axis distance threshold (0x88/0x8C scaled, gated by the
 // travel direction at 0x60/0x68); the callback runs on each accepted hop and
 // ends the walk with 1 when it accepts.
-extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    s32 idx) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::stepWalker(s32 idx) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     // the ptmf slot stays in memory; MWCC lowers calls through it to
     // __ptmf_scall with r12 pointing at the slot
-    ScnWalkFn& walkFn = *(ScnWalkFn*)&self->callback;
-    if ((self->*walkFn)(&m.nodes[idx]))
+    ScnWalkFn& walkFn = *(ScnWalkFn*)&callback;
+    if ((this->*walkFn)(&m.nodes[idx]))
         return 1;
     // loop-invariant constants (retail pins these in f29-f31)
     const f32 cell = 0.5f;
@@ -1803,7 +1792,7 @@ extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
             } else {
                 continue;
             }
-            if ((self->*walkFn)(&nn))
+            if ((this->*walkFn)(&nn))
                 return 1;
             next = n;
             break;

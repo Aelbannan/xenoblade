@@ -67,6 +67,8 @@ struct UnkClass_8047E064 {
     u16 mField24;   // 0x24
 };
 
+#include "libs/monolib/src/scn/UnkClass_8047E110.hpp"
+
 // ------------------------------------------------------------------
 // Externals: global managers + constants (retail linker names, §17.6)
 // ------------------------------------------------------------------
@@ -74,19 +76,6 @@ struct UnkClass_8047E064 {
 extern "C" {
 
 extern u8 lbl_eu_80658560[]; // UnkClass_8047E110 scene manager (bss 0xA8)
-
-
-// UnkClass_8047E110 -- scene manager methods (retail Fv annotations).
-// Signatures recovered from caller register setup.
-void setWalkBox__17UnkClass_8047E110Fv(void* self, f32 a, f32 b, void* v, f32 c);
-s32 resolveNodeAtPos__17UnkClass_8047E110Fv(void* self, void* out, void* a, u16 b, u16 c, void* d, f32 f);
-s32 findNode__17UnkClass_8047E110Fv(void* self, void* out, void* a, void* b, f32 f);
-void rebuildWalkBox__17UnkClass_8047E110Fv(void* self, f32 f, void* a, void* b);
-s32 searchWalkGraph__17UnkClass_8047E110Fv(void* self, u32 a);
-void setWalkBoxCenter__17UnkClass_8047E110Fv(void* self, void* a);
-void setWalkBoxBounds__17UnkClass_8047E110Fv(void* self, void* a, void* b);
-s32 isNodeBlocked__17UnkClass_8047E110Fv(void* self, u32 a);
-s32 stepWalker__17UnkClass_8047E110Fv(void* self, u32 a);
 
 // In-TU walker methods (extern "C" -- retail Fv mangling, take registers)
 // (solveWalkStep is defined below, before its first in-TU call.)
@@ -137,24 +126,23 @@ extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u1
 // GQR5 setup remains a compiler artifact".
 extern "C" s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* arg1, void* arg2) {
     if ((self->mFlags & 1) && (self->mFlags & 2)) {
-        void* manager = lbl_eu_80658560;
+        UnkClass_8047E110* manager = (UnkClass_8047E110*)lbl_eu_80658560;
         f32 ga, gb;
-        setWalkBox__17UnkClass_8047E110Fv(manager, ga, gb, arg2, self->mSpeed);
+        manager->setWalkBox(ga, gb, (const ScnVecWords*)arg2, self->mSpeed);
 
         s32 result = 0;
         u32 localA;
         if (self->mFlags & 4) {
-            if (resolveNodeAtPos__17UnkClass_8047E110Fv(manager, &localA, arg1,
-                                                      self->mField18, self->mField14, arg2,
-                                                      0.5f)) {
+            if (manager->resolveNodeAtPos(&localA, arg1,
+                                          self->mField18, self->mField14,
+                                          (const ml::CVec3*)arg2, 0.5f)) {
                 result = 1;
                 self->mField18 = (u16)localA;
                 self->mField14 = (u16)*arg1;
             }
         }
         if (!result) {
-            if (findNode__17UnkClass_8047E110Fv(manager, &localA, arg1, arg2,
-                                                      1.0f)) {
+            if (manager->findNode(&localA, arg1, (const ml::CVec3*)arg2, 1.0f)) {
                 result = 1;
                 self->mField18 = (u16)localA;
                 self->mField14 = (u16)*arg1;
@@ -177,22 +165,22 @@ extern "C" s32 solveWalkPair__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, voi
     if (!(self->mFlags & 2)) return 0;
 
     f32 ga, gb;
-    setWalkBox__17UnkClass_8047E110Fv(lbl_eu_80658560, ga, gb, arg, self->mSpeed);
+    ((UnkClass_8047E110*)lbl_eu_80658560)->setWalkBox(ga, gb, (const ScnVecWords*)arg, self->mSpeed);
 
     s32 result = 0;
     u32 localB, localA;
     if (self->mFlags & 4) {
-        if (resolveNodeAtPos__17UnkClass_8047E110Fv(lbl_eu_80658560, &localA, &localB,
-                                                  self->mField18, self->mField14, arg,
-                                                  0.5f)) {
+        if (((UnkClass_8047E110*)lbl_eu_80658560)->resolveNodeAtPos(&localA, &localB,
+                                                  self->mField18, self->mField14,
+                                                  (const ml::CVec3*)arg, 0.5f)) {
             result = 1;
             self->mField1A = (u16)localA;
             self->mField16 = (u16)localB;
         }
     }
     if (!result) {
-        if (findNode__17UnkClass_8047E110Fv(lbl_eu_80658560, &localA, &localB, arg,
-                                                  1.0f)) {
+        if (((UnkClass_8047E110*)lbl_eu_80658560)->findNode(&localA, &localB,
+                                                  (const ml::CVec3*)arg, 1.0f)) {
             result = 1;
             self->mField1A = (u16)localA;
             self->mField16 = (u16)localB;
@@ -208,8 +196,8 @@ extern "C" s32 findWalkRoute__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32
     u32 local;
     if (!solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg3)) return 0;
 
-    rebuildWalkBox__17UnkClass_8047E110Fv(lbl_eu_80658560, fx, arg3, arg4);
-    if (!searchWalkGraph__17UnkClass_8047E110Fv(lbl_eu_80658560, local)) return 0;
+    ((UnkClass_8047E110*)lbl_eu_80658560)->rebuildWalkBox((const ml::CVec3*)arg3, (const ml::CVec3*)arg4, fx);
+    if (!((UnkClass_8047E110*)lbl_eu_80658560)->searchWalkGraph(local)) return 0;
 
     u32* manager = (u32*)lbl_eu_80658560;
     out[0] = manager[0x6c / 4];
@@ -223,16 +211,16 @@ extern "C" s32 updateWalker__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, void
                                                      void* arg2, u32 arg3) {
     u32 local;
     if (solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg1)) {
-        void* manager = lbl_eu_80658560;
-        if (isNodeBlocked__17UnkClass_8047E110Fv(manager, local)) {
+        UnkClass_8047E110* manager = (UnkClass_8047E110*)lbl_eu_80658560;
+        if (manager->isNodeBlocked(local)) {
             return 0;
         }
         if (arg3) {
-            setWalkBoxBounds__17UnkClass_8047E110Fv(manager, arg1, arg2);
-            return stepWalker__17UnkClass_8047E110Fv(manager, local);
+            manager->setWalkBoxBounds((const ml::CVec3*)arg1, (const ml::CVec3*)arg2);
+            return manager->stepWalker(local);
         }
-        setWalkBoxCenter__17UnkClass_8047E110Fv(manager, arg2);
-        return searchWalkGraph__17UnkClass_8047E110Fv(manager, local);
+        manager->setWalkBoxCenter((const ml::CVec3*)arg2);
+        return manager->searchWalkGraph(local);
     }
     return 0;
 }
@@ -247,14 +235,14 @@ extern "C" s32 runWalkerTick__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, voi
         *(f32*)((u8*)outDir + 8) = 0.0f;
         return 2;
     }
-    setWalkBox__17UnkClass_8047E110Fv(lbl_eu_80658560, (f32)0, (f32)0, posA,
+    ((UnkClass_8047E110*)lbl_eu_80658560)->setWalkBox((f32)0, (f32)0, (const ScnVecWords*)posA,
                                           self->mSpeed);
     if (self->mFlags & 4) {
         u32 localA;
         u32 localB;
-        if (resolveNodeAtPos__17UnkClass_8047E110Fv(lbl_eu_80658560, &localA, &localB,
-                                                  self->mField18, self->mField14, posA,
-                                                  0.5f)) {
+        if (((UnkClass_8047E110*)lbl_eu_80658560)->resolveNodeAtPos(&localA, &localB,
+                                                  self->mField18, self->mField14,
+                                                  (const ml::CVec3*)posA, 0.5f)) {
             self->mField18 = (u16)localA;
             self->mField14 = (u16)localB;
         }

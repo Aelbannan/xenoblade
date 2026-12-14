@@ -84,8 +84,7 @@ u8* sWalkNodeStorage;    // name-guess: walk-node storage pointer; owned allocat
 // ------------------------------------------------------------------
 // initFromConfig -- constructor from a scene-config blob.
 // Config magic 0x57504F49: adopt node array (config+0x0C), resize the pool,
-// attach nodes. Retail calls init__17UnkClass_8047E110Fv(self, config+0x0C).
-extern "C" void init__17UnkClass_8047E110Fv(UnkClass_8047E110* self, void* desc);
+// attach nodes.
 // ------------------------------------------------------------------
 
 void UnkClass_8047CD0C::initFromConfig(u8* config) {
@@ -97,7 +96,7 @@ void UnkClass_8047CD0C::initFromConfig(u8* config) {
     }
     config += 0xC;
     mData = config;
-    init__17UnkClass_8047E110Fv((UnkClass_8047E110*)lbl_eu_80658560, config);
+    ((UnkClass_8047E110*)lbl_eu_80658560)->init((WalkSpawnDesc*)config);
     sWalkTableLocator.configurePoolLayout((UnkClass_8047D02C*)mData);
     if (mField08 != 0) {
         i = 0;

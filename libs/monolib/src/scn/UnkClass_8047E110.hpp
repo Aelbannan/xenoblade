@@ -177,34 +177,35 @@ public:
     u32 tableCursor;   // 0x98 current table cursor (name-guess)
     ScnPtmf callback; // 0x9C null pointer-to-member block
 
-    void init();
+    void init(WalkSpawnDesc* desc);
     s32 findNodeContaining(const ml::CVec3* pos);
     s32 findClosestNeighbor(const ml::CVec3* pos, s32 index, f32 clearance);
-    void findNode();
+    s32 findNode(u32* outSeg, u32* outNode, const ml::CVec3* pos, f32 clearance);
+    s32 resolveNodeAtPos(u32* outValue, u32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
     s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
     bool scanNeighbors(const WalkQueryInfo* info, s32 value, s32 slotSel);
     s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
     void computeWalkDirection(ml::CVec3* out, const ml::CVec3* pos, s32 idxA, s32 idxB);
     s32 fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2);
     s32 floodFillWalkTable(u16* out, s32 count1, s32 count2);
-    void queryWalkTable();
+    s32 queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4);
     s32 seedPathTable(u16* out, const u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
     void stepToBestNeighbor(u16* out, const u16* weights, const u32* bits, s32 start, s32 count, const WalkDistInfo& info);
-    void findPathBfs();
-    void findPathBidirectional();
-    void testPortalCrossing();
-    void hasNeighbor();
+    s32 findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx);
+    s32 findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB);
+    bool testPortalCrossing(const ml::CVec3* position, s32 startNode, s32 goalNode, f32 clearance);
+    s32 hasNeighbor(u32 nodeIndex, s32 value);
     bool compareRecords(s32 value, s32 idxA, s32 idxB);
-    void setWalkBox();
+    void setWalkBox(f32 a, f32 b, const ScnVecWords* v, f32 c);
     void probeWalkerContact();
     void isNodeInWalkBox();
     void isNodeAtPosition();
-    void rebuildWalkBox();
-    void setWalkBoxCenter();
-    void setWalkBoxBounds();
-    void searchWalkGraph();
-    void isNodeBlocked();
-    void stepWalker();
+    void rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF);
+    void setWalkBoxCenter(const ml::CVec3* v);
+    void setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax);
+    s32 searchWalkGraph(s32 startNode);
+    s32 isNodeBlocked(u32 nodeIndex);
+    s32 stepWalker(s32 idx);
 };
 
 // quantized walk-table key record (indexed by coordinate selector): covers

@@ -2064,7 +2064,7 @@
    "extern_c_nonlbl_decl": 1,
    "goto_count": 9,
    "ptr_arith": 3,
-   "void_ptr": 21
+   "void_ptr": 19
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {

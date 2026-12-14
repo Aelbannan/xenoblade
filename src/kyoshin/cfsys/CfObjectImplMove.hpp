@@ -22,7 +22,6 @@ struct CfObjectImplMoveData {
 class CfMoveFieldE4;
 // Forward views used by the class declarations below.
 struct CfVf218Result;
-struct CfVf2A048Result;
 struct CfBoundObj;
 
 // Vtable-view replacement for the driver sub-object dispatch: genuine virtual
@@ -171,104 +170,7 @@ public:
     virtual void vfn88(u32 a);    // index 32 -> vtable 0x88
 };
 
-// Embedded sub-object (own vtable) at +0x3e9c of CfActorObj. With -RTTI on,
-// declared index N sits at vtable offset (N+2)*4, so index 17 is 0x4c and
-// index 18 is 0x50. vfn00 (index 0, 0x08) is called with a u32 from
-// CfObjectImplMove::rebindHandler; vfn13 (index 17) returns the sub-result used by CfObjectImplMove::resolveActorRef
-// / CfObjectImplMove::syncBattleRoster / CfObjectImplMove::rebindHandler (retail lwzu r12/lwz r12,0x4c shape);
-// vfn14 (index 18) stores the new actor id from CfObjectImplMove::rebindHandler.
-struct CfEmbeddedSubObj_3E9C {
-    virtual void* vfn00(u32 a);   // index 0  -> vtable 0x08
-    virtual u32 f01(u32 a);       // index 1  -> vtable 0x0c
-    virtual void* f02(u32 a);     // index 2  -> vtable 0x10
-    virtual void* f03();          // index 3
-    virtual void* f04(u32 a);     // index 4  -> vtable 0x18
-    virtual void* f05();          // index 5
-    virtual void* f06(u32 a);     // index 6  -> vtable 0x20
-    virtual void* f07(u32 a);     // index 7  -> vtable 0x24
-    virtual void* f08();          // index 8
-    virtual void* f09();          // index 9
-    virtual void* f10();          // index 10
-    virtual void* f11();          // index 11
-    virtual void* f12();          // index 12
-    virtual void* f13();          // index 13
-    virtual void* f14();          // index 14
-    virtual void* f15();          // index 15
-    virtual void* f16();          // index 16
-    virtual u32 vfn13();        // index 17 -> vtable 0x4c (bound actor id)
-    virtual void* vfn14(u32 id); // index 18 -> vtable 0x50 (set bound actor id)
-    virtual void* f19();          // index 19
-    // Filler slots 0x54-0x200 (indices 20-126): opaque vtable padding so the
-    // dispatched slots below sit at their retail offsets.
-    virtual void* f20(); virtual void* f21(); virtual void* f22(); virtual void* f23();
-    virtual void* f24(); virtual void* f25(); virtual void* f26(); virtual void* f27();
-    virtual void* f28(); virtual void* f29(); virtual void* f30(); virtual void* f31();
-    virtual void* f32(); virtual void* f33();
-    virtual void vfn90(float v);  // index 34 -> vtable 0x90 (presentation float)
-    virtual float vfn94();        // index 35 -> vtable 0x94 (float query)
-    virtual void* f36(); virtual void* f37(); virtual void* f38(); virtual void* f39();
-    virtual void* f40(); virtual void* getPos(); virtual void* f42(); virtual void* f43();
-    virtual void* f44(); virtual void* f45(); virtual void* f46(); virtual void* f47();
-    virtual void* f48(); virtual void* f49(); virtual void* f50(); virtual void* f51();
-    virtual void* f52(); virtual void* f53(); virtual void* f54(); virtual void* f55();
-    virtual void* f56(); virtual void* f57(); virtual void* f58(); virtual void* f59();
-    virtual void* f60(); virtual void* f61(); virtual void* f62(); virtual void* f63();
-    virtual void* f64(); virtual void* f65();
-    virtual CfBoundObj* vfn110(); // index 66 -> vtable 0x110 (bound-object fetch)
-    virtual void* f67(); virtual void* f68(); virtual void* f69(); virtual void* f70();
-    virtual void* f71();
-    virtual void* f72(); virtual void* f73(); virtual void* f74(); virtual void* f75();
-    virtual void* f76(); virtual void* f77(); virtual void* f78(); virtual void* f79();
-    virtual void* f80(); virtual void* f81(); virtual void* f82(); virtual void* f83();
-    virtual void* f84(); virtual void* f85(); virtual void* f86(); virtual void* f87();
-    virtual void* f88(); virtual void* f89(); virtual void* f90(); virtual void* f91();
-    virtual void* f92(); virtual void* f93(); virtual void* f94(); virtual void* f95();
-    virtual void* f96(); virtual void* f97(); virtual void* f98(); virtual void* f99();
-    virtual void* f100(); virtual void* f101(); virtual void* f102(); virtual void* f103();
-    virtual void* f104(); virtual void* f105(); virtual void* f106(); virtual void* f107();
-    virtual void* f108(); virtual void* f109(); virtual void* f110(); virtual void* f111();
-    virtual void* f112(); virtual void* f113(); virtual void* f114(); virtual void* f115();
-    virtual void* f116(); virtual void* f117(); virtual void* f118(); virtual void* f119();
-    virtual void* f120(); virtual void* f121(); virtual void* f122(); virtual void* f123();
-    virtual void* f124(); virtual void* f125(); virtual void* f126();
-    virtual void* vfn204(u32 a, int b, int c, int d, int e);  // index 127 -> vtable 0x204
-    virtual void* f128(u32 a);    // index 128 -> vtable 0x208
-    virtual void* vfn20C(u32 a);  // index 129 -> vtable 0x20c
-    virtual u32 vfn210(u32 a);    // index 130 -> vtable 0x210
-
-    // Data view over the embedded copy inside CfActorObj (offsets below the
-    // vptr are relative to 0x3e9c): event-callback registration at +0x98
-    // (actor 0x3F34) and battle id at +0xc4 (actor 0x3F60).
-    u8 _04_63[0x60];              // 0x04-0x63
-    u32 field_64;                 // +0x64 (flag word; bit 1 = 0x2)
-    u8 _68_71[0x74 - 0x68];       // 0x68-0x71
-    u32 field_74;                 // +0x74 (actor 0x3F10)
-    u8 _78_8B[0x8c - 0x78];       // 0x78-0x8b
-    u16 field_0x8C;               // +0x8c (actor 0x3F28 state halfword)
-    u8 _8E_97[0x98 - 0x8e];       // 0x8e-0x97
-    void* field_98;               // +0x98 (actor 0x3F34, simRemoveWordFromBuf target)
-    u8 _9C_C3[0x28];              // 0x9c-0xc3
-    cf::CActParamAnimGame* field_C4; // +0xc4 (actor 0x3F60: primary anim target, CfObjectMove::mTarget[0])
-    u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
-    void* field_6F8;              // +0x6f8 (partner object)
-    void* field_6FC;              // +0x6fc (partner object)
-    u8 _700_71B[0x71c - 0x700];   // 0x700-0x71b
-    u32 field_71C;                // +0x71c (actor 0x45b8 partner-object link)
-};
-
-// Result of CfActorObj::vf298() (vtable 0x298): +0x4 feeds findObjectById's
-// actor-id lookup (CfObjectImplMove::driveRequest); +0x50 is a battle-state block pointer
-// (CfObjectImplMove::syncBattleRoster reads its kind/count bytes at +0x43/+0x44).
-struct CfMoveVf298Result {
-    u8 _00_03[0x4];               // 0x00-0x03
-    u32 field_0x4;                // 0x04 (actor id)
-    u8 _08_47[0x48 - 0x08];       // 0x08-0x47
-    u32 field_48;                 // 0x48 (knockback strength, CfObjectImplMove::driveTransition)
-    u8 _4C_4F[0x50 - 0x4c];       // 0x4c-0x4f
-    void* field_0x50;             // 0x50
-};
-
-// Battle-state block behind CfMoveVf298Result::field_0x50: kind byte at +0x43,
+// Battle-state block behind CActorParam_UnkStruct1::unk50 (getBattleStats): kind byte at +0x43,
 // count byte at +0x44.
 struct CfMoveBattleState {
     u8 _00_42[0x43];              // 0x00-0x42
@@ -276,7 +178,7 @@ struct CfMoveBattleState {
     u8 field_0x44;                // 0x44 (count value)
 };
 
-// Item returned by CfActorObj::vf29C() (vtable 0x29c): word written at +0x4
+// View of the CActorParam_UnkStruct1 entry returned by CActorParam_UnkVirtualFunc130 (vtable 0x29c): word written at +0x4
 // by CfObjectImplMove::syncBattleRoster's loop.
 struct CfMoveVf29CItem {
     u8 _00_03[0x4];               // 0x00-0x03
@@ -290,28 +192,7 @@ struct CfMoveVf29CItem {
     u32 field_0x78;               // 0x78 (flag word)
 };
 
-// Object at CfActorObj::field_04: vtable slot 0x20 (index 6) called with a
-// u32 mask, slot 0x30 (index 10) returns a word block (CfObjectImplMove::rebindHandler).
-struct CfMoveB30Result {
-    u32 field_0;                  // 0x00
-};
-
-class CfActorObj4 {
-public:
-    virtual void b00();           // index 0
-    virtual void b04();           // index 1
-    virtual void b08();           // index 2
-    virtual void b0C();           // index 3
-    virtual void b10();           // index 4
-    virtual void b14();           // index 5
-    virtual void b20(u32 a);      // index 6  -> vtable 0x20
-    virtual void b24();           // index 7
-    virtual void b28();           // index 8
-    virtual void b2C();           // index 9
-    virtual CfMoveB30Result* b30();  // index 10 -> vtable 0x30
-};
-
-// Result of CfActorObj::vfE4() (vtable 0xe4): vtable slot 0x10 (index 2)
+// Result of the actor vtable slot 0xe4: vtable slot 0x10 (index 2)
 // called with no args (CfObjectImplMove::updateState).
 class CfMoveFieldE4 {
 public:
@@ -420,11 +301,6 @@ public:
     virtual void vfBC(f32* angs);               // offset 0xbc
 };
 
-// Result object behind CfActorObj::f139() (vtable 0x234): float at +0x00.
-struct CfMoveF139Result {
-    f32 field_0;
-};
-
 // Event object behind the embedded sub-object's +0x98 registration slot
 // (actor +0x3f34), as dispatched by CfObjectImplMove::presentEffect: slots 0x40/0x44 manage the
 // cached effect handle, the +0x7a4 flag word gates the query, +0x14ac is a
@@ -483,40 +359,6 @@ public:
     virtual void* vfn120(void* a);   // index 70 -> vtable 0x120
 };
 
-// Wide view of the handler object embedded at actor +0x08 (used by
-// CfObjectImplMove::dispatchStart case bodies): flag word at +0x1528 gates a slot-0x20
-// dispatch whose argument is that same word.
-class CfMoveHandlerWide {
-public:
-    virtual void* w00();
-    virtual void* w04();
-    virtual void* w08();
-    virtual void* w0C();
-    virtual void* w10();
-    virtual void* w14();
-    virtual void* w20(u32 id);   // index 6 -> vtable 0x20
-    virtual void* w24();         // index 7
-
-    u8 _04_1527[0x1528 - 0x04];
-    u32 field_0x1528;            // +0x1528 (dispatch gate / argument)
-};
-
-// Handler object embedded at actor +0x08 (slot 0x20 takes a handler id).
-class CfMoveHandler8 {
-public:
-    virtual void* h00();
-    virtual void* h04();
-    virtual void* h08();
-    virtual void* h0C();
-    virtual void* h10();
-    virtual void* h14();
-    virtual void* h20(u32 id);   // index 6 -> vtable 0x20
-    virtual void* h24();         // index 7
-    virtual void* h28();         // index 8
-    virtual void* h2C();         // index 9
-    virtual void* h30(u32 id);   // index 10 -> vtable 0x30
-};
-
 // 0x20-byte request buffer built on the stack by CfObjectImplMove::dispatchEvent and handed to
 // aiRingPrepend. Bytes 0x04-0x11 are cleared by one memset, then individual
 // fields are stored.
@@ -540,143 +382,6 @@ struct CfMoveAcReq {
     u8 _18_1F[8];
 };
 
-// Move-state bookkeeping block embedded in CfActorObj at +0x3380.
-struct CfActorMstBlock {
-    u8 buf[4];                    // 0x3380 (effect-list buffer)
-    u32 field_4;                  // 0x3384
-    u16 field_8;                  // 0x3388
-    u8 _padA[0x210 - 0xa];
-    u32 field_210;                // 0x3590
-    u32 field_214;                // 0x3594
-    u8 _pad218[0xafc - 0x218];
-    u32 field_afc;                // 0x3E7C
-};
-
-// Actor object reached via CfObjectImplMove::mActor; carries the
-// field_04 sub-object (b20/b30) and the embedded move sub-object at +0x3e9c.
-// vtable slots 0x298 (index 164) / 0x29c (index 165) / 0x2c4 (index 175) are
-// dispatched from CfObjectImplMove::syncBattleRoster / CfObjectImplMove::sweepReposition. Never instantiated, so no
-// vtable is emitted.
-class CfActorObj {
-public:
-    virtual void f0();   virtual void f1();   virtual void f2();   virtual void f3();
-    virtual void f4();   virtual void f5();   virtual void f6();   virtual void f7();
-    virtual void f8();   virtual void f9();   virtual void f10();  virtual void f11();
-    virtual void f12();  virtual void f13();  virtual void f14();  virtual void f15();
-    virtual void f16();  virtual void f17();  virtual void f18();  virtual void f19();
-    virtual void f20();  virtual void f21();  virtual void f22();  virtual void f23();
-    virtual void f24();  virtual void f25();  virtual void f26();  virtual void f27();
-    virtual void f28();  virtual void f29();  virtual void f30();  virtual void f31();
-    virtual void f32_(); virtual void f33();  virtual void f34();  virtual void f35();
-    virtual void vf98(u32 id);  virtual void f37();  virtual void f38();  virtual void f39();
-    virtual void f40();  virtual void f41();  virtual void f42();  virtual void f43();
-    virtual void f44();  virtual void f45();  virtual void f46();  virtual void f47();
-    virtual void f48();  virtual void f49();  virtual void f50();  virtual void f51();
-    virtual void f52();  virtual void f53();  virtual void f54();  virtual void f55();
-    virtual void f56();  virtual void f57();  virtual void f58();  virtual void f59();
-    virtual void f60();  virtual void f61();  virtual void f62();  virtual void f63();
-    virtual void f64();  virtual void f65();  virtual void f66();  virtual void f67();
-    virtual void f68(f32 v);  virtual void f69(f32 v);  virtual void f70();  virtual void f71();
-    virtual f32 f72();   virtual f32 f73();  virtual void f74();  virtual void f75();
-    virtual void f76();  virtual void f77();  virtual void f78();  virtual void f79();
-    virtual void f80();  virtual void f81();  virtual void f82();  virtual void f83();
-    virtual void f84();  virtual void f85();  virtual void f86();  virtual void f87();
-    virtual void f88();  virtual void f89();  virtual void f90();  virtual void f91();
-    virtual void f92();  virtual void f93();  virtual void f94();  virtual void f95();
-    virtual void f96();  virtual void f97();  virtual void f98();  virtual void f99();
-    virtual void f100(); virtual void f101(); virtual void f102(); virtual void f103();
-    virtual void f104(); virtual void f105(); virtual void f106(); virtual void f107();
-    virtual void f108(); virtual void f109(); virtual void f110(); virtual void f111();
-    virtual void f112(); virtual void f113(); virtual void f114(); virtual void f115();
-    virtual void f116(); virtual void f117(); virtual void f118(); virtual void f119();
-    virtual void f120(); virtual void f121(); virtual void f122(); virtual void f123();
-    virtual void f124(); virtual void f125(); virtual void f126(); virtual void f127();
-    virtual void f128(); virtual void f129(); virtual void f130(); virtual void f131();
-    virtual CfVf218Result* vf218(); virtual void f133(); virtual void f134(); virtual void f135();
-    virtual void f136(); virtual void f137(); virtual void* f138(); virtual CfMoveF139Result* f139();
-    virtual void f140(); virtual void f141(); virtual void f142(); virtual void f143();
-    virtual void f144(); virtual void f145(); virtual void f146(); virtual void f147();
-    virtual void f148(); virtual void f149(); virtual void f150(); virtual void f151();
-    virtual void f152(); virtual void f153(); virtual void f154(); virtual void f155();
-    virtual void f156(); virtual void f157(); virtual void f158(); virtual void f159();
-    virtual void f160(); virtual void f161(); virtual void f162(); virtual void f163();
-    virtual CfMoveVf298Result* vf298();   // index 164 -> vtable 0x298
-    virtual CfMoveVf29CItem* vf29C(u32 idx);  // index 165 -> vtable 0x29c
-    virtual CfVf2A048Result* vf2A0();         // index 166 -> vtable 0x2a0
-    virtual CfVf2A048Result* vf2A4();         // index 167 -> vtable 0x2a4
-    virtual void* vf2A8();                    // index 168 -> vtable 0x2a8
-    virtual void* vf2AC();                    // index 169 -> vtable 0x2ac
-    virtual void* vf2B0();                    // index 170 -> vtable 0x2b0
-    virtual void* f171(); virtual void* f172(); virtual void* f173();
-    virtual void f174();
-    virtual void vf2C4(void* a, f32 x, f32 y, f32 z);  // index 175 -> vtable 0x2c4
-    // Fillers up to the slots dispatched by CfObjectImplMove::driveTransition's partner tail.
-    virtual void* f176(); virtual void* f177(); virtual void* f178(); virtual void* f179();
-    virtual void* f180(); virtual void* f181(); virtual void* f182(); virtual void* f183();
-    virtual void* f184(); virtual void* f185(); virtual void* f186(); virtual void* f187();
-    virtual void* f188(); virtual void* f189(); virtual void* f190(); virtual void* f191();
-    virtual void* f192(); virtual void* f193(); virtual void* f194(); virtual void* f195();
-    virtual void* f196(); virtual void* f197(); virtual void* f198(); virtual void* f199();
-    virtual void* f200(); virtual void* f201(); virtual void* f202(); virtual void* f203();
-    virtual void* f204(); virtual void* f205(); virtual void* f206(); virtual void* f207();
-    virtual void* f208(); virtual void* f209(); virtual void* f210(); virtual void* f211();
-    virtual void* f212(); virtual void* f213(); virtual void* f214(); virtual void* f215();
-    virtual void* f216(); virtual void* f217(); virtual void* f218(); virtual void* f219();
-    virtual void* f220(); virtual void* f221(); virtual void* f222(); virtual void* f223();
-    virtual void* f224(); virtual void* f225(); virtual void* f226(); virtual void* f227();
-    virtual void* f228(); virtual void* f229(); virtual void* f230(); virtual void* f231();
-    virtual void* f232(); virtual void* f233(); virtual void* f234(); virtual void* f235();
-    virtual void* f236(); virtual void* f237(); virtual void* f238(); virtual void* f239();
-    virtual void* f240(); virtual void* f241(); virtual void* f242(); virtual void* f243();
-    virtual void* f244(); virtual void* f245(); virtual void* f246(); virtual void* f247();
-    virtual void* f248(); virtual void* f249(); virtual void* f250(); virtual void* f251();
-    virtual void* f252(); virtual void* f253(); virtual void* f254(); virtual void* f255();
-    virtual void* f256(); virtual void* f257(); virtual void* f258(); virtual void* f259();
-    virtual void* f260(); virtual void* f261(); virtual void* f262(); virtual void* f263();
-    virtual void* f264(); virtual void* f265(); virtual void* f266(); virtual void* f267();
-    virtual void* f268(); virtual void* f269(); virtual void* f270(); virtual void* f271();
-    virtual void* f272(); virtual void* f273(); virtual void* f274(); virtual void* f275();
-    virtual void* f276(); virtual void* f277(); virtual void* f278(); virtual void* f279();
-    virtual void* f280(); virtual void* f281(); virtual void* f282(); virtual void* f283();
-    virtual void* f284(); virtual void* f285(); virtual void* f286(); virtual void* f287();
-    virtual void* f288(); virtual void* f289(); virtual void* f290(); virtual void* f291();
-    virtual void* f292(); virtual void* f293(); virtual void* f294(); virtual void* f295();
-    virtual void* f296(); virtual void* f297(); virtual void* f298(); virtual void* f299();
-    virtual void* f300(); virtual void* f301(); virtual void* f302(); virtual void* f303();
-    virtual void* f304(); virtual void* f305(); virtual void* f306(); virtual void* f307();
-    virtual void* f308(); virtual void* f309(); virtual void* f310(); virtual void* f311();
-    virtual void* f312(); virtual void* f313(); virtual void* f314(); virtual void* f315();
-    virtual void* f316(); virtual void* f317(); virtual void* f318(); virtual void* f319();
-    virtual void* f320(); virtual void* f321(); virtual void* f322(); virtual void* f323();
-    virtual void* f324(); virtual void* f325(); virtual void* f326(); virtual void* f327();
-    virtual void* f328(); virtual void* f329(); virtual void* f330(); virtual void* f331();
-    virtual void* f332(); virtual void* f333(); virtual void* f334(); virtual void* f335();
-    virtual void* f336(); virtual void* f337(); virtual void* f338(); virtual void* f339();
-    virtual void* f340(); virtual void* f341(); virtual void* f342(); virtual void* f343();
-    virtual void* f344(); virtual void* f345(); virtual void* f346(); virtual void* f347();
-    virtual void* f348(); virtual void* f349(); virtual void* f350(); virtual void* f351();
-    virtual void* f352(); virtual void* f353(); virtual void* f354(); virtual void* f355();
-    virtual void* f356(); virtual void* f357(); virtual void* f358(); virtual void* f359();
-    virtual void* f360(); virtual void* f361(); virtual void* f362(); virtual void* f363();
-    virtual void* f364(); virtual void* f365(); virtual void* f366(); virtual void* f367();
-    virtual void* vf5c8(void* a);              // index 368 -> vtable 0x5c8
-    virtual void* vf5cc();                     // index 369 -> vtable 0x5cc
-    virtual void* f370();
-    virtual void* vf5d0();                     // index 371 -> vtable 0x5d0
-
-    CfActorObj4* field_04;                 // 0x04
-    u8 field_08[8];                        // 0x08 (handler block probed by isBattleStatusActive)
-    u8 _pad10[0x74 - 0x10];
-    u32 field_74;                          // 0x74
-    u8 _pad78b[0x3374 - 0x78];
-    u32 field_3374;                        // 0x3374
-    u8 _pad78[0x3380 - 0x3378];
-    CfActorMstBlock mst;                   // 0x3380 (move-state bookkeeping)
-    u8 _padE80[0x3E98 - 0x3E80];
-    u32 field_3E98;                        // 0x3E98
-    CfEmbeddedSubObj_3E9C sub;             // 0x3E9C (embedded move sub-object)
-};
-
 // First word of the CBattleManager::CBattleMan_FetchVisionObj result (CfObjectImplMove::syncBattleRoster).
 struct CfMoveBMId {
     u32 field_0;                               // 0x00
@@ -694,12 +399,6 @@ struct CfMoveBM824 {
 struct CfVf218Result {
     u8 _00_27[0x28];                           // 0x00-0x27
     s16 field_28;                              // 0x28
-};
-
-// Result view shared by CfActorObj::vf2A0 / vf2A4: compared words at +0x48.
-struct CfVf2A048Result {
-    u8 _00_47[0x48];                           // 0x00-0x47
-    u32 field_48;                              // 0x48
 };
 
 // Object returned by the embedded sub-object's slot 0x110: its +0x18 is the

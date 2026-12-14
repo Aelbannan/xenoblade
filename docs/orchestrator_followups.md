@@ -3521,3 +3521,15 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CfGimmickObject CfMapObjList entries
   - code_801862C0 mObjects[]
   - CfObjectImplWalker CfWalkActorObj
+
+## cp230 (2026-12-14) — CfObjectImplMove TU
+
+- CfObjectImpl::mActor is `cf::CfObjectActor*`. The CfActorObj / CfEmbeddedSubObj_3E9C / CfActorMstBlock / CfActorObj4 / CfMoveHandler8 / CfMoveHandlerWide views and their result views (CfMoveB30Result, CfMoveF139Result, CfVf2A048Result, CfMoveVf298Result) are deleted.
+- Slot map. The view's fN index sits at vtable (N+2)*4.
+  - +0x3E9C sub: vfn00/f03/vfn13/vfn14 = CObjectState setStateBitMask/clearStateWord4, CObjectParam getSelfObjectId/signalActionEnd; vfn90/94/110/getPos = CfObject pushRefreshExtra/readRefreshValue/getCurrentTarget/getPosVector; vfn204/20C = CfObjectMove attachEffectSlot/transferSlotBits.
+  - +0x3E9C sub fields: field_98 mSubObj98, field_C4 mTarget[0], field_71C CfObjectActor::mActionSrcHandle.
+  - Actor slots: f43/f52/f68/f69/f72/f73 = CActorParam resetArtsMatrix/UnkVirtualFunc17/setHp/addHp/getHp/getDamageScale; f138/f139 = refreshBattleAction/UnkVirtualFunc104 (0x230/0x234); f173 isBattleLocked; vf298..vf2C4 = getBattleStats..addHate; vf218 UnkVirtualFunc97; vf5c8/5cc/5d0 = setTargetC4Arg/getActionSrcId/clearActionSrcId.
+  - Actor+0x08: CBattleState (h20/h30 = clearStatusId/clearEntriesByMask). Actor+0x04: CActorState::unk4 (b20/b30 = clearStateFlags8/getStateData).
+  - Actor+0x3380 mst = CAIAction: +0x210/+0x214 ring.queue.head/count, +4/+8 ring.unk0/unk4, +0xAFC unkAFC, +0x3E98 unkB18.
+- The shape rule held again. Retail computes the base pointer once with a bare addi (`addi r3,mActor,0x3e9c` then mTarget; `addi r3,r3,8` then unk1528 and the clearStatusId dispatch). `cf::CfObjectMove& move = *mActor;` and `cf::CBattleState& battle = *mActor;` reproduce it, and dispatchStart stays at 100. The direct `mActor->x` form recomputes the address per access.
+- Open: the stats-entry virtuals (CActorParam_UnkVirtualFunc130/131/getMoveRecord) return void*. Callers view the same 0xBC CActorParam_UnkStruct1 record as CfMoveVf29CItem, E2A9C_BattleMoveData, CtrlActSub2A4, CVisionPrmHolder, CtrlPlayerSub2A4 and CChainCombo_ArtsCategoryHolder. Retype the returns to CActorParam_UnkStruct1* and fold the views in their own landing. CfObjectImplMove::mDriver (CfObjectImplMoveSubObj) is also a CfObjectMove view.

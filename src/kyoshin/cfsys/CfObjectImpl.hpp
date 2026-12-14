@@ -50,7 +50,7 @@ namespace ml { struct CMat34; }
 
 // Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
 class CfObjectImplMoveSubObj;
-class CfActorObj;
+namespace cf { class CfObjectActor; }
 struct CfMoveContact;
 
 namespace cf {
@@ -170,7 +170,7 @@ public:
     void groundProbeB(CfMoveContact* contact);
 
     CfObjectImplMoveSubObj* mDriver; // 0x14 (resolved from the bound object)
-    CfActorObj* mActor;              // 0x18 (owning actor, when the driver has one)
+    cf::CfObjectActor* mActor;              // 0x18 (owning actor, when the driver has one)
     CfObjectEff* mLinkEff;           // 0x1C (attached effect; releaseEffect drops it)
     u32 mField20;                    // 0x20
     f32 mField24;                    // 0x24

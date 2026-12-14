@@ -275,7 +275,7 @@ void cf::CtrlObjectParamEquipStats::refresh(u32 index, cf::CtrlObjectParamEntry*
     }
 }
 
-void* cf::CActorParam::CActorParam_getArtsDataBlock() {
+cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getArtsDataBlock() {
     return &this->unk1650;
 }
 
@@ -1260,7 +1260,7 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
     }
 }
 
-void* cf::CActorParam::CActorParam_getBattleParams() {
+cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getBattleParams() {
     return &this->unk17E4;
 }
 

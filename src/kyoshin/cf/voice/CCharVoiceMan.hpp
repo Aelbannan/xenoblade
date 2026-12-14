@@ -12,10 +12,6 @@ namespace cf{
     class CVS_THREAD;
 
 
-    struct CVoiceBtlSlot {
-        u32 id0;
-        u32 id1;
-    };
 
 
 

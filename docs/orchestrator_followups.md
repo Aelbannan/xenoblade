@@ -3577,3 +3577,30 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   (`CObjectParam_getSelfObjectId`) may really return a pointer-like handle; retype it when evidence turns up.
 - Still open: pluginUnit compares `getSubObject()` against `CActorParam_UnkStruct2*` (likely the same
   type as CVisionSubRef, to be folded); CMenuVision reads `getSubObject()+0x5E` raw.
+
+### 2026-12-14 cp236 — CBattleManager view sweep (part 1) + FetchVisionObj callers
+- FetchVisionObj callers (CAIAction, CtrlAct, CtrlRemote, pluginBtl, CTaskREvent, CCharVoiceMan) use
+  `cf::CVisionSub*` and its fields directly; the CVoiceBtlSlot view was deleted. Zero delta.
+- The 0x34 event record is `cf::CBattleStateEntry` everywhere in CBattleManager.cpp; the BattleCmdEvent,
+  BattleEvent, BattleEventData, BtlEvent and BtlStatusEntry views were deleted.
+  - In emitBattleMoveEvents the recursive event is a struct copy `CBattleStateEntry buf = *evt;` (retail copies all
+    13 words with lwz/stw), so the field-by-field copy went (+0.96).
+  - BtlEvent's `mVal14` was s32, but retail stores a halfword (sth) at +0x14, which is `unk14`. That changes processBattleMove
+    by -0.15 (alignment noise in a 75% function; the gate passed).
+  - Not done: func_800EC918's `BattleEventWorkspace` plus `copyBattleEvent*` word-copy helpers. A struct assignment grows
+    the frame by 16 bytes (89.99 → 87.58), so the workspace or frame layout needs its own investigation first.
+- Actor views: BattleObjAccessor → `cf::CfObjectActor` (+0x3F00 = `unk64`, +0x3F10 = `field_0x74`, +0x3F28 =
+  `unk8C_3`). sendActorEvent, applyHitStop9/10 and handleMoveType45 now take `CfObjectActor*` (renamed, all 100).
+  DB4FC_EnemyObj, D81A8_StatusListView → `CfObjectActor` (CBattleState methods called directly).
+- Move-block views → `cf::CActorParam_UnkStruct1`: BattleMoveObjAccessor, DB4FC_MoveBlock, BattleTargetData, DB0FC_MoveTable,
+  D7D24_Obj (findFreeBattleSlot renamed), BtlMove, E85F0_Move, D81A8_SourceView, BattleMoveData (func_800DCB54 renamed).
+  `unkB8` is `u32*` (findFreeBattleSlot's entry block). Arts views → `CActorParam_UnkStruct2`: BattleSubObjAccessor,
+  BattleSrcObjAccessor, E1B5C_TargetObj, DB4FC_ArtsObj, BtlSubParam (UnkStruct2 gained `field_58` and `field_5A`).
+- `CActorParam_getBattleParams` (0x224) and `getArtsDataBlock` (0x20C) return `CActorParam_UnkStruct3*`; the base
+  implementations return `&unk17E4` and `&unk1650`. BattleParamData and BtlStatusPc were deleted (+0x70..0x73 = `unk70[n].unk0`).
+- findActorByKind pass 2 is `mActorList3.size() == 0` (100; the BMSentinelView self-alias is gone). Calc-damage's
+  +0x20AC read is `mChain.mChainCombo.mGauge.mVal1`.
+- Still open: E2A9C_BattleMoveData mirrors UnkStruct1 field-for-field, but its struct copies (previewBattleDamage,
+  preCalcTotalDamage, followUpBattleMove) only match through the view's nested-struct grouping. With UnkStruct1's union
+  layout they drop to ~55. This suggests the real UnkStruct1 has those groupings rather than the w/q alias union;
+  reconcile it with CActorParam_UnkVirtualFunc137's copy before folding.

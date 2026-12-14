@@ -498,13 +498,13 @@ extern "C" void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
 // matches b's voice id, copy a's pending id into mPendingActorId.
 extern "C" void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    cf::CVoiceBtlSlot* bs = (cf::CVoiceBtlSlot*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bs != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
             if (a != 0 && b != 0) {
                 u32 af = a->field_0x74;
                 u32 bf = b->field_0x74;
-                if (bf == bs->id0 || bf == bs->id1)
+                if (bf == bs->field_00 || bf == bs->field_04)
                     m->mPendingActorId = af;
             }
         }

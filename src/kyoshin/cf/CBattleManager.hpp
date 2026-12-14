@@ -15,14 +15,12 @@
 // CBattleManager.cpp-only views and C-linkage imports live in
 // kyoshin/cf/CBattleManagerImports.hpp.
 
-struct BattleObjAccessor;
-struct BattleMoveObjAccessor;
-struct BattleMoveData;
 struct E2A9C_BattleMoveData;
 
 namespace cf {
     class CfObject;
     struct CBattleStateEntry;
+    struct CActorParam_UnkStruct1;
     class CActorParam;
     class CfObjectActor;
 }
@@ -100,7 +98,7 @@ namespace cf{
         s32 findActorByKind(s32 kind);
         void raiseBattleFlag10();
         void dropBattleFlag10();
-        void sendActorEvent(BattleObjAccessor* arg1);
+        void sendActorEvent(cf::CfObjectActor* arg1);
         void refreshChainEnum();
         void onActorsEmpty();
         bool listHasValue(unsigned int value);
@@ -109,8 +107,8 @@ namespace cf{
         void refreshBattleActors(f32 value, int flags);
         void processBattleMove(void* actor, void* arg5, void* move);
         s32 func_800EC918(void* pc, void* accessor, void* event, void* target);
-        s32 applyHitStop9(BattleObjAccessor* accessor, void* event, void* targetArg);
-        s32 applyHitStop10(BattleObjAccessor* accessor, void* event, void* targetArg);
+        s32 applyHitStop9(cf::CfObjectActor* accessor, void* event, void* targetArg);
+        s32 applyHitStop10(cf::CfObjectActor* accessor, void* event, void* targetArg);
         void runBattleEvent(void* accessor, void* event, void* target);
         void preCalcTotalDamage(void* actor, f32* outDamage, u32* outCount);
         void previewBattleDamage(CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
@@ -130,9 +128,9 @@ namespace cf{
         void dispatchBattleAI(void* obj, void* enemy, void* arg4);
         void setupBattleMove(void* obj, void* enemyArg, void* arg4);
         void handleBattleMoveEvent(void* attacker, void* enemyArg, void* arg4);
-        void handleMoveType45(BattleObjAccessor* obj, void* enemy, BattleMoveObjAccessor* move);
+        void handleMoveType45(cf::CfObjectActor* obj, void* enemy, cf::CActorParam_UnkStruct1* move);
         void prepareBattleMove(void* obj, void* arg2, void* move_);
-        void func_800DCB54(void* attacker, void* target, BattleMoveData* move);
+        void func_800DCB54(void* attacker, void* target, cf::CActorParam_UnkStruct1* move);
         void emitBattleEvents(void* attacker_, void* target_, void* move_);
         void dispatchBattleMove(void* actor, void* target, void* move);
         void updateBattleAction(cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, E2A9C_BattleMoveData* move);
@@ -186,8 +184,6 @@ namespace cf{
 
 // Battle event dispatch (retail-unmangled func_800F3970).
 
-struct BattleObjAccessor;
-struct BattleMoveObjAccessor;
 
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now

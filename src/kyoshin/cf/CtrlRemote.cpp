@@ -1331,7 +1331,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         if (sel == 5) {
             ea =
-                (cf::CVisionSub*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (ea != NULL) {
                 page = GetZealResult(fd);
                 if ((u32)(page - 1) <= 1) {
@@ -1424,7 +1424,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         {
             u8* gaugeBase =
                 (u8*)cf::CBattleManager::getInstance() + 0x219c;
-            u32 chainId = *(u32*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            u32 chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
             cf::CChainState* chain =
                 (cf::CChainState*)((u8*)cf::CBattleManager::getInstance() +
                                    0x20c8);

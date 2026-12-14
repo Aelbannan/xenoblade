@@ -994,8 +994,8 @@ void cf::CTaskREvent::Move() {
     // allows it, then drive the fade virtuals in the matching direction.
     u32 battleFade = 0;
     if ((gmGameFlags & 0x04000000) != 0) {
-u32 bt = (u32)((cf::CBattleManager*)cf::CBattleManager::getInstance())->CBattleMan_FetchVisionObj();
-        if (bt != 0 && (*(u32*)(bt + 0x824) & 0x00020000) != 0) {
+cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (bt != 0 && (bt->field_824 & 0x00020000) != 0) {
             REvtMgrView* gf = getGimmickListHead__Q22cf13CfGameManagerFv();
             REvtListNode* n = gf->list->first;
             while (n != getGimmickListHead__Q22cf13CfGameManagerFv()->list->first) {

@@ -379,7 +379,7 @@ int breakVision(VMThread* pThread) {
         vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    cf::CVisionSub* visionList = (cf::CVisionSub*)((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* visionList = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
     if (visionList != 0) {
         cf::CfObject* actor = (cf::CfObject*)findObjectById__Fi(visionList->field_00);
         cf::CActorParam* voiceAction = (cf::CActorParam*)MapFx_ResolveOwner(actor);

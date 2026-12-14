@@ -822,7 +822,7 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
     if (d == 4) {
         // Vision exclusion sweep + arts-slot lottery with power gates.
         cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
-        cf::CVisionSub* vision = (cf::CVisionSub*)bm->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = bm->CBattleMan_FetchVisionObj();
         if (vision != 0 && !(unkB14->unk64 & 2)
             && vision->field_00 != unkB14->field_0x74 && !(vision->field_824 & 0x20000))
             return 0;
@@ -960,7 +960,7 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
 
         // Vision exclusion, relaxed when either flag bit is set.
         cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
-        cf::CVisionSub* vision = (cf::CVisionSub*)bm->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = bm->CBattleMan_FetchVisionObj();
         if (vision != 0 && !(unkB14->unk64 & 2)
             && !(param->unk78 & 0x8000)
             && vision->field_00 != unkB14->field_0x74 && !(vision->field_824 & 0x20000))
@@ -1345,9 +1345,9 @@ u32 cf::CAIAction::dispatchAct(const void* cmd) {
     }
 
     case 12: {
-        void* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (b != 0) {
-            u32 val = *(u32*)((u8*)b + 0x00);
+            u32 val = b->field_00;
             if (val != 0)
                 holder.get()->appendObjectById(val);
         }
@@ -1355,9 +1355,9 @@ u32 cf::CAIAction::dispatchAct(const void* cmd) {
     }
 
     case 13: {
-        void* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (b != 0) {
-            u32 val = *(u32*)((u8*)b + 0x04);
+            u32 val = b->field_04;
             if (val != 0)
                 holder.get()->appendObjectById(val);
         }
@@ -1982,9 +1982,9 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
         }
     } else if (b6 == 13) {
         // +0x61D0 : battle vision object's field +4
-        void* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (vision != 0 && *(u32*)((u8*)vision + 4) != 0) {
-            it.get()->appendObjectById(*(u32*)((u8*)vision + 4));
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (vision != 0 && vision->field_04 != 0) {
+            it.get()->appendObjectById(vision->field_04);
         }
     } else {
         // +0x6200 default
@@ -2114,9 +2114,9 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
 
             case 12: {
                 // +0x6680
-                void* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-                if (vision != 0 && *(u32*)((u8*)vision + 0) != 0) {
-                    it.get()->appendObjectById(*(u32*)((u8*)vision + 0));
+                cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                if (vision != 0 && vision->field_00 != 0) {
+                    it.get()->appendObjectById(vision->field_00);
                 }
                 break;
             }
@@ -2433,8 +2433,8 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
 
     // ---- common tail (+0x7470) --------------------------------------------
     {
-        void* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (vision != 0 && *(u32*)((u8*)vision + 0) != unkB14->field_0x74) {
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (vision != 0 && vision->field_00 != unkB14->field_0x74) {
             // Retail packs the four q bytes into two u32 word-pairs in a
             // stack array {q9,q11} / {q10,q12} and iterates the pair twice:
             //   pair A: word = q[9]  (b9),  other/threshold = q[10] (b10)

@@ -1447,7 +1447,7 @@
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
    "ptr_arith": 87,
-   "void_ptr": 177
+   "void_ptr": 169
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1517,7 +1517,7 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "goto_count": 1,
-   "ptr_arith": 9,
+   "ptr_arith": 8,
    "self_params": 10,
    "void_ptr": 6
   },
@@ -1765,7 +1765,7 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 7,
    "pseudo_member": 8,
-   "void_ptr": 58
+   "void_ptr": 56
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
@@ -1857,12 +1857,12 @@
    "self_params": 1
   },
   "src/kyoshin/cf/object/CAIAction.cpp": {
-   "deref_arith": 23,
+   "deref_arith": 16,
    "extern_c_nonlbl_def": 5,
    "goto_count": 20,
-   "ptr_arith": 32,
+   "ptr_arith": 25,
    "self_params": 13,
-   "void_ptr": 50
+   "void_ptr": 45
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,

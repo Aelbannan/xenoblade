@@ -46,8 +46,6 @@ struct CBattleManagerSlot28 {
 // C++-linkage battle helpers defined in CBattleManager.cpp. Their retail
 // symbols are mangled, so callers take these declarations from this owner API
 // header instead of keeping per-TU extern copies.
-struct BattleObjAccessor;
-struct BattleMoveObjAccessor;
 
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now

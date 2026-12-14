@@ -938,7 +938,7 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
     }
     void* bm = cf::CBattleManager::getInstance();
     if (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj() != 0) {
-        cf::CVisionSub* bs = (cf::CVisionSub*)((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* bs = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
         if ((bs->field_824 & 0x100000) == 0
             && installVisionStateCallback(&((CtrlActBattleSubView*)bs)->mField219C, this->mPlayer) != 0) {
             return 0;
@@ -947,7 +947,7 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
     CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
     bm = cf::CBattleManager::getInstance();
     if (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj() != 0
-        && ((cf::CVisionSub*)((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj())->field_00
+        && (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj())->field_00
                == this->mPlayer->mField3F10) {
         // battle target matches: keep the existing block
     } else if ((sub->mField78 & 0x10000000) == 0) {

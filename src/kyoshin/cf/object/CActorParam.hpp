@@ -47,7 +47,8 @@ namespace cf {
         u8 pad4E[2];
         f32 field_50;
         f32 field_54;
-        u8 pad58[0x5C - 0x58];
+        u16 field_58;
+        u16 field_5A;  // 0x5A arts facing/table index
         u16 field_5C;
         u16 field_5E;
         f32 field_60;
@@ -114,7 +115,7 @@ namespace cf {
                 // 4-byte alignment forces the gap as natural padding that MWCC's
                 // member-wise struct copy omits) instead of u8[0x34].
                 u32 unk84[13]; // 0x84..0xB7
-                u32 unkB8;
+                u32* unkB8;  // 0xB8 entry block (findFreeBattleSlot)
             };
             struct {
                 u32 w00;
@@ -561,13 +562,13 @@ virtual u32 CActorParam_getTotalCurrency();  //0x1E4
         virtual u32 CActorParam_getSecondCurrency();  //0x200 (was UnkVirtualFunc91)
         virtual void CActorParam_UnkVirtualFunc92(const void* src);  //0x204
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc93();  //0x208
-        virtual void* CActorParam_getArtsDataBlock();  //0x20C
+        virtual CActorParam_UnkStruct3* CActorParam_getArtsDataBlock();  //0x20C
         virtual void* CActorParam_getStatusSyncBlock();  //0x210 (retail impl returns the +0x16C8 block)
         virtual void* CActorParam_getArtsSyncBlock();  //0x214 (was UnkVirtualFunc96; retail impl returns the +0x1740 block)
         virtual CActorParam_UnkStruct4* CActorParam_UnkVirtualFunc97();  //0x218
         virtual void CActorParam_UnkVirtualFunc98(const void* src);  //0x21C
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc99();  //0x220
-        virtual void* CActorParam_getBattleParams(); //0x224
+        virtual CActorParam_UnkStruct3* CActorParam_getBattleParams(); //0x224
 virtual void* CActorParam_getBaseStats(); //0x228 (retail impl returns the +0x185c block)
 virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x18d4 block)
         virtual void CActorParam_refreshBattleAction(); //0x230 (was UnkVirtualFunc103)

@@ -1,3 +1,10 @@
+// CTTask<cf::CTaskREvent>'s destructor and IWorkEvent's are inline-empty
+// here: retail ~CTaskREvent calls CProcess's dtor directly, and the weak
+// __dt__26CTTask<Q22cf11CTaskREvent>Fv copy is emitted after the ctor (its
+// first user, through the EH cleanup records).
+#define CTTASK_INLINE_DTOR
+#define IWORK_EVENT_INLINE_DTOR
+
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvent
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -20,9 +27,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
-extern "C" void cbRenderBefore__Q22cf11CTaskREventFP4CScn(void*);
-
-// name-guess: retail .rodata:0x80502F90 is a 32-entry event-id table walked by evtFillCharRange.
+// name-guess: retail .rodata:0x80502F90 is a 32-entry event-id table walked by cf::CTaskREvent::FlagEvent1.
 extern const s16 sEventIdTable[0x20] = {
     4, 10, 14, 15, 35, 56, 98, 101, 102, 141, 213, 214, 253, 271, 338, 357,
     358, 116, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338
@@ -31,186 +36,63 @@ extern const s16 sEventIdTable[0x20] = {
 namespace cf {}
 using namespace cf;
 
-// --- CTTask<cf::CTaskREvent> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw/dtor symbols.
-template<>
-void CTTask<cf::CTaskREvent>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CTaskREvent*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CTaskREvent>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CTaskREvent*>(this)->*mDrawFunc)();
-    }
-}
-
-template<>
-CTTask<cf::CTaskREvent>::~CTTask() {}
-
 class CEventFile;
 
-// Retail ctor symbol is the pre-mangled name __ct__cf_CTaskREvent (a global
-// function, not a cf::CTaskREvent member); the member ctor would mangle the
-// symbol. Hand-rolled construction in the retail store order: the CProcess
-// base ctor, the interim CTTask<CTaskREvent> vtable and null PTMF members,
-// the CDeviceVICb subobject, the final five-vtable reset, the CInfoCf /
-// CREvtMem subobjects, the field block, the global instance pointer, the
-// subobject registrations, and the dimming/frame-target setup.
-cf::CTaskREvent* __ct__cf_CTaskREvent(cf::CTaskREvent* pMem, CScnNw4r* pScene, CView* pView) {
-    // CProcess base ctor.
-    __ct__8CProcessFv(reinterpret_cast<CProcess*>(pMem));
-    // Inlined CTTask<CTaskREvent> base construction: the CProcess ctor (which
-    // sets the interim vtable at +0x10) followed by the null PTMF members at
-    // +0x3C/+0x48 copied from __ptmf_null.
-    reinterpret_cast<u32*>(pMem)[4] = reinterpret_cast<u32>(lbl_eu_805308A8);
+// Constructs the bases and members in retail order, publishes the task as
+// the event manager, registers the IFlagEvent and IScnRender subobjects, and
+// disables Wii Remote auto-sleep / dimming while the event runs.
+cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
+    : field_0x64(0), field_0x68(0), field_0x6C(0) {
+    field_0xB0 = NULL;
+    mNameBuf[0] = 0;
+    field_0x1B4 = 0;
+    field_0x1B8 = 0;
+    field_0x1BC = 0;
+    field_0x1C0 = NULL;
+    field_0x1C4 = NULL;
+    mBuf = NULL;
+    mIdx = 0;
+    field_0x1D0 = 0;
+    field_0x1D4 = -1;
+    field_0x1D8 = 0;
+    field_0x1DC = 0;
+    mCri = (CLibCri*)-1;
+    field_0x1E4 = 0.0f;
+    field_0x1E8 = 0.0f;
+    field_0x1EC = 0;
+    field_0x1F0 = 0;
+    field_0x1F4 = 0;
+    gEventMgr = this;
+    CtrlRemote_ResetSlotArrayObj(static_cast<cf::IFlagEvent*>(this));
+    pScene->addRenderCB(this, 6, 0);
 
-    // Null PTMF members at +0x3C/+0x48 (straight-line null-PTMF assignment;
-    // MWCC fills them from __ptmf_null in the retail store order
-    // 0x40,0x3C,0x44 / 0x4C,0x48,0x50).
-    pMem->mMoveFunc = nullptr;
-    pMem->mDrawFunc = nullptr;
-
-    // CDeviceVICb subobject at +0x54.
-    __ct__11CDeviceVICbFv(reinterpret_cast<CDeviceVICb*>(&pMem->mVtbl54));
-
-    // Final CTaskREvent vtable: primary at +0x10, the four secondary
-    // sub-vtables at +0x24 / +0x3C / +0x4C / +0x5C into the retail vtable
-    // block (materialized as locals to reproduce the addi-then-store burst).
-    // zero stays live across the subobject ctor calls below, so MWCC keeps
-    // it in a callee-saved register (r30 in retail) for the field block.
-    const u32 zero = 0;
-    cf::CInfoCf* pInfo = reinterpret_cast<cf::CInfoCf*>(pMem->mInfoCf);
-    reinterpret_cast<u32*>(pMem)[4] = reinterpret_cast<u32>(lbl_eu_80530790);
-    pMem->mVtbl54 = (char*)lbl_eu_80530790 + 0x24;
-    pMem->mVtbl58 = (char*)lbl_eu_80530790 + 0x3c;
-    pMem->mVtbl5C = (char*)lbl_eu_80530790 + 0x4c;
-    pMem->mVtbl60 = (char*)lbl_eu_80530790 + 0x5c;
-    pMem->field_0x64 = zero;
-    pMem->field_0x68 = zero;
-    pMem->field_0x6C = zero;
-
-    // Embedded subobject ctors (retail C-ABI names - the members have no C++
-    // member ctor, so the retail C-linkage ctors are called directly).
-    __ct__cf_CInfoCf(pInfo);
-    __ct__Q22cf8CREvtMemFv(&pMem->mEvtMem);
-
-    // Field initialization in retail store order.
-    f32 f = lbl_eu_80667628;
-    pMem->field_0xB0 = NULL;
-    pMem->mNameBuf[0] = 0;
-    pMem->field_0x1B4 = zero;
-    pMem->field_0x1B8 = zero;
-    pMem->field_0x1BC = 0;
-    pMem->field_0x1C0 = NULL;
-    pMem->field_0x1C4 = NULL;
-    pMem->mBuf = NULL;
-    pMem->mIdx = zero;
-    pMem->field_0x1D0 = zero;
-    pMem->field_0x1D4 = -1;
-    pMem->field_0x1D8 = zero;
-    pMem->field_0x1DC = zero;
-    pMem->mCri = (CLibCri*)-1;
-    pMem->field_0x1E4 = f;
-    pMem->field_0x1E8 = f;
-    pMem->field_0x1EC = 0;
-    pMem->field_0x1F0 = zero;
-    pMem->field_0x1F4 = zero;
-    // The task doubles as the event manager root (the global is typed on the
-    // manager struct; the ctor stores the task pointer).
-    gEventMgr = reinterpret_cast<CEventMgr*>(pMem);
-
-    // Register the IFlagEvent subobject (+0x58); the null-this guard shape
-    // mirrors the dtor's CtrlRemote_ResetSlotArrayByIndex call.
-    cf::IFlagEvent* flagEvent = reinterpret_cast<cf::IFlagEvent*>(pMem);
-    if (pMem != nullptr) {
-        flagEvent = reinterpret_cast<cf::IFlagEvent*>(reinterpret_cast<u8*>(pMem) + 0x58);
-    }
-    CtrlRemote_ResetSlotArrayObj(flagEvent);
-
-    // Register the IScnRender subobject (+0x5C) with the scene.
-    IScnRender* render = reinterpret_cast<IScnRender*>(pMem);
-    if (pMem != nullptr) {
-        render = reinterpret_cast<IScnRender*>(reinterpret_cast<u8*>(pMem) + 0x5c);
-    }
-    pScene->addRenderCB(render, 6, 0);
-
-    // Disable Wii Remote auto-sleep / dimming while the event runs.
     WPADSetAutoSleepTime(5);
     VIEnableDimming(1);
     VISetTimeToDimming(0);
 
-    pMem->field_0x6C |= 0x800;
+    field_0x6C |= 0x800;
     gAutoSleepState = 2;
     gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-    return pMem;
 }
 
-// Retail D1 dtor written as a free function (CHelp_LandMark precedent): the
-// member declaration in the header keeps the vtable slot, but this body has
-// full control over the five-vtable reset (lbl_eu_80530790), the subobject
-// dtor calls and the delete-flag handling - the retail bytes that MWCC's
-// auto dtor machinery (auto __vt__ store) cannot reproduce.
-extern "C" cf::CTaskREvent* __dt__Q22cf11CTaskREventFv(cf::CTaskREvent* self, s32 deleteFlag) {
-    if (self != nullptr) {
-        // Reset all five vtables by hand (retail writes lbl_eu_80530790;
-        // 0x10 is the CTTask primary slot, 0x54-0x60 the four secondary
-        // subobject slots).
-        void* vbase = (void*)lbl_eu_80530790;
-        reinterpret_cast<CTaskREventVtblView*>(self)->vtbl10 = vbase;
-        self->mVtbl54 = (char*)vbase + 0x24;
-        self->mVtbl58 = (char*)vbase + 0x3c;
-        self->mVtbl5C = (char*)vbase + 0x4c;
-        self->mVtbl60 = (char*)vbase + 0x5c;
+// Unregisters the IScnRender and IFlagEvent subobjects, restores the Wii
+// Remote auto-sleep / dimming state and clears the event-manager global.
+cf::CTaskREvent::~CTaskREvent() {
+    gmScene->removeRenderCB(this);
+    CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));
 
-        // Unregister the IScnRender subobject from the scene's render list
-        // (MWCC null-guards the this+0x5C argument computation; the guard
-        // reuses the outer null-compare's CR because nothing in between
-        // modifies it).
-        IScnRender* render = reinterpret_cast<IScnRender*>(self);
-        if (self != nullptr) {
-            render = reinterpret_cast<IScnRender*>(&self->mVtbl5C);
-        }
-        gmScene->removeRenderCB(render);
+    WPADSetAutoSleepTime(5);
+    VIEnableDimming(1);
+    VISetTimeToDimming(0);
 
-        // Unregister the IFlagEvent subobject (same guarded shape).
-        cf::IFlagEvent* flagEvent = reinterpret_cast<cf::IFlagEvent*>(self);
-        if (self != nullptr) {
-            flagEvent = reinterpret_cast<cf::IFlagEvent*>(&self->mVtbl58);
-        }
-        CtrlRemote_ResetSlotArrayByIndex((u32)flagEvent);
-
-        // Restore Wii Remote auto-sleep / dimming state.
-        WPADSetAutoSleepTime(5);
-        VIEnableDimming(1);
-        VISetTimeToDimming(0);
-
-        gEventMgr = 0;
-
-        // Destroy embedded subobjects (retail order: CREvtMem, CInfoCf,
-        // CDeviceVICb, then CProcess).
-        __dt__Q22cf8CREvtMemFv(&self->mEvtMem, -1);
-        __dt__Q22cf7CInfoCfFv(reinterpret_cast<cf::CInfoCf*>(self->mInfoCf), -1);
-        __dt__11CDeviceVICbFv(reinterpret_cast<CDeviceVICb*>(&self->mVtbl54), 0);
-        if (self != nullptr) {
-            __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-        }
-
-        if (deleteFlag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
+    gEventMgr = 0;
 }
 
 // Returns 1 while an event sequence is active: manager present, sequence
 // index valid, the +0xB0 gate set, or the +0x6C bit0 flag raised. The final
 // `mgr &&` reuses the CR1 null compare from the first guard (retail shape).
 int evtIsActiveSeq() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (mgr->field_0x1D4 != -1) return 1;
     if (mgr->field_0xB0 != 0) return 1;
@@ -245,12 +127,12 @@ u32 evtGetBaseNameAddr() { return (u32)gpEventBaseName; }
 
 u32 evtGetManagerAddr() { return (u32)gEventMgr; }
 void setAutoSleep(u32 arg) {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
     evtSetAutoSleepFlag(mgr, arg);
 }
 
-// evtFillCharEntry: called with a table index by evtFillCharRange; stub for an
+// evtFillCharEntry: called with a table index by FlagEvent1; stub for an
 // as-yet-unmatched helper (C linkage inherited from the header declaration
 // so the retail plain symbol is emitted).
 // Fills one event-table index's character data: 7 rows of 5 bytes (byte
@@ -285,8 +167,8 @@ void evtFillCharEntry(u32 index) {
 
 // Walks the 32-entry event-id table; for each entry strictly above `lower`
 // and at most `upper`, forwards the index to evtFillCharEntry. Only runs when
-// `type` equals 0x20.
-void evtFillCharRange(cf::CTaskREvent* task, int type, int upper, int lower) {
+// `type` equals 0x20 (IFlagEvent handler).
+void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
     if (type != 0x20) return;
     for (u32 i = 0; i < 0x20; i++) {
         s16 v = sEventIdTable[i];
@@ -415,7 +297,7 @@ int evtLookupEntryWord(const char* key, int slot) {
 }
 
 u32 isEventPending() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == nullptr) return 0;
     u32 result = 0;
     if (mgr->field_0x1BC != 0 ||
@@ -430,7 +312,7 @@ u32 isEventPending() {
 // on success; 0 when the manager is missing, the sequence counter is
 // running, or the busy flag is already set.
 int evtBeginShuffledSeq() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (mgr->field_0x1D4 >= 0) return 0;
     u32 flag;
@@ -469,12 +351,12 @@ int evtBeginShuffledSeq() {
 // against the 32-entry event-name table, forwarding the index to
 // evtFillCharEntry on a hit.
 int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (arg1 == 0 && mgr->field_0x1D4 >= 0) return 0;
-    InfoCfRefreshSettings(reinterpret_cast<cf::CInfoCf*>(mgr->field_0x70));
-    CEventMgr* m2 = gEventMgr;
-    if ((m2->field_0x74 & 1) == 0) {
+    mgr->mInfoCf.refreshSettings();
+    cf::CTaskREvent* m2 = gEventMgr;
+    if ((m2->mInfoCf.mFlags & 1) == 0) {
         InfoCfNoopVirt();
         return 0;
     }
@@ -533,7 +415,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
 }
 
 int evtIsBusyBitSet() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr) {
         return mgr->field_0x6C & 1;
     }
@@ -545,10 +427,10 @@ int evtIsBusyBitSet() {
 // counter clean, and no event word pending. Each guard is materialized as a
 // 0/1 word (cntlzw/srwi) and AND-accumulated (retail shape).
 int evtIsFullyIdle() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (cf::CfGameManager::isManagerInitialized() == 0) return 0;
-    int result = gEventMgr->field_0x74 & 1;
+    int result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
         u32 flag;
         if (gEventMgr != 0) {
@@ -574,7 +456,7 @@ int evtIsFullyIdle() {
 // +0x1D0 word, the +0x6C bit0 flag, notifies the game manager, and clears
 // the global event bit when the +0x1BC byte flag is set.
 void evtTeardownActive() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return;
     u32 v;
     if (mgr != 0) {
@@ -605,7 +487,7 @@ void evtTeardownActive() {
 // +0x1D0 word and the +0x6C bit4 flag (re-reading the global after the calls
 // because they may have replaced the manager).
 void evtUpdateSequenceKick() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return;
     if (mgr->field_0xB0 == 0) return;
     EvtSeqSetBgmGateFlag(1);
@@ -634,7 +516,7 @@ void cf::CTaskREvent::Init() {
 // finished player is stored back through the global, re-read after the call
 // because it may have been replaced.
 void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0 && (u32)mgr->mCri == 0xFFFFFFFF) {
         u32 buffer;
         if (handle != 0) {
@@ -649,7 +531,7 @@ void evtStartMoviePlayback(const char* path, int flag, u8* handle) {
 }
 
 void evtStopMoviePlayback() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == nullptr) return;
     CLibCri* cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) return;
@@ -660,7 +542,7 @@ void evtStopMoviePlayback() {
 }
 
 int evtIsMoviePaused() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) {
         return 0;
     }
@@ -672,14 +554,14 @@ int evtIsMoviePaused() {
 }
 
 int evtHasMoviePlayer(void) {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return 0;
     int val = (int)mgr->mCri;
     return (unsigned)((-1 - val) | (val + 1)) >> 31;
 }
 
 void evtClearMoviePause() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
     CLibCri* cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) return;
@@ -697,7 +579,7 @@ void evtClearSeqStateBit9() { EvtSeqClearStateBit9(); }
 // runs the bit7-gated cleanup, releases the CRI movie player and frees the
 // string-table buffer.
 void cf::CTaskREvent::Term() {
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0) {
         u32 flag;
         if (mgr != 0) {
@@ -754,7 +636,7 @@ static inline void evtSubtitleSetup(cf::CTaskREvent* self) {
         lbl_eu_80530300 + lbl_eu_80530300[0x130 + self->field_0x1D8] * 4);
     double d0 = (double)(u32)entry[0];
     self->field_0x1EC = 0;
-    self->field_0x1E8 = lbl_eu_80667628;
+    self->field_0x1E8 = 0.0f;
     self->field_0x1EC = 1;
     self->field_0x1E4 = (f32)d0;
     if ((s32)entry[3] > 0) {
@@ -784,7 +666,7 @@ static inline void evtSubtitlePush(cf::CTaskREvent* self) {
 void cf::CTaskREvent::Move() {
     // Active-event guard chain: manager present and either a sequence is
     // queued, the gate object is set, or the busy bit is raised.
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     int active;
     if (mgr == 0) {
         active = 0;
@@ -877,7 +759,7 @@ void cf::CTaskREvent::Move() {
     }
 
     // ---- tail: info refresh + file-load state machine + battle fade ----
-    InfoCfRefreshSettings(reinterpret_cast<cf::CInfoCf*>(this->mInfoCf));
+    this->mInfoCf.refreshSettings();
     u32 busy2 = (gEventMgr != 0) ? gEventMgr->field_0x6C & 1 : 0;
     if (busy2 != 0 || this->field_0x1B4 == 0) {
         if (this->field_0xB0 == 0) {
@@ -896,15 +778,8 @@ void cf::CTaskREvent::Move() {
                     CDeviceFile::cancel(this->field_0x1C4);
                 }
                 this->field_0x1D0 = 2;
-                // The IWorkEvent sink is the +0x60 subobject; retail keeps
-                // the null-this guard on the adjusted pointer computation.
-                IWorkEvent* sink = reinterpret_cast<IWorkEvent*>(this);
-                if (this != nullptr) {
-                    sink = reinterpret_cast<IWorkEvent*>(
-                        reinterpret_cast<u8*>(this) + 0x60);
-                }
                 this->field_0x1C4 = CDeviceFile::readFile(
-                    mtl::MemManager::getHandleMEM2(), this->mNameBuf, sink, 0,
+                    mtl::MemManager::getHandleMEM2(), this->mNameBuf, this, 0,
                     0x18000);
             }
             break;
@@ -952,7 +827,7 @@ void cf::CTaskREvent::Move() {
     // Report the CRI playing state to the scene.
     u32 playing = 0;
     if ((u32)this->mCri != 0xFFFFFFFF) {
-        CEventMgr* m2 = gEventMgr;
+        cf::CTaskREvent* m2 = gEventMgr;
         u32 st;
         if (m2 == 0 || (u32)m2->mCri == 0xFFFFFFFF) {
             st = 0;
@@ -1043,7 +918,7 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
                  n != getGimmickListHead__Q22cf13CfGameManagerFv()->list->first;
                  n = n->next) {
                 REvtActor* mv = getCfObjectPc__FPQ22cf12CfObjectMove(n->item);
-                if (mv != 0) mv->mSub.vfn88(lbl_eu_80667628);
+                if (mv != 0) mv->mSub.vfn88(0.0f);
             }
             REvtMgrView* gf2 = getGimmickList__Q22cf13CfGameManagerFv();
             for (REvtListNode* n = gf2->list->first;
@@ -1054,7 +929,7 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
                     u32 o0, o1, o2, o3;
                     Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ad->CfObject_syncModelRate(lbl_eu_80667628);
+                        ad->CfObject_syncModelRate(0.0f);
                     }
                 }
             }
@@ -1203,7 +1078,7 @@ void evtSyncBusyDimming(cf::CTaskREvent* task, int arg) {
 // dimming/frame-target state. When bit6 already equals `arg` nothing is done.
 // While `arg` is set, bit8 (0x100) gates the sleep/dimming reset; the two
 // bit8-guarded tails share the arg re-test shape (see evtSyncBusyDimming).
-void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg) {
+void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg) {
     // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
     // they are equal (retail `beq` to the epilogue).
     if ((arg ^ ((mgr->field_0x6C >> 6) & 1)) != 0) {
@@ -1231,9 +1106,7 @@ void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
         } else if (arg == 0 && (mgr->field_0x6C & 0x80) == 0) {
-            // The manager pointer is passed through unchanged (retail passes
-            // r31 to a helper typed on the task object).
-            evtUpdateBusyDimming(reinterpret_cast<cf::CTaskREvent*>(mgr), 1);
+            evtUpdateBusyDimming(mgr, 1);
         }
     }
 }
@@ -1244,7 +1117,7 @@ void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg) {
 void cf::CTaskREvent::cbRenderBefore(CScn*) {
     if ((u32)this->mCri == 0xFFFFFFFF) return;
     CView* view = CView::getCurrentView();
-    CEventMgr* mgr = gEventMgr;
+    cf::CTaskREvent* mgr = gEventMgr;
     u32 result;
     // if/else-if chain laid out zero-first: each failed guard falls through
     // to its own li r3,0 block (retail shape).
@@ -1261,15 +1134,13 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
     renderMovie__7CLibCriFv(this->mCri, rect);
 }
 
-// Frame-timing callback (vtable entry of the CDeviceVICb subobject at 0x54,
-// reached through the evtVICbThrottleThunk thunk with the adjusted CTaskREvent
-// pointer). Throttles the task-manager update count toward the PAL/NTSC
+// CDeviceVICb begin-frame callback. Throttles the task-manager update count toward the PAL/NTSC
 // frame target while the event manager is idle.
-void evtThrottleTaskUpdates(cf::CTaskREvent* task) {
+void cf::CTaskREvent::viBeginFrame() {
     if (CGame::getInstance() == 0) return;
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame_playTimeGate() == 0) return;
-    if (task->field_0xB0 == 0) return;
+    if (this->field_0xB0 == 0) return;
     // The 800829B8 check and the global bit test form an && gate, laid out
     // (beq body; b end) per the CSysWinSelect/CCol6Hint scheme. A plain
     // if/else lets MWCC merge the return block, losing that branch.
@@ -1283,32 +1154,33 @@ body:
         int v = CTaskGame_getStreamPos();
         if (CDeviceVI::isTvFormatPal()) v += 2;
         if (EvtSeqGetCounter104() < v) {
-            if (EvtSeqCheckWalkGate(task->field_0xB0) != 0) {
+            if (EvtSeqCheckWalkGate(reinterpret_cast<u8*>(this->field_0xB0)) != 0) {
                 int d = v - EvtSeqGetCounter104();
                 if (d > 0x3c) d = 0x3c;
                 CGame::setTaskManagerUpdateCount((u32)d);
-                task->field_0x6C |= 0x100;
+                this->field_0x6C |= 0x100;
                 return;
             }
         }
-        task->field_0x6C &= ~0x100;
+        this->field_0x6C &= ~0x100;
     }
 }
 
-// Async file-event handler (IWorkEvent callback via the OnFileEvent thunk):
+// Async file-event handler (IWorkEvent callback):
 // only processes events for the handle stored in field_0x1C4. On a load
 // event walks the loaded data buffer's linked records for the id-3 record,
 // then scans its sub-entries for the event-id pair; a hit raises the global
 // event bit, a miss clears it and notifies the game manager. Non-load events
 // just build the base event-name string.
-int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev) {
+bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
+    CTaskREventFileEvent* ev = reinterpret_cast<CTaskREventFileEvent*>(pEventFile);
     const char* s;
     // Nested under the handle-equality check so MWCC sinks the single
     // "return 0" to the function tail (matches retail layout).
     // found is declared (zeroed) before the flag stores so its 0 constant
     // is reused for field_0x1C4 / field_0x1D0 writes.
-    if (ev->field_04 == task->field_0x1C4) {
-        task->field_0x1C4 = 0;
+    if (ev->field_04 == this->field_0x1C4) {
+        this->field_0x1C4 = 0;
         if (ev->field_00 == 1) {
             EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0x8000);
             CTaskREventDataBuf* buf =
@@ -1340,10 +1212,10 @@ int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev) {
                     if (out0 == 1) {
                         if (out1 == gmGlobalFlag42 && out2 == gmGlobalFlag44) {
                             gmGameFlags |= 0x02000000;
-                            task->field_0x1D0 = 4;
+                            this->field_0x1D0 = 4;
                         } else {
                             gmGameFlags &= ~0x02000000;
-                            f32 f = lbl_eu_80667628;
+                            f32 f = 0.0f;
                             f32 v[3] = { f, f, f };
                             // Retail zero-narrows both ids to 16 bits
                             // (clrlwi) before the shared-header call.
@@ -1352,42 +1224,37 @@ int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev) {
                                 reinterpret_cast<u32>(v),
                                 reinterpret_cast<u32>(&lbl_eu_80503008[0xe]), f);
                             gmPauseFlags &= ~0x00100000;
-                            task->field_0x1D0 = 3;
+                            this->field_0x1D0 = 3;
                         }
-                        return 1;
+                        return true;
                     }
                 }
                 i++;
                 found = reinterpret_cast<CTaskREventDataEntry*>(
                     reinterpret_cast<u8*>(found) + found->field_0x4);
                 }
-                task->field_0x1D0 = 4;
-                return 1;
+                this->field_0x1D0 = 4;
+                return true;
             } else {
                 gmGameFlags |= 0x02000000;
-                task->field_0x1D0 = 4;
-                return 1;
+                this->field_0x1D0 = 4;
+                return true;
             }
         } else {
             s = lbl_eu_80503008 + 0xd;
-            task->field_0x1B4 = strlen(s);
-            strcpy(task->mNameBuf, s);
-            task->field_0x1D0 = 0;
-            return 1;
+            this->field_0x1B4 = strlen(s);
+            strcpy(this->mNameBuf, s);
+            this->field_0x1D0 = 0;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // Allocates a CTaskREvent (size 0x1F8) from the work-thread heap and
-// registers it into pParent. Returns the task (or 0 if allocation failed).
-cf::CTaskREvent* evtCreateTaskRegister(CProcess* pParent, CScnNw4r* pScene, CView* pView) {
-    u8* mem = static_cast<u8*>(
-        mtl::MemManager::allocate(0x1f8, CWorkThreadSystem::getWorkMem()));
-    cf::CTaskREvent* task = reinterpret_cast<cf::CTaskREvent*>(mem);
-    if (mem != 0) {
-        task = __ct__cf_CTaskREvent(task, pScene, pView);
-    }
+// registers it into pParent.
+cf::CTaskREvent* cf::CTaskREvent::create(CProcess* pParent, CScnNw4r* pScene, CView* pView) {
+    CTaskREvent* task = new (CWorkThreadSystem::getWorkMem()) CTaskREvent(pScene, pView);
     task->Regist(pParent, false);
     return task;
 }
@@ -1396,31 +1263,25 @@ void CDeviceVICb::viAfterDrawDone() {}
 
 void CDeviceVICb::viBeforeDrawDone() {}
 
-void evtVICbThrottleThunk(void* obj) { ((void(*)(void*))evtThrottleTaskUpdates)((char*)obj - 0x54); }
-
-void evtVICbDtorThunk54(void* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x54); }
-
-void evtFlagEventFillThunk(void* obj) { ((void(*)(void*))evtFillCharRange)((char*)obj - 0x58); }
-
-void evtFlagEventDtorThunk(void* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x58); }
-
-void evtRenderBeforeThunk(void* obj) { ((void(*)(void*))cbRenderBefore__Q22cf11CTaskREventFP4CScn)((char*)obj - 0x5c); }
-
-void evtRenderDtorThunk5C(u8* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x5c); }
-
-// IWorkEvent dispatch thunk: the IWorkEvent subobject sits at +0x60 of the
-// cf::CTaskREvent; subtract the offset and tail-call evtOnFileEvent.
-void ::CTaskREvent::OnFileEvent(CEventFile* ev) {
-    evtOnFileEvent(
-        reinterpret_cast<cf::CTaskREvent*>(reinterpret_cast<u8*>(this) - 0x60),
-        reinterpret_cast<CTaskREventFileEvent*>(ev));
+// --- CTTask<cf::CTaskREvent> out-of-line specializations ---
+// The canonical declared-only template emits no bodies; these explicit
+// specializations produce the retail standalone Move/Draw symbols (placed
+// where retail emits them, after the CDeviceVICb inline virtuals).
+template<>
+void CTTask<cf::CTaskREvent>::Move() {
+    if (mMoveFunc) {
+        (static_cast<cf::CTaskREvent*>(this)->*mMoveFunc)();
+    }
 }
 
-void evtWorkEventDtorThunk(u8* obj) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)obj - 0x60); }
+template<>
+void CTTask<cf::CTaskREvent>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<cf::CTaskREvent*>(this)->*mDrawFunc)();
+    }
+}
 
-// CTTask<cf::CTaskREvent> specializations provided by header
-
-CEventMgr* gEventMgr;
+cf::CTaskREvent* gEventMgr;
 u32 gAutoSleepState;
 u32 gEventFrameCounter[2];
 

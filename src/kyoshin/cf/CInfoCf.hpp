@@ -9,7 +9,7 @@
  * stack to query and toggle UI state flags.
  *
  * Field layout (MWCC big-endian 32-bit):
- *   0x00  void* vtable     - set to externally-defined lbl_eu_805309B0
+ *   0x00  vtable           - compiler-emitted __vt__Q22cf7CInfoCf (key function ~CInfoCf)
  *   0x04  u32   mFlags     - bitfield of state flags
  *   0x08  u32   mField08   - cached setting value (set by InfoCfRefreshSettings)
  *   0x0C  u32   mField0C   - runtime value 1 (set by InfoCfRefreshSettings)
@@ -24,14 +24,17 @@
 
 namespace cf {
 
-// The retail ctor symbol __ct__cf_CInfoCf is a C-linkage name (no C++
-// mangling markers), so the constructor is emitted as a global function in
-// the cpp (same convention as __ct__cf_CfTFile). The dtor keeps its regular
-// member mangling (__dt__Q22cf7CInfoCfFv).
-struct CInfoCf {
-    ~CInfoCf();
+// Real polymorphic class: the out-of-line virtual destructor is the key
+// function, so CInfoCf.o carries __vt__Q22cf7CInfoCf, the weak RTTI record and
+// the type-name string, exactly as retail does. The ctor is out of line (the
+// embedding cf::CTaskREvent ctor calls it).
+class CInfoCf {
+public:
+    CInfoCf();
+    virtual ~CInfoCf();
 
-    void* vtable;   // 0x00 - externally-defined vtable (lbl_eu_805309B0)
+    void refreshSettings();
+
     u32 mFlags;     // 0x04
     u32 mField08;   // 0x08
     u32 mField0C;   // 0x0C
@@ -40,9 +43,7 @@ struct CInfoCf {
 
 } // namespace cf
 
-// CInfoCf vtable (retail .data:0x805309B0) and the UI-state singleton pointer
-// (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor).
-extern u8 lbl_eu_805309B0[];
+// UI-state singleton pointer (sbss; stored by the ctor, cleared by the dtor).
 extern cf::CInfoCf* gpInfoCfInstance;
 
 extern "C" {
@@ -54,4 +55,3 @@ void CfRes_getInstPtrBC();
 
 void InfoCfNoopVirt();
 void InfoCfSetBit2ClearBit1();
-void InfoCfRefreshSettings(cf::CInfoCf* self);

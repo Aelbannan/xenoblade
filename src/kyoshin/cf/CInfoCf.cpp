@@ -16,17 +16,10 @@ void playUISound(u32);
 // the constructor, cleared by the destructor, and read by the accessors below.
 cf::CInfoCf* gpInfoCfInstance;
 
-// The retail ctor symbol __ct__cf_CInfoCf is a C-linkage name (no C++ mangling
-// markers), so it is emitted as a global function taking the instance (same
-// convention as __ct__cf_CfTFile / __ct__Q22cf8CREvtMemFv). It installs the
-// externally-defined vtable, zeroes the flag word and the cached setting, and
+// Installs the vtable, zeroes the flag word and the cached setting, and
 // records the instance in the singleton global for the rest of the TU.
-cf::CInfoCf* __ct__cf_CInfoCf(cf::CInfoCf* infoCf) {
-    infoCf->vtable = lbl_eu_805309B0;
-    infoCf->mFlags = 0;
-    infoCf->mField08 = 0;
-    gpInfoCfInstance = infoCf;
-    return infoCf;
+cf::CInfoCf::CInfoCf() : mFlags(0), mField08(0) {
+    gpInfoCfInstance = this;
 }
 
 // Destructor: clear the singleton pointer. The null check and delete-flag
@@ -52,26 +45,26 @@ void InfoCfSetBit2ClearBit1() {
     gpInfoCfInstance->mFlags &= ~0x1;
 }
 
-void InfoCfRefreshSettings(cf::CInfoCf* infoCf) {
+void cf::CInfoCf::refreshSettings() {
     // Refresh the cached setting state: re-read the UI flag word, the option
     // and timer values, then rewrite the flag word (clear bit 0x1; set it back
     // when the cached setting matches the option-flag/pause combo).
     cf::CfGameManager::getInstance();
-    infoCf->mField08 = InfoCfGetUiFlags();
+    mField08 = InfoCfGetUiFlags();
     CfRes_getInstPtrBC();
-    infoCf->mField0C = (u32)KyoshinHeap_GetActive54();
+    mField0C = (u32)KyoshinHeap_GetActive54();
     u32 v = KyoshinHeap_GetSize500000();
-    u32 flags = infoCf->mFlags & ~1;
-    u32 f08 = infoCf->mField08;
-    infoCf->mField10 = v;
-    infoCf->mFlags = flags;
+    u32 flags = mFlags & ~1;
+    u32 f08 = mField08;
+    mField10 = v;
+    mFlags = flags;
     if ((f08 & 0x30800) == 0x30800 && (f08 & 0x65000004) == 0) {
-        infoCf->mFlags = flags | 1;
+        mFlags = flags | 1;
     }
 }
 
 // FULL_MATCH - Returns the global UI state flag value (gmGameFlags).
-// noinline: retail calls this out-of-line from InfoCfRefreshSettings.
+// noinline: retail calls this out-of-line from CInfoCf::refreshSettings.
 __declspec(noinline) u32 InfoCfGetUiFlags() {
     return gmGameFlags;
 }

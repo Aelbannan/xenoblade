@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CTaskGameCf.hpp"
 #include "functions.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -16,19 +17,6 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-
-// Minimal local declaration of cf::CTaskREvent: CTaskREvent.hpp currently
-// conflicts with CfGameManager.hpp (both declare a global CtrlRemote_GetFileEventIds with
-// different return types), so this TU re-declares only the members it uses.
-// Signatures match the real header so the mangled symbols link to retail.
-
-namespace cf {
-    class CTaskREvent : public CProcess {
-    public:
-        static CTaskREvent* getInstance();
-        static void create(CProcess* pParent, CScnNw4r* pScene, CView* pView);
-    };
-}
 
 // NOTE: function definitions in this TU are ordered to mirror the retail
 // .text layout (ctor first, CTTask<...> Move/Draw template specializations
@@ -179,7 +167,7 @@ void CTaskGameCf::setPooledMove(){
         }
 
         CUICfManager_createInstance(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
-        evtCreateTaskRegister(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->unk70);
+        cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->unk70);
 
         if(newCampaign){
             CtrlObjectParam_GetSlotTableBase();

@@ -18,6 +18,8 @@ class CScnItemCamera;
 #include "kyoshin/CGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
+#include "kyoshin/cf/CInfoCf.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/realtimeevt/CREvtMem.hpp"
 #include "kyoshin/code_80296898.hpp"
 #include <revolution/wpad/WPAD.h>
@@ -32,32 +34,13 @@ class CEventFile;
 
 namespace cf {
 class CTaskREvent;
-struct CInfoCf;
 }
 
-// Object pointed at by CEventMgr::field_0xB0; only byte +0x39 is touched
+// Object pointed at by cf::CTaskREvent::field_0xB0; only byte +0x39 is touched
 // (evtTeardownActive clears it to 1 while tearing an event down).
 struct CEventMgrB0 {
     u8 field_0x00[0x39];
     u8 field_0x39;          // +0x39 byte flag
-};
-
-// Manager object behind gEventMgr (recovered layout; only the fields
-// this TU reads are declared).
-struct CEventMgr {
-    u8 field_0x00[0x6C];
-    volatile u32 field_0x6C;   // +0x6C flag word (bit0/bit6 read by this TU)
-    u8 field_0x70[0x74 - 0x70]; // +0x70 CInfoCf subobject storage (shared with the task's mInfoCf)
-    u32 field_0x74;          // +0x74 flag word (bit0 read by evtIsFullyIdle)
-    u8 field_0x78[0xB0 - 0x78];
-    CEventMgrB0* field_0xB0; // +0xB0 gate object (null-checked by evtIsActiveSeq / evtUpdateSequenceKick / evtIsFullyIdle)
-    u8 field_0xB4[0x1BC - 0xB4];
-    u8 field_0x1BC;          // +0x1BC byte flag
-    u8 field_0x1BD[0x1D0 - 0x1BD];
-    u32 field_0x1D0;         // +0x1D0 word cleared to zero by evtUpdateSequenceKick
-    s32 field_0x1D4;         // +0x1D4 signed counter/index
-    u8 field_0x1D8[0x1E0 - 0x1D8];
-    CLibCri* mCri;           // +0x1E0 CRI movie-play controller, or (CLibCri*)-1
 };
 
 // 32-slot event data table filled by evtInitDataTable: byte slots at +0x00
@@ -76,7 +59,7 @@ struct CEventDataTable {
     u16 mIds920[32];         // +0x920
 };
 
-// Event-file view consumed by evtOnFileEvent / the OnFileEvent thunk. The
+// Event-file view consumed by cf::CTaskREvent::OnFileEvent. The
 // shared monolib CEventFile only declares the head/tail; this TU reads the
 // mid fields (type, handle, packed word, data buffer).
 struct CTaskREventFileEvent {
@@ -87,7 +70,7 @@ struct CTaskREventFileEvent {
     u32 field_10;           // +0x10 loaded-data buffer pointer
 };
 
-// Loaded event-data buffer walked by evtOnFileEvent: entries start at +0x08
+// Loaded event-data buffer walked by OnFileEvent: entries start at +0x08
 // (an offset into the buffer), count at +0x20.
 struct CTaskREventDataBuf {
     u8 field_0x00[0x8];
@@ -127,30 +110,6 @@ struct CEventCharBlob {
 inline CEventCharBlob* evtCharBlob() {
     return reinterpret_cast<CEventCharBlob*>(CtrlRemote_GetFileEventIds());
 }
-
-// View over the vtable-pointer slots the dtor resets before destruction.
-// 0x10 is the CTTask primary vtable slot (compiler-managed), 0x54-0x60 the
-// four secondary subobject vtables; the retail dtor writes all five from the
-// retail vtable symbol lbl_eu_80530790 by hand.
-struct CTaskREventVtblView {
-    u8 field_0x00[0x10];
-    void* vtbl10;              // 0x10
-    u8 field_0x14[0x54 - 0x14];
-    void* vtbl54;              // 0x54
-    void* vtbl58;              // 0x58
-    void* vtbl5C;              // 0x5C
-    void* vtbl60;              // 0x60
-};
-
-// The retail OnFileEvent symbol is a global-namespace CTaskREvent member
-// (the IWorkEvent dispatch thunk on the cf::CTaskREvent +0x60 subobject):
-// subtract the subobject offset and tail-call evtOnFileEvent.
-class CTaskREvent {
-public:
-    void OnFileEvent(CEventFile* ev);
-};
-
-class IWorkEvent;
 
 // View of the embedded sub-object dispatched by cf::CTaskREvent::Move():
 // only the vtable slot 0x168 (index 88) fade call is exercised.
@@ -212,14 +171,13 @@ struct REvtMgrView {
 // Data symbols (retail linker names - global scope, no extern "C" needed)
 extern const char* gpEventBaseName; // base event-name string (evtGetBaseNameAddr returns it as u32)
 extern u32 gStreamVolumeLevel;
-extern f32 lbl_eu_80667628; // ctor float initializer (field_0x1E4/0x1E8)
-extern u16 gmGlobalFlag42; // evtOnFileEvent expected event-id halfword
-extern u16 gmGlobalFlag44; // evtOnFileEvent expected event-id halfword
+extern u16 gmGlobalFlag42; // OnFileEvent expected event-id halfword
+extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
 // Event-name table blob (retail .data:0x80530300): byte table at +0x130
 // indexes the pointer table at +0x98; the +0x158 pointer table is indexed
 // directly by the event id.
 extern u8 lbl_eu_80530300[];
-extern CEventMgr* gEventMgr;
+extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 extern u32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
 // Frame-target word: getTargetFramerate() * 300 (ctor + evtSyncBusyDimming/80166150).
 extern u32 gEventFrameCounter[2];
@@ -231,24 +189,13 @@ extern const char* lbl_eu_80530458[];
 extern const char* lbl_eu_80530710[];
 // 0x26-byte array shuffled by evtBeginShuffledSeq (retail .data:0x80530430).
 extern u8 gEventShuffleOrder[];
-// CTaskREvent vtable (retail .data:0x80530790; five sub-vtables: primary at
-// +0x00, then +0x24 / +0x3C / +0x4C / +0x5C for the 0x54/0x58/0x5C/0x60
-// secondary subobjects).
-extern u8 lbl_eu_80530790[];
-// Interim CTTask<cf::CTaskREvent> vtable (retail .data:0x805308A8): written by
-// the inlined CTTask ctor at +0x10 before the final CTaskREvent vtable.
-extern char lbl_eu_805308A8[];
-// Null pointer-to-member-function constant (3 words, used by the ctor to
-// clear the CTTask mMoveFunc/mDrawFunc members).
-extern u32 __ptmf_null[3];
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
     int evtIsBusyBitSet();
     void evtClearMoviePause();
     float evtCalcStreamVolume();
     int evtIsMoviePaused();
-    void evtSetAutoSleepFlag(CEventMgr* mgr, u32 arg);
+    void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg);
     // Value-returning tail call through the CRI movie controller: CLibCri.hpp
     // declares isMovieGlobalPaused as void, but retail evtIsMoviePaused performs a
     // value tail call through it, so import the mangled symbol with an
@@ -267,24 +214,14 @@ extern "C" {
     void evtTeardownActive();
     void evtInitDataTable(CEventDataTable* self);
     u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
-    // Retail ctor symbol is the pre-mangled name __ct__cf_CTaskREvent (a
-    // global function, not a cf::CTaskREvent member); declared here so the
-    // definition in the .cpp keeps C linkage and emits the plain name.
-    cf::CTaskREvent* __ct__cf_CTaskREvent(cf::CTaskREvent* pMem, CScnNw4r* pScene, CView* pView);
     // Targets defined in this TU (declared here so the definitions keep C
     // linkage and emit the retail unmangled symbol names).
     int evtIsActiveSeq();
     void evtUpdateSequenceKick();
-    void evtFillCharRange(cf::CTaskREvent* task, int type, int upper, int lower);
-    cf::CTaskREvent* evtCreateTaskRegister(CProcess* pParent, CScnNw4r* pScene, CView* pView);
     int evtLookupEntryWord(const char* key, int slot);
-    void evtThrottleTaskUpdates(cf::CTaskREvent* task);
     int evtBeginShuffledSeq();
-    // Targets defined in this TU: evtStartSeqFromPath (event-file load kick) and
-    // evtOnFileEvent (async OnFileEvent handler) emit the retail unmangled
-    // symbols through these C-linkage declarations.
+    // Event-file load kick (C linkage keeps the retail unmangled symbol).
     int evtStartSeqFromPath(const char* path, int arg1, int arg2);
-    int evtOnFileEvent(cf::CTaskREvent* task, CTaskREventFileEvent* ev);
     // Imports for evtUpdateSequenceKick
 
 
@@ -293,30 +230,11 @@ extern "C" {
 
     void renderMovie__7CLibCriFv(CLibCri* self, ml::CRect& rect);
 
-    // Frame/timing helpers used by evtThrottleTaskUpdates (global retail names).
-
-
-    // Event-callback unregister helper (retail global taking the IFlagEvent
-    // subobject; same signature as CUICfManager.cpp / CUIWindowManager.cpp).
-    // Embedded subobject dtors driven by ~CTaskREvent (retail CW names).
-    void __dt__Q22cf8CREvtMemFv(cf::CREvtMem* self, int flag);
-    void __dt__Q22cf7CInfoCfFv(cf::CInfoCf* self, int flag);
-    void __dt__11CDeviceVICbFv(CDeviceVICb* self, int flag);
-    void __dt__8CProcessFv(CProcess* self, int flag);
-    // Base/subobject ctors driven by the free-function ctor (retail C-ABI
-    // names: CProcess/CDeviceVICb ctors are out-of-line members, CInfoCf/
-    // CREvtMem have no member ctor).
-    void __ct__8CProcessFv(CProcess* p);
-    void __ct__11CDeviceVICbFv(CDeviceVICb* p);
-    cf::CInfoCf* __ct__cf_CInfoCf(cf::CInfoCf* p);
-    extern "C" void __ct__Q22cf8CREvtMemFv(cf::CREvtMem* p);
-    // IFlagEvent registration helper (mirror of CtrlRemote_ResetSlotArrayByIndex used by the
-    // dtor; retail C-ABI name).
     // Imports for evtStartSeqFromPath
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
 
-    // Imports for evtOnFileEvent
+    // Imports for OnFileEvent
     void EvtSeqXorSeqBuffer(u32 a, u32 b, u32 c);
 
     // Imports for evtUpdateBusyDimming
@@ -349,53 +267,61 @@ CEventMgrB0* EvtSeqCreateTask(CProcess* parent, const char* name);
 u8* getGlobalSda();
 
 namespace cf{
-    class CTaskREvent : public CTTask<CTaskREvent>{
+    // Realtime-event task. Real MI class: CTTask<CTaskREvent> at +0x00 (0x54),
+    // then the CDeviceVICb (+0x54), IFlagEvent (+0x58), IScnRender (+0x5C) and
+    // IWorkEvent (+0x60) vptr-only bases. Retail CTaskREvent.o carries the
+    // composite __vt__Q22cf11CTaskREvent (primary + four sub-vtables + the
+    // appended override slots), __vt__26CTTask<Q22cf11CTaskREvent>, their RTTI,
+    // the @84/@88/@92/@96 adjustor thunks, and EH cleanup records for every
+    // base and the CInfoCf/CREvtMem members, all of which the compiler emits
+    // from this declaration. The task doubles as the event manager reached
+    // through gEventMgr.
+    class CTaskREvent : public CTTask<CTaskREvent>, public CDeviceVICb, public IFlagEvent,
+                        public IScnRender, public IWorkEvent {
     public:
-        using CTTask<CTaskREvent>::mMoveFunc;
-        using CTTask<CTaskREvent>::mDrawFunc;
-        static CTaskREvent* getInstance();
+        CTaskREvent(CScnNw4r* pScene, CView* pView);
+        virtual ~CTaskREvent();
         static CTaskREvent* create(CProcess* pParent, CScnNw4r* pScene, CView* pView);
 
-        //0x000-0x054 CTTask
-    void* mVtbl54;              //0x054 secondary vtable (CDeviceVICb subobject)
-    void* mVtbl58;              //0x058 secondary vtable (IFlagEvent subobject)
-    void* mVtbl5C;              //0x05C secondary vtable (IScnRender subobject)
-    void* mVtbl60;              //0x060 secondary vtable (unknown base subobject)
-    u32 field_0x64;             //0x064
-    u32 field_0x68;             //0x068
-    volatile u32 field_0x6C;    //0x06C flag word (|= / &= ~0x100 by evtThrottleTaskUpdates)
-    u8 mInfoCf[0x14];           //0x070 cf::CInfoCf storage (vtable + 0x10 bytes)
-    CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
-    u8* field_0xB0;             //0x0B0 gate object pointer (null-checked by evtThrottleTaskUpdates)
-    char mNameBuf[0x100];       //0x0B4 event-name string buffer (length in field_0x1B4)
-    u32 field_0x1B4;            //0x1B4
-    u32 field_0x1B8;            //0x1B8
-    u8 field_0x1BC;             //0x1BC byte flag
-    char unk1BD[0x1C0 - 0x1BD]; //0x1BD
-    CFileHandle* field_0x1C0;   //0x1C0 file handle (cancelled by Term)
-    CFileHandle* field_0x1C4;   //0x1C4 file handle (cancelled by Term)
-    u8* mBuf;                   //0x1C8 Init: allocated string-table buffer (0x1400 bytes)
-    u32 mIdx;                   //0x1CC Init: current table entry index
-    u32 field_0x1D0;            //0x1D0
-    s32 field_0x1D4;            //0x1D4
-    u32 field_0x1D8;            //0x1D8
-    u32 field_0x1DC;            //0x1DC
-    CLibCri* mCri;              //0x1E0 CRI movie-play controller, or (CLibCri*)-1
-    f32 field_0x1E4;            //0x1E4
-    f32 field_0x1E8;            //0x1E8
-    u16 field_0x1EC;            //0x1EC
-    u16 field_0x1EE;            //0x1EE
-    u32 field_0x1F0;            //0x1F0
-    u32 field_0x1F4;            //0x1F4
+        virtual void Init();
+        virtual void Term();
+        virtual void Move();
+        virtual void Draw();
+        // Overrides of the secondary bases; retail appends their primary slots
+        // after the sub-vtables in this order.
+        virtual bool OnFileEvent(CEventFile* pEventFile);
+        virtual void FlagEvent1(int type, int upper, int lower);
+        virtual void cbRenderBefore(CScn* scene);
+        virtual void viBeginFrame();
 
-    static CTaskREvent* spInstance;
-public:
-    virtual ~CTaskREvent();
-    void Init();
-    void Term();
-    void Move();
-    void Draw();
-    void cbRenderBefore(CScn* scene);
-    void OnFileEvent();
+        u32 field_0x64;             //0x064
+        u32 field_0x68;             //0x068
+        // 0x06C flag word. viBeginFrame (VI callback) sets/clears 0x100. Volatile:
+        // retail evtSetAutoSleepFlag reloads +0x6C in each set/clear arm, which
+        // no non-volatile shape reproduces (residual: the ctor schedule then
+        // misses by one hoisted addi; see orchestrator_followups "trereal").
+        volatile u32 field_0x6C;    //0x06C
+        CInfoCf mInfoCf;            //0x070 settings singleton (0x14 bytes)
+        CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
+        CEventMgrB0* field_0xB0;    //0x0B0 gate object (null-checked by viBeginFrame)
+        char mNameBuf[0x100];       //0x0B4 event-name string buffer (length in field_0x1B4)
+        u32 field_0x1B4;            //0x1B4
+        u32 field_0x1B8;            //0x1B8
+        u8 field_0x1BC;             //0x1BC byte flag
+        CFileHandle* field_0x1C0;   //0x1C0 file handle (cancelled by Term)
+        CFileHandle* field_0x1C4;   //0x1C4 file handle (cancelled by Term)
+        u8* mBuf;                   //0x1C8 Init: allocated string-table buffer (0x1400 bytes)
+        u32 mIdx;                   //0x1CC Init: current table entry index
+        u32 field_0x1D0;            //0x1D0
+        s32 field_0x1D4;            //0x1D4
+        u32 field_0x1D8;            //0x1D8
+        u32 field_0x1DC;            //0x1DC
+        CLibCri* mCri;              //0x1E0 CRI movie-play controller, or (CLibCri*)-1
+        f32 field_0x1E4;            //0x1E4
+        f32 field_0x1E8;            //0x1E8
+        u16 field_0x1EC;            //0x1EC
+        u16 field_0x1EE;            //0x1EE
+        u32 field_0x1F0;            //0x1F0
+        u32 field_0x1F4;            //0x1F4
     }; //size = 0x1F8
 } //namespace cf

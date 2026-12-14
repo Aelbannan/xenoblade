@@ -4094,3 +4094,41 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     definition (extern "C" `ObjPoint_SetName_13FC`). Reconcile them when those TUs are touched.
   - mineRespawnPoint ✗ 7.5% is pre-existing; the view struct was replaced by the real type
     without changing its bytes.
+
+## trereal: CTaskREvent / CInfoCf real classes (2026-12-15)
+
+- `cf::CInfoCf` is a real class with a virtual dtor. ~CInfoCf is the key function, so its
+  vtable and RTTI are emitted in CInfoCf.cpp. The ctor and refreshSettings are members, the old
+  `__ct__cf_CInfoCf` / `InfoCfRefreshSettings` / `lbl_eu_805309B0` names are renamed in all
+  regions, and the unit is 8/8 ✓ with extab MATCH.
+- `cf::CTaskREvent` is the real composite:
+  `CTTask<CTaskREvent>, CDeviceVICb, IFlagEvent, IScnRender, IWorkEvent`, with
+  `CInfoCf mInfoCf` at 0x70.
+  - Retail's vtable is the primary table, then four sub-vtables, then appended slots for
+    OnFileEvent, FlagEvent1, cbRenderBefore and viBeginFrame.
+  - The `@84/@88/@92/@96@` adjustor thunks at the TU end replace the eight hand thunks.
+  - evtFillCharRange, evtThrottleTaskUpdates, evtOnFileEvent and evtCreateTaskRegister were
+    really those overrides and `create`, and are renamed in all regions.
+  - CTaskGameCf now calls `cf::CTaskREvent::create`; its local stub class is gone.
+- `CTTASK_INLINE_DTOR` / `IWORK_EVENT_INLINE_DTOR` are defined at the top of the TU because retail's
+  dtor calls `__dt__8CProcessFv` directly and emits the weak `CTTask<…>` dtor after the ctor.
+  This is the same per-TU convention as the other CTTask units.
+- The `lbl_eu_80667628` extern float was retail's pooled `0.0f` literal (the first `.sdata2`
+  constant), so it is written as `0.0f`.
+- Residual (policy call, retail-faithful):
+  - `field_0x6C` stays `volatile`. Retail evtSetAutoSleepFlag reloads the word in both set/clear
+    arms. Every non-volatile shape tried CSEs the load, and that function is 0xF8 vs 0x100.
+    Tried: member fn, inline setter, bitfield union, bitfield write, named locals, bool/!= compares.
+    viBeginFrame writes the word from the VI callback, so volatile is plausible.
+  - Cost: the ctor is 91.3%. Volatile keeps the scheduler from hoisting `addi r3,r31,112`
+    (&mInfoCf) above the sub-vtable stores, giving a pure reg-swap/order diff. Non-volatile makes
+    the ctor ✓ but loses evtSetAutoSleepFlag, so the variant that keeps the existing ✓ was landed.
+  - Try again if a shape is found that reloads under non-volatile, for example a CEventMgr flag
+    accessor in another header.
+- Open:
+  - `field_0xB0` (`CEventMgrB0*`) is really a `cf::CTaskREvtSequence`. EvtSeqCheckWalkGate takes
+    it via a `u8*` cast for now.
+  - The remaining `evt*` free functions (evtInitDataTable, evtFillCharEntry, evtLookup*,
+    evtStartSeqFromPath, evtUpdateBusyDimming, evtSyncBusyDimming, evtSetAutoSleepFlag) are
+    likely members. Memberize them when their bodies match.
+  - The `CTaskREventFileEvent` / REvt* view structs in OnFileEvent remain.

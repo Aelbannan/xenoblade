@@ -20,21 +20,6 @@ namespace cf { class CtrlMovePC; }
 // ---------------------------------------------------------------------------
 
 
-// 0x20-byte AI-action parameter slot (same layout as CVision.cpp's
-// CVisionFxParam); installed on player->mField3380 via aiRingPrepend.
-struct CVisionFxParam {
-    u32 w00;             // 0x00 (enum-list hit id / source word)
-    u8 pad04[2];         // 0x04
-    u8 b_06;             // 0x06 (action kind: 6 / 0x25)
-    u8 pad07[0xD - 0x07];
-    u8 b_0D;             // 0x0D (arts slot index)
-    u8 b_0E;             // 0x0E (0x64 = level/weight)
-    u8 pad0F;            // 0x0F
-    u16 h_10;            // 0x10 (pad mask 0x804 / 0x1800)
-    u16 h_12;            // 0x12
-    f32 f_14;            // 0x14
-    u8 unk18[0x20 - 0x18];
-};
 
 namespace cf {
 class CtrlPc;

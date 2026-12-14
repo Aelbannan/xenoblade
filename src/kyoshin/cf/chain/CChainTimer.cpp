@@ -169,10 +169,10 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
 // replicated per arts-id branch (0x4c/0x4d/0x41) exactly as retail lays it
 // out.
 void ChainTmr_CheckArts_D478(cf::CChainState* state, cf::CfObjectActor* obj) {
-    if ((obj->trailer.unk10 & 0x1000) == 0) return;
+    if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
     cf::CActorParam_UnkStruct1* action = obj->CActorParam_getBattleStats();
-    bool artsUnusable = (isArtsUsable(action->unk50->field_48, 1) == 0);
+    bool artsUnusable = (isArtsUsable(action->unk50->unk48, 1) == 0);
     if (artsUnusable) {
         f32 sum = action->unk5C + action->unk60;
         int count;

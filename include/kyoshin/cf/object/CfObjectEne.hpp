@@ -613,7 +613,7 @@ extern "C" unsigned long func_801BA2C8(void* self);
 // C-ABI imports used by the CfObjectEne arts/attack loaders
 // (CActorParam_UnkVirtualFunc166/167; defined in CArtsSet.cpp and
 // CAttackSet.cpp with unmangled retail names).
-extern "C" void* getAtkParam(void* base, int index);                  // attack-param record lookup
+extern "C" cf::CAttackParam* getAtkParam(void* base, int index);                  // attack-param record lookup
 // arts slot value at row*0x10 + col*0x2 + 4 (unsigned short result)
 extern "C" unsigned short func_80153CAC(const void* base, int index);
 

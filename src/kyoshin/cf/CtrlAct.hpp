@@ -194,9 +194,7 @@ struct CtrlActBattleSubView {
     u8 mField219C;             // 0x219C (fed to installVisionStateCallback)
 };
 
-// Argument view shared by CtrlAct::dispatchEntry / runArtsAttack: actor id + kind
-// byte + attack index.
-struct CtrlActActionEntry;
+namespace cf { struct CAIActionSlot; }
 
 
 // cf::CtrlAct: the action controller shared by CtrlEnemy/CtrlPc/CtrlRemote.
@@ -220,8 +218,8 @@ public:
     virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
     virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
     virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
-    virtual int dispatchEntry(CtrlActActionEntry* entry);                  // 0x78
-    virtual int runArtsAttack(CtrlActActionEntry* entry);                  // 0x7C
+    virtual int dispatchEntry(CAIActionSlot* entry);                  // 0x78
+    virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
     virtual int vfunc80() { return 1; }                                    // 0x80
     virtual void vfunc84() {}                                              // 0x84
     virtual int handleActKind();                                           // 0x88
@@ -259,38 +257,6 @@ struct CtrlActRotFrame {
     ml::CVec3 mAxisZ;   // 0x24 (sin, 0, cos)
 };
 
-// 0x20-byte action entry pulled by aiFetchAction (battle-list action record).
-struct CtrlActActionEntry {
-    u32 mField0;             // 0x00 actor id
-    u8 _04[0xD - 0x04];
-    u8 mKind;                // 0x0D kind byte (switch selector)
-    u8 _0E[0x10 - 0x0E];
-    u16 mFlags10;            // 0x10 flags (bit 0x20 phase, bit 0x400 follow)
-    s16 mArtsIdx;            // 0x12 signed arts index
-    u8 _14[0x18 - 0x14];
-    u32 mPtr18;              // 0x18 entry object (floats at +0x2C/+0x7C)
-    u32 mState;              // 0x1C state value
-};
-
-// Entry object behind CtrlActActionEntry::mPtr18.
-struct CtrlActEntryObj {
-    u8 _00[0x2C];
-    f32 mField2C;            // 0x2C source value copied to +0x7C
-    u8 _30[0x7C - 0x30];
-    f32 mField7C;            // 0x7C
-};
-
-// Effect-request block built on the stack (0x34 bytes incl. tail) and passed
-// to CBattleManager::runBattleEvent.
-struct CtrlActFxReq {
-    u32 mField0;             // 0x00
-    u32 mField4;             // 0x04
-    u8 _08[0xC - 0x08];
-    u16 mIdC;                // 0x0C effect id (0x111/0x112)
-    u8 _0E[0x20 - 0x0E];
-    f32 mField20;            // 0x20 (lbl_eu_80666D48 seed)
-    u8 _24[0x34 - 0x24];
-};
 
 // (case 22 dispatches through the real cf::CAttackParam virtual
 // getArtsGaugeMax, CArtsSet.hpp; no local pad.)
@@ -347,7 +313,7 @@ void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
-extern "C" void* getAtkParam(void* base, int index);
+extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).
 // findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
 // In-TU facing helper called by progressPhase (retail plain C name).

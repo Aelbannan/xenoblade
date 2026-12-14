@@ -37,12 +37,16 @@ namespace cf {
 CAIAction::CAIAction() {
     // Retail homes: r31=p (then end2), r30=q, r29=end, r28=this.
     // Reuse p as the second-loop limit so it coalesces with end2, not q.
+    // Mirrors the inlined element constructors: each slot clears its
+    // CAIActionEntry (+0x04, 0xE) then itself (0x20); each entry clears 0xE.
+    // A real CAIActionEntry/CAIActionSlot/queue constructor set reproduces the
+    // code except one coloring (loop-1 pointer r30 vs retail r31).
     u8* p;
     u8* q;
     u8* end;
     u8* slotBase;
 
-    p = ring.queue.slots;
+    p = (u8*)ring.queue.slots;
     end = (u8*)&this->ring.queue.buffer;
 
     ring.unk4 = 0;
@@ -53,7 +57,7 @@ CAIAction::CAIAction() {
         p += 0x20;
     } while (p < end);
 
-    slotBase = ring.queue.slots;
+    slotBase = (u8*)ring.queue.slots;
     ring.queue.capacity = 0x10;
     q = (u8*)this->entries;
     p = (u8*)&this->trailer;
@@ -66,7 +70,7 @@ CAIAction::CAIAction() {
         q += 0xE;
     } while (q < p);
 
-    std::memset(&this->trailer.unk04, 0, 0xE);
+    std::memset(&this->trailer.entry, 0, 0xE);
     std::memset(&trailer, 0, 0x20);
 
     unkAFC = 1;
@@ -81,25 +85,12 @@ CAIAction::CAIAction() {
 
 cf::CAIActionTable* gAIActionTable;
 
-// Soft-cap ~96.02941%: MWCC fuses first dest store to stwux; retail is stwx+add
-// (src in r9, 8-then-4). ring.queue.slots[]/dstBytes identical; dual buffer aliases regress.
-// EQUIVALENT blocked by ring-loop bounds / Z3 timeout. No insn_patches/asm void.
+// Exports the trailer slot and the queued ring slots into outA / outB. The
+// slot copies are plain struct assignments (CAIActionSlot memberwise copy).
 void cf::CAIAction::CAIAction_UnkVirtualFunc1(cf::CAIActionSlot* outA, cf::CAIActionExport* outB) {
     cf::CAIActionSlot* trailer = &this->trailer;
 
-    outA->unk00 = trailer->unk00;
-    {
-        u32 a = trailer->unk04;
-        u32 b = trailer->unk08;
-        outA->unk08 = b;
-        outA->unk04 = a;
-    }
-    outA->unk0C = trailer->unk0C;
-    outA->unk10 = trailer->unk10;
-    outA->unk12 = trailer->unk12;
-    outA->unk14 = trailer->unk14;
-    outA->unk18 = trailer->unk18;
-    outA->unk1C = trailer->unk1C;
+    *outA = *trailer;
 
     outB->unk208 = 0;
     outB->unk204 = 0;
@@ -107,21 +98,7 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc1(cf::CAIActionSlot* outA, cf::CAIAc
     for (u32 i = 0; i < this->ring.queue.count; i++) {
         u32 ringIdx = (this->ring.queue.head + i) % this->ring.queue.capacity;
         int outIdx = (int)(outB->unk204 + outB->unk208) % (int)outB->unk20C;
-        cf::CAIActionSlot* src =
-            (cf::CAIActionSlot*)((u8*)this->ring.queue.buffer + (ringIdx << 5));
-
-        cf::CAIActionSlot* dst =
-            (cf::CAIActionSlot*)((u8*)outB->buffer + ((u32)outIdx << 5));
-
-        dst->unk00 = src->unk00;
-        dst->unk08 = src->unk08;
-        dst->unk04 = src->unk04;
-        dst->unk0C = src->unk0C;
-        dst->unk10 = src->unk10;
-        dst->unk12 = src->unk12;
-        dst->unk14 = src->unk14;
-        dst->unk18 = src->unk18;
-        dst->unk1C = src->unk1C;
+        outB->buffer[outIdx] = this->ring.queue.buffer[ringIdx];
 
         outB->unk208 = outB->unk208 + 1;
     }
@@ -130,13 +107,6 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc1(cf::CAIActionSlot* outA, cf::CAIAc
 // Batch 2026-07-14g: aiaction-vfunc2 owns CAIAction_UnkVirtualFunc2 (Fv)
 // Inverse of UnkVirtualFunc1: imports trailer from inA, then drains ring
 // entries from inB into this->ring.queue.buffer.
-//
-// Codegen note: retail keeps the leading word as `stwx r0, base, off` and
-// materializes the slot pointer afterwards (`add`). The plain base+offset
-// pointer reproduces that stwx+add at the exact size (structural 23 -> 5).
-// Residual is register allocation only.
-//
-//
 void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIActionExport* inB) {
     cf::CAIActionSlot* trailer = &this->trailer;
     u32 i;
@@ -145,42 +115,12 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIAct
     i = 0;
     this->ring.queue.head = 0;
 
-    trailer->unk00 = inA->unk00;
-    {
-        u32 a = inA->unk04;
-        u32 b = inA->unk08;
-        trailer->unk08 = b;
-        trailer->unk04 = a;
-    }
-    trailer->unk0C = inA->unk0C;
-    trailer->unk10 = inA->unk10;
-    trailer->unk12 = inA->unk12;
-    trailer->unk14 = inA->unk14;
-    trailer->unk18 = inA->unk18;
-    trailer->unk1C = inA->unk1C;
+    *trailer = *inA;
 
     while (i < inB->unk208) {
         s32 dstIdx = (s32)(this->ring.queue.head + this->ring.queue.count) % (s32)this->ring.queue.capacity;
         u32 srcIdx = (inB->unk204 + i) % inB->unk20C;
-        cf::CAIActionSlot* src =
-            (cf::CAIActionSlot*)((u8*)inB->buffer + (srcIdx << 5));
-        // See function comment: base+offset keeps the retail stwx form.
-        u8* dstBase = (u8*)this->ring.queue.buffer;
-        u32 dstOff = (u32)dstIdx << 5;
-        cf::CAIActionSlot* dst = (cf::CAIActionSlot*)(dstBase + dstOff);
-        *(u32*)(dstBase + dstOff) = src->unk00;
-        {
-            u32 t8 = src->unk08;
-            u32 t4 = src->unk04;
-            dst->unk04 = t4;
-            dst->unk08 = t8;
-        }
-        dst->unk0C = src->unk0C;
-        dst->unk10 = src->unk10;
-        dst->unk12 = src->unk12;
-        dst->unk14 = src->unk14;
-        dst->unk18 = src->unk18;
-        dst->unk1C = src->unk1C;
+        this->ring.queue.buffer[dstIdx] = inB->buffer[srcIdx];
 
         this->ring.queue.count = this->ring.queue.count + 1;
         i = i + 1;
@@ -203,20 +143,19 @@ extern "C" u32 aiRingPrepend(cf::CAIAction* action, const cf::CAIActionSlot* in)
     u32 count = action->ring.queue.count;
     for (u32 i = 0; i < count; i++) {
         u32 ringIdx = (action->ring.queue.head + i) % action->ring.queue.capacity;
-        const u8* sb = (const u8*)action->ring.queue.buffer + (ringIdx << 5);
-        const u8* ib = (const u8*)in;
+        const cf::CAIActionSlot* sb = &action->ring.queue.buffer[ringIdx];
         // Byte-wise duplicate test over [0x5..0xD]; retail materializes each
         // comparison into a "duplicate" flag via an if/else-if chain.
         u32 dup;
-        if (sb[0x5] != ib[0x5]) dup = 0;
-        else if (sb[0x6] != ib[0x6]) dup = 0;
-        else if (sb[0x7] != ib[0x7]) dup = 0;
-        else if (sb[0x8] != ib[0x8]) dup = 0;
-        else if (sb[0x9] != ib[0x9]) dup = 0;
-        else if (sb[0xA] != ib[0xA]) dup = 0;
-        else if (sb[0xB] != ib[0xB]) dup = 0;
-        else if (sb[0xC] != ib[0xC]) dup = 0;
-        else dup = (u32)(sb[0xD] == ib[0xD]);
+        if (sb->entry.action.b1 != in->entry.action.b1) dup = 0;
+        else if (sb->entry.action.b2 != in->entry.action.b2) dup = 0;
+        else if (sb->entry.action.b3 != in->entry.action.b3) dup = 0;
+        else if (sb->entry.action.b4 != in->entry.action.b4) dup = 0;
+        else if (sb->entry.action.b5 != in->entry.action.b5) dup = 0;
+        else if (sb->entry.action.b6 != in->entry.action.b6) dup = 0;
+        else if (sb->entry.action.b7 != in->entry.action.b7) dup = 0;
+        else if (sb->entry.action.b8 != in->entry.action.b8) dup = 0;
+        else dup = (u32)(sb->entry.action.b9 == in->entry.action.b9);
         if (dup)
             return 0;
     }
@@ -224,45 +163,12 @@ extern "C" u32 aiRingPrepend(cf::CAIAction* action, const cf::CAIActionSlot* in)
     action->ring.queue.head = action->ring.queue.head - 1;
     if ((s32)action->ring.queue.head < 0)
         action->ring.queue.head = action->ring.queue.head + action->ring.queue.capacity;
-    cf::CAIActionSlot* dst =
-        (cf::CAIActionSlot*)((u8*)action->ring.queue.buffer + (action->ring.queue.head << 5));
-    *dst = *in;
+    action->ring.queue.buffer[action->ring.queue.head] = *in;
     action->ring.queue.count = action->ring.queue.count + 1;
     // Re-resolve the new slot pointer and OR bit 0x8 into its flags.
-    cf::CAIActionSlot* slot =
-        (cf::CAIActionSlot*)((u8*)action->ring.queue.buffer + (action->ring.queue.head << 5));
-    slot->unk10 = slot->unk10 | 0x8;
+    action->ring.queue.buffer[action->ring.queue.head].entry.flags |= 0x8;
     return 1;
 }
-// Ring slot accessors: the scan uses unsigned modulo; the removal/compaction
-// paths use signed division (divw) like retail.
-static inline cf::CAIActionSlot* CAIRingGetU(cf::CAIAction* self, u32 i) {
-    return (cf::CAIActionSlot*)((u8*)self->ring.queue.buffer +
-                                (((self->ring.queue.head + i) % self->ring.queue.capacity) << 5));
-}
-static inline cf::CAIActionSlot* CAIRingGetS(cf::CAIAction* self, s32 pos) {
-    return (cf::CAIActionSlot*)(
-        (u8*)self->ring.queue.buffer + ((u32)(pos % (s32)self->ring.queue.capacity) << 5));
-}
-
-// Copies all fields from src to dst in retail's load/store order.
-static inline void CAIRingCopyTail(cf::CAIActionSlot* dst,
-                                   const cf::CAIActionSlot* src) {
-    dst->unk00 = src->unk00;
-    {
-        u32 t8 = src->unk08;
-        u32 t4 = src->unk04;
-        dst->unk04 = t4;
-        dst->unk08 = t8;
-    }
-    dst->unk0C = src->unk0C;
-    dst->unk10 = src->unk10;
-    dst->unk12 = src->unk12;
-    dst->unk14 = src->unk14;
-    dst->unk18 = src->unk18;
-    dst->unk1C = src->unk1C;
-}
-
 // Removes the action slot found at ring offset i whose flag bit 0x8 (at
 // +0x10) is set: clears it out of the ring by compacting from whichever side
 // of the ring is closer (shift entries down and bump the head, or shift
@@ -270,8 +176,8 @@ static inline void CAIRingCopyTail(cf::CAIActionSlot* dst,
 // scratch local first.
 extern "C" void aiRingCompact(cf::CAIAction* self) {
     for (u32 i = 0; i < self->ring.queue.count; i++) {
-        cf::CAIActionSlot* slot = CAIRingGetU(self, i);
-        if ((slot->unk10 & 0x8) == 0)
+        cf::CAIActionSlot* slot = &self->ring.queue.buffer[(self->ring.queue.head + i) % self->ring.queue.capacity];
+        if ((slot->entry.flags & 0x8) == 0)
             continue;
 
         // Volatile view defeats CSE of the ring fields here (retail reloads
@@ -280,29 +186,26 @@ extern "C" void aiRingCompact(cf::CAIAction* self) {
         s32 pos = (s32)vs->ring.queue.head + (s32)i;
         u32 newCount = self->ring.queue.count - 1;
         s32 mid = (s32)newCount / 2;
-        cf::CAIActionSlot* cur = (cf::CAIActionSlot*)(
-            (u8*)vs->ring.queue.buffer +
-            ((u32)(pos % (s32)vs->ring.queue.capacity) << 5));
         // Scratch copy of the removed entry's float (kept in retail).
-        volatile f32 removedValue = cur->unk14;
+        volatile f32 removedValue = vs->ring.queue.buffer[pos % (s32)vs->ring.queue.capacity].unk14;
         self->ring.queue.count = newCount;
 
         if ((s32)i >= mid) {
             // Near the head: move entries [0, i) one slot toward the tail,
             // then advance the ring head past the vacated front slot.
             for (s32 j = (s32)i - 1; j >= 0; j--) {
-                s32 base = (s32)self->ring.queue.head + j;
-                CAIRingCopyTail(CAIRingGetS(self, base + 1),
-                                CAIRingGetS(self, base));
+                s32 idx = ((s32)self->ring.queue.head + j) % (s32)self->ring.queue.capacity;
+                self->ring.queue.buffer[(idx + 1) % (s32)self->ring.queue.capacity] =
+                    self->ring.queue.buffer[idx];
             }
             self->ring.queue.head = (u32)((((s32)self->ring.queue.head + 1) % (s32)self->ring.queue.capacity));
         } else {
             // Near the tail: pull entries [i+1, count) one slot toward the
             // front, leaving the head in place.
             for (u32 j = i; j < self->ring.queue.count; j++) {
-                s32 base = (s32)self->ring.queue.head + (s32)j;
-                CAIRingCopyTail(CAIRingGetS(self, base),
-                                CAIRingGetS(self, base + 1));
+                s32 idx = ((s32)self->ring.queue.head + (s32)j) % (s32)self->ring.queue.capacity;
+                self->ring.queue.buffer[idx] =
+                    self->ring.queue.buffer[(idx + 1) % (s32)self->ring.queue.capacity];
             }
         }
         // Compensate for the loop increment: the slot at offset i now holds
@@ -315,29 +218,25 @@ extern "C" int aiAppendToRing(cf::CAIAction* self, const cf::CAIActionSlot* in) 
     for (i = 0; i < self->ring.queue.count; i++) {
         u32 pos = self->ring.queue.head + i;
         u32 cap = self->ring.queue.capacity;
-        const u8* sb = (const u8*)self->ring.queue.buffer + ((pos % cap) << 5);
+        const cf::CAIActionSlot* sb = &self->ring.queue.buffer[pos % cap];
         // Byte-wise duplicate test over [0x5..0xD].
         u32 dup;
-        if (sb[5] != ((const u8*)in)[5]) dup = 0;
-        else if (sb[6] != ((const u8*)in)[6]) dup = 0;
-        else if (sb[7] != ((const u8*)in)[7]) dup = 0;
-        else if (sb[8] != ((const u8*)in)[8]) dup = 0;
-        else if (sb[9] != ((const u8*)in)[9]) dup = 0;
-        else if (sb[10] != ((const u8*)in)[10]) dup = 0;
-        else if (sb[11] != ((const u8*)in)[11]) dup = 0;
-        else if (sb[12] != ((const u8*)in)[12]) dup = 0;
-        else dup = (u32)(sb[13] == ((const u8*)in)[13]);
+        if (sb->entry.action.b1 != in->entry.action.b1) dup = 0;
+        else if (sb->entry.action.b2 != in->entry.action.b2) dup = 0;
+        else if (sb->entry.action.b3 != in->entry.action.b3) dup = 0;
+        else if (sb->entry.action.b4 != in->entry.action.b4) dup = 0;
+        else if (sb->entry.action.b5 != in->entry.action.b5) dup = 0;
+        else if (sb->entry.action.b6 != in->entry.action.b6) dup = 0;
+        else if (sb->entry.action.b7 != in->entry.action.b7) dup = 0;
+        else if (sb->entry.action.b8 != in->entry.action.b8) dup = 0;
+        else dup = (u32)(sb->entry.action.b9 == in->entry.action.b9);
         if (dup)
             return 0;
     }
     // Append at the tail of the ring; retail computes the index with signed
     // modulo here (divw) unlike the unsigned loop above.
-    s32 abs = (s32)(self->ring.queue.head + self->ring.queue.count);
-    s32 capS = (s32)self->ring.queue.capacity;
-    s32 quot = abs / capS;
-    cf::CAIActionSlot* dst =
-        (cf::CAIActionSlot*)((u8*)self->ring.queue.buffer + ((abs - quot * capS) << 5));
-    *dst = *in;
+    self->ring.queue.buffer[(s32)(self->ring.queue.head + self->ring.queue.count) %
+                            (s32)self->ring.queue.capacity] = *in;
     self->ring.queue.count = self->ring.queue.count + 1;
     return 1;
 }
@@ -413,11 +312,10 @@ struct CAIRemovedScratch {
 void cf::CAIAction::ringConsume(u32 index) {
     // Ring entry at offset `index`; retail recomputes the modulo expression
     // (unsigned) at each use and reloads the ring fields from `this`.
-    cf::CAIActionSlot* slot = (cf::CAIActionSlot*)(
-        (u8*)this->ring.queue.buffer +
-        (((this->ring.queue.head + index) % this->ring.queue.capacity) << 5));
+    cf::CAIActionSlot* slot =
+        &this->ring.queue.buffer[(this->ring.queue.head + index) % this->ring.queue.capacity];
 
-    u8 tag = ((const u8*)slot)[0xD];
+    u8 tag = slot->entry.action.b9;
     if (0x3F <= tag) {
         if (tag <= 0x48) {
         u32 v = tag - 0x3E;
@@ -429,33 +327,17 @@ void cf::CAIAction::ringConsume(u32 index) {
         return;
     }}
 
-    u16 flags = slot->unk10;
+    u16 flags = slot->entry.flags;
     if (flags & 2)
-        slot->unk10 = flags & 0xfffd;
+        slot->entry.flags = flags & 0xfffd;
 
     cf::CAIActionSlot* trailer = &this->trailer;
-    cf::CAIActionSlot* cur = (cf::CAIActionSlot*)(
-        (u8*)this->ring.queue.buffer +
-        (((this->ring.queue.head + index) % this->ring.queue.capacity) << 5));
-
-    trailer->unk00 = cur->unk00;
-    {
-        u32 t4 = cur->unk04;
-        u32 t8 = cur->unk08;
-        trailer->unk08 = t8;
-        trailer->unk04 = t4;
-    }
-    trailer->unk0C = cur->unk0C;
-    trailer->unk10 = cur->unk10;
-    trailer->unk12 = cur->unk12;
-    trailer->unk14 = cur->unk14;
-    trailer->unk18 = cur->unk18;
-    trailer->unk1C = cur->unk1C;
+    *trailer = this->ring.queue.buffer[(this->ring.queue.head + index) % this->ring.queue.capacity];
 
     // If bit0 of ring.unk4 was pending and the entry's payload byte matches the
     // cached unkAFC value, drop the pending flag.
     if ((this->ring.unk4 & 1) &&
-        this->unkAFC == (u32)((const u8*)trailer)[4])
+        this->unkAFC == trailer->entry.action.b0)
         this->ring.unk4 = this->ring.unk4 & 0x7FFF0000;
 
     // Retail keeps `pos` live across the midpoint computation.
@@ -466,26 +348,22 @@ void cf::CAIAction::ringConsume(u32 index) {
 
     // Removal pass resolves the entry with a *signed* modulo (divw), unlike
     // the unsigned computations above.
-    cur = (cf::CAIActionSlot*)(
-        (u8*)this->ring.queue.buffer +
-        (((u32)(spos % (s32)this->ring.queue.capacity)) << 5));
-
     // Scratch copy of the removed entry before the compaction overwrites it.
     // Retail batches every load ahead of the writes.
-    const cf::CAIActionSlot* vc = cur;
+    const cf::CAIActionSlot* vc = &this->ring.queue.buffer[spos % (s32)this->ring.queue.capacity];
     u32 s00 = vc->unk00;
-    u8 s04 = ((const u8*)vc)[0x04];
-    u8 s05 = ((const u8*)vc)[0x05];
-    u8 s06 = ((const u8*)vc)[0x06];
-    u8 s07 = ((const u8*)vc)[0x07];
-    u8 s08 = ((const u8*)vc)[0x08];
-    u8 s09 = ((const u8*)vc)[0x09];
-    u8 s0A = ((const u8*)vc)[0x0A];
-    u8 s0B = ((const u8*)vc)[0x0B];
-    u8 s0C = ((const u8*)vc)[0x0C];
-    u8 s0D = ((const u8*)vc)[0x0D];
-    u8 s0E = ((const u8*)vc)[0x0E];
-    u16 s10 = vc->unk10;
+    u8 s04 = vc->entry.action.b0;
+    u8 s05 = vc->entry.action.b1;
+    u8 s06 = vc->entry.action.b2;
+    u8 s07 = vc->entry.action.b3;
+    u8 s08 = vc->entry.action.b4;
+    u8 s09 = vc->entry.action.b5;
+    u8 s0A = vc->entry.action.b6;
+    u8 s0B = vc->entry.action.b7;
+    u8 s0C = vc->entry.action.b8;
+    u8 s0D = vc->entry.action.b9;
+    u8 s0E = vc->entry.action.b10;
+    u16 s10 = vc->entry.flags;
     s16 s12 = vc->unk12;
     f32 s14 = vc->unk14;
 
@@ -511,15 +389,15 @@ void cf::CAIAction::ringConsume(u32 index) {
     if (tailSide) {
         // Near the tail: pull later entries one slot toward the front.
         for (u32 j = index; j < this->ring.queue.count; j++) {
-            s32 b = (s32)this->ring.queue.head + (s32)j;
-            CAIRingCopyTail(CAIRingGetS(this, b), CAIRingGetS(this, b + 1));
+            s32 idx = ((s32)this->ring.queue.head + (s32)j) % (s32)this->ring.queue.capacity;
+            this->ring.queue.buffer[idx] = this->ring.queue.buffer[(idx + 1) % (s32)this->ring.queue.capacity];
         }
     } else {
         // Near the head: push earlier entries one slot toward the tail,
         // then advance the head past the vacated front slot.
         for (s32 j = (s32)index - 1; j >= 0; j--) {
-            s32 b = (s32)this->ring.queue.head + j;
-            CAIRingCopyTail(CAIRingGetS(this, b + 1), CAIRingGetS(this, b));
+            s32 idx = ((s32)this->ring.queue.head + j) % (s32)this->ring.queue.capacity;
+            this->ring.queue.buffer[(idx + 1) % (s32)this->ring.queue.capacity] = this->ring.queue.buffer[idx];
         }
         this->ring.queue.head = (u32)(((s32)this->ring.queue.head + 1) % (s32)this->ring.queue.capacity);
     }
@@ -570,7 +448,6 @@ void aiFetchAction(){}
 // the 0x20-byte result slot. Returns 1 when the action is usable.
 int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
     using namespace cf;
-    u8* ob = (u8*)out;
     // Retail reloads unkB14 lazily in each branch (no prologue cache),
     // so the party pointer is expressed as an accessor, not a local.
 #define party unkB14
@@ -596,10 +473,10 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
     }
 
     // Copy the entry into the result slot (bytes 4..15 + halfword at 0x10).
-    ob[4] = e[0]; ob[5] = e[1]; ob[6] = e[2]; ob[7] = e[3];
-    ob[8] = e[4]; ob[9] = e[5]; ob[10] = e[6]; ob[11] = e[7];
-    ob[12] = e[8]; ob[13] = e[9]; ob[14] = e[10];
-    *(u16*)(ob + 0x10) = *(const u16*)(e + 0xC);
+    out->entry.action.b0 = e[0]; out->entry.action.b1 = e[1]; out->entry.action.b2 = e[2]; out->entry.action.b3 = e[3];
+    out->entry.action.b4 = e[4]; out->entry.action.b5 = e[5]; out->entry.action.b6 = e[6]; out->entry.action.b7 = e[7];
+    out->entry.action.b8 = e[8]; out->entry.action.b9 = e[9]; out->entry.action.b10 = e[10];
+    out->entry.flags = *(const u16*)(e + 0xC);
 
     // Two gate pairs: (a0,b0)=(e5,e6), (a1,b1)=(e7,e8); dispatch on a[i].
     u32 a[2];
@@ -800,7 +677,7 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
     }
 
     // Post-loop: optional target selection, then an extra filter.
-    if (ob[6] != 0) {
+    if (out->entry.action.b2 != 0) {
         u32 r = targetQuery((CAIActionQuery*)out);
         out->unk00 = r;
         if (r == 0)
@@ -812,7 +689,7 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
     }
 
     // Final dispatch on the action class byte (result byte 0xD).
-    u8 d = ob[13];
+    u8 d = out->entry.action.b9;
     if (d == 1)
         return 1;
     if ((6 <= d && d <= 0x10) || (0x21 <= d && d <= 0x26) || (0x36 <= d && d <= 0x39)
@@ -873,11 +750,11 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
         if (out->unk18 == 0) {
             cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
             if (set->getArtsSlotAtCnt(idx)) {
-                out->unk18 = (u32)(uintptr_t)((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(idx);
+                out->unk18 = ((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(idx);
             }
         }
 
-        cf::CArtsParam* param = (cf::CArtsParam*)(uintptr_t)out->unk18;
+        cf::CArtsParam* param = (cf::CArtsParam*)out->unk18;
         if (param == 0)
             return 0;
         if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
@@ -1020,7 +897,7 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
         void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSlotIds();
         if (*(u16*)((u8*)set + idx * 2) == 0)
             return 0;
-        out->unk18 = (u32)(uintptr_t)getAtkParam(((cf::CActorParam*)party)->CActorParam_getArtsSlotIds(), idx);
+        out->unk18 = getAtkParam(((cf::CActorParam*)party)->CActorParam_getArtsSlotIds(), idx);
         out->unk12 = (s16)idx;
         return 1;
     }

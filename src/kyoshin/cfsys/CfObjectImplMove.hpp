@@ -188,28 +188,7 @@ struct CfMoveContact {
     u8 _1D_20[3];
 };
 
-// 0x20-byte request buffer built on the stack by CfObjectImplMove::dispatchEvent and handed to
-// aiRingPrepend. Bytes 0x04-0x11 are cleared by one memset, then individual
-// fields are stored.
-struct CfMoveAcReqBody {
-    u8 _04_05[2];                 // 0x04-0x05
-    u8 field_6;                   // 0x06
-    u8 _07_0C[6];                 // 0x07-0x0c
-    u8 field_D;                   // 0x0d
-    u8 _0E_0F[2];                 // 0x0e-0x0f
-    u16 field_10;                 // 0x10
-};
 
-struct CfMoveAcReq {
-    u32 field_0;                  // 0x00
-    union {
-        CfMoveAcReqBody body;     // named-field view of 0x04..0x11
-        u8 raw[0xe];              // memset target (0x04-0x11)
-    } at4;
-    s16 field_12;                 // 0x12
-    f32 field_14;                 // 0x14 (float constant)
-    u8 _18_1F[8];
-};
 
 // Result of the embedded sub-object's slot 0x218 (CfObjectImplMove::driveTransition knockback
 // scaling): signed halfword at +0x28.

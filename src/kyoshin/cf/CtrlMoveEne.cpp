@@ -348,9 +348,9 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 cf::CActorParam_UnkStruct1* sub2 =
                     (cf::CActorParam_UnkStruct1*)actor->CActorParam_getMoveRecord();
                 if (sub2 != 0) {
-                    cf::CActorParam_UnkStruct2* w50 = sub2->unk50;
+                    cf::CAttackParam* w50 = sub2->unk50;
                     if (w50 != 0) {
-                        u16 w = w50->field_3C;
+                        u16 w = w50->unk3C;
                         resetTimer = (w == 1 || w == 2) ? 1 : 0;
                     }
                 }
@@ -725,7 +725,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 }
             }
             cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
-            bm2->unregisterBattleActor(obj);
+            bm2->unregisterBattleActor((cf::CfObjectActor*)obj);
             return;
         }
         return;

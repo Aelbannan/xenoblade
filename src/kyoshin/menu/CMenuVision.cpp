@@ -610,7 +610,7 @@ void driveVisionUpdate(int flags) {
         PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1D2, color1);
         PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1ED, color2, color3);
 
-        u16 range = *(u16*)((u8*)battle->getSubObject() + 0x5E);
+        u16 range = battle->getSubObject()->unk5E;
         void* image;
         switch (range) {
         case 4:

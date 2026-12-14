@@ -584,8 +584,8 @@ usable:
 // selection (-1) the action is untargeted. Finally the voice owner's sync
 // source is cleared when it no longer points elsewhere.
 void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
-    CVisionFxParam slot;
-    std::memset((u8*)&slot + 4, 0, 0xE);
+    cf::CAIActionSlot slot;
+    std::memset(&slot.entry, 0, 0xE);
     std::memset(&slot, 0, sizeof(slot));
 
     u16 artsBase = self->player()->CActorParam_getArtsSet()->unk0;
@@ -604,22 +604,22 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         } else if (arg2 == 2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
-        slot.w00 = holder.get()->findFirstCleanObjectId();
-        slot.b_0D = artsIdx;
-        slot.b_0E = 0x64;
-        slot.h_12 = 0;
-        slot.f_14 = 0.0f;
-        slot.h_10 = mask;
-        slot.b_06 = 0x25;
+        slot.unk00 = holder.get()->findFirstCleanObjectId();
+        slot.entry.action.b9 = artsIdx;
+        slot.entry.action.b10 = 0x64;
+        slot.unk12 = 0;
+        slot.unk14 = 0.0f;
+        slot.entry.flags = mask;
+        slot.entry.action.b2 = 0x25;
     } else {
-        slot.b_0D = artsIdx;
-        slot.h_12 = 0;
-        slot.f_14 = 0.0f;
-        slot.h_10 = mask;
+        slot.entry.action.b9 = artsIdx;
+        slot.unk12 = 0;
+        slot.unk14 = 0.0f;
+        slot.entry.flags = mask;
         if (!(mask & 0x200)) {
-            slot.b_06 = 6;
+            slot.entry.action.b2 = 6;
         } else {
-            slot.b_06 = 0x25;
+            slot.entry.action.b2 = 0x25;
         }
     }
 

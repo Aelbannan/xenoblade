@@ -33,7 +33,7 @@ namespace cf {
         u16 unk46;
         u16 unk48;
         s16 unk4A;
-        u16 unk4C;
+        s16 unk4C;
         float unk50;
         float unk54;
         u16 unk58;
@@ -44,8 +44,8 @@ namespace cf {
         u16 unk64;
         u8 unk66;
         u8 unk67;
-        u16 unk68;
-        u16 unk6A;
+        s16 unk68;
+        s16 unk6A;
         u8 unk6C[5];
         u8 unk71;
         u16 unk72;

@@ -237,13 +237,13 @@ void cf::CfObjectImplPc::onBattleChange()
                 if (mActor->unk1528 != 0) {
                     mActor->CBattleState_clearStatusId(mActor->unk1528);
                 }
-                cf::CBattleManager::getInstance()->clearEventNotify((u32)mActor, (u16)0x10a);
+                cf::CBattleManager::getInstance()->clearEventNotify(mActor, (u16)0x10a);
                 goto L_table;
             }
         }
         if (mActor->CActorParam_UnkVirtualFunc51() < 1.0f) {
             if (mActor->CBattleState_isStatusActive(0x10a)) {
-                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (void*)0x10a);
+                cf::CBattleManager::getInstance()->clearActorStatus(mActor, 0x10a);
             }
         }
         goto L_table;
@@ -275,7 +275,7 @@ L_table:
     for (u32 j = 0; j < 6; j++) {
         if (counts[j] == 0) {
             if (mActor->CBattleState_isStatusActive((int)ids[j])) {
-                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (void*)ids[j]);
+                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (u32)ids[j]);
             }
         }
     }
@@ -1120,7 +1120,7 @@ L_tail:
         return;
     }
     cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
-    cf::CActorParam_UnkStruct2* sub = res->unk50;
+    cf::CAttackParam* sub = res->unk50;
     cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->unk8C_3)->equip.getStats(5);
     if (info->field_1C != 0) {
         return;
@@ -1128,7 +1128,7 @@ L_tail:
     if ((res->mFlagsArray[1].flags & 0x800) == 0) {
         return;
     }
-    if (sub->field_76 >= 3) {
+    if (sub->unk76 >= 3) {
         return;
     }
     if ((res->mFlagsArray[0].flags & 0x62) != 0) {
@@ -1625,17 +1625,17 @@ void cf::CfObjectImplPc::resetStateDriver()
         mActor->CBattleState_clearStatusId(0xea);
     }
     if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50 != 0) {
-        if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50->field_48 != 0) {
+        if (((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->unk50->unk48 != 0) {
             // Named local forces retail's mr-copy of the fresh query result.
             cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
-            gatePresent(res->unk50->field_48);
+            gatePresent(res->unk50->unk48);
         }
     }
     if ((((cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0))->mFlagsArray[1].flags & 0x400) != 0) {
         // Target vanished while the retry flag is set: re-dispatch its id.
         if (mActor->CActorParam_getStatsSlot() == 0) {
             cf::CActorParam_UnkStruct1* res = (cf::CActorParam_UnkStruct1*)mActor->CActorParam_UnkVirtualFunc130(0);
-            CfObjectImplMove::gateEventCmd(res->unk50->field_48);
+            CfObjectImplMove::gateEventCmd(res->unk50->unk48);
         }
     }
     mActor->CBattleState_clearStatusId(0xf);

@@ -281,7 +281,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0x100);
                     this->CActorParam_addArtsGauge(50.0f);
-                    cf::CBattleManager::getInstance()->clearEventNotify((u32)this, (u16)0x93);
+                    cf::CBattleManager::getInstance()->clearEventNotify(this, (u16)0x93);
                 }
             }
         }
@@ -409,11 +409,9 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
 }
 
 float CfObjectActor::CfObjectActor_readActionScale() {
-    // The CAIAction trailer slot's +0x18 word is a pointer to an object
-    // holding a float at +0x7C.
-    cf::CfFloat7C* p = reinterpret_cast<cf::CfFloat7C*>(trailer.unk18);
+    cf::CAttackParam* p = trailer.unk18;
     if (p == 0) return lbl_eu_8066776C;
-    return p->field_0x7C;
+    return p->unk7C;
 }
 
 int CfObjectActor::CfObjectActor_sharesMoveFlags(cf::CfObjectActor* arg) {

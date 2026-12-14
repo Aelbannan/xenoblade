@@ -1443,11 +1443,11 @@
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
    "deref_arith": 38,
-   "extern_c_nonlbl_decl": 50,
+   "extern_c_nonlbl_decl": 49,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
-   "ptr_arith": 87,
-   "void_ptr": 169
+   "ptr_arith": 82,
+   "void_ptr": 106
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1532,7 +1532,7 @@
    "deref_arith": 3,
    "extern_c_nonlbl_decl": 18,
    "extern_c_nonlbl_def": 7,
-   "ptr_arith": 18,
+   "ptr_arith": 17,
    "self_params": 15,
    "void_ptr": 38
   },
@@ -1770,7 +1770,6 @@
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
    "pseudo_member": 2,
-   "ptr_arith": 1,
    "self_params": 2,
    "void_ptr": 6
   },
@@ -1860,8 +1859,8 @@
    "deref_arith": 16,
    "extern_c_nonlbl_def": 5,
    "goto_count": 20,
-   "ptr_arith": 25,
-   "self_params": 13,
+   "ptr_arith": 24,
+   "self_params": 6,
    "void_ptr": 45
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
@@ -1872,7 +1871,7 @@
    "pseudo_member": 2,
    "ptr_arith": 24,
    "self_params": 19,
-   "void_ptr": 34
+   "void_ptr": 25
   },
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2399,7 +2398,7 @@
   "src/kyoshin/menu/CMenuVision.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1,
-   "ptr_arith": 8,
+   "ptr_arith": 7,
    "void_ptr": 26
   },
   "src/kyoshin/menu/CMenuZeal.cpp": {
@@ -2452,13 +2451,12 @@
    "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/plugin/ocUnit.cpp": {
-   "deref_arith": 1,
    "extern_c_nonlbl_decl": 9,
    "extern_c_nonlbl_def": 1,
    "goto_count": 4,
-   "ptr_arith": 7,
+   "ptr_arith": 6,
    "self_params": 13,
-   "void_ptr": 75
+   "void_ptr": 74
   },
   "src/kyoshin/plugin/pluginBtl.cpp": {
    "deref_arith": 1,
@@ -2496,9 +2494,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {
-   "deref_arith": 2,
    "extern_c_nonlbl_decl": 9,
-   "ptr_arith": 2,
    "void_ptr": 2
   },
   "src/kyoshin/plugin/pluginVoice.cpp": {},

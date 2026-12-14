@@ -1938,10 +1938,10 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
         u32 val = *actor->CActorState::unk4->getStateData();
         bool rejected = testActorStatus(actor, &val, 0x806) == 0;
         if (!rejected) {
-            cf::CActorParam_UnkStruct2* blk =
+            cf::CAttackParam* blk =
                 actor->CActorParam_getBattleStats()->unk50;
             if (blk != 0) {
-                if (arg1 != blk->field_42) {
+                if (arg1 != blk->unk42) {
                     rejected = true;
                 }
             } else {
@@ -1982,9 +1982,9 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
         bool rejected = true;
         u32 val = *actor->CActorState::unk4->getStateData();
         if (testActorStatus(actor, &val, 0xa) != 0) {
-            cf::CActorParam_UnkStruct2* blk = actor->CActorParam_getBattleStats()->unk50;
+            cf::CAttackParam* blk = actor->CActorParam_getBattleStats()->unk50;
             if (blk != 0) {
-                int t = blk->field_3C;
+                int t = blk->unk3C;
                 if (t == 2 || t == 3 || t == 6) {
                     rejected = false;
                 }

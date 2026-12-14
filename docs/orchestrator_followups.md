@@ -3604,3 +3604,46 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   preCalcTotalDamage, followUpBattleMove) only match through the view's nested-struct grouping. With UnkStruct1's union
   layout they drop to ~55. This suggests the real UnkStruct1 has those groupings rather than the w/q alias union;
   reconcile it with CActorParam_UnkVirtualFunc137's copy before folding.
+
+### 2026-12-14 cp237 — CBattleManager view sweep (part 2), CAttackParam and CAIActionSlot folds
+- `CActorParam_UnkStruct1` has plain members; the w/q alias union is gone. The union was what turned the 0xBC
+  struct copies into a block-copy loop; plain members give retail's lwz/stw pairs. Results:
+  CActorParam_UnkVirtualFunc137 → 100, initBattleActorState +17, dispatchBattleMove +30.
+  - E2A9C_BattleMoveData folded onto UnkStruct1 (the open item from cp236 is resolved).
+- Battle-move cascade: these now take `cf::CfObjectActor*` / `cf::CActorParam_UnkStruct1*` (renamed):
+  emit*/dispatch*/followUp*/process*/prepare*/evalBattleTarget, register/unregister/initBattleActorState,
+  clearActorStatus, broadcastBattleDamage, preCalcTotalDamage, func_800F3970, func_800EC918, applyHitStop9/10,
+  runBattleEvent and clearEventNotify.
+  - dispatchBattleMove has retail's argument order `(actor, action, src)`.
+  - broadcastBattleDamage compares the object id as `void*` because MWCC commutes integer call-vs-local compares.
+  - Redundant `mgr = this` aliases were removed (they stole coloring; unregisterBattleActor back to 100).
+  - ocUnit BattleEventWork and CtrlAct CtrlActFxReq → CBattleStateEntry; pluginBtl's BtlUnitIdView was deleted.
+- func_800DCB54: the u8* atkB/tgtB bases are now typed accesses: `trailer.entry.flags` (+0x3E6C), `unk1528` (+0x1530),
+  `CActorState::unk4` and `CfObject_getPosVector()`. BattleVec, Vec3f → `ml::CVec3`. Zero delta.
+  - dist3D is `*pb - *pa` (CVec3 operator-; processBattleMove +1.6).
+- `CActorParam_UnkStruct2`, BattleMoveSubData and CVisionSubRef were all views of **`cf::CAttackParam`** (the arts
+  record whose vtable is at +0x84). They are deleted: `UnkStruct1::unk50`, `CVisionSub::field_0C`/`getSubObject()` and the
+  slot word +0x18 are `CAttackParam*`.
+  - Retail loads +0x4C/+0x68/+0x6A with lha, so those members are s16.
+  - +0x42 stays u8 (filterArtsGroup needs lbz). forwardVisionShowRequests compares `(s32)unk42 == 1` (retail cmpwi, +0.3).
+  - `getAtkParam` returns `CAttackParam*`. pluginUnit/CMenuVision raw +0x77/+0x5E reads are named.
+- E484 views: the enum-cast object is CfObjectEff (`unk8C_3`, `mField9C`). `getEffectTask()` returns `CTaskGameEff*`
+  (`field_0x6C`). CBattleManager uses the real `bindIndexedEffect(int, void*)` declaration (its int casts are gone).
+- **CAIActionSlot** is `{u32 unk00; CAIActionEntry entry; s16 unk12; f32 unk14; CAttackParam* unk18; u32 unk1C}`.
+  - The nested 0xE-byte entry reproduces retail's copy order (0x00, the 0x08/0x04 pair, 0x0C, flags...). Probe-verified, and
+    it gave UnkVirtualFunc1/2 → 100.
+  - Queue buffer/slots are typed and ring code indexes `buffer[i]`; retail's `idx = pos % cap; next = (idx+1) % cap`
+    shape gives aiRingCompact 73 → 93 and ringConsume 55 → 68.
+  - BattleAIActionSlot, CVisionFxParam(+Mid), CtrlRemoteCmd20, CfMoveAcReq(+Body), CtrlActActionEntry and
+    CtrlActEntryObj were deleted. CtrlAct dispatchEntry/runArtsAttack were renamed. CfFloat7C → `CAttackParam::unk7C`.
+- Still open:
+  - The memset pairs (`+4, 0xE` then `0x20`) and the CAIAction ctor loops are inlined constructors: CAIActionEntry
+    `memset(this,0,0xE)`, CAIActionSlot `memset(this,0,0x20)`, a queue ctor, and the ring's `unk4(0)`. With real ctors the
+    CAIAction ctor matches except one coloring: the loop-1 pointer gets r30, retail r31. Six body orders and ring-vs-queue
+    ctor placements didn't fix it, so the ctors were reverted to keep ✓. Next idea: oracle `regalloc_explain`
+    on vreg34/47.
+  - CtrlAct's +0x2A4 block (CtrlAct.hpp, mField08..mFieldB8) is another `CActorParam_UnkStruct1` view
+    (mField50 = CAttackParam*).
+  - BattleEventWorkspace and E1B5C_Snapshot/Workspace are frame-layout views; they need a stack-layout investigation.
+  - Call-site casts that remain because the callee's object is still a view: CtrlActPlayerView, CFunc8008B580Obj,
+    CVisionObjV/CVisionBattleObj and CVisionFusion::field_3380. CVision `(u8*)obj + 0x3e74` → trailer.unk18 slot read.

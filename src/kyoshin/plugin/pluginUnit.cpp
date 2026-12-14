@@ -204,11 +204,9 @@ int onPcArtsAttack(VMThread* pThread) {
         CActorParam* actorParam = reinterpret_cast<CActorParam*>(actor);
         CActorParam_UnkStruct1* unk1 = actorParam->CActorParam_getBattleStats();
         if (unk1 != nullptr && unk1->unk50 != nullptr) {
-            // Compare byte at offset 0x77 of unk50 against the requested arts type.
-            CActorParam_UnkStruct2* unk2 =
-                reinterpret_cast<CActorParam_UnkStruct2*>(unk1->unk50);
-            // Byte at +0x77 of UnkStruct2 (CBattleManager uses the same (u8*)+off form).
-            if (*(u8*)((u8*)unk2 + 0x77) == static_cast<u8>(artsType)) {
+            cf::CAttackParam* unk2 =
+                unk1->unk50;
+            if (unk2->unk77 == static_cast<u8>(artsType)) {
                 result.value.intVal = 1;
             }
         }
@@ -322,10 +320,9 @@ int onEneArtsAttack(VMThread* pThread) {
         CActorParam* actorParam = reinterpret_cast<CActorParam*>(actor);
         CActorParam_UnkStruct1* unk1 = actorParam->CActorParam_getBattleStats();
         if (unk1 != nullptr && unk1->unk50 != nullptr) {
-            CActorParam_UnkStruct2* unk2 =
-                reinterpret_cast<CActorParam_UnkStruct2*>(unk1->unk50);
-            // Byte at +0x77 of UnkStruct2 (CBattleManager uses the same (u8*)+off form).
-            if (*(u8*)((u8*)unk2 + 0x77) == static_cast<u8>(artsType)) {
+            cf::CAttackParam* unk2 =
+                unk1->unk50;
+            if (unk2->unk77 == static_cast<u8>(artsType)) {
                 // Mode-based target check.
                 if (mode == 1) {
                     // Mode 1: check if battle manager's current target sub-object
@@ -333,8 +330,7 @@ int onEneArtsAttack(VMThread* pThread) {
                     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
                     cf::CVisionSub* bmTarget = bm->CBattleMan_FetchVisionObj();
                     if (bmTarget != nullptr) {
-                        if (reinterpret_cast<CActorParam_UnkStruct2*>(
-                                bmTarget->getSubObject()) == unk1->unk50) {
+                        if (bmTarget->getSubObject() == unk1->unk50) {
                             result.value.intVal = 1;
                         }
                     }
@@ -344,8 +340,7 @@ int onEneArtsAttack(VMThread* pThread) {
                     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
                     cf::CVisionSub* bmTarget = bm->CBattleMan_FetchVisionObj();
                     if (bmTarget != nullptr) {
-                        if (reinterpret_cast<CActorParam_UnkStruct2*>(
-                                bmTarget->getSubObject()) == unk1->unk50) {
+                        if (bmTarget->getSubObject() == unk1->unk50) {
                             u32 bmFlags = bmTarget->field_824;
                             if (bmFlags & (1u << 17)) {
                                 result.value.intVal = 1;
@@ -436,7 +431,7 @@ int clearEneBtlState(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB48ById(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearActorStatus(actor, (void*)id2);
+        bm->clearActorStatus(actor, (u32)id2);
     }
     return 0;
 }
@@ -511,7 +506,7 @@ int clearPcBtlState(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB28ById(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearActorStatus(actor, (void*)id2);
+        bm->clearActorStatus(actor, (u32)id2);
     }
     return 0;
 }

@@ -10,6 +10,7 @@
 #include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_800B06A4.hpp"
 
@@ -79,7 +80,6 @@ struct BtlRingNode {
 // battle-manager party-gauge word (+0x194), battle-object id half (+0x3F28),
 // lookup-slot pointer (+0x74), manager ring sentinel (+0x08). Per-statement use.
 struct BtlGaugeView { u8 _00[0x194]; u32 gauge194; };
-struct BtlUnitIdView { u8 _00[0x3F28]; u16 id3F28; };
 struct BtlSlot74View { u8 _00[0x74]; void* ptr74; };
 struct BtlRing8View { u8 _00[8]; cf::BtlRingNode* ring8; };
 struct BtlSlotIdView { u8 _00[4]; u32 slotId4; };
@@ -237,8 +237,8 @@ int attackEne(VMThread* pThread) {
     holder.get()->startEnumObjects(0x100, 0);
     // Count is re-read via the holder accessor every iteration (retail shape).
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CActorParam* unit = (cf::CActorParam*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-        if (targetId == ((BtlUnitIdView*)unit)->id3F28) {
+        cf::CfObjectActor* unit = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+        if (targetId == unit->unk8C_3) {
             cf::CBattleManager::getInstance()->registerBattleActor(unit);
         }
     }

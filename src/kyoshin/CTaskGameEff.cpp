@@ -163,7 +163,7 @@ extern "C" __declspec(noinline) void* __dt__12CTaskGameEffFv(void* self, int fla
 #pragma optimize_for_size off
 
 // Returns a global word from the sdata2/sdata pool (single lwz+sda21 reloc).
-u32 getEffectTask() { return (u32)spGameEffTask; }
+CTaskGameEff* getEffectTask() { return spGameEffTask; }
 
 #pragma optimize_for_size on
 void CTaskGameEff::Init() {

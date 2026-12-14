@@ -148,12 +148,6 @@ namespace cf {
         u32 field_8;  // 0x8
     };
 
-    // Object holding a float at +0x7C (target of the CAIAction trailer word
-    // read by CfObjectActor_readActionScale).
-    struct CfFloat7C {
-        u8 _pad[0x7C];
-        float field_0x7C;  // 0x7C
-    };
 
     // View of CfObjectActor's pointer at absolute offset 0x04 (the
     // CActorState sub-object pointer): its vtable slot +0x30 returns a u32*

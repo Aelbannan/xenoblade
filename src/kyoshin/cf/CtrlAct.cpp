@@ -538,7 +538,7 @@ void cf::CtrlAct::parseActEntry() {
     }
 
     u8 buf4C[0xE];
-    CtrlActActionEntry entry;
+    cf::CAIActionSlot entry;
     u8 buf34[0xE];
     memset(buf4C, 0, sizeof(buf4C));
     memset(&entry, 0, sizeof(entry));
@@ -546,22 +546,22 @@ void cf::CtrlAct::parseActEntry() {
 
     if (aiFetchAction(&this->mPlayer->mField3380, &entry) == 0) {
         // No fresh entry: re-validate the current action state.
-        if (!(entry.mFlags10 & 0x20)) {
+        if (!(entry.entry.flags & 0x20)) {
             // L_3460: compare the owner's id probe against the stale entry.
-            if (((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId() != (int)entry.mField0) {
-                if (entry.mFlags10 & 0x400) {
+            if (((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId() != (int)entry.unk00) {
+                if (entry.entry.flags & 0x400) {
                     this->mPlayer->table->method70(
                         this->mPlayer->mField3ED4,
-                        (void*)(uintptr_t)entry.mField0);
+                        (void*)(uintptr_t)entry.unk00);
                 }
             }
             return;
         }
-        u32 st = entry.mState;
+        u32 st = entry.unk1C;
         if ((st - 4 <= 2 || st == 0xa)) {
             // L_3370: cancel the action.
             this->mPlayer->mField3E6C &= ~0x20;
-            ((CtrlActEntryObj*)entry.mPtr18)->mField7C = 0.0f;
+            entry.unk18->unk7C = 0.0f;
             ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x31, 0, -1, 1);
             aiActionClearBlockADC(&this->mPlayer->mField3380);
         } else if (st == 2) {
@@ -578,8 +578,8 @@ void cf::CtrlAct::parseActEntry() {
         return;
     }
 
-    if (entry.mFlags10 & 0x20) {
-        if (entry.mState == 2) {
+    if (entry.entry.flags & 0x20) {
+        if (entry.unk1C == 2) {
             return;
         }
         // Rebuild the +0x2A4 action-state block from the entry.
@@ -605,12 +605,12 @@ void cf::CtrlAct::parseActEntry() {
         memset(sub->_84, 0, sizeof(sub->_84));
         sub->mField74 = 0;
         sub->mField78 = 0;
-        sub->mField4 = entry.mField0;
-        sub->mField50 = entry.mPtr18;
+        sub->mField4 = entry.unk00;
+        sub->mField50 = (u32)entry.unk18;
 
         CtrlActAtkParam* ap = (CtrlActAtkParam*)sub->mField50;
         if (this->mPlayer->mField3F00 & 2) {
-            if (entry.mKind >= 5 && entry.mKind <= 0xc) {
+            if (entry.entry.action.b9 >= 5 && entry.entry.action.b9 <= 0xc) {
                 sub->mField48 = ap->mField76 + 7;
                 sub->mField78 |= 0x40000800;
             } else {
@@ -635,18 +635,18 @@ void cf::CtrlAct::parseActEntry() {
         u32 g806 = *(u32*)((cf::CObjectState*)((cf::CfObjectActor*)this->mPlayer)->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
             ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x11, 0, -1, 1);
-            CtrlActEntryObj* eo = (CtrlActEntryObj*)entry.mPtr18;
-            eo->mField7C = eo->mField2C;
+            cf::CAttackParam* eo = entry.unk18;
+            eo->unk7C = eo->unk2C;
             void* bm = cf::CBattleManager::getInstance();
             ((CtrlActBm2*)bm)->table->fn2C(bm, this->mPlayer, sub);
         }
         return;
     }
 
-    if (entry.mKind > 0x58) {
+    if (entry.entry.action.b9 > 0x58) {
         return;
     }
-    switch (entry.mKind) {
+    switch (entry.entry.action.b9) {
     case 0:
     case 1:
         this->dispatchEntry(&entry);
@@ -656,23 +656,23 @@ void cf::CtrlAct::parseActEntry() {
         this->runArtsAttack(&entry);
         break;
     case 4:
-        MapFx_ResolveOwner(findObjectById((int)entry.mField0));
+        MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 4, 1);
         break;
     case 5: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
+        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 1, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
         break;
     }
     case 6: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
+        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 0, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
         break;
     }
     case 7: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
+        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         ((cf::CfObjectActor*)this->mPlayer)->setAnimModeArgs(0x1b, 0, 2, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
         break;
@@ -683,7 +683,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 9:
         dispatchItemLoad(this->mPlayer, 0xc0);
-        ctrlActSetupActionKind(this, 2, entry.mKind);
+        ctrlActSetupActionKind(this, 2, entry.entry.action.b9);
         break;
     case 10:
         dispatchItemLoad(this->mPlayer, 0x100);
@@ -726,34 +726,34 @@ void cf::CtrlAct::parseActEntry() {
         ctrlActSetupActionKind(this, 9, 0);
         break;
     case 19: {
-        void* t = MapFx_ResolveOwner(findObjectById((int)entry.mField0));
+        void* t = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         if (t != NULL) {
             ((CtrlActSrc*)t)->mField3388 |= 8;
         }
         break;
     }
     case 20: {
-        CtrlActFxReq req;
+        cf::CBattleStateEntry req;
         memset(&req, 0, sizeof(req));
-        req.mField20 = 60.0f;
-        req.mIdC = 0x111;
+        req.unk20 = 60.0f;
+        req.unk0C = 0x111;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent(this->mPlayer, &req, 0);
+        bm->runBattleEvent((cf::CfObjectActor*)this->mPlayer, &req, 0);
         break;
     }
     case 21: {
-        CtrlActFxReq req;
+        cf::CBattleStateEntry req;
         memset(&req, 0, sizeof(req));
-        req.mField20 = 60.0f;
-        req.mIdC = 0x112;
+        req.unk20 = 60.0f;
+        req.unk0C = 0x112;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent(this->mPlayer, &req, 0);
+        bm->runBattleEvent((cf::CfObjectActor*)this->mPlayer, &req, 0);
         break;
     }
     case 22: {
         cf::CArtsSet* base = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getArtsSet();
         cf::CAttackParam* p =
-            (cf::CAttackParam*)base->getArtsParamByIdx(entry.mArtsIdx);
+            (cf::CAttackParam*)base->getArtsParamByIdx(entry.unk12);
         p->unk80 = p->getArtsGaugeMax();
         break;
     }
@@ -798,16 +798,16 @@ float cf::CAttackParam::getArtsGaugeMax() {
 // (attack index, actor id, kind flags 0x54/0x55 select the 0x78 flag bits).
 // (gate helper experiments reverted: direct calls reproduce retail's
 // stack-slot order)
-int cf::CtrlAct::dispatchEntry(CtrlActActionEntry* entry) {
+int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     // this->mPlayer is re-read at every use site (no cached local) so the
     // compiler reloads it per block like the retail code; the casts only
     // select real virtual dispatch through the cf::CfObjectActor interface.
     CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
-    sub->mField4 = entry->mField0;
+    sub->mField4 = entry->unk00;
     int kind = 0;
     cf::CfObjectActor* p;
-    u8 b = entry->mKind;
-    s16 atkIndex = entry->mArtsIdx;
+    u8 b = entry->entry.action.b9;
+    s16 atkIndex = entry->unk12;
     if (b == 2 || b == 3 || (u8)(b + 0xac) <= 1) {
         kind = b;
     }
@@ -839,7 +839,7 @@ int cf::CtrlAct::dispatchEntry(CtrlActActionEntry* entry) {
         }
     }
     cf::CfObjectActor* src =
-        (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)entry->mField0));
+        (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
     if (src == NULL) {
         return 0;
     }
@@ -886,8 +886,8 @@ int cf::CtrlAct::dispatchEntry(CtrlActActionEntry* entry) {
         memset(&state->_84[2], 0, 0x34);
         state->mField74 = 0;
         state->mField78 = 0;
-        state->mField50 = entry->mPtr18;
-        state->mField4 = entry->mField0;
+        state->mField50 = (u32)entry->unk18;
+        state->mField4 = entry->unk00;
         int atkCount = atk->mField76 + 1;
         this->mField18 = atkCount;
         state->mField48 = atkCount;
@@ -911,9 +911,9 @@ int cf::CtrlAct::dispatchEntry(CtrlActActionEntry* entry) {
 // into the 0x78 flag word). The block is snapshotted to the stack while the
 // arts container and battle state are probed, restored, and the facing
 // virtuals run before the block is committed.
-int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
-    s16 atkIndex = entry->mArtsIdx;
-    CtrlActSrc* src = (CtrlActSrc*)MapFx_ResolveOwner(findObjectById((int)entry->mField0));
+int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
+    s16 atkIndex = entry->unk12;
+    CtrlActSrc* src = (CtrlActSrc*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
     // Each arts-set lookup reloads this->mPlayer fresh (scoped locals):
     // retail issues two separate lwz 0x5c(r29) + slot-0x27C dispatches here,
     // so the player load must not be CSE'd across the two statements.
@@ -977,10 +977,10 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
         sub->mField74 = 0;
         sub->mField78 = 0;
     }
-    sub->mField50 = entry->mPtr18;
-    sub->mField4 = entry->mField0;
-    if ((this->mPlayer->mField3F00 & 2) && entry->mKind >= 5
-        && entry->mKind <= 0xc) {
+    sub->mField50 = (u32)entry->unk18;
+    sub->mField4 = entry->unk00;
+    if ((this->mPlayer->mField3F00 & 2) && entry->entry.action.b9 >= 5
+        && entry->entry.action.b9 <= 0xc) {
         int count = atk->mField76 + 7;
         this->mField18 = count;
         sub->mField48 = count;

@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
+#include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "monolib/core/CSchedule.hpp"
 
@@ -112,18 +113,6 @@ namespace cf{
         u16 field_8C;   // 0x8C
     };
 
-    // Sub-object anchored at CVision+0x4 (valid when field_00 != 0). Size 0x834.
-    class CVisionSubRef {
-    public:
-        u8 unk0[0x2C];      // 0x00
-        float field_2C;     // 0x2C
-        u8 unk30[0x42 - 0x30];
-        s8 field_42;        // 0x42 (forwardVisionShowRequests gate; retail cmpwi)
-        u8 unk43[0x77 - 0x43];
-        u8 field_77;        // 0x77 (move-request id)
-        u32 field_78;       // 0x78 flag bits (bit 0x8000 tested by func_801A70DC)
-        float field_7C;     // 0x7C
-    };
 
     // CfObjectActor view used by func_801A70DC's enumeration loop (reads the
     // u16 flag at +0x3388 and clears bit 0x8).
@@ -384,7 +373,7 @@ namespace cf{
         u32 field_00;        // 0x00 model / id
         u32 field_04;        // 0x04
         u32 field_08;        // 0x08
-        CVisionSubRef* field_0C;  // 0x0C
+        CAttackParam* field_0C;  // 0x0C (selected arts record)
         u32 field_10;        // 0x10
         u32 field_14;        // 0x14
         u8 unk18[0x58 - 0x18];    // 0x18 (memset 0x40)
@@ -419,8 +408,8 @@ namespace cf{
         int getSummedInt();
         int isDistinctFrom(CfObjectActor* actor);
         u32 decodeFlagPriority();
-        CVisionSubRef* getSubObject();
-        CVisionSubRef* getOptSubObject();
+        CAttackParam* getSubObject();
+        CAttackParam* getOptSubObject();
     };
 
     // Field block at CVisionSub+0x10, copied wholesale from the vf298

@@ -5,6 +5,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/plugin/ocUnit.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"  // bindPartnerO_/setTargetObj_ (real owners)
@@ -1200,9 +1201,9 @@ int invin(VMThread* pThread, int handle) {
     cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(obj, 0, (void*)&__RTTI__Q22cf13CfObjectActor, (void*)&__RTTI__Q22cf8CfObject, 0);
     if (actor) {
         if (enable) {
-            cf::CBattleManager::getInstance()->clearEventNotify((u32)actor, (u16)1);
+            cf::CBattleManager::getInstance()->clearEventNotify(actor, (u16)1);
         } else {
-            cf::CBattleManager::getInstance()->clearActorStatus(actor, (void*)1);
+            cf::CBattleManager::getInstance()->clearActorStatus(actor, 1);
         }
     }
     return 0;
@@ -1258,21 +1259,21 @@ int sendBattleEvent(VMThread* pThread, int handle) {
     }
 
     void* ctx = ArtsSelect_GetContainer();
-    void* actor =
-        (void*)__dynamic_cast(ArtsSelect_Lookup(ctx, handle), 0,
+    cf::CfObjectActor* actor =
+        (cf::CfObjectActor*)__dynamic_cast(ArtsSelect_Lookup(ctx, handle), 0,
                                                (void*)&__RTTI__Q22cf13CfObjectActor,
                                                (void*)&__RTTI__Q22cf8CfObject, 0);
     if (actor) {
-        BattleEventWork data;
+        cf::CBattleStateEntry data;
         memset(&data, 0, sizeof(data));
         // Plain int->float converts: MWCC lowers these via its shared
         // sdata2 0x43300000-magic double (one lfd, two fsubs in retail).
-        data.field_00 = *(u32*)((u8*)actor + 0x3F10);
-        data.field_0C = (u16)eventId;
-        data.field_10 = arg3;
-        data.field_14 = (u16)arg4;
-        data.field_20 = arg2;
-        data.field_24 = arg5;
+        data.unk00 = actor->field_0x74;
+        data.unk0C = (u16)eventId;
+        data.unk10 = arg3;
+        data.unk14 = (u16)arg4;
+        data.unk20 = arg2;
+        data.unk24 = arg5;
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, 0);
     }
     return 0;
@@ -1290,7 +1291,7 @@ int delBuff(VMThread* pThread, int handle) {
                                         (void*)&__RTTI__Q22cf8CfObject, 0);
     if (actor) {
         cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
-        battleMgr->clearActorStatus(actor, (void*)index);
+        battleMgr->clearActorStatus(actor, (u32)index);
     }
     return 0;
 }

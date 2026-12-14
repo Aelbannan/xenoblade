@@ -344,18 +344,3 @@ struct CtrlRemoteEaView {
     u32 mField824;                // 0x824
 };
 
-// 0x20-byte voice/battle command block filled by CtrlRemote_ArtsWindowDispatch and passed
-// to aiRingPrepend (same layout as CVisionFxParam).
-struct CtrlRemoteCmd20 {
-    u32 w00;                      // 0x00
-    u8 _04[2];                    // 0x04
-    u8 b06;                       // 0x06
-    u8 _07[0x0D - 0x07];
-    u8 b0D;                       // 0x0D
-    u8 b0E;                       // 0x0E
-    u8 _0F;                       // 0x0F
-    u16 h10;                      // 0x10
-    u16 h12;                      // 0x12
-    f32 f14;                      // 0x14
-    u8 _18[0x20 - 0x18];
-};

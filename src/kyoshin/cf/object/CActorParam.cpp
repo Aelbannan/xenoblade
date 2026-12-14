@@ -69,7 +69,7 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 // +0x1C of the char-data object returned by CtrlObjectParam_GetCharEntry; getAtkParam and
 // getArtsTier resolve the attack-parameter records.
 
-extern "C" void* getAtkParam(void* base, int index);
+extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 int getArtsTier(int x);
 
 
@@ -699,7 +699,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
             st.unk10 = self->CActorParam_getGaugeMax();
             st.unk20 = self->CActorParam_getGaugeRateA();
             st.unk24 = 0.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent((cf::CfObjectActor*)self->CBattleState_getOwner(), &st, 0);
             if (!self->CBattleState_isStatusActive(0x10)) {
                 self->CActorParam_clearGauge();
             }
@@ -726,7 +726,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
                 st.unk20 = self->CActorParam_getGaugeRateB();
                 st.unk24 = 0.0f;
                 st.unk30 |= 0x80;
-                cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
+                cf::CBattleManager::getInstance()->runBattleEvent((cf::CfObjectActor*)self->CBattleState_getOwner(), &st, 0);
                 if (!self->CBattleState_isStatusActive(0x10)) {
                     self->CActorParam_clearSecondGauge();
                 }
@@ -1121,14 +1121,14 @@ unk28_done:
                 void* p = this->CBattleState_getOwner();
                 if (!p) break;
                 int v = ((cf::CfObjectActor*)p)->CObjectParam_getSelfObjectId();
-                void* actor = MapFx_ResolveOwner(findObjectById(v));
+                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(v));
                 if (!actor) break;
                 if (reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
                 reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_addHate(this->CBattleState_getOwner(), (float)e->unk10, (float)e->unk14, (float)e->unk16);
                 break;
             }
             case 0xC6: {
-                void* dmgSrc = this->CBattleState_getOwner();
+                cf::CfObjectActor* dmgSrc = (cf::CfObjectActor*)this->CBattleState_getOwner();
                 cf::CBattleManager::getInstance()->broadcastBattleDamage(dmgSrc, e->unk10, e->unk14, e->unk16, 0, 0);
                 break;
             }
@@ -1138,13 +1138,13 @@ unk28_done:
             switch (e->unk0C) {
             case 0x11: {
                 if (e->unk10 == -1) break;
-                void* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
+                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
                 if (actor && !reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
                 this->CBattleState_clearStatusId(0x11);
                 break;
             }
             case 0x112: {
-                void* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
+                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
                 if (actor && !reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
                 {
                     CfEnumListHolder holder;
@@ -1223,9 +1223,9 @@ unk28_done:
                     goto check73;
                 loop73:
                     {
-                        void* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
+                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
                         if (this->CBattleState_getOwner() != actor) {
-                            if (!((cf::CActorParam*)actor)->CBattleState_isStatusActive(st.unk0C)) {
+                            if (!actor->CBattleState_isStatusActive(st.unk0C)) {
                                 cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
                             }
                         }
@@ -1274,7 +1274,7 @@ unk28_done:
                     goto check125;
                 loop125:
                     {
-                        void* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
+                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
                         cf::CBattleStateEntry* found = (cf::CBattleStateEntry*)matchBattleStatusEntry((u8*)actor + 8, st.unk0C, st.unk00, st.unk04, 0);
                         if (found) {
                             int nv = countPcEffectSlots(slotId) * st.unk10;
@@ -1344,7 +1344,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             if (r != 0) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    void* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     cf::CActorParam_UnkStruct3* block = (cf::CActorParam_UnkStruct3*)
                         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getStatusSyncBlock();
                     block->field_60 += (s16)delta;
@@ -1360,7 +1360,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             if (r != 0 && flag) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    void* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     cf::CActorParam_UnkStruct4* artsBlock = (cf::CActorParam_UnkStruct4*)
                         reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSyncBlock();
                     artsBlock->field_18 += (s16)delta;
@@ -2249,7 +2249,7 @@ void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
     for (int i = 0; i < 8; i++) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 == 0) continue;
-        void* actor = MapFx_ResolveOwner(findObjectById((int)e->unk14));
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)e->unk14));
         if (actor == NULL || reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked() != 0 ||
             ((cf::CActorParam*)actor)->CBattleState_isStatusActive(0xF8) != 0) {
             e->unk14 = 0;
@@ -2530,7 +2530,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                     cf::CBattleManager::getInstance();
                     float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                     int v = (int)((float)unk10 * rate);
-                    cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
+                    cf::CBattleManager::getInstance()->broadcastBattleDamage((cf::CfObjectActor*)this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, ((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
                     this->CActorParam_addHp((float)v);
                     if (e->unk14 > 0) {
                         e->unk14--;
@@ -2580,7 +2580,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                     int v = (int)((float)e->unk14 * this->CActorParam_getDamageScale() / 100.0f);
                     cf::CBattleManager::getInstance();
                     float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
-                    cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, (void*)(uintptr_t)((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
+                    cf::CBattleManager::getInstance()->broadcastBattleDamage((cf::CfObjectActor*)this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, ((cf::CfObjectActor*)this->CBattleState_getOwner())->field_0x74);
                     this->CActorParam_addHp((float)v);
                     if (e->unk10 > 0) {
                         e->unk10--;

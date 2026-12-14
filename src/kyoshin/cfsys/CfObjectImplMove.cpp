@@ -309,23 +309,23 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         if (bmId == nullptr ||
             mActor->field_0x74 != bmId->field_00)
             break;
-        cf::CVisionSubRef* src = bmId->getSubObject();
-        CfMoveAcReq req;
-        memset(&req.at4.raw, 0, 0xe);
+        cf::CAttackParam* src = bmId->getSubObject();
+        cf::CAIActionSlot req;
+        memset(&req.entry, 0, 0xe);
         memset(&req, 0, sizeof(req));
         if (src != nullptr) {
-            u8 id = src->field_77;
-            req.at4.body.field_D = 0x5a;
-            req.field_12 = id;
-            req.field_14 = 0.0f;
-            req.at4.body.field_10 = 0;
-            req.at4.body.field_6 = 6;
+            u8 id = src->unk77;
+            req.entry.action.b9 = 0x5a;
+            req.unk12 = id;
+            req.unk14 = 0.0f;
+            req.entry.flags = 0;
+            req.entry.action.b2 = 6;
         } else {
-            req.at4.body.field_D = 4;
-            req.field_12 = -1;
-            req.field_14 = 0.0f;
-            req.at4.body.field_10 = 0;
-            req.at4.body.field_6 = 6;
+            req.entry.action.b9 = 4;
+            req.unk12 = -1;
+            req.unk14 = 0.0f;
+            req.entry.flags = 0;
+            req.entry.action.b2 = 6;
         }
         aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
         break;
@@ -358,23 +358,23 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId != nullptr &&
             mActor->field_0x74 == bmId->field_00) {
-            cf::CVisionSubRef* src = bmId->getSubObject();
-            CfMoveAcReq req;
-            memset(&req.at4.raw, 0, 0xe);
+            cf::CAttackParam* src = bmId->getSubObject();
+            cf::CAIActionSlot req;
+            memset(&req.entry, 0, 0xe);
             memset(&req, 0, sizeof(req));
             if (src != nullptr) {
-                u8 id = src->field_77;
-                req.at4.body.field_D = 0x5a;
-                req.field_12 = id;
-                req.field_14 = 0.0f;
-                req.at4.body.field_10 = 0;
-                req.at4.body.field_6 = 6;
+                u8 id = src->unk77;
+                req.entry.action.b9 = 0x5a;
+                req.unk12 = id;
+                req.unk14 = 0.0f;
+                req.entry.flags = 0;
+                req.entry.action.b2 = 6;
             } else {
-                req.at4.body.field_D = 4;
-                req.field_12 = -1;
-                req.field_14 = 0.0f;
-                req.at4.body.field_10 = 0;
-                req.at4.body.field_6 = 6;
+                req.entry.action.b9 = 4;
+                req.unk12 = -1;
+                req.unk14 = 0.0f;
+                req.entry.flags = 0;
+                req.entry.action.b2 = 6;
             }
             aiRingPrepend(&static_cast<cf::CAIAction&>(*mActor), &req);
         }

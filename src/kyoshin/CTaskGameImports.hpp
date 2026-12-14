@@ -120,7 +120,8 @@ extern u32 lbl_eu_80664C28;
 // Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /
 // CfObjectSelectorObj.cpp / code_800B06A4.cpp) emit C-linkage symbols.
-u32 getEffectTask();
+class CTaskGameEff;
+CTaskGameEff* getEffectTask();
 void noopGameEffTask();
 extern "C" void teardownGameMgr(void* obj);
 // Object-factory singleton accessor (C++ linkage -> retail getInstance__Fv).

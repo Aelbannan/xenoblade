@@ -7,27 +7,7 @@ struct CAIActionQuery;
 
 namespace cf {
 
-// 0x20-byte AI action slot (slots[] / trailer / export buffer)
-struct CAIActionSlot {
-    u32 unk00; // 0x00
-    u32 unk04; // 0x04
-    u32 unk08; // 0x08
-    u32 unk0C; // 0x0C
-    u16 unk10; // 0x10
-    s16 unk12; // 0x12
-    f32 unk14; // 0x14
-    u32 unk18; // 0x18
-    u32 unk1C; // 0x1C
-};
-
-// symbols.txt mangles Fv; retail passes out buffers in r4/r5
-struct CAIActionExport {
-    u8 pad[0x200];
-    CAIActionSlot* buffer; // 0x200
-    u32 unk204;            // 0x204
-    u32 unk208;            // 0x208
-    u32 unk20C;            // 0x20C - column stride
-};
+class CAttackParam;
 
 // 0xC-byte AI action sub-entry (installed via aiActionStoreIndexedBytes).
 struct CAIActionSubEntry {
@@ -48,10 +28,35 @@ struct CAIActionSubEntry {
 // One 0xE-byte action record in CAIAction::entries (12 action bytes plus the
 // flag halfword the store helper maintains). Declaring the array with its real
 // element type removes the offset overlay otherwise used for the flag word.
+// Retail clears each record with memset(p, 0, 0xE) (CAIAction ctor loop and
+// every slot embedding), likely an inline constructor; see the CAIAction ctor.
 struct CAIActionEntry {
     CAIActionSubEntry action; // 0x00 .. 0x0B
     u16 flags;                // 0x0C
 };
+
+// 0x20-byte AI action slot (slots[] / trailer / export buffer). The action
+// record at +0x04 is a CAIActionEntry: retail clears a slot with its memset
+// (+0x04, 0xE) then the slot's own memset (0x20), and slot assignment is the
+// retail memberwise copy (0x00, 0x08/0x04 pair, 0x0C, 0x10 flags, ...).
+struct CAIActionSlot {
+    u32 unk00;            // 0x00
+    CAIActionEntry entry; // 0x04 .. 0x11
+    s16 unk12;            // 0x12
+    f32 unk14;            // 0x14
+    CAttackParam* unk18;  // 0x18 selected arts record (judgeAction)
+    u32 unk1C;            // 0x1C
+};
+
+// symbols.txt mangles Fv; retail passes out buffers in r4/r5
+struct CAIActionExport {
+    u8 pad[0x200];
+    CAIActionSlot* buffer; // 0x200
+    u32 unk204;            // 0x204
+    u32 unk208;            // 0x208
+    u32 unk20C;            // 0x20C - column stride
+};
+
 
 // Variable-length AI config table entry (stride 0x16 + actionCount * 0xC).
 struct CAIActionTableEntry {
@@ -81,8 +86,8 @@ struct CAIActionSlotQueue {
         head = 0;
     }
 
-    u8 slots[0x200]; // 0x000 (16 * 0x20)
-    void* buffer;    // 0x200 -> slots
+    CAIActionSlot slots[16]; // 0x000
+    CAIActionSlot* buffer;   // 0x200 -> slots
     u32 head;        // 0x204
     u32 count;       // 0x208
     u32 capacity;    // 0x20C (0x10)
@@ -193,7 +198,7 @@ int ArtsGateClear(void* param, void* actor, int flags);
 // kyoshin/cf/chain/CChainActorList.hpp - int/const void* forms matching the
 // CActorParam.cpp definitions; this header's u16/void* copies are gone.)
 extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
-extern "C" void* getAtkParam(void* artsSet, int idx);
+extern "C" cf::CAttackParam* getAtkParam(void* artsSet, int idx);
 // BDAT select table + global bdat root (data imports).
 extern u8 lbl_eu_80501968[];
 

@@ -84,26 +84,6 @@ struct Vec3f {
 // object bone-target word (+0xC4): raw offsets now, no view structs.
 // The actor word at +0x3F10 is likewise read raw at the use site.
 
-// Battle-event work buffer passed to CBattleManager::runBattleEvent (0x34 bytes, memset to 0
-// then partially filled by the plugin).
-struct BattleEventWork {
-    u32 field_00;     // copied from actor +0x3F10
-    u32 field_04;
-    u16 field_08;
-    u16 field_0A;
-    u16 field_0C;     // event id (arg 1)
-    u16 field_0E;
-    u32 field_10;     // arg 3
-    u16 field_14;     // arg 4
-    u16 field_16;
-    u32 field_18;
-    u32 field_1C;
-    float field_20;   // arg 2 / 2048.0f
-    float field_24;   // arg 5 / 2048.0f
-    u32 field_28;
-    u32 field_2C;
-    u32 field_30;
-};
 
 #ifdef __cplusplus
 extern "C" {

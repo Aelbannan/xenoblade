@@ -15,7 +15,6 @@
 // CBattleManager.cpp-only views and C-linkage imports live in
 // kyoshin/cf/CBattleManagerImports.hpp.
 
-struct E2A9C_BattleMoveData;
 
 namespace cf {
     class CfObject;
@@ -102,40 +101,40 @@ namespace cf{
         void refreshChainEnum();
         void onActorsEmpty();
         bool listHasValue(unsigned int value);
-        void clearEventNotify(u32 id, u16 subId);
+        void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
         int getUnk94Count(int key);
         void refreshBattleActors(f32 value, int flags);
-        void processBattleMove(void* actor, void* arg5, void* move);
-        s32 func_800EC918(void* pc, void* accessor, void* event, void* target);
-        s32 applyHitStop9(cf::CfObjectActor* accessor, void* event, void* targetArg);
-        s32 applyHitStop10(cf::CfObjectActor* accessor, void* event, void* targetArg);
-        void runBattleEvent(void* accessor, void* event, void* target);
-        void preCalcTotalDamage(void* actor, f32* outDamage, u32* outCount);
+        void processBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* arg5, cf::CActorParam_UnkStruct1* move);
+        s32 func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorParam_UnkStruct1* tgt);
+        s32 applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorParam_UnkStruct1* target);
+        s32 applyHitStop10(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorParam_UnkStruct1* target);
+        void runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorParam_UnkStruct1* target);
+        void preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDamage, u32* outCount);
         void previewBattleDamage(CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
-        void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, E2A9C_BattleMoveData* move);
+        void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, cf::CActorParam_UnkStruct1* move);
         CfObjectActor* getFirstActor();
         CfObjectActor* getNextActor(CfObject* obj);
         void markList3ActorsFlag40();
-        s32 emitBattleMoveEvents(void* actorA, void* actorB, void* evtArg, void* statArg);
+        s32 emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorParam_UnkStruct1* stat);
         void updateBattleManager();
-        void registerBattleActor(void* actorV);
-        void unregisterBattleActor(void* targetV);
-        void initBattleActorState(void* actor_, u32 param);
-        void broadcastBattleDamage(void* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, void* id);
+        void registerBattleActor(cf::CfObjectActor* actor);
+        void unregisterBattleActor(cf::CfObjectActor* target);
+        void initBattleActorState(cf::CfObjectActor* actor, u32 param);
+        void broadcastBattleDamage(cf::CfObjectActor* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, u32 id);
         void fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id);
-        void clearActorStatus(void* actor, void* id);
-        void func_800F3970(void* obj1, void* obj2, s32 idx, s32 addVal);
-        void dispatchBattleAI(void* obj, void* enemy, void* arg4);
-        void setupBattleMove(void* obj, void* enemyArg, void* arg4);
-        void handleBattleMoveEvent(void* attacker, void* enemyArg, void* arg4);
-        void handleMoveType45(cf::CfObjectActor* obj, void* enemy, cf::CActorParam_UnkStruct1* move);
-        void prepareBattleMove(void* obj, void* arg2, void* move_);
-        void func_800DCB54(void* attacker, void* target, cf::CActorParam_UnkStruct1* move);
-        void emitBattleEvents(void* attacker_, void* target_, void* move_);
-        void dispatchBattleMove(void* actor, void* target, void* move);
-        void updateBattleAction(cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, E2A9C_BattleMoveData* move);
-        void followUpBattleMove(void* actor, void* target, void* move);
-        void evalBattleTarget(void* actor);
+        void clearActorStatus(cf::CfObjectActor* actor, u32 id);
+        void func_800F3970(cf::CfObjectActor* obj1, cf::CfObjectActor* obj2, s32 idx, s32 addVal);
+        void dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorParam_UnkStruct1* move);
+        void setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorParam_UnkStruct1* move);
+        void handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::CfObjectActor* enemy, cf::CActorParam_UnkStruct1* move);
+        void handleMoveType45(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorParam_UnkStruct1* move);
+        void prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObjectActor* arg2, cf::CActorParam_UnkStruct1* move);
+        void func_800DCB54(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
+        void emitBattleEvents(cf::CfObjectActor* attacker_, cf::CfObjectActor* target_, cf::CActorParam_UnkStruct1* move_);
+        void dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
+        void updateBattleAction(cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, cf::CActorParam_UnkStruct1* move);
+        void followUpBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
+        void evalBattleTarget(cf::CfObjectActor* actor);
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {

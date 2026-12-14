@@ -47,7 +47,7 @@ f32 cf::CVisionSub::getRoundedMetric() {
         cf::CBattleStateEntry* entry = actor->CBattleState_findStatusEntry(0x10);
         double round;
         f32 a = entry->unk20;
-        f32 b = field_0C->field_7C;
+        f32 b = field_0C->unk7C;
         f32 sum = a + b;
         if (sum > 0.0f)
             round = 0.5;
@@ -57,7 +57,7 @@ f32 cf::CVisionSub::getRoundedMetric() {
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
         return roundf_to_f32(field_830);
-    return roundf_to_f32(field_0C->field_7C);
+    return roundf_to_f32(field_0C->unk7C);
 }
 
 /// Returns a normalized ratio depending on status flags:
@@ -70,7 +70,7 @@ f32 cf::CVisionSub::getRatio() {
         return 1.0f;
     if (field_0C == 0)
         return 0.0f;
-    return field_0C->field_7C / field_830;
+    return field_0C->unk7C / field_830;
 }
 
 /// (Re)initialises the record: clears all slots, resets the first five
@@ -187,11 +187,11 @@ u32 cf::CVisionSub::decodeFlagPriority() {
     return (flags & 0x10) != 0 ? 1 : 0;
 }
 
-cf::CVisionSubRef* cf::CVisionSub::getSubObject() {
+cf::CAttackParam* cf::CVisionSub::getSubObject() {
     return field_0C;
 }
 
-cf::CVisionSubRef* cf::CVisionSub::getOptSubObject() {
-    cf::CVisionSubRef* v = field_0C;
+cf::CAttackParam* cf::CVisionSub::getOptSubObject() {
+    cf::CAttackParam* v = field_0C;
     return v ? v : 0;
 }

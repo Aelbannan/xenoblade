@@ -25,50 +25,6 @@ namespace cf {
     struct CfEneAttackData;
     struct CfEneArtsData;
 
-    //size: 0x88 (retail embeds vt at +0x84; SubObj fields mapped)
-    struct CActorParam_UnkStruct2 {
-        u8 pad00[0x28];
-        u16 field_28;
-        u8 pad2A[2];
-        f32 field_2C;
-        u8 pad30[4];
-        s16 field_34;
-        u8 pad36[6];
-        u16 field_3C;
-        u8 pad3E[2];
-        u16 unk40;
-        u8 field_42;   // 0x42 arts group id (CfObjEnumList::filterArtsGroup)
-        u8 pad43;
-        u8 field_44;
-        u8 pad45[3];
-        u16 field_48;
-        s16 field_4A;
-        s16 field_4C;
-        u8 pad4E[2];
-        f32 field_50;
-        f32 field_54;
-        u16 field_58;
-        u16 field_5A;  // 0x5A arts facing/table index
-        u16 field_5C;
-        u16 field_5E;
-        f32 field_60;
-        u16 field_64;
-        u8 field_66;
-        u8 field_67;
-        s16 field_68;
-        s16 field_6A;
-        u8 pad6C[2];
-        u8 field_6E;
-        u8 field_6F;
-        u8 pad70[0x76 - 0x70];
-        u8 field_76;   // 0x76 stage byte
-        u8 pad77;
-        u32 unk78;
-        u8 pad7C[4];
-        f32 field_80;
-        void* field_84;
-    };
-
     //might be fake?
     struct CActorParam_UnkStruct6 {
         CActorParam_UnkStruct6(){
@@ -90,70 +46,30 @@ namespace cf {
     // lwz pairs, so the packed form matches its codegen too.
 #pragma pack(push, 4)
     struct CActorParam_UnkStruct1 {
-        union {
-            struct {
-                u32 unk0;
-                u32 unk4;
-                u32 unk8[16]; // 0x08: participant actor ids
-                u32 unk48;
-                int unk4C;
-                CActorParam_UnkStruct2* unk50;
-                float unk54;
-                float unk58;
-                float unk5C;
-                float unk60;
-                float unk64;
-                float unk68;
-                float unk6C;
-                s16 unk70;
-                s16 unk72;
-                CActorParam_Bitflags mFlagsArray[2]; //0x74
-                u32 unk7C;
-                u16 unk80;
-                // +0x82..+0x83 is padding: CActorParam_UnkVirtualFunc137's inline
-                // struct copy skips it, so unk84 is declared as a u32 array (the
-                // 4-byte alignment forces the gap as natural padding that MWCC's
-                // member-wise struct copy omits) instead of u8[0x34].
-                u32 unk84[13]; // 0x84..0xB7
-                u32* unkB8;  // 0xB8 entry block (findFreeBattleSlot)
-            };
-            struct {
-                u32 w00;
-                u32 w04;
-                u64 q08;
-                u64 q10;
-                u64 q18;
-                u64 q20;
-                u64 q28;
-                u64 q30;
-                u64 q38;
-                u64 q40;
-                u32 w48;
-                u32 w4C;
-                u32 w50;
-                float f54;
-                float f58;
-                float f5C;
-                float f60;
-                float f64;
-                float f68;
-                float f6C;
-                s16 s70;
-                s16 s72;
-                u64 q74;
-                u32 w7C;
-                u16 u80;
-                u16 pad82;
-                u64 q84;
-                u64 q8C;
-                u64 q94;
-                u64 q9C;
-                u64 qA4;
-                u64 qAC;
-                u32 wB4;
-                u32 wB8;
-            };
-        };
+        u32 unk0;
+        u32 unk4;
+        u32 unk8[16]; // 0x08: participant actor ids
+        u32 unk48;
+        int unk4C;
+        CAttackParam* unk50;
+        float unk54;
+        float unk58;
+        float unk5C;
+        float unk60;
+        float unk64;
+        float unk68;
+        float unk6C;
+        s16 unk70;
+        s16 unk72;
+        CActorParam_Bitflags mFlagsArray[2]; //0x74
+        u32 unk7C;
+        u16 unk80;
+        // +0x82..+0x83 is padding: CActorParam_UnkVirtualFunc137's inline
+        // struct copy skips it, so unk84 is declared as a u32 array (the
+        // 4-byte alignment forces the gap as natural padding that MWCC's
+        // member-wise struct copy omits) instead of u8[0x34].
+        u32 unk84[13]; // 0x84..0xB7
+        u32* unkB8;  // 0xB8 entry block (findFreeBattleSlot)
         CActorParam_UnkStruct1() {
             init();
         }

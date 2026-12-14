@@ -342,7 +342,7 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
     // Player check: continue with the ladder only for the first player slot or
     // when force-flagged.
     if (owner == cf::CfGameManager::getPlayer(0) ||
-        (owner->trailer.unk10 & 0x1000)) {
+        (owner->trailer.entry.flags & 0x1000)) {
         u16 h3 = owner->unk8C_3;
         int base3 = (h3 == 0x8) ? 3 : h3;
         if (base3 == 1) {
@@ -425,7 +425,7 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, CScenar
         // Player check: enter the 0x38 ladder when the embedded player matches
         // the first player slot, or the forced-player flag is set.
         if (owner == cf::CfGameManager::getPlayer(0) ||
-            (owner->trailer.unk10 & 0x1000)) {
+            (owner->trailer.entry.flags & 0x1000)) {
             if (arg->field_0x78 & 0x2) {
                 u32 v38 = scenarioBump(0x38);
                 if (v38 >= 1) {

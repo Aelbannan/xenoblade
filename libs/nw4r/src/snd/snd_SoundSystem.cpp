@@ -18,7 +18,7 @@ int SoundSystem::sMaxVoices;
 
 // Retail bss companions for this TU (the large work buffer and the cookie)
 extern "C" {
-char lbl_eu_80638900[0x10];
+// The __sinit_ global-object node is the compiler cookie at 0x80638900.
 // Real name from the owning header: SoundSystem::sTaskThread.
 detail::TaskThread sTaskThread;
 }
@@ -30,7 +30,7 @@ void SoundSystem::InitSoundSystem(s32 soundThreadPriority,
     param.soundThreadStackSize = 0x4000;
     param.dvdThreadPriority = dvdThreadPriority;
     param.dvdThreadStackSize = 0x4000;
-    static char defaultSoundSystemWork[0x16E00];
+    static __declspec(align(32)) char defaultSoundSystemWork[0x16E00];
     InitSoundSystem(param, defaultSoundSystemWork, 0x16E00);
 }
 

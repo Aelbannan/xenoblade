@@ -6540,3 +6540,10 @@ emitted.
 - Result:    kyoshin/CItemBoxGrid: 24 sorts stay 100% with the `char tmp[36]` shuffle and the CopyEntry9Bytes/CopyGridEntry9 fakes gone; CompactGridEntries 59% -> 95%.
 - Confidence: repo_proven (hexdiff; standalone MWCC compiles confirm the slot order and body schedule).
 - Applies to/a.k.a.: `char tmp[N*12]` + `Copy…Bytes` swap shuffles, "two identical copy functions", mystery 3x copy-ctor sequences.
+
+## Dead-stripped TU helper controls orphan .sdata2 literal-pool prefix (GC/3.0a5.2, repo_proven, 2026-12-15)
+- Symptom:   Function instruction bytes/relocs are 100%, but pool relocations resolve to wrong addresses and the TU `.sdata2` layout is rotated/short (e.g. nw4r snd_StrmPlayer UpdateVoiceParams: 13 wrong-address relocs; pool `[1.0f,127,0,63,magicU,magicS]` vs retail `[0,pad,magicS,magicU,1,127,63]`).
+- Cause:     MWCC registers a TU function's float literals first (source order), then int→float conversion magic doubles (cast order). Retail's orphan pool prefix came from an earlier SDK helper the linker dead-stripped; weak_dedup's linked view keeps that helper's local pool bytes when the retail slice contains them, but a source reconstruction without the helper emits a rotated/short pool.
+- Fix:       Recreate the dead helper before the first live user of the literals (for nw4r: a source-order `0.0f`, signed `(f32)s32`, unsigned `(f32)u8` function before InitParam), leave it unreferenced so weak_dedup dead-strips its `.text` while preserving the pool bytes; use plain literals in the live caller. Verify the object `.sdata2` bytes/offsets and hexdiff/cycle.
+- Confidence: repo_proven (hexdiff + cycle PASS on us-80425fd8).
+- Applies to/a.k.a.: TU-local `.sdata2`/`.rodata` literal pools with orphan constants from dead-stripped SDK/inlined helpers; `hexdiff` wrong-address reloc errors with 100% instruction match.

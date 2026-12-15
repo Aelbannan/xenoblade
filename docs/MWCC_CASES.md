@@ -24086,3 +24086,19 @@ faithful CFloorMap offset 39→7, CfRes offset 25→0 / section 38→17;
   keep a CSE'd base in r27 across OSAllocFromMEM1ArenaLo+memcpy (entry then lands in r28, 1 insn short).
   Not changed by: OS_* address vars, OSPhysicalToCached, volatile, an inlined __OSSetExecParams(params,
   addr) helper (with/without the alloc inside), doloffset reuse for entry.
+
+## nw4r lyt_textBox ctor — 2 pure reg-swaps → FULL_MATCH via explicit pointer arithmetic (GC/3.0a5.2)
+- Symptom:   0 structural / 2 pure reg-swaps (0x294 add r27 vs r29, 0x2b8 or r4,r27 vs r29), size exact 0x2ec; all other instructions/relocs matched.
+- Cause:     The local `pResMaterial` result of `detail::ConvertOffsToPtr<res::Material>(rBlockSet.pMaterialList, pMatOffsetTbl[pRes->materialIdx])` was colored r29 (live across `Layout::NewObj` call); retail keeps it in r27. The helper template instantiation's expression tree differs from retail's explicit pointer add enough to shift the single live range.
+- Fix:       Write the conversion as explicit pointer arithmetic (`reinterpret_cast<const res::Material*>(reinterpret_cast<const u8*>(rBlockSet.pMaterialList) + pMatOffsetTbl[pRes->materialIdx])`); same instruction schedule, pResMaterial now colored r27. Full unit 26/26.
+- Result:    FULL_MATCH (0 structural / 0 reg-swap; `cycle us-80403858` PASS).
+- Confidence: repo_proven (hexdiff + cycle).
+- Applies to/a.k.a.: nw4r lyt_textBox; halo/helper-returned address temps whose sole register color differs from retail; explicit pointer arithmetic is a useful color lever when `ConvertOffsToPtr` is involved.
+
+## nw4r snd_StrmPlayer UpdateVoiceParams — .sdata2 pool order/wrong-address relocs → FULL_MATCH via dead-stripped SDK constant pool (GC/3.0a5.2)
+- Symptom:   100% instruction bytes / 0 structural / 0 reg-swap, but 13 wrong-address relocations in 0x3a0; objdiff 100%. Retail `.sdata2` is `[0.0f, pad, signed 2^52 double, unsigned 2^52 double, 1.0f, 127.0f, 63.0f]`; decomp pool was `[1.0f, 127.0f, 0.0f, 63.0f, unsigned magic, signed magic]` and size 0x20 vs 0x28.
+- Cause:     MWCC registers literal-pool entries in compilation order: all float literals in source order first, then int→float conversion magic doubles in cast order. Retail's orphan prefix (`0.0f`, then signed then unsigned magic) came from an earlier dead-stripped TU function (weak_dedup keeps local data of dead functions when retail bytes are present); InitParam then added 1.0f, and UpdateVoiceParams added 127.0f/63.0f.
+- Fix:       Restore InitParam's literals (`1.0f`, `0.0f`) and add the dead-stripped helper `StrmPlayerConstPool(u8, s32)` before InitParam using `0.0f`, `(f32)pan`, `(f32)volume` (0.0f + signed magic + unsigned magic). weak_dedup dead-strips the helper (`retail has no copy`) while keeping its local pool bytes, producing the exact `.sdata2` layout and all reloc addresses; InitParam/UpdateVoiceParams become FULL_MATCH.
+- Result:    FULL_MATCH (`UpdateVoiceParams` 98.62%→100%; unit 43/45, only LoadHeader/LoadStreamData remain; `cycle us-80425fd8` PASS).
+- Confidence: repo_proven (hexdiff + cycle + object pool bytes).
+- Applies to/a.k.a.: nw4r snd_StrmPlayer, nw4r `lbl_eu_8066A060..80` pool; orphan `.sdata2` constants from dead-stripped SDK helpers.

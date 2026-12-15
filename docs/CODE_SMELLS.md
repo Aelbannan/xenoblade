@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4129 |
+| extern "C" (total lines) | 4117 |
 | extern "C" declarations (non-lbl_*, imports) | 1306 |
 | extern "C" definitions (forced names) | 856 |
 | `self`/register-style params | 1166 |
@@ -22,6 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN-named params | 16 |
 | goto | 2270 |
 | member functions written as free `Owner_name(Owner*)` functions | 373 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4986 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -32,15 +33,15 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | TU | severity |
 |---|---|
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
+| src/kyoshin/cf/CfCam.cpp | 826 |
+| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 637 |
+| src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
-| src/kyoshin/cf/CfCam.cpp | 521 |
-| src/kyoshin/code_800B06A4.cpp | 384 |
-| src/kyoshin/cf/CActParamAnimGame.cpp | 381 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
+| src/kyoshin/code_800B06A4.cpp | 393 |
+| src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
 | libs/monolib/src/coli/code_804B0924.cpp | 374 |
-| src/kyoshin/cf/CfRes.cpp | 365 |
-| src/kyoshin/cf/CBattleManager.cpp | 357 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 337 |
-| src/kyoshin/cf/CtrlAct.cpp | 333 |
+| src/kyoshin/cf/CtrlAct.cpp | 372 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -48,19 +49,20 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 12868 | 1949272 |
-| **clean** | 5705 | 959368 |
-| accepted but dirty | 1704 | 319228 |
-| accepted, body unlocated | 5459 | 670676 |
+| accepted | 12880 | 1953420 |
+| **clean** | 5387 | 865012 |
+| accepted but dirty | 2049 | 418808 |
+| accepted, body unlocated | 5444 | 669600 |
 
-- Clean TUs (every target clean): **74** / 665
+- Clean TUs (every target clean): **73** / 665
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 858 |
+| void* | 859 |
 | extC-def | 564 |
+| reint-cast | 516 |
 | pseudo-member | 182 |
 | self | 165 |
 | goto | 136 |
@@ -74,35 +76,35 @@ Top TUs by accepted-but-dirty bytes:
 
 | TU | dirty fns | dirty bytes | clean fns | clean bytes |
 |---|---|---|---|---|
-| src/kyoshin/CItemBoxGrid.cpp | 30 | 10288 | 82 | 19820 |
+| src/kyoshin/CItemBoxGrid.cpp | 36 | 11848 | 76 | 18260 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 32 | 11524 | 23 | 3736 |
+| src/kyoshin/code_8025FB10.cpp | 7 | 11224 | 8 | 636 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
-| src/kyoshin/code_800B06A4.cpp | 94 | 7916 | 48 | 6336 |
+| src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
+| src/kyoshin/code_800B06A4.cpp | 95 | 8060 | 47 | 6192 |
 | src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 7 | 292 |
-| src/kyoshin/cf/CfCam.cpp | 62 | 7280 | 15 | 2432 |
-| src/kyoshin/CUICfManager.cpp | 41 | 7036 | 12 | 1680 |
-| src/kyoshin/cf/CfRes.cpp | 76 | 6524 | 54 | 4908 |
-| src/kyoshin/CEquipItemBox.cpp | 10 | 6380 | 75 | 21400 |
+| src/kyoshin/CUICfManager.cpp | 43 | 7072 | 10 | 1644 |
+| src/kyoshin/CCol6System.cpp | 15 | 7052 | 19 | 12520 |
+| src/kyoshin/cf/CfRes.cpp | 78 | 6820 | 53 | 4836 |
+| src/kyoshin/CEquipItemBox.cpp | 11 | 6812 | 74 | 20968 |
+| src/kyoshin/cf/CBattleManager.cpp | 7 | 6576 | 13 | 4456 |
 | src/kyoshin/code_800A75FC.cpp | 29 | 5616 | 16 | 3168 |
+| src/kyoshin/menu/code_80231950.cpp | 27 | 5616 | 59 | 10640 |
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 10 | 5544 | 5 | 1628 |
-| src/kyoshin/cf/object/CBattleState.cpp | 7 | 5504 | 15 | 5116 |
-| src/kyoshin/cf/CBattleManager.cpp | 6 | 5408 | 14 | 5624 |
-| src/kyoshin/code_8025FB10.cpp | 6 | 5208 | 9 | 6652 |
-| src/kyoshin/cf/CVision.cpp | 5 | 5080 | 18 | 5704 |
-| src/kyoshin/cf/CItem.cpp | 26 | 4648 | 12 | 2192 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1759  |  inside accepted functions: **313**  |  unmatched: 1446
+- expression sites: 1758  |  inside accepted functions: **319**  |  unmatched: 1439
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 614 | 154 |
+| `cast_byte_ptr_arith` | 614 | 157 |
 | `ptr_offset_deref` | 391 | 69 |
-| `cast_byte_offset_deref` | 352 | 30 |
+| `cast_byte_offset_deref` | 352 | 33 |
 | `subscript_on_cast` | 196 | 17 |
-| `reinterpret_arith` | 192 | 35 |
+| `reinterpret_arith` | 191 | 35 |
 | `cast_int_arith` | 14 | 8 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -116,6 +118,7 @@ Top TUs by raw offsets inside accepted functions:
 | src/kyoshin/cf/object/CBattleState.cpp | 13 |
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 12 |
 | libs/monolib/src/coli/CColiProc.cpp | 11 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 11 |
 | libs/monolib/src/core/code_804DEDA8.cpp | 9 |
 | libs/monolib/src/lod/LODMemMan.cpp | 8 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 7 |
@@ -123,7 +126,6 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 6 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 6 |
 | libs/monolib/src/lod/code_80468434.cpp | 6 |
-| src/kyoshin/cf/CtrlMoveBase.cpp | 6 |
 
 ## TU-local view structs (debt audit)
 
@@ -139,477 +141,486 @@ Top TUs by view debt:
 
 ## Per-TU metrics
 
-| TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | pseudo-member | asm-shim | schedule-pragma | init-side-effect | ptr-sites | ptr-acc |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 11 |
-| libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804A6C60.cpp | 0 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 159 | 0 | 7 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 56 | 0 |
-| libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 8 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 15 | 1 |
-| libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 | 2 |
-| libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/core/CFontLayer.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CPackItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CRsrc.cpp | 6 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CSchedule.cpp | 0 | 7 | 2 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/core/CSplitFrame.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CToken.cpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 11 | 0 |
-| libs/monolib/src/core/CView.cpp | 0 | 2 | 2 | 8 | 35 | 0 | 0 | 0 | 100 | 0 | 0 | 0 | 0 | 42 | 20 |
-| libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 28 | 4 | 26 | 19 | 10 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 95 | 9 |
-| libs/monolib/src/core/code_804EE558.cpp | 17 | 5 | 0 | 27 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
-| libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceFile.cpp | 4 | 3 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
-| libs/monolib/src/device/CDeviceFileCri.cpp | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 1 |
-| libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 0 | 0 | 12 | 10 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 12 |
-| libs/monolib/src/device/CDeviceFont.cpp | 1 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceFontInfoExt.cpp | 3 | 2 | 5 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 2 |
-| libs/monolib/src/device/CDeviceFontLayer.cpp | 1 | 0 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 6 |
-| libs/monolib/src/device/CDeviceFontLoader.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceGX.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceSC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceVI.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/device/CGXCache.cpp | 7 | 8 | 19 | 20 | 4 | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 5 | 0 |
-| libs/monolib/src/effect/CETrail.cpp | 6 | 5 | 0 | 15 | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 6 | 0 |
-| libs/monolib/src/effect/CETrailLight.cpp | 7 | 1 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 25 | 66 | 20 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 47 | 2 |
-| libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCri.cpp | 14 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 17 | 1 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/lib/CLibG3d.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibHbm.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibHbmControl.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
-| libs/monolib/src/lib/CLibLayout.cpp | 0 | 1 | 2 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibStaticData.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibVM.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/UnkClass_80460308.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/UnkClass_80460C34.cpp | 2 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/CLODCacheManagerS.cpp | 3 | 0 | 10 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |
-| libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODMemMan.cpp | 9 | 1 | 0 | 14 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 25 | 8 |
-| libs/monolib/src/lod/UnkClass_8046368C.cpp | 8 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 6 | 6 |
-| libs/monolib/src/lod/code_804645CC.cpp | 3 | 2 | 0 | 2 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/lod/code_80468434.cpp | 7 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
-| libs/monolib/src/lod/code_8046A530.cpp | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
-| libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 3 | 4 | 0 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 6 | 1 |
-| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 2 | 0 | 1 | 12 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
-| libs/monolib/src/mpfsys/code_8047BB54.cpp | 2 | 1 | 5 | 17 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
-| libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
-| libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskCheck.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskCreatedir.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskLoad.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskReaddir.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskRemove.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskSave.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNRequest.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CLight.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlAnmUV.cpp | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlDynamics.cpp | 28 | 2 | 0 | 27 | 3 | 3 | 0 | 0 | 2 | 24 | 0 | 0 | 0 | 17 | 3 |
-| libs/monolib/src/scn/CMdlLook.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlMaterial.cpp | 3 | 7 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| libs/monolib/src/scn/CScn.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 | 3 |
-| libs/monolib/src/scn/CScnBlend.cpp | 11 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnBloom.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnBloomBase.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnEffectActNw4r.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 36 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 5 |
-| libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
-| libs/monolib/src/scn/CScnFilterMan.cpp | 14 | 11 | 0 | 12 | 1 | 0 | 0 | 0 | 2 | 15 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/scn/CScnFogMan.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnIdMan.cpp | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemAnim.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemCamera.cpp | 2 | 2 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/scn/CScnItemCameraNw4r.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemId.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemLight.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemLightNw4r.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemModel.cpp | 3 | 8 | 0 | 1 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 4 | 14 | 18 | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 11 | 1 |
-| libs/monolib/src/scn/CScnItemPool.cpp | 3 | 5 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 2 | 2 |
-| libs/monolib/src/scn/CScnLightMan.cpp | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 0 | 3 | 0 | 6 | 8 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 19 | 0 |
-| libs/monolib/src/scn/CScnMem.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnRoot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnTexWorkMan.cpp | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnUtilNw4r.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 8 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 5 |
-| libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
-| libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| libs/monolib/src/scn/UnkClass_8047E110.cpp | 4 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/scn/code_8047D2AC.cpp | 3 | 4 | 10 | 8 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/src/scn/code_8049431C.cpp | 2 | 3 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 6 | 26 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 44 | 0 |
-| libs/monolib/src/scn/code_804BD8E8.cpp | 11 | 0 | 3 | 11 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 5 | 3 |
-| libs/monolib/src/scn/code_804BF59C.cpp | 2 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/util/MemManager.cpp | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
-| libs/monolib/src/work/CEvent1.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/work/CWorkSystem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/work/CWorkSystemPack.cpp | 6 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/work/CWorkThread.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/db/db_assert.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_anmchr.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/nw4r/src/g3d/g3d_anmclr.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_anmscn.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_anmtexpat.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_anmtexsrt.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_calcview.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 16 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_calcvtx.cpp | 0 | 0 | 0 | 12 | 0 | 0 | 30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_calcworld.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_fog.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnmdl.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnmdlexpand.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnobj.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnproc.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/g3d_scnroot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/platform/g3d_cpu.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resanmchr.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resdict.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resfile.cpp | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resmat.cpp | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resnode.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resshp.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_restev.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/g3d/res/g3d_resvtx.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/nw4r/src/lyt/lyt_animation.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/lyt/lyt_arcResourceAccessor.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/lyt/lyt_common.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/lyt/lyt_group.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/lyt/lyt_layout.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/nw4r/src/lyt/lyt_textBox.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/math/math_arithmetic.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/math/math_triangular.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/math/math_types.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_AxManager.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_AxVoice.cpp | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_AxVoiceManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_AxfxImpl.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Bank.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_BasicSound.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Channel.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_DisposeCallbackManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_DvdSoundArchive.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FrameHeap.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxChorus.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxChorusDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxDelay.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxDelayDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxReverbHi.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxReverbHiDpl2.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_FxReverbStdDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_InstancePool.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_MemorySoundArchive.cpp | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_MmlParser.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_NandSoundArchive.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_PlayerHeap.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SeqFile.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SeqPlayer.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SeqSound.cpp | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SeqTrack.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Sound3DActor.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Sound3DManager.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundArchive.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundArchiveFile.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundArchiveLoader.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 1 | 0 | 1 | 66 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/nw4r/src/snd/snd_SoundHeap.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundPlayerAlloc.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundSystem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_SoundThread.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_StrmChannel.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_StrmFile.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_StrmPlayer.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_TaskThread.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Util.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_Voice.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_VoiceManager.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/nw4r/src/snd/snd_WaveFile.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_WaveSound.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_WsdFile.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/snd/snd_WsdPlayer.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_ArchiveFontBase.cpp | 0 | 0 | 4 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/nw4r/src/ut/ut_DvdLockedFileStream.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_FileStream.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_IOStream.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_LockedCache.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_NandFileStream.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_PackedFont.cpp | 2 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_ResFont.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_RomFont.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_list.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CArtsInfo.cpp | 0 | 0 | 0 | 2 | 38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CBattery.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CCol6Invite.cpp | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CCol6System.cpp | 6 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CCollepedia.cpp | 6 | 2 | 1 | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
-| src/kyoshin/CCur.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 32 | 12 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 13 | 0 |
-| src/kyoshin/CEquipItemBox.cpp | 0 | 1 | 0 | 27 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CErrMes.cpp | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 12 | 3 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 0 | 0 | 0 | 22 | 0 |
-| src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 129 | 48 | 48 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 70 | 0 |
-| src/kyoshin/CItemBoxLine.cpp | 10 | 0 | 3 | 12 | 0 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
-| src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CMainMenu.cpp | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CMiniMap.cpp | 4 | 1 | 9 | 43 | 1 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CModelDisp.cpp | 0 | 0 | 13 | 8 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
-| src/kyoshin/CNumSelect.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/COption.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CPartyState.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CPartyStateWin.cpp | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 4 | 7 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/CPassiveSkill.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CPcKizunagram.cpp | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 12 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CQstLogList.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 2 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CQuestWindow.cpp | 1 | 0 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/CSaveLoad.cpp | 18 | 4 | 0 | 9 | 2 | 0 | 0 | 0 | 42 | 0 | 0 | 0 | 0 | 2 | 1 |
-| src/kyoshin/CScrollBar.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSelShopWin.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSkipTimer.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSortMenu.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSysWin.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSysWinBuff.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSysWinScenarioLog.cpp | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSystemWindow.cpp | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 9 | 1 |
-| src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CTaskGameEff.cpp | 3 | 2 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 4 |
-| src/kyoshin/CTaskGameEvt.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTaskGamePic.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTimeLightGrp.cpp | 0 | 5 | 3 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/CTitle.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTitleAHelp.cpp | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/CTutorial.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTutorialList.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 4 |
-| src/kyoshin/CUICfManager.cpp | 21 | 25 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 2 | 0 | 0 | 0 | 49 | 22 |
-| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 33 | 27 |
-| src/kyoshin/action/CActParamAnim.cpp | 0 | 22 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 56 | 0 | 0 | 0 | 0 | 14 | 5 |
-| src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 0 | 0 | 0 | 6 | 0 |
-| src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 2 |
-| src/kyoshin/cf/CBattleManager.cpp | 43 | 1 | 0 | 101 | 80 | 37 | 0 | 0 | 102 | 0 | 0 | 0 | 0 | 88 | 4 |
-| src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CItem.cpp | 3 | 33 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 11 | 0 | 0 | 0 | 7 | 1 |
-| src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CPartsChange.cpp | 14 | 25 | 0 | 30 | 5 | 0 | 0 | 0 | 2 | 7 | 0 | 0 | 0 | 7 | 2 |
-| src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CSuddenCommu.cpp | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CTaskEnvironment.cpp | 2 | 2 | 1 | 5 | 2 | 2 | 0 | 0 | 8 | 4 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 82 | 7 |
-| src/kyoshin/cf/CVision.cpp | 6 | 0 | 1 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCam.cpp | 21 | 73 | 71 | 86 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 0 | 0 | 28 | 17 |
-| src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 1 | 27 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 101 | 9 | 0 | 98 | 7 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 23 | 1 |
-| src/kyoshin/cf/CfGimmick.cpp | 16 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/CfGimmickJump.cpp | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 0 | 5 | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickWarp.cpp | 7 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 7 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 20 | 28 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 47 | 0 |
-| src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfRes.cpp | 6 | 22 | 60 | 65 | 14 | 0 | 0 | 0 | 2 | 44 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/CfResPcImpl.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 0 | 3 | 7 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 |
-| src/kyoshin/cf/CfScript.cpp | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfSoundMan.cpp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 14 | 17 | 5 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 34 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlMoveBase.cpp | 3 | 5 | 15 | 3 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 0 | 9 | 6 |
-| src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 2 | 3 | 15 | 12 | 7 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 15 | 0 |
-| src/kyoshin/cf/CtrlMoveNpc.cpp | 9 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlMovePC.cpp | 9 | 0 | 1 | 17 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 31 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlObjectParam.cpp | 2 | 7 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 6 | 3 |
-| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 24 | 2 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 2 | 6 | 1 | 0 | 0 | 0 | 1 | 8 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/ICamControl.cpp | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/IResInfo.cpp | 9 | 17 | 8 | 24 | 3 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 5 | 2 |
-| src/kyoshin/cf/chain/CChain.cpp | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 5 | 2 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/cf/chain/CChainActorEne.cpp | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/chain/CChainCombo.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/chain/CChainEffect.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_800F42AC.cpp | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_8016F2E0.cpp | 1 | 5 | 3 | 6 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_8018F8D8.cpp | 8 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CAIAction.cpp | 0 | 0 | 0 | 40 | 24 | 16 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 30 | 0 |
-| src/kyoshin/cf/object/CActorParam.cpp | 5 | 3 | 16 | 24 | 24 | 6 | 0 | 0 | 17 | 2 | 0 | 0 | 0 | 25 | 7 |
-| src/kyoshin/cf/object/CBattleState.cpp | 4 | 3 | 0 | 11 | 7 | 0 | 0 | 0 | 275 | 0 | 0 | 0 | 0 | 14 | 13 |
-| src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 4 | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/object/CfObjectColl.cpp | 6 | 5 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CfObjectEff.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CfObjectEne.cpp | 1 | 3 | 3 | 21 | 1 | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/cf/object/CfObjectMap.cpp | 0 | 2 | 3 | 10 | 0 | 0 | 0 | 0 | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CfObjectModel.cpp | 1 | 8 | 0 | 5 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/object/CfObjectMove.cpp | 0 | 4 | 0 | 14 | 1 | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 4 | 8 | 10 | 1 | 0 | 0 | 3 | 3 | 0 | 0 | 0 | 11 | 0 |
-| src/kyoshin/cf/object/CfObjectPoint.cpp | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/voice/CCharVoice.cpp | 11 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
-| src/kyoshin/cf/voice/CCharVoiceMan.cpp | 2 | 22 | 0 | 14 | 1 | 0 | 0 | 0 | 5 | 11 | 0 | 0 | 0 | 2 | 1 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp | 3 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp | 1 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp | 2 | 0 | 2 | 3 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp | 3 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp | 1 | 1 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp | 2 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 5 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp | 2 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp | 1 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 1 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplMove.cpp | 0 | 0 | 0 | 15 | 2 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 6 | 0 |
-| src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 33 | 30 | 0 | 202 | 48 | 7 | 0 | 0 | 53 | 5 | 0 | 0 | 0 | 65 | 3 |
-| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 1 | 1 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 4 | 1 |
-| src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 |
-| src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 2 | 1 | 0 | 0 | 0 | 338 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_802B9064.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/help/CHelp_ArtsAttack.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/main.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 2 | 4 | 0 | 14 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 9 | 0 | 5 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 42 | 0 | 0 | 36 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 49 | 0 |
-| src/kyoshin/menu/CMenuArtsSelect.cpp | 11 | 5 | 11 | 52 | 9 | 0 | 0 | 0 | 14 | 2 | 0 | 0 | 0 | 42 | 1 |
-| src/kyoshin/menu/CMenuBattleCommu.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuBattleDamage.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuBattleEnd.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuBattlePlayerState.cpp | 1 | 6 | 3 | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/menu/CMenuCollepedia.cpp | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuEnemyState.cpp | 5 | 2 | 0 | 29 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/menu/CMenuFade.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuGameClear.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuGetItem.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuGetItemMulti.cpp | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuItem.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuKeyAssign.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 12 | 0 |
-| src/kyoshin/menu/CMenuKizunaTalk.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuKizunaTalkList.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuKizunagram.cpp | 5 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuLandTelop.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuLvUp.cpp | 4 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuMapSelect.cpp | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuMapSelectSC.cpp | 4 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuOption.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuPTGauge.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuPTState.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuPause.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuQstCnt.cpp | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuQuestLog.cpp | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuSave.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuSymbolMark.cpp | 3 | 2 | 8 | 25 | 8 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 14 | 1 |
-| src/kyoshin/menu/CMenuTutorial.cpp | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuTutorialList.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuUpdate.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuVision.cpp | 3 | 1 | 0 | 26 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
-| src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/code_80187F14.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 4 | 4 |
-| src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 5 | 1 |
-| src/kyoshin/menu/code_80272AD8.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/parts/CModelDispEquip.cpp | 1 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/plugin/ocBdat.cpp | 0 | 1 | 0 | 25 | 1 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/plugin/ocBuiltin.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocUnit.cpp | 7 | 1 | 13 | 68 | 6 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/plugin/pluginBtl.cpp | 2 | 0 | 0 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/plugin/pluginCfs.cpp | 26 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginEve.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginHelp.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginSnd.cpp | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginUi.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/pluginUnit.cpp | 9 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 |
-| src/kyoshin/realtimeevt/CREvtCamera.cpp | 7 | 0 | 2 | 3 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 7 | 0 | 0 | 25 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelObj.cpp | 7 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelPc.cpp | 6 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/realtimeevt/CREvtMovie.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtObj.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | pseudo-member | reint-cast | asm-shim | schedule-pragma | init-side-effect | ptr-sites | ptr-acc |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 11 |
+| libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/code_804A6C60.cpp | 0 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 159 | 0 | 7 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 56 | 0 |
+| libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 8 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 15 | 1 |
+| libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/core/CFontLayer.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CPackItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CRsrc.cpp | 6 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 8 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CSchedule.cpp | 0 | 7 | 2 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/src/core/CSplitFrame.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CToken.cpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 3 | 0 | 6 | 0 | 0 | 0 | 11 | 0 |
+| libs/monolib/src/core/CView.cpp | 0 | 2 | 2 | 8 | 35 | 0 | 0 | 0 | 100 | 0 | 30 | 0 | 0 | 0 | 42 | 20 |
+| libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 19 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 28 | 4 | 26 | 19 | 10 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 95 | 9 |
+| libs/monolib/src/core/code_804EE558.cpp | 17 | 5 | 0 | 27 | 3 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 2 |
+| libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 75 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceFile.cpp | 4 | 3 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
+| libs/monolib/src/device/CDeviceFileCri.cpp | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 2 | 1 |
+| libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 0 | 0 | 12 | 10 | 7 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 14 | 12 |
+| libs/monolib/src/device/CDeviceFont.cpp | 1 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceFontInfoExt.cpp | 3 | 2 | 5 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 5 | 2 |
+| libs/monolib/src/device/CDeviceFontLayer.cpp | 1 | 0 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 6 |
+| libs/monolib/src/device/CDeviceFontLoader.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceGX.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceSC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CDeviceVI.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/src/device/CGXCache.cpp | 7 | 8 | 19 | 20 | 4 | 0 | 0 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
+| libs/monolib/src/effect/CETrail.cpp | 6 | 5 | 0 | 15 | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
+| libs/monolib/src/effect/CETrailLight.cpp | 7 | 1 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 25 | 66 | 20 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 47 | 2 |
+| libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCri.cpp | 14 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 17 | 1 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/lib/CLibG3d.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibHbm.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibHbmControl.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
+| libs/monolib/src/lib/CLibLayout.cpp | 0 | 1 | 2 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibStaticData.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibVM.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/UnkClass_80460308.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/UnkClass_80460C34.cpp | 2 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lod/CLODCacheManagerS.cpp | 3 | 0 | 10 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 1 |
+| libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODMemMan.cpp | 9 | 1 | 0 | 14 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 25 | 8 |
+| libs/monolib/src/lod/UnkClass_8046368C.cpp | 8 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 6 | 6 |
+| libs/monolib/src/lod/code_804645CC.cpp | 3 | 2 | 0 | 2 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/lod/code_80468434.cpp | 7 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
+| libs/monolib/src/lod/code_8046A530.cpp | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 7 | 0 |
+| libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 3 | 4 | 0 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
+| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 2 | 0 | 1 | 12 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
+| libs/monolib/src/mpfsys/code_8047BB54.cpp | 2 | 1 | 5 | 17 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
+| libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
+| libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskCheck.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskCreatedir.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskLoad.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskReaddir.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskRemove.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskSave.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNRequest.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CLight.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CMdlAnmUV.cpp | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CMdlDynamics.cpp | 28 | 2 | 0 | 27 | 3 | 3 | 0 | 0 | 2 | 24 | 4 | 0 | 0 | 0 | 17 | 3 |
+| libs/monolib/src/scn/CMdlLook.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CMdlMaterial.cpp | 3 | 7 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 5 | 0 |
+| libs/monolib/src/scn/CScn.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 3 | 3 |
+| libs/monolib/src/scn/CScnBlend.cpp | 11 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnBloom.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnBloomBase.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnEffectActNw4r.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 36 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 11 |
+| libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
+| libs/monolib/src/scn/CScnFilterMan.cpp | 14 | 11 | 0 | 12 | 1 | 0 | 0 | 0 | 2 | 15 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/scn/CScnFogMan.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnIdMan.cpp | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemAnim.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemCamera.cpp | 2 | 2 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/scn/CScnItemCameraNw4r.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemId.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemLight.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemLightNw4r.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemModel.cpp | 3 | 8 | 0 | 1 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 4 | 14 | 18 | 6 | 0 | 0 | 0 | 6 | 0 | 8 | 0 | 0 | 0 | 11 | 1 |
+| libs/monolib/src/scn/CScnItemPool.cpp | 3 | 5 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/scn/CScnLightMan.cpp | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 0 | 3 | 0 | 6 | 8 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 19 | 0 |
+| libs/monolib/src/scn/CScnMem.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnRoot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnTexWorkMan.cpp | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnUtilNw4r.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 8 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
+| libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
+| libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/scn/UnkClass_8047E110.cpp | 4 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
+| libs/monolib/src/scn/code_8047D2AC.cpp | 3 | 4 | 10 | 8 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/scn/code_8049431C.cpp | 2 | 3 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 6 | 26 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 44 | 0 |
+| libs/monolib/src/scn/code_804BD8E8.cpp | 11 | 0 | 3 | 11 | 1 | 0 | 0 | 0 | 0 | 4 | 1 | 0 | 0 | 0 | 5 | 3 |
+| libs/monolib/src/scn/code_804BF59C.cpp | 2 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 4 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/util/MemManager.cpp | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 12 | 0 |
+| libs/monolib/src/work/CEvent1.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/work/CWorkSystem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/work/CWorkSystemPack.cpp | 6 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/work/CWorkThread.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/db/db_assert.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_anmchr.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/nw4r/src/g3d/g3d_anmclr.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_anmscn.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_anmtexpat.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_anmtexsrt.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_calcview.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 16 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_calcvtx.cpp | 0 | 0 | 0 | 12 | 0 | 0 | 30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_calcworld.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_fog.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnmdl.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnmdlexpand.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnobj.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnproc.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/g3d_scnroot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/platform/g3d_cpu.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resanmchr.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resdict.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resfile.cpp | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resmat.cpp | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resnode.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resshp.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_restev.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/g3d/res/g3d_resvtx.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/nw4r/src/lyt/lyt_animation.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/lyt/lyt_arcResourceAccessor.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/lyt/lyt_common.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/lyt/lyt_group.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/lyt/lyt_layout.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/nw4r/src/lyt/lyt_textBox.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/math/math_arithmetic.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/math/math_triangular.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/math/math_types.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_AxManager.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_AxVoice.cpp | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_AxVoiceManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_AxfxImpl.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Bank.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_BasicSound.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Channel.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_DisposeCallbackManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_DvdSoundArchive.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FrameHeap.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxChorus.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxChorusDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxDelay.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxDelayDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxReverbHi.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxReverbHiDpl2.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_FxReverbStdDpl2.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_InstancePool.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_MemorySoundArchive.cpp | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_MmlParser.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_NandSoundArchive.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_PlayerHeap.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SeqFile.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SeqPlayer.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SeqSound.cpp | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SeqTrack.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Sound3DActor.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Sound3DManager.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundArchive.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundArchiveFile.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundArchiveLoader.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 1 | 0 | 1 | 66 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/nw4r/src/snd/snd_SoundHeap.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundPlayerAlloc.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundSystem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_SoundThread.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_StrmChannel.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_StrmFile.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_StrmPlayer.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_TaskThread.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Util.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_Voice.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_VoiceManager.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/nw4r/src/snd/snd_WaveFile.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_WaveSound.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_WsdFile.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/snd/snd_WsdPlayer.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_ArchiveFontBase.cpp | 0 | 0 | 4 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_DvdLockedFileStream.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_FileStream.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_IOStream.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_LockedCache.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_NandFileStream.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_PackedFont.cpp | 2 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_ResFont.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_RomFont.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_list.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CArtsInfo.cpp | 0 | 0 | 0 | 2 | 38 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CBattery.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CCol6Invite.cpp | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CCol6System.cpp | 6 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CCollepedia.cpp | 6 | 2 | 1 | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 3 | 2 |
+| src/kyoshin/CCur.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 32 | 12 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 13 | 0 |
+| src/kyoshin/CEquipItemBox.cpp | 0 | 1 | 0 | 27 | 0 | 0 | 0 | 0 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CErrMes.cpp | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 12 | 3 | 2 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 25 | 0 | 0 | 0 | 22 | 0 |
+| src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 129 | 48 | 48 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 70 | 0 |
+| src/kyoshin/CItemBoxLine.cpp | 10 | 0 | 3 | 12 | 0 | 0 | 0 | 0 | 9 | 1 | 48 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 10 | 0 |
+| src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 43 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CMainMenu.cpp | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CMiniMap.cpp | 4 | 1 | 9 | 43 | 1 | 0 | 0 | 0 | 6 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/CModelDisp.cpp | 0 | 0 | 13 | 8 | 4 | 1 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 7 | 1 |
+| src/kyoshin/CNumSelect.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/COption.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPartyState.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPartyStateWin.cpp | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 4 | 7 | 83 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/CPassiveSkill.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 146 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPcKizunagram.cpp | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 12 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CQstLogList.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/CQuestWindow.cpp | 1 | 0 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/CSaveLoad.cpp | 18 | 4 | 0 | 9 | 2 | 0 | 0 | 0 | 42 | 0 | 88 | 0 | 0 | 0 | 2 | 1 |
+| src/kyoshin/CScrollBar.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSelShopWin.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSimpleEveTalkWin.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSkipTimer.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 62 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSortMenu.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSysWin.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 14 | 0 | 24 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSysWinBuff.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSysWinSave.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSysWinScenarioLog.cpp | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CSystemWindow.cpp | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 9 | 1 |
+| src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 59 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/CTaskGameEff.cpp | 3 | 2 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 4 |
+| src/kyoshin/CTaskGameEvt.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTaskGamePic.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTimeLightGrp.cpp | 0 | 5 | 3 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/CTitle.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTitleAHelp.cpp | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/CTutorial.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTutorialList.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 10 | 4 |
+| src/kyoshin/CUICfManager.cpp | 21 | 25 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 2 | 103 | 0 | 0 | 0 | 49 | 22 |
+| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 0 | 33 | 27 |
+| src/kyoshin/action/CActParamAnim.cpp | 0 | 22 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 56 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
+| src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 18 | 2 |
+| src/kyoshin/cf/CBattleManager.cpp | 43 | 1 | 0 | 101 | 80 | 37 | 0 | 0 | 102 | 0 | 8 | 0 | 0 | 0 | 88 | 4 |
+| src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CItem.cpp | 3 | 33 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 11 | 1 | 0 | 0 | 0 | 7 | 1 |
+| src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CPartsChange.cpp | 14 | 25 | 0 | 30 | 5 | 0 | 0 | 0 | 2 | 7 | 43 | 0 | 0 | 0 | 7 | 2 |
+| src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CSuddenCommu.cpp | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CTaskEnvironment.cpp | 2 | 2 | 1 | 5 | 2 | 2 | 0 | 0 | 8 | 4 | 44 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 351 | 0 | 0 | 0 | 82 | 7 |
+| src/kyoshin/cf/CVision.cpp | 6 | 0 | 1 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfCam.cpp | 21 | 73 | 71 | 86 | 0 | 0 | 0 | 0 | 0 | 52 | 305 | 0 | 0 | 0 | 28 | 17 |
+| src/kyoshin/cf/CfCamEvent.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 1 | 27 | 0 | 0 | 0 | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/cf/CfGameManager.cpp | 101 | 9 | 0 | 98 | 7 | 1 | 0 | 0 | 9 | 0 | 83 | 0 | 0 | 0 | 23 | 1 |
+| src/kyoshin/cf/CfGimmick.cpp | 16 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 1 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cf/CfGimmickJump.cpp | 7 | 0 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 0 | 5 | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickWarp.cpp | 7 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 7 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 20 | 28 | 1 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 47 | 0 |
+| src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfRes.cpp | 6 | 22 | 60 | 65 | 14 | 0 | 0 | 0 | 2 | 44 | 3 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/cf/CfResPcImpl.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 0 | 3 | 7 | 3 | 0 | 0 | 1 | 0 | 12 | 0 | 0 | 0 | 8 | 0 |
+| src/kyoshin/cf/CfScript.cpp | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfSoundMan.cpp | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 14 | 17 | 5 | 0 | 0 | 0 | 3 | 0 | 39 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 34 | 1 | 13 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlMoveBase.cpp | 3 | 5 | 15 | 3 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 0 | 0 | 9 | 6 |
+| src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 2 | 3 | 15 | 12 | 7 | 0 | 0 | 9 | 1 | 137 | 0 | 0 | 0 | 15 | 0 |
+| src/kyoshin/cf/CtrlMoveNpc.cpp | 9 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlMovePC.cpp | 9 | 0 | 1 | 17 | 9 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 31 | 0 | 137 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlObjectParam.cpp | 2 | 7 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 8 | 162 | 0 | 0 | 0 | 6 | 3 |
+| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 24 | 2 | 4 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 2 | 6 | 1 | 0 | 0 | 0 | 1 | 8 | 27 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/ICamControl.cpp | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/IResInfo.cpp | 9 | 17 | 8 | 24 | 3 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 | 5 | 2 |
+| src/kyoshin/cf/chain/CChain.cpp | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 5 | 2 | 2 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/cf/chain/CChainActorEne.cpp | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 14 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainCombo.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/chain/CChainEffect.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainTimer.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_800F42AC.cpp | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_8016F2E0.cpp | 1 | 5 | 3 | 6 | 0 | 0 | 0 | 0 | 5 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_8018F8D8.cpp | 8 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/code_801C2C14.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CAIAction.cpp | 0 | 0 | 0 | 40 | 24 | 16 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 30 | 0 |
+| src/kyoshin/cf/object/CActorParam.cpp | 5 | 3 | 16 | 24 | 24 | 6 | 0 | 0 | 17 | 2 | 41 | 0 | 0 | 0 | 25 | 7 |
+| src/kyoshin/cf/object/CBattleState.cpp | 4 | 3 | 0 | 11 | 7 | 0 | 0 | 0 | 275 | 0 | 0 | 0 | 0 | 0 | 14 | 13 |
+| src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 4 | 3 | 1 | 0 | 0 | 0 | 2 | 9 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/cf/object/CfObjectColl.cpp | 6 | 5 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CfObjectEff.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CfObjectEne.cpp | 1 | 3 | 3 | 21 | 1 | 2 | 0 | 0 | 5 | 0 | 9 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/cf/object/CfObjectMap.cpp | 0 | 2 | 3 | 10 | 0 | 0 | 0 | 0 | 4 | 4 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CfObjectModel.cpp | 1 | 8 | 0 | 5 | 1 | 1 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/object/CfObjectMove.cpp | 0 | 4 | 0 | 14 | 1 | 1 | 0 | 0 | 1 | 4 | 46 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/cf/object/CfObjectNpc.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 4 | 8 | 10 | 1 | 0 | 0 | 3 | 3 | 6 | 0 | 0 | 0 | 11 | 0 |
+| src/kyoshin/cf/object/CfObjectPoint.cpp | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/voice/CCharVoice.cpp | 11 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 4 |
+| src/kyoshin/cf/voice/CCharVoiceMan.cpp | 2 | 22 | 0 | 14 | 1 | 0 | 0 | 0 | 5 | 11 | 0 | 0 | 0 | 0 | 2 | 1 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp | 3 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 3 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp | 1 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp | 9 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp | 2 | 0 | 2 | 3 | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp | 3 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp | 1 | 1 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp | 2 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 | 5 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp | 2 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp | 1 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 1 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplMove.cpp | 0 | 0 | 0 | 15 | 2 | 0 | 0 | 0 | 9 | 0 | 4 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 33 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 87 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_800B06A4.cpp | 33 | 30 | 0 | 202 | 48 | 7 | 0 | 0 | 53 | 5 | 9 | 0 | 0 | 0 | 65 | 3 |
+| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 1 | 1 | 0 | 0 | 27 | 0 | 32 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 2 | 1 | 0 | 0 | 0 | 338 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_802B9064.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/help/CHelp_ArtsAttack.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/help/CHelp_Pg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/main.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 117 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 2 | 4 | 0 | 14 | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 9 | 0 | 5 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 42 | 0 | 0 | 36 | 22 | 0 | 0 | 0 | 0 | 0 | 528 | 0 | 0 | 0 | 49 | 0 |
+| src/kyoshin/menu/CMenuArtsSelect.cpp | 11 | 5 | 11 | 52 | 9 | 0 | 0 | 0 | 14 | 2 | 265 | 0 | 0 | 0 | 42 | 1 |
+| src/kyoshin/menu/CMenuBattleCommu.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 95 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuBattleDamage.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuBattleEnd.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuBattlePlayerState.cpp | 1 | 6 | 3 | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 47 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/menu/CMenuCollepedia.cpp | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuEnemyState.cpp | 5 | 2 | 0 | 29 | 0 | 0 | 0 | 0 | 3 | 0 | 265 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/menu/CMenuFade.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGCItem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGameClear.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGetItem.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGetItemMulti.cpp | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuItem.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuKeyAssign.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
+| src/kyoshin/menu/CMenuKizunaTalk.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuKizunaTalkList.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuKizunagram.cpp | 5 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuLandTelop.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuLvUp.cpp | 4 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuMapSelect.cpp | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuMapSelectSC.cpp | 4 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuOption.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuPTGauge.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuPTState.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuPause.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuPlayAward.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuQstCnt.cpp | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuQuestLog.cpp | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuSave.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuSelectShop.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuSymbolMark.cpp | 3 | 2 | 8 | 25 | 8 | 0 | 0 | 0 | 12 | 0 | 11 | 0 | 0 | 0 | 14 | 1 |
+| src/kyoshin/menu/CMenuTutorial.cpp | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuTutorialList.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuUpdate.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuVision.cpp | 3 | 1 | 0 | 26 | 7 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 3 |
+| src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/code_80187F14.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
+| src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 61 | 0 | 0 | 0 | 5 | 1 |
+| src/kyoshin/menu/code_80272AD8.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/parts/CModelDispEquip.cpp | 1 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 1 | 95 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/plugin/ocBdat.cpp | 0 | 1 | 0 | 25 | 1 | 0 | 0 | 0 | 0 | 10 | 38 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/plugin/ocBuiltin.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/ocUnit.cpp | 7 | 1 | 13 | 68 | 6 | 0 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/plugin/pluginBtl.cpp | 2 | 0 | 0 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/plugin/pluginCfs.cpp | 26 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginEve.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginHelp.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginSnd.cpp | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginUi.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginUnit.cpp | 9 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 5 | 1 |
+| src/kyoshin/realtimeevt/CREvtCamera.cpp | 7 | 0 | 2 | 3 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 7 | 0 | 0 | 25 | 5 | 0 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelObj.cpp | 7 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelPc.cpp | 6 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/realtimeevt/CREvtMovie.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtObj.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Fakematch candidates
 
@@ -639,12 +650,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 14,
   "ptr_sites_accepted": 11,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/coli/CColiProcBase.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/coli/CTaskColiManager.cpp": {
@@ -653,6 +666,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -661,6 +675,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 1
@@ -674,6 +689,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 7,
   "ptr_sites": 56,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 159,
   "view_total": 3
@@ -683,6 +699,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -696,6 +713,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 41,
   "void_ptr": 8
@@ -706,6 +724,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 10,
   "void_ptr": 4
@@ -719,6 +738,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 8,
   "ptr_sites": 15,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_params": 47,
   "void_ptr": 11
@@ -731,6 +751,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 2,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 21,
   "schedule_pragma": 0,
   "self_params": 74,
   "void_ptr": 2
@@ -739,6 +760,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CDesktop.cpp": {
@@ -748,6 +770,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 7,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 3
@@ -756,6 +779,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CException.cpp": {
@@ -765,6 +789,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -772,6 +797,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -779,6 +805,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -786,6 +813,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -793,12 +821,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CProcRoot.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CRsrc.cpp": {
@@ -808,6 +838,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -815,6 +846,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -825,6 +857,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 2
@@ -835,12 +868,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CSplitFrame.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2
  },
@@ -848,6 +883,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CToken.cpp": {
@@ -858,6 +894,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 11,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CView.cpp": {
@@ -869,6 +906,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 35,
   "ptr_sites": 42,
   "ptr_sites_accepted": 20,
+  "reinterpret_cast": 30,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 8
@@ -883,6 +921,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 15,
   "void_ptr": 5
@@ -891,6 +930,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/core/CViewRoot.cpp": {
@@ -901,6 +941,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 19,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 1
@@ -911,6 +952,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 3
@@ -925,6 +967,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 19,
   "ptr_sites": 95,
   "ptr_sites_accepted": 9,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 26
@@ -939,6 +982,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 3,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "void_ptr": 27
  },
@@ -948,6 +992,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 75,
   "schedule_pragma": 0,
   "self_params": 2,
   "view_total": 1,
@@ -957,6 +1002,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceClock.cpp": {
@@ -964,6 +1010,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceFile.cpp": {
@@ -973,6 +1020,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 16,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 3
@@ -985,6 +1033,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 3
  },
@@ -996,6 +1045,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 10,
   "ptr_sites": 14,
   "ptr_sites_accepted": 12,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "void_ptr": 12
  },
@@ -1003,12 +1053,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceFont.cpp": {
@@ -1018,6 +1070,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 12,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 2
@@ -1031,6 +1084,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 5,
   "ptr_sites": 5,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 5
@@ -1039,6 +1093,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceFontLayer.cpp": {
@@ -1048,6 +1103,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 11,
   "ptr_sites_accepted": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 7
@@ -1057,6 +1113,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -1065,6 +1122,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1072,6 +1130,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceSC.cpp": {
@@ -1079,6 +1138,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceVI.cpp": {
@@ -1087,12 +1147,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CDeviceVICb.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/device/CGXCache.cpp": {
@@ -1104,6 +1166,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 4,
   "ptr_sites": 5,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 19,
   "void_ptr": 20
@@ -1112,6 +1175,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/effect/CETrail.cpp": {
@@ -1122,6 +1186,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 4,
   "ptr_arith": 4,
   "ptr_sites": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 15
  },
@@ -1131,6 +1196,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 10
@@ -1139,6 +1205,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/effect/code_804C8684.cpp": {
@@ -1146,6 +1213,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/effect/code_804C8718.cpp": {
@@ -1157,6 +1225,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 5,
   "ptr_sites": 4,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 28
@@ -1171,6 +1240,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 20,
   "ptr_sites": 47,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 25,
   "void_ptr": 66
@@ -1181,6 +1251,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 7
@@ -1191,6 +1262,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/effect/code_804DB938.cpp": {
@@ -1199,12 +1271,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLib.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibCri.cpp": {
@@ -1212,6 +1286,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 14,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1221,6 +1296,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
@@ -1230,6 +1306,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 14
  },
@@ -1238,12 +1315,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibHbm.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1252,6 +1331,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 8,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibLayout.cpp": {
@@ -1260,6 +1340,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 7,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 2
@@ -1269,6 +1350,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibVM.cpp": {
@@ -1276,12 +1358,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/Class_8045F858.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/UnkClass_80460308.cpp": {
@@ -1290,6 +1374,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lib/UnkClass_80460C34.cpp": {
@@ -1300,6 +1385,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 15,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
@@ -1310,6 +1396,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 2,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 10,
   "void_ptr": 2
@@ -1318,6 +1405,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1332,6 +1420,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 10,
   "ptr_sites": 25,
   "ptr_sites_accepted": 8,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "view_total": 3,
   "void_ptr": 14
@@ -1346,6 +1435,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 6,
   "ptr_sites_accepted": 6,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 1
@@ -1359,6 +1449,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1372,6 +1463,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 15,
   "ptr_sites": 20,
   "ptr_sites_accepted": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 8
  },
@@ -1382,6 +1474,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 7,
+  "reinterpret_cast": 33,
   "schedule_pragma": 0,
   "self_params": 5
  },
@@ -1391,102 +1484,119 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CAttrTransform.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CCamUtil.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CCol3.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CCol4.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CMat34.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CMat44.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CPlane.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CQuat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CRect16.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CVec3.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/CVec4.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/FloatUtils.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/MTRand.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/Main.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/MathConstants.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/math/Random.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
@@ -1495,6 +1605,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1502,12 +1613,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
@@ -1520,6 +1633,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 6,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1527,12 +1641,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
@@ -1543,6 +1659,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 6,
   "ptr_sites": 15,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "view_total": 1,
@@ -1556,6 +1673,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 17,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 5,
   "view_total": 1,
@@ -1568,6 +1686,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 4,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/nand/CNBanner.cpp": {
@@ -1575,6 +1694,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1582,6 +1702,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1589,6 +1710,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1596,6 +1718,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1603,6 +1726,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1610,6 +1734,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1617,6 +1742,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1624,6 +1750,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1631,6 +1758,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1638,6 +1766,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1645,6 +1774,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1652,6 +1782,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3
  },
@@ -1660,6 +1791,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -1669,6 +1801,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2
  },
@@ -1683,6 +1816,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 17,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 27
  },
@@ -1692,6 +1826,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CMdlMaterial.cpp": {
@@ -1701,6 +1836,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 5,
+  "reinterpret_cast": 21,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 5
@@ -1709,6 +1845,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScn.cpp": {
@@ -1719,6 +1856,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 2,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1728,6 +1866,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 1,
   "view_total": 1,
@@ -1738,6 +1877,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnBloomBase.cpp": {
@@ -1745,6 +1885,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnBloomView.cpp": {
@@ -1752,6 +1893,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnCameraMan.cpp": {
@@ -1761,6 +1903,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
@@ -1769,6 +1912,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
@@ -1778,7 +1922,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 19,
   "ptr_sites": 42,
-  "ptr_sites_accepted": 5,
+  "ptr_sites_accepted": 11,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 36,
   "void_ptr": 6
@@ -1789,6 +1934,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 25,
   "view_total": 1,
@@ -1800,6 +1946,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 16,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -1807,12 +1954,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnFilter.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnFilterMan.cpp": {
@@ -1824,6 +1973,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 15,
   "ptr_arith": 1,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 12
  },
@@ -1832,6 +1982,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1839,6 +1990,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnIdMan.cpp": {
@@ -1847,6 +1999,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1855,6 +2008,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnItemCamera.cpp": {
@@ -1864,6 +2018,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 9,
   "void_ptr": 1
@@ -1872,6 +2027,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1879,6 +2035,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3
  },
@@ -1887,6 +2044,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1895,6 +2053,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1908,6 +2067,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1921,6 +2081,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 6,
   "ptr_sites": 11,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0,
   "self_params": 14,
   "view_total": 1,
@@ -1935,6 +2096,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1944,6 +2106,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
@@ -1954,6 +2117,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 8,
   "ptr_sites": 19,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1962,12 +2126,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnRoot.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1976,6 +2142,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1985,6 +2152,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnUtilNw4r.cpp": {
@@ -1993,6 +2161,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnVirtualLight.cpp": {
@@ -2005,6 +2174,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 8,
   "ptr_sites": 8,
   "ptr_sites_accepted": 5,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 24
  },
@@ -2017,6 +2187,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 13,
   "ptr_sites": 15,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 16,
   "void_ptr": 2
@@ -2025,12 +2196,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CVirtualLightDir.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CVirtualLightObj.cpp": {
@@ -2039,6 +2212,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 2
  },
@@ -2049,6 +2223,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -2061,6 +2236,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -2074,6 +2250,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 10,
   "void_ptr": 8
@@ -2084,6 +2261,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 4,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 3
@@ -2096,6 +2274,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 1,
   "ptr_arith": 26,
   "ptr_sites": 44,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -2107,6 +2286,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 5,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 11
@@ -2118,24 +2298,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 5,
   "ptr_arith": 1,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/CChildListNode.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/CDoubleListNode.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/CErrorWii.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/CPathUtil.cpp": {
@@ -2143,12 +2327,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/CStopwatchUtil.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/util/MemManager.cpp": {
@@ -2157,6 +2343,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 12,
+  "reinterpret_cast": 18,
   "schedule_pragma": 0,
   "void_ptr": 22
  },
@@ -2166,6 +2353,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2173,54 +2361,63 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkControl.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkFlowSetup.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkFlowShutdownAll.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkFlowWiiMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkFlowWiiPowerOff.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkFlowWiiReset.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkRoot.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkSystem.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2228,12 +2425,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkSystemMem.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkSystemPack.cpp": {
@@ -2242,6 +2441,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2250,6 +2450,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2257,24 +2458,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/CWorkUtil.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/monolib/src/work/IWorkEvent.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/db/db_DbgPrintBase.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/db/db_assert.cpp": {
@@ -2282,42 +2487,49 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/db/db_console.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/dw/dw_Window.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/dcc/g3d_3dsmax.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/dcc/g3d_basic.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/dcc/g3d_maya.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/dcc/g3d_xsi.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_anmchr.cpp": {
@@ -2325,6 +2537,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -2332,6 +2545,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2339,12 +2553,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_anmscn.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2352,12 +2568,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_anmtexpat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -2365,6 +2583,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2372,12 +2591,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_calcmaterial.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_calcview.cpp": {
@@ -2385,6 +2606,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "rn_params": 6,
   "schedule_pragma": 0,
   "self_params": 6
@@ -2394,6 +2616,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 12
  },
@@ -2402,30 +2625,35 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_camera.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_dcc.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_draw.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_draw1mat1shp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_fog.cpp": {
@@ -2433,6 +2661,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2440,24 +2669,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_light.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_obj.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_scnmdl.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -2465,12 +2698,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_scnmdlexpand.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2479,6 +2714,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 15,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -2486,6 +2722,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -2493,6 +2730,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2500,6 +2738,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2507,18 +2746,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_transform.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/g3d_workmem.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/platform/g3d_cpu.cpp": {
@@ -2526,6 +2768,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -2533,30 +2776,35 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanm.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmamblight.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmcamera.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmchr.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2564,60 +2812,70 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmfog.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmlight.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmscn.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmshp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmtexpat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmtexsrt.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resanmvis.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_rescommon.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resdict.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2625,6 +2883,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 24
  },
@@ -2632,12 +2891,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resmat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 12
  },
@@ -2645,12 +2906,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resnode.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2658,6 +2921,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2665,6 +2929,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2672,6 +2937,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/g3d/res/g3d_resvtx.cpp": {
@@ -2679,6 +2945,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -2686,6 +2953,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2693,6 +2961,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -2700,12 +2969,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_common.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2713,12 +2984,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_group.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2726,6 +2999,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_layout.cpp": {
@@ -2733,6 +3007,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -2740,36 +3015,42 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_pane.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_picture.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_resourceAccessor.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_texMap.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_textBox.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2777,12 +3058,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/lyt/lyt_window.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/math/math_arithmetic.cpp": {
@@ -2790,12 +3073,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/math/math_geometry.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/math/math_triangular.cpp": {
@@ -2803,6 +3088,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/math/math_types.cpp": {
@@ -2810,12 +3096,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_AxManager.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -2823,6 +3111,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 19
  },
@@ -2830,6 +3119,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2837,6 +3127,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -2844,6 +3135,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2851,18 +3143,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_BasicPlayer.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_BasicSound.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2870,12 +3165,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_Channel.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2883,6 +3180,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2890,6 +3188,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -2897,18 +3196,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_ExternalSoundPlayer.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_FrameHeap.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -2916,6 +3218,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2923,6 +3226,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2930,6 +3234,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2937,6 +3242,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2944,6 +3250,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2951,6 +3258,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -2958,6 +3266,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -2965,6 +3274,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -2972,18 +3282,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_McsSoundArchive.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_MemorySoundArchive.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 11
  },
@@ -2991,12 +3304,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_MmlParser.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3004,12 +3319,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3017,6 +3334,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -3024,6 +3342,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3031,18 +3350,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_RemoteSpeakerManager.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SeqFile.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3050,6 +3372,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3058,6 +3381,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 11
  },
@@ -3065,12 +3389,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SeqTrack.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3078,6 +3404,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3085,12 +3412,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_Sound3DManager.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -3098,12 +3427,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SoundArchive.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -3111,6 +3442,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3118,6 +3450,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3127,6 +3460,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 66
@@ -3135,12 +3469,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SoundHeap.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -3148,12 +3484,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SoundPlayerAlloc.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3161,12 +3499,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_SoundSystem.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3174,6 +3514,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3181,6 +3522,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3188,6 +3530,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3195,6 +3538,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -3202,30 +3546,35 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_StrmSoundHandle.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_Task.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_TaskManager.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_TaskThread.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3233,6 +3582,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3240,6 +3590,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -3248,6 +3599,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -3255,6 +3607,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -3263,6 +3616,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -3270,12 +3624,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/snd/snd_WsdFile.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3283,6 +3639,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3290,13 +3647,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_ArchiveFontBase.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 24
@@ -3305,24 +3663,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_CharWriter.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_DvdFileStream.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_DvdLockedFileStream.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3330,12 +3692,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_FileStream.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3343,12 +3707,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_IOStream.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -3356,12 +3722,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_LockedCache.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3369,6 +3737,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -3377,6 +3746,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 11
  },
@@ -3384,6 +3754,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3391,6 +3762,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3398,6 +3770,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -3405,24 +3778,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_TextWriterBase.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_binaryFileFormat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/nw4r/src/ut/ut_list.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -3431,6 +3808,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 38,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3438,6 +3816,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3445,6 +3824,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CCol6Invite.cpp": {
@@ -3453,6 +3833,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0
  },
  "src/kyoshin/CCol6System.cpp": {
@@ -3461,6 +3842,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 31,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 1
@@ -3474,6 +3856,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 3,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 12,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 9
@@ -3483,6 +3866,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CEquipChange.cpp": {
@@ -3492,6 +3876,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 12,
   "ptr_sites": 13,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 32
  },
@@ -3501,6 +3886,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 27
  },
@@ -3510,6 +3896,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3517,6 +3904,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3524,6 +3912,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CFloorMap.cpp": {
@@ -3535,6 +3924,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 9,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "void_ptr": 12
  },
@@ -3542,6 +3932,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CItemBoxGrid.cpp": {
@@ -3554,6 +3945,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 12,
   "ptr_sites": 22,
+  "reinterpret_cast": 25,
   "schedule_pragma": 0,
   "void_ptr": 91
  },
@@ -3561,6 +3953,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3573,6 +3966,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 48,
   "ptr_sites": 70,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 129
@@ -3583,6 +3977,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 9,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 48,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 12
@@ -3593,6 +3988,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 10,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -3604,6 +4000,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 43,
   "rn_params": 10,
   "schedule_pragma": 0,
   "self_params": 10,
@@ -3613,6 +4010,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CMainMenu.cpp": {
@@ -3624,12 +4022,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 1,
   "ptr_arith": 8,
   "ptr_sites": 9,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CMapSel.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -3642,6 +4042,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 16,
   "schedule_pragma": 0,
   "self_params": 9,
   "view_total": 1,
@@ -3655,6 +4056,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 4,
   "ptr_sites": 7,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 25,
   "schedule_pragma": 0,
   "self_params": 13,
   "void_ptr": 8
@@ -3663,12 +4065,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CNumSelect.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3676,12 +4080,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/COption.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3690,6 +4096,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3701,6 +4108,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 83,
   "schedule_pragma": 0,
   "self_params": 2
  },
@@ -3709,6 +4117,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 146,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3717,6 +4126,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 4
@@ -3728,6 +4138,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -3737,6 +4148,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 44,
   "void_ptr": 12
@@ -3745,6 +4157,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CQstLogList.cpp": {
@@ -3754,6 +4167,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 2,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3763,6 +4177,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 2
@@ -3777,6 +4192,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 2,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 88,
   "schedule_pragma": 0,
   "void_ptr": 9
  },
@@ -3784,6 +4200,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3792,18 +4209,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CSimpleEveTalkWin.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 14,
   "schedule_pragma": 0
  },
  "src/kyoshin/CSkipTimer.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 62,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3811,6 +4231,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3819,6 +4240,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 14,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 24,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3827,18 +4249,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/CSysWinSave.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0
  },
  "src/kyoshin/CSysWinScenarioLog.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 3
@@ -3848,6 +4273,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3862,6 +4288,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 9,
   "ptr_sites": 9,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -3871,6 +4298,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 6,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 31,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 1
@@ -3883,6 +4311,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 3,
   "ptr_sites": 1,
+  "reinterpret_cast": 59,
   "schedule_pragma": 0
  },
  "src/kyoshin/CTaskGameEff.cpp": {
@@ -3893,6 +4322,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 6,
   "ptr_sites_accepted": 4,
+  "reinterpret_cast": 21,
   "schedule_pragma": 0,
   "self_params": 9,
   "void_ptr": 14
@@ -3902,6 +4332,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/CTaskGamePic.cpp": {
@@ -3909,6 +4340,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0
  },
  "src/kyoshin/CTimeLightGrp.cpp": {
@@ -3918,6 +4350,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 4
@@ -3926,6 +4359,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3935,6 +4369,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 3,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -3942,6 +4377,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -3950,6 +4386,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 2
@@ -3964,6 +4401,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 10,
   "ptr_sites_accepted": 4,
+  "reinterpret_cast": 36,
   "schedule_pragma": 0,
   "self_params": 22,
   "void_ptr": 31
@@ -3978,6 +4416,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 11,
   "ptr_sites": 49,
   "ptr_sites_accepted": 22,
+  "reinterpret_cast": 103,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -3986,6 +4425,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -3998,6 +4438,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 3,
   "ptr_sites": 33,
   "ptr_sites_accepted": 27,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 11
@@ -4006,6 +4447,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/action/CActParamAnim.cpp": {
@@ -4013,6 +4455,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 22,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 80,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -4024,6 +4467,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 14,
   "ptr_sites_accepted": 5,
+  "reinterpret_cast": 116,
   "schedule_pragma": 0,
   "void_ptr": 31
  },
@@ -4036,6 +4480,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 1,
   "ptr_arith": 6,
   "ptr_sites": 6,
+  "reinterpret_cast": 11,
   "schedule_pragma": 0,
   "self_params": 34,
   "void_ptr": 5
@@ -4050,6 +4495,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 14,
   "ptr_sites": 18,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 15,
   "schedule_pragma": 0,
   "void_ptr": 13
  },
@@ -4064,6 +4510,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 80,
   "ptr_sites": 88,
   "ptr_sites_accepted": 4,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0,
   "void_ptr": 101
  },
@@ -4072,36 +4519,42 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CCharEffectEne.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CCharEffectNpc.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CCharEffectObj.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CCharEffectPc.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CHelpListHolder.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CHelpManager.cpp": {
@@ -4109,6 +4562,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 34
  },
@@ -4116,6 +4570,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CItem.cpp": {
@@ -4127,6 +4582,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 11,
   "ptr_sites": 7,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -4135,6 +4591,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "view_total": 1
  },
@@ -4148,6 +4605,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 5,
   "ptr_sites": 7,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 43,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 30
@@ -4157,6 +4615,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CSuddenCommu.cpp": {
@@ -4164,6 +4623,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -4172,6 +4632,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CTaskEnvironment.cpp": {
@@ -4185,6 +4646,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 2,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 44,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 5
@@ -4195,6 +4657,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -4202,6 +4665,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CTaskREvent.cpp": {
@@ -4211,6 +4675,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 15,
   "schedule_pragma": 0,
   "self_params": 4
  },
@@ -4224,6 +4689,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 4,
   "ptr_sites": 82,
   "ptr_sites_accepted": 7,
+  "reinterpret_cast": 351,
   "schedule_pragma": 0,
   "void_ptr": 25
  },
@@ -4234,6 +4700,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 5,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 17
@@ -4244,6 +4711,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 23
  },
@@ -4255,6 +4723,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 52,
   "ptr_sites": 28,
   "ptr_sites_accepted": 17,
+  "reinterpret_cast": 305,
   "schedule_pragma": 0,
   "self_params": 71,
   "void_ptr": 86
@@ -4263,6 +4732,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfCamEvent_1.cpp": {
@@ -4273,6 +4743,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 9,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 27
@@ -4288,6 +4759,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 7,
   "ptr_sites": 23,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 83,
   "schedule_pragma": 0,
   "view_total": 3,
   "void_ptr": 98
@@ -4300,6 +4772,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 6,
   "ptr_sites": 2,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -4308,6 +4781,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 6
@@ -4317,6 +4791,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 5
@@ -4327,6 +4802,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 3,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -4335,6 +4811,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 2
@@ -4347,6 +4824,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -4354,6 +4832,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0,
   "self_params": 18,
   "void_ptr": 1
@@ -4362,6 +4841,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfGimmickWarp.cpp": {
@@ -4369,6 +4849,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 1
@@ -4379,6 +4860,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -4386,6 +4868,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -4394,6 +4877,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 9,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 15
@@ -4406,6 +4890,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 5,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 7,
   "void_ptr": 7
@@ -4420,6 +4905,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 28,
   "ptr_sites": 47,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 20
  },
@@ -4430,6 +4916,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 2,
+  "reinterpret_cast": 21,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 5
@@ -4438,6 +4925,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
@@ -4445,6 +4933,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 12,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 1
@@ -4453,6 +4942,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfRes.cpp": {
@@ -4464,6 +4954,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 44,
   "ptr_arith": 14,
   "ptr_sites": 3,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 60,
   "void_ptr": 65
@@ -4472,6 +4963,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfResPcImpl.cpp": {
@@ -4479,6 +4971,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 7,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfResReloadImpl.cpp": {
@@ -4489,6 +4982,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 7,
   "ptr_sites": 8,
+  "reinterpret_cast": 12,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -4496,6 +4990,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfScript.cpp": {
@@ -4503,6 +4998,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 1
@@ -4513,6 +5009,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "view_total": 1
  },
@@ -4522,12 +5019,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 6,
   "ptr_arith": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CfTaskMain.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/CtrlAct.cpp": {
@@ -4537,6 +5036,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 5,
+  "reinterpret_cast": 39,
   "schedule_pragma": 0,
   "self_params": 14,
   "void_ptr": 17
@@ -4546,6 +5046,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 34,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 13,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 3
@@ -4560,6 +5061,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 9,
   "ptr_sites": 9,
   "ptr_sites_accepted": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 15,
   "void_ptr": 3
@@ -4574,6 +5076,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 1,
   "ptr_arith": 12,
   "ptr_sites": 15,
+  "reinterpret_cast": 137,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 15
@@ -4584,6 +5087,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -4594,6 +5098,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 9,
   "ptr_sites": 9,
+  "reinterpret_cast": 11,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 17
@@ -4605,6 +5110,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 31,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 137,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -4616,6 +5122,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 8,
   "ptr_sites": 6,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 162,
   "schedule_pragma": 0,
   "void_ptr": 56
  },
@@ -4624,6 +5131,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 24,
   "init_side_effect": 0,
   "pseudo_member": 2,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 6
@@ -4637,6 +5145,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 8,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 27,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 6
@@ -4646,6 +5155,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -4659,6 +5169,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 5,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 8,
   "void_ptr": 24
@@ -4671,6 +5182,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 2,
   "ptr_sites": 4,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -4679,6 +5191,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -4687,6 +5200,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 10,
+  "reinterpret_cast": 14,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -4696,6 +5210,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -4705,6 +5220,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/chain/CChainEffect.cpp": {
@@ -4712,6 +5228,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -4719,18 +5236,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/chain/CChainTimer.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/code_800C17DC.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/code_800F42AC.cpp": {
@@ -4738,6 +5258,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -4748,6 +5269,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 6
@@ -4757,6 +5279,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 36,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -4765,6 +5288,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3
  },
@@ -4772,6 +5296,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -4783,6 +5308,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 24,
   "ptr_sites": 30,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 40
  },
@@ -4797,6 +5323,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 24,
   "ptr_sites": 25,
   "ptr_sites_accepted": 7,
+  "reinterpret_cast": 41,
   "schedule_pragma": 0,
   "self_params": 16,
   "view_total": 1,
@@ -4812,6 +5339,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 7,
   "ptr_sites": 14,
   "ptr_sites_accepted": 13,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 11
  },
@@ -4823,6 +5351,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 3,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 4
@@ -4833,6 +5362,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -4840,6 +5370,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 13,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -4853,6 +5384,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 7,
+  "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 21
@@ -4863,6 +5395,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 4,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 10
@@ -4876,6 +5409,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 17,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -4889,6 +5423,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 46,
   "schedule_pragma": 0,
   "void_ptr": 14
  },
@@ -4896,12 +5431,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/object/CfObjectObj.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/object/CfObjectPc.cpp": {
@@ -4912,6 +5449,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 3,
   "ptr_arith": 10,
   "ptr_sites": 11,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 8
@@ -4924,6 +5462,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -4931,6 +5470,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/voice/CCharVoice.cpp": {
@@ -4941,6 +5481,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 4,
   "ptr_sites": 4,
   "ptr_sites_accepted": 4,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
@@ -4953,6 +5494,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 2,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 14
  },
@@ -4962,6 +5504,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -4971,6 +5514,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -4981,6 +5525,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -4993,6 +5538,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 1
@@ -5004,6 +5550,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 9,
   "void_ptr": 1
@@ -5016,6 +5563,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 3
@@ -5025,6 +5573,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5032,6 +5581,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -5042,6 +5592,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 1
@@ -5052,6 +5603,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 1
@@ -5060,6 +5612,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -5071,6 +5624,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 5,
   "ptr_sites_accepted": 5,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0,
   "self_params": 4,
   "void_ptr": 1
@@ -5082,6 +5636,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -5091,12 +5646,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5106,6 +5663,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 1
@@ -5115,6 +5673,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 1
@@ -5123,6 +5682,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 1
@@ -5132,6 +5692,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5142,6 +5703,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 2,
   "ptr_sites": 1,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 15
  },
@@ -5149,6 +5711,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cfsys/CfObjectImplObj.cpp": {
@@ -5157,6 +5720,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5165,6 +5729,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 33,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -5172,6 +5737,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
@@ -5181,6 +5747,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 15
  },
@@ -5190,6 +5757,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0,
   "self_params": 9,
   "void_ptr": 1
@@ -5199,6 +5767,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 7,
   "ptr_sites": 6,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 32
  },
@@ -5207,6 +5776,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5221,6 +5791,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 48,
   "ptr_sites": 65,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "view_debt": 1,
   "view_total": 7,
@@ -5237,6 +5808,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 4,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 32,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 85
@@ -5245,6 +5817,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 5,
+  "reinterpret_cast": 16,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -5253,6 +5826,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5260,6 +5834,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 14,
   "void_ptr": 4
@@ -5271,6 +5846,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 3,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 17,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5283,6 +5859,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5292,6 +5869,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5299,18 +5877,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/code_80296E20.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/code_802B8A3C.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 1
@@ -5321,12 +5902,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ArtsAttack.cpp": {
@@ -5334,132 +5917,154 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ArtsSet.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_CkKizuna.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_CloseItemMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ClosePartyMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_CloseQuestMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_CloseSysMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_EndEvent.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_EnemyCount.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_EnemyEnable.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_EtherMake.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_Exchange.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_GameOver.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ItemCole.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_Kizuna.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_LandMark.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_LearnArts.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_OpenPartyMenu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_Pg.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ShopBuy.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_Sp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_Talk.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5467,18 +6072,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ToAttack.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/main.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -5491,6 +6099,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 7,
   "ptr_sites": 6,
+  "reinterpret_cast": 117,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 24
@@ -5502,6 +6111,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 7,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/makecrystal/CMCCrystalList.cpp": {
@@ -5511,6 +6121,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/makecrystal/CMCCrystalSupport.cpp": {
@@ -5519,18 +6130,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/makecrystal/CMCEffStart.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5541,6 +6155,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 14
  },
@@ -5549,6 +6164,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5559,6 +6175,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 14,
   "schedule_pragma": 0,
   "self_params": 5,
   "void_ptr": 9
@@ -5570,6 +6187,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 22,
   "ptr_sites": 49,
+  "reinterpret_cast": 528,
   "schedule_pragma": 0,
   "void_ptr": 36
  },
@@ -5583,6 +6201,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 9,
   "ptr_sites": 42,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 265,
   "schedule_pragma": 0,
   "self_params": 11,
   "void_ptr": 52
@@ -5591,18 +6210,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuBattleChain.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuBattleCommu.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 95,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -5612,6 +6234,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuBattleEnd.cpp": {
@@ -5619,12 +6242,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuBattleMode.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuBattlePlayerState.cpp": {
@@ -5636,6 +6261,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 47,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 8
@@ -5645,6 +6271,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -5656,6 +6283,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "reinterpret_cast": 265,
   "schedule_pragma": 0,
   "view_total": 3,
   "void_ptr": 29
@@ -5666,12 +6294,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuGCItem.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuGameClear.cpp": {
@@ -5679,6 +6309,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 5,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -5688,6 +6319,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "view_total": 1
  },
@@ -5696,6 +6328,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 29,
   "schedule_pragma": 0,
   "void_ptr": 15
  },
@@ -5704,12 +6337,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuItemExchange.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuKeyAssign.cpp": {
@@ -5718,6 +6353,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 12,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -5726,6 +6362,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 12,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5734,6 +6371,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuKizunagram.cpp": {
@@ -5743,6 +6381,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_params": 3
  },
@@ -5750,6 +6389,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
  },
@@ -5760,6 +6400,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5769,6 +6410,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
@@ -5777,6 +6419,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 7,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 1
@@ -5786,12 +6429,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuPTChangeNotice.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuPTGauge.cpp": {
@@ -5799,6 +6444,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuPTState.cpp": {
@@ -5806,6 +6452,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "view_total": 1
  },
@@ -5813,6 +6460,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuPause.cpp": {
@@ -5821,6 +6469,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 9,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5828,6 +6477,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuQstCnt.cpp": {
@@ -5836,6 +6486,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuQuestLog.cpp": {
@@ -5844,6 +6495,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuSave.cpp": {
@@ -5851,30 +6503,35 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuSelectShop.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuShopBuy.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuShopSell.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuSkipTimer.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuSymbolMark.cpp": {
@@ -5887,6 +6544,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 8,
   "ptr_sites": 14,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 11,
   "schedule_pragma": 0,
   "self_params": 8,
   "view_total": 1,
@@ -5896,6 +6554,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuTutorial.cpp": {
@@ -5903,6 +6562,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuTutorialList.cpp": {
@@ -5911,12 +6571,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/CMenuUpdate.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -5929,6 +6591,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 7,
   "ptr_sites": 4,
   "ptr_sites_accepted": 3,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 26
  },
@@ -5937,6 +6600,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 3
@@ -5950,18 +6614,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 4,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/code_8018C5FC.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/code_80228DE4.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/code_80231950.cpp": {
@@ -5974,6 +6641,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 6,
   "ptr_sites": 5,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 61,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -5981,6 +6649,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 3,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -5988,6 +6657,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
@@ -5998,6 +6668,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 1,
   "ptr_arith": 1,
   "ptr_sites": 4,
+  "reinterpret_cast": 95,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -6009,6 +6680,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 38,
   "schedule_pragma": 0,
   "void_ptr": 25
  },
@@ -6017,6 +6689,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/ocCfp.cpp": {
@@ -6024,6 +6697,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/ocMsg.cpp": {
@@ -6032,6 +6706,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
+  "reinterpret_cast": 8,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/ocThread.cpp": {
@@ -6040,6 +6715,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/ocUnit.cpp": {
@@ -6051,6 +6727,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 6,
   "ptr_sites": 7,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_params": 13,
   "void_ptr": 68
@@ -6063,6 +6740,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "view_total": 3,
   "void_ptr": 4
@@ -6071,6 +6749,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginCfs.cpp": {
@@ -6079,6 +6758,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -6086,6 +6766,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginEve.cpp": {
@@ -6094,12 +6775,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginGame.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginHelp.cpp": {
@@ -6107,24 +6790,28 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginMain.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginMath.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginPad.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginSnd.cpp": {
@@ -6133,18 +6820,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginTime.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginUi.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -6155,6 +6845,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 5,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 19,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -6162,12 +6853,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/plugin/pluginWait.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
@@ -6176,6 +6869,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 1,
   "ptr_arith": 7,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 2,
   "void_ptr": 3
@@ -6185,6 +6879,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 5,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -6194,6 +6889,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 1,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "view_total": 1
  },
@@ -6203,6 +6899,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/realtimeevt/CREvtModel.cpp": {
@@ -6213,6 +6910,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 4,
   "ptr_sites": 4,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_params": 2,
   "view_total": 1,
@@ -6226,6 +6924,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 5,
   "ptr_sites": 5,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "void_ptr": 25
  },
@@ -6234,6 +6933,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 11,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 6
@@ -6244,6 +6944,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 1,
   "void_ptr": 10
@@ -6252,12 +6953,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "src/kyoshin/realtimeevt/CREvtObj.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  }

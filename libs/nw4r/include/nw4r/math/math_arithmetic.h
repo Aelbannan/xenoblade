@@ -134,8 +134,8 @@ inline s32 FGetExpPart(f32 x) {
     return ((s >> 23) & 0xFF) - 127;
 }
 inline f32 FGetMantPart(f32 x) {
-    u32 u = F32AsU32(x);
-    return U32AsF32((u & 0x807FFFFF) | 0x3F800000);
+    f32 v = x;
+    return U32AsF32((*reinterpret_cast<u32*>(&v) & 0x807FFFFF) | 0x3F800000);
 }
 
 } // namespace math

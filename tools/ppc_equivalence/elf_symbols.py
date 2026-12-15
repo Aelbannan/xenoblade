@@ -564,17 +564,26 @@ _LOCAL_ALIAS_RE = re.compile(r"^@\d+@(.+)$")
 
 
 def list_code_functions(path: Path | str) -> list[FunctionBytes]:
-    """List sized functions from ``.text``, or ``.init`` when ``.text`` is absent.
+    """List sized functions from every executable code section (``.text``, ``.init``).
 
-    Boot-vector objects such as ``__start.o`` place code only in ``.init``.
+    Most objects place code only in ``.text``; boot-vector objects such as
+    ``__start.o`` place it only in ``.init``, and runtime objects like
+    ``__ppc_eabi_init.o`` carry functions in both.
     """
     obj = Path(path)
-    try:
-        return list_text_functions(obj, ".text")
-    except ElfSymbolError as exc:
-        if "missing .text section" not in str(exc):
-            raise
-        return list_text_functions(obj, ".init")
+    functions: list[FunctionBytes] = []
+    missing: ElfSymbolError | None = None
+    for section in (".text", ".init"):
+        try:
+            functions.extend(list_text_functions(obj, section))
+        except ElfSymbolError as exc:
+            if f"missing {section} section" not in str(exc):
+                raise
+            if missing is None:
+                missing = exc
+    if missing is not None and not functions:
+        raise missing
+    return functions
 
 
 def extract_function(path: Path | str, symbol: str) -> FunctionBytes:

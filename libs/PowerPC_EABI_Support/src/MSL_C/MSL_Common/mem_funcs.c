@@ -186,52 +186,59 @@ void __copy_longs_unaligned(void* dst, const void* src, unsigned long n)
 // shifts (16 bytes per iteration).
 void __copy_longs_rev_unaligned(void* dst, const void* src, unsigned long n)
 {
-    unsigned long i, v1, v2;
-    unsigned int right_shift, src_offset, left_shift;
+    unsigned long i;
+    unsigned char* sp;
+    unsigned long count;
+    unsigned long v1;
+    unsigned long v2;
+    unsigned int src_offset;
+    unsigned int left_shift;
+    unsigned int right_shift;
+    unsigned char* dp;
 
-    cps = ((unsigned char*) src) + n;
-    cpd = ((unsigned char*) dst) + n;
+    sp = (unsigned char*) src + n;
+    dp = (unsigned char*) dst + n;
 
-    i = (unsigned long) cpd & 3;
+    i = (unsigned long) dp & 3;
 
     if (i) {
         n -= i;
 
         do {
-            *--cpd = *--cps;
+            *--dp = *--sp;
         } while (--i);
     }
 
     // Source misalignment gives the word-phase shift amounts.
-    left_shift = ((unsigned int) cps & 3) << 3;
-    src_offset = ((unsigned int) cps) & 3;
+    src_offset = ((unsigned int) sp) & 3;
+    left_shift = src_offset << 3;
     right_shift = 32 - left_shift;
 
-    i = n >> 3;
+    count = n >> 3;
 
-    cps += 4 - src_offset;
+    sp += 4 - src_offset;
 
-    v1 = *--lps;
+    v1 = *--((unsigned long*) sp);
 
     do {
-        v2 = *--lps;
-        *--lpd = (v2 << left_shift) | (v1 >> right_shift);
-        v1 = *--lps;
-        *--lpd = (v1 << left_shift) | (v2 >> right_shift);
-    } while (--i);
+        v2 = *--((unsigned long*) sp);
+        *--((unsigned long*) dp) = (v2 << left_shift) | (v1 >> right_shift);
+        v1 = *--((unsigned long*) sp);
+        *--((unsigned long*) dp) = (v1 << left_shift) | (v2 >> right_shift);
+    } while (--count);
 
     if (n & 4) {
-        v2 = *--lps;
-        *--lpd = (v2 << left_shift) | (v1 >> right_shift);
+        v2 = *--((unsigned long*) sp);
+        *--((unsigned long*) dp) = (v2 << left_shift) | (v1 >> right_shift);
     }
 
     n &= 3;
 
     if (n) {
-        cps = ((unsigned char*) lps) + src_offset;
-        cpd = ((unsigned char*) lpd);
+        sp = (unsigned char*) ((unsigned long*) sp) + src_offset;
+        dp = (unsigned char*) ((unsigned long*) dp);
         do
-            *--cpd = *--cps;
+            *--dp = *--sp;
         while (--n);
     }
 }

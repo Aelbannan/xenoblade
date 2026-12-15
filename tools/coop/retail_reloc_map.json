@@ -36616,6 +36616,7 @@
       }
     },
     "main/nw4r/src/lyt/lyt_textBox@6651": {
+    "main/nw4r/src/lyt/lyt_textBox@6832": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36630,6 +36631,7 @@
       }
     },
     "main/nw4r/src/lyt/lyt_textBox@6764": {
+    "main/nw4r/src/lyt/lyt_textBox@6930": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36644,12 +36646,15 @@
       }
     },
     "main/nw4r/src/lyt/lyt_textBox@6889": {
+    "main/nw4r/src/lyt/lyt_textBox@7063": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 1,
         "kind": "data",
         "retail_addend": 0,
+    "main/nw4r/src/lyt/lyt_textBox@7064": {
+    "main/nw4r/src/lyt/lyt_textBox@7065": {
         "retail_symbol": "lbl_eu_806634C0",
         "scoped": true,
         "units": [
@@ -36717,7 +36722,7 @@
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 2,
+        "count": 1,
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_80669E04",
@@ -36742,33 +36747,7 @@
       }
     },
     "main/nw4r/src/math/math_arithmetic@1450": {
-      "R_PPC_EMB_SDA21": {
-        "addend_delta": 0,
-        "alternatives": [],
-        "count": 1,
-        "kind": "data",
-        "retail_addend": 0,
-        "retail_symbol": "lbl_eu_80669E0C",
-        "scoped": true,
-        "units": [
-          "main/nw4r/src/math/math_arithmetic"
-        ]
-      }
-    },
     "main/nw4r/src/math/math_arithmetic@1451": {
-      "R_PPC_EMB_SDA21": {
-        "addend_delta": 0,
-        "alternatives": [],
-        "count": 1,
-        "kind": "data",
-        "retail_addend": 0,
-        "retail_symbol": "lbl_eu_80669E10",
-        "scoped": true,
-        "units": [
-          "main/nw4r/src/math/math_arithmetic"
-        ]
-      }
-    },
     "main/nw4r/src/math/math_arithmetic@1453": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
@@ -38587,10 +38566,10 @@
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 3,
+        "count": 6,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "lbl_eu_8066A078",
+        "retail_symbol": "lbl_eu_8066A060",
         "scoped": true,
         "units": [
           "main/nw4r/src/snd/snd_StrmPlayer"
@@ -38604,7 +38583,7 @@
         "count": 5,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "lbl_eu_8066A060",
+        "retail_symbol": "lbl_eu_8066A070",
         "scoped": true,
         "units": [
           "main/nw4r/src/snd/snd_StrmPlayer"
@@ -38615,10 +38594,10 @@
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 2,
+        "count": 4,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "lbl_eu_8066A080",
+        "retail_symbol": "lbl_eu_8066A078",
         "scoped": true,
         "units": [
           "main/nw4r/src/snd/snd_StrmPlayer"
@@ -38632,7 +38611,7 @@
         "count": 1,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "lbl_eu_8066A070",
+        "retail_symbol": "lbl_eu_8066A07C",
         "scoped": true,
         "units": [
           "main/nw4r/src/snd/snd_StrmPlayer"
@@ -38646,7 +38625,7 @@
         "count": 2,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "lbl_eu_8066A068",
+        "retail_symbol": "lbl_eu_8066A080",
         "scoped": true,
         "units": [
           "main/nw4r/src/snd/snd_StrmPlayer"
@@ -40686,6 +40665,8 @@
   },
   "function_pairs": 16264,
   "generated": "2026-11-20T05:26:42.418485",
+  "function_pairs": 17948,
+  "generated": "2026-12-15T19:04:38.500983",
   "region": "us",
   "units_scanned": 1156,
   "version": 1

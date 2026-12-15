@@ -566,11 +566,11 @@
   "main/monolib/src/work/CWorkRoot": 5,
   "main/monolib/src/work/CWorkSystemCache": 3,
   "main/monolib/src/work/CWorkSystemPack": 9,
+  "main/nw4r/src/lyt/lyt_texMap": 3,
   "main/nw4r/src/snd/snd_AxVoice": 2,
   "main/nw4r/src/snd/snd_SoundArchivePlayer": 1,
-  "main/nw4r/src/snd/snd_SoundSystem": 4,
-  "main/nw4r/src/snd/snd_StrmPlayer": 4,
-  "main/nw4r/src/ut/ut_ArchiveFontBase": 7,
-  "main/nw4r/src/ut/ut_TextWriterBase": 10
+  "main/nw4r/src/snd/snd_SoundSystem": 3,
+  "main/nw4r/src/snd/snd_StrmPlayer": 2,
+  "main/nw4r/src/ut/ut_ArchiveFontBase": 7
  }
 }

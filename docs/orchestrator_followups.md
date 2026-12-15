@@ -4271,3 +4271,35 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   at 0x804373F4 (size 0x24, possibly the real out-of-line operator new misnamed); CCharEffect
   detachBySubId 98.8% after its member rename). Accepted as the new baseline; CAIAction ctor is
   in scope for the CAIAction rebuild.
+
+## 2026-12-15 step 2/3 residuals (tasks CITEM-B1/B2, WALK-B1, CGX-B1)
+- Gate chains: a small inline helper that `return`s from inside nested loops
+  (`CItemFour_pickWeighted`) is the faithful way to get retail's `bge +8; b target` exits; it
+  replaced the goto ladders in CItem_rollWeighted4/4B. Same rationale as the existing ring-search
+  helpers in CGXCache.
+- CItem roll family (rollTwoCol, rollTwoColAlt, rollTwoColPick, rollThreeCol, rollThreeColAlt):
+  retail interleaves `mr r3; stbx; mr r5; stbx`, ours hoists `mr r5`. char/u8 locals, inline
+  setters, globals, order swaps and the oracle all failed. rollWeighted4/4B: retail reloads mCount
+  before `mCount--` after the dedupe; any merge that kills our CSE adds li/cmpwi. Parked.
+- getSkillId (CItemImpl vtable 0x54) returns u32: CItemBoxGrid/CEquipItemBox/CMCGetItemBox sites keep
+  a u32 local and clrlwi at the (u16) use. CItemBoxInfo's BuildNameRec/RenderKind3 instead show
+  `mr` on both the getSkillId and the u16 BdatGetItemId paths, which no single local type gives
+  (u16 return loses 8 elsewhere, u32 BdatGetItemId loses 7 units). Parked as a declaration question.
+- CfGameManager func_8007E514: retail both emits and inlines fadeOutGameEffects; only
+  `-inline auto` / `#pragma auto_inline on` reproduce it and that costs 3 matches in the TU. Parked as
+  compiler steering (not applied).
+- CfObjectImplWalker: retail reads the move target through the CfObjectMove base (`this` adjusted
+  first, no null check), i.e. a reference helper (`faceMoveTarget(*mActor)`). tryStartBattle's code
+  now matches; it still fails on two sdata2 relocs because the TU's float pool is a hybrid of
+  literals and `extern lbl_eu_80666Bxx` (retail pool starts 80.0f, 0.0, 0.5, 1.0...; ours has a
+  double 80.0 from `__cvt_fp2unsigned(80.0f)`). Fixing the pool is a whole-TU data task.
+- CGXCache: the ring search is inlined in retail (storeMsg1W had a `bl` to the static template);
+  `static inline` restores it. All five storeMsg* now share one residual: the append's register
+  colouring around the volatile uninitialised entry, same as CWorkThread's enqueue. The volatile
+  entry is the established workaround in both TUs; a faithful non-volatile form (struct copy or
+  const-ref push) scalarises the uninitialised fields and loses the stack loads.
+- sdata2 pools: CGXCache's s32ToF/u32ToF bit-construction helpers and the Walker hybrid both exist to
+  dodge anonymous @N pool entries. The real fix is per-TU pool layout, not more helpers.
+- Small scheduling residuals left as is: emitSpeedEvent (code_800B06A4), ColiFindNodePair and the
+  coli bounds blocks (load after the flags `sth` in retail), appendScnEntA/B (retail hoists
+  sColiQueryState loads above the entry stores).

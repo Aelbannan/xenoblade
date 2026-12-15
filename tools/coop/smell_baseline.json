@@ -1547,10 +1547,10 @@
    "extern_c_nonlbl_decl": 12,
    "extern_c_nonlbl_def": 22,
    "goto_count": 2,
-   "pseudo_member": 6,
+   "pseudo_member": 4,
    "ptr_arith": 5,
-   "reinterpret_cast": 36,
-   "void_ptr": 23
+   "reinterpret_cast": 35,
+   "void_ptr": 20
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
    "extern_c_nonlbl_def": 2
@@ -2161,13 +2161,13 @@
   },
   "src/kyoshin/code_800B06A4.cpp": {
    "deref_arith": 7,
-   "extern_c_nonlbl_decl": 30,
+   "extern_c_nonlbl_decl": 29,
    "extern_c_nonlbl_def": 30,
    "goto_count": 53,
    "pseudo_member": 5,
    "ptr_arith": 47,
    "reinterpret_cast": 9,
-   "void_ptr": 199
+   "void_ptr": 198
   },
   "src/kyoshin/code_80135FDC.cpp": {
    "deref_arith": 1,

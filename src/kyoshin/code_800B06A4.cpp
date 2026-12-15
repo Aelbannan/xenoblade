@@ -66,7 +66,6 @@ extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float ra
 extern "C" void CfRes_releaseCachedBase(int flag);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
 extern "C" void CPartsChange_InitChangeRecord(cf::CPartsChangeMan* a, void* b);
-extern "C" void CPartsChange_LoadBdatTables(cf::CPartsChangeMan* a, void* b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -519,7 +518,7 @@ extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr) {
     ((void (*)(UnkClass_805764CC*))notifyObjCFCccc)(obj);
 }
 void init_1F2C(){}
-void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_LoadBdatTables(mgr->field_0xCA0, obj);}}
+void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->LoadBdatTables();}}
 void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
 
 // us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)

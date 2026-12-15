@@ -48,6 +48,10 @@ namespace mtl {
             return mArray[index];
         }
 
+        void clear(){
+            mCount = 0;
+        }
+
         void push_back(const T& value){
             mArray[mCount++] = value;
         }

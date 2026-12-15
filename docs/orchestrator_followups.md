@@ -4615,3 +4615,24 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   u32 repo-wide).
 - Near-misses left for the end pass: UpdatePartyState 97.5% (gmGameFlags double-load pattern),
   RebuildPartyTable 94% (this+0x10000 and i*8 spills, column-name address rematerialization).
+
+## Parts-change manager, third pass (PC-LOAD1/REMOVE1/PROBE1, 2026-12-15)
+
+- `LoadBdatTables`, `RemoveBattleEntry` and `ReleaseEntryWithDrop` are `CPartsChangeMan` members
+  (renamed symbols); the two removal paths take the enemy as `cf::CfObjectActor*` and read the
+  work-slot id through `static_cast<CfObjectEne*>` (the real 0x45C0 owner) instead of the
+  `CfObjectPcTailView` counted view.
+- Retail inlines several helpers into RemoveBattleEntry that also exist out of line:
+  `CfPartsElem4C::reseedTimer()` (body of `CPartsChange_ReseedElemTimer`, which now just calls it)
+  and `CPartsChangeMan::findActorElem()` (same body as `CPartsChange_FindPartsElem`, which keeps
+  its own copy because the out-of-line version allocates registers differently through `this`).
+- `mtl::fixed_vector` gained `clear()`: LoadBdatTables declares its file list outside the row
+  loop and resets it per row (retail stores the count both before the loop and per row).
+- `CPartsChange_SpawnItemDrop` takes `(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f32)`;
+  the old `u8*` parameters were BDAT row / flag integers.
+- The spawn-pose routines and the ground probe are `CfPartyInfo` members taking the output
+  `ml::CVec3*` (the retail member-pointer table at 0x80532AF0 is typed
+  `int (CfPartyInfo::*)(ml::CVec3*)`); the old `SpawnPose` partial view is gone. The probe's
+  ray start uses `ml::CVec3::add` (temp + set).
+- Near-misses: LoadBdatTables 97% (prologue float hoisting, pos copy), ProbePartyCollisions
+  99.6% (paired-single scratch registers inside VEC3Add, fabs result register).

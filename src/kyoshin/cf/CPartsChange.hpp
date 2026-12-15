@@ -5,6 +5,7 @@
 #include "monolib/util/reslist.hpp"
 
 struct CNameSource;
+namespace cf { class CfObjectActor; }
 struct BdatFileData;
 
 // One spawn-point record of the parts-change manager (0x4C bytes): its
@@ -13,6 +14,8 @@ struct CfPartsElem4C {
     void SetFlag400(int enable);
     u32 TestFlag400();
     u32 TestFlag8();
+    void reseedTimer();
+    void releaseMember(cf::CfObjectActor* actor, bool engaged);
 
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ f32 mRadius;
@@ -44,6 +47,7 @@ struct CfPartyInfoSortKey {
 namespace cf {
 
 class CfObjectEne;
+class CfObjectActor;
 
 class CPartsChange {
 public:
@@ -74,6 +78,19 @@ struct CfPartyInfo {
 
     void SetField2D(u8 val);
     void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
+
+    // Spawn-pose routines (picked by field_0C through a member-pointer table):
+    // each places `out` around mPos and then settles it on the ground.
+    int CopyHeaderAndLoad(ml::CVec3* out);
+    int ComputeSpawnPoseModulo(ml::CVec3* out);
+    int ComputeSpawnPoseA(ml::CVec3* out);
+    int ComputeSpawnPoseDirect(ml::CVec3* out);
+    int ComputeSpawnPoseB(ml::CVec3* out);
+    int ComputeSpawnPoseC(ml::CVec3* out);
+    int ComputeSpawnPoseD(ml::CVec3* out);
+    int ComputeSpawnPoseStaggered(ml::CVec3* out);
+    int ComputeSpawnPoseFull(ml::CVec3* out);
+    int ProbePartyCollisions(ml::CVec3* pos);
 };
 
 // Party-change manager (0xB27C heap block owned by the game manager at
@@ -109,6 +126,7 @@ public:
     CPartsChangeWorkSlot* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
     void DispatchChangeList();
     void FlushChangeList();
+    void LoadBdatTables();
     void CheckPlayerReload(const ml::CVec3* pos, f32 radius);
     int FindActorForFileEvent();
     void UpdateElemSpeeds();
@@ -117,6 +135,9 @@ public:
     CfPartsElem4C* findElemById(u32 id);
     CPartsChangeWorkSlot* findWorkSlot(u32 id);
     CfObjectEne* SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem);
+    CfPartsElem4C* findActorElem(CfObjectActor* actor);
+    void RemoveBattleEntry(CfObjectActor* obj);
+    void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
 
     // Spawn-row gates read from the BDAT row (quest step and scenario window).
     static bool isQuestStepOk(BdatFileData* bdat, u16 row);

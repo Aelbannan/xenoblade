@@ -1159,11 +1159,11 @@
   },
   "src/kyoshin/CFade.cpp": {},
   "src/kyoshin/CFloorMap.cpp": {
-   "deref_arith": 3,
+   "deref_arith": 2,
    "extern_c_nonlbl_decl": 4,
-   "goto_count": 19,
-   "ptr_arith": 4,
-   "void_ptr": 14
+   "goto_count": 2,
+   "ptr_arith": 3,
+   "void_ptr": 12
   },
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {

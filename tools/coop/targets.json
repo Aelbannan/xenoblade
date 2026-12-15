@@ -227477,7 +227477,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "FloorMap_AccumPaneTranslate",
-      "symbol": "FloorMap_AccumPaneTranslate",
+      "symbol": "GetPaneTranslate__21CFloorMapMarkerLayoutFPQ34nw4r3lyt4Pane",
       "address": "0x8024D6E8",
       "size": "0x1EC",
       "unit": "kyoshin/CFloorMap",

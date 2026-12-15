@@ -4339,3 +4339,41 @@ Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions f
   12-byte stack slots holds the scaled pane position vs. its by-value copy; no source shape found
   that puts the copy above the original. PlaceMarkers family / PlaceTypedMarkers / PlaceWorldMarker
   are register-colouring residuals.
+
+## 2026-12-15 CFloorMap pane walk and map scrolling (task FLOOR-B8)
+
+- **`FloorMap_AccumPaneTranslate` is `CFloorMapMarkerLayout::GetPaneTranslate(Pane*)`**, a
+  recursive member: zero VEC3, return it at the layout root or a NULL pane, else the pane's
+  translate plus the parent's. MWCC unrolls the recursion 3–4 levels into itself and into every
+  caller; at the depth limit it calls the out-of-line weak VEC3 inlines (`__ct__`, `__as__`,
+  `__apl__` of `nw4r::math::VEC3` = retail `code80135FDC_setVec3`, `copyVEC3`, `Vec3AddInto`).
+  The hand-unrolled goto walks in UpdateCursorMove, UpdateWorldMap, HandleMapDown,
+  NormalizeMapPos, MoveToCursorRow and PickMarkerRow are gone.
+- **Follow-up:** rename those three VEC3 stand-ins to the real weak inline names repo-wide
+  (~15 TUs). Until then `weak_dedup` keeps our extra weak copies in CFloorMap.o and
+  GetPaneTranslate shows 3 reloc-name mismatches.
+- **Helpers (plausible original code, no matching tricks):**
+  `CFloorMapMarkerLayout::GetLandPos(u16 id)` (map position of `pic_land<id>`, scaled and
+  offset by the root); `CFloorMapCursor::GetCurRowId()`; `CFloorMapCursor::UpdateLandCur()`
+  (move the land cursor to `txt_land<row>` and place the scroll thumb; shared by CursorUp,
+  CursorDown, CursorPageDown, SetCursorState and the new `CursorPageUp`, removing four
+  word-copy views); `CFloorMapCursor::CursorPageUp()` (inlined into HandleMapDown; not a retail
+  symbol); `CFloorMap::StartScroll(const VEC3&, f32 frames)` (stores frames, state 2 and the
+  per-frame step; it divides by the stored `field_54`, which is why MoveToCursorRow's `/ 2.0f`
+  stays an `fdivs`); `CFloorMap::SetCursorToSysWin()`.
+- **MWCC notes.** `-inline auto` inlines member functions defined later in the TU. Auto-inline
+  has a size limit: CursorPageUp with the land-cursor tail written out was not inlined, with the
+  tail as its own helper it was, and that also gave the exact retail frame. Locals of nested
+  inline helpers reorder the caller frame, so RebuildMarkers keeps its open-coded tail for now.
+- **Bugs fixed:** ResolveMapPos now zeroes the map z like retail; the old cursor moves formatted
+  `pic_land%d` with no argument and bailed on row id 0; PickMarkerRow added the scale pane's
+  translate instead of the root pane's.
+- **Open residual:** in all five map-scroll callers the first unrolled level of GetPaneTranslate
+  is `bne; b` in retail and `beq` in ours (same pattern standalone matches). Body/caller variants
+  tried (||, nested ifs, if/else, temp copies, early return, definition order) did not help.
+- **FLOOR-B9 PlacePlayerMarker / PlacePlayerMarkerScaled.** The player position is a plain VEC3
+  copy (via CVec3's `const VEC3*` conversion, no word views); the projection is written out in
+  each (an inline helper reordered the frame); the camera picture is stood on the holder with a
+  `Size` copy and `SetTranslate(VEC3(0, h * 0.5f, 0))`, the facing with `SetRotate`. Residuals
+  are register colouring only (loop flag/counter, operand order of `rate * 0.1f`, shared with
+  ResolveMapPos).

@@ -100,9 +100,16 @@ public:
     void SetCurToFloorPane(CFloorCur& cur);
     // name-guess: GetCurFloorId (current floor entry's 1-based floor id)
     u8 GetCurFloorId() { return mEntries[field_09].mFloorId; }
+    // name-guess: GetCurRowId. Row id under the cursor (0 when no page).
+    u16 GetCurRowId() {
+        if (field_0A < 0) return 0;
+        return mEntries[field_09].mRows[field_0B + field_0A].id;
+    }
     void CursorUp();
     void CursorDown();
     void CursorPageDown();
+    void CursorPageUp();
+    void UpdateLandCur();
     void SetCursorState(u16 val);
     void RefreshFloorRows();
     void RebuildMarkers();
@@ -183,6 +190,12 @@ public:
     CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), field_0C(0) {}
     ~CFloorMapMarkerLayout();
     nw4r::math::VEC3 ResolveMapPos();
+    // name-guess: GetPaneTranslate. Sum of the translates of `pane` and its
+    // parents up to (not including) the layout root. Recursive; MWCC unrolls
+    // it a few levels into every caller.
+    nw4r::math::VEC3 GetPaneTranslate(nw4r::lyt::Pane* pane);
+    // name-guess: GetLandPos. Map position of the "pic_land%d" pane of a row id.
+    nw4r::math::VEC3 GetLandPos(u16 id);
     void BuildMarkerLayout();
     void ReleaseGroup(const char* name);
     void PlaceFloorMarker(u32 idx);
@@ -351,6 +364,16 @@ public:
     void UpdateRowPanePos();
     void CursorNextFloor();
     void UpdateCursorMove();
+    // name-guess: SetCursorToSysWin. Map cursor onto the syswin row cursor_idx_5C.
+    void SetCursorToSysWin();
+    // name-guess: StartScroll. Scroll the map by `delta` over `frames` frames
+    // (field_41 == 2 is the scrolling state; the per-frame step is 4C/50).
+    void StartScroll(const nw4r::math::VEC3& delta, f32 frames) {
+        field_54 = frames;
+        field_41 = 2;
+        field_4C = delta.x / field_54;
+        field_50 = delta.y / field_54;
+    }
     void UpdateWorldMap();
     void HandleMapDown();
     void NormalizeMapPos();
@@ -481,16 +504,11 @@ extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// Flat C-ABI imports used by the map-cursor functions (retail symbols are
-// unmangled). playUISound keeps C++ linkage so MWCC emits the retail
-// mangled name playUISound__FUl.
-// C linkage so the same-TU definition emits the retail plain name.
-extern "C" void FloorMap_AccumPaneTranslate(nw4r::math::VEC3*, void*, nw4r::lyt::Pane*);
+// playUISound keeps C++ linkage so MWCC emits the retail mangled name
+// playUISound__FUl.
 extern void playUISound(u32);
 
 // C-ABI imports used by the floor-map update functions (retail plain names).
-// (code80135FDC_setVec3 comes from kyoshin/CSysWin.hpp: VEC3* form.)
-extern "C" void copyVEC3(void*, const void*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" void TagProcMeasureText(f32* out, nw4r::lyt::Pane* pane, u16* str);

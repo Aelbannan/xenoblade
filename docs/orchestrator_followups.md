@@ -4714,3 +4714,22 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   globals (`.mCount`, `&global`).
   The five `MakeCrystalCopy*`/`func_802116D4` stubs were the implicit member assignments emitted by
   `mCrystalWin = CMakeCrystalWin(...)` in `CMenuMakeCrystal::Init`; they are now named and scoped weak.
+- 2026-12-15 cp17: navigation walker (`UnkClass_8047E110`) rebuilt as real C++.
+  The walker callback is a real pointer-to-member (`ScnWalkFn`); its `@5487/@5514/@5520` PTMF
+  literals are TU-local (`scope:local`, @5520 size 0xC). Region records are `ScnNodeRef` and
+  link records `ScnRec10`, so `nodeRefs`/`links` are typed and the old byte-offset reads are gone.
+  `sWalkTableLocator` now uses its real type (`UnkClass_8047D02C`, from UnkClass_8047CD0C.hpp:
+  `mField08` table base, `mStride` path limit); the `Fe48Table` overlay structs were removed.
+  findPathBidirectional is exact. The rest of the TU is at 0 structural for the rebuilt functions;
+  what is left is register order (floodFill, seedPathTable, expandWalkPath, stepToBestNeighbor,
+  findNodeContaining, rebuildWalkBox) plus three known shape gaps, saved for the end:
+  - findClosestNeighbor: retail reads `flags` once per node and the later `& 4` tests reuse it;
+    our member-inline usable test plus local `flags` loads it twice. A static helper taking flags
+    lets MWCC hoist the load out of the loop (worse), so the member inline stays.
+  - buildCandidateList: retail forms the link list with `lhzux` (count load updates the pointer);
+    none of the obvious spellings reproduce it.
+  - fetchWalkTarget: the 4-entry waypoint table is retail's function-local static (`static
+    ml::CVec3 table[4]` with an init guard), but its bss/sbss storage currently sits in
+    UnkClass_8047CD0C's split together with `sMaruShadowCenter`. Doing it properly needs a split
+    change across UnkClass_8047CD0C / UnkClass_8047E110 / CScnMaruShadowNw4r, so it is deferred.
+  findNodeContaining also had a wrong leaf test (`fy > x`); retail tests `fy <= x` and `fz <= z`.

@@ -11,16 +11,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4089 |
-| extern "C" declarations (non-lbl_*, imports) | 1286 |
+| extern "C" (total lines) | 4084 |
+| extern "C" declarations (non-lbl_*, imports) | 1283 |
 | extern "C" definitions (forced names) | 852 |
-| `self`/register-style params | 1166 |
+| `self`/register-style params | 1163 |
 | `void*` (params + locals) | 3382 |
 | raw pointer offset arithmetic | 870 |
 | deref-through-cast arithmetic | 215 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2235 |
+| goto | 2228 |
 | member functions written as free `Owner_name(Owner*)` functions | 369 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4930 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -64,9 +64,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | extC-def | 563 |
 | reint-cast | 506 |
 | pseudo-member | 180 |
-| self | 164 |
+| self | 162 |
 | goto | 136 |
-| extC-decl | 131 |
+| extC-decl | 129 |
 | ptr-arith | 93 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -96,16 +96,16 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1743  |  inside accepted functions: **319**  |  unmatched: 1424
+- expression sites: 1744  |  inside accepted functions: **321**  |  unmatched: 1423
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 614 | 157 |
 | `ptr_offset_deref` | 383 | 69 |
 | `cast_byte_offset_deref` | 350 | 33 |
-| `subscript_on_cast` | 195 | 17 |
+| `subscript_on_cast` | 194 | 17 |
 | `reinterpret_arith` | 187 | 35 |
-| `cast_int_arith` | 14 | 8 |
+| `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
 
@@ -264,7 +264,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| libs/monolib/src/scn/UnkClass_8047E110.cpp | 4 | 1 | 3 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
+| libs/monolib/src/scn/UnkClass_8047E110.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 5 | 4 |
 | libs/monolib/src/scn/code_8047D2AC.cpp | 3 | 4 | 10 | 8 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 2 | 3 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 2 | 0 | 6 | 26 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 44 | 0 |
@@ -2229,16 +2229,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
-  "goto_count": 27,
+  "goto_count": 20,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 4,
-  "ptr_sites_accepted": 2,
+  "ptr_sites": 5,
+  "ptr_sites_accepted": 4,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 3,
   "void_ptr": 1
  },
  "libs/monolib/src/scn/code_8047D2AC.cpp": {

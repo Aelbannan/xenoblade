@@ -115,3 +115,7 @@ namespace cf{
     };
 
 } //namespace cf
+
+// Splits a landmark/map row's resource token into its map and area ids (true
+// when the token is valid). Defined in CfBdat.cpp.
+bool bdatUnpackRes(u16* mapId, u16* areaId, int row);

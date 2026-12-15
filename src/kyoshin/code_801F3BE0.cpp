@@ -144,7 +144,7 @@ CGimmickGlobal* __dt__801F3C08(CGimmickGlobal* self, int flags) {
 // tables in order, stopping at the first failure. The save-off family is
 // spawned inline from ::cf::CfBdat::spCurGimSvOffFileData (0x88-byte objects); the enemy family
 // (GimSpawnEnemies) runs only when every other family fit in the 0x80 slots.
-void GimSpawnAll(CGimmickGlobal* self, void* obj) {
+void GimSpawnAll(CGimmickGlobal* self) {
     self->mFlags = 0;
     self->field_0x200 = 0;
     self->field_0x21C = 0.0f;

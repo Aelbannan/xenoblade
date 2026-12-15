@@ -43,7 +43,6 @@ namespace cf { class CfGameManager; }
 #include "kyoshin/CTaskGameApi.hpp"
 // (CUIWindowManagerApi.hpp omitted: conflicts with this TU's closure.)
 
-extern "C" void UIWin_FlagBufClear();
 
 // The BFC38/BFE8C shields are gone: all headers in this TU's chain now share
 // one extern "C" form per symbol (BFC38 unified on the u16-returning
@@ -1145,8 +1144,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     if (eff->unk78 & 0x8000) {
         sub->field_824 |= 0x20000;
         CtrlRemote_SetSharedBit(0x30e3, 0);
-        UIWin_BuildFlagBuf(0x375);
-        UIWin_FlagBufClear();
+        UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
     }
     if (obj->unk64 & 0x4) {
         u16 h = obj->unk8C_3;
@@ -1717,8 +1715,7 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
                     p->field_824 |= 0x10000;
                     if (p->field_824 & 0x20000) {
                         CtrlRemote_SetSharedBit(0x30e3, 0);
-                        UIWin_BuildFlagBuf(0x375);
-                        UIWin_FlagBufClear();
+                        UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
                     }
                     continue;
                 }

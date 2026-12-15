@@ -86,7 +86,7 @@ public:
 
     void clearMapItems();
     int placeMapItemPick(u32 row, void* item, int pick);
-    void setItemEnable(void* arg);
+    void setItemEnable(u32 enable);
     int updateMapItems(ml::CVec3* pos);
     void tryPickupMapItem();
 

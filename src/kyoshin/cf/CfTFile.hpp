@@ -138,6 +138,8 @@ extern const float gCfTFrameRate;
 // per-TU C-linkage prototype.
 int CfTFile_LoadEventArchive(CfTFile* self, u32 param);
 void CfTFile_CancelResetNibble(CfTFile* self);
+// Nonzero while the stream has no active file handle (+0x828 == 0).
+u32 CfTFile_TestField828(u8* fileBytes);
 void CfTFile_CancelResetFull(CfTFile* self);
 void CfTFile_CopyPayload(CfTFile* dst, CfTFile* src);
 float CfT_PlayRateGet();

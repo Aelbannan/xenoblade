@@ -230,7 +230,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
 // id 4 and pokes character slots 1..13.
 int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
     if (!(gmGameFlags & 0x400000)) {
-        cf::CfGameManager::func_8008413C(arg2, 1);
+        cf::CfGameManager::warpToLandmark(arg2, 1);
         cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
         gmGlobalFlag46 = 0x5A;
     }
@@ -602,7 +602,7 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
 }
 
 int CfResBuffer::call82C48(u16, u32, u32*, u32) {
-    cf::CfGameManager::func_80082C48(mManager->unk94[0]);
+    cf::CfGameManager::setFieldLeader(mManager->unk94[0]);
     return 0;
 }
 
@@ -642,7 +642,7 @@ int CfResBuffer::fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4) {
 }
 
 int CfResBuffer::call86778(u16, u32, u32*, u32) {
-    mManager->func_80086778();
+    mManager->spawnLandmarkColliders();
     return 0;
 }
 
@@ -687,8 +687,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
         return 1;
     }
     gmGameFlags &= ~0x100;
-    // Retail invokes the reset hook with a null this pointer.
-    ((cf::CfGameManager*)NULL)->func_80085FB8();
+    cf::CfGameManager::func_80085FB8(0);
     CfScript_ClearReq2();
     setMonoFlag(0);
     return 0;

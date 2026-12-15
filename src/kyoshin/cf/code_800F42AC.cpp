@@ -5,9 +5,6 @@
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// NOTE: this import lost its declaring header (concurrent edits); restored
-// TU-locally so the TU keeps compiling.
-extern "C" void UIWin_FlagBufClear();
 
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -80,8 +77,7 @@ void cf::CVisionSub::reset() {
     if (field_824 & 0x20000) {
         if (UIWin_QueryPageFlag(0x375) == 0) {
             CtrlRemote_SetSharedBit(0x30e3, 0);
-            UIWin_BuildFlagBuf(0x375);
-            UIWin_FlagBufClear();
+            UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
         }
     }
     field_04 = 0;

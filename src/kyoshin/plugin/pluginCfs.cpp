@@ -80,7 +80,6 @@ extern "C" {
     void resetFieldState__Q22cf13CfGameManagerFv();
     void resetControllerState__Q22cf13CfGameManagerFv();
     void syncFieldAndBattle__Q22cf13CfGameManagerFv();
-    void func_80085FB8__Q22cf13CfGameManagerFv(int);
     void gmWalkByType();
     void setMonoFlag(int);
     void CollObjSetResIdPathName(void*, const char*, const char*);
@@ -881,7 +880,7 @@ int eventEnd(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, 1);
         val = vmArgIntGet(2, arg);
     }
-    func_80085FB8__Q22cf13CfGameManagerFv(val);
+    cf::CfGameManager::func_80085FB8(val);
     return 0;
 }
 

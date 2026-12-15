@@ -139,7 +139,7 @@ L2DBC:
     if (cf::CBattleManager::getInstance() != 0) {
         cf::CBattleManager::getInstance()->unk194.setClamped(0);
     }
-    func_80084654__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::beginGameOver(1);
 L2DE0:
     // Move-value changed?
     if (mActor->CActorParam_getDamageScale() == 0.0f) return;
@@ -157,7 +157,7 @@ L2DE0:
         f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
         if (!(mField3A0 >= frames)) goto L2EA0;
     }
-    func_80084654__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::beginGameOver(0);
     mField3A0 = 0.0f;
 L2EA0:
     // Track the battle manager's current target record; when the flag probe
@@ -217,7 +217,7 @@ L3030:
             !(mActor->unk3374 & 0x02000000)) goto L30CC;
     }
 L30C4:
-    func_80084654__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::beginGameOver(0);
 L30CC:
     // Battle-object flag word still armed?
     if (mActor->mTarget[0] == 0) goto L30F0;
@@ -225,7 +225,7 @@ L30CC:
           0x100)) {
         goto L30F0;
     }
-    func_80084654__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::beginGameOver(0);
 L30F0:;
     }
 L30FC:

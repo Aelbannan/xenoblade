@@ -464,14 +464,14 @@ void gflagNandMask(int mask) {
     gEventSequenceFlags = gEventSequenceFlags & ~mask;
 }
 
-// to `self` via setItemEnable, each null-guarded.
-void bindPadSubobjects(UnkClass_805764CC* mgr) {
+// Turns the map and value item managers' hikari items on or off.
+void bindPadSubobjects(u32 enable) {
     UnkClass_805764CC* obj = getInstance();
     if (obj->mMapItemManager != nullptr) {
-        obj->mMapItemManager->setItemEnable(mgr);
+        obj->mMapItemManager->setItemEnable(enable);
     }
     if (obj->mValueItemManager != nullptr) {
-        obj->mValueItemManager->setItemEnable(mgr);
+        obj->mValueItemManager->setItemEnable(enable);
     }
 }
 void init_1CDC(){}
@@ -508,18 +508,15 @@ extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr) {
     UnkClass_805764CC* obj = getInstance();
     if (gflagHasMask(2) == 0) {
         resetSubManagers(obj);
-        // Retail passes no second arg (r4 dead at callee); the 1-param
-        // pointer type skips li r4,0 while the matched 2-arg definition
-        // in this TU stays untouched.
-        ((void (*)(UnkClass_805764CC*))notifyObjCA0D48)(obj);
+        notifyObjCA0D48(obj);
     }
     tickPadSubobjects(obj);
     tickMineSubobject(obj);
-    ((void (*)(UnkClass_805764CC*))notifyObjCFCccc)(obj);
+    notifyObjCFCccc(obj);
 }
 void init_1F2C(){}
-void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->LoadBdatTables();}}
-void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
+void notifyObjCA0D48(UnkClass_805764CC* mgr){if (mgr->field_0xCA0){mgr->field_0xCA0->LoadBdatTables();}}
+void notifyObjCA0810(UnkClass_805764CC* mgr){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
 
 // us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
 void setCA0ScaleFloat(UnkClass_805764CC* mgr) {
@@ -554,7 +551,7 @@ void releasePadObjects(UnkClass_805764CC* mgr) {
         hikariSetFlagBit1((void*)mgr->field_0xD00);
     }
 }
-void notifyObjCFCccc(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimSpawnAll(mgr->field_0xCFC, obj);}}
+void notifyObjCFCccc(UnkClass_805764CC* mgr){if (mgr->field_0xCFC){GimSpawnAll(mgr->field_0xCFC);}}
 void notifyObjCFC5b4(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimUpdateGlobal(mgr->field_0xCFC, obj);}}
 // TEST_FUNC_205C
 void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mineUpdateAll(mgr->field_0xCAC, obj);}}

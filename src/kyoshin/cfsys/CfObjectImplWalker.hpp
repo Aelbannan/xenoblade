@@ -426,7 +426,6 @@ int rand(void);
 
 // Battle-manager effect/party helpers.
 void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
-u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
 
 // Action/art play + system helpers.
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);

@@ -1375,13 +1375,14 @@ extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
 extern "C" void tickPadSubobjects(UnkClass_805764CC* mgr);
-void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj);
+void notifyObjCA0D48(UnkClass_805764CC* mgr);
+void notifyObjCA0810(UnkClass_805764CC* mgr);
 void tickMineSubobject(UnkClass_805764CC* mgr);
-void notifyObjCFCccc(UnkClass_805764CC* mgr, void* obj);
+void notifyObjCFCccc(UnkClass_805764CC* mgr);
 void releasePadObjects(UnkClass_805764CC* mgr);
 extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr);
 void runMgrTeardownSeq(UnkClass_805764CC* mgr);
-void bindPadSubobjects(UnkClass_805764CC* mgr);
+void bindPadSubobjects(u32 enable);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.

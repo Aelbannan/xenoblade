@@ -70,7 +70,6 @@ cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectPc__FPQ
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" int findObjB48ById(int id);
-extern "C" void func_80084654__Q22cf13CfGameManagerFv(int flag);
 
 namespace ml {
 namespace math {

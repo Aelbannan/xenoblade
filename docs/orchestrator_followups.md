@@ -4636,3 +4636,58 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   ray start uses `ml::CVec3::add` (temp + set).
 - Near-misses: LoadBdatTables 97% (prologue float hoisting, pos copy), ProbePartyCollisions
   99.6% (paired-single scratch registers inside VEC3Add, fabs result register).
+
+## Game manager rebuilds (GM-REBUILD1, 2026-12-15)
+
+- `CfGameManager::beginGameOver(u32 faint)` (was the empty `func_80084654()`; callers in the PC
+  and walker implementations passed the faint flag through an extern) and
+  `CfGameManager::warpToLandmark(u16 landmarkId, u32 restart)` (was `func_8008413C`) are named
+  for what they do; there are no retail symbols, so the names and parameter names are ours.
+  beginGameOver is 99.5% (retail reloads `gmGameFlags` for the second test).
+- `readLandmarkPose` is a file-local inline that reads the landmark's jump position, yaw and
+  packed map/area through bdat, like `bdatGetPosXYZ` in CfBdat. Retail groups its locals as an
+  inlined helper's block, which is what lines the stack up; landed with a
+  `ban:single_use_inline +1` allowance. The column names come from the TU's existing
+  `lbl_eu_804FB824` string pool (`label +6` allowance) until the whole TU's pool is turned into
+  literals.
+- `notifyObjCA0D48`, `notifyObjCA0810`, `notifyObjCFCccc` and `GimSpawnAll` take one parameter:
+  the second argument was never read (r4 dead in every body), so the function-pointer casts in
+  `runMgrTeardownSeq` are gone. `GimSpawnAll` is C linkage, so only the declaration changed.
+- `UIWin_FlagBufClear(CFlagBuffer*)` is declared once in the UI window headers and takes the
+  buffer `UIWin_BuildFlagBuf` returns; CVision and code_800F42AC lost their local zero-argument
+  externs.
+
+## Game manager rebuilds, second batch (GM-REBUILD2, 2026-12-15)
+
+- `setEventRunning(int running)` (was `func_80085978`; the script's checkEvent calls it): retail
+  takes the teardown path when the argument is set and the restore path when it is clear (the
+  old source had them swapped). 99.3%: retail reloads `gmGameFlags`/`gmPauseFlags` between a
+  bit test and its clear, which plain C++ CSEs. A trial `volatile` flag word fixed those reloads
+  but broke matched functions (setPauseMode), so it was dropped.
+- `bindPadSubobjects(u32 enable)`, `CfMapItemManager::setItemEnable(u32 enable)` and
+  `CfRes_callFunc_67F10()` now have their real parameter lists (the old pointer / unused
+  arguments were wrong; retail call sites never set r3 for CfRes_callFunc_67F10).
+- `spawnLandmarkColliders` (was `func_80086778`) builds each landmark's cylinder or rotated box
+  from BdatValue reads; the map id is an `int` local, as retail compares it signed. Its column
+  names read `lbl_eu_804FB824` directly (`label +9` allowance): a cached base pointer moves the
+  base out of r31.
+- `refreshPartyBattleStatus()` is a file-local inline used by three callers: it calls the real
+  CActorParam slots 0xA8/0xB8 on each party PC. The old code called the script plugin
+  `setGimmick(VMThread*)` and an unrelated `refreshGimmickObject`, or empty shim methods. The
+  `ItemListManager`/`ItemListNode` views and the `UnkArea70CE0` view (really
+  `gmBdatTextEntries`/`gmBdatNameEntry`, cleared with `BdatTextEntry::clear()`) are gone.
+- `func_80085FB8(int mode)`: both callers pass an argument (script value, or 0 from the event
+  queue) that the body never reads. Its final pause-mask clear is `~8`; the old `~0x10000000`
+  misread the wrap mask.
+- `setFieldLeader` (was `func_80082C48`) works on `cf::CfObjectPc` directly (slots 0x600/0x604
+  are `triggerActionRefreshA/B`).
+- `writeVec3f`/`copyVec3Words` look like the out-of-line `ml::CVec3(f32,f32,f32)` ctor and
+  assignment (the 0x80080BD4-0x80084AF8 dont_inline block calls them where retail builds a
+  temporary); renaming them is left for a pass over their 14 users. func_8008064C stays at 95%
+  until then.
+
+- 2026-12-15 cp15: faithful baseline CfGameManager 78 -> 93 raised by hand. The rise is the
+  `hard:label +6` (GM-REBUILD1) and `hard:label +9` (GM-REBUILD2) that the land gate accepted with
+  reasons: warpToLandmark/readLandmarkPose and spawnLandmarkColliders read their BDAT column names
+  straight from the TU's `lbl_eu_804FB824` string pool, as retail does. Regain by converting the
+  TU's string pool to literals (one pass over the whole TU).

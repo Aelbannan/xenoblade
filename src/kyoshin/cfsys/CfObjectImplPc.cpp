@@ -247,7 +247,7 @@ L_tail:
                     } else {
                         // No other actors queued: drop every player into the
                         // battle-start state.
-                        func_80084654__Q22cf13CfGameManagerFv(0);
+                        cf::CfGameManager::beginGameOver(0);
                         for (u32 i = 0; i < 3; i++) {
                             cf::CfObjectActor* pl =
                                 MapFx_ResolveOwner(

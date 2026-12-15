@@ -88,30 +88,6 @@ public:
 // ((u8*)rawObj + 0x3E9C, same idiom as CfObjectActor.cpp) and dispatches its
 // real slots 0x10/0x20 (CObjectState::setStateBitFlag/clearStateFlags8).)
 
-// Data-area blocks at 0x80570CE0 (offsets +0x978 and +0xA18) cleared by
-// func_800853C8 (byte/word stores at 0x00, 0x20, 0x24, 0x44, 0x50, 0x70,
-// 0x74, 0x94).
-struct Unk70CE0Entry {
-    u8 field_0x0[0x20];
-    u32 field_0x20;
-    u8 field_0x24[0x20];
-    u32 field_0x44;
-    u8 field_0x48[0x8];
-    u8 field_0x50;
-    u8 field_0x51[0x1F];
-    u32 field_0x70;
-    u8 field_0x74;
-    u8 field_0x75[0x1F];
-    u32 field_0x94;
-};
-
-struct UnkArea70CE0 {
-    u8 field_0x0[0x978];
-    Unk70CE0Entry entryA;      // 0x978
-    u8 gap[0x8];               // 0xA10-0xA17
-    Unk70CE0Entry entryB;      // 0xA18
-};
-
 // Byte-offset view used by func_8007CF64: reads a text-area value/enabled
 // pair at +0x48 / +0x4C from an entry base (or entry+0x24 secondary block).
 struct UnkTextAreaView {
@@ -349,7 +325,7 @@ public:
     static void resetBattleGauge();
     static void syncBattleState(void* object);
     static void processFieldEffects();
-    static void func_80082C48(cf::CfObjectMove* player);
+    static void setFieldLeader(cf::CfObjectMove* player);
     static CfObjectMove* getPlayerContainerForCam();
     static u32 playerHasSkillId(int playerIndex, u32 id);
     static s32 sumPlayerSkillValues(int playerIndex, int id);
@@ -384,15 +360,15 @@ public:
     static void resetPlayerEffectsA();
     static void resetPlayerEffectsB(u32 objectValue, u32 triggerFirstPlayer, float value);
     static void triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value);
-    static void func_8008413C(u16 first, u32 second);
-    void func_80084654();
+    static void warpToLandmark(u16 landmarkId, u32 restart);
+    static void beginGameOver(u32 faint);
     static void handleFieldTransition();
     static void processMapChange(u32 mask);
     static bool isFieldTransitionReady();
     static bool isFieldBlockedByFlag();
     static int isAnyFieldFlagSet();
     static void clearFieldFlagsA();
-    static void func_80084CA4(u32 first, u32 second, u32 third, bool enable);
+    static void func_80084CA4(u32 first, u32 second, u32 third, bool alternate);
     static void resetBattlePresentation();
     static void setPresentationFlag(bool enable);
 
@@ -405,16 +381,16 @@ public:
     static bool isSceneActive();
     static void cleanupMapEffects();
     static void updatePlayerContainers(u32 value);
-    static void func_80085978(int param);
+    static void setEventRunning(int running);
     static void loadFieldPartyState(u32 first, u32 second);
-    void func_80085FB8();
+    static void func_80085FB8(int mode);
     static void processFieldLoad();
     static void handleAreaChange(const char* name);
     static void clearBattleFlagsAndQueue();
     static bool processEventQueueB();
     static void handleBattleEnd();
     static void finalizeGameState();
-    void func_80086778();
+    void spawnLandmarkColliders();
     // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
     // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
     static void* getGimmickListHead();
@@ -473,7 +449,7 @@ bool probeReadyLists();
 extern "C" void func_80141B20(cf::CfGameManager* manager);
 void setMgrFixStrName(const char* name);
 bool probeReadyLists();
-s32 bindPadSubobjects(s32 value);
+void bindPadSubobjects(u32 enable);
 void gmTeardown();
 void gmResetSubMgrs();
 void gmCallNopA();
@@ -599,7 +575,7 @@ extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
 // callers cast at the use site.
 extern "C" void func_802959AC(cf::CHelpManager* object);
-// --- func_80086778 bdat-object collision imports (defined in CfObjectColl unit) ---
+// --- spawnLandmarkColliders bdat-object collision imports (defined in CfObjectColl unit) ---
 extern "C" void func_800AC110(void* gmObj, const void* pA, const void* pB, float f);
 extern "C" void func_800AC1BC(void* gmObj, const void* pA, const void* pB, float f);
 extern "C" void func_800AC450(void* gmObj, unsigned long a, unsigned long b);
@@ -636,7 +612,7 @@ extern "C" void func_800A2974(void* data, u16 value);
 extern "C" void func_8025EE7C(void* block, u32 value);
 extern u32 gmJoinArtsPointTable[];
 
-// --- imports for func_80084654 / func_80085978 / func_8007E9CC / func_8008413C ---
+// --- imports for beginGameOver / setEventRunning / func_8007E9CC / warpToLandmark ---
 namespace ml { class CVec3; }
 // Mangled global C++ function (retail func_800AD860__FPv) - NOT extern "C";
 // CfObjectMove.hpp declares the same prototype.
@@ -648,7 +624,7 @@ void CItem_clearSharedBox();
 int CCharVoiceMan_EnqueueFaintVoice(void);
 
 extern "C" void func_8011C2FC();
-void CfRes_callFunc_67F10(s32 value);
+void CfRes_callFunc_67F10();
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 class CItemImplInstances;
 struct CItemData;
@@ -669,6 +645,6 @@ extern "C" void func_80199678(void* ctrl, int flag); // 2-arg form per CtrlMoveP
 // zero vector constant exported by the ml unit. Declared by
 // CfGameManagerUnityHelpers.hpp (ResetVectorWords view) in this TU; a global
 // extern here would clash with that declaration's type.
-// Event-done halfword counters read by func_8008413C.
+// Event-done halfword counters read by warpToLandmark.
 extern u16 gmGlobalFlag42;
 extern u16 gmGlobalFlag44;

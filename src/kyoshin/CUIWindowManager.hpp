@@ -172,6 +172,8 @@ extern const u8 lbl_804FC1D0[0x70];  // per-table base offsets (rodata)
 // buffer, marks it active, refreshes per-table entry pointers, scans every
 // table's rows for `row + baseOffset[i] == target`.
 extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
+// Clears every byte flag of a built flag buffer (defined in this TU).
+extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf);
 // Record-building sibling that callers reach through the retail C name.
 extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 

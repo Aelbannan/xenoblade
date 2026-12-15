@@ -15,6 +15,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // real actor hierarchy (CfObjectMove at +0x3E9C)
 #include "kyoshin/cf/object/CfObjectTbox.hpp"  // real Tbox object (field_73C)
 #include "monolib/util/reslist.hpp"  // real _reslist_base layout for the manager list
+#include "monolib/util/fixed_vector.hpp"
 #include "monolib/scn/CScn.hpp"  // real CScn scene type for the frame-delta query
 #include "monolib/util/CPathUtil.hpp"
 #include <string.h>
@@ -124,9 +125,8 @@ u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 
 int CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags);
 
-// Slot-name format string ("%s%s") and the "_ppp" name prefix pointer.
+// Slot-name format string ("%s%s").
 extern const char lbl_eu_80503BFC[];
-extern const char* lbl_eu_806624E8;
 
 // Collection-state helpers (raw retail symbol spellings).
 extern u32 gmGameFlags;
@@ -233,6 +233,9 @@ struct SlotNameState {
     CNameSource* src08;   // +0x08
 };
 
+// Prefix the slot names are matched with ("_ppp" + slot number).
+const char* sSlotNamePrefix = "_ppp";
+
 // 0x114: for each of the 32 slots, build the "_pppNN" name from the slot
 // index and look it up in the suffix-name source at +8; store the matching
 // index in the 0xC..0x2B byte array and flag the record dirty at +0x2C.
@@ -249,7 +252,7 @@ extern "C" void CPartsChange_ResolveSlotNames(cf::CPartsChange* rec, u8 flag, CN
             ml::FixStr<16> name;
             ml::FixStr<16> num;
             ml::CPathUtil::itoa(num, (int)i, 2);
-            name.format(lbl_eu_80503BFC, lbl_eu_806624E8, num.c_str());
+            name.format(lbl_eu_80503BFC, sSlotNamePrefix, num.c_str());
             for (idx = 0; (u32)idx < n; idx++) {
                 if (strstr(rec->mField08->getName((u32)idx),
                            name.c_str()) != 0) break;
@@ -324,6 +327,23 @@ extern "C" void CPartsChange_SyncSlotState(cf::CPartsChange* rec, u32 idx, int f
     }
 }
 
+extern u32 gCurFldMapRow;
+
+// 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
+// (0 means 1), set the 0x14 delay to 1800 and the 0x10 timer to 60 * 30 *
+// (float)row, then wipe the 9-byte name at +0x42.
+void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
+    elem->field_1E &= (u16)~0x4u;
+    u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sPartsChangeColumnNames,
+                                       (s32)gCurFldMapRow);
+    u8 row = *(u8*)&val;
+    if (row == 0) row = 1;
+    f32 v = 60.0f * (30.0f * (f32)row);
+    elem->field_10 = v;
+    elem->field_14 = 1800.0f;
+    memset(elem->field_42, 0, 9);
+}
+
 // 0x15C: full manager construction -- the reslist member's base+derived
 // vtables with a self-linked sentinel, counters/flags, the 0xA40 work-buffer
 // wipe, the manager globals, then a freshly reserved 16-slot actor list.
@@ -358,7 +378,6 @@ cf::CPartsChangeMan::~CPartsChangeMan() {
 
 extern "C" u32 spPartsActorTable;
 extern "C" int spPartsLandmarkTable;
-extern "C" void CPartsChange_FlushChangeList(u8* mgr);
 
 extern "C" void* CPartsChange_GetActorTable(void) { return (void*)spPartsActorTable; }
 
@@ -417,7 +436,7 @@ done:;
 
 int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
 
-extern "C" void CPartsChange_DispatchChangeList(u8* mgr) { CPartsChange_FlushChangeList(mgr); }
+void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 
 extern void* findObjectById(int);
 int lookupWorkAtAddr(void* addr);
@@ -428,63 +447,30 @@ extern "C" s16 sPartsChangeLoadState;
 // table has bit0 set, resolve up to 16 object ids through findObjectById,
 // keep those that pass lookupWorkAtAddr, then notify each via gmFileObject
 // and reset the list / 0xA40-byte work buffer.
-extern "C" void CPartsChange_FlushChangeList(u8* mgr) {
-    struct Slot {
-        int id;
-        u32 pad;
-    };
-    struct Node {
-        Node* next;
-        u32 pad04;
-        cf::CPartsChangeWorkSlot* work;
-    };
-
-    Node* sentinel = *(Node**)(mgr + 0xA80C);
-    Node* node = sentinel->next;
-    void* found[96];
-    u32 count = 0;
-
-    while (node != sentinel) {
-        Slot* slots = reinterpret_cast<Slot*>(node->work->mSlots);
-        if ((node->work->mFieldA0 & 1) != 0) {
-            int i;
-            for (i = 0; i < 16; i++, slots++) {
-                void* p = findObjectById(slots->id);
-                cf::CfObjectActor* q = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(p));
-                if (q != 0) {
-                    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(q)) != 0) {
-                        found[count++] = static_cast<cf::CfObjectMove*>(q);
-                    }
+void cf::CPartsChangeMan::FlushChangeList() {
+    mtl::fixed_vector<cf::CfObjectMove*, 96> found;
+    cf::CfObjectActor* actor;
+    for (reslist<cf::CfPartyInfo*>::iterator it = mPartyList.begin(); it != mPartyList.end(); ++it) {
+        cf::CPartsChangeWorkSlot* work = reinterpret_cast<cf::CPartsChangeWorkSlot*>(*it);
+        if ((work->mFieldA0 & 1) != 0) {
+            for (int i = 0; i < 16; i++) {
+                actor = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById(work->mSlots[i][0])));
+                if (actor != 0 && lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(actor)) != 0) {
+                    found.push_back(actor);
                 }
             }
         }
-        node = node->next;
     }
-
-    {
-        u32 i;
-        for (i = 0; i < count; i++) {
-            gmFileObject(found[i]);
-        }
+    for (cf::CfObjectMove** obj = found.begin(); obj != found.end(); obj++) {
+        gmFileObject(*obj);
     }
-
-    cf::CPartsChangeMan* man = reinterpret_cast<cf::CPartsChangeMan*>(mgr);
-    man->mField9800 = 0;
-    man->mFieldA804 = 0;
-    {
-        Node* n = sentinel->next;
-        while (n != sentinel) {
-            Node* cur = n;
-            n = n->next;
-            cur->next = 0;
-        }
-        sentinel->next = sentinel;
-        ((u32*)sentinel)[1] = (u32)sentinel;
-    }
-    memset(man->mWork, 0, sizeof(man->mWork));
-    man->mFieldB272 = 5;
-    man->mFieldB270 = 1;
-    man->mFieldB274 = 0;
+    mField9800 = 0;
+    mFieldA804 = 0;
+    mPartyList.clearList();
+    memset(mWork, 0, sizeof(mWork));
+    mFieldB272 = 5;
+    mFieldB270 = 1;
+    mFieldB274 = 0;
     sPartsChangeLoadState = 0;
 }
 
@@ -545,18 +531,43 @@ extern "C" void* CPartsChange_FindActorById(void* table, u32 id) {
     return result;
 }
 
-void CPartsChange_InitActorTable(){}
+// Wipe the 0x80-byte slot table then re-seed the 0x90..0xA2 block.
+inline void cf::CPartsChangeWorkSlot::reset() {
+    memset(this, 0, 0x80);
+    f32 zero = sPartsChangeZeroF;
+    mFieldA2 = 0;
+    mFieldA0 = 0;
+    mField90 = zero;
+    mField94 = 0;
+    mField98 = 0;
+    mField9A = 0;
+}
+
+// Claim the first free work slot (bit 0 of +0xA0 clear) for id: reset it,
+// stamp it with the running serial (which skips 0 on wrap) and queue it on
+// the +0xA808 list. Returns the slot, or null when all 16 are taken.
+cf::CPartsChangeWorkSlot* cf::CPartsChangeMan::AcquireWorkSlot(u16 id) {
+    cf::CPartsChangeWorkSlot* slot = 0;
+    for (int i = 0; i < 16; i++) {
+        if ((mWork[i].mFieldA0 & 1) == 0) {
+            slot = &mWork[i];
+            mWork[i].reset();
+            mWork[i].mField94 = mFieldB270;
+            mWork[i].mFieldA0 |= 1;
+            mWork[i].mField9E = id;
+            mFieldB270++;
+            if (mFieldB270 == 0) {
+                mFieldB270++;
+            }
+            mPartyList.push_back(reinterpret_cast<cf::CfPartyInfo*>(slot));
+            break;
+        }
+    }
+    return slot;
+}
 // 0x54: wipe the 0x80-byte actor entry then re-seed its 0x90..0x9A block.
 void CPartsChange_InitActorEntry(u8* entryRaw) {
-    cf::CPartsChangeWorkSlot* entry = reinterpret_cast<cf::CPartsChangeWorkSlot*>(entryRaw);
-    memset(entry, 0, 0x80);
-    f32 zero = sPartsChangeZeroF;
-    entry->mFieldA2 = 0;
-    entry->mFieldA0 = 0;
-    entry->mField90 = zero;
-    entry->mField94 = 0;
-    entry->mField98 = 0;
-    entry->mField9A = 0;
+    reinterpret_cast<cf::CPartsChangeWorkSlot*>(entryRaw)->reset();
 }
 
 u16 cf::CPartsChangeWorkSlot::GetField9E() { return mField9E; }
@@ -568,36 +579,68 @@ u16 cf::CPartsChangeWorkSlot::GetField9E() { return mField9E; }
 // VecMath_PushApartCircles into a scratch vector that is accumulated on success.
 // The gimmick list returned by getReslistB48 is a real reslist of
 // cf::CfObject pointers (the CfObjectMove sub-object base).
-extern "C" int VecMath_PushApartCircles(void* a, void* b, f32 c, f32 d, void* out);
+extern "C" int VecMath_PushApartCircles(const ml::CVec3* a, const ml::CVec3* b, f32 c, f32 d, ml::CVec3* out);
+extern "C" int VecMath_GroundProbeDown(ml::CVec3* pos, ml::CVec3* out, int filter, f32 depth, f32 slope);
 
-int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, u8* arg2, f32 f1) {
+int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32 f1) {
     *out = ml::CVec3::zero;
     ml::CVec3 tmp;
     s32 count = 0;
-    _reslist_node<cf::CfObject*>* sentinel = getReslistB48()->mStartNodePtr;
-    for (_reslist_node<cf::CfObject*>* node = sentinel->mNext; node != sentinel; node = node->mNext) {
-        cf::CfObject* item = node->mItem;
+    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>::iterator it = list->begin();
+    while (it != list->end()) {
+        cf::CfObject* item = *it;
+        ++it;
         f32 a = item->CfObject_getObjScale();
         ml::CVec3* p = item->CfObject_getPosVector();
-        if (VecMath_PushApartCircles(arg2, p, f1, a, &tmp) != 0) {
-            out->x += tmp.x;
-            out->y += tmp.y;
-            out->z += tmp.z;
+        if (VecMath_PushApartCircles(pos, p, f1, a, &tmp) != 0) {
+            nw4r::math::VEC3Add(*out, *out, tmp);
             count++;
         }
     }
     if (count > 0) {
         f32 s = lbl_eu_80667AD0 / (f32)count;
-        out->x *= s;
-        out->y *= s;
-        out->z *= s;
+        nw4r::math::VEC3Scale(*out, *out, s);
     } else {
-        *out = *(ml::CVec3*)arg2;
+        *out = *pos;
     }
-    return count != 0;
+    return count > 0;
 }
 
-void CPartsChange_ComputeSpawnPoseBlend(){}
+// Per-attempt radius falloff for the spawn scatter: the first try may land at
+// the full radius, each retry pulls in closer until the last one sits on base.
+static f32 sSpawnScatterFalloff[5] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
+
+// Scatter out around base: up to five tries at a random heading and a random
+// fraction of radius (scaled by the falloff table). Without probing the first
+// try is taken as is; otherwise a try counts once a ground probe below it hits
+// (snapping onto the ground and nudging off nearby gimmicks). Returns the last
+// heading drawn, in degrees.
+int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bool probe, f32 radius, f32 gimmickRadius) {
+    int angle;
+    for (int i = 0; i < 5; i++) {
+        angle = ml::math::mtRand(360);
+        int percent = ml::math::mtRand(100);
+        *out = *base;
+        f32 dist = radius * (sSpawnScatterFalloff[i] * (0.01f * (f32)percent));
+        f32 rad = (f32)angle * ml::deg2rad;
+        out->x += dist * nw4r::math::CosRad(rad);
+        out->z += dist * nw4r::math::SinRad(rad);
+        if (!probe) {
+            return angle;
+        }
+        ml::CVec3 ground;
+        if (VecMath_GroundProbeDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(45.0f * ml::deg2rad))) {
+            *out = ground;
+            ml::CVec3 avg;
+            if (CPartsChange_AverageGimmickOffsets(&avg, out, 2.0f * gimmickRadius)) {
+                *out = avg;
+            }
+            return angle;
+        }
+    }
+    return angle;
+}
 
 void CPartsChange_ApplyPoseToPlayer(){}
 
@@ -632,22 +675,7 @@ void CPartsChange_CheckPlayerReload(){}
 class CScn;
 
 CScn* CfRes_getScene();
-extern u32 gCurFldMapRow;
 
-// 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
-// (0 means 1), set the 0x14 delay to 1800 and the 0x10 timer to 60 * 30 *
-// (float)row, then wipe the 9-byte name at +0x42.
-void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
-    elem->field_1E &= (u16)~0x4u;
-    u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sPartsChangeColumnNames,
-                                       (s32)gCurFldMapRow);
-    u8 row = *(u8*)&val;
-    if (row == 0) row = 1;
-    f32 v = 60.0f * (30.0f * (f32)row);
-    elem->field_10 = v;
-    elem->field_14 = 1800.0f;
-    memset(elem->field_42, 0, 9);
-}
 
 // Per-frame speed decay across the party-change element array.
 void CPartsChange_UpdateElemSpeeds(CfPartsManager* mgr) {
@@ -1530,8 +1558,8 @@ __attribute__((aligned(8))) __attribute__((used)) const unsigned char __tail_kyo
     0x00, 0x00, 0x00, 0x00
 };
 
-__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) unsigned char __tail_kyoshin_cf_CPartsChange_sdata[0x48] = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+__declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) unsigned char __tail_kyoshin_cf_CPartsChange_sdata[0x40] = {
+    0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x65, 0x6E, 0x65, 0x3F, 0x49, 0x44, 0x00, 0x00, 0x65, 0x6E, 0x65, 0x3F,
     0x50, 0x65, 0x72, 0x00, 0x65, 0x6E, 0x65, 0x3F, 0x6E, 0x75, 0x6D, 0x00,

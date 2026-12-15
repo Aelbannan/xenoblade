@@ -64,11 +64,10 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 
 extern "C" void CfRes_releaseCachedBase(int flag);
-extern "C" void CPartsChange_FlushChangeList(unsigned long a, void* b);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
-extern "C" void CPartsChange_InitChangeRecord(unsigned long a, void* b);
-extern "C" void CPartsChange_LoadBdatTables(unsigned long a, void* b);
-extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
+extern "C" void CPartsChange_InitChangeRecord(cf::CPartsChangeMan* a, void* b);
+extern "C" void CPartsChange_LoadBdatTables(cf::CPartsChangeMan* a, void* b);
+extern "C" void CPartsChange_UpdatePartyState(cf::CPartsChangeMan* a, float b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -247,7 +246,6 @@ void spawnObjFromRes(cf::CfObject* obj) {
 // us-800b23f8 - resetSubManagers
 // Reset pass over the singleton: copy the default float, then release each
 // optional sub-object (each null-guarded) with its own teardown entry point.
-extern "C" void CPartsChange_DispatchChangeList(u32 obj);
 extern "C" void mineReleasePoints(u32 obj);
 void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
@@ -259,7 +257,7 @@ void resetSubManagers(UnkClass_805764CC* mgr) {
     extern const float lbl_eu_806669D8;
     lbl_eu_80663EDC = lbl_eu_806669D8;
     if (mgr->field_0xCA0 != 0) {
-        CPartsChange_DispatchChangeList(mgr->field_0xCA0);
+        mgr->field_0xCA0->DispatchChangeList();
     }
     if (mgr->mMapItemManager != nullptr) {
         mgr->mMapItemManager->clearMapItems();
@@ -523,7 +521,7 @@ extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr) {
 }
 void init_1F2C(){}
 void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_LoadBdatTables(mgr->field_0xCA0, obj);}}
-void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_FlushChangeList(mgr->field_0xCA0, obj);}}
+void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
 
 // us-800b2820 - field_0xCA0; if nonzero tail-call CPartsChange_UpdatePartyState(field, const)
 void setCA0ScaleFloat(UnkClass_805764CC* mgr) {
@@ -1367,7 +1365,7 @@ void* lookupCA0ById(u32 id) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1388,7 +1386,7 @@ extern "C" void* lookupCA0By45C0(UnkClass_805764CC* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1407,7 +1405,7 @@ void* lookupCA0BySelf(void* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorByObj(ca0, obj);
     }
@@ -2589,7 +2587,7 @@ void buildSingleton(UnkClass_805764CC* mgr) {
     allocTboxPool(&mgr->field_0xC48, CfRes_getAllocHandle(), 0x14);
     ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
 
-    mgr->field_0xCA0 = (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
+    mgr->field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
     mgr->mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
     mgr->mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
     CGimmickGlobal* gimmick = (CGimmickGlobal*)mtl::MemManager::allocate(0x220, CfRes_getAllocHandle());
@@ -2643,7 +2641,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
         mgr->mMapItemManager = nullptr;
     }
     if (mgr->field_0xCA0 != 0) {
-        delete (cf::CPartsChangeMan*)mgr->field_0xCA0;
+        delete mgr->field_0xCA0;
         mgr->field_0xCA0 = 0;
     }
     if (mgr->field_0xCFC != 0) {
@@ -2715,7 +2713,7 @@ int scanBattleReady() {
     void* list;
     u8* inst = (u8*)sFactoryMgrInstance;
     if (*(u32*)(inst + 0xCA0) != 0) {
-        CPartsChange_UpdatePartyState(*(u32*)(inst + 0xCA0), sReslistGaugeA);
+        CPartsChange_UpdatePartyState(*(cf::CPartsChangeMan**)(inst + 0xCA0), sReslistGaugeA);
     }
     list = getReslistB48();
     cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;

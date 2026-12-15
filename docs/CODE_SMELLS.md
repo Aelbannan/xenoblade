@@ -11,16 +11,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4117 |
-| extern "C" declarations (non-lbl_*, imports) | 1306 |
-| extern "C" definitions (forced names) | 856 |
+| extern "C" (total lines) | 4112 |
+| extern "C" declarations (non-lbl_*, imports) | 1304 |
+| extern "C" definitions (forced names) | 854 |
 | `self`/register-style params | 1166 |
-| `void*` (params + locals) | 3413 |
-| raw pointer offset arithmetic | 881 |
+| `void*` (params + locals) | 3409 |
+| raw pointer offset arithmetic | 880 |
 | deref-through-cast arithmetic | 216 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2270 |
+| goto | 2235 |
 | member functions written as free `Owner_name(Owner*)` functions | 373 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4986 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -38,8 +38,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
-| src/kyoshin/code_800B06A4.cpp | 393 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
+| src/kyoshin/code_800B06A4.cpp | 389 |
 | libs/monolib/src/coli/code_804B0924.cpp | 374 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
 
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12880 | 1953420 |
-| **clean** | 5381 | 864308 |
-| accepted but dirty | 2044 | 418260 |
+| **clean** | 5381 | 864552 |
+| accepted but dirty | 2044 | 418016 |
 | accepted, body unlocated | 5455 | 670852 |
 
 - Clean TUs (every target clean): **73** / 665
@@ -60,7 +60,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 854 |
+| void* | 853 |
 | extC-def | 564 |
 | reint-cast | 515 |
 | pseudo-member | 181 |
@@ -96,14 +96,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1760  |  inside accepted functions: **319**  |  unmatched: 1441
+- expression sites: 1757  |  inside accepted functions: **319**  |  unmatched: 1438
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 615 | 157 |
-| `ptr_offset_deref` | 393 | 69 |
+| `ptr_offset_deref` | 391 | 69 |
 | `cast_byte_offset_deref` | 351 | 33 |
-| `subscript_on_cast` | 196 | 17 |
+| `subscript_on_cast` | 195 | 17 |
 | `reinterpret_arith` | 191 | 35 |
 | `cast_int_arith` | 14 | 8 |
 
@@ -427,7 +427,7 @@ Top TUs by view debt:
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 22 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 56 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
+| src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 21 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 18 | 2 |
 | src/kyoshin/cf/CBattleManager.cpp | 43 | 1 | 0 | 101 | 80 | 37 | 0 | 0 | 102 | 0 | 8 | 0 | 0 | 0 | 88 | 4 |
@@ -435,7 +435,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 33 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 11 | 1 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CPartsChange.cpp | 14 | 25 | 0 | 30 | 5 | 0 | 0 | 0 | 2 | 7 | 43 | 0 | 0 | 0 | 7 | 2 |
+| src/kyoshin/cf/CPartsChange.cpp | 14 | 23 | 0 | 27 | 5 | 0 | 0 | 0 | 2 | 7 | 43 | 0 | 0 | 0 | 5 | 2 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -535,7 +535,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 33 | 30 | 0 | 202 | 48 | 7 | 0 | 0 | 53 | 5 | 9 | 0 | 0 | 0 | 65 | 3 |
+| src/kyoshin/code_800B06A4.cpp | 31 | 30 | 0 | 201 | 47 | 7 | 0 | 0 | 53 | 5 | 9 | 0 | 0 | 0 | 64 | 3 |
 | src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 0 | 1 | 0 | 0 | 27 | 0 | 32 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -4462,7 +4462,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/action/CActParamData.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 2,
-  "goto_count": 56,
+  "goto_count": 21,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 14,
@@ -4598,17 +4598,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CPartsChange.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 14,
-  "extern_c_nonlbl_def": 25,
+  "extern_c_nonlbl_def": 23,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 7,
   "ptr_arith": 5,
-  "ptr_sites": 7,
+  "ptr_sites": 5,
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 43,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 30
+  "void_ptr": 27
  },
  "src/kyoshin/cf/CPcEffect07.cpp": {
   "asm_insn_shim": 0,
@@ -5783,19 +5783,19 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/code_800B06A4.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 7,
-  "extern_c_nonlbl_decl": 33,
+  "extern_c_nonlbl_decl": 31,
   "extern_c_nonlbl_def": 30,
   "goto_count": 53,
   "init_side_effect": 0,
   "pseudo_member": 5,
-  "ptr_arith": 48,
-  "ptr_sites": 65,
+  "ptr_arith": 47,
+  "ptr_sites": 64,
   "ptr_sites_accepted": 3,
   "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "view_debt": 1,
   "view_total": 7,
-  "void_ptr": 202
+  "void_ptr": 201
  },
  "src/kyoshin/code_80135FDC.cpp": {
   "asm_insn_shim": 0,

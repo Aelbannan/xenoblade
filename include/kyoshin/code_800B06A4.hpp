@@ -10,6 +10,7 @@
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
+namespace cf { class CPartsChangeMan; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -833,7 +834,7 @@ public:
     reslist<cf::CfObject*> field_0xC28;
     reslist<cf::TboxInfo> field_0xC48;      // 0xC48 (0x38 bytes)
     reslist<cf::IFactoryEvent*> field_0xC80;
-    u32 field_0xCA0;
+    cf::CPartsChangeMan* field_0xCA0;
     cf::CfMapItemManager* mMapItemManager;    // 0xCA4
     cf::CfMapItemManager* mValueItemManager;  // 0xCA8 (a cf::CfValueItemManager)
     u32 field_0xCAC;

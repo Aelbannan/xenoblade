@@ -47,6 +47,7 @@ struct CPartsChangeWorkSlot {
     u32 GetField94();
     u16 GetField9E();
     void SetField8C(float val);
+    void reset();
 
     /* 0x00 */ u32 mSlots[16][2];
     /* 0x80 */ u8 mPad80[0xC];
@@ -65,6 +66,10 @@ class CPartsChangeMan {
 public:
     CPartsChangeMan();
     ~CPartsChangeMan();
+
+    CPartsChangeWorkSlot* AcquireWorkSlot(u16 id);
+    void DispatchChangeList();
+    void FlushChangeList();
 
     /* 0x0000 */ u8 mPad0000[0x9800];
     /* 0x9800 */ u32 mField9800;

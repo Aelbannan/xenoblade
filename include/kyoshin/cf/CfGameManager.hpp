@@ -180,9 +180,8 @@ namespace cf{
         // Party warp target (func_800838F4 stores it; CfResBuffer::partyRebuild
         // hands it to func_8007FF6C with mWarpYaw).
         ml::CVec3 mWarpPos;    // 0x0C
-        u16 field_0x18;
-        u8 field_0x1A[2];
-        u8 field_0x1C[8];
+        // Player 0 displacement over the last frame (func_8007F9C4).
+        ml::CVec3 mPlayerMove; // 0x18
         f32 mWarpYaw;          // 0x24
         // Script/event name: CfScript_MakeName writes it, func_8007E514 formats it.
         ml::FixStr<64> mScriptName;

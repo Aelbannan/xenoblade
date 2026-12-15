@@ -14,6 +14,7 @@
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -169,6 +170,28 @@ struct BdatTextEntry {
     float value;
     u8 enabled;
     u8 padding[3];
+
+    void clear() {
+        text[0] = 0;
+        textLength = 0;
+        secondaryText[0] = 0;
+        secondaryTextLength = 0;
+    }
+    bool textDiffers(const char* s) const { return strcmp(text, s) != 0; }
+    bool secondaryDiffers(const char* s) const { return strcmp(secondaryText, s) != 0; }
+    void setText(const char* s) {
+        textLength = strlen(s);
+        strcpy(text, s);
+    }
+    void setSecondary(const char* s) {
+        if (s != 0) {
+            secondaryTextLength = strlen(s);
+            strcpy(secondaryText, s);
+        } else {
+            secondaryText[0] = 0;
+            secondaryTextLength = 0;
+        }
+    }
 };
 
 struct Unk87588Data {
@@ -1170,35 +1193,22 @@ void cf::CfGameManager::enableGameFlag(u32 flags) {
 
 void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
                                                         float value, u8 enabled) {
-    BdatTextEntry* base = &gmBdatTextEntries[mode];
-    base->value = value;
-    base->enabled = enabled;
-    if (first == 0) {
-        if (base->textLength != 0) {
-            base->text[0] = 0;
-            base->textLength = 0;
-            base->secondaryText[0] = 0;
-            base->secondaryTextLength = 0;
-            gmGameFlags |= 8;
+    gmBdatTextEntries[mode].value = value;
+    gmBdatTextEntries[mode].enabled = enabled;
+    if (first != 0) {
+        BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
+        const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
+        const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
+        if (mode == 0) {
+            if (gmBdatTextEntries[mode].textDiffers(val_a) || gmBdatTextEntries[mode].secondaryDiffers(val_b)) {
+                gmGameFlags |= 8;
+            }
         }
-        return;
-    }
-    BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
-    const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
-    const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
-    if (mode == 0) {
-        if (strcmp(base->text, val_a) != 0 || strcmp(base->secondaryText, val_b) != 0) {
-            gmGameFlags |= 8;
-        }
-    }
-    base->textLength = strlen(val_a);
-    strcpy(base->text, val_a);
-    if (val_b != 0) {
-        base->secondaryTextLength = strlen(val_b);
-        strcpy(base->secondaryText, val_b);
-    } else {
-        base->secondaryText[0] = 0;
-        base->secondaryTextLength = 0;
+        gmBdatTextEntries[mode].setText(val_a);
+        gmBdatTextEntries[mode].setSecondary(val_b);
+    } else if (gmBdatTextEntries[mode].textLength != 0) {
+        gmBdatTextEntries[mode].clear();
+        gmGameFlags |= 8;
     }
 }
 
@@ -1222,33 +1232,20 @@ void cf::CfGameManager::queueBdatTextB(u32 first, u32 second, f32 value) {
 
 
 void cf::CfGameManager::func_8007C374(u32 first, u32 second, f32 value, u8 enabled) {
-    BdatTextEntry* base = &gmBdatNameEntry;
-    base->value = value;
-    base->enabled = enabled;
-    if (first == 0) {
-        if (base->textLength != 0) {
-            base->text[0] = 0;
-            base->textLength = 0;
-            base->secondaryText[0] = 0;
-            base->secondaryTextLength = 0;
+    gmBdatNameEntry.value = value;
+    gmBdatNameEntry.enabled = enabled;
+    if (first != 0) {
+        BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
+        const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
+        const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
+        if (gmBdatNameEntry.textDiffers(val_a) || gmBdatNameEntry.secondaryDiffers(val_b)) {
             gmGameFlags |= 8;
         }
-        return;
-    }
-    BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
-    const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
-    const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
-    if (strcmp(base->text, val_a) != 0 || strcmp(base->secondaryText, val_b) != 0) {
+        gmBdatNameEntry.setText(val_a);
+        gmBdatNameEntry.setSecondary(val_b);
+    } else if (gmBdatNameEntry.textLength != 0) {
+        gmBdatNameEntry.clear();
         gmGameFlags |= 8;
-    }
-    base->textLength = strlen(val_a);
-    strcpy(base->text, val_a);
-    if (val_b != 0) {
-        base->secondaryTextLength = strlen(val_b);
-        strcpy(base->secondaryText, val_b);
-    } else {
-        base->secondaryText[0] = 0;
-        base->secondaryTextLength = 0;
     }
 }
 
@@ -1298,7 +1295,7 @@ void cf::CfGameManager::resetManagerState() {
     manager->unk8C = 0;
     memset(manager->unk94, 0, sizeof(manager->unk94));
     CfResBuffer* object = manager->unkAC;
-    *reinterpret_cast<ml::CVec3*>(&manager->field_0x18) = ml::CVec3::zero;
+    manager->mPlayerMove = ml::CVec3::zero;
     object->clear();
     gmResetSubMgrs();
     Selector_GetInstance()->resetState();
@@ -2157,8 +2154,10 @@ bool cf::CfGameManager::syncBdatDataCache(s32 value, s32* current, u32 size) {
 }
 
 
+// Unreferenced in retail: reads the halfword at +0x18, where func_8007F9C4
+// stores the player displacement vector; its real owner is unknown.
 u16 cf::CfGameManager::getField18Value() {
-    return field_0x18;
+    return *reinterpret_cast<u16*>(&mPlayerMove);
 }
 
 u32 cf::CfGameManager::syncFieldData(u32 value, bool searchEntries) {
@@ -2784,7 +2783,49 @@ void cf::CfGameManager::setEventCounterA(u16 value) {
 
 u8 cf::CfGameManager::getGlobalFlag34() { return gmGlobalFlag34; }
 
-void cf::CfGameManager::func_8007F9C4() {}
+// cf::CfGameManager::func_8007F9C4 - per-frame field tick: runs the sound and
+// script managers, text callbacks, then tracks player 0 (frame displacement,
+// aim point and facing angle), the camera-event aim check, and the field
+// BGM/text-display ticks while the game sub-manager reports effect flags.
+void cf::CfGameManager::func_8007F9C4() {
+    CfGameManager* manager = getInstance();
+    CfSoundMan_UpdateAllRecords();
+    if (!CTaskGame::isFlag01Set() && !isSceneLoading()) {
+        CfScript_UpdateMgr();
+    }
+    CmText_DispatchCallbacks();
+    clrAnimGate();
+
+    CfObjectMove* player = getPlayer(0);
+    ml::CVec3 prevPos(0.0f, 0.0f, 0.0f);
+    if (player != nullptr) {
+        prevPos = *player->CfObject_getPosVector();
+    }
+    if (gmGlobalFlag46 != 0) {
+        gmGlobalFlag46--;
+    }
+    gmDispatchPair(player, gmGlobalFlag46 != 0);
+    if (player != nullptr) {
+        manager->mPlayerMove = *player->CfObject_getPosVector() - prevPos;
+        gmAimPoint = *player->CfObject_getPosVector();
+        gmNandFloat54 = player->CfObject_getScaledAngle();
+    }
+
+    if (manager->unkB4 != nullptr) {
+        manager->unkB4->checkAimAngles();
+    }
+    if (manager->unk90 != nullptr && manager->unk90->getEffectFlags() != 0) {
+        if ((gmGameFlags & 0x400000) == 0) {
+            manager->func_8007D1A0();
+            MenuSnd_CanPlayGate_9450();
+        } else {
+            gmTimerCounter = 0;
+            gmTransitionCounter = 0;
+        }
+        manager->func_8007CF64();
+    }
+    manager->updateVisionState();
+}
 
 void cf::CfGameManager::refreshCameraIfCurrentView() {
     if (CView::getCurrentView() == gmCurrentView) {

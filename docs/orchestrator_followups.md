@@ -4560,3 +4560,28 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   (retail symbols carry no `__2cf`).
 - CItem_rankVal: an unsigned if-chain compiles to a compare tree with signed cmpwi on every Wii
   compiler version; retail has cmplw. Unresolved.
+
+## Class rebuilds: action params, game manager, parts-change manager (APD/GM/PC batches, 2026-12-15)
+
+- CActParamData: the predicate helpers and the frame-window fix gave 10 more matches. Cb18 still differs.
+- CfGameManager text entries: `BdatTextEntry` got small inline methods (`clear`, `textDiffers`,
+  `setText`, ...). `return strcmp(...) != 0;` in an inline bool method is what produces retail's
+  neg/or/srwi. func_8007C198/C374 now differ only in register order.
+- CfGameManager +0x18 is a CVec3 `mPlayerMove` (player 0's movement over the last frame, written by
+  func_8007F9C4). `getField18Value` reads it as u16, but retail calls it on a CtrlObjectParam
+  char entry, so the accessor probably belongs to that class. Left as is with a comment.
+- CPartsChangeMan: `AcquireWorkSlot` and `FlushChangeList` are now members (renamed symbols).
+  `CPartsChangeWorkSlot::reset()` is an inline defined in the TU, so retail inlines it ahead of the
+  out-of-line InitActorEntry. The manager's list is `reslist<cf::CfPartyInfo*>` (retail RTTI), but
+  it holds the 0xA4-byte work slots. So retail's CfPartyInfo is probably our CPartsChangeWorkSlot,
+  and our 0x2F-byte CfPartyInfo needs another name. Not done yet; the cast stays for now.
+- `mtl::fixed_vector` gained `begin()`/`end()`; FlushChangeList's 96-entry found list is one.
+- code_800B06A4 `field_0xCA0` is now `cf::CPartsChangeMan*` (several casts gone). notifyObjCA0810
+  calls FlushChangeList on it (retail tail-branches there; the extra arg was wrong).
+- CPartsChange .sdata2: compiler literals come before the tail blob, in the order functions are
+  defined. Moving ReseedElemTimer to its retail position and defining the `_ppp` prefix pointer
+  (`sSlotNamePrefix`, first .sdata object; the .sdata tail shrank by its 8 bytes) puts the literals
+  at retail offsets, so ReseedElemTimer and UpdateElemSpeeds stay matched.
+- Register-order leftovers (for the end pass): ComputeSpawnPoseBlend (deg2rad/0.01 and
+  radius/scale float regs), AverageGimmickOffsets (list/tmp/iterator), FlushChangeList (node/actor,
+  clearList temps, B270/B272 store order), AcquireWorkSlot (push_back temps).

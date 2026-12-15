@@ -24,8 +24,14 @@ namespace mtl {
             }
         }
 
-        //T* begin()
-        //T* end()
+        T* begin(){
+            return mArray;
+        }
+
+        T* end(){
+            return mArray + mCount;
+        }
+
         //T& at(u32 index)
         //T* find(const T& value)
         //T* erase(T* value)

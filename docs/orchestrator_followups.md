@@ -4755,3 +4755,36 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 - Open: retail reloads `field_0x3c_p` / `field_0x00` after the nw4r asm VEC3 ops where our build
   keeps them in a register. No source spelling found yet; kept for the near-miss pass along with
   ColiRegisterSubObjects (register order) and ColiInitAngleSpec (unrounded f30 store).
+
+## Collision class rebuild, part 2 (COLI-CAPPAIR/TRR/TRT/RESOLVE, 2026-12-15)
+
+- The two record-tree walks (`ColiTraverseRecordRadius`, `ColiTraverseRecordTree`) are plain
+  recursive functions declared `inline`. In this TU (`-ipa file`, `-inline noauto`) MWCC unrolls
+  the recursion one level inside the out-of-line copy and inlines two levels into
+  ColiResolveContacts / ColiProcessBoxTree. That reproduces the retail shape exactly, so the
+  hand-unrolled copies in the callers were removed. A static inline helper called from inside the
+  recursion is not inlined at depth 3, so the group-member loop is written out in the walk.
+- `ColiTestVisited` / `ColiSetVisited` wrap the sColiVisitedIds bitset (used by both walks).
+- ColiSweepCapsulePair follows retail's control flow: discriminant early-out before the sqrt, then
+  `if (proj < 0) {first cap} else if (proj > BB) {second cap} else if (t in [0,1]) {interior}`
+  falling through to one shared `return 0`.
+- ColiResolveContacts final pass was rewritten from the retail asm, fixing behaviour bugs: pass 1
+  now sums the contact normals into `field_0x18`; its distance test was inverted (retail resolves
+  when `d2 <= r*r`); the steep case uses `diff.y` (was `diff.z`); pass 2 tests `<=` and its
+  y-zeroing condition was inverted; the final average has no zero-count guard.
+- Residual, not fixable from source: retail shifts u16 indices with `slwi` where every compiler
+  version we have emits `rlwinm` with a mask. Left for the near-miss pass.
+- The contact-list counts (`field_0x84`, `field_0x88`, `field_0x210`, `field_0x2d4`) are `s32`:
+  retail compares them with `cmpw`/`cmpwi`.
+- More behaviour fixes found while rebuilding from the retail asm:
+  - ColiSweepTriangle: the edge table is indexed `field_0x0a * 3` (three normals per triangle),
+    not `field_0x0a`; the edge-distance test is a counted loop that breaks on `<= -0.00001f`.
+  - ColiSweepSphereBound: the reach gate tests flag `0x10` of `field_0x8c`, not `0x08`.
+  - ColiSweepSphereSegment / func_804AE388: past the cap rim, the containment test and the
+    fallback penetration use the sphere radius (`field_0x5c`), not the sum of radii.
+- ColiSweepSegmentAabb uses `ml::CVec3` locals (copy ctor and `operator=` give retail's
+  lfs/stfs vs lwz/stw swap), `ml::math::abs` for the near-zero test, and leaves the face
+  sign/index uninitialised until a slab sets them, as retail does.
+- Hypothesis for the open `field_0x3c_p` reload after VEC3Scale/VEC3Sub: retail's nw4r asm
+  helpers may address memory with raw offsets (`0(pOut)`) rather than `VEC3.x(pOut)`, so MWCC
+  treats them as clobbering memory. Not tried, because it means editing the shared nw4r header.

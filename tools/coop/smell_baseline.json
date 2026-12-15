@@ -37,7 +37,7 @@
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 6,
    "goto_count": 14,
-   "self_params": 156
+   "self_params": 134
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
    "extern_c_nonlbl_def": 4,

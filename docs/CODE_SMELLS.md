@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4084 |
 | extern "C" declarations (non-lbl_*, imports) | 1283 |
 | extern "C" definitions (forced names) | 852 |
-| `self`/register-style params | 1160 |
+| `self`/register-style params | 1138 |
 | `void*` (params + locals) | 3382 |
 | raw pointer offset arithmetic | 863 |
 | deref-through-cast arithmetic | 215 |
@@ -32,8 +32,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | TU | severity |
 |---|---|
-| libs/monolib/src/coli/code_804A7878.cpp | 883 |
 | src/kyoshin/cf/CfCam.cpp | 826 |
+| libs/monolib/src/coli/code_804A7878.cpp | 786 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
@@ -96,15 +96,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1738  |  inside accepted functions: **321**  |  unmatched: 1417
+- expression sites: 1719  |  inside accepted functions: **321**  |  unmatched: 1398
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 607 | 157 |
+| `cast_byte_ptr_arith` | 599 | 157 |
 | `ptr_offset_deref` | 383 | 69 |
 | `cast_byte_offset_deref` | 350 | 33 |
-| `subscript_on_cast` | 195 | 17 |
 | `reinterpret_arith` | 187 | 35 |
+| `subscript_on_cast` | 184 | 17 |
 | `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -146,7 +146,7 @@ Top TUs by view debt:
 | libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 11 |
 | libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A6C60.cpp | 0 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 156 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 50 | 0 |
+| libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 134 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 31 | 0 |
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -687,10 +687,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 14,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 50,
+  "ptr_sites": 31,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 156,
+  "self_params": 134,
   "view_total": 2
  },
  "libs/monolib/src/coli/code_804B06FC.cpp": {

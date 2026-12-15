@@ -93,8 +93,8 @@ struct CColiObject {
             VEC3 field_0x68;           // 0x68..0x73 segment diff (y forced to 0)
             VEC3 field_0x74;           // 0x74..0x7f (ColiSweepBoxContact / ColiSweepSphereBound gate point)
             u32 field_0x80;            // 0x80 (ColiSweepTriangle hit counter)
-            u32 field_0x84;            // 0x84 saved point-list count (ColiResolveContacts)
-            u32 field_0x88;            // 0x88 saved sweep-point count (ColiResolveContacts)
+            s32 field_0x84;            // 0x84 saved point-list count (ColiResolveContacts)
+            s32 field_0x88;            // 0x88 saved sweep-point count (ColiResolveContacts)
             u32 field_0x8c;            // 0x8c
             union {
                 _VEC3 field_0x90[16];   // 0x90..0x14f transformed point list
@@ -109,9 +109,9 @@ struct CColiObject {
         };
     };
     VEC3 field_0x150[16];     // 0x150..0x20f transformed normal list
-    u32 field_0x210;          // 0x210
+    s32 field_0x210;          // 0x210
     VEC3 field_0x214[16];     // 0x214..0x2d3 transformed point list
-    u32 field_0x2d4;          // 0x2d4
+    s32 field_0x2d4;          // 0x2d4
     f32 field_0x2d8[3];       // 0x2d8 per-kind radius bounds (ColiTraverseRecordRadius)
     f32 field_0x2e4[3];       // 0x2e4 (ColiProcessBoxTree transformed partner point)
     f32 field_0x2f0[3];       // 0x2f0 per-kind lower distance bounds (ColiTraverseRecordTree)

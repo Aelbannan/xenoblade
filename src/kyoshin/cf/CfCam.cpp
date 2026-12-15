@@ -76,12 +76,10 @@ extern "C" int cfCam_isVecNear0(void* v);
 void* getFP(const char* name);
 // In-TU definitions further down this file.
 extern "C" int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg);
-extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg);
 extern "C" void cfCam_copyBlock48(void* dst, const void* src);
 extern "C" int cfCam_getBit19_0C(void* self);
 extern "C" int cfCam_getE24Bit6();
 extern "C" f32 cfCam_getFloat14(void* self);
-int cfCam_groundReset(cf::CfCamFollow* arg1, ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
 // extern "C": retail symbol is flat cfCam_pickFollowAim (CfCamEvent.hpp declares
 // it with C linkage; keep this TU's decl/def consistent so call relocs and
 // the definition use the unmangled name).
@@ -495,7 +493,7 @@ cf::CfCamFollow::CfCamFollow(cf::CfObject* arg1, CScnItemCamera* arg2) : CfCam(a
     cfCam_zeroVec3(&field_0x1A4);
     cfCam_zeroVec3(&field_0x1B0);
     cfCam_zeroVec3(&field_0x1BC);
-    cfCam_zeroUnk04(this);
+    zeroUnk04();
     memset(cfCam_vec3AtIndex(unk70, 0), 0, 0xC0);
 
     unk250 = 0;
@@ -524,8 +522,8 @@ extern "C" void cfCam_nopCtorSlot(void* self) {}
 extern "C" void cfCam_zeroVec3(void* self) {
     *static_cast<ml::CVec3*>(self) = ml::CVec3::zero;
 }
-extern "C" void cfCam_zeroUnk04(cf::CfCamFollow* p) {
-    p->field_0x04 = 0;
+void cf::CfCamFollow::zeroUnk04() {
+    field_0x04 = 0;
 }
 void cf::CfCam::setType(int type) { mType = type; }
 extern "C" void cfCam_nopBef8(void* self) {}
@@ -1149,9 +1147,8 @@ extern "C" void cfCam_setBit9_04(void* self) {
 // Builds two direction vectors (target-eye through the normalized mid vector
 // and the follow-cam source), stores the yaw/pitch/magnitude fields, then
 // derives the angular speed (unk204) and resets the 0x800 flag.
-extern "C" void cfCam_recomputeEyeTarget(cf::CfCamFollow* self, void* argA, void* argB, void* argC,
-                   int modeA, int modeB, float dist) {
-    if (cfCam_getSignBit04(self) == 0) {
+void cf::CfCamFollow::recomputeEyeTarget(void* argA, void* argB, f32 dist, int argC, int modeA, int modeB) {
+    if (cfCam_getSignBit04(this) == 0) {
         return;
     }
     // Declared so MWCC's reverse-order stack slot assignment yields the
@@ -1164,39 +1161,39 @@ extern "C" void cfCam_recomputeEyeTarget(cf::CfCamFollow* self, void* argA, void
     ml::CVec3 l8;
     subVec3f(&l44.x, reinterpret_cast<const f32*>(argA),
                   reinterpret_cast<const f32*>(argB));
-    cfCamFollowRelativePos[0] = self->field_0x180.x;
-    cfCam_getFollowSrc(&l38, self);
+    cfCamFollowRelativePos[0] = field_0x180.x;
+    cfCam_getFollowSrc(&l38, this);
     const f32* mid;
     if (argC != 0) {
-        // (CfCamFollow* self keeps the in-TU def's signature.)
-        cfCam_prepFollowVec(static_cast<void*>(&l14.x), self,
+        // (CfCamFollow* this keeps the in-TU def's signature.)
+        cfCam_prepFollowVec(static_cast<void*>(&l14.x), this,
                       static_cast<void*>(&l38.x), 0);
         mid = &l14.x;
     } else {
-        cfCam_buildOffset(&l8, self, &l38,
-                      &self->field_0x180.x,
-                      self->unk244);
+        cfCam_buildOffset(&l8, this, &l38,
+                      &field_0x180.x,
+                      unk244);
         mid = &l8.x;
     }
     copyVec3f(&l2c, reinterpret_cast<const ml::CVec3*>(mid));
     subVec3f(&l20.x, &l2c.x, &l38.x);
-    copyVec3Words(&self->field_0x198, argB);
+    copyVec3Words(&field_0x198, argB);
     if (modeA == 0) {
         copyVec3Words(&l44, &l20);
-        copyVec3Words(&self->field_0x198, &l38);
+        copyVec3Words(&field_0x198, &l38);
     }
     // Store each result immediately: retail keeps no float live across these
     // calls except dist (f31), so batching temporaries would force extra
     // callee-saved fpr saves.
-    self->mRotA.x = cfCam_pitchFromVec((const ml::CVec3*)(&l44));
-    self->mRotA.y = cfCam_yawFromVec((&l44));
-    self->mRotA.z = 0.0f;
-    self->mRotB.x = cfCam_pitchFromVec((const ml::CVec3*)(&l20));
-    self->mRotB.y = cfCam_yawFromVec((&l20));
-    self->mRotB.z = 0.0f;
-    self->unk208 = cfCam_vecLength(static_cast<const void*>(&l44));
-    self->unk20C = cfCam_vecLength(static_cast<const void*>(&l20));
-    self->unk210 = dist;
+    mRotA.x = cfCam_pitchFromVec((const ml::CVec3*)(&l44));
+    mRotA.y = cfCam_yawFromVec((&l44));
+    mRotA.z = 0.0f;
+    mRotB.x = cfCam_pitchFromVec((const ml::CVec3*)(&l20));
+    mRotB.y = cfCam_yawFromVec((&l20));
+    mRotB.z = 0.0f;
+    unk208 = cfCam_vecLength(static_cast<const void*>(&l44));
+    unk20C = cfCam_vecLength(static_cast<const void*>(&l20));
+    unk210 = dist;
     VecMath_NormalizeInPlace(&l44);
     VecMath_NormalizeInPlace(&l20);
     f32 dot = dotVec3f(&l44.x, &l20.x);
@@ -1217,15 +1214,15 @@ extern "C" void cfCam_recomputeEyeTarget(cf::CfCamFollow* self, void* argA, void
     if (modeA == 0) {
         denom = 1.0f;
     }
-    self->unk204 = 1.0f / denom;
+    unk204 = 1.0f / denom;
     if (modeA == 0) {
-        self->unk204 = 1.0f;
+        unk204 = 1.0f;
     } else if (t <= ml::epsilon) {
-        self->unk204 = 0.5f;
+        unk204 = 0.5f;
     }
-    self->unk200 = 0.0f;
-    self->unk238 = 0.0f;
-    cfCam_setClear04(self, 0x800, 1);
+    unk200 = 0.0f;
+    unk238 = 0.0f;
+    cfCam_setClear04(this, 0x800, 1);
 }
 // cfCam_multMtxVec: transform src by mtx into a stack temp, then copy the result
 // out component-wise (lfs/stfs triple, f0 reused).
@@ -1295,7 +1292,7 @@ void cf::CfCamFollow::syncSelFlags() {
 // resets it to 5.0f; the +0x80000 flag tracks +0x238 > 0. The
 // cfCam_getFloat4FC/DC84/DC8C probes decide the 0x40000 flag and the
 // cfCam_getBit13_4EC probe feeds the 0x100000 bit.
-extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg) {
+void cf::CfCamFollow::syncCamFlags(void* arg) {
     // CfT_PlayRateGet is declared with its real float return in CfTFile.hpp.
     void* obj = func_800BBC0C(arg);
     int flag;
@@ -1303,40 +1300,40 @@ extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg) {
     void* x;
     cf::CfObjectActor* a = MapFx_ResolveOwner(obj);
     if (a != 0) {
-        flag = cfCam_queryVoxArts(a, 4);
+        flag = (a)->queryVoxArts(4);
     } else {
         flag = 0;
     }
-    self->setClear1D4(0x10, flag);
+    setClear1D4(0x10, flag);
     if (obj != 0 && cfCam_loadUnkC4(obj) != 0) {
         x = cfCam_loadUnkC4(obj);
         if (cfCam_getBit26_4EC(x) != 0) {
-            if (cfCam_maskUnk1D4(reinterpret_cast<int>(self), 1) == 0) {
-                self->unk224 = 1e+01f;
+            if (cfCam_maskUnk1D4(reinterpret_cast<int>(this), 1) == 0) {
+                unk224 = 1e+01f;
             }
         }
-        cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x10000);
-        self->setClear1D4(8, cfCam_getBit24_4EC(x));
-        self->setClear1D4(1, cfCam_getBit26_4EC(x));
-        self->setClear1D4(2, cfCam_testMask4EC(x, 0x40000));
-        self->setClear1D4(4, cfCam_testMask4EC(x, 0x20000));
-        self->setClear1D4(0x80, testAnimMoveBit(x));
-        self->setClear1D4(0x40, cfCam_getBit1_4EC(x));
-        self->setClear1D4(0x200, cfCam_getBit25_4EC(x));
-        self->setClear1D4(0x20, cfCam_getBit23_4EC(x));
-        self->setClear1D4(0x8000, cfCam_testMask4EC(x, 0x400000));
-        self->setClear1D4(0x10000, cfCam_testMask4EC(x, 0x40000000));
-        magFlag = cfCam_vecLength(&self->field_0x18C) < 0.01f;
-        self->setClear1D4(0x100, magFlag);
+        cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x10000);
+        setClear1D4(8, cfCam_getBit24_4EC(x));
+        setClear1D4(1, cfCam_getBit26_4EC(x));
+        setClear1D4(2, cfCam_testMask4EC(x, 0x40000));
+        setClear1D4(4, cfCam_testMask4EC(x, 0x20000));
+        setClear1D4(0x80, testAnimMoveBit(x));
+        setClear1D4(0x40, cfCam_getBit1_4EC(x));
+        setClear1D4(0x200, cfCam_getBit25_4EC(x));
+        setClear1D4(0x20, cfCam_getBit23_4EC(x));
+        setClear1D4(0x8000, cfCam_testMask4EC(x, 0x400000));
+        setClear1D4(0x10000, cfCam_testMask4EC(x, 0x40000000));
+        magFlag = cfCam_vecLength(&field_0x18C) < 0.01f;
+        setClear1D4(0x100, magFlag);
         if (magFlag != 0) {
-            self->unk238 -= CfT_PlayRateGet();
-            if (self->unk238 <= 0.0f) {
-                self->unk238 = 0.0f;
+            unk238 -= CfT_PlayRateGet();
+            if (unk238 <= 0.0f) {
+                unk238 = 0.0f;
             }
         } else {
-            self->unk238 = 5.0f;
+            unk238 = 5.0f;
         }
-        self->setClear1D4(0x80000, self->unk238 > 0.0f);
+        setClear1D4(0x80000, unk238 > 0.0f);
         int f2 = 0;
         f32 c = cfCam_getFloat4FC(x);
         if (cfCam_absFloat(&c) > ml::epsilon) {
@@ -1352,15 +1349,15 @@ extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg) {
                 f3 = 1;
             }
         }
-        self->setClear1D4(0x40000, f3);
-        self->setClear1D4(0x100000, cfCam_getBit13_4EC(x));
+        setClear1D4(0x40000, f3);
+        setClear1D4(0x100000, cfCam_getBit13_4EC(x));
     }
 }
 // cfCam_queryVoxArts: read the actor's state word (CActorState's owner state,
 // getStateData) and feed it to the testActorStatus arts-state gate. noinline keeps the retail `bl cfCam_queryVoxArts` at call sites.
-extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* self, int flags) {
-    u32 val = *(u32*)static_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData();
-    return testActorStatus(self, &val, flags);
+int cf::CfObjectActor::queryVoxArts(int flags) {
+    u32 val = *(u32*)static_cast<cf::CObjectState*>(CActorState::unk4)->getStateData();
+    return testActorStatus(this, &val, flags);
 }
 // func_8006DC* probe series: flag bits of the word at +0x4EC / floats at +0x4F8..+0x508.
 extern "C" int cfCam_getBit26_4EC(void* self) { return (*reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 1260) >> 26) & 1; }
@@ -1386,16 +1383,16 @@ extern "C" int cfCam_artsGateClr(void* obj) {
     if (cf::CfGameManager::isTimerActive() == 0) {
         return 0;
     }
-    if (cfCam_queryVoxArts(a, 3) != 0) {
+    if ((a)->queryVoxArts(3) != 0) {
         return 0;
     }
-    if (cfCam_queryVoxArts(a, 4) != 0) {
+    if ((a)->queryVoxArts(4) != 0) {
         return 0;
     }
-    if (cfCam_queryVoxArts(a, 1) != 0) {
+    if ((a)->queryVoxArts(1) != 0) {
         return 0;
     }
-    return cfCam_queryVoxArts(a, 8) == 0;
+    return (a)->queryVoxArts(8) == 0;
 }
 // CfCamFollow::updateFollowCam: follow-cam per-frame update driver. Resolves the follow
 // target handle (+0x164) into its manager block (base = target - 0x3E9C) when
@@ -1426,7 +1423,7 @@ void cf::CfCamFollow::updateFollowCam(void* arg) {
             cfCam_testUnk04M(reinterpret_cast<int>(this), 0x20000) == 0 &&
             Selector_GetInstance() != 0) {
             Selector_GetInstance();
-int sel = findObjectById__Fi(cfCam_getInt90E4(Selector_GetInstance()));
+int sel = findObjectById__Fi((Selector_GetInstance())->getPrimaryResult());
             // angle lands in tmp2c.y (retail stores it at tmp+4)
             ml::CVec3 tmp2c;
             if (sel != 0) {
@@ -1484,7 +1481,7 @@ extern "C" int cfCam_getBit2_64(void* obj) {
     const cf::CfObject* self = static_cast<const cf::CfObject*>(obj);
     return (self->unk64 >> 2) & 1;
 }
-u32 cfCam_getInt90E4(cf::CfObjectSelectorData* selector) { return selector->mPrimary.mResult; }
+u32 cf::CfObjectSelectorData::getPrimaryResult() { return mPrimary.mResult; }
 int cf::CActorParam::CActorParam_UnkVirtualFunc22() { return unk15E4; }
 int cfCam_getBit27_64(void* self) { return (*reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 100) >> 27) & 1; }
 extern "C" f32 cfCam_vecLenSq(const nw4r::math::VEC3* vector) {
@@ -1764,7 +1761,7 @@ void cf::CfCamFollow::frameDriver() {
         // Snap: blend straight from the +0x40 vector into the +0x34 slot.
         cfCam_psAddVec3(&stack50, reinterpret_cast<nw4r::math::VEC3*>(&field_0x40),
                       reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8));
-        cfCam_applyRelPos(this, &field_0x34, &stack50, 1, cfCamVar_40p0f,
+        applyRelPos(&field_0x34, &stack50, 1, cfCamVar_40p0f,
                       0.0f);
         return;
     }
@@ -1792,7 +1789,7 @@ void cf::CfCamFollow::frameDriver() {
     }
 
     void* talkSrc = func_800BBC0C(unk164);
-    cfCam_syncCamFlags(this, talkSrc);
+    syncCamFlags(talkSrc);
     int selFlag = 0;
     if (cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x10) != 0) {
         selFlag = stack68[2] < -0.17f;
@@ -1896,10 +1893,10 @@ void cf::CfCamFollow::frameDriver() {
     cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&stack2C.x),
                   reinterpret_cast<const nw4r::math::VEC3*>(&stack74.x),
                   reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8));
-    cfCam_nop07C0(this, &stack5C, &stack2C);
+    nop07C0(&stack5C, &stack2C);
     cfCam_psAddVec3(&stack20, reinterpret_cast<const nw4r::math::VEC3*>(&stack80.x),
                   reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8));
-    cfCam_applyRelPos(this, &field_0x34, reinterpret_cast<void*>(&stack20), 1,
+    applyRelPos(&field_0x34, reinterpret_cast<void*>(&stack20), 1,
                   cfCamVar_40p0f, 0.0f);
     unk1E0 = cfCamVar_40p0f;
     cfCam_copyBlock48(&unk130,
@@ -2617,7 +2614,7 @@ void cfCam_accumOffset(f32* dst, const f32* src, int flag, f32 scale) {
 // 0x4a03) runs, and on a hit arg3 is replaced: cfCam_seedProbeVec seeds two temp
 // vectors, the normalized difference is scaled by 0.1 and accumulated into v1,
 // then arg3 is overwritten with v1. Returns whether the probe hit.
-int cfCam_aimOnCollide(cf::CfCamFollow* arg1, float* arg2, float* arg3) {
+int cf::CfCamFollow::aimOnCollide(float* arg2, float* arg3) {
     ml::CVec3 tmp;
     int hit;
     subVec3f(&tmp.x, arg3, arg2);
@@ -2648,46 +2645,46 @@ void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b) {
 // against collision, applies the ground reset/correction to the eye (+0x34),
 // then blends the +0x228 follow rate toward a mode-dependent target and
 // accumulates +0x28 into +0x34 (cfCam_accumOffset).
-void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b) {
+void cf::CfCamFollow::nop07C0(ml::CVec3* a, ml::CVec3* b) {
     ml::CVec3 aim;
     ml::CVec3 eye;
     ml::CVec3 diff;
 
     copyVec3f(&aim, b);
-    self->andcUnk1D4(0x2000000);
-    if (cfCam_maskUnk1D4((int)self, 1) == 0 && self->unk24C != 0 &&
-        cfCam_maskUnk1D4((int)self, 2) == 0) {
-        CamEvtLookupStateVal(self->unk24C);
-        self->unk24C = 0;
+    andcUnk1D4(0x2000000);
+    if (cfCam_maskUnk1D4((int)this, 1) == 0 && unk24C != 0 &&
+        cfCam_maskUnk1D4((int)this, 2) == 0) {
+        CamEvtLookupStateVal(unk24C);
+        unk24C = 0;
     }
     int nearMode = 0;
-    if (cfCam_loadUnk08(self) >= 0 && cfCam_loadUnk08(self) <= 1) {
+    if (cfCam_loadUnk08(this) >= 0 && cfCam_loadUnk08(this) <= 1) {
         nearMode = 1;
     }
     int farMode = 0;
-    if (cfCam_loadUnk08(self) >= 0x10 && cfCam_loadUnk08(self) <= 0x2B) {
+    if (cfCam_loadUnk08(this) >= 0x10 && cfCam_loadUnk08(this) <= 0x2B) {
         farMode = 1;
     }
     if (nearMode != 0 || farMode != 0) {
-        cfCam_aimOnCollide(self, &self->field_0x64.x, &aim.x);
+        aimOnCollide(&field_0x64.x, &aim.x);
     }
-    copyVec3f(&eye, &self->mEye);
+    copyVec3f(&eye, &mEye);
     int moved = 0;
-    int reset = cfCam_groundReset(self, &self->mEye, &self->field_0x34, &eye);
+    int reset = groundReset(&mEye, &field_0x34, &eye);
     if (reset != 0) {
         nw4r::math::VEC3 sum;
         nw4r::math::VEC3 scaled;
         ml::CVec3 delta;
         cfCamVar_0p4f = 0.5f;
-        subVec3f(&delta.x, &eye.x, &self->field_0x34.x);
+        subVec3f(&delta.x, &eye.x, &field_0x34.x);
         scaleVec3f(&scaled.x, &delta.x, cfCamVar_0p4f);
-        cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&self->field_0x34, &scaled);
+        cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&field_0x34, &scaled);
         copyVec3Words(&eye, &sum);
         moved = 1;
     }
-    if (cfCam_correctCamGround(self, &aim, a, &self->field_0x34, reset) != 0) {
+    if (correctCamGround(&aim, a, &field_0x34, reset) != 0) {
         f32 rate;
-        self->unk248 = 30.0f;
+        unk248 = 30.0f;
         rate = 0.4f;
         if (reset != 0) {
             ml::CVec3 toAim;
@@ -2698,8 +2695,8 @@ void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b) {
             aimLenSq = cfCam_vecLenSq(toAim);
             subVec3f(&eyeToAim.x, &eye.x, &aim.x);
             eyeLenSq = cfCam_vecLenSq(eyeToAim);
-            if ((cfCam_maskUnk1D4((int)self, 0x40) != 0 ||
-                 cfCam_maskUnk1D4((int)self, 0x4000) != 0) &&
+            if ((cfCam_maskUnk1D4((int)this, 0x40) != 0 ||
+                 cfCam_maskUnk1D4((int)this, 0x4000) != 0) &&
                 a->y < eye.y) {
                 if (cf::CfGameManager::getNullPtrC(8) != 0) {
                     CmText_VariadicNoop(0x80, 0x104, lbl_eu_804FB4F0 + 0x2A, eyeLenSq, aimLenSq,
@@ -2708,58 +2705,58 @@ void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b) {
                 a->y = eye.y;
             }
         }
-        subVec3f(&diff.x, &a->x, &self->field_0x34.x);
+        subVec3f(&diff.x, &a->x, &field_0x34.x);
         if (cfCam_isVecNear0(&diff) == 0) {
             f32 len = cfCam_vecLength(&diff);
             f32 excess = len - 16.0f;
             f32 target;
-            if (excess > 0.0 && cfCam_maskUnk1D4((int)self, 0x2000000) == 0) {
+            if (excess > 0.0 && cfCam_maskUnk1D4((int)this, 0x2000000) == 0) {
                 target = excess / 16.0f + rate;
                 if (target >= 0.9f) {
                     target = 0.9f;
                 }
-                self->unk248 = 0.0f;
-            } else if (cfCam_maskUnk1D4((int)self, 0x100) != 0) {
+                unk248 = 0.0f;
+            } else if (cfCam_maskUnk1D4((int)this, 0x100) != 0) {
                 if (len >= 5.0f) {
                     target = 0.4f;
                 } else {
-                    if ((cfCam_maskUnk1D4((int)self, 0x40) != 0 &&
-                         cfCam_maskUnk1D4((int)self, 0x8000000) != 0) ||
-                        cfCam_maskUnk1D4((int)self, 0x4000) != 0) {
+                    if ((cfCam_maskUnk1D4((int)this, 0x40) != 0 &&
+                         cfCam_maskUnk1D4((int)this, 0x8000000) != 0) ||
+                        cfCam_maskUnk1D4((int)this, 0x4000) != 0) {
                         target = 0.1f;
-                    } else if (self->mType >= 0x10 && self->mType <= 0x2B) {
+                    } else if (mType >= 0x10 && mType <= 0x2B) {
                         target = 0.3f;
-                        self->unk228 += (target - self->unk228) * 0.3f;
-                        self->unk248 = 0.0f;
+                        unk228 += (target - unk228) * 0.3f;
+                        unk248 = 0.0f;
                     } else {
                         target = 0.2f;
                     }
-                    self->unk228 += (target - self->unk228) * 0.3f;
+                    unk228 += (target - unk228) * 0.3f;
                 }
             } else {
-                cfCam_maskUnk1D4((int)self, 0x4000000);
+                cfCam_maskUnk1D4((int)this, 0x4000000);
                 target = 0.4f;
-                self->unk228 += (target - self->unk228) * 0.5f;
+                unk228 += (target - unk228) * 0.5f;
             }
-            self->unk228 += (target - self->unk228) * 0.2f;
+            unk228 += (target - unk228) * 0.2f;
             if (cf::CfGameManager::getNullPtrC(8) != 0) {
-                CmText_VariadicNoop(0x10, 0x198, lbl_eu_804FB4F0 + 0x51, self->unk228, len);
+                CmText_VariadicNoop(0x10, 0x198, lbl_eu_804FB4F0 + 0x51, unk228, len);
             }
-            rate = self->unk228;
+            rate = unk228;
         }
-        if (cfCam_maskUnk1D4((int)self, 8) != 0) {
-            self->field_0x34.x += diff.x * rate;
-            self->field_0x34.z += diff.z * rate;
-            self->field_0x34.y = a->y;
+        if (cfCam_maskUnk1D4((int)this, 8) != 0) {
+            field_0x34.x += diff.x * rate;
+            field_0x34.z += diff.z * rate;
+            field_0x34.y = a->y;
         } else {
             nw4r::math::VEC3 sum;
             nw4r::math::VEC3 scaled;
             scaleVec3f(&scaled.x, &diff.x, rate);
-            cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&self->field_0x34, &scaled);
-            copyVec3Words(&self->field_0x34, &sum);
+            cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&field_0x34, &scaled);
+            copyVec3Words(&field_0x34, &sum);
         }
         cfCamVar_0p4f = 0.4f;
-        copyVec3Words(a, &self->field_0x34);
+        copyVec3Words(a, &field_0x34);
         moved = 1;
     } else if (reset != 0) {
         nw4r::math::VEC3 sum;
@@ -2767,54 +2764,54 @@ void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b) {
         ml::CVec3 delta;
         if (cf::CfGameManager::getNullPtrC(8) != 0) {
             CmText_VariadicNoop(0x10, 0x198, lbl_eu_804FB4F0 + 0x63, cfCamVar_0p4f,
-                                eye.y - self->field_0x34.y);
+                                eye.y - field_0x34.y);
         }
-        subVec3f(&delta.x, &eye.x, &self->field_0x34.x);
+        subVec3f(&delta.x, &eye.x, &field_0x34.x);
         scaleVec3f(&scaled.x, &delta.x, cfCamVar_0p4f);
-        cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&self->field_0x34, &scaled);
-        copyVec3Words(&self->field_0x34, &sum);
-        copyVec3Words(a, &self->field_0x34);
+        cfCam_psAddVec3(&sum, (nw4r::math::VEC3*)&field_0x34, &scaled);
+        copyVec3Words(&field_0x34, &sum);
+        copyVec3Words(a, &field_0x34);
     }
-    copyVec3Words(&self->field_0x64, &aim);
+    copyVec3Words(&field_0x64, &aim);
     if (moved == 0) {
         f32 target = 0.4f;
         f32 step = 0.05f;
-        if (cfCam_maskUnk1D4((int)self, 0x100) == 0) {
-            self->unk248 = 0.0f;
+        if (cfCam_maskUnk1D4((int)this, 0x100) == 0) {
+            unk248 = 0.0f;
             step = 0.1f;
         }
-        if (self->unk248 >= 30.0f) {
-            self->unk228 = 0.1f;
+        if (unk248 >= 30.0f) {
+            unk228 = 0.1f;
         }
-        if (cfCam_maskUnk1D4((int)self, 1) != 0) {
+        if (cfCam_maskUnk1D4((int)this, 1) != 0) {
             f32 frameRate = CfT_PlayRateGet();
-            if (self->unk224 > 0.0f) {
-                self->unk224 -= CfT_PlayRateGet();
-                self->unk228 = 0.0f;
-                if (self->unk224 <= 0.0f) {
-                    self->unk24C = CamEvtForwardShakeFlag((int)&sCamDefaultTable, 1);
+            if (unk224 > 0.0f) {
+                unk224 -= CfT_PlayRateGet();
+                unk228 = 0.0f;
+                if (unk224 <= 0.0f) {
+                    unk24C = CamEvtForwardShakeFlag((int)&sCamDefaultTable, 1);
                 }
                 return;
             }
-            self->unk224 = 0.0f;
+            unk224 = 0.0f;
             target = 0.4f;
-        } else if (self->unk24C != 0 && cfCam_maskUnk1D4((int)self, 2) != 0) {
+        } else if (unk24C != 0 && cfCam_maskUnk1D4((int)this, 2) != 0) {
             target = 0.4f;
-        } else if (cfCam_maskUnk1D4((int)self, 0x10) != 0) {
-            self->unk248 = 0.0f;
+        } else if (cfCam_maskUnk1D4((int)this, 0x10) != 0) {
+            unk248 = 0.0f;
             target = 1.0f;
             step = 0.5f;
         }
-        if (self->unk248 <= 0.0f) {
-            self->unk248 = 0.0f;
-            self->unk228 += (target - self->unk228) * step;
+        if (unk248 <= 0.0f) {
+            unk248 = 0.0f;
+            unk228 += (target - unk228) * step;
         } else {
-            self->unk248 -= CfT_PlayRateGet();
+            unk248 -= CfT_PlayRateGet();
         }
-        cfCam_accumOffset(&self->field_0x34.x, &self->mEye.x, cfCam_maskUnk1D4((int)self, 8),
-                          self->unk228);
+        cfCam_accumOffset(&field_0x34.x, &mEye.x, cfCam_maskUnk1D4((int)this, 8),
+                          unk228);
         if (cf::CfGameManager::getNullPtrC(8) != 0) {
-            CmText_VariadicNoop(0x10, 0x198, lbl_eu_804FB4F0 + 0x75, self->unk228, self->unk248);
+            CmText_VariadicNoop(0x10, 0x198, lbl_eu_804FB4F0 + 0x75, unk228, unk248);
         }
     }
 }
@@ -2967,14 +2964,14 @@ void cf::CfCamFollow::updateFrame() {
     }
     if (hasUnk80 == 0) {
         copyVec3f(&stack5C, &mEye);
-        cfCam_nop07C0(this, &stack5C, &stack90);
+        nop07C0(&stack5C, &stack90);
     } else {
         copyVec3Words(&field_0x34, &mEye);
     }
     cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&stack14),
                   reinterpret_cast<nw4r::math::VEC3*>(&stack90),
                   reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8));
-    cfCam_applyRelPos(this, &field_0x34, &stack14, 0, cfCamVar_40p0f,
+    applyRelPos(&field_0x34, &stack14, 0, cfCamVar_40p0f,
                   0.0f);
     cfCamFollowDistance = unk23C;
     cfCamFollowRelativePos[0] = field_0x180.x;
@@ -3174,15 +3171,14 @@ extern "C" void cfCam_clearBits1200(void* self) {
 // scene camera's FOV via cfCam_setScnFovY.
 // noinline: retail CfCamFollow::updateFrame keeps a `bl cfCam_applyRelPos` instead of the
 // inlined body (which would also drag its tail globals into the caller).
-void cfCam_applyRelPos(cf::CfCamFollow* self, void* src, void* arg, int c, float f1,
-                                        float f2) {
-    copyVec3Words(&self->mTarget, src);
-    self->mTarget.y += self->unk1DC;
-    cfCamFollowRelativePos[0] = self->field_0x180.x;
-    cfCamFollowRelativePos[1] = self->field_0x180.y;
-    if (cfCam_getSignBit04(self) != 0) {
-        ScnCamPointAt(self->mScnCamera, &self->mTarget, static_cast<const ml::CVec3*>(arg), f2);
-        cfCam_setScnFovY(self->mScnCamera, f1);
+void cf::CfCamFollow::applyRelPos(void* src, void* arg, int c, float f1, float f2) {
+    copyVec3Words(&mTarget, src);
+    mTarget.y += unk1DC;
+    cfCamFollowRelativePos[0] = field_0x180.x;
+    cfCamFollowRelativePos[1] = field_0x180.y;
+    if (cfCam_getSignBit04(this) != 0) {
+        ScnCamPointAt(mScnCamera, &mTarget, static_cast<const ml::CVec3*>(arg), f2);
+        cfCam_setScnFovY(mScnCamera, f1);
     }
 }
 void cfCam_setScnFovY(CScnItemCamera* cam, f32 fovY) {
@@ -3477,7 +3473,7 @@ bool cf::CfCamFollow::nop2194(void* arg) {
         int canProbe = 0;
         probeMode = 0;
         if (owner != 0 && fallMode == 0 &&
-            cfCam_queryVoxArts(owner, 4) == 0 &&
+            (owner)->queryVoxArts(4) == 0 &&
             canAimFree() != 0 && cfCam_maskUnk1D4((int)this, 8) == 0 &&
             cfCam_maskUnk1D4((int)this, 0x400) == 0 &&
             cfCam_testUnk04M((int)this, 0x1000000) == 0) {
@@ -3889,8 +3885,7 @@ void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self,
 // refreshed, and when the CfGameManager state gate (8) is set the 0x90/0x120
 // message at lbl_eu_804FB4F0+0x92 is emitted. Otherwise arg4 just copies
 // arg2. The 0x4000 flag is set on arg1 via CfCamFollow::setClear1D4 with the hit bit.
-int cfCam_groundReset(cf::CfCamFollow* arg1, ml::CVec3* arg2, ml::CVec3* arg3,
-                  ml::CVec3* arg4) {
+int cf::CfCamFollow::groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4) {
     int result = 0;
     ml::CVec3 tmp;
     copyVec3f(&tmp, arg2);
@@ -3912,7 +3907,7 @@ int cfCam_groundReset(cf::CfCamFollow* arg1, ml::CVec3* arg2, ml::CVec3* arg3,
     } else {
         copyVec3Words(arg4, arg2);
     }
-    arg1->setClear1D4(0x4000, result);
+    setClear1D4(0x4000, result);
     return result;
 }
 // cfCam_correctCamGround: follow-camera ground correction. Probes arg2 against the
@@ -3920,8 +3915,7 @@ int cfCam_groundReset(cf::CfCamFollow* arg1, ml::CVec3* arg2, ml::CVec3* arg3,
 // result list (ScnRes_GetEntryPtr_E50C/520), picks blended positions, and rewrites the
 // out vector via copyVec3Words. Later blocks handle the 0x40-flag snap and
 // the final downward ground clamp (ScnRes_VertRayForward_E398).
-extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out,
-                                      ml::CVec3* pos, int reset) {
+int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset) {
     ml::CVec3 copyE0;   // 0xE0: verbatim copy of out
     ml::CVec3 vD4;      // 0xD4: seeded by cfCam_seedProbeVec / follow-source pos
     ml::CVec3 vC8;      // 0xC8: seeded by cfCam_seedProbeVec / follow-source aim
@@ -3942,7 +3936,7 @@ extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml
     ml::CVec3 tmp14;    // 0x14
     ml::CVec3 tmp8;     // 0x08
 
-    cfCam_andcUnk04(self, 0x80000);
+    cfCam_andcUnk04(this, 0x80000);
     copyVec3f(&copyE0, out);
     noopAnimVec3(&vD4);
     noopAnimVec3(&vC8);
@@ -3980,17 +3974,17 @@ extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml
         }
     }
 
-    if (hit != 0 && cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x4040) != 0) {
+    if (hit != 0 && cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x4040) != 0) {
         if (ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x404a03, 0, 0) == 0
-            && self->field_0x180.x >= 0.0f) {
-            void* actor = func_800BBC0C(self->unk164);
-            if (actor != 0 && cfCam_loadUnkC4(self->unk164) != 0) {
-                cfCam_loadUnkC4(self->unk164);
+            && field_0x180.x >= 0.0f) {
+            void* actor = func_800BBC0C(unk164);
+            if (actor != 0 && cfCam_loadUnkC4(unk164) != 0) {
+                cfCam_loadUnkC4(unk164);
                 cfCam_getFloat4F8(actor);
             }
             if (out->y > vD4.y + cfCamVar_0p5f) {
                 hit = 0;
-            } else if (cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x10002)
+            } else if (cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x10002)
                        == 0) {
                 hit = 0;
             }
@@ -4032,9 +4026,9 @@ extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml
             copyVec3Words(out, &tmp2C);
         }
         result = 1;
-        cfCam_setClear04(self, 8, 1);
-        if (cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x100) != 0
-            && cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x4000) != 0) {
+        cfCam_setClear04(this, 8, 1);
+        if (cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x100) != 0
+            && cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x4000) != 0) {
             allowSnap = 1;
         }
     }
@@ -4046,7 +4040,7 @@ extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml
             ScnRes_CopyEntryHead(&snapA4, 0);
             ScnRes_CopyEntryMid(&snap98, 0);
             int ok = 1;
-            if (cfCam_maskUnk1D4(reinterpret_cast<int>(self), 0x40) == 0) {
+            if (cfCam_maskUnk1D4(reinterpret_cast<int>(this), 0x40) == 0) {
                 if (gt != 0) {
                     if (snap98.y < -0.999f) {
                         ok = 0;
@@ -4259,14 +4253,14 @@ extern "C" void cfCam_extractTrans(float* dst, const float* src) {
 // vector into the translation column (cfCam_setTransCol), inverts in place
 // (cfCam_invertRigid), then maps dst1/dst2 through it via cfCam_multMtxVec + copy
 // back. The source pointer is a cf::CfObject (slots 0xCC/0xAC).
-void cfCam_xformAimPairInv(cf::CfObject* src, ml::CVec3* dst1, ml::CVec3* dst2) {
-    if (src == 0) {
+void cf::CfObject::xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2) {
+    if (this == 0) {
         return;
     }
     nw4r::math::MTX34 mtx;
     cfCam_nopCtorSlot(&mtx);
-    cfCam_makeYRotMtx(mtx.a, src->CfObject_getMoveHeadAngle());
-    cfCam_setTransCol(mtx.a, reinterpret_cast<const float*>(src->CfObject_getPosVector()));
+    cfCam_makeYRotMtx(mtx.a, CfObject_getMoveHeadAngle());
+    cfCam_setTransCol(mtx.a, reinterpret_cast<const float*>(CfObject_getPosVector()));
     cfCam_invertRigid(&mtx);
     ml::CVec3 tmp1;
     cfCam_multMtxVec(&tmp1, mtx.mtx, dst1);

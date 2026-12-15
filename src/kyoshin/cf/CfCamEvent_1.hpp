@@ -305,8 +305,7 @@ extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                                                       CfCamEventObj* seventh);
 extern "C" void  cfCam_andcUnk04(void* obj, u32 mask);
 extern "C" void  cfCam_setClear04(void* obj, u32 mask, int flag);
-extern "C" void  cfCam_recomputeEyeTarget(void* a, void* b, void* c, f32 f,
-                                void* d, void* e, void* g);
+// cfCam_recomputeEyeTarget -> cf::CfCamFollow::recomputeEyeTarget
 extern "C" void CamEvtBlendSlotVecs(void* out, void* a,
                                                        void* b, u16 c, u16 d,
                                                        void* e);

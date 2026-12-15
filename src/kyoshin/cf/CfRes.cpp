@@ -943,20 +943,19 @@ void CfRes_initResEntries(u32 arg) {
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0) {
         if (arg <= 6) {
-            CfResEntry_init((u8*)CfRes_getResEntry((u8*)tables->mTable7, arg));
+            (CfRes_getResEntry((u8*)tables->mTable7, arg))->init();
         } else {
             for (u32 i = 0; i < 7; i++) {
-                CfResEntry_init((u8*)CfRes_getResEntry((u8*)tables->mTable7, i));
+                (CfRes_getResEntry((u8*)tables->mTable7, i))->init();
             }
         }
     }
 }
 
-extern "C" void CfResEntry_init(u8* self) {
-    CfResSlot* slot = (CfResSlot*)self;
-    slot->field_00 = 0;
-    slot->field_04 = 0;
-    slot->field_08 = 0;
+void CfResSlot::init() {
+    field_00 = 0;
+    field_04 = 0;
+    field_08 = 0;
 }
 
 extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx) {
@@ -971,10 +970,10 @@ void CfRes_initTblEntries(u32 arg) {
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0) {
         if (arg <= 2) {
-            CfResEntry_init((u8*)CfRes_getTblEntry((u8*)tables->mTable3, arg));
+            (CfRes_getTblEntry((u8*)tables->mTable3, arg))->init();
         } else {
             for (u32 i = 0; i < 3; i++) {
-                CfResEntry_init((u8*)CfRes_getTblEntry((u8*)tables->mTable3, i));
+                (CfRes_getTblEntry((u8*)tables->mTable3, i))->init();
             }
         }
     }
@@ -985,7 +984,7 @@ CfResSlot* CfRes_getTblEntry(u8* self, u32 idx) {
     return &slots[idx];
 }
 
-u32 CfResEntry_getHandle(u8* self) { return ((CfResSlot*)self)->field_00; }
+u32 CfResSlot::getHandle() { return field_00; }
 
 // CfRes_findResByHandle: return the entry-table index (0-6) whose handle matches,
 // or -1 when the manager is missing, the handle is null, or nothing matched.
@@ -994,7 +993,7 @@ int CfRes_findResByHandle(int handle) {
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0 && handle != 0) {
         for (u32 i = 0; i < 7; i++) {
-            if ((u32)handle == CfResEntry_getHandle((u8*)CfRes_getResEntry((u8*)tables->mTable7, i))) {
+            if ((u32)handle == (CfRes_getResEntry((u8*)tables->mTable7, i))->getHandle()) {
                 return (int)i;
             }
         }
@@ -1009,7 +1008,7 @@ int CfRes_hasTblHandle(int handle) {
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if (handle != 0 && (u32)handle == CfResEntry_getHandle((u8*)CfRes_getTblEntry((u8*)tables->mTable3, i))) {
+            if (handle != 0 && (u32)handle == (CfRes_getTblEntry((u8*)tables->mTable3, i))->getHandle()) {
                 return 1;
             }
         }
@@ -1029,15 +1028,15 @@ int CfRes_registerTblHandle(int handle) {
     CfResInstance* inst = (CfResInstance*)CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if ((u32)handle == CfResEntry_getHandle((u8*)CfRes_getTblEntry((u8*)inst->mTable3, i))) {
-                CfResEntry_incRefCount((u8*)CfRes_getTblEntry((u8*)inst->mTable3, i));
+            if ((u32)handle == (CfRes_getTblEntry((u8*)inst->mTable3, i))->getHandle()) {
+                (CfRes_getTblEntry((u8*)inst->mTable3, i))->incRefCount();
                 return (int)i;
             }
         }
         for (u32 i = 0; i < 3; i++) {
-            if ((int)CfResEntry_getField4((u8*)CfRes_getTblEntry((u8*)inst->mTable3, i)) == 0) {
-                CfResEntry_setHandle((u8*)CfRes_getTblEntry((u8*)inst->mTable3, i), (u32)handle);
-                CfResEntry_incRefCount((u8*)CfRes_getTblEntry((u8*)inst->mTable3, i));
+            if ((int)(CfRes_getTblEntry((u8*)inst->mTable3, i))->getField4() == 0) {
+                (CfRes_getTblEntry((u8*)inst->mTable3, i))->setHandle((u32)handle);
+                (CfRes_getTblEntry((u8*)inst->mTable3, i))->incRefCount();
                 result = (int)i;
                 break;
             }
@@ -1046,15 +1045,15 @@ int CfRes_registerTblHandle(int handle) {
     return result;
 }
 
-u32 CfResEntry_getField4(u8* slot) { return ((CfResSlot*)slot)->field_04; }
+u32 CfResSlot::getField4() { return field_04; }
 
-void CfResEntry_setHandle(u8* slot, u32 val) { ((CfResSlot*)slot)->field_00 = val; }
+void CfResSlot::setHandle(u32 val) { field_00 = val; }
 
-u32 CfResEntry_getField8(u8* slot) { return ((CfResSlot*)slot)->field_08; }
+u32 CfResSlot::getField8() { return field_08; }
 
-void CfResEntry_setField4(u8* slot, u32 val) { ((CfResSlot*)slot)->field_04 = val; }
+void CfResSlot::setField4(u32 val) { field_04 = val; }
 
-void CfResEntry_clearField8(u8* slot) { ((CfResSlot*)slot)->field_08 = 0; }
+void CfResSlot::clearField8() { field_08 = 0; }
 
 // CfRes_rolloverResFields (0x80063C64): for each of the 7 resource-grid entries, move
 // the leftover of (field_04 - field_08) into field_04 and clear field_08.
@@ -1063,14 +1062,14 @@ void CfRes_rolloverResFields() {
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0) {
         for (u32 i = 0; i < 7; i++) {
-            u32 f4 = CfResEntry_getField4((u8*)CfRes_getResEntry((u8*)tables->mTable7, i));
-            u32 f8 = CfResEntry_getField8((u8*)CfRes_getResEntry((u8*)tables->mTable7, i));
+            u32 f4 = (CfRes_getResEntry((u8*)tables->mTable7, i))->getField4();
+            u32 f8 = (CfRes_getResEntry((u8*)tables->mTable7, i))->getField8();
             int diff = (int)f4 - (int)f8;
             if (diff < 0) {
                 diff = 0;
             }
-            CfResEntry_setField4((u8*)CfRes_getResEntry((u8*)tables->mTable7, i), (u32)diff);
-            CfResEntry_clearField8((u8*)CfRes_getResEntry((u8*)tables->mTable7, i));
+            (CfRes_getResEntry((u8*)tables->mTable7, i))->setField4((u32)diff);
+            (CfRes_getResEntry((u8*)tables->mTable7, i))->clearField8();
         }
     }
 }
@@ -1098,9 +1097,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 }
                 idx = CfRes_findResByHandle(8);
                 if (idx >= 0) {
-                    CfRes_clearField4((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
-                    CfResEntry_clearField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
-                    CfResEntry_setHandle((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx), uid);
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->clearField4();
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->clearField8();
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->setHandle(uid);
                     cfResNopValueSink(0);
                 }
                 break;
@@ -1110,9 +1109,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 }
                 idx = CfRes_findResByHandle(3);
                 if (idx >= 0) {
-                    CfRes_clearField4((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
-                    CfResEntry_clearField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
-                    CfResEntry_setHandle((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx), uid);
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->clearField4();
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->clearField8();
+                    (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->setHandle(uid);
                     cfResNopValueSink(0);
                 }
                 break;
@@ -1123,10 +1122,10 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
 
         if (idx >= 0) {
             if (incRef != 0) {
-                CfResEntry_incRefCount((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
+                (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->incRefCount();
             }
             if (incCount != 0) {
-                CfRes_incField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, (u32)idx));
+                (CfRes_getResEntry((u8*)inst->mTable7, (u32)idx))->incField8();
             }
             return idx;
         }
@@ -1138,13 +1137,13 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             if (slot == 0) {
                 slot = 2;
             }
-            if (CfResEntry_getField4((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot)) == 0) {
-                CfResEntry_setHandle((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot), uid);
+            if ((CfRes_getResEntry((u8*)inst->mTable7, slot))->getField4() == 0) {
+                (CfRes_getResEntry((u8*)inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
-                    CfResEntry_incRefCount((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incRefCount();
                 }
                 if (incCount != 0) {
-                    CfRes_incField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incField8();
                 }
                 return (int)slot;
             }
@@ -1169,25 +1168,25 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             default:
                 break;
             }
-            if (CfResEntry_getField4((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot)) == 0) {
-                CfResEntry_setHandle((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot), uid);
+            if ((CfRes_getResEntry((u8*)inst->mTable7, slot))->getField4() == 0) {
+                (CfRes_getResEntry((u8*)inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
-                    CfResEntry_incRefCount((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incRefCount();
                 }
                 if (incCount != 0) {
-                    CfRes_incField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incField8();
                 }
                 return (int)slot;
             }
         }
         for (u32 slot = 0; slot < 7; slot++) {
-            if (CfResEntry_getField4((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot)) == 0) {
-                CfResEntry_setHandle((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot), uid);
+            if ((CfRes_getResEntry((u8*)inst->mTable7, slot))->getField4() == 0) {
+                (CfRes_getResEntry((u8*)inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
-                    CfResEntry_incRefCount((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incRefCount();
                 }
                 if (incCount != 0) {
-                    CfRes_incField8((u8*)CfRes_getResEntry((u8*)inst->mTable7, slot));
+                    (CfRes_getResEntry((u8*)inst->mTable7, slot))->incField8();
                 }
                 return (int)slot;
             }
@@ -1196,14 +1195,14 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
     return idx;
 }
 
-void CfRes_clearField4(u8* self) { ((CfResSlot*)self)->field_04 = 0; }
+void CfResSlot::clearField4() { field_04 = 0; }
 
 // CfRes_decTblRefByIdx: decrement the refcount of the manager's table entry for a
 // non-negative index (entry table lives at manager + 0x1ed8).
 void CfRes_decTblRefByIdx(int idx) {
     int inst = CfRes_getInstance();
     if (inst != 0 && idx >= 0) {
-        CfResEntry_decRefCount((u8*)CfRes_getTblEntry((u8*)((CfResInstance*)inst)->mTable3, idx));
+        (CfRes_getTblEntry((u8*)((CfResInstance*)inst)->mTable3, idx))->decRefCount();
     }
 }
 
@@ -1215,9 +1214,9 @@ void CfRes_decResRefByHandle(int handle) {
         CfResInstance* tables = (CfResInstance*)inst;
         if (inst != 0) {
             for (u32 i = 0; i < 7; i++) {
-                if ((u32)handle == CfResEntry_getHandle((u8*)CfRes_getResEntry((u8*)tables->mTable7, i))) {
+                if ((u32)handle == (CfRes_getResEntry((u8*)tables->mTable7, i))->getHandle()) {
                     // Re-resolve the entry (retail re-calls getResEntry here).
-                    CfResEntry_decRefCount((u8*)CfRes_getResEntry((u8*)tables->mTable7, i));
+                    (CfRes_getResEntry((u8*)tables->mTable7, i))->decRefCount();
                     break;
                 }
             }
@@ -2358,8 +2357,8 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
     return result;
 }
 
-int CfResEntry_incRefCount(u8* self) {
-    return ++((CfResSlot*)self)->field_04;
+int CfResSlot::incRefCount() {
+    return ++field_04;
 }
 
 // CfRes_setTblHandle
@@ -2369,11 +2368,11 @@ void CfRes_setTblHandle(int a, int b) {
     int inst = CfRes_getInstance();
     CfResInstance* tables = (CfResInstance*)inst;
     if (inst != 0) {
-        if ((u32)b == CfResEntry_getHandle((u8*)CfRes_getTblEntry((u8*)tables->mTable3, (u32)a))) {
-            CfResEntry_incRefCount((u8*)CfRes_getTblEntry((u8*)tables->mTable3, (u32)a));
+        if ((u32)b == (CfRes_getTblEntry((u8*)tables->mTable3, (u32)a))->getHandle()) {
+            (CfRes_getTblEntry((u8*)tables->mTable3, (u32)a))->incRefCount();
         } else {
-            CfResEntry_setHandle((u8*)CfRes_getTblEntry((u8*)tables->mTable3, (u32)a), (u32)b);
-            CfResEntry_setField4((u8*)CfRes_getTblEntry((u8*)tables->mTable3, (u32)a), 1);
+            (CfRes_getTblEntry((u8*)tables->mTable3, (u32)a))->setHandle((u32)b);
+            (CfRes_getTblEntry((u8*)tables->mTable3, (u32)a))->setField4(1);
         }
     }
 }
@@ -2385,18 +2384,17 @@ int CfRes_65818::decRefCount() {
     return field_04;
 }
 
-int CfResEntry_decRefCount(u8* self) {
-    CfResSlot* slot = (CfResSlot*)self;
-    int v = (int)slot->field_04;
+int CfResSlot::decRefCount() {
+    int v = (int)field_04;
     if (v > 0) {
         v--;
-        slot->field_04 = (u32)v;
+        field_04 = (u32)v;
     }
-    return (int)slot->field_04;
+    return (int)field_04;
 }
 
-int CfRes_incField8(u8* self) {
-    return ++((CfResSlot*)self)->field_08;
+int CfResSlot::incField8() {
+    return ++field_08;
 }
 
 // CTTask<cf::CfResTask> destructor - base dtor body is empty (the deleting

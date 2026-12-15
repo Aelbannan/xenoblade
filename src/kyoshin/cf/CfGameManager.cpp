@@ -275,7 +275,7 @@ BdatTextEntry gmBdatTextEntries[2];
 BdatTextEntry gmBdatNameEntry;
 
 // symbols.txt: Fv, but callers leave the index in r4 (see getPlayer).
-cf::CfObjectMove** getPlayerSlotPtr__Q22cf13CfGameManagerFv(cf::CfObjectMove** slots, int index);
+cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots, int index);
 
 void __ct__Q22cf13CfGameManagerFv(cf::CfGameManager* gmObj);
 
@@ -746,7 +746,7 @@ extern "C" u16 gmGlobalFlag44;
 
 extern "C" char lbl_eu_804FB824[];
 extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
-extern "C" void setObjectFlags64__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 flags);
+void setObjectFlags64(Unk8187CData* data, u32 flags);
 struct ResourceLookup81694 {
     u32 value;
 };
@@ -755,18 +755,18 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
-extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
+Unk80EE4Data* createEffectForResource(
     void* object, u32 value);
 u32 CfRes_getHeapHandle();
 extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj);
 extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj);
-extern "C" void attachObjectText__Q22cf13CfGameManagerFv(
+void attachObjectText(
     Unk80EE4Data* data, const char* text, u32 value);
 extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 u32 CfRes_getAllocHandle();
-extern "C" void setObjectItemId__Q22cf13CfGameManagerFv(u8* data, u16 value);
+void setObjectItemId(u8* data, u16 value);
 extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj);
 struct FixStr32Storage {
     u8 data[0x24];
@@ -1122,9 +1122,9 @@ int ItemEx_HasInstance();
 // Forward declarations of free functions defined below in retail order.
 extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 index, u32 offset);
 extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv( BdatTextEntry* destination, const BdatTextEntry* source);
-extern "C" void setObjectFieldA8__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 value);
+void setObjectFieldA8(Unk8187CData* data, u32 value);
 extern "C" Unk87588TypedData* __dt__8008753C(Unk87588TypedData* object, s32 deleteFlag);
-extern "C" void* getDataArray219C__Q22cf13CfGameManagerFv(u8* data);
+void* getDataArray219C(u8* data);
 
 namespace cf {
 
@@ -1203,7 +1203,7 @@ void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
 }
 
 
-extern "C" BdatText* writeBdatTextEntry__Q22cf13CfGameManagerFv(BdatText* entry,
+BdatText* writeBdatTextEntry(BdatText* entry,
                                                              const char* text) {
     entry->textLength = strlen(text);
     strcpy(entry->text, text);
@@ -1306,7 +1306,7 @@ void cf::CfGameManager::resetManagerState() {
 }
 
 
-extern "C" cf::CfObjectMove** getPlayerSlotPtr__Q22cf13CfGameManagerFv(cf::CfObjectMove** slots,
+cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots,
                                                                               int index) {
     return &slots[index];
 }
@@ -3004,11 +3004,11 @@ Unk80EE4Data* cf::CfGameManager::loadMapObjectByName(const char* name, u32 index
     Bdat_GetRowBase_B41C(file);
     Unk80EE4Data* data = cf::CfGameManager::isObjectFlagSet(
         reinterpret_cast<u32>(value), 0, 0);
-    attachObjectText__Q22cf13CfGameManagerFv(data, name, index);
+    attachObjectText(data, name, index);
     return data;
 }
 
-extern "C" void attachObjectText__Q22cf13CfGameManagerFv(Unk80EE4Data* data,
+void attachObjectText(Unk80EE4Data* data,
                                                         const char* text, u32 value) {
     data->textLength_0x88 = strlen(text);
     strcpy(data->text_0x78, text);
@@ -3139,9 +3139,9 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
     CfSpawnRecord resource;
     cf::CfGameManager::fillPcSpawnRecord(value, &resource, third, true);
     Unk80EE4Data* result =
-        createEffectForResource__Q22cf13CfGameManagerFv(&resource, 0);
+        createEffectForResource(&resource, 0);
     if (result != nullptr) {
-        attachObjectText__Q22cf13CfGameManagerFv(
+        attachObjectText(
             result, name, value);
         if (third != 0) {
             u32 heap = CfRes_getHeapHandle();
@@ -3269,14 +3269,14 @@ void* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
                                         gmGlobalFlag44, value);
         result = cf::CfGameManager::lookupResourceByKeys(packed, resource, 0);
         if (result != nullptr) {
-            setObjectFlags64__Q22cf13CfGameManagerFv(result, 0x100020);
+            setObjectFlags64(result, 0x100020);
         }
     }
     return result;
 }
 
 
-extern "C" void setObjectFlags64__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 value) { data->flags_0x64 = value; }
+void setObjectFlags64(Unk8187CData* data, u32 value) { data->flags_0x64 = value; }
 
 
 void* cf::CfGameManager::createNpcActor(u32 value) {
@@ -3286,7 +3286,7 @@ void* cf::CfGameManager::createNpcActor(u32 value) {
     Unk8187CData* result =
         cf::CfGameManager::lookupResourceByKeys(packedId, resource, 0);
     if (result != nullptr) {
-        setObjectFlags64__Q22cf13CfGameManagerFv(result, 0x400020);
+        setObjectFlags64(result, 0x400020);
     }
     return result;
 }
@@ -3298,14 +3298,14 @@ Unk8187CData* cf::CfGameManager::createEffectForPlayer(u32 first, u32 value, u32
         cf::CfGameManager::getInstance();
         result = cf::CfGameManager::lookupResourceByKeys(resource, first, 0);
         if (result != nullptr) {
-            setObjectFieldA8__Q22cf13CfGameManagerFv(result, value);
+            setObjectFieldA8(result, value);
         }
     }
     return result;
 }
 
 
-extern "C" void setObjectFieldA8__Q22cf13CfGameManagerFv(Unk8187CData* data, u32 value) {
+void setObjectFieldA8(Unk8187CData* data, u32 value) {
     data->field_0xA8 = value;
 }
 
@@ -3339,7 +3339,7 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
             gmGlobalFlag42, gmGlobalFlag44);
         void* textPointer =
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
-        attachObjectText__Q22cf13CfGameManagerFv(
+        attachObjectText(
             result, static_cast<const char*>(textPointer), value);
         u32 heap = CfRes_getAllocHandle();
         void* memory = mtl::MemManager::allocate(0x370, heap);
@@ -3359,7 +3359,7 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
         s32 end = first + count;
         if (static_cast<s32>(value) < first ||
             static_cast<s32>(value) >= end) {
-            setObjectItemId__Q22cf13CfGameManagerFv(
+            setObjectItemId(
                 reinterpret_cast<u8*>(result), 1);
         }
         result->initEffect();
@@ -3395,7 +3395,7 @@ extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 
 }
 
 
-extern "C" void setObjectItemId__Q22cf13CfGameManagerFv(u8* data, u16 value) { *reinterpret_cast<u16*>(data + 0x8C) = value; }
+void setObjectItemId(u8* data, u16 value) { *reinterpret_cast<u16*>(data + 0x8C) = value; }
 
 
 // Static member (same mangled Fv symbol as retail): the body is a bare
@@ -3406,7 +3406,7 @@ void* cf::CfGameManager::createBdatCollisionObj() { return gmSpawnMask8000(); }
 Unk80EE4Data* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value) {
     Unk80EE4Data* data = gmSpawnMask8000();
     if (data != nullptr) {
-        attachObjectText__Q22cf13CfGameManagerFv(data, text, value);
+        attachObjectText(data, text, value);
         data->initEffect();
     }
     return data;
@@ -3418,7 +3418,7 @@ Unk80EE4Data* cf::CfGameManager::isObjectFlagSet(u32 first, u32 second, u32 valu
     return spawnFromRecord(firstObject, secondObject, value);
 }
 
-extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
+Unk80EE4Data* createEffectForResource(
     void* object, u32 value) {
     return static_cast<Unk80EE4Data*>(mapKindToSpawn(object, value));
 }
@@ -3435,11 +3435,11 @@ void cf::CfGameManager::maybeCreateCameraMember(bool special,
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     if (special) {
         manager->unkB0 = CamEvtCreateSlotObj(
-            8, *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0),
+            8, *getPlayerSlotPtr(manager->unk94, 0),
             0, 0, 0, 0, 0);
     } else {
         cf::CfObjectMove* player =
-            *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
+            *getPlayerSlotPtr(manager->unk94, 0);
         manager->unkB0 = CamEvtCreateSlotObj(0, player, value, 0, 0, 0, 0);
         manager->unkB4->releaseMappedSlot(8);
     }
@@ -3450,7 +3450,7 @@ void cf::CfGameManager::lookupEffectForResource(u32 third, u32 fourth,
                                                        u32 seventh) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     cf::CfObjectMove** slot =
-        getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
+        getPlayerSlotPtr(manager->unk94, 0);
     cf::CfObjectMove* player = *slot;
     manager->unkB0 = CamEvtCreateSlotObj(0, player, third, fourth, 0, 0, seventh);
     manager->unkB4->releaseMappedSlot(8);
@@ -3467,7 +3467,7 @@ void cf::CfGameManager::createBattleEffect(u32 first, cf::CfObjectMove* second) 
 void cf::CfGameManager::updateBattleEffectState(u32 first, u32 third) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     cf::CfObjectMove** slot =
-        getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
+        getPlayerSlotPtr(manager->unk94, 0);
     cf::CfObjectMove* player = *slot;
     manager->unkB0 = CamEvtCreateSlotObj(first, player, third, 0, 0, 0, 0);
 }
@@ -3774,13 +3774,13 @@ void cf::CfGameManager::syncBattleState(void* object) {
     cf::CfObjectMove* moveObject = (cf::CfObjectMove*)object;
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     cf::CfObjectMove* oldFirst =
-        *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
-    if (*getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0) != moveObject) {
-        *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0) = moveObject;
+        *getPlayerSlotPtr(manager->unk94, 0);
+    if (*getPlayerSlotPtr(manager->unk94, 0) != moveObject) {
+        *getPlayerSlotPtr(manager->unk94, 0) = moveObject;
         for (s32 i = 1; i < 3; ++i) {
             if (moveObject ==
-                *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, i)) {
-                *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, i) = oldFirst;
+                *getPlayerSlotPtr(manager->unk94, i)) {
+                *getPlayerSlotPtr(manager->unk94, i) = oldFirst;
                 break;
             }
         }
@@ -3789,11 +3789,11 @@ void cf::CfGameManager::syncBattleState(void* object) {
 
 void cf::CfGameManager::processFieldEffects() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
+    getPlayerSlotPtr(manager->unk94, 0);
     cf::CfObjectMove* oldPlayers[3];
-    oldPlayers[0] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
-    oldPlayers[1] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 1);
-    oldPlayers[2] = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 2);
+    oldPlayers[0] = *getPlayerSlotPtr(manager->unk94, 0);
+    oldPlayers[1] = *getPlayerSlotPtr(manager->unk94, 1);
+    oldPlayers[2] = *getPlayerSlotPtr(manager->unk94, 2);
     cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
     int* requestedIds = getPartyIdList(data);
     for (s32 destination = 0; destination < 3; ++destination) {
@@ -3802,13 +3802,13 @@ void cf::CfGameManager::processFieldEffects() {
                 cf::CfObjectMove* player = oldPlayers[source];
                 if (player != nullptr && requestedIds[destination] ==
                                              player->getDataIndex()) {
-                    *getPlayerSlotPtr__Q22cf13CfGameManagerFv(
+                    *getPlayerSlotPtr(
                         manager->unk94, destination) = oldPlayers[source];
                     goto nextDestination;
                 }
             }
         } else {
-            *getPlayerSlotPtr__Q22cf13CfGameManagerFv(
+            *getPlayerSlotPtr(
                 manager->unk94, destination) = nullptr;
         }
 nextDestination:
@@ -3818,8 +3818,8 @@ nextDestination:
 
 void cf::CfGameManager::func_80082C48(cf::CfObjectMove* player) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    cf::CfObjectMove* previous = *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0);
-    *getPlayerSlotPtr__Q22cf13CfGameManagerFv(manager->unk94, 0) = player;
+    cf::CfObjectMove* previous = *getPlayerSlotPtr(manager->unk94, 0);
+    *getPlayerSlotPtr(manager->unk94, 0) = player;
 
     Unk82C48Object* object = static_cast<Unk82C48Object*>(
         getCfObjectPc__FPQ22cf12CfObjectMove(player));
@@ -3850,7 +3850,7 @@ void cf::CfGameManager::func_80082C48(cf::CfObjectMove* player) {
 namespace cf {
 
 CfObjectMove* CfGameManager::getPlayer(int playerIndex) {
-    return *getPlayerSlotPtr__Q22cf13CfGameManagerFv(getInstance()->unk94, playerIndex);
+    return *getPlayerSlotPtr(getInstance()->unk94, playerIndex);
 }
 } // namespace cf
 
@@ -3864,7 +3864,7 @@ cf::CfObjectMove* cf::CfGameManager::getPlayerContainerForCam() {
             return static_cast<cf::CfObjectMove*>(object);
         }
     }
-    return *getPlayerSlotPtr__Q22cf13CfGameManagerFv(gameManager->unk94, 0);
+    return *getPlayerSlotPtr(gameManager->unk94, 0);
 }
 
 // Whether player playerIndex's skill chart holds skill id (idBits).
@@ -4186,7 +4186,7 @@ void cf::CfGameManager::enableFlag40() {
 }
 
 void cf::CfGameManager::notifyFieldChange(const char* text) {
-    writeBdatTextEntry__Q22cf13CfGameManagerFv(&gmBdatNameText, text);
+    writeBdatTextEntry(&gmBdatNameText, text);
     if (!isFlag010000Set() && text != nullptr && CfScript_LoadSlot2(text)) {
         CfScript_FlagSlot2();
         cf::CfGameManager::enableGameFlag(0x8000);
@@ -4209,7 +4209,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
         if (((cf::CBattleManager*)nullptr)->CBattleMan_FetchVisionObj() != nullptr) {
             // battle+0x219C is CBattleManager::mVision (CBattleManager.hpp).
             cf::CVision* sub = reinterpret_cast<cf::CVision*>(
-                getDataArray219C__Q22cf13CfGameManagerFv(
+                getDataArray219C(
                     reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
             sub->teardownVisionFx(1);
             CfRes_getGameScene();
@@ -4269,14 +4269,14 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     gmFlagPairs4C[0] = 0;
     bool hitSlot = false;
     if (threshold == value) {
-        cf::CfObjectMove** slot = getPlayerSlotPtr__Q22cf13CfGameManagerFv(mgr->unk94, 0);
+        cf::CfObjectMove** slot = getPlayerSlotPtr(mgr->unk94, 0);
         if (*slot != nullptr) {
             hitSlot = true;
         }
     }
     float out = value;
     if (hitSlot) {
-        cf::CfObjectMove** slot = getPlayerSlotPtr__Q22cf13CfGameManagerFv(mgr->unk94, 0);
+        cf::CfObjectMove** slot = getPlayerSlotPtr(mgr->unk94, 0);
         // Slot owner: cf::CfObject owns 0xD8 (getScaledAngle, ()->float).
         out = static_cast<cf::CfObject*>(*slot)->CfObject_getScaledAngle();
     }
@@ -4292,7 +4292,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
 }
 
 
-extern "C" void* getDataArray219C__Q22cf13CfGameManagerFv(u8* data) { return data + 0x219C; }
+void* getDataArray219C(u8* data) { return data + 0x219C; }
 
 
 bool cf::CfGameManager::compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second) {
@@ -4550,7 +4550,7 @@ void cf::CfGameManager::resetBattlePresentation() {
 }
 
 
-extern "C" void setPartyMaskFlag__Q22cf13CfGameManagerFv(UnkFlags84Data* data, u32 mask,
+void setPartyMaskFlag(UnkFlags84Data* data, u32 mask,
                                                         bool enable) {
     if (enable) data->flags_0x84 |= mask;
     else data->flags_0x84 &= ~mask;

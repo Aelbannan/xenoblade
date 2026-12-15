@@ -2320,7 +2320,7 @@ void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list) {
             if (testObj68bit6((u8*)p + 0x3e9c) == 0) {
                 u8 matched = (u8)getEneBdatColumn__Q22cf11CfObjectEneFPCc(p, "POP_TIME");
                 if (matched != 0 && CPartsChange_CheckReloadGate(ctx) == 0 &&
-                    cfCam_queryVoxArts(static_cast<cf::CfObjectActor*>(p), 0x802) != 0) {
+                    static_cast<cf::CfObjectActor*>(p)->queryVoxArts(0x802) != 0) {
                     CfObjectMove_setRegionAttached((u8*)p + 0x3e9c, 0);
                     if (big != 0) {
                         orObj68bit6((u8*)p + 0x3e9c);

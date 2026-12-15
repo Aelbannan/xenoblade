@@ -131,12 +131,10 @@ u32 CfRes_getHeapHandle();
 // Per-frame update imports.
 extern "C" void stubEmptyE__Q22cf13CfGameManagerFv(u32);
 extern "C" void cfCam_nopVirtFloat(void* self, float f);
-extern "C" void cfCam_syncCamFlags(cf::CfCamFollow* self, void* arg);
+// cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
 extern "C" cf::CfObjectMove* func_800BBC0C(void*);
 int lookupWorkAtAddr(void*);
-extern "C" void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b);
-extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
-extern "C" void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2);
+// cfCam_nop07C0/correctCamGround/applyRelPos -> cf::CfCamFollow methods
 class CScn;
 CScn* CfRes_getScene();
 extern f32 sCamGroundProbeOffsetY;

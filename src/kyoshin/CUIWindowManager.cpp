@@ -375,8 +375,7 @@ void UIWin_DtorAdaptor(CUIWindowManager* p) {
 // inline to the vtable-store + clear + free shape), then the CProcess base
 // and the delete-this guard driven by the r4 delete flag.
 CUIWindowManager::~CUIWindowManager() {}
-extern "C" void UIWin_FlagBufReset(CFlagBuffer* flagBuf);
-extern "C" void UIWin_ThunkFlagBufReset(CUIWindowManager* manager) { UIWin_FlagBufReset((CFlagBuffer*)manager); }
+void CFlagBuffer::resetThunk() { reset(); }
 extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1) { unsigned int low = arg0 & 0xffff; unsigned int high = arg0 >> 16; if (arg1 >= (int)low) return -1; return (int)(high + arg1); }
 
 // Singleton ctor: CProcess base first, then the complete-object vtable, the
@@ -2259,29 +2258,29 @@ extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
 }
 // Release any pending flag-memory writes for this buffer's quest page: the
 // 0xFC/0xFD deferred states are committed as 0xFE/0xFF.
-void UIWin_FlagBufCommit(CFlagBuffer* flagBuf) {
+void CFlagBuffer::commit() {
     CFlagBuffer* global = &sWindowFlagBuffer;
     if (global->field_0x6C[0] == 0) {
         return;
     }
-    int v52 = flagBuf->mQuestId;
+    int v52 = mQuestId;
     int id = (v52 < 0x3E8) ? v52 + 0x220 : -1;
     if (id == -1) {
         return;
     }
-    int state = flagBuf->mFlagMemoryState;
+    int state = mFlagMemoryState;
     if (state == 0xFC) {
         CtrlRemote_SetSharedBit(id, 0xFE);
-        flagBuf->mFlagMemoryState = 0xFE;
+        mFlagMemoryState = 0xFE;
     } else if (state == 0xFD) {
         CtrlRemote_SetSharedBit(id, 0xFF);
-        flagBuf->mFlagMemoryState = 0xFF;
+        mFlagMemoryState = 0xFF;
     }
 }
 // Reset the buffer's layout and mission slots: commit slot 0x52 as value 1,
 // clear the 8-byte per-item table, then release slots 0x68/0x6A with 0xC8.
-void UIWin_FlagBufReset(CFlagBuffer* flagBuf) {
-    int v52 = flagBuf->mQuestId;
+void CFlagBuffer::reset() {
+    int v52 = mQuestId;
     int id = -1;
     if (v52 < 0x3E8) {
         id = v52 + 0x220;
@@ -2290,9 +2289,9 @@ void UIWin_FlagBufReset(CFlagBuffer* flagBuf) {
         return;
     }
     CtrlRemote_SetSharedBit(id, 1);
-    memset(flagBuf->mItemByteTable, 0, 8);
+    memset(mItemByteTable, 0, 8);
 
-    int v68 = flagBuf->mExtraFlagId1;
+    int v68 = mExtraFlagId1;
     if (v68 != 0) {
         id = -1;
         if (v68 < 0x3E8) {
@@ -2304,7 +2303,7 @@ void UIWin_FlagBufReset(CFlagBuffer* flagBuf) {
         CtrlRemote_SetSharedBit(id, 0xC8);
     }
 
-    int v6A = flagBuf->mExtraFlagId2;
+    int v6A = mExtraFlagId2;
     if (v6A != 0) {
         id = -1;
         if (v6A < 0x3E8) {
@@ -2321,12 +2320,12 @@ void UIWin_FlagBufReset(CFlagBuffer* flagBuf) {
 // cleared by the caller before querying. The quest id (0x52) must not map to
 // a blocked flag-memory state, and each nonzero mission slot (0x58-0x64)
 // must pass its own flag-memory gate.
-int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
-    if ((flagBuf->mActiveFlag & 1) != 0) {
+int CFlagBuffer::canShow() {
+    if ((mActiveFlag & 1) != 0) {
         return 0;
     }
 
-    int v52 = flagBuf->mQuestId;
+    int v52 = mQuestId;
     int id = -1;
     if (v52 < 0x3E8) {
         id = v52 + 0x220;
@@ -2349,17 +2348,17 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
         return 0;
     }
 
-    int v58 = flagBuf->mSlot1Threshold;
-    if (v58 == 0 && flagBuf->mSlot2FlagId == 0 && flagBuf->mSlot3FlagId == 0 &&
-        flagBuf->mSlot4BdatRow == 0 && flagBuf->mSlot5BdatRow == 0 &&
-        flagBuf->mSlot6FlagId == 0) {
+    int v58 = mSlot1Threshold;
+    if (v58 == 0 && mSlot2FlagId == 0 && mSlot3FlagId == 0 &&
+        mSlot4BdatRow == 0 && mSlot5BdatRow == 0 &&
+        mSlot6FlagId == 0) {
         return 0;
     }
-    if (v58 != 0 && (int)CtrlRemote_TouchBitByArg(0x20) < flagBuf->mSlot1Threshold) {
+    if (v58 != 0 && (int)CtrlRemote_TouchBitByArg(0x20) < mSlot1Threshold) {
         return 0;
     }
 
-    int v5a = flagBuf->mSlot2FlagId;
+    int v5a = mSlot2FlagId;
     if (v5a != 0) {
         id = -1;
         if (v5a < 0x3E8) {
@@ -2374,7 +2373,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
         }
     }
 
-    int v5c = flagBuf->mSlot3FlagId;
+    int v5c = mSlot3FlagId;
     if (v5c != 0) {
         id = -1;
         if (v5c < 7) {
@@ -2384,7 +2383,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
             return 0;
         }
         int res = (int)CtrlRemote_TouchBitByArg((u32)id);
-        if (res < (int)flagBuf->mSlot3MinFlagValue) {
+        if (res < (int)mSlot3MinFlagValue) {
             return 0;
         }
     }
@@ -2398,7 +2397,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
     ColSlot colA;
     ColSlot colB;
 
-    int v60 = flagBuf->mSlot4BdatRow;
+    int v60 = mSlot4BdatRow;
     if (v60 != 0) {
         colA.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, sBdatColumnNames,
                                           v60);
@@ -2414,7 +2413,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
         }
     }
 
-    int v62 = flagBuf->mSlot5BdatRow;
+    int v62 = mSlot5BdatRow;
     if (v62 != 0) {
         colB.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, sBdatColumnNames,
                                           v62);
@@ -2430,7 +2429,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
         }
     }
 
-    int v64 = flagBuf->mSlot6FlagId;
+    int v64 = mSlot6FlagId;
     if (v64 != 0) {
         id = -1;
         if (v64 < 0x190) {
@@ -2440,7 +2439,7 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
             return 0;
         }
         int res = (int)CtrlRemote_TouchBitByArg((u32)id);
-        if (res != (int)flagBuf->mSlot6ExpectedFlag) {
+        if (res != (int)mSlot6ExpectedFlag) {
             return 0;
         }
     }
@@ -2454,24 +2453,24 @@ int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf) {
 // deferred state, type 2/6 absorb via CItem_sumFamilyByte6/CItem_consumeFamilyCnt, type 4
 // plain count. Afterwards unblocks the 0xFC/0xFD flag-memory states.
 // Returns 1 when the buffer's flag-memory word changed.
-int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+int CFlagBuffer::updateItemAvail(u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     int sel;
-    if ((self->mActiveFlag & 1) != 0) {
+    if ((mActiveFlag & 1) != 0) {
         return 0;
     }
-    u32 saved04 = self->mFlagMemoryState;
+    u32 saved04 = mFlagMemoryState;
     // Pick the owned slot: when both shared-buffer rows are populated, ask
     // them; otherwise trust their population bytes alone.
     CFlagBuffer* glob = &sWindowFlagBuffer;
     // Retail re-tests the active bit here (shared cr0 with the first test);
     // the guarded default is unreachable but present in retail.
-    if ((self->mActiveFlag & 1) != 0) {
+    if ((mActiveFlag & 1) != 0) {
         sel = -1;
     } else if (glob->mItemRows[0].mPopulated != 0) {
         if (glob->mItemRows[1].mPopulated != 0) {
-            if (UIWin_QueryItemAvail((CItemQuery*)glob, 0, 0) != 0) {
+            if (glob->queryItemAvail( 0, 0) != 0) {
                 sel = 0;
-            } else if (UIWin_QueryItemAvail((CItemQuery*)glob, 1, 0) != 0) {
+            } else if (glob->queryItemAvail( 1, 0) != 0) {
                 sel = 1;
             } else {
                 sel = -1;
@@ -2489,12 +2488,12 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
     // Row cursor starts at the selected slot (may be -1); the byte-table
     // offset and the time-threshold column follow the same slot. `times`
     // stays anchored at the initial slot across the outer loop.
-    CItemQueryRow* row = &self->mItemRows[sel];
+    CItemQueryRow* row = &mItemRows[sel];
     u32* times = &lbl_804FC240[0].v[sel];
     int cellOff = sel * 4;
 
     for (int slot = sel; slot < 2; ++slot) {
-        u8* cells = self->mItemByteTable + cellOff;
+        u8* cells = mItemByteTable + cellOff;
         // Only the selected slot (or the -1/-1 no-op pair) is processed.
         if ((sel == -1 && slot == -1) || (sel == 0 && slot == 0) ||
             (sel == 1 && slot == 1)) {
@@ -2518,7 +2517,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             row->mEntryLimits[j] > cur) {
                             int ok = 1;
                             if (row->mFlagTableEnabled != 0 && j > 0 &&
-                                times[j - 1] > self->mFlagMemoryState) {
+                                times[j - 1] > mFlagMemoryState) {
                                 ok = 0;
                             }
                             if (ok) {
@@ -2527,9 +2526,9 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                                 if (row->mEntryLimits[j] <= nv) {
                                     changed = 1;
                                 }
-                                if (self->mQuestLogMode == 0 ||
-                                    self->mQuestLogMode == 3) {
-                                    UIWin_CreateQuestLog0(self->mQuestId,
+                                if (mQuestLogMode == 0 ||
+                                    mQuestLogMode == 3) {
+                                    UIWin_CreateQuestLog0(mQuestId,
                                                   (u32)(u16)arg2,
                                                   (u32)(u8)nv, 0);
                                 }
@@ -2548,17 +2547,17 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                         }
                         // First entry of the matching category is reset to
                         // -1 (deferred clear) instead of being set.
-                        if (ok != 0 && self->mCategoryId == arg2 && j == 0 &&
+                        if (ok != 0 && mCategoryId == arg2 && j == 0 &&
                             (s8)cells[j] != 0 && row->mFlagTableEnabled != 0) {
                             cells[j] = -1;
                             ok = 0;
                         }
                         if (ok != 0) {
                             if (row->mFlagTableEnabled != 0 && j > 0 &&
-                                times[j - 1] > self->mFlagMemoryState) {
+                                times[j - 1] > mFlagMemoryState) {
                                 ok = 0;
                             }
-                            if (self->field_0x6C[0] == 0) {
+                            if (field_0x6C[0] == 0) {
                                 ok = 0;
                             }
                             if (ok) {
@@ -2574,7 +2573,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                         }
                         int ok = 1;
                         if (row->mFlagTableEnabled != 0 && j > 0 &&
-                            times[j - 1] > self->mFlagMemoryState) {
+                            times[j - 1] > mFlagMemoryState) {
                             ok = 0;
                         }
                         if (ok) {
@@ -2585,8 +2584,8 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                                 stored = 1;
                                 changed = 1;
                             }
-                            if (self->mQuestLogMode != 2) {
-                                UIWin_CreateQuestLog1(self->mQuestId,
+                            if (mQuestLogMode != 2) {
+                                UIWin_CreateQuestLog1(mQuestId,
                                               (u32)(u16)arg2,
                                               (u32)(u8)CItem_sumFamilyByte6(val),
                                               row->mEntryLimits[j]);
@@ -2608,9 +2607,9 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             goto next;
                         }
                         if (row->mFlagTableEnabled == 0 ||
-                            !(j > 0 && times[j - 1] > self->mFlagMemoryState)) {
+                            !(j > 0 && times[j - 1] > mFlagMemoryState)) {
                             cells[j] = cells[j] + 1;
-                            UIWin_CreateMenuUpdate(1, self->mQuestId, 0, 0);
+                            UIWin_CreateMenuUpdate(1, mQuestId, 0, 0);
                         }
                         goto next;
                     }
@@ -2630,21 +2629,21 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                             // Chained rows must have the previous entry
                             // available and inside its time window; the
                             // first entry just needs a started timer.
-                            if (j != 0 || self->mFlagMemoryState >= 1) {
+                            if (j != 0 || mFlagMemoryState >= 1) {
                                 if (j == 0 ||
-                                    (UIWin_QueryItemAvail((CItemQuery*)self,
+                                    (this->queryItemAvail(
                                                    (u32)slot,
                                                    (u32)(j - 1)) != 0 &&
-                                     times[j - 1] <= self->mFlagMemoryState)) {
-                                    if (UIWin_QueryItemAvail((CItemQuery*)self,
+                                     times[j - 1] <= mFlagMemoryState)) {
+                                    if (this->queryItemAvail(
                                                       (u32)slot,
                                                       (u32)j) != 0) {
                                         if ((s8)cells[j] == 0) {
                                             cells[j] = 1;
                                             changed = 1;
-                                            if (self->mQuestLogMode != 2) {
+                                            if (mQuestLogMode != 2) {
                                                 UIWin_CreateQuestLog1(
-                                                    self->mQuestId, val,
+                                                    mQuestId, val,
                                                     (u32)(u8)CItem_sumFamilyByte6(
                                                         val),
                                                     row->mEntryLimits[j]);
@@ -2669,15 +2668,15 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                                 }
                             }
                         } else {
-                            if (self->mCategoryId == arg4) {
-                                if (UIWin_QueryItemAvail((CItemQuery*)self,
+                            if (mCategoryId == arg4) {
+                                if (this->queryItemAvail(
                                                   (u32)slot, (u32)j) != 0) {
                                     if ((s8)cells[j] == 0) {
                                         cells[j] = 1;
                                         changed = 1;
-                                        if (self->mQuestLogMode != 2) {
+                                        if (mQuestLogMode != 2) {
                                             UIWin_CreateQuestLog1(
-                                                self->mQuestId, val,
+                                                mQuestId, val,
                                                 (u32)(u8)CItem_sumFamilyByte6(val),
                                                 row->mEntryLimits[j]);
                                         }
@@ -2696,7 +2695,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                 }
             next:;
                 maskAll = (u8)(maskAll | ((u32)1 << j));
-                if (UIWin_QueryItemAvail((CItemQuery*)self, (u32)slot, (u32)j) != 0) {
+                if (this->queryItemAvail( (u32)slot, (u32)j) != 0) {
                     maskHit = (u8)(maskHit | ((u32)1 << j));
                 }
             }
@@ -2708,26 +2707,26 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                 // as li + slw against a shift-count local.
                 int bitIdx = 0;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->mFlagMemoryState < times[0]) {
-                        self->mFlagMemoryState = times[0];
+                    if (mFlagMemoryState < times[0]) {
+                        mFlagMemoryState = times[0];
                     }
                 }
                 bitIdx = 1;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->mFlagMemoryState < times[1]) {
-                        self->mFlagMemoryState = times[1];
+                    if (mFlagMemoryState < times[1]) {
+                        mFlagMemoryState = times[1];
                     }
                 }
                 bitIdx = 2;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->mFlagMemoryState < times[2]) {
-                        self->mFlagMemoryState = times[2];
+                    if (mFlagMemoryState < times[2]) {
+                        mFlagMemoryState = times[2];
                     }
                 }
                 bitIdx = 3;
                 if ((maskAll & (1 << bitIdx)) && (maskHit & (1 << bitIdx))) {
-                    if (self->mFlagMemoryState < times[3]) {
-                        self->mFlagMemoryState = times[3];
+                    if (mFlagMemoryState < times[3]) {
+                        mFlagMemoryState = times[3];
                     }
                 }
             }
@@ -2735,9 +2734,9 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                 // Some entry is still pending: refresh quest windows when
                 // something was absorbed, and report any timestamp change.
                 if (changed != 0) {
-                    UIWin_CreateMenuUpdate(1, self->mQuestId, 0, 0);
+                    UIWin_CreateMenuUpdate(1, mQuestId, 0, 0);
                 }
-                if (self->mFlagMemoryState != saved04) {
+                if (mFlagMemoryState != saved04) {
                     return 1;
                 }
             } else {
@@ -2756,21 +2755,21 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
                     }
                 }
                 if (ok != 0) {
-                    self->mFlagMemoryState = (slot == 0) ? 0xFC : 0xFD;
+                    mFlagMemoryState = (slot == 0) ? 0xFC : 0xFD;
                 }
                 // Commit the deferred 0xFC/0xFD states into flag memory.
                 if (glob->field_0x6C[0] != 0 && ok != 0) {
                     int id = -1;
-                    if (self->mQuestId < 0x3E8) {
-                        id = self->mQuestId + 0x220;
+                    if (mQuestId < 0x3E8) {
+                        id = mQuestId + 0x220;
                     }
                     if (id != -1) {
-                        if (self->mFlagMemoryState == 0xFC) {
+                        if (mFlagMemoryState == 0xFC) {
                             CtrlRemote_SetSharedBit(id, 0xFE);
-                            self->mFlagMemoryState = 0xFE;
-                        } else if (self->mFlagMemoryState == 0xFD) {
+                            mFlagMemoryState = 0xFE;
+                        } else if (mFlagMemoryState == 0xFD) {
                             CtrlRemote_SetSharedBit(id, 0xFF);
-                            self->mFlagMemoryState = 0xFF;
+                            mFlagMemoryState = 0xFF;
                         }
                     }
                     return 1;
@@ -2794,30 +2793,30 @@ __declspec(noinline) void UIWin_SetTableFlag(void* flagBuf, void* entry,
 // of the mItemByteTable byte table and a 4-entry rodata flag table; type 4
 // accepts when the flag-memory read is 0xFE or 0xFF; the default case does a
 // signed range test of the byte-table value against the row byte.
-int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
-    if (self->mActiveFlag & 1) {
+int CFlagBuffer::queryItemAvail(u32 arg1, u32 arg2) {
+    if (mActiveFlag & 1) {
         return 0;
     }
-    // No explicit item-id local: MWCC CSEs the mItemId load until the
+    // No explicit item-id local: MWCC CSEs the (int)mFlagMemoryState load until the
     // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
-    if ((u32)(self->mItemId - 0xFC) <= 3) {
+    if ((u32)((int)mFlagMemoryState - 0xFC) <= 3) {
         return 1;
     }
     // Dispatch on the per-row entry type; cases 3/5/6 share a body.
-    u16 rowType = self->mItemRows[arg1].mEntryTypes[arg2];
-    CItemQueryRow* row = &self->mItemRows[arg1];
+    u16 rowType = mItemRows[arg1].mEntryTypes[arg2];
+    CItemQueryRow* row = &mItemRows[arg1];
     if (rowType == 2) {
-        if ((s8)self->mItemByteTable[arg1 * 4 + arg2] >= 1) {
+        if ((s8)mItemByteTable[arg1 * 4 + arg2] >= 1) {
             return 1;
         }
         if ((int)CItem_sumFamilyByte6(row->mEntryValues[arg2]) >=
             (int)row->mEntryLimits[arg2]) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->mItemId) {
+        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= (int)mFlagMemoryState) {
             // Not available while the item is already listed in the other column.
             for (int i = 0; i < 4; i++) {
-                if (self->mItemId == lbl_804FC260[i][!arg1]) {
+                if ((int)mFlagMemoryState == lbl_804FC260[i][!arg1]) {
                     return 0;
                 }
             }
@@ -2826,13 +2825,13 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
         return 0;
     }
     if (rowType == 3 || rowType == 5 || rowType == 6) {
-        if ((s8)self->mItemByteTable[arg1 * 4 + arg2] >= 1) {
+        if ((s8)mItemByteTable[arg1 * 4 + arg2] >= 1) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= self->mItemId) {
+        if (row->mFlagTableEnabled != 0 && lbl_804FC260[arg2][arg1] <= (int)mFlagMemoryState) {
             // Not available while the item is already listed in the other column.
             for (int i = 0; i < 4; i++) {
-                if (self->mItemId == lbl_804FC260[i][!arg1]) {
+                if ((int)mFlagMemoryState == lbl_804FC260[i][!arg1]) {
                     return 0;
                 }
             }
@@ -2853,7 +2852,7 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
         u32 res = CtrlRemote_TouchBitByArg((u32)flagId);
         return res - 0xFE >= 2;
     }
-    return (s8)self->mItemByteTable[arg1 * 4 + arg2] >=
+    return (s8)mItemByteTable[arg1 * 4 + arg2] >=
            (int)row->mEntryLimits[arg2];
 }
 // Flag-buffer build (bdat-column variant): zero the 0xC8-byte flag buffer,
@@ -2960,7 +2959,7 @@ extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
             col.w = getBdatStringColumnValue(entry, &sBdatColumnNames[0x32], (int)v);
             if (col.h == target) {
                 UIWin_SetTableFlag(&sWindowFlagBuffer, entry, v);
-                if (sWindowFlagBuffer.mWindowOpenGuard == 0 && UIWin_FlagBufCanShow(&sWindowFlagBuffer) != 0) {
+                if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {
                     sWindowFlagBuffer.mFlagMemoryState = 0;
                     return &sWindowFlagBuffer;
                 }

@@ -1389,7 +1389,7 @@ extern "C" void* func_8006A6D0();
 extern "C" u8 func_800AF7E4(void* container, const char* name);
 extern "C" int CPartsChange_CheckReloadGate(void* ctx);
 void CfObjectMove_setRegionAttached(void* data, int flag);
-extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* obj, int flags);  // canonical CfCam.hpp view
+// cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 void orObj68bit6(void* data);
 void orObj68bits5_6(void* data);
 

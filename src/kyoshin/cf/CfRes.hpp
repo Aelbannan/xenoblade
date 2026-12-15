@@ -18,9 +18,6 @@ CScn* CfRes_setScene(CScn* scene);
 
 
 // Entry-table helpers shared across CfRes (defined in CfRes.cpp).
-void CfRes_clearField4(u8* self);
-void CfResEntry_clearField8(u8* slot);
-int CfRes_incField8(u8* self);
 void cfResNopValueSink(u32 value);
 
 // Acquire a resource-table entry for a resource id, bumping refcounts.
@@ -81,6 +78,18 @@ struct CfResSlot {
     u32 field_00;   // 0x00 - handle
     u32 field_04;   // 0x04 - refcount
     u32 field_08;   // 0x08
+
+    void init();
+    u32 getHandle();
+    u32 getField4();
+    void setHandle(u32 val);
+    u32 getField8();
+    void setField4(u32 val);
+    void clearField8();
+    void clearField4();
+    int incRefCount();
+    int decRefCount();
+    int incField8();
 };
 
 // 0x10-byte name-keyed table record walked by CfRes_lookupNameByType: the +0x00 word
@@ -223,8 +232,6 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
 // linkage must stay C so call relocs carry the retail names).
-int CfResEntry_decRefCount(u8* entry);
-int CfResEntry_incRefCount(u8* entry);
 extern "C" int CfRes_getResFileSize(u8* res);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
@@ -276,11 +283,8 @@ extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
-extern "C" void CfResEntry_init(u8* self);extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
+extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
 CfResSlot* CfRes_getTblEntry(u8* self, u32 idx);
-u32 CfResEntry_getHandle(u8* self);
-u32 CfResEntry_getField4(u8* slot);
-void CfResEntry_setHandle(u8* slot, u32 val);
 
 // Forward declaration: CfRes_getPcGridEntry returns the 0x3C-stride
 // resource-table entry defined below. CfRes_isGridLoadIdle only reads its

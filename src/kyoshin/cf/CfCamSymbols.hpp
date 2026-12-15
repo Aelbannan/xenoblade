@@ -12,4 +12,4 @@ class CfCamFollow;
 // Canonical C++ declarations for the free helpers defined in CfCam.cpp.
 float cfCam_pitchFromVec(const ml::CVec3* v);
 void cfCam_pushStateToActive(cf::CfCamFollow* self);
-void cfCam_xformAimPairInv(cf::CfObject* src, ml::CVec3* dst1, ml::CVec3* dst2);
+// cfCam_xformAimPairInv -> cf::CfObject::xformAimPairInv

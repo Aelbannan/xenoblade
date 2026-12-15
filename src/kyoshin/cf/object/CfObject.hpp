@@ -296,6 +296,7 @@ namespace cf {
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const;
+        void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
 
 
         //0x0: vtable

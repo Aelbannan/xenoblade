@@ -488,7 +488,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
         u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
         CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
         u32 notOdd = !odd;
-        if (UIWin_QueryItemAvail((CItemQuery*)queryBuf, notOdd, 0) != 0) {
+        if (queryBuf->queryItemAvail(notOdd, 0) != 0) {
             setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                               "pic_ch01", true), 1);
         }
@@ -523,7 +523,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                         idx++;
                     }
                 } else {
-                    if (UIWin_QueryItemAvail((CItemQuery*)queryBuf, notOdd, i + 1) != 0) {
+                    if (queryBuf->queryItemAvail(notOdd, i + 1) != 0) {
                         sprintf(buf48, "pic_ch%02d", idx + 1);
                         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                                           buf48, true), 1);

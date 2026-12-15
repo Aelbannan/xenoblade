@@ -75,6 +75,7 @@ namespace cf{
         bool reissueRequest();
         void resetState();
         void frameUpdate();
+        u32 getPrimaryResult();
 
         CfObjEnumList mList1;        // 0x0000 candidates in range/cone
         CfObjEnumList mList2;        // 0x3040 secondary candidates

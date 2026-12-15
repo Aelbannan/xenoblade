@@ -58,7 +58,7 @@ extern "C" u8* cfCam_vec3AtIndex(u8*, int); // CfCam sibling (retail 0x8006BF14)
 // the retail `bl func_8006BE*` calls in the CfCamFollow ctor.
 extern "C" void cfCam_nopBef8(void* self);
 extern "C" void cfCam_nopCtorSlot(void* self);
-extern "C" void cfCam_zeroUnk04(cf::CfCamFollow* self);
+// cfCam_zeroUnk04 -> cf::CfCamFollow::zeroUnk04
 extern "C" void cfCam_storeZeroU32(void* self);
 extern "C" void cfCam_storeZeroU16(u16* self);
 // .data lookup tables (retail 0x80527208 / 0x8052721C, 20 bytes each). Sized
@@ -145,10 +145,7 @@ void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, f32* out, int fla
 void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* dir,
                    const f32* angles, float f); // in-TU def (defined below its first use)
 void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // retail 0x8007215C (CCol4 copy)
-void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2); // in-TU stub (defined below its first use)
-void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b); // in-TU def (defined below its first use)
-// in-TU def (defined below cfCam_nop07C0); retail callers pass pos/reset in r6/r7, the body ignores them
-int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
+// cfCam_applyRelPos/nop07C0/correctCamGround -> cf::CfCamFollow methods
 
 
 void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
@@ -255,7 +252,7 @@ u8 cfCamStateBackupBuffer[];                     // .bss fallback camera-state b
 // call sites (see the extern-C-only-views pattern above).
 extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t);
 extern "C" Quaternion* cfCam_normQuat(void* q);                       // in-TU def
-extern "C" int cfCam_queryVoxArts(cf::CfObjectActor* self, int flags);     // in-TU def (defined below its first use)
+// cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU def: quat -> 3x3 rotation matrix (mixed linkage keeps the unmangled bl)
 }
 int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
@@ -267,7 +264,7 @@ extern "C" {
 int cfCam_getBit2_64(void* obj);
 int cfCam_artsGateClr(void* obj); // in-TU def (follow-cam arts gate)
 int testResInfoFlag(unsigned int mask);
-u32 cfCam_getInt90E4(cf::CfObjectSelectorData* selector);
+// cfCam_getInt90E4 -> cf::CfObjectSelectorData::getPrimaryResult
 int findObjectById__Fi(int arg);
 int cfCam_getBit27_64(void* obj);
 float dotVec3f(const f32* a, const f32* b); // vec dot product

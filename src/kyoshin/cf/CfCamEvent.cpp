@@ -186,7 +186,7 @@ void CfCamEvent::frameDriver() {
     }
 
     if (flagByte != 0 || follow != 0) {
-        cfCam_syncCamFlags(this, func_800BBC0C(o164));
+        syncCamFlags(func_800BBC0C(o164));
         if (follow != 0) {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
@@ -206,11 +206,11 @@ void CfCamEvent::frameDriver() {
                     aim.y = 0.1f + probe2.y;
                 }
             }
-            cfCam_nop07C0(this, &aim, &pos);
+            nop07C0(&aim, &pos);
         } else {
             // Non-follow path: pull the aim point part-way toward the
             // camera position.
-            if (cfCam_correctCamGround(this, &mState.lookat, &aim, &field_0x34, 0) != 0) {
+            if (correctCamGround(&mState.lookat, &aim, &field_0x34, 0) != 0) {
                 diff = aim - field_0x34;
                 probe1 = diff * 0.5f;
                 aim = field_0x34 + probe1;
@@ -223,7 +223,7 @@ void CfCamEvent::frameDriver() {
     // the yaw angle from the direction vector and gate the node flush on
     // the countdown trigger.
     srcBlock = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
-    cfCam_applyRelPos(this, &aim, &pos, 0, mState.fov, mState.dir.z);
+    applyRelPos(&aim, &pos, 0, mState.fov, mState.dir.z);
     field_0x34 = aim;
     unk130 = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
     field_0x58 = pos;

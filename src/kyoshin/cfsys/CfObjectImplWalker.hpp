@@ -441,8 +441,6 @@ void awardQuestFlags(void);
 void CtrlObjectParam_SetWorkTailValue(u32 id);
 void* UIWin_BuildFlagBufBySlot(u32 id);
 void* UIWin_BuildFlagBufCanShow(u32 id);
-void UIWin_ThunkFlagBufReset(void* obj);
-void UIWin_FlagBufReset(void* obj);
 int UIWin_GetTimer(void);
 void UIWin_ClearTimer(void);
 

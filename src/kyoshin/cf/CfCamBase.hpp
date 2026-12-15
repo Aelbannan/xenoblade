@@ -191,6 +191,14 @@ public:
     void updateFollowCam(void* arg);
     void updateFrame();
     void zero1D4Word();
+    void zeroUnk04();
+    void recomputeEyeTarget(void* argA, void* argB, f32 dist, int argC, int modeA, int modeB);
+    void syncCamFlags(void* arg);
+    int aimOnCollide(float* arg2, float* arg3);
+    void nop07C0(ml::CVec3* a, ml::CVec3* b);
+    void applyRelPos(void* src, void* arg, int c, float f1, float f2);
+    int groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
+    int correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 };
 
 } // namespace cf

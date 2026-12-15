@@ -218,14 +218,12 @@ public:
     static void resetGameFlags(int mode);
     static void enableGameFlag(u32 flags);
     static void func_8007C198(u32 mode, u32 first, u32 second, float value, u8 enabled);
-    void writeBdatTextEntry();
     static void queueBdatTextA(u32 first, u32 second, u8 enabled, float value);
     static void queueBdatTextB(u32 first, u32 second, f32 value);
     static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
     void* getSelf();
     ~CfGameManager();
     void resetManagerState();
-    cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots, int index);
     void func_8007C6C0(CScn* scene);
     void* func_8007C8C8();
     bool isGameFlagEnabled();
@@ -235,8 +233,8 @@ public:
     void func_8007CF64();
     static void disableGameFlag(u32 flags);
     void func_8007D1A0();
-    void clearTempTextBuffer();
     static void prepareTextBuffer();
+    void clearTempTextBuffer();
     void notifyObjectMapChange();
     void func_8007D84C();
     void* getResetDataPtr();
@@ -293,7 +291,6 @@ public:
     u8 getVoiceFlag5D();
     u8 getVoiceFlag6D();
     static Unk80EE4Data* loadMapObjectByName(const char* name, u32 index);
-    void attachObjectText();
     static Unk8187CData* lookupResourceByKeys(u32 first, u32 second, u32 third);
     // Release a spawned object (tail call into gmFileObject).
     static void releaseObject(CfObject* obj);
@@ -307,16 +304,12 @@ public:
     // Creates the area's work/effect object for a gimmick or effect id (r3);
     // the second argument is always 0 at the call sites.
     static void* createBattleActor(u32 id, u32 mode);
-    void setObjectFlags64();
     // Retail passes the effect index in r3 and uses the r3 result.
     static void* createNpcActor(u32 index);
     static Unk8187CData* createEffectForPlayer(u32 first, u32 value, u32 resource);
-    void setObjectFieldA8();
     static Unk80EE4Data* createItemObjectWrapper(const char* name, u16 index);
     static void createItemFromBdatId(u16 value);
     static Unk80EE4Data* func_80081A40(const char* name, u32 value, u16 third, u32 fourth);
-    void setPackedSlotId();
-    void setObjectItemId();
     static void* createBdatCollisionObj();
     static Unk80EE4Data* getOrCreateBdatObj(const char* text, u16 value);
     static Unk80EE4Data* isObjectFlagSet(u32 first, u32 second, u32 value);
@@ -384,10 +377,8 @@ public:
     static void enableFlag40();
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
-    void* getDataArray219C();
     static bool compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second);
     static void disableFlag20();
-    void copyBdatTextEntryFull();
     static void queueSceneEventA(u32 first, u32 second, u32 third, u32 fourth, float value);
     static void queueSceneEventB(u32 first, u32 second, u32 third, u32 fourth, float value);
     static void queueSceneEventC(u32 first, u32 second, u32 third, u32 fourth, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value);

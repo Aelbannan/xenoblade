@@ -180,17 +180,17 @@ void CQuestItem::Rebuild() {
                 }
             } else {
                 // Fallback: no base name and no teach key - check ability slots
-                u32 obj = (u32)UIWin_BuildFlagBuf(id);
-                if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 0)) {
+                CFlagBuffer* obj = UIWin_BuildFlagBuf(id);
+                if (!obj->queryItemAvail(0, 0)) {
                     if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 }
-                if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 1)) {
+                if (!obj->queryItemAvail(0, 1)) {
                     if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 }
-                if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 2)) {
+                if (!obj->queryItemAvail(0, 2)) {
                     if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 }
-                if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 3)) {
+                if (!obj->queryItemAvail(0, 3)) {
                     if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             }

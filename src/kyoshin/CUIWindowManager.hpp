@@ -13,6 +13,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 class IUIWindow;
 class IUIWindowSubView; // timer view behind IUIWindow::unk5C (defined in CUIWindowManager.cpp)
@@ -24,69 +25,6 @@ class CSimpleEveTalkWin;
 class CMenuKizunaTalk;
 class CSysWinScenarioLog;
 class CSysWinSave;
-
-// Item-availability query row (0x2A bytes), indexed by arg1 in UIWin_QueryItemAvail.
-struct CItemQueryRow {
-    CItemQueryRow() { memset(this, 0, sizeof(CItemQueryRow)); }
-
-    u8  mPopulated;           //+0x00 - nonzero: row is populated
-    u8  mFlagTableEnabled;    //+0x01 - nonzero enables the flag-table lookup
-    u16 mEntryTypes[4];   //+0x02 - per-arg2 entry type
-    u16 mEntryValues[4];   //+0x0A - per-arg2 value
-    u8  mEntryLimits[24];     //+0x12 - per-entry required count/limit (first 4 used)
-}; //size 0x2A
-
-// 0xC8-byte flag buffer (retail BSS at sWindowFlagBuffer): a build/active flag,
-// per-table byte flags, and the quest/mission slot ids consumed by the
-// flag-buffer helpers UIWin_FlagBufCanShow / UIWin_BuildFlagBufBySlot in this unit.
-struct CFlagBuffer {
-    CFlagBuffer() : mActiveFlag(0), field_0x0C(0), field_0x4C(0) { clear(); }
-    void clear() {
-        memset(this, 0, sizeof(CFlagBuffer));
-        mActiveFlag |= 1;
-    }
-
-    u8  mActiveFlag;              //0x00 - bit0: active/build flag
-    u8  field_0x01[3];           //0x01-0x03
-    u32 mFlagMemoryState;       //0x04 - accepted flag-memory result
-    u8  mQuestLogMode;              //0x08 - quest-log factory selector (0/3: Log0, !=2: Log1)
-    u8  mWindowOpenGuard;              //0x09 - window-open guard
-    u8  field_0x0A[2];           //0x0A-0x0B
-    u8  field_0x0C;              //0x0C
-    u8  field_0x0D[0x4C - 0x0D]; //0x0D-0x4B
-    u32 field_0x4C;              //0x4C
-    u16 mCategoryId;              //0x50 - category id matched against arg2/arg4
-    u16 mQuestId;              //0x52 - quest id
-    u16 field_0x54;              //0x54
-    u16 field_0x56;              //0x56
-    u16 mSlot1Threshold;            //0x58 - slot 1 minimum flag-0x20 value
-    u16 mSlot2FlagId;              //0x5A - slot 2 id
-    u16 mSlot3FlagId;              //0x5C - slot 3 id
-    u16 mSlot3MinFlagValue;              //0x5E - slot 3 gate value
-    u16 mSlot4BdatRow;              //0x60 - slot 4 bdat row index
-    u16 mSlot5BdatRow;              //0x62 - slot 5 bdat row index
-    u16 mSlot6FlagId;              //0x64 - slot 6 id
-    u8  mSlot6ExpectedFlag;              //0x66 - slot 6 expected flag-memory byte
-    u8  field_0x67[0x68 - 0x67]; //0x67
-    u16 mExtraFlagId1;              //0x68 - extra flag id released by UIWin_FlagBufReset
-    u16 mExtraFlagId2;              //0x6A - extra flag id released by UIWin_FlagBufReset
-    u8  field_0x6C[0x6E - 0x6C]; //0x6C-0x6D
-    CItemQueryRow mItemRows[2]; //0x6E,0x98 - per-item rows
-    u8  field_0xC2[2];           //0xC2-0xC3
-    u8* mItemByteTable;              //0xC4 - per-item byte table
-};
-
-// Item-availability query table (retail UIWin_QueryItemAvail): two per-item rows at
-// 0x6E/0x98 and a signed byte table behind mItemByteTable.
-struct CItemQuery {
-    u8  mActiveFlag;               //0x00 - bit0: active flag
-    u8  field_0x01[3];            //0x01-0x03
-    int mItemId;               //0x04 - item id (0xFC-0xFF always available; matched against lbl_804FC260)
-    u8  field_0x08[0x6E - 0x08];  //0x08-0x6D
-    CItemQueryRow mItemRows[2];  //0x6E,0x98 - per-item rows
-    u8  field_0xC2[2];            //0xC2-0xC3
-    u8* mItemByteTable;               //0xC4 - per-item byte table
-};
 
 // Retail-unmangled window-factory imports (owning TUs: CCol6System /
 // CSysWinSave / CMenuItemExchange / CMenuKizunaTalk / CSysWinBuff). Each
@@ -167,8 +105,6 @@ IUIWindow* MenuUpdate_SpawnProcessForMode(CProcess* self, CScn* pScene, int r5, 
 // Flag-buffer helpers (owning TU: this unit).
 CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target);
 void UIWin_SweepQueue(int mode);
-int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2);
-int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf);
 
 
 // C-ABI imports used by the window-manager ctor and the flag-buffer helpers
@@ -328,5 +264,4 @@ public:
 
 int UIWin_CreateExtraWin();
 int UIWin_CreateCol6Check();
-void UIWin_FlagBufCommit(CFlagBuffer* flagBuf);
 

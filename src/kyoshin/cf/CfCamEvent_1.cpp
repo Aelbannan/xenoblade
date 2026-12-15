@@ -180,13 +180,11 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
             ml::CVec3* p34 = cs->getFollowPos();
             ml::CVec3* p10 = cs->getTargetPos();
             if (third != 0) {
-                cfCam_recomputeEyeTarget(
-                    cfCamEventManagerPtr->slots[idx],
-                    p10, p34, f, 0, third, seventh);
+                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->recomputeEyeTarget(
+                    p10, p34, f, 0, (int)third, (int)seventh);
             } else {
-                cfCam_recomputeEyeTarget(
-                    cfCamEventManagerPtr->slots[idx],
-                    p10, p34, f, fourth, 0, 0);
+                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->recomputeEyeTarget(
+                    p10, p34, f, (int)fourth, 0, 0);
             }
         } else if (idx == 1) {
             CfCamEventObj* result;
@@ -1671,7 +1669,7 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
         v2.y = c->v1.y;
         v2.z = c->v1.z;
         if (field_0x34 != 0) {
-            cfCam_xformAimPairInv((cf::CfObject*)field_0x34, (ml::CVec3*)&v1, (ml::CVec3*)&v2);
+            ((cf::CfObject*)field_0x34)->xformAimPairInv((ml::CVec3*)&v1, (ml::CVec3*)&v2);
         }
         pushCamEntry(a, (ml::CVec3*)&v1, (ml::CVec3*)&v2, b, 0, c->f_24);
     } else {

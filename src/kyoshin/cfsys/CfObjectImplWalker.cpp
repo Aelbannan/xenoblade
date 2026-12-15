@@ -806,15 +806,15 @@ void cf::CfObjectImplWalker::noopDC() {
                             u32 t = ((cf::CfWalkArtRec*)art)->field_4;
                             bool isFC = (t == 0xfc || t == 0xfd);
                             if (isFC) {
-                                UIWin_FlagBufCommit((CFlagBuffer*)art);
+                                ((CFlagBuffer*)art)->commit();
                                 toggleObjectMask8(0x10000, true);
                                 goto L4070;
                             }
                             if (t == 0x2) {
                                 if (UIWin_GetTimer() == 0) {
-                                    UIWin_FlagBufCommit((CFlagBuffer*)art);
+                                    ((CFlagBuffer*)art)->commit();
                                 } else {
-                                    UIWin_ThunkFlagBufReset(art);
+                                    ((CFlagBuffer*)art)->resetThunk();
                                 }
                             }
                         } else {
@@ -822,7 +822,7 @@ void cf::CfObjectImplWalker::noopDC() {
                                 ((cf::CfWalkTalkSrc*)actor)->objectId);
                             if (art2 != 0) {
                                 if (UIWin_GetTimer() == 1) {
-                                    UIWin_FlagBufReset(art2);
+                                    ((CFlagBuffer*)art2)->reset();
                                 } else {
                                     UIWin_GetTimer();
                                 }

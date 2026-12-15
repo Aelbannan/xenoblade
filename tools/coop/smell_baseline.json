@@ -1380,9 +1380,9 @@
   },
   "src/kyoshin/CUICfManager.cpp": {
    "extern_c_nonlbl_decl": 21,
-   "extern_c_nonlbl_def": 26,
+   "extern_c_nonlbl_def": 25,
    "goto_count": 199,
-   "pseudo_member": 3,
+   "pseudo_member": 2,
    "ptr_arith": 11,
    "void_ptr": 10
   },
@@ -1391,11 +1391,11 @@
    "void_ptr": 2
   },
   "src/kyoshin/CUIWindowManager.cpp": {
-   "extern_c_nonlbl_decl": 9,
-   "extern_c_nonlbl_def": 17,
+   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_def": 16,
    "goto_count": 101,
-   "pseudo_member": 4,
-   "self_params": 9,
+   "pseudo_member": 3,
+   "self_params": 3,
    "void_ptr": 11
   },
   "src/kyoshin/ErrMesData.cpp": {},
@@ -1512,11 +1512,11 @@
    "void_ptr": 23
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 24,
-   "extern_c_nonlbl_def": 76,
-   "pseudo_member": 60,
-   "self_params": 111,
-   "void_ptr": 87
+   "extern_c_nonlbl_decl": 21,
+   "extern_c_nonlbl_def": 73,
+   "pseudo_member": 52,
+   "self_params": 71,
+   "void_ptr": 86
   },
   "src/kyoshin/cf/CfCamEvent.cpp": {},
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
@@ -1528,8 +1528,8 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 112,
-   "extern_c_nonlbl_def": 13,
+   "extern_c_nonlbl_decl": 101,
+   "extern_c_nonlbl_def": 9,
    "goto_count": 9,
    "ptr_arith": 7,
    "void_ptr": 98
@@ -1617,11 +1617,11 @@
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
    "extern_c_nonlbl_decl": 6,
-   "extern_c_nonlbl_def": 23,
+   "extern_c_nonlbl_def": 22,
    "goto_count": 2,
    "pseudo_member": 44,
    "ptr_arith": 14,
-   "self_params": 68,
+   "self_params": 60,
    "void_ptr": 65
   },
   "src/kyoshin/cf/CfResObjImpl.cpp": {},

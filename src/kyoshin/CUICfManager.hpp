@@ -61,7 +61,6 @@ extern "C" int sprintf(char* str, const char* fmt, ...);
 class CScn;
 
 // This unit's own slot helpers (flat retail names; bodies live in the .cpp).
-extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton);
 extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index);
 extern "C" void CUICfManager_sortSlotsByFlag(u8* base);          // slot-rebuild helper (this unit)
 extern "C" void CUICfManager_sortSlotList(u8* base);          // slot re-sort helper (this unit)
@@ -212,7 +211,6 @@ struct CUICfIdTable {
 };
 
 class CUICfManager;
-extern "C" int CUICfManager_isWorldMapBusy(CUICfManager* singleton);
 
 // Flat retail helper that fills the CTTask move-function words; it needs
 // member access to the protected CTTask base storage.
@@ -268,6 +266,8 @@ public:
 
     void MoveWaitFile();
     void MoveIdle();
+    int checkMenuOpenGate();
+    int isWorldMapBusy();
 
     void setTimeout30() { unk120 = 30; }
     void setFlagState(bool value) {

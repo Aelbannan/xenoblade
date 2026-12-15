@@ -100,6 +100,7 @@ namespace cf {
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
         int CharVoiceMan_TryPlayCharVoice();
+        int queryVoxArts(int flags);
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void* CObjectParam_getParamPtr();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)

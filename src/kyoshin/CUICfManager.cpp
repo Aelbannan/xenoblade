@@ -2079,7 +2079,7 @@ extern "C" u32 CUICfManager_queueMoveBaseMenu() {
     }
     inst->mFlags = (u16)(inst->mFlags & 0xfffe);
     {
-        int st = CUICfManager_checkMenuOpenGate((u8*)CUICfManager::spInstance);
+        int st = CUICfManager::spInstance->checkMenuOpenGate();
         if (st != 0) {
             if ((gmGameFlags & 0x40000000u) == 0) {
                 if (CtrlRemote_TouchBitByArg(0x20) > 4 && st == 2) {
@@ -2948,7 +2948,7 @@ u32 CUICfManager_queueWorldMapMenu() {
     if (inst == NULL) {
         return 0;
     }
-    if (CUICfManager_isWorldMapBusy((CUICfManager*)inst) != 0) {
+    if (inst->isWorldMapBusy() != 0) {
         return 0;
     }
     inst = (CUICfManager*)CUICfManager::spInstance;
@@ -3934,8 +3934,7 @@ extern "C" void CUICfManager_setMessageWindowVisible(u8 value) {
 // Retail callers load the singleton into r3 immediately before the bl; the
 // body never uses it, but the parameter must exist so call sites emit the
 // retail lwz r3 sequence.
-extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
-    (void)singleton;
+int CUICfManager::checkMenuOpenGate() {
     int count;
     int slotUsed;
     cf::CfObjEnumList* enumList;
@@ -4055,15 +4054,15 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
 // Busy/state probe called by CUICfManager_queueWorldMapMenu with the singleton as its arg
 // (retail passes the just-loaded singleton through r3). noinline keeps
 // the retail bl (MWCC would fold the trivial body otherwise).
-int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
+int CUICfManager::isWorldMapBusy() {
     u8 mode = (u8)gCurFldMapRow;
     if (mode == 0x1a || mode == 0x1c) {
         return 1;
     }
-    if ((int)singleton->unk120 > 0) {
+    if ((int)unk120 > 0) {
         return 1;
     }
-    int st = CUICfManager_checkMenuOpenGate((u8*)singleton);
+    int st = checkMenuOpenGate();
     if (st != 0) {
         if (st == 2) {
             playUISound(5);

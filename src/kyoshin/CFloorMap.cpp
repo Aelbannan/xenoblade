@@ -66,7 +66,7 @@ void* memset(void*, int, unsigned long);
 
 // 0x30C-stride floor-entry slots rooted at the cursor/full object itself:
 // entry i starts at slot[i] (field_09/mCursor.field_09 index), viewed at the use
-// site as a CFloorMapFloorNameEntry / CFloorMapMarkerBlock / CFloorMapFloorBlock.
+// site as a CFloorMapFloorBlock.
 struct FloorMapEntrySlot { u8 bytes[0x30C]; };
 
 // name-guess: CFloorMap::GetField40Flag
@@ -227,19 +227,17 @@ void CFloorMapCursor::Init() {
     buildLayout(&mData, mArcResAcc, "mf03_map01_win.brlyt");
 
     // Font bind onto the loaded layout's root pane.
-    nw4r::lyt::Layout* layout = mData;
-    nw4r::lyt::Pane* rootPane = layout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, layout));
+    nw4r::lyt::Pane* rootPane = mData->GetRootPane();
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mData));
     u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
-    // Fill the four .sbss colour tables from two layout group queries: table
-    // A0 gets the index-0 colours, A8 the index-1 colours, and both B0/B8
-    // share their last entry with A0's.
-    sFloorRowColor0 = PaneMatGetS16QuadByName(layout, "pic_flr01", 0);
-    sFloorRowColor1 = PaneMatGetS16QuadByName(layout, "pic_flr01", 1);
+    // Read the floor-row pane's two material colours; the found-floor colours
+    // take their alpha from them.
+    sFloorRowColor0 = PaneMatGetS16QuadByName(mData, "pic_flr01", 0);
+    sFloorRowColor1 = PaneMatGetS16QuadByName(mData, "pic_flr01", 1);
     sFoundRowColor0.a = sFloorRowColor0.a;
-    sFoundRowColor1.a = sFloorRowColor0.a;
+    sFoundRowColor1.a = sFloorRowColor1.a;
 
     // Re-seat each row cursor on the shared accessor and load its layout.
     mFloorCur = CFloorCur(mArcResAcc);
@@ -263,7 +261,10 @@ void CFloorMapCursor::Init() {
 // "pic_flr%02d", "nul_proportion", "txt_tit" between Init's and
 // CFloorMapCursor::CursorUp's strings.
 // name-guess: CFloorMapCursor::UpdateFloorCur
-void CFloorMapCursor::UpdateFloorCur() {
+// Move a row cursor's layout onto the current floor's pane, scaled by the
+// zoom pane like the other cursor positions.
+// name-guess: SetCurToFloorPane
+void CFloorMapCursor::SetCurToFloorPane(CFloorCur& cur) {
     char buf[0x20];
     sprintf(buf, "pic_flr%02d", field_09 + 1);
     nw4r::lyt::Pane* pane = mData->GetRootPane()->FindPaneByName(buf, 1);
@@ -271,8 +272,11 @@ void CFloorMapCursor::UpdateFloorCur() {
     AccumPaneWorldPos(&pos, pane);
     nw4r::lyt::Pane* scalePane = mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x = pos.x * scalePane->GetScale().x;
-    if (mFloorCur.mpLayout)
-        CFloorMapSetSlotPos(mFloorCur.mpLayout, *(nw4r::math::_VEC3*)&pos);
+    CFloorMapSetSlotPos(cur.mpLayout, pos);
+}
+
+void CFloorMapCursor::UpdateFloorCur() {
+    SetCurToFloorPane(mFloorCur);
 
     mFloorCur.setFloorName(mEntries[field_09].mName);
     LayoutSetTextBoxFmtValue(mData, "txt_tit",
@@ -505,38 +509,29 @@ void CFloorMapCursor::SetCursorState(u16 val) {
 // position the map panes under the current floor, and update the two status
 // panes' flags for the current map.
 void CFloorMapCursor::RefreshFloorRows() {
-    u32 count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-    field_30D0 = count;
-
     char buf2[0x20];
     char buf3[0x20];
 
+    u8 count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+    field_30D0 = count;
+
     // Fill the floor entries from the table in reverse order.
-    // fi is an int walking below -128 for large counts, so the (s8) cast
-    // cannot be folded and MWCC re-emits extsb+mulli every iteration.
-    // Declared e-then-fi-then-i so MWCC colors them onto retail's regs.
-    CFloorMapFloorNameEntry* e;
-    u8 i;
-    int fi;
-    fi = (s8)(count - 1);
-    i = 1;
-    while (i <= count) {
-        e = (CFloorMapFloorNameEntry*)((u8*)this + (u32)((s8)fi * 0x30C));
+    int fi = (s8)(count - 1);
+    for (u8 i = 1; i <= count; i++) {
+        CFloorMapFloorEntry* e = &mEntries[(s8)fi];
         fi--;
-        e->field_10 = i;
-        e->field_12 = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);
-        e->field_14 = (u32)BdatGetPtrDirect((const void*)spFloorDataTable, (const char*)"floorname", i);
-        e->field_318 = 0;
-        i++;
+        e->mFloorId = i;
+        e->mHeight = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);
+        e->mName = (char*)BdatGetPtrDirect((const void*)spFloorDataTable, (const char*)"floorname", i);
+        e->mRowCount = 0;
     }
 
     // Name the floor panes bottom-up; floors present in the current map use
     // the found-color table, the rest the default table.
     for (u8 k = count; k >= 1; k--) {
         int found = 0;
-        u8 floorId = count - (k - 1);
         for (u32 idx = 0; idx < 0x240; idx++) {
-            if (GetMapItemBitFlag(sCurrentMapId, floorId, idx + 1)) {
+            if (GetMapItemBitFlag(sCurrentMapId, count - (k - 1), idx + 1)) {
                 found = 1;
                 break;
             }
@@ -559,15 +554,12 @@ void CFloorMapCursor::RefreshFloorRows() {
     // Pick the current floor entry: the first entry whose floor id matches
     // the current-floor flag (or id 1 when the flag is unset).
     for (u8 i = 0; i < count; i++) {
-        s8 fl = field_08;
-        CFloorMapFloorNameEntry* e =
-            (CFloorMapFloorNameEntry*)((u8*)this + i * 0x30C);
-        if (fl == 0) {
-            if (e->field_10 == 1) {
+        if (field_08 == 0) {
+            if (mEntries[i].mFloorId == 1) {
                 field_09 = i;
                 break;
             }
-        } else if ((s8)e->field_10 == fl) {
+        } else if (field_08 == mEntries[i].mFloorId) {
             field_09 = i;
             break;
         }
@@ -579,27 +571,25 @@ void CFloorMapCursor::RefreshFloorRows() {
     // Second position target (cursor-position pane) when the current floor
     // flag is set.
     if (field_08 != 0) {
-        char buf5[0x20];
-        sprintf(buf5, "pic_flr%02d", field_09 + 1);
-        nw4r::lyt::Pane* pane2 = mData->GetRootPane()->FindPaneByName(buf5, 1);
-        nw4r::math::VEC3 pos2;
-        AccumPaneWorldPos(&pos2, pane2);
-        nw4r::lyt::Pane* scalePane2 =
-            mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        pos2.x = pos2.x * scalePane2->GetScale().x;
-        if (mFloorMarker.mpLayout)
-            CFloorMapSetSlotPos(mFloorMarker.mpLayout, *(nw4r::math::_VEC3*)&pos2);
+        SetCurToFloorPane(mFloorMarker);
     }
 
-    if (sCurrentMapId != gCurFldMapRow)
+    if (sCurrentMapId != (s32)gCurFldMapRow)
         mFloorMarker.mVisible = 0;
 
     // Flag the panes when the current map is one of the special tutorial-map
     // ids (0x13-0x15, 0x17-0x18, 0x1B).
-    int flag = 0;
-    if ((u32)(sCurrentMapId - 0x13) <= 2 || (u32)(sCurrentMapId - 0x17) <= 1 ||
-        sCurrentMapId == 0x1B)
-        flag = 1;
+    bool flag = false;
+    switch (sCurrentMapId) {
+    case 0x13:
+    case 0x14:
+    case 0x15:
+    case 0x17:
+    case 0x18:
+    case 0x1B:
+        flag = true;
+        break;
+    }
 
     nw4r::lyt::Pane* paneA =
         mData->GetRootPane()->FindPaneByName("pic_god00", 1);
@@ -614,12 +604,10 @@ void CFloorMapCursor::RefreshFloorRows() {
 // marker into the highest floor whose height is above the marker, and finally
 // refresh the cursor pane position and scrollbar.
 void CFloorMapCursor::RebuildMarkers() {
-    // Locals in retail frame-slot order; map coordinates are widened with
-    // ordinary casts. MWCC materializes its own stack temps and pool
-    // entries for those conversions.
+    // Map coordinates are widened with ordinary casts; MWCC materializes its
+    // own stack temps and pool entries for those conversions.
     f32 vec[3];
     nw4r::math::VEC3 pos;
-    nw4r::math::_VEC3 dest;
     char buf[0x20];
     CFloorMapMarkerEntry entries[32];
 
@@ -631,7 +619,8 @@ void CFloorMapCursor::RebuildMarkers() {
     u16 n = 0;
     for (u16 i = 1; i <= count; i++) {
         if (CtrlRemote_TouchBitByArg(0x20C8 + i) == 0) continue;
-        if (sCurrentMapId != (u8)BdatGetU8Direct((const void*)fp, "mapID", i)) continue;
+        u8 mapId = BdatGetU8Direct((const void*)fp, "mapID", i);
+        if (mapId != sCurrentMapId) continue;
         if ((u8)BdatGetU8Direct((const void*)fp, "category", i) == 2) continue;
 
         CFloorMapMarkerEntry* e = &entries[n];
@@ -652,10 +641,10 @@ void CFloorMapCursor::RebuildMarkers() {
         } else if (getUnk80664658()->field_214 & 0x48000) {
             flag = 1;
         } else {
-            u32 left = BdatGetU16Direct((const void*)fp, (const char*)"S_FLG_MIN1", i);
-            u32 right = BdatGetU16Direct((const void*)fp, (const char*)"S_FLG_MAX1", i);
+            u16 left = BdatGetU16Direct((const void*)fp, (const char*)"S_FLG_MIN1", i);
+            u16 right = BdatGetU16Direct((const void*)fp, (const char*)"S_FLG_MAX1", i);
             u16 scrollPos = (u16)CtrlRemote_TouchBitByArg(0x20);
-            flag = (left > scrollPos || scrollPos > right) ? 0 : 1;
+            flag = left <= scrollPos && scrollPos <= right;
         }
         e->flag = flag;
     }
@@ -666,20 +655,19 @@ void CFloorMapCursor::RebuildMarkers() {
         CFloorMapMarkerEntry* e = &entries[j];
         f32 y = e->y;
         for (s8 k = (s8)(field_30D0 - 1); k >= 0; k--) {
-            CFloorMapMarkerBlock* blk =
-                (CFloorMapMarkerBlock*)((u8*)this + k * 0x30C + 0x10);
-            if (!((f32)blk->height > y)) continue;
-
-            CFloorMapMarkerEntry* rec = &blk->records[blk->count];
-            blk->count++;
-            rec->id = e->id;
-            rec->type = e->type;
-            rec->x = e->x;
-            rec->y = e->y;
-            rec->z = e->z;
-            rec->name = e->name;
-            rec->flag = e->flag;
-            break;
+            CFloorMapFloorEntry* blk = &mEntries[k];
+            if (y < (f32)blk->mHeight) {
+                CFloorMapMarkerEntry* rec = &blk->mRows[blk->mRowCount];
+                blk->mRowCount++;
+                rec->id = e->id;
+                rec->type = e->type;
+                rec->x = e->x;
+                rec->y = e->y;
+                rec->z = e->z;
+                rec->name = e->name;
+                rec->flag = e->flag;
+                break;
+            }
         }
     }
 
@@ -697,7 +685,7 @@ void CFloorMapCursor::RebuildMarkers() {
     pos.x *= scalePane->GetScale().x;
 
     // Copy pos into dest so MWCC keeps the retail register copy.
-    dest = pos;
+    nw4r::math::_VEC3 dest = pos;
     if (mLandCur.mpLayout) {
         nw4r::lyt::Layout* target = mLandCur.mpLayout;
         target->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&dest);
@@ -1000,7 +988,7 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 arg2, u32 arg3, f32 arg4) {
 
     // Rebuild each marker pane's visible bit from the map table lookup.
     for (u32 idx = 1; idx <= 0x240; idx++) {
-        int found = GetMapItemBitFlag(sCurrentMapId, field_0C, (u16)idx);
+        int found = GetMapItemBitFlag(sCurrentMapId, field_0C, idx);
         char buf[0x20];
         sprintf(buf, "pic_mask%02d", (u16)idx);
         nw4r::lyt::Pane* pane =
@@ -1286,13 +1274,13 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
 
     for (u16 i = 1; i <= count; i++) {
-        if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
+        u8 mapId = BdatGetU8Direct((const void*)fp, "map_id", i);
+        if (mapId != sCurrentMapId) continue;
 
         u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-        u32 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
-        if (rnd < (u16)left) continue;
-        u32 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
-        if ((u16)right < rnd) continue;
+        u16 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
+        u16 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
+        if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
@@ -1319,9 +1307,11 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
+        u8 j;
+        u8 count2;
         u8 found = 0;
-        u8 count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        for (u8 j = 1; j <= count2; j++) {
+        count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+        for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > fy) {
                 if (j == field_0C) found = 1;
@@ -1339,15 +1329,18 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
-        f32 rvx = (f32)(s16)vx;
-        f32 rvy = (f32)(s16)vy;
-        f32 coords[3] = { rvx, rvy, 0.0f };
+        f32 coords[3];
+        coords[2] = 0.0f;
+        coords[0] = (f32)(s16)vx;
+        coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region * 0.1f;
         nw4r::math::_VEC3 result = pos;
-        result.y = coords[1] - (result.z / scale) * 1.5f;
-        result.x = coords[0] + (result.x / scale) * 1.5f;
+        f32 dz = (result.z / scale) * 1.5f;
+        f32 dx = (result.x / scale) * 1.5f;
+        result.x = coords[0] + dx;
+        result.y = coords[1] - dz;
         result.z = 0.0f;
 
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
@@ -1361,15 +1354,9 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 // third map table section: picture panes keyed by "pic_mine%d" names are appended
 // under the "ico_mine" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
-    // Stack locals: MWCC assigns frame this in reverse declaration order,
-    // so declare highest-offset first (conv@0x50/0x58 ... result@0x08).
 
-    // Two s16/u8 -> f32 conversion this; retail stores their 0x4330 prefix
-    // words from the prologue, before opening the map file.
-    char buf[0x20];
-    nw4r::math::_VEC3 pos;
-    f32 coords[3];
-    nw4r::math::_VEC3 result;
+    // Coordinates are widened with plain casts before the map file is
+    // opened; the results stay in named locals.
 
     u32 fp = (u32)getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
@@ -1377,13 +1364,13 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
 
     for (u16 i = 1; i <= count; i++) {
-        if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
+        u8 mapId = BdatGetU8Direct((const void*)fp, "map_id", i);
+        if (mapId != sCurrentMapId) continue;
 
         u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-        u32 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
-        if (rnd < (u16)left) continue;
-        u32 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
-        if ((u16)right < rnd) continue;
+        u16 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
+        u16 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
+        if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
@@ -1403,17 +1390,18 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         s16 y = BdatGetS16Direct((const void*)fp, "posY", i);
         s16 z = BdatGetS16Direct((const void*)fp, "posZ", i);
 
-        // s16 coordinates are widened with plain casts.
-        pos.x = (f32)(s16)x;
-        pos.y = (f32)(s16)y;
-        pos.z = (f32)(s16)z;
-        f32 fy = pos.y;
+        f32 fx = (f32)(s16)x;
+        f32 fy = (f32)(s16)y;
+        f32 fz = (f32)(s16)z;
+        nw4r::math::_VEC3 pos = { fx, fy, fz };
 
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
+        u8 j;
+        u8 count2;
         u8 found = 0;
-        u8 count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        for (u8 j = 1; j <= count2; j++) {
+        count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+        for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > fy) {
                 if (j == field_0C) found = 1;
@@ -1424,21 +1412,25 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 
         if (BdatGetU8Direct((const void*)fp, "type", i) != 3) continue;
 
+        char buf[0x20];
         sprintf(buf, "pic_mine%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
+        f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region * 0.1f;
-        result = pos;
-        result.y = coords[1] - (result.z / scale) * 1.5f;
-        result.x = coords[0] + (result.x / scale) * 1.5f;
+        nw4r::math::_VEC3 result = pos;
+        f32 dz = (result.z / scale) * 1.5f;
+        f32 dx = (result.x / scale) * 1.5f;
+        result.x = coords[0] + dx;
+        result.y = coords[1] - dz;
         result.z = 0.0f;
 
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x10, result.x, result.y, -1, buf);
@@ -1453,59 +1445,53 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 // appended under the "ico_shop" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
 
-    // Stack locals declared in reverse of retail frame-slot order
-    // (MWCC assigns first-declared the highest slot).
-    char buf[0x20];
-    nw4r::math::_VEC3 pos;
-    f32 coords[3];
-    nw4r::math::_VEC3 result;
+    // Coordinates are widened with plain casts before the map file is
+    // opened; the results stay in named locals.
 
     u32 fp = (u32)getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
 
-    // Constants hoisted before the walk so MWCC keeps them in f26-f31
-    // (declared in reverse of retail's load order).
+    // Constants hoisted before the walk so MWCC keeps them in f26-f31.
 
-    for (u16 i = 1; (s32)i <= count; i++) {
-        if ((u8)BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
+    for (u16 i = 1; i <= count; i++) {
+        u8 mapId = BdatGetU8Direct((const void*)fp, "map_id", i);
+        if (mapId != sCurrentMapId) continue;
 
         u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-        u16 left = (u16)BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
-        if (rnd < left) continue;
-        u16 right = (u16)BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
-        if (right < rnd) continue;
+        u16 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
+        u16 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
+        if (rnd < left || right < rnd) continue;
 
-        u8 c1 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
-        u8 c2 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
+        u8 c1 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
+        u8 c2 = BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
         if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
 
-        u8 c3 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO2", i);
-        u8 c4 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG2", i);
+        u8 c3 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO2", i);
+        u8 c4 = BdatGetU8Direct((const void*)fp, "COL6_FLG2", i);
         if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
 
-        u8 v365 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO3", i);
+        u8 v365 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO3", i);
         if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
 
-        u16 v373 = (u16)BdatGetU16Direct((const void*)fp, "quest_FLG", (int)i);
-        if (v373 != 0 && CtrlRemote_TouchBitByArg((u32)v373 + 0x220) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct((const void*)fp, "quest_FLG", (int)i);
+        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
 
-        // s16 coordinates are widened with plain casts; y is cached in
-        // a scalar so MWCC dedicates a callee-saved FPR to it across the row
-        // loop (retail f26).
         s16 x = BdatGetS16Direct((const void*)fp, "posX", i);
         s16 y = BdatGetS16Direct((const void*)fp, "posY", i);
         s16 z = BdatGetS16Direct((const void*)fp, "posZ", i);
 
-        pos.x = (f32)(s16)x;
+        f32 fx = (f32)(s16)x;
         f32 fy = (f32)(s16)y;
-        pos.y = fy;
-        pos.z = (f32)(s16)z;
+        f32 fz = (f32)(s16)z;
+        nw4r::math::_VEC3 pos = { fx, fy, fz };
 
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
+        u8 j;
+        u8 count2;
         u8 found = 0;
-        u8 count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        for (u8 j = 1; j <= count2; j++) {
+        count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+        for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > fy) {
                 if (j == field_0C) found = 1;
@@ -1514,37 +1500,28 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         }
         if (!found) continue;
 
-        if ((u8)BdatGetU8Direct((const void*)fp, "type", i) != 4) continue;
+        if (BdatGetU8Direct((const void*)fp, "type", i) != 4) continue;
 
+        char buf[0x20];
         sprintf(buf, "pic_shop%d", i);
-
-        // Duplicate check against the root pane of the map layout reached
-        // through this+0x00 (pane pointer at layout+0x10).
-        if (((nw4r::lyt::Pane*)*(u32*)((u8*)*(u32**)this + 0x10))
-                ->FindPaneByName(buf, 1))
-            continue;
+        if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
-        // The region lookup happens between the coordinate conversions; the
-        // projected coordinates remain live in a local array.
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
-        u8 region = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)region * 0.1f;
-
-        // Word-wise copy of the position into a scratch vector; retail reads
-        // z back before overwriting it with zero mid-computation.
+        f32 scale = (f32)(u8)(u32)region * 0.1f;
         nw4r::math::_VEC3 result = pos;
-
-        f32 zTerm = (result.z / scale) * 1.5f;
+        f32 dz = (result.z / scale) * 1.5f;
+        f32 dx = (result.x / scale) * 1.5f;
+        result.x = coords[0] + dx;
+        result.y = coords[1] - dz;
         result.z = 0.0f;
-        result.x = coords[0] + (result.x / scale) * 1.5f;
-        result.y = coords[1] - zTerm;
 
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0xC, result.x, result.y, -1, buf);
 
@@ -1560,61 +1537,53 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 // formatted from the marker index.
 void CFloorMapMarkerLayout::PlaceMarkers() {
 
-    // Stack locals declared so MWCC lands each at its retail frame slot
-    // (convA@0x50, convB@0x58, buf@0x30, pos@0x20, coords@0x14, result@0x08).
-    nw4r::math::_VEC3 result;
-    f32 coords[3];
-    nw4r::math::_VEC3 pos;
-    char buf[0x20];
-    f32 fy; // marker world y, live across the row loop (retail f26)
-
-    // The map file is opened after the coordinate locals are declared.
+    // Coordinates are widened with plain casts before the map file is
+    // opened; the results stay in named locals.
 
     u32 fp = (u32)getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
 
-    // Constants hoisted before the walk so MWCC keeps them in f26-f31
-    // (declared in reverse of retail's load order).
+    // Constants hoisted before the walk so MWCC keeps them in f26-f31.
 
     for (u16 i = 1; i <= count; i++) {
-        if ((u8)BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
+        u8 mapId = BdatGetU8Direct((const void*)fp, "map_id", i);
+        if (mapId != sCurrentMapId) continue;
 
         u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
-        u16 left = (u16)BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
-        if (rnd < left) continue;
-        u16 right = (u16)BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
-        if (right < rnd) continue;
+        u16 left = BdatGetU16Direct((const void*)fp, "sflg1", (int)i);
+        u16 right = BdatGetU16Direct((const void*)fp, "eflg1", (int)i);
+        if (rnd < left || right < rnd) continue;
 
-        u8 c1 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
-        u8 c2 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
+        u8 c1 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO1", i);
+        u8 c2 = BdatGetU8Direct((const void*)fp, "COL6_FLG1", i);
         if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
 
-        u8 c3 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO2", i);
-        u8 c4 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG2", i);
+        u8 c3 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO2", i);
+        u8 c4 = BdatGetU8Direct((const void*)fp, "COL6_FLG2", i);
         if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
 
-        u8 v365 = (u8)BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO3", i);
+        u8 v365 = BdatGetU8Direct((const void*)fp, "COL6_FLG1_NO3", i);
         if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
 
-        u16 v373 = (u16)BdatGetU16Direct((const void*)fp, "quest_FLG", (int)i);
-        if (v373 != 0 && CtrlRemote_TouchBitByArg((u32)v373 + 0x220) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct((const void*)fp, "quest_FLG", (int)i);
+        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct((const void*)fp, "posX", i);
         s16 y = BdatGetS16Direct((const void*)fp, "posY", i);
         s16 z = BdatGetS16Direct((const void*)fp, "posZ", i);
 
-        // s16 coordinates are widened with plain casts; x then z use the
-        // first local group and y the second.
-        pos.x = (f32)(s16)x;
-        fy = (f32)(s16)y;
-        pos.y = fy;
-        pos.z = (f32)(s16)z;
+        f32 fx = (f32)(s16)x;
+        f32 fy = (f32)(s16)y;
+        f32 fz = (f32)(s16)z;
+        nw4r::math::_VEC3 pos = { fx, fy, fz };
 
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
+        u8 j;
+        u8 count2;
         u8 found = 0;
-        u8 count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        for (u8 j = 1; j <= count2; j++) {
+        count2 = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+        for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > fy) {
                 if (j == field_0C) found = 1;
@@ -1623,30 +1592,30 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         }
         if (!found) continue;
 
-        if ((u8)BdatGetU8Direct((const void*)fp, "type", i) != 6) continue;
+        if (BdatGetU8Direct((const void*)fp, "type", i) != 6) continue;
 
+        char buf[0x20];
         sprintf(buf, "pic_elevator%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
-        // The region lookup happens between the coordinate conversions;
-        // the row id is widened afterwards.
+        f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
-        u8 region = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)region * 0.1f;
-
-        result = pos;
-        f32 zTerm = (result.z / scale) * 1.5f;
+        f32 scale = (f32)(u8)(u32)region * 0.1f;
+        nw4r::math::_VEC3 result = pos;
+        f32 dz = (result.z / scale) * 1.5f;
+        f32 dx = (result.x / scale) * 1.5f;
+        result.x = coords[0] + dx;
+        result.y = coords[1] - dz;
         result.z = 0.0f;
-        result.x = coords[0] + (result.x / scale) * 1.5f;
-        result.y = coords[1] - zTerm;
 
-        void* picture = CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
+        nw4r::lyt::Pane* picture = CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = pane->FindPaneByName("ico_elevator", 1);
         pane2->AppendChild((nw4r::lyt::Pane*)picture);
@@ -1708,6 +1677,31 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
 // and marker label differently, then the position is projected onto the map
 // plane for the current region and the picture appended under the "ico_qst1"
 // row pane. The "ico_scene" highlight pane's visible bit is set while placing.
+extern const char* markerNameTable[28];
+
+// Landmark row position (x, y, z columns) copied into a map vector.
+static inline void getLandmarkPos(nw4r::math::VEC3& out, u16 row) {
+    ml::CVec3 tmp;
+    bdatGetPosXYZ(&tmp, row);
+    out.x = tmp.x;
+    out.y = tmp.y;
+    out.z = tmp.z;
+}
+
+// Value-pop row position: the posX/posY/posZ s16 columns widened to floats.
+static inline void getValPopPos(nw4r::math::VEC3& out, u32 fp, u16 row) {
+    s16 a = BdatGetS16Direct((const void*)fp, "posX", row);
+    s16 b = BdatGetS16Direct((const void*)fp, "posY", row);
+    s16 c = BdatGetS16Direct((const void*)fp, "posZ", row);
+    nw4r::math::VEC3 work;
+    work.x = (f32)(s16)a;
+    work.y = (f32)(s16)b;
+    work.z = (f32)(s16)c;
+    out.x = work.x;
+    out.y = work.y;
+    out.z = work.z;
+}
+
 void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // Frame-slot order matters: MWCC allocates locals by declaration
     // order, and retail places its conversion temporaries at the very
@@ -1725,12 +1719,12 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // the whole marker walk.
     const u8 world = gCurFldMapRow;
     Bdat_GetTable_AA34();
-    u32 fp = (u32)getFP("landmarklist");
-    u32 count = Bdat_GetMaxRow_B1EC((void*)fp);
+    u32 fp = (u32)getFP(markerNameTable[sCurrentMapId - 1]);
+    int count = Bdat_GetMaxRow_B1EC((void*)fp);
 
     // Constants kept live across the whole walk (retail f27-f31).
 
-    for (u32 i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         if (!func_80138574((const char*)fp, i + 1)) continue;
         u8 type = BdatGetU8Direct((const void*)fp, "type", i + 1);
         if (!type) continue;
@@ -1745,15 +1739,15 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         switch (type) {
         case 1: {
             // Gimmick-object list: first object whose map-row id matches.
-            reslist<cf::CfObject*>* glist = getReslistB68();
             bool found = false;
+            reslist<cf::CfObject*>* glist = getReslistB68();
             for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
                  node = node->mNext) {
                 cf::CfObject* obj = node->mItem;
                 if (obj->unk8C_3 != rowId) continue;
                 foundPos = *(nw4r::math::VEC3*)obj->CfObject_getPosVector();
-                sprintf(buf, "pic_npc%d", obj->field_0x74);
                 placed = 1;
+                sprintf(buf, "pic_npc%d", obj->field_0x74);
                 found = 1;
                 break;
             }
@@ -1766,7 +1760,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             if ((u8)BdatGetU8Direct((const void*)fp2, "mapID", id2) != world) break;
             if (CtrlRemote_TouchBitByArg(id2 + 0x20C8) == 0) break;
 
-            u8 hide;
+            u32 hide;
             if (id2 == 0) {
                 hide = 1;
             } else if (getUnk80664658()->field_214 & 0x48000) {
@@ -1775,17 +1769,13 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 u16 left = BdatGetU16Direct((const void*)fp2, "S_FLG_MIN1", id2);
                 u16 right = BdatGetU16Direct((const void*)fp2, "S_FLG_MAX1", id2);
                 u16 scrollPos = (u16)CtrlRemote_TouchBitByArg(0x20);
-                hide = (left > scrollPos || scrollPos > right) ? 1 : 0;
+                hide = left <= scrollPos && scrollPos <= right;
             }
-            if (hide || CtrlRemote_TouchBitByArg(0x3212) != 0) break;
+            if (hide) break;
 
-            ml::CVec3 tmp;
-            bdatGetPosXYZ(&tmp, id2);
-            foundPos.x = tmp.x;
-            foundPos.y = tmp.y;
-            foundPos.z = tmp.z;
-            sprintf(buf, "pic_npc%d", id2);
+            getLandmarkPos(foundPos, id2);
             placed = 1;
+            sprintf(buf, "pic_npc%d", id2);
             break;
         }
         case 2: {
@@ -1797,8 +1787,8 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 if (!((obj->unk64 & 0x4000) || (obj->unk64 & 0x8000))) continue;
                 if (obj->unk8C_3 != rowId) continue;
                 foundPos = *(nw4r::math::VEC3*)obj->CfObject_getPosVector();
-                sprintf(buf, "pic_point%d", obj->field_0x74);
                 placed = 1;
+                sprintf(buf, "pic_point%d", obj->field_0x74);
                 break;
             }
             break;
@@ -1813,21 +1803,16 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 foundPos.x = e->x;
                 foundPos.y = e->y;
                 foundPos.z = e->z;
-                sprintf(buf, "pic_pop%d");
                 placed = 1;
+                sprintf(buf, "pic_pop%d", e->m1C);
                 break;
             }
             break;
         }
         case 4: {
             // Current player position.
-            ml::CVec3 tmp;
-            bdatGetPosXYZ(&tmp, rowId);
-            foundPos.x = tmp.x;
-            foundPos.y = tmp.y;
-            foundPos.z = tmp.z;
+            getLandmarkPos(foundPos, rowId);
             sprintf(buf, "pic_land%d", i + 1);
-            placed = 1;
             break;
         }
         case 5: {
@@ -1836,27 +1821,16 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             u32 fp2 = (u32)getFP("FLD_valpoplist");
             BdatGetU16Direct((const void*)fp2, "itm1ID", rowId);
             if (CtrlRemote_TouchBitByArg(rowId + 0x2B9C) != 0) break;
-            s16 a = BdatGetS16Direct((const void*)fp2, "posX", rowId);
-            s16 b = BdatGetS16Direct((const void*)fp2, "posY", rowId);
-            s16 c = BdatGetS16Direct((const void*)fp2, "posZ", rowId);
-            // The scratch vector holds the three widened coordinates; a
-            // and c share x while b uses y.
-            nw4r::math::VEC3 work;
-            work.x = (f32)(s16)a;
-            work.y = (f32)(s16)b;
-            work.z = (f32)(s16)c;
-            foundPos.x = work.x;
-            foundPos.y = work.y;
-            foundPos.z = work.z;
-            sprintf(buf, "pic_val%d", i + 1);
+            getValPopPos(foundPos, fp2, rowId);
             placed = 1;
+            sprintf(buf, "pic_val%d", i + 1);
             break;
         }
         case 6: {
             if (CheckState2CC8Active(rowId)) continue;
             foundPos = *(nw4r::math::VEC3*)GimFindPosByRow(getUnk80664658(), rowId);
-            sprintf(buf, "pic_gmk%d", i + 1);
             placed = 1;
+            sprintf(buf, "pic_gmk%d", i + 1);
             break;
         }
         } // switch (type)
@@ -1893,24 +1867,22 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
         // Word-wise copy of the found position; retail reads z back before
         // zeroing it mid-computation.
-        nw4r::math::VEC3 res;
-        res.x = foundPos.x;
-        res.z = foundPos.z;
-        f32 xterm = (res.x / denom) * 1.5f;
-        f32 zterm = (res.z / denom) * 1.5f;
-        res.y = foundPos.y;
-        res.z = fv[2];
-        res.x = fv[0] + xterm;
-        res.y = fv[1] - zterm;
+        nw4r::math::VEC3 res = foundPos;
+        f32 dz = (res.z / denom) * 1.5f;
+        f32 dx = (res.x / denom) * 1.5f;
+        res.x = fv[0] + dx;
+        res.y = fv[1] - dz;
+        res.z = 0.0f;
 
         // Pick the picture kind from the selected row's BDAT entry: kind 1
         // directly, otherwise re-check when the "relate_no" column is nonzero.
         u16 sel = BdatGetU16Direct((const void*)fp, "quest_no", i + 1);
-        u32 entry = (u32)gQuestBdatTables[SearchThresholdIdx(sel)];
-        u8 ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
+        u8 tbl = SearchThresholdIdx(sel);
+        u32 entry = (u32)gQuestBdatTables[tbl];
+        int ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
         if (!ok) {
-            u16 v440 = BdatGetU16Direct((const void*)fp, "relate_no", i + 1);
-            if (v440 != 0) ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
+            u16 rel = BdatGetU16Direct((const void*)fp, "relate_no", i + 1);
+            if (rel != 0) ok = BdatGetU8Direct((const void*)entry, "qst_genre", rel) == 1;
         }
         if (!ok) continue;
 
@@ -1933,7 +1905,8 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
     // Coordinates are widened with plain casts before the random
     // and world-id checks.
 
-    if (!CtrlRemote_TouchBitByArg(0x3354)) return;
+    bool off = CtrlRemote_TouchBitByArg(0x3354) == 0;
+    if (off) return;
     if ((gCurFldMapRow & 0xFF) != sCurrentMapId) return;
 
     reslist<cf::CfObject*>* glist = getReslistBC8();
@@ -1943,8 +1916,8 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
          node = node->mNext) {
         cf::CfObject* g = node->mItem;
         if (g->CfObject_checkSubReady() == NULL) continue;
-        if ((g->unk64 & 0x8000) == 0 && (g->unk64 & 0x4000) == 0) continue;
-        if (static_cast<cf::CfObjectColl*>(g)->mFlag91 != 6) continue;
+        if ((g->unk64 & 0x4000) == 0 && (g->unk64 & 0x8000) == 0) continue;
+        if (static_cast<cf::CfObjectColl*>(g)->getKind() != 6) continue;
 
         // Word-wise snapshot of the position; the y is cached in a scalar so
         // MWCC dedicates a callee-saved FPR to it across the row loop
@@ -1952,9 +1925,11 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         CFloorMapVec3 pv = *(CFloorMapVec3*)g->CfObject_getPosVector();
         f32 py = pv.y;
 
+        u8 j;
+        u8 count;
         u8 found = 0;
-        u8 count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        for (u8 j = 1; j <= count; j++) {
+        count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+        for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > py) {
                 if (j == field_0C) found = 1;
@@ -1969,8 +1944,10 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
-        f32 fvx = (f32)(s16)vx;
-        f32 fvy = (f32)(s16)vy;
+        f32 coords[3];
+        coords[2] = 0.0f;
+        coords[0] = (f32)(s16)vx;
+        coords[1] = (f32)(s16)vy;
         u8 region = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         // Word-wise copy of the position into a scratch vector; retail reads
@@ -1980,11 +1957,11 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
 
         f32 denom = (f32)(u8)region * 0.1f;
 
-        f32 zTerm = (result.z / denom) * 1.5f;
+        f32 dz = (result.z / denom) * 1.5f;
+        f32 dx = (result.x / denom) * 1.5f;
+        result.x = coords[0] + dx;
+        result.y = coords[1] - dz;
         result.z = 0.0f;
-        f32 xTerm = (result.x / denom) * 1.5f;
-        result.x = fvx + xTerm;
-        result.y = fvy - zTerm;
 
         void* picture =
             CreateMarkerPicture(0xF, result.x, result.y, -1, buf);
@@ -2020,7 +1997,8 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     buf[0] = 0;
 
     if ((u16)type == 0) {
-        if ((u8)id == 1) {
+        switch ((u8)id) {
+        case 1: {
             // Player-related landmark: walk the enemy list and use the first
             // entry's position.
             reslist<cf::CfObject*>* glist = prepareReslistArg(1);
@@ -2034,6 +2012,8 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 sprintf(buf, "pic_attr%d", g->field_0x74);
                 break;
             }
+            break;
+        }
         }
     } else {
         switch ((u8)id) {
@@ -2058,7 +2038,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext; node != glist->mStartNodePtr;
                  node = node->mNext) {
                 cf::CfObject* g = node->mItem;
-                if ((g->unk64 & 0x8000) != 0 || (g->unk64 & 0x10000) != 0) {
+                if ((g->unk64 & 0x4000) != 0 || (g->unk64 & 0x8000) != 0) {
                     if (g->unk8C_3 == (u16)type) {
                         CFloorMapVec3* pos = (CFloorMapVec3*)g->CfObject_getPosVector();
                         vec.x = pos->x;
@@ -2093,30 +2073,23 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 u32 fp = (u32)getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", (u16)type);
                 u8 w = BdatGetU8Direct((const void*)fp, "mapID", (u16)id2);
-                if (w != gCurFldMapRow) break;
+                if (w != (s32)gCurFldMapRow) break;
                 if (CtrlRemote_TouchBitByArg((u16)id2 + 0x20C8) == 0) break;
 
                 u32 ok;
                 if ((u16)id2 == 0) {
                     ok = 1;
-                } else if (getUnk80664658()->field_214 & 0x110000) {
+                } else if (getUnk80664658()->field_214 & 0x48000) {
                     ok = 1;
                 } else {
                     u16 left = BdatGetU16Direct((const void*)fp, "S_FLG_MIN1", (u16)id2);
                     u16 right = BdatGetU16Direct((const void*)fp, "S_FLG_MAX1", (u16)id2);
-                    u32 scroll = (u16)CtrlRemote_TouchBitByArg(0x20);
-                    if (left > scroll || scroll > right)
-                        ok = 0;
-                    else
-                        ok = 1;
+                    u16 scroll = (u16)CtrlRemote_TouchBitByArg(0x20);
+                    ok = left <= scroll && scroll <= right;
                 }
                 if (ok) break;
 
-                ml::CVec3 tmp;
-                bdatGetPosXYZ(&tmp, (u16)id2);
-                vec.x = tmp.x;
-                vec.y = tmp.y;
-                vec.z = tmp.z;
+                getLandmarkPos(vec, (u16)id2);
                 sprintf(buf, "pic_npc%d", (u16)type);
             }
             break;
@@ -2141,30 +2114,23 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 u32 fp = (u32)getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", (u16)type);
                 u8 w = BdatGetU8Direct((const void*)fp, "mapID", (u16)id2);
-                if (w != gCurFldMapRow) break;
+                if (w != (s32)gCurFldMapRow) break;
                 if (CtrlRemote_TouchBitByArg((u16)id2 + 0x20C8) == 0) break;
 
                 u32 ok;
                 if ((u16)id2 == 0) {
                     ok = 1;
-                } else if (getUnk80664658()->field_214 & 0x110000) {
+                } else if (getUnk80664658()->field_214 & 0x48000) {
                     ok = 1;
                 } else {
                     u16 left = BdatGetU16Direct((const void*)fp, "S_FLG_MIN1", (u16)id2);
                     u16 right = BdatGetU16Direct((const void*)fp, "S_FLG_MAX1", (u16)id2);
-                    u32 scroll = (u16)CtrlRemote_TouchBitByArg(0x20);
-                    if (left > scroll || scroll > right)
-                        ok = 0;
-                    else
-                        ok = 1;
+                    u16 scroll = (u16)CtrlRemote_TouchBitByArg(0x20);
+                    ok = left <= scroll && scroll <= right;
                 }
                 if (ok) break;
 
-                ml::CVec3 tmp;
-                bdatGetPosXYZ(&tmp, (u16)id2);
-                vec.x = tmp.x;
-                vec.y = tmp.y;
-                vec.z = tmp.z;
+                getLandmarkPos(vec, (u16)id2);
                 sprintf(buf, "pic_npc%d", (u16)type);
             }
             break;
@@ -2175,9 +2141,10 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     // the current map row (first floor above the marker's height).
     if (buf[0] != 0) {
         f32 y = vec.y;
+        u8 j;
+        u8 found = 0;
         u8 count = (u8)Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-        u32 found = 0;
-        for (u32 j = 1; j <= count; j++) {
+        for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct((const void*)spFloorDataTable, "height", j);
             if ((f32)(s16)h > y) {
                 if (j == field_0C) found = 1;
@@ -2188,9 +2155,9 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             // Map the marker position onto the floor-map pane coordinates.
             // Retail divides work.z (the pre-projection z snapshot) here even
             // though a projected-z of 0 is also computed afterwards.
+            nw4r::math::VEC3 pos;
             s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
             s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
-            nw4r::math::VEC3 pos;
             pos.z = 0.0f;
             pos.x = (f32)(s16)vx;
             pos.y = (f32)(s16)vy;
@@ -2200,8 +2167,10 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             // Word-wise copy of the marker position so the projection reads
             // it back through frame slots like retail.
             nw4r::math::VEC3 work = *(nw4r::math::VEC3*)&vec;
-            work.x = pos.x + (work.x / denom) * 1.5f;
-            work.y = pos.y - (work.z / denom) * 1.5f;
+            f32 dz = (work.z / denom) * 1.5f;
+            f32 dx = (work.x / denom) * 1.5f;
+            work.x = pos.x + dx;
+            work.y = pos.y - dz;
             work.z = 0.0f;
 
             void* pic = CreateMarkerPicture(7, work.x, work.y, -1, "pic_scene");
@@ -2507,62 +2476,66 @@ CFloorMap::~CFloorMap() {}
 // the language-specific data-file path from the message tables and starts the
 // asynchronous read on the MEM2 device file (result lands in field_2C).
 
+// Floor-map texture id for a floor row: the "mapimg" column, or "mapimg1" /
+// "mapimg2" once the floor's scenario flag and quest flag are reached.
+// name-guess: GetFloorMapTplId
+static inline u16 GetFloorMapTplId(u8 row) {
+    const char* key = NULL;
+    u16 sflag = BdatGetU16Direct((const void*)spFloorDataTable, "sflag", row);
+    u16 qflag = BdatGetU16Direct((const void*)spFloorDataTable, "qflag1", row);
+    u8 val = BdatGetU8Direct((const void*)spFloorDataTable, "val1", row);
+
+    int mode;
+    if (sflag != 0 && CtrlRemote_TouchBitByArg(0x20) >= sflag) {
+        if (qflag != 0) {
+            if (CtrlRemote_TouchBitByArg((u32)qflag + 0x220) >= val) {
+                mode = 2;
+            } else {
+                mode = 1;
+            }
+        } else {
+            mode = 1;
+        }
+    } else {
+        if (qflag != 0 && CtrlRemote_TouchBitByArg((u32)qflag + 0x220) >= val) {
+            mode = 1;
+        } else {
+            mode = 0;
+        }
+    }
+
+    switch (mode) {
+    case 0:
+        key = "mapimg";
+        break;
+    case 1:
+        key = "mapimg1";
+        break;
+    case 2:
+        key = "mapimg2";
+        break;
+    }
+    return BdatGetU16Direct((const void*)spFloorDataTable, key, row);
+}
+
 // name-guess: CFloorMap::LoadStageLayout
 void CFloorMap::LoadStageLayout() {
     char path[0x80];
-    u32 lang;
-    u16 v1;
-    u16 v2;
-    const char* tbl;
-    u32 sel;
-    const char* msgName;
+    u8 row;
 
-    lang = FindFloorRow();
-    mCursor = CFloorMapCursor(&this->mScrollBar, (nw4r::lyt::ArcResourceAccessor*)this->field_34, (u8)lang);
+    row = FindFloorRow();
+    mCursor = CFloorMapCursor(&this->mScrollBar, (nw4r::lyt::ArcResourceAccessor*)this->field_34, row);
     mCursor.Init();
 
-    // Pick the data file name from the message tables based on the unlocked-
-    // region / map flags; falls back to a default name when checks fail.
-    lang = FindFloorRow();
-    if ((u8)lang == 0) {
-        lang = 1;
+    // Load the current floor's map texture (row 1 when no floor is found).
+    row = FindFloorRow();
+    if (row == 0) {
+        row = 1;
     }
-    v1 = BdatGetU16Direct((const void*)spFloorDataTable, "sflag", lang & 0xFF);
-    v2 = BdatGetU16Direct((const void*)spFloorDataTable, "qflag1", lang & 0xFF);
-    // Reuses the table-pointer slot for the third lookup, matching retail.
-    tbl = (const char*)(u32)BdatGetU8Direct((const void*)spFloorDataTable, "val1", lang & 0xFF);
-
-    if (v1 != 0 && CtrlRemote_TouchBitByArg(0x20) >= v1) {
-        if (v2 == 0) {
-            sel = 1;
-        } else {
-            sel = (CtrlRemote_TouchBitByArg(v2 + 0x220) < (u8)(u32)tbl) ? 1 : 2;
-        }
-    } else if (v2 == 0) {
-        sel = 0;
-    } else {
-        sel = (CtrlRemote_TouchBitByArg(v2 + 0x220) < (u8)(u32)tbl) ? 0 : 1;
-    }
-
-    switch (sel) {
-    case 0:
-        msgName = "mapimg";
-        break;
-    case 1:
-        msgName = "mapimg1";
-        break;
-    case 2:
-        msgName = "mapimg2";
-        break;
-    default:
-        msgName = 0;
-        break;
-    }
-
     // Build "<dir>/<file>" path and kick off the async read on this as the
     // IWorkEvent callback target.
     sprintf(path, "menu/jp/tpl/%s",
-            MakeTplNameSysFile(BdatGetU16Direct((const void*)spFloorDataTable, msgName, lang & 0xFF)));
+            MakeTplNameSysFile(GetFloorMapTplId(row)));
     this->field_2C = (u32)CDeviceFile::readFile(
         (u32)mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
 }
@@ -2960,51 +2933,32 @@ int CFloorMap::GetField40Flag() { return field_40; }
 
 
 // Move the map cursor to the previous floor: decrement the floor index
-// (wrapping to the last floor), rebuild the floor-name panes, set the
-// scrollbar range, then (re)load the floor's map file.
-// NOTE: the per-floor record address is deliberately recomputed at each use
-// (retail never keeps it in a callee-saved register across the calls).
-#define FM_FLOOR(p_) ((CFloorMapFloorBlock*)((u8*)(p_) + (s8)(p_)->mCursor.field_09 * 0x30C))
+// (wrapping to the last floor), refresh the floor name panes / scrollbar and
+// (re)load the floor's map file. Mirror of CursorNextFloor.
 // name-guess: CFloorMap::UpdateRowPanePos
 void CFloorMap::UpdateRowPanePos() {
-    extern int sprintf(char*, const char*, ...);
     CFloorMap* p = this;
-    nw4r::math::VEC3 pos;
-    f32 scl[3];
-    char nameBuf[0x20];
-    char fname[0x20];
     if (!p->mCursor.field_0C) return;
     if (p->cursor_active_58) return;
     if (p->mSysWinB8.isOpened()) return;
     if (p->mSysWinF4.isOpened()) return;
 
-    u8 nf = (u8)(p->mCursor.field_09 - 1);
-    p->mCursor.field_09 = nf;
-    if ((s8)nf < 0) {
-        p->mCursor.field_09 = (u8)(p->mCursor.field_30D0 - 1);
+    // Step the floor index back, wrapping round to the last floor.
+    p->mCursor.field_09--;
+    if (p->mCursor.field_09 < 0) {
+        p->mCursor.field_09 = p->mCursor.field_30D0 - 1;
     }
 
     p->mCursor.field_0A = -1;
     p->mCursor.field_0B = 0;
-    sprintf(nameBuf, "pic_flr%02d", (s8)p->mCursor.field_09 + 1);
 
-    AccumPaneWorldPos(&pos, p->mCursor.mData->GetRootPane()->FindPaneByName(nameBuf, 1));
-
-    pos.x *= p->mCursor.mData->GetRootPane()->FindPaneByName("nul_proportion", 1)->GetScale().x;
-    if (p->mCursor.mFloorCur.mpLayout) {
-        CFloorMapSetPanePos(p->mCursor.mFloorCur.mpLayout->GetRootPane(), pos);
-    }
-
-    p->mCursor.mFloorCur.setFloorName(FM_FLOOR(p)->name_210);
-    LayoutSetTextBoxFmtValue(p->mCursor.mData, "txt_tit", BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
+    p->mCursor.UpdateFloorCur();
     p->mCursor.RefreshCursorRows();
 
     if (p->mCursor.field_3134) {
-        scl[0] = -120.0f;
-        scl[1] = -50.0f;
-        scl[2] = 0.0f;
-        p->mCursor.field_3134->InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(scl));
-        p->mCursor.field_3134->UpdateThumb(5, FM_FLOOR(p)->field_514);
+        nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
+        p->mCursor.field_3134->InitRootPane(&vec);
+        p->mCursor.field_3134->UpdateThumb(5, p->mCursor.mEntries[p->mCursor.field_09].mRowCount);
         p->mCursor.field_3134->PlaceThumb(0);
     }
 
@@ -3013,46 +2967,14 @@ void CFloorMap::UpdateRowPanePos() {
     p->mCursor.mFloorCur.mActive = 1;
     closeFileHandle((CFileHandle**)&p->field_2C);
 
-    u8 lang = FM_FLOOR(p)->field_20C;
-    if (lang == 0) lang = 1;
+    u8 row = p->mCursor.GetCurFloorId();
+    if (row == 0) row = 1;
 
-    u16 rate1 = BdatGetU16Direct((const void*)spFloorDataTable, "sflag", lang);
-    u16 rate2 = BdatGetU16Direct((const void*)spFloorDataTable, "qflag1", lang);
-    u8 rate3 = BdatGetU8Direct((const void*)spFloorDataTable, "val1", lang);
-
-    // Pick which map variant to load: weighted by the floor table's three
-    // rates (rate1/rate2/rate3) against two random draws.
-    int mode;
-    if (rate1 != 0 && CtrlRemote_TouchBitByArg(0x20) >= rate1) {
-        if (rate2 == 0) {
-            mode = 1;
-        } else if (CtrlRemote_TouchBitByArg((u32)rate2 + 0x220) < rate3) {
-            mode = 1;
-        } else {
-            mode = 2;
-        }
-    } else {
-        if (rate2 == 0) {
-            mode = 0;
-        } else if (CtrlRemote_TouchBitByArg((u32)rate2 + 0x220) < rate3) {
-            mode = 0;
-        } else {
-            mode = 1;
-        }
-    }
-
-    const char* key = NULL;
-    switch (mode) {
-    case 0: key = "mapimg"; break;
-    case 1: key = "mapimg1"; break;
-    case 2: key = "mapimg2"; break;
-    }
-
-    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile((u16)BdatGetU16Direct((const void*)spFloorDataTable, key, lang)));
+    char fname[0x80];
+    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
     p->field_2C = (u32)CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
-    playUISound(0xC);
+    playUISound(0xA);
 }
-#undef FM_FLOOR
 
 // Move the map cursor to the next floor: increment the floor index (wrapping
 // to the first floor), then refresh the floor name panes / scrollbar and
@@ -3066,9 +2988,8 @@ void CFloorMap::CursorNextFloor() {
     if (p->mSysWinF4.isOpened()) return;
 
     // Advance the floor index, wrapping back to the first floor.
-    u8 nf = (u8)(p->mCursor.field_09 + 1);
-    p->mCursor.field_09 = nf;
-    if ((s32)nf >= (s32)p->mCursor.field_30D0) {
+    p->mCursor.field_09++;
+    if (p->mCursor.field_09 >= p->mCursor.field_30D0) {
         p->mCursor.field_09 = 0;
     }
 
@@ -3081,7 +3002,7 @@ void CFloorMap::CursorNextFloor() {
     if (p->mCursor.field_3134) {
         nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
         p->mCursor.field_3134->InitRootPane(&vec);
-        p->mCursor.field_3134->UpdateThumb(5, ((CFloorMapFloorBlock*)((u8*)p + (s8)p->mCursor.field_09 * 0x30C))->field_514);
+        p->mCursor.field_3134->UpdateThumb(5, p->mCursor.mEntries[p->mCursor.field_09].mRowCount);
         p->mCursor.field_3134->PlaceThumb(0);
     }
 
@@ -3090,39 +3011,11 @@ void CFloorMap::CursorNextFloor() {
     p->mCursor.mFloorCur.mActive = 1;
     closeFileHandle((CFileHandle**)&p->field_2C);
 
-    u8 v26 = ((CFloorMapFloorBlock*)((u8*)p + (s8)p->mCursor.field_09 * 0x30C))->field_20C;
-    if (v26 == 0) v26 = 1;
+    u8 row = p->mCursor.GetCurFloorId();
+    if (row == 0) row = 1;
 
-    u16 v1 = BdatGetU16Direct((const void*)spFloorDataTable, "sflag", v26);
-    u16 v2 = BdatGetU16Direct((const void*)spFloorDataTable, "qflag1", v26);
-    u8 v3 = BdatGetU8Direct((const void*)spFloorDataTable, "val1", v26);
-
-    int mode;
-    if (v1 != 0 && CtrlRemote_TouchBitByArg(0x20) >= v1) {
-        if (v2 != 0 && CtrlRemote_TouchBitByArg((u32)v2 + 0x220) >= v3) {
-            mode = 2;
-        } else {
-            mode = 1;
-        }
-    } else {
-        if (v2 != 0 && CtrlRemote_TouchBitByArg((u32)v2 + 0x220) >= v3) {
-            mode = 1;
-        } else {
-            mode = 0;
-        }
-    }
-
-    char* key;
-    if (mode == 0) {
-        key = "mapimg";
-    } else if (mode == 1) {
-        key = "mapimg1";
-    } else {
-        key = "mapimg2";
-    }
-
-    char fname[0x20];
-    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile((u16)BdatGetU16Direct((const void*)spFloorDataTable, key, v26)));
+    char fname[0x80];
+    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
     p->field_2C = (u32)CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
     playUISound(0xA);
 }
@@ -4266,11 +4159,11 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         CFileHandle* file = (CFileHandle*)this->field_2C;
         this->allocated_buf_3C = (u32)file->getData();
 
-        this->mMarkerLayout.ReloadMarkerPanes(((CFloorMapFloorBlock*)((u8*)this + (s8)this->mCursor.field_09 * 0x30C))->field_20C,
+        this->mMarkerLayout.ReloadMarkerPanes(this->mCursor.GetCurFloorId(),
                       (u32)oldBuf, 1.0f);
 
-        this->mLayoutBlock.curFloor = ((CFloorMapFloorBlock*)((u8*)this + (s8)this->mCursor.field_09 * 0x30C))->field_20C;
-        u8 rowCount = ((CFloorMapFloorBlock*)((u8*)this + (s8)this->mCursor.field_09 * 0x30C))->field_514;
+        this->mLayoutBlock.curFloor = this->mCursor.GetCurFloorId();
+        u8 rowCount = this->mCursor.mEntries[this->mCursor.field_09].mRowCount;
         for (u8 i = 0; i < rowCount; i++) {
             CFloorMapFloorBlock* fl = (CFloorMapFloorBlock*)((u8*)this + (s8)this->mCursor.field_09 * 0x30C);
             // The row id comes from the row record at +0x214. When the index
@@ -4293,7 +4186,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         this->mCursor.SetCursorState((u16)this->mMarkerLayout.PickMarkerRow());
 
         this->mRowLayout.SetRowTexPalette((void*)this->allocated_buf_3C,
-                      ((CFloorMapFloorBlock*)((u8*)this + (s8)this->mCursor.field_09 * 0x30C))->field_20C,
+                      this->mCursor.GetCurFloorId(),
                       this->mCursor.field_30D0, sCurrentMapId);
         this->field_2C = 0;
         return 1;

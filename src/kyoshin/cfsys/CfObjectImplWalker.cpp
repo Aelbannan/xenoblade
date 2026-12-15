@@ -653,7 +653,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     if ((f64 & 0x4000) != 0 || (f64 & 0x8000) != 0) {
         cf::CfObjectPoint* point =
             dynamic_cast<cf::CfObjectPoint*>((cf::CfObject*)actor);
-        if (point->mFlag91 == 0xc) return;
+        if (point->getKind() == 0xc) return;
         if (point->mFlag90 != 0) {
             getUnk80664658()->field_0x218 = actor;
             return;

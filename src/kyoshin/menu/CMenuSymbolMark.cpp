@@ -417,13 +417,13 @@ void CMenuSymbolMark::Move() {
         if (CtrlRemote_TouchBitByArg(0x3354) == 0) {
             CMenuSymbolMark* self = this;
             // Nearby special markers (kind 6) from the second id list.
-            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 6, 0xF, mArray6A8, mIdsBCount, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->getKind() == 6, 0xF, mArray6A8, mIdsBCount, 0);
             this->SymMark_SyncBufMarks();
             this->SymMark_AddRangeMarks();
             // Measured markers from the first list (state gate v228 == 3).
             SCAN_MARKERS(((CMenuMarkModeProbe*)actorV)->getMarkMode() == 3, 0xC, mArray4A0, mIdsACount, 1);
             // Kind-0xC markers from the second id list.
-            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->mFlag91 == 0xC, 0x10, mArray6A8, mIdsBCount, 0);
+            SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->getKind() == 0xC, 0x10, mArray6A8, mIdsBCount, 0);
             this->SymMark_AddKindMarks();
         }
     }

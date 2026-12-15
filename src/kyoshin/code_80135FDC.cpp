@@ -2223,7 +2223,7 @@ void FetchRelatePair(u8* out1, u8* out2, int idx) {
 // (memcpy emits bl memcpy instead).
 struct XBMapTableAC3C { u32 w[31]; };
 
-int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
+int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
     XBMapTableAC3C table = *(const XBMapTableAC3C*)&sMinimapPtrTablePlain[0];
     (Bdat_GetTable_AA34)();
     u32 sum = 0;

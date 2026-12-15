@@ -39,7 +39,7 @@ struct CFloorMapMarkerEntry {
 // name-guess: CFloorMapFloorEntry (no retail name for this record)
 struct CFloorMapFloorEntry {
     u8 mFloorId;                       // +0x000
-    u16 mNameId;                       // +0x002
+    s16 mHeight;                       // +0x002 - floor height (Bdat "height")
     char* mName;                       // +0x004
     CFloorMapMarkerEntry mRows[32];    // +0x008
     u8 mRowCount;                      // +0x308
@@ -55,6 +55,9 @@ public:
         : mpLayout(NULL), mArcResAcc(acc), mpAnimTrans0(NULL), mpAnimTrans1(NULL),
           mActive(0), mVisible(1) {}
     virtual void initLayout();
+    // Empty dtor: it is what keeps retail's dead stack temporaries in
+    // CFloorMapCursor::Init's derived-cursor assignments.
+    ~CFloorCur() {}
     void setFloorName(const char* name);
 
     nw4r::lyt::Layout* mpLayout;                 // +0x04
@@ -94,6 +97,9 @@ public:
     ~CFloorMapCursor();
     void Init();
     void UpdateFloorCur();
+    void SetCurToFloorPane(CFloorCur& cur);
+    // name-guess: GetCurFloorId (current floor entry's 1-based floor id)
+    u8 GetCurFloorId() { return mEntries[field_09].mFloorId; }
     void CursorUp();
     void CursorDown();
     void CursorPageDown();
@@ -388,33 +394,6 @@ public:
 // Sub-object layouts (from retail field analysis)
 // ============================================================================
 
-
-// 0x30C-stride floor-name entry written by CFloorMapCursor::RefreshFloorRows (base at
-// cursor + fi*0x30C): the floor-id/name fields sit at +0x10..+0x17 (the
-// marker-block header at base+0x10) and the row-count byte at +0x318 (the
-// marker block's count at +0x308).
-// 0x30C-stride floor-name entry written by
-struct CFloorMapFloorNameEntry {
-    u8 _00[0x10];
-    u8 field_10;              // +0x10 - floor id (1-based)
-    u8 _11;
-    u16 field_12;             // +0x12 - floor-name id (from BdatGetS16Direct)
-    u32 field_14;             // +0x14 - floor-name string (from BdatGetPtrDirect)
-    u8 _18[0x318 - 0x18];
-    u8 field_318;             // +0x318 - row/entry count
-};
-
-
-// View of one floor block's marker list at CFloorMapCursor + fi*0x30C + 0x10:
-// a floor-height field at +0x02, the 0x18-byte marker records at +0x08 and
-// the marker count byte at +0x308.
-struct CFloorMapMarkerBlock {
-    u8 _00[0x02];
-    s16 height;                         // +0x02 - floor height, compared against marker y
-    u8 _04[0x08 - 0x04];                // +0x04..0x07
-    CFloorMapMarkerEntry records[32];   // +0x08, 32 x 0x18 = 0x300 -> ends at +0x308
-    u8 count;                           // +0x308
-};
 
 // Global gimmick settings container returned by getUnk80664658 (flag word at
 // +0x214); used by the marker flag check in CFloorMapCursor::RebuildMarkers.

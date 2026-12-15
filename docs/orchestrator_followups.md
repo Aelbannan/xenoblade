@@ -4303,3 +4303,39 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Small scheduling residuals left as is: emitSpeedEvent (code_800B06A4), ColiFindNodePair and the
   coli bounds blocks (load after the flags `sth` in retail), appendScnEntA/B (retail hoists
   sColiQueryState loads above the entry stores).
+
+
+## 2026-12-15 CFloorMap (tasks FLOOR-B1..B7)
+
+Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions fully matched).
+
+- **Real logic bugs fixed** (not just shape): PlaceWorldMarker/PlaceLandmarks tested the wrong
+  `unk64`/`field_214` masks (0x110000 → 0x48000); PlaceTypedMarkers had an inverted hide test and a
+  bogus `CtrlRemote_TouchBitByArg(0x3212)` check, a missing `sprintf` argument (`pic_pop%d`), a
+  `placed = 1` that retail does not set on case 4, and reused `sel` where retail reads `relate_no`;
+  Init gave `sFoundRowColor1` the wrong alpha source; CursorPrevFloor played sound 0xC (retail 0xA).
+- **Real struct fields instead of byte views.** `CFloorMapFloorEntry::mNameId` is the Bdat
+  `height` column (`s16 mHeight`). `CFloorMapMarkerBlock` and `CFloorMapFloorNameEntry` were byte
+  views of `mEntries[]` and are gone; RefreshFloorRows/RebuildMarkers/CursorNext/PrevFloor index
+  `mEntries` directly. `CfObjectPoint::getKind()` widens the 0x91 kind byte to int.
+- **Helpers (each plausible original code, none a matching trick):**
+  `getLandmarkPos` / `getValPopPos` (row-position readers; their scratch vectors sit below the
+  caller's locals, which only an inlined callee gives); `CFloorMapCursor::SetCurToFloorPane` (shared
+  by UpdateFloorCur and RefreshFloorRows' marker placement); `GetFloorMapTplId(u8 row)` (the
+  sflag/qflag1/val1 → mapimg* column pick, shared by LoadStageLayout, CursorNextFloor and
+  CursorPrevFloor, which was a hand-inlined copy); `CFloorMapCursor::GetCurFloorId()`.
+  FLOOR-B3 carried a `single_use_inline +1` allowance for `getValPopPos`.
+- **Empty `~CFloorCur() {}`** is what keeps retail's dead stack temporaries in
+  `CFloorMapCursor::Init`'s derived-cursor assignments (checked on a reduced test: base temp
+  eliminated, derived temps kept, exactly as retail).
+- **`GetMapItemBitFlag`'s offset is `u16`** (both call sites truncate; the callee still matches).
+- **MWCC notes.** A u8 value returned by a call (or an inline accessor) is not trusted as
+  zero-extended: storing it in a u8 local keeps the raw register and every later use re-emits
+  `clrlwi` — that is how LoadStageLayout and CursorNextFloor match. Locals of inlined callees and
+  inline by-value formals are placed below the caller's own locals; function-scope locals are placed
+  with the earliest declaration highest. Struct assignment of `VEC3` is scalarised; only an
+  initialising declaration or a by-value argument gives retail's lwz/stw copy.
+- **Residuals left:** RebuildMarkers and RefreshFloorRows (99.96%) differ only in which of three
+  12-byte stack slots holds the scaled pane position vs. its by-value copy; no source shape found
+  that puts the copy above the original. PlaceMarkers family / PlaceTypedMarkers / PlaceWorldMarker
+  are register-colouring residuals.

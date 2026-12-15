@@ -1162,8 +1162,8 @@
    "deref_arith": 3,
    "extern_c_nonlbl_decl": 4,
    "goto_count": 19,
-   "ptr_arith": 6,
-   "void_ptr": 15
+   "ptr_arith": 4,
+   "void_ptr": 14
   },
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {

@@ -601,7 +601,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 bool unavailable = CtrlRemote_TouchBitByArg(0x3354) == 0;
                 if (unavailable) {
                     cf::CfObjectColl* coll = CollObjHasFlag64Bit15(object);
-                    if (coll != 0 && coll->mFlag91 == 6) {
+                    if (coll != 0 && coll->getKind() == 6) {
                         rejected = true;
                     }
                 }

@@ -63,8 +63,8 @@ public:
     // the mover position is at least the stored value, record it and save
     // the mover box (pos, field_0x18). The first call always records. The
     // paired-single lowering comes from the inlined nw4r VEC3Sub/VEC3LenSq.
-    virtual void Update() {
-        nw4r::math::VEC3 delta = *(const nw4r::math::VEC3*)&src - pos;
+    virtual void Update(u32) {
+        nw4r::math::VEC3 delta = *(const nw4r::math::VEC3*)&src - *(const nw4r::math::VEC3*)pos;
         f32 dist2 = nw4r::math::VEC3LenSq(&delta);
         if (flag != 0) {
             if (dist2 >= f5c) {

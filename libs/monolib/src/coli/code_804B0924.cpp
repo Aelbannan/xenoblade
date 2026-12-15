@@ -1168,7 +1168,7 @@ extern "C" int ColiQueryNodePoint(CColiObject* self, CColiObject* v, u32 flag) {
 // CColiObjCall's virtual slot 0: scale the +0x24 offset vector by the +0x3c
 // scalar, optionally overwrite v.y with the sdata2 constant when the +0x40
 // flag byte is set, then add the result into the accumulator at +0x38.
-void CColiObjCall::Update() {
+void CColiObjCall::Update(u32) {
     VEC3 v;
     v.x = off.x;
     v.y = off.y;

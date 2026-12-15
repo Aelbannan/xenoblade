@@ -4733,3 +4733,25 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     UnkClass_8047CD0C's split together with `sMaruShadowCenter`. Doing it properly needs a split
     change across UnkClass_8047CD0C / UnkClass_8047E110 / CScnMaruShadowNw4r, so it is deferred.
   findNodeContaining also had a wrong leaf test (`fy > x`); retail tests `fy <= x` and `fz <= z`.
+
+## Collision class rebuild (COLI-CLAMP/SEGCAP/PROC/NORM/RAND/PTR, 2026-12-15)
+
+- The contact callback is a real C++ virtual: `CColiProc::Update(u32 id)` at vtable +8 (retail
+  passes `self->field_0x314`), overridden by CColiObjCall, CColiResCall, CColiManCall and
+  cf::CtrlEneAiCall. The five `...Fv` symbols were renamed to `...FUl` (rename_syms, all regions).
+  The CColiObj3C/CColiVtbl3C stand-ins are gone; `CColiObject::field_0x3c_p` is `CColiProc*` and
+  CColiProc's three vectors are `ml::CVec3` (pos, field_0x18, off).
+- Hand-rolled normalize blocks on `ml::CVec3` became `normalizeSub()` (22 sites). Plain VEC3 blocks
+  stay as they are. The random XZ direction is one `SetRandomNormalXZ(ml::CVec3*)` helper (16 uses,
+  so not a single-use inline).
+- `clamp01` is the in-place two-if clamp; that is what reproduces retail's control flow.
+- Behaviour fix: ColiTestSegmentCapsule's early-out was wrong. Retail returns false only when
+  `c >= 0 && dot >= 0`, then on a non-positive discriminant.
+- 80 `(CColiObj3C*)(uintptr_t)` casts were removed. One `uintptr` site in ColiSweepBoxContact
+  stays on purpose: it is what makes MWCC reload the destination the way retail does.
+- The transformed partner behind `field_0x00` is now a named type, `CColiXformPartner` (matrix at
+  +0x04, inverse at +0x34, ray scalar at +0x64), replacing CColiAabbPartnerView and nine
+  `(u8*)obj + 4/0x34` casts.
+- Open: retail reloads `field_0x3c_p` / `field_0x00` after the nw4r asm VEC3 ops where our build
+  keeps them in a register. No source spelling found yet; kept for the near-miss pass along with
+  ColiRegisterSubObjects (register order) and ColiInitAngleSpec (unrounded f30 store).

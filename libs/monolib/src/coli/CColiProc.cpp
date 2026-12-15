@@ -479,7 +479,7 @@ extern "C" void ColiTranslatePoints(CColiObjDispatch* target);
 // CColiResCall's virtual slot 0 (retail ColiMoverUpdate): the object itself,
 // reached through the CColiProc members pos (+0x0C) / off (+0x24) and the
 // CColiResCall members acc (+0x38) / src (+0x44) / target (+0x48).
-void CColiResCall::Update() {
+void CColiResCall::Update(u32) {
     // Null-check the matrix source first; the vertical-offset gate only
     // evaluates when a source exists (short-circuit, matching retail's
     // early beq to the shared tail).

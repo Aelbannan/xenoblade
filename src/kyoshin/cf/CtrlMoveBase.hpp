@@ -16,7 +16,7 @@ namespace cf {
     // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.
     class CtrlEneAiCall : public CColiProc {
     public:
-        virtual void Update();
+        virtual void Update(u32 id);
     };
 
     // CtrlMoveBase layout: 0x48 bytes of data (field_0x00..field_0x46) then

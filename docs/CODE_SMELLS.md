@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 856 |
 | `self`/register-style params | 1166 |
 | `void*` (params + locals) | 3413 |
-| raw pointer offset arithmetic | 883 |
+| raw pointer offset arithmetic | 882 |
 | deref-through-cast arithmetic | 217 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -536,7 +536,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800B06A4.cpp | 33 | 30 | 0 | 202 | 48 | 7 | 0 | 0 | 53 | 5 | 9 | 0 | 0 | 0 | 65 | 3 |
-| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 1 | 1 | 0 | 0 | 27 | 0 | 32 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 0 | 1 | 0 | 0 | 27 | 0 | 32 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -5805,7 +5805,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 27,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 1,
   "ptr_sites": 4,
   "ptr_sites_accepted": 1,
   "reinterpret_cast": 32,

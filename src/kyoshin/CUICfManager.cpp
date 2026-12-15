@@ -1987,11 +1987,9 @@ extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* uiMgr) {
         return 0;
     }
     inst->mFlags = (u16)(inst->mFlags & 0xfffd);
-    // Best-known shape (94%): retail emits a redundant second clrlwi here
-    // (one lwz, clrlwi per check, shared return-0 block). Every source lever
-    // tried (%0x100, &0xFF, shift-pair, intrinsic, distinct locals, switch)
-    // gets CSE-folded into one mask - MWCC-internal, uncontrollable.
-    if ((u8)gCurFldMapRow <= 1 || (u8)gCurFldMapRow == 0x1d) {
+    // No minimap menu on map rows 0, 1 and 0x1D.
+    u8 row = gCurFldMapRow;
+    if (row <= 1 || row == 0x1d) {
         return 0;
     }
     inst = (CUICfManager*)CUICfManager::spInstance;

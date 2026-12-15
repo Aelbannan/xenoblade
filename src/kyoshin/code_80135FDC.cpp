@@ -361,16 +361,14 @@ wspcbody:
 wnextp:
         p++;
     }
-    // trim trailing spaces from each token; retail rotates this into a
-    // countdown loop (mtctr/bdnz on the remaining scan length) written the
-    // same way as SplitStringTrim's trim loop.  Retail additionally keeps the
-    // scaled byte offset pos*2 as its own (dead) induction variable, which
-    // makes its latch 4 bytes longer than this natural spelling; no other
-    // spelling of the loop makes MWCC keep it.
+    // Trim trailing spaces from each token. The scan reads each character
+    // through its byte offset (pos * 2), which is why retail keeps
+    // that offset as a separate induction variable in the countdown loop.
+    u16* t;
     for (int k = 0; k < count; k++) {
-        u16* t = outTokens[k];
+        t = outTokens[k];
         for (int pos = wcslen((wchar_t*)t) - 1; pos >= 0; pos--) {
-            if (t[pos] != L' ') {
+            if (*(u16*)((u8*)t + pos * 2) != L' ') {
                 t[pos + 1] = 0;
                 break;
             }
@@ -2556,8 +2554,9 @@ void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res,
     u8 n = owner->GetMaterialNum();
     for (u8 i = 0; i < n; i++) {
         nw4r::lyt::Material* item = owner->GetMaterial(i);
-        if (item->FindAnimationLink(*res) != 0) {
-            *(f32*)(*(u32*)((u8*)item + 8) + 0x10) = val;
+        nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*res);
+        if (r != 0) {
+            r->GetAnimTransform()->SetFrame(val);
         }
     }
     for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();

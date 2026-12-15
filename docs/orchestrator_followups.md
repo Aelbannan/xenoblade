@@ -4482,3 +4482,28 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   scheduling / colouring only.
 - Parked: CMenuZeal `GetZealResult` (float load order in the fmadds compare), CDevice
   `isColdStartReady` (retail reloads `*it` twice; ours CSEs it).
+
+
+### GM-NEW1: CfGameManager impl-object construction (parked, 2026-12-15)
+- The placeholder ctors `__ct__800814BC/800815A4/80080338/80081B80` are the real inline ctors
+  of `cf::CfObjectImplNpc/Obj/Pc/Ene`. Written as `new (CfRes_getHeapHandle()) cf::CfObjectImplNpc()`
+  etc., MWCC emits all four byte-identical to retail (including the dead `mr r31,r30` the fakes
+  miss), and the hand-written `DEFINE_POD_DTOR` dtors then come out naturally and identical too.
+  `func_8007FF6C` (the 0% party spawner) also decompiles cleanly around `new CfObjectImplWalker()`
+  (only arg-order/regalloc left).
+- Blocker: every one of those call sites sits inside the TU's `#pragma dont_inline` region, and
+  there `operator new(size_t, ALLOC_HANDLE)` is called out of line (`__nw__FUlUl`), even with
+  `#pragma always_inline` or `__attribute__((always_inline))`. Retail calls `allocate` directly,
+  and no `__nw__FUlUl` exists anywhere in retail, so retail always inlined it. Switching the region
+  to `#pragma auto_inline off` (with `getInstance`/`queueCameraRequest` made non-inline) fixes
+  `queueCameraRequest` and `checkAvailableValue` but inlines the class-inline ctors and reslist
+  iterators retail keeps out of line (getPlayerContainerForCam etc.). The region's real shape is
+  still unknown, so this is parked until the TU's inline mode is worked out.
+
+### SWEEP-B3 (2026-12-15)
+- code_80135FDC `SplitWStringTrim`: the trim scan reads each character through its byte offset
+  (`*(u16*)((u8*)t + pos * 2)`), which is what gives retail its separate scaled induction variable.
+- CUICfManager `createQueuedMenus`: a `u8 row = gCurFldMapRow;` local reproduces retail's double
+  clrlwi compare (the old comment said this was impossible).
+- CfObjectPc `resetArtsStatus` now passes `arts` to the base, as retail does (it passed nullptr).
+- code_80135FDC `SetAnimLinkFrame` matches once the material loop calls `GetAnimTransform()->SetFrame` on the link it found (it wrote through the material's own +8 field before).

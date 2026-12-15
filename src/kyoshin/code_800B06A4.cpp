@@ -67,7 +67,6 @@ extern "C" void CfRes_releaseCachedBase(int flag);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
 extern "C" void CPartsChange_InitChangeRecord(cf::CPartsChangeMan* a, void* b);
 extern "C" void CPartsChange_LoadBdatTables(cf::CPartsChangeMan* a, void* b);
-extern "C" void CPartsChange_UpdatePartyState(cf::CPartsChangeMan* a, float b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -523,11 +522,11 @@ void init_1F2C(){}
 void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_LoadBdatTables(mgr->field_0xCA0, obj);}}
 void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
 
-// us-800b2820 - field_0xCA0; if nonzero tail-call CPartsChange_UpdatePartyState(field, const)
+// us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
 void setCA0ScaleFloat(UnkClass_805764CC* mgr) {
     if (mgr->field_0xCA0 == 0) return;
     extern float sReslistGaugeA;
-    CPartsChange_UpdatePartyState(mgr->field_0xCA0, sReslistGaugeA);
+    mgr->field_0xCA0->UpdatePartyState(sReslistGaugeA);
 }
 void init_1F6C(){}
 // us-800b2838: with the game manager active, run the virtual slot-2 callback
@@ -1692,16 +1691,17 @@ void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
 
 
 // us-800ba2a8 - call47A8flag1
-// Retail is a pure GPR-rotation tail call into checkAudibleDistance with an all-GPR
-// argument view (r3=flag, r4=self, r5..r8=a1..a4; a5 is dropped).
-typedef void* (*B99ShimFn)(long, void*, void*, void*, void*, void*, void*);
-void* call47A8flag1(void* obj, void* a1, void* a2, void* a3, void* a4, void* a5) {
-    return ((B99ShimFn)checkAudibleDistance)(1, obj, a1, a2, a3, a4, a5);  // DEBT(callcast): C symbol; retail callers use all-GPR or mixed-FPR views incompatible with one canonical decl
+// Distance test with the Y-mode flag set: forwards everything to
+// checkAudibleDistance (the scale stays in f1, the GPR arguments rotate up by
+// one to make room for the mode word).
+typedef u32 (*B99ShimFn)(int, f32, const ml::CVec3*, const ml::CVec3*, int, int, f32*, u8*);
+u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return ((B99ShimFn)checkAudibleDistance)(1, scale, posA, posB, modeNear, modeScale, outDist, outHit);  // DEBT(callcast): checkAudibleDistance still takes the local B47Vec3 view of ml::CVec3
 }
 
 // us-800ba2d8 - call47A8flag0
-void* call47A8flag0(void* obj, void* a1, void* a2, void* a3, void* a4, void* a5) {
-    return ((B99ShimFn)checkAudibleDistance)(0, obj, a1, a2, a3, a4, a5);  // DEBT(callcast): C symbol; retail callers use all-GPR or mixed-FPR views incompatible with one canonical decl
+u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return ((B99ShimFn)checkAudibleDistance)(0, scale, posA, posB, modeNear, modeScale, outDist, outHit);  // DEBT(callcast): checkAudibleDistance still takes the local B47Vec3 view of ml::CVec3
 }
 
 // us-800ba308 - unlinkNodesByKey: walk the sentinel list at +4 and
@@ -2713,7 +2713,7 @@ int scanBattleReady() {
     void* list;
     u8* inst = (u8*)sFactoryMgrInstance;
     if (*(u32*)(inst + 0xCA0) != 0) {
-        CPartsChange_UpdatePartyState(*(cf::CPartsChangeMan**)(inst + 0xCA0), sReslistGaugeA);
+        (*(cf::CPartsChangeMan**)(inst + 0xCA0))->UpdatePartyState(sReslistGaugeA);
     }
     list = getReslistB48();
     cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;
@@ -3480,7 +3480,7 @@ s32 scanBattleObjects() {
         return 1;
     }
     if (inst->field_0xCA0 != 0) {
-        CPartsChange_UpdatePartyState(inst->field_0xCA0, sReslistGaugeA);
+        inst->field_0xCA0->UpdatePartyState(sReslistGaugeA);
     }
     IB8FC4Player* player = (IB8FC4Player*)cf::CfGameManager::getPlayer(0);
     reslist<cf::CfObject*>* list = getReslistB48();

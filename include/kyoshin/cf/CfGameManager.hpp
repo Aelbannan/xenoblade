@@ -389,7 +389,7 @@ public:
     static void handleFieldTransition();
     static void processMapChange(u32 mask);
     static bool isFieldTransitionReady();
-    bool isFieldBlockedByFlag();
+    static bool isFieldBlockedByFlag();
     static int isAnyFieldFlagSet();
     static void clearFieldFlagsA();
     static void func_80084CA4(u32 first, u32 second, u32 third, bool enable);

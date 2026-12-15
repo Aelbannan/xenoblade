@@ -1072,10 +1072,12 @@ void clearFlagMask(u32* flags, u32 mask) {
     *flags &= ~mask;
 }
 
-void copyVec3f(ml::CVec3* out, const ml::CVec3* src) {
+// The out-of-line CVec3 copy constructor: returns the copy, as ctors do.
+ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src) {
     out->x = src->x;
     out->y = src->y;
     out->z = src->z;
+    return out;
 }
 
 extern "C" void setAnimPosVec(CActParamAnim* anim, const u32* srcVec) {

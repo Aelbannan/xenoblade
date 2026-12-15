@@ -4585,3 +4585,33 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 - Register-order leftovers (for the end pass): ComputeSpawnPoseBlend (deg2rad/0.01 and
   radius/scale float regs), AverageGimmickOffsets (list/tmp/iterator), FlushChangeList (node/actor,
   clearList temps, B270/B272 store order), AcquireWorkSlot (push_back temps).
+
+## Parts-change manager, second pass (PC-GATE/MAN/SORT/REBUILD/SPAWN/DISPATCH, 2026-12-15)
+
+- The `call47A8flag0/1` shims take their real types (scale, two positions, modes, out distance/hit).
+  CheckPlayerReload, FindActorForFileEvent, UpdateElemSpeeds, UpdatePartyState, RebuildPartyTable,
+  SpawnEnemy and DispatchChangeRecord are members of `cf::CPartsChangeMan`; the old per-function
+  view structs are gone and `spPartsActorTable` is the one manager pointer.
+- The near list is sorted with the real `std::sort` and an `inline` comparator (`CompareSortKey`).
+  An inline function whose address is taken is emitted right after its first user, which is
+  retail's order (UpdatePartyState, CompareSortKey, sort, sort&, __sort132). The sort statics
+  (`@LOCAL@...@shuffle`) are placed by source position, so the .sdata blob was split into real
+  objects (`sEneIdKey`, `sPartsChangeDropSoundIds`, `sSpawnIdKey/PerKey/NumKey`) defined where
+  retail emits them.
+- The remaining 0x10 zero bytes ahead of the spawn keys (CPartsChange RTTI slot plus two words
+  that LoadBdatTables reads) are kept in .sdata with `#pragma explicit_zero_data` (allowed
+  ban:pragma +2, same treatment as CGXCache). Revisit when LoadBdatTables defines those words.
+- DispatchChangeRecord calls every small accessor out of line (TestFlag8, GetField94, the CVec3
+  copy/default ctors as `copyVec3f`/`noopAnimVec3`, `cfCam_getBit27_64`), while its neighbours
+  inline the same helpers. Retail evidently stopped inlining inside this one large function; we
+  keep the out-of-line definitions at their retail positions. `copyVec3f` now returns its
+  destination (it is the CVec3 copy ctor), which DispatchChangeRecord passes straight to
+  InitRecord, so InitRecord's first parameter is probably a by-value CVec3 in the original.
+- `findWorkSlot` (inline) duplicates FindActorById's loop; FindActorById keeps its raw body because
+  rewriting it through the inline member costs a register swap.
+- `CPartsChange_IsSubStateClear(u32 flag)` and `CPartsChange_CheckNameEntry(u16 eneId, u16 row,
+  u16 group, elem)` were retyped from pointer parameters (renamed symbols); `isFieldBlockedByFlag`
+  is static. Bdat table pointers in the TU are `BdatFileData*` (getGlobalPtr6409C still returns
+  u32 repo-wide).
+- Near-misses left for the end pass: UpdatePartyState 97.5% (gmGameFlags double-load pattern),
+  RebuildPartyTable 94% (this+0x10000 and i*8 spills, column-name address rematerialization).

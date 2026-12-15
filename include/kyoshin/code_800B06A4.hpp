@@ -2128,6 +2128,8 @@ void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
                              float* outDist, u8* outHit);
+u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj);
 
 // Spawned object interface used by scanTboxByXY.

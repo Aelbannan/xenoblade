@@ -45,7 +45,7 @@ extern "C" float cfCamFollowRelativePos[3];  // .bss vec3 (retail 0x80570A38)
 extern "C" float cfCamFollowRelativePosMirror[3];
 extern "C" float cfCamProbeVec[3];  // .bss vec3 (retail 0x80570A50)
 extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, size 0x18)
-extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
+extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // CfCamFollow::selectCamTarget callees (flat retail names, same naming class)

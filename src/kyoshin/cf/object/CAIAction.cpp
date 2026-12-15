@@ -25,6 +25,8 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/CVision.hpp"
 
 // Retail float pools live in CMenuGetItem's sdata2; reference them as
 // externs so this TU emits no local sdata2 (raw .data MATCH needs empty
@@ -116,23 +118,8 @@ void cf::CAIAction::ringCompact() {
     }
 }
 int cf::CAIAction::ringAppend(const cf::CAIActionSlot* in) {
-    u32 i;
-    for (i = 0; i < ring.queue.mSize; i++) {
-        u32 pos = ring.queue.mFront + i;
-        u32 cap = ring.queue.mCapacity;
-        const cf::CAIActionSlot* sb = &ring.queue.mArrayPtr[pos % cap];
-        // Byte-wise duplicate test over [0x5..0xD].
-        u32 dup;
-        if (sb->entry.b1 != in->entry.b1) dup = 0;
-        else if (sb->entry.b2 != in->entry.b2) dup = 0;
-        else if (sb->entry.b3 != in->entry.b3) dup = 0;
-        else if (sb->entry.b4 != in->entry.b4) dup = 0;
-        else if (sb->entry.b5 != in->entry.b5) dup = 0;
-        else if (sb->entry.b6 != in->entry.b6) dup = 0;
-        else if (sb->entry.b7 != in->entry.b7) dup = 0;
-        else if (sb->entry.b8 != in->entry.b8) dup = 0;
-        else dup = (u32)(sb->entry.b9 == in->entry.b9);
-        if (dup)
+    for (u32 i = 0; i < ring.queue.size(); i++) {
+        if (ring.queue[i].entry.isSameAction(in->entry))
             return 0;
     }
     ring.queue.push_back(*in);
@@ -236,7 +223,155 @@ void cf::CAIAction::resetEntries() {
         p = (u8*)p + sizeof(cf::CAIActionEntry);
     }
 }
-int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) { return 0; }
+// Probe the actor's state tag (state sub-object vt 0x30) against `id`.
+static inline long aiProbeStatus(cf::CfObjectActor* actor, u32 id) {
+    u32 tag = *(u32*)actor->CActorState::unk4->getStateData();
+    return testActorStatus(actor, &tag, id);
+}
+
+// Picks the next AI action for the owning actor into `out`; returns 1 when an
+// action is ready to run. A held trailer (flag 0x20, or the 0x806 state)
+// is re-dispatched first. Otherwise the queued ring entries are scanned:
+// a ready entry (timer run down and its tag dispatch accepted) is consumed,
+// stale ones are dropped, and when nothing is pending the 160-entry action
+// table is judged and the hits are appended to the ring.
+int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
+    if (ring.unk4 & 2)
+        return 0;
+
+    cf::CfObjectActor* actor = unkB14;
+    cf::CAIActionSlot* cur = &actor->trailer;
+    if (cur->entry.flags & 2) {
+        *out = *cur;
+        return 0;
+    }
+
+    if ((cur->entry.flags & 0x20) || aiProbeStatus(actor, 0x806)) {
+        if (tagDispatch((CAIActionQuery*)cur)) {
+            *out = *cur;
+            return 1;
+        }
+        u32 id = cur->unk00;
+        if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+            id != unkB14->field_0x74 && (cur->entry.flags & 0x400)) {
+            unkB14->mSubObj38->rebindHandler(id);
+        }
+        *out = *cur;
+        if (cur->entry.b9 == 0 && unkB14->CActorParam_getBattleStats()->unk4 == 0)
+            rebootAction();
+        if (cur->unk1C == 8)
+            rebootAction();
+        return 0;
+    }
+
+    if (unkB14->checkStateFlags(0x200))
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF) || unkB14->CBattleState_isStatusActive(9))
+        return 0;
+    if (!CBattleManager::getInstance()->isChainActive() && aiProbeStatus(unkB14, 0x807))
+        return 0;
+
+    int pending = 0;
+    CVisionSub* vision = CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    if (ring.queue.mSize != 0) {
+        bool rebound = false;
+        for (int i = 0; i < (int)ring.queue.mSize; i++) {
+            cf::CAIActionSlot* s = &ring.queue[i];
+            if ((s->entry.flags & 1) == 0)
+                pending++;
+            int hit = tagDispatch((CAIActionQuery*)s);
+            if (s->unk14 <= 0.0f && hit) {
+                u32 id = s->unk00;
+                if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    id != unkB14->field_0x74 && (s->entry.flags & 0x400)) {
+                    s->entry.flags &= ~0x20;
+                    if (!rebound)
+                        unkB14->mSubObj38->rebindHandler(s->unk00);
+                    rebound = true;
+                    continue;
+                }
+                if (vision != 0 && vision->field_00 == unkB14->field_0x74) {
+                    if (aiProbeStatus(unkB14, 0x806) || aiProbeStatus(unkB14, 0xA) ||
+                        aiProbeStatus(unkB14, 0xB))
+                        continue;
+                }
+                *out = *s;
+                ringConsume(i);
+                return 1;
+            }
+
+            u16 flags = s->entry.flags;
+            if (!(flags & 2) || (flags & 4) || s->unk14 < -15.0f) {
+                u32 kind = s->unk1C;
+                if (kind - 6 <= 6 || ((flags & 4) && kind != 3)) {
+                    ring.queue.erase(i);
+                    i--;
+                    continue;
+                }
+                if ((s->unk1C == 4 || s->unk1C == 13) && s->unk14 < -3.0f) {
+                    ring.queue.erase(i);
+                    ring.unk4 &= ~1;
+                    i--;
+                    continue;
+                }
+            }
+
+            if (s->unk1C != 3) {
+                u32 id = s->unk00;
+                if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    id != unkB14->field_0x74 && (s->entry.flags & 0x400) &&
+                    !unkB14->checkStateFlags(4)) {
+                    unkB14->mSubObj38->rebindHandler(s->unk00);
+                }
+            }
+        }
+        if (pending > 0)
+            return 0;
+    } else {
+        cf::CfObjectActor* owner =
+            MapFx_ResolveOwner(findObjectById(unkB14->CObjectParam_getSelfObjectId()));
+        if (owner != 0 && owner->CfObjectActor_sharesMoveFlags(unkB14) &&
+            !unkB14->checkStateFlags(4) && !aiProbeStatus(unkB14, 0x1F) &&
+            !unkB14->checkStateFlags(0x800)) {
+            unkB14->mSubObj38->rebindHandler(0);
+        }
+    }
+
+    if (ring.unk4 & 4)
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF0))
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF1))
+        return 0;
+    if (!aiProbeStatus(unkB14, 6))
+        return 0;
+
+    if (unkB14->CBattleState_isStatusActive(0xB) && !aiProbeStatus(unkB14, 0x1C0)) {
+        cf::CAIActionSlot slot;
+        slot.entry.b9 = 0x30;
+        slot.entry.b2 = 6;
+        ringAppend(&slot);
+        return 0;
+    }
+
+    cf::CAIActionEntry* e = entries;
+    for (int i = 0; i < 160; i++, e++) {
+        cf::CAIActionSlot slot;
+        if (e->b0 == (int)ring.unk0 && judgeAction((const u8*)e, &slot)) {
+            if (pending <= 0 || (slot.entry.flags & 1)) {
+                u32 id = slot.unk00;
+                if (slot.unk1C != 3 && id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    (slot.entry.flags & 0x400)) {
+                    unkB14->mSubObj38->rebindHandler(id);
+                }
+                ringAppend(&slot);
+                if (!(e->flags & 1))
+                    return 0;
+            }
+        }
+    }
+    return 0;
+}
 
 
 
@@ -2277,44 +2412,15 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
 // current state via three tagged probes (3 / 0x1c / 0x805); if none hits,
 // queues action 0x31 and refreshes the battle-object handle.
 void cf::CAIAction::rebootAction() {
-    // Reset the ring; retail computes ring.unk4|4 between clearing ring.queue.mSize/ring.queue.mFront.
-    ring.unk4 = ring.unk4 | 4;
-    ring.queue.mSize = 0;
-    ring.queue.mFront = 0;
+    ring.unk4 |= 4;
+    ring.queue.clear();
     std::memset(&trailer, 0, 0x20);
-
-    // Three tagged probes on the party's state sub-object (vt slot 0x30).
-    // Retail re-reads unkB14 before every probe and caches the party
-    // pointer in a callee-saved reg only within each probe block.
-    u32 tagA;
-    u32 tagB;
-    u32 tagC;
-    {
-        cf::CfObjectActor* pr1 = unkB14;
-        tagA = *(u32*)pr1->CActorState::unk4->getStateData();
-        if (testActorStatus(pr1, &tagA, 3) == 0) {
-            cf::CfObjectActor* pr2 = unkB14;
-            tagB = *(u32*)pr2->CActorState::unk4->getStateData();
-            if (testActorStatus(pr2, &tagB, 0x1c) == 0) {
-                cf::CfObjectActor* pr3 = unkB14;
-                tagC = *(u32*)pr3->CActorState::unk4->getStateData();
-                if (testActorStatus(pr3, &tagC, 0x805) == 0) {
-                    unkB14->setAnimModeArgs(0x31, 0, -1, 1);
-                }
-            }
-        }
-    }
-
-    // Resolve the battle object from the move sub-object's vt slot 0x4C;
-    // clear its this when it matches this party (or the party reports an
-    // active battle via vt slot 0x5C0, probed with the resolved object).
-    cf::CfObjectActor* cur = unkB14;
-    int src = cur->CObjectParam_getSelfObjectId();
-    cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(MapFx_ResolveOwner(findObjectById(src)));
-    cur = unkB14;
-    if (obj == cur || cur->CfObjectActor_sharesMoveFlags(obj) != 0) {
+    if (!aiProbeStatus(unkB14, 3) && !aiProbeStatus(unkB14, 0x1C) && !aiProbeStatus(unkB14, 0x805))
+        unkB14->setAnimModeArgs(0x31, 0, -1, 1);
+    cf::CfObjectActor* obj =
+        MapFx_ResolveOwner(findObjectById(unkB14->CObjectParam_getSelfObjectId()));
+    if (obj == unkB14 || unkB14->CfObjectActor_sharesMoveFlags(obj))
         unkB14->CObjectParam_signalActionEnd(0);
-    }
 }
 // Walks the AI config table (*gAIActionTable): finds the entry whose id
 // matches (0x70/0x65 derived from the party flags when sel == 0, else sel

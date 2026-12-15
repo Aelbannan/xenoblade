@@ -4251,3 +4251,23 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   16 regressed or did nothing (one dropped a retail call). Fix: in `collect`, when there is no
   `.result` and the omp log ends in `429 Rate limit`, auto-mark the task `drop (rate-limited)` and
   requeue the target, so unfinished work never gets as far as review.
+
+## 2026-12-15 telop / CAIAction (tasks TELOP-SPLIT, CAIACTION-FETCH, TELOP-CXX)
+- getTelopString lives at the start of CBattleState in retail (its extab/rodata sit there), not in
+  CMenuLandTelop; splits moved it. Retail pools "name_dbg" ahead of "name"/"" in that rodata: the
+  only plausible source is a stripped debug sibling (`getTelopDbgString`, name-guess) reading the
+  "name_dbg" column, defined first. Both are plain C++ now (`getTelopString__Fi`), so the move adds
+  no extern "C" definitions to CBattleState.cpp.
+- CAIAction: rebootAction and ringAppend are inlined into fetchAction/judgeAction/tagDispatch under
+  the unit's `-ipa file`, which only happens for small bodies; the simple shapes now in the tree
+  (early-return compare chain as `CAIActionEntry::isSameAction`, plain clear/memset/probe body)
+  match 100% and inline like retail, which is the evidence for them. fetchAction is still 92%:
+  retail keeps dead per-field stores of `fixed_ring::erase`'s returned slot (frame 0x530); ours
+  keeps only unk14.
+- Checkpoint note: report-compare ran against a local report_last.json from Dec 7, older than
+  HEAD. Its three LOSTs were already on main before this work (CAIAction ctor 96.6%: r30/r31 swap
+  on the ring-slot ctor loop; CMenuUpdate MenuUpdate_SpawnProcessForMode: `new (workMem)` under
+  `-inline off` calls the weak `__nw__FUlUl`, retail calls `allocate__Q23mtl10MemManagerFUlUl`
+  at 0x804373F4 (size 0x24, possibly the real out-of-line operator new misnamed); CCharEffect
+  detachBySubId 98.8% after its member rename). Accepted as the new baseline; CAIAction ctor is
+  in scope for the CAIAction rebuild.

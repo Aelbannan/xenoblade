@@ -32,6 +32,28 @@ struct CAIActionEntry {
     u8 b9;   // 0x09
     u8 b10;  // 0x0A
     u16 flags;                // 0x0C
+
+    // Same action: bytes b1..b9 agree (b0, the table id, and b10 are not
+    // compared). Retail inlines it into CAIAction::ringAppend.
+    bool isSameAction(const CAIActionEntry& o) const {
+        if (b1 != o.b1)
+            return false;
+        if (b2 != o.b2)
+            return false;
+        if (b3 != o.b3)
+            return false;
+        if (b4 != o.b4)
+            return false;
+        if (b5 != o.b5)
+            return false;
+        if (b6 != o.b6)
+            return false;
+        if (b7 != o.b7)
+            return false;
+        if (b8 != o.b8)
+            return false;
+        return b9 == o.b9;
+    }
 };
 
 // 0x20-byte AI action slot (slots[] / trailer / export buffer). The action

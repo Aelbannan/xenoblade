@@ -125032,7 +125032,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "getTelopString",
-      "symbol": "getTelopString",
+      "symbol": "getTelopString__Fi",
       "address": "0x801464AC",
       "size": "0x74",
       "unit": "kyoshin/menu/CMenuLandTelop",

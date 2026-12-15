@@ -2172,11 +2172,10 @@ void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
     const char* col204 = "flg_s1";
     int flag = 0;
     const char* fpName = "JNL_PCrelatelist";
-    Bdat_GetTable_AA34((const char*)arg1);
+    (Bdat_GetTable_AA34)();
     void* fp = getFP(fpName);
     void* r = getBdatStringColumnValue(fp, col204, (const char*)5);
-    u16 row0 = *(u16*)&r;
-    if (CtrlRemote_TouchBitByArg(0x20) >= row0) flag = 1;
+    if (CtrlRemote_TouchBitByArg(0x20) >= *(u16*)&r) flag = 1;
 
     const char* arrA[2] = { sFacePaneN01, sFacePaneM01 };
     const char* arrB[2] = { sFacePaneN02, sFacePaneM02 };
@@ -2184,15 +2183,19 @@ void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
     const char* colA = arrA[flag];
     const char* colB = arrB[flag];
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 v1 = 0;
-        if (fp2 != 0) {
-            Bdat_GetTable_AA34((const char*)fp2);
+        u16 v1;
+        if (fp2 == 0) {
+            v1 = 0;
+        } else {
+            (Bdat_GetTable_AA34)();
             void* r1 = getBdatStringColumnValue(fp2, colA, (const char*)(u32)i);
             v1 = *(u16*)&r1;
         }
-        u16 v2 = 0;
-        if (fp2 != 0) {
-            Bdat_GetTable_AA34((const char*)fp2);
+        u16 v2;
+        if (fp2 == 0) {
+            v2 = 0;
+        } else {
+            (Bdat_GetTable_AA34)();
             void* r2 = getBdatStringColumnValue(fp2, colB, (const char*)(u32)i);
             v2 = *(u16*)&r2;
         }
@@ -2213,33 +2216,37 @@ void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
 void FetchRelatePair(u8* out1, u8* out2, int idx) {
     // The two face-pane column-name arrays are read AFTER the unlock check,
     // indexed by the flag.
+    idx -= 0x28;
     int flag = 0;
-    u32 row = idx - 0x28;
-    Bdat_GetTable_AA34((const char*)out1);
-    void* fp = getFP("JNL_PCrelatelist");
-    void* r = getBdatStringColumnValue(fp, "flg_s1",
-                                       (const char*)5);
-    u16 row0 = *(u16*)&r;
-    if (CtrlRemote_TouchBitByArg(0x20) >= row0) flag = 1;
+    const char* col204 = "flg_s1";
+    const char* fpName = "JNL_PCrelatelist";
+    (Bdat_GetTable_AA34)();
+    void* fp = getFP(fpName);
+    void* r = getBdatStringColumnValue(fp, col204, (const char*)5);
+    if (CtrlRemote_TouchBitByArg(0x20) >= *(u16*)&r) flag = 1;
 
     const char* arrA[2] = { sFacePaneN01, sFacePaneM01 };
     const char* arrB[2] = { sFacePaneN02, sFacePaneM02 };
 
     void* fp2 = getFP("JNL_PClinelist");
     const char* colA = arrA[flag];
-    u16 v1 = 0;
-    if (fp2 != 0) {
-        Bdat_GetTable_AA34((const char*)fp2);
+    u8 v1;
+    if (fp2 == 0) {
+        v1 = 0;
+    } else {
+        (Bdat_GetTable_AA34)();
         void* r1 = getBdatStringColumnValue(fp2, colA,
-                                            (const char*)row);
+                                            (const char*)idx);
         v1 = *(u16*)&r1;
     }
     const char* colB = arrB[flag];
-    u16 v2 = 0;
-    if (fp2 != 0) {
-        Bdat_GetTable_AA34((const char*)fp2);
+    u8 v2;
+    if (fp2 == 0) {
+        v2 = 0;
+    } else {
+        (Bdat_GetTable_AA34)();
         void* r2 = getBdatStringColumnValue(fp2, colB,
-                                            (const char*)row);
+                                            (const char*)idx);
         v2 = *(u16*)&r2;
     }
     *out1 = v1 + 0x91;

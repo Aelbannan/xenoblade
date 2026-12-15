@@ -286,7 +286,7 @@ extern "C" void __ct__8009D604();
 void createGameEffTask(CProcess* parent, CScn* scene);
 extern "C" void* create__16CTaskColiManagerFv(CProcess* parent, void* scene,
                                                void* view);
-extern "C" void __dt__8047BFA8();
+void __dt__8047BFA8();
 extern "C" void* create__Q22cf13CfNandManagerFv(CProcess* parent, void* scene);
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);

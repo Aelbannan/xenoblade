@@ -7,12 +7,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-namespace cf {
-
-CCharEffectEne::CCharEffectEne() {
-    mFlags |= 1;
-}
-
 // name-guess: per-slot effect ids. Below 0x200 an id is an NPC actor; from
 // 0x200 up it is a manager resource (id - 0x200).
 static const u16 sEneEffectIds[44] = {
@@ -23,6 +17,12 @@ static const u16 sEneEffectIds[44] = {
     0x0059, 0x0058, 0x0246, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x005A, 0x0054, 0x0053, 0x0000,
 };
+
+namespace cf {
+
+CCharEffectEne::CCharEffectEne() {
+    mFlags |= 1;
+}
 
 CfObjectEff* CCharEffectEne::getObj(u32 idx, s32 id) {
     CfObjectEff* result = nullptr;

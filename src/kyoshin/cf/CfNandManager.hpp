@@ -192,7 +192,7 @@ namespace cf{
         virtual void Term();
         virtual void Move();
         virtual void Init();
-        virtual bool handleFileEvent(CEventFile* event);
+        virtual bool OnFileEvent(CEventFile* event);
         virtual void cbRenderBefore(CScn* scene);
     }; //size = 0x194
 } //namespace cf

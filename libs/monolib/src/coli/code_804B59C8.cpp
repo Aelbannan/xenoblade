@@ -27,12 +27,9 @@ extern s32 lbl_eu_80665988;
 extern u32 lbl_eu_8066598C;
 extern u32 lbl_eu_80665990;
 
-// List of scene-resource category indices (bss, 16 u16 entries).
-extern u16 sScnResourceCategoryList[];
 
 // The query manager and the aliased workspace views live in
 // monolib/coli/code_804B59C8.hpp, next to the owning TU's data definition.
-extern CColiMgr sColiQueryState;
 
 
 // Base of the collision "seen" bit array (pointer value held in sdata).
@@ -45,6 +42,11 @@ extern u8* spColiZeroWindow;
 // the TU is written as plain literals; MWCC pools them with its other .sdata2 values.
 
 
+
+__declspec(align(8)) u8 sColiWorkArea[0x2000];
+u32 sColiSeenBitTable[10];
+CColiMgr sColiQueryState;
+u16 sScnResourceCategoryList[0x10];
 
 // Scene-resource data block (defined in monolib/scn/code_804BC9EC.cpp;
 // local view of the shared layout - the sibling unit's header pulls in a
@@ -388,7 +390,6 @@ extern "C" u32 Coli_GetBitTable_5A68(void) {
     return spColiSeenBits;
 }
 
-extern char sColiSeenBitTable[];
 void* Coli_GetWorkBase_5A70(void){ return (void*)&sColiSeenBitTable; }
 
 // Scalar deleting-style destructor wrapper registered by the sibling sinit:
@@ -626,47 +627,47 @@ void Coli_Noop_61F8(void) {}
 // the 16-slot list at +0x2160.  The four wrappers differ only in the
 // segment-test callee.
 void appendQryIdx1(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
     u32 flags = entry->field_0x02;
-    if (w->b.bitTable[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (sColiSeenBitTable[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!ColiTestQueryRadius((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
-    u16* countPtr = &w->l.listMgr.count;
-    u16* entries = w->l.listMgr.list;
-    if (*countPtr >= 0x10) return;
-    entries[*countPtr] = query->field_0x02;
-    *countPtr = *countPtr + 1;
+    CColiMgr* mgr = &sColiQueryState;
+    u16 idx = query->field_0x02;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
+        mgr->registeredIdxCount++;
+    }
 }
 
 void appendQryIdx2(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
     u32 flags = entry->field_0x02;
-    u32* bits = w->b.bitTable;
-    if (bits[(flags >> 3) & 0x7F] & (1u << (flags & 0x1F))) return;
+    u32* bits = sColiSeenBitTable;
+    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!ColiTestQueryRadius((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
-    u16* count = &w->l.listMgr.count;
-    u16* list = w->l.listMgr.list;
-    if (*count >= 0x10) return;
-    list[*count] = query->field_0x02;
-    *count = *count + 1;
+    CColiMgr* mgr = &sColiQueryState;
+    u16 idx = query->field_0x02;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
+        mgr->registeredIdxCount++;
+    }
 }
 
 void appendQryIdx3(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
     u32 flags = entry->field_0x02;
-    u32* bits = w->b.bitTable;
-    if (bits[(flags >> 3) & 0x7F] & (1u << (flags & 0x1F))) return;
+    u32* bits = sColiSeenBitTable;
+    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!ColiTestSegBoxEdge((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
-    u16* count = &w->l.listMgr.count;
-    u16* list = w->l.listMgr.list;
-    if (*count >= 0x10) return;
-    list[*count] = query->field_0x02;
-    *count = *count + 1;
+    CColiMgr* mgr = &sColiQueryState;
+    u16 idx = query->field_0x02;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
+        mgr->registeredIdxCount++;
+    }
 }
 
 
@@ -674,56 +675,53 @@ void appendQryIdx3(CColiObj* self, CColiQuery* query) {
 // segment test passes and the index is not already registered.  See the
 // wrapper family comment above for the shared shape.
 void appendQryIdx4(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
     u32 flags = entry->field_0x02;
-    u32* bits = w->b.bitTable;
+    u32* bits = sColiSeenBitTable;
     if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!ColiTestSegSlab((const f32*)&entry->field_0x64, (const f32*)&entry->field_0x70)) return;
-    u16* count = &w->l.listMgr.count;
-    u16* list = w->l.listMgr.list;
-    if (*count >= 0x10) return;
-    list[*count] = query->field_0x02;
-    *count = *count + 1;
+    CColiMgr* mgr = &sColiQueryState;
+    u16 idx = query->field_0x02;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
+        mgr->registeredIdxCount++;
+    }
 }
 
 void appendSlabIdx(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     u16 idx = query->field_0x02;
-    u32* bits = w->b.bitTable;
+    u32* bits = sColiSeenBitTable;
     CColiEntry* entry = &self->field_0x40[idx];
     u16 flags = entry->field_0x02;
     u32 mask = 1u << (flags & 0x1F);
     if (bits[(flags >> 5) & 0x7F] & mask) return;
     if (!Coli_PointInSlab((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
-    CColiListMgr* lm = &w->l.listMgr;
+    CColiMgr* mgr = &sColiQueryState;
     u16 v = query->field_0x02;
-    if (lm->count < 0x10) {
-        int cnt = lm->count;
-        lm->list[cnt] = v;
-        lm->count = cnt + 1;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = v;
+        mgr->registeredIdxCount++;
     }
 }
 
 // appendBoxIdx - like appendSlabIdx but gated by Coli_PointInBox.
 // name-guess: appendBoxIdx (appendQryIdx/appendSlabIdx family)
 void appendBoxIdx(CColiObj* self, CColiQuery* query) {
-    CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     u16 idx = query->field_0x02;
-    u32* bits = w->b.bitTable;
+    u32* bits = sColiSeenBitTable;
     CColiEntry* entry = &self->field_0x40[idx];
     u16 flags = entry->field_0x02;
     if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
     if (!Coli_PointInBox((const Vec3*)&entry->field_0x64, (const Vec3*)&entry->field_0x70)) return;
-    CColiListMgr* lm = &w->l.listMgr;
+    CColiMgr* mgr = &sColiQueryState;
     u16 v = query->field_0x02;
-    u32 cnt = lm->count;
-    if (cnt >= 0x10) return;
-    lm->list[cnt] = v;
-    lm->count = cnt + 1;
+    if (mgr->registeredIdxCount < 0x10) {
+        sScnResourceCategoryList[mgr->registeredIdxCount] = v;
+        mgr->registeredIdxCount++;
+    }
 }
 
 void Coli_Noop_6634(void) {}
@@ -1367,7 +1365,6 @@ bool CColiObj2::rayBoxHitTest(const u16* list, int count) {
     return false;
 }
 
-extern char sColiSeenBitTable[];
 void clrSeenBitTbl(int, int bit_index) {
     if (bit_index > 0x140) bit_index = 0x140;
     int word_idx = bit_index >> 5;
@@ -2402,7 +2399,7 @@ extern "C" void launchRayScan(CColiScan* self, const Vec* a, const Vec* b) {
     nw4r::math::VEC3 out(tmp);
     sColiQueryState.rayDir = out;
     s32 v = self->field_0x74;
-    u8* ptr = (u8*)&sColiWorkArea + (0x2000 - ((v >> 5) + 1) * 4);
+    u8* ptr = &sColiWorkArea[0x2000 - ((v >> 5) + 1) * 4];
     spColiZeroWindow = ptr;
     DCZeroRange(ptr, ((v >> 5) + 1) * 4);
     ColiQueryBoxBvh(self, a, b);
@@ -2636,7 +2633,6 @@ extern "C" __declspec(align(8)) u32 lbl_sdata_804B59C8_b[2] = {
 // + index list live at the sub-symbol offsets above).  The typed object has
 // the retail 0x2180 size/alignment; the trailing dtor-registration block is a
 // separate global at +0x2180.
-__declspec(align(8)) CColiWorkArea sColiWorkArea;
 
 // (.bss 0x8065F320, 0xC bytes; consumed by __register_global_object).
 u8 sScnResDtorReg[0xC];

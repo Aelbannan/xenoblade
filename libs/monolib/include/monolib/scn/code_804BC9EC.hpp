@@ -9,7 +9,8 @@ void* getScnHandle();
 // Forward-declared instead of including NMWException.h (which conflicts with
 // __ppc_eabi_init.h's _stack_addr declaration).
 extern "C" void* __register_global_object(void* object, void* destructor, void* registration);
-extern "C" void __dt__804BD8E8();
+struct ScnRmObj;
+void* __dt__804BD8E8(ScnRmObj* obj, s32 flags);
 
 // Minimal layout for the global data at lbl_eu_8065F32C.
 // Field offsets 0x60 and 0x78 are used by Coli_GetOutMatrix_80A4 / Coli_ClearOutFlag_8078.

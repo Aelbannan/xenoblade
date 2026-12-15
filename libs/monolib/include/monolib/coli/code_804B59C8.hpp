@@ -4,13 +4,12 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 
-// Data owned by libs/monolib/src/coli/code_804B59C8.cpp.  The retail symbol
-// sColiWorkArea covers 0x2180 bytes: the 0x2000-byte mover workspace, the
-// seen-bit table at +0x2000, the query manager at +0x2028 and the 16-entry
-// registered-index list at +0x2160.  The first two views alias the same bytes
-// (the bit table overlaps the manager), so they are expressed as members of
-// one union.  // name-guess: POD workspace behind the exported sColiWorkArea
-// symbol; no RTTI or type name survives in the retail binary.
+// Data owned by libs/monolib/src/coli/code_804B59C8.cpp.  The TU defines five
+// adjacent .bss globals: the 0x2000-byte mover workspace sColiWorkArea, the
+// 320-bit seen table sColiSeenBitTable, the query manager sColiQueryState,
+// the 16-entry registered-index list sScnResourceCategoryList and the
+// dtor-registration block.  MWCC addresses the later ones off the
+// sColiWorkArea anchor because they are defined in the same TU.
 struct CColiMover;
 
 struct CColiMgr {
@@ -42,23 +41,7 @@ struct CColiMgr {
     u16 registeredIdxCount;               // 0x136 - registered-index count
 };
 
-struct CColiListMgr {
-    u8 field_0x00[0x136];
-    u16 count;
-    u16 list[0x10];
-};
-
-struct CColiWorkArea {
-    union {
-        struct {
-            u8 field_0x0000[0x2000];
-            u32 bitTable[0x60]; // 0x2000; retail walkers index up to +0x7F
-        } b;
-        struct {
-            u8 field_0x0000[0x2028];
-            CColiListMgr listMgr; // 0x2028
-        } l;
-    };
-};
-
-extern "C" CColiWorkArea sColiWorkArea;
+extern "C" u8 sColiWorkArea[0x2000];
+extern "C" u32 sColiSeenBitTable[10];
+extern "C" CColiMgr sColiQueryState;
+extern "C" u16 sScnResourceCategoryList[0x10];

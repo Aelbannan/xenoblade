@@ -4535,3 +4535,28 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   padding before CUIWindowManager. objdiff scores the unit's .rodata 99.93% because ours ends
   before that padding (same as CMenuEnemyState's pool), so matched_data_percent drops by this
   unit's 2008 bytes even though the linked bytes are identical.
+
+## Collision work area, overrides and C-linkage placeholders (COLI-WA1, NAND-OVR1, CLINK1-3, EFFNS1, 2026-12-15)
+
+- coli code_804B59C8: the .bss block is five adjacent globals (sColiWorkArea, sColiSeenBitTable,
+  sColiQueryState, sScnResourceCategoryList, sScnResDtorReg). MWCC addresses the later ones off
+  the first one's anchor only when they are *defined before use* in the TU; definitions at the end
+  of the file are not anchored. The six append*Idx functions match once the tables are split out.
+- Lead, not landed: making CColiMgr's vectors ml::CVec3 (user copy ctor) gives retail's lwz/stw
+  word copies (a POD _VEC3 copies with lfs/stfs). sColiStageConfigTable and the CMoverState
+  fields copied in beginColiPass are vectors too. Gains were small; revisit with that rebuild.
+- A retail 8-byte `subi r3,r3,N; b X` thunk that dtk names `X__...Fv` means X overrides a
+  secondary-base virtual (CfNandManager::OnFileEvent overrides IWorkEvent's). Declaring it as a
+  new virtual (`handleFileEvent`) lost the `@84@` thunk.
+- dtk placeholder functions (`__dt__XXXXXXXX`, `sinit_XXXXXXXX`, `__dt__reslist_*`) that our source
+  defines as C++ free functions never paired with retail. `extern "C"` definitions count as a smell
+  (smell ratchet extC-def), so the retail placeholder symbols are renamed to the mangled names we
+  emit (rename_syms), and callers that declared them `extern "C"` now use C++ declarations
+  (CTaskGameImports, CTaskREvtSequence.hpp, code_804BC9EC.hpp). 13 matched this way. Held back:
+  CScnFilterMan `__dt__reslist_CScnFilter` (its hand-built reslist vtables still name the C symbol;
+  needs the real reslist template) and CMCCrystalInfo `sinit_8021BBC4` (calls the C-linkage
+  SplitU32ToS16s; its real fix is rebuilding the file's static initializers so MWCC emits __sinit).
+- CCharEffect{Obj,Ene,Pc,Npc}: the effect-id tables are file-scope statics outside namespace cf
+  (retail symbols carry no `__2cf`).
+- CItem_rankVal: an unsigned if-chain compiles to a compare tree with signed cmpwi on every Wii
+  compiler version; retail has cmplw. Unresolved.

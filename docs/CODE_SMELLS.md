@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 856 |
 | `self`/register-style params | 1166 |
 | `void*` (params + locals) | 3413 |
-| raw pointer offset arithmetic | 882 |
+| raw pointer offset arithmetic | 881 |
 | deref-through-cast arithmetic | 216 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12880 | 1953420 |
-| **clean** | 5387 | 865012 |
-| accepted but dirty | 2049 | 418808 |
-| accepted, body unlocated | 5444 | 669600 |
+| **clean** | 5381 | 864308 |
+| accepted but dirty | 2044 | 418260 |
+| accepted, body unlocated | 5455 | 670852 |
 
 - Clean TUs (every target clean): **73** / 665
 
@@ -60,15 +60,15 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 859 |
+| void* | 854 |
 | extC-def | 564 |
-| reint-cast | 516 |
-| pseudo-member | 182 |
-| self | 165 |
+| reint-cast | 515 |
+| pseudo-member | 181 |
+| self | 164 |
 | goto | 136 |
-| extC-decl | 132 |
-| ptr-arith | 94 |
-| deref-arith | 22 |
+| extC-decl | 131 |
+| ptr-arith | 93 |
+| deref-arith | 21 |
 | asm | 17 |
 | rN | 16 |
 
@@ -78,7 +78,7 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/CItemBoxGrid.cpp | 36 | 11848 | 76 | 18260 |
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 32 | 11524 | 23 | 3736 |
-| src/kyoshin/code_8025FB10.cpp | 7 | 11224 | 8 | 636 |
+| src/kyoshin/code_8025FB10.cpp | 7 | 11224 | 7 | 512 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
 | src/kyoshin/code_800B06A4.cpp | 95 | 8060 | 47 | 6192 |
@@ -96,11 +96,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1761  |  inside accepted functions: **319**  |  unmatched: 1442
+- expression sites: 1760  |  inside accepted functions: **319**  |  unmatched: 1441
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 616 | 157 |
+| `cast_byte_ptr_arith` | 615 | 157 |
 | `ptr_offset_deref` | 393 | 69 |
 | `cast_byte_offset_deref` | 351 | 33 |
 | `subscript_on_cast` | 196 | 17 |
@@ -150,7 +150,7 @@ Top TUs by view debt:
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 8 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 15 | 1 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 7 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 14 | 1 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
@@ -735,8 +735,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 14,
   "init_side_effect": 0,
   "pseudo_member": 5,
-  "ptr_arith": 8,
-  "ptr_sites": 15,
+  "ptr_arith": 7,
+  "ptr_sites": 14,
   "ptr_sites_accepted": 1,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,

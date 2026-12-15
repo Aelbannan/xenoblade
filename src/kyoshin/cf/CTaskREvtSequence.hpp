@@ -998,7 +998,7 @@ class CFileHandle;
 extern "C" void MapModel_EnablePoints();
 void CTaskGame_resetStream();
 // Static shutdown for the shared menu-text state (code_8025FB10.cpp).
-extern "C" void __dt__80261B1C();
+void __dt__80261B1C();
 extern "C" void CUICfManager_createQueuedMenus();
 extern "C" u32 CUICfManager_queueEventMenu();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);

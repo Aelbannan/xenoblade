@@ -877,7 +877,7 @@ void NandImageMake(void* buf, bool flag) {
 
 // LLM-HARNESS-BEGIN: us-80240618
 // Handle the IWorkEvent file event delivered through the +0x54 vtable thunk.
-bool cf::CfNandManager::handleFileEvent(CEventFile* event) {
+bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
     s32 mode = event->unk0;
     gCfNandFileEventPending = 0;
     if (mode == 1) {

@@ -116,7 +116,7 @@
   "hdr/src/kyoshin/CTagProcessorBase.hpp": 0,
   "hdr/src/kyoshin/CTaskEnvironment.hpp": 1,
   "hdr/src/kyoshin/CTaskGameApi.hpp": 0,
-  "hdr/src/kyoshin/CTaskGameImports.hpp": 19,
+  "hdr/src/kyoshin/CTaskGameImports.hpp": 18,
   "hdr/src/kyoshin/CTitleAHelpImports.hpp": 1,
   "hdr/src/kyoshin/CUICfManager_Res.hpp": 0,
   "hdr/src/kyoshin/CUIWindowManagerApi.hpp": 0,

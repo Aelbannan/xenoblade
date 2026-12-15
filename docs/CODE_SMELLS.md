@@ -15,14 +15,14 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1306 |
 | extern "C" definitions (forced names) | 856 |
 | `self`/register-style params | 1166 |
-| `void*` (params + locals) | 3416 |
-| raw pointer offset arithmetic | 886 |
-| deref-through-cast arithmetic | 218 |
+| `void*` (params + locals) | 3413 |
+| raw pointer offset arithmetic | 883 |
+| deref-through-cast arithmetic | 217 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2290 |
+| goto | 2270 |
 | member functions written as free `Owner_name(Owner*)` functions | 373 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4998 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4986 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -96,14 +96,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1806  |  inside accepted functions: **319**  |  unmatched: 1487
+- expression sites: 1764  |  inside accepted functions: **319**  |  unmatched: 1445
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 638 | 157 |
+| `cast_byte_ptr_arith` | 620 | 157 |
 | `ptr_offset_deref` | 391 | 69 |
-| `cast_byte_offset_deref` | 354 | 33 |
-| `subscript_on_cast` | 218 | 17 |
+| `cast_byte_offset_deref` | 352 | 33 |
+| `subscript_on_cast` | 196 | 17 |
 | `reinterpret_arith` | 191 | 35 |
 | `cast_int_arith` | 14 | 8 |
 
@@ -379,7 +379,7 @@ Top TUs by view debt:
 | src/kyoshin/CEquipItemBox.cpp | 0 | 1 | 0 | 27 | 0 | 0 | 0 | 0 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CErrMes.cpp | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 15 | 6 | 3 | 0 | 0 | 19 | 0 | 23 | 0 | 0 | 0 | 51 | 0 |
+| src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 12 | 3 | 2 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 25 | 0 | 0 | 0 | 22 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 129 | 48 | 48 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 70 | 0 |
@@ -423,7 +423,7 @@ Top TUs by view debt:
 | src/kyoshin/CTutorial.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTutorialList.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 10 | 4 |
-| src/kyoshin/CUICfManager.cpp | 21 | 25 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 2 | 102 | 0 | 0 | 0 | 49 | 22 |
+| src/kyoshin/CUICfManager.cpp | 21 | 25 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 2 | 103 | 0 | 0 | 0 | 49 | 22 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 0 | 33 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 22 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0 | 0 | 0 | 0 | 0 |
@@ -433,7 +433,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CBattleManager.cpp | 43 | 1 | 0 | 101 | 80 | 37 | 0 | 0 | 102 | 0 | 8 | 0 | 0 | 0 | 88 | 4 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CItem.cpp | 3 | 33 | 0 | 10 | 0 | 0 | 0 | 0 | 10 | 11 | 1 | 0 | 0 | 0 | 13 | 1 |
+| src/kyoshin/cf/CItem.cpp | 3 | 33 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 11 | 1 | 0 | 0 | 0 | 13 | 1 |
 | src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPartsChange.cpp | 14 | 25 | 0 | 30 | 5 | 0 | 0 | 0 | 2 | 7 | 43 | 0 | 0 | 0 | 7 | 2 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3917,16 +3917,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CFloorMap.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 3,
+  "deref_arith": 2,
   "extern_c_nonlbl_decl": 4,
-  "goto_count": 19,
+  "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 6,
-  "ptr_sites": 51,
-  "reinterpret_cast": 23,
+  "ptr_arith": 3,
+  "ptr_sites": 9,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
-  "void_ptr": 15
+  "void_ptr": 12
  },
  "src/kyoshin/CGame.cpp": {
   "asm_insn_shim": 0,
@@ -4416,7 +4416,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 11,
   "ptr_sites": 49,
   "ptr_sites_accepted": 22,
-  "reinterpret_cast": 102,
+  "reinterpret_cast": 103,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -4577,7 +4577,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 3,
   "extern_c_nonlbl_def": 33,
-  "goto_count": 10,
+  "goto_count": 7,
   "init_side_effect": 0,
   "pseudo_member": 11,
   "ptr_sites": 13,

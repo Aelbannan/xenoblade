@@ -5,7 +5,6 @@
 #include <string.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 
-extern char lbl_eu_805018A8[]; // bdat column-name string block (.rodata)
 
 namespace cf {
     struct CBattleStateSrcEntry {

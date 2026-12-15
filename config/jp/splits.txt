@@ -856,9 +856,9 @@ kyoshin/menu/CMenuUpdate.cpp:
 	.sdata2     start:0x80669C60 end:0x80669C88
 
 kyoshin/menu/CMenuLandTelop.cpp:
-	extab       start:0x8000CF14 end:0x8000CFE4
-	extabindex  start:0x80028238 end:0x800282BC
-	.text       start:0x801445A8 end:0x80145B1C
+	extab       start:0x8000CF14 end:0x8000CFDC
+	extabindex  start:0x80028238 end:0x800282B0
+	.text       start:0x801445A8 end:0x80145AA8
 	.rodata     start:0x804FCF40 end:0x804FD0D8
 	.data       start:0x80532080 end:0x80532180
 	.sdata      start:0x80664B38 end:0x80664B40
@@ -866,9 +866,9 @@ kyoshin/menu/CMenuLandTelop.cpp:
 	.sdata2     start:0x80669C88 end:0x80669CC0
 
 kyoshin/cf/object/CBattleState.cpp:
-	extab       start:0x8000CFE4 end:0x8000D04C
-	extabindex  start:0x800282BC end:0x80028358
-	.text       start:0x80145B1C end:0x80149780
+	extab       start:0x8000CFDC end:0x8000D04C
+	extabindex  start:0x800282B0 end:0x80028358
+	.text       start:0x80145AA8 end:0x80149780
 	.rodata     start:0x804FD0D8 end:0x804FD0F0
 	.data       start:0x80532180 end:0x80532210
 	.sdata      start:0x80664B40 end:0x80664B48

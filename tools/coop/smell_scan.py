@@ -11,6 +11,9 @@ Scans .cpp/.hpp files for the smell families the team wants to track:
                   first parameter, whatever the parameter is named); project C++
                   only. Same detector as the land-gate ban `pseudo_member`
                   (tools/coop/land/bans.py)
+  reinterpret_cast - `reinterpret_cast<...>(...)` occurrences; project C++ only
+                  (`src/`, `include/`, `libs/monolib/`; excludes `libs/nw4r` and
+                  `libs/RVL_SDK` where it is idiomatic SDK style)
   void_ptr      - void* in params/locals/casts
   ptr_arith     - raw pointer offset arithmetic: (char*)p + N, *(u32*)(p+0x..)
   asm_code      - inline asm / register bindings / volatile fake stacks
@@ -83,6 +86,24 @@ RE_INIT_SIDE_EFFECT = re.compile(
 RE_IF0 = re.compile(r'^\s*#\s*if\s+0')
 RE_EXTERN_C_BLOCK = re.compile(r'extern\s*"C"\s*\{')
 RE_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)')
+RE_REINTERPRET_CAST = re.compile(r'\breinterpret_cast\b')
+
+# Path scope of ``reinterpret_cast`` smell: project C++ only.  ``libs/nw4r`` and
+# ``libs/RVL_SDK`` legitimately use ``reinterpret_cast`` as standard SDK style.
+_REINTERPRET_PROJECT_ROOTS = ("src/", "include/", "libs/monolib/")
+_REINTERPRET_CXX_SUFFIXES = (".cpp", ".hpp", ".h", ".inc")
+
+
+def reinterpret_cast_applies(path: str | None) -> bool:
+    """Is ``reinterpret_cast`` counted for *path*?  ``None`` (bare text) counts."""
+    if path is None:
+        return True
+    p = str(path).replace("\\", "/")
+    return (
+        p.startswith(_REINTERPRET_PROJECT_ROOTS)
+        and p.endswith(_REINTERPRET_CXX_SUFFIXES)
+        and not p.endswith(".ctx.c")
+    )
 
 
 class Stats:
@@ -95,6 +116,7 @@ class Stats:
         self.self_params = 0
         self.self_access = 0
         self.pseudo_member = 0
+        self.reinterpret_cast = 0
         self.void_ptr = 0
         self.void_ptr_cast = 0
         self.ptr_arith = 0
@@ -152,6 +174,8 @@ def scan_file(path: Path, skip_asm_bodies: bool = False) -> Stats:
     rel = _repo_rel(Path(path))
     if rel is None or not _bans.pseudo_member_applies(rel):
         s.pseudo_member = 0  # C / vendored / generated: `Prefix_name(T*)` is real there
+    if rel is None or not reinterpret_cast_applies(rel):
+        s.reinterpret_cast = 0  # SDK / nw4r / C: reinterpret_cast is standard style there
     return s
 
 
@@ -282,6 +306,8 @@ def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
     # Path-scoped: scan_file zeroes it outside project C++ (bans.pseudo_member_applies).
     # bans masks comments itself; give it the unmasked text so counts match the land gate.
     s.pseudo_member = _bans.pseudo_member_count(raw_text)
+    # Path-scoped: scan_file zeroes it outside project C++ (reinterpret_cast_applies).
+    s.reinterpret_cast = len(RE_REINTERPRET_CAST.findall(_bans.mask(raw_text)))
     return s
 
 

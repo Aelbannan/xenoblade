@@ -157,3 +157,31 @@ class TestBlockCommentMask(unittest.TestCase):
         self.assertIn('"/* s */"', out)
         self.assertIn('extern "C" void f();', out)
         self.assertNotIn("x", out.split("\n")[0])
+
+
+class TestReinterpretCastSmell(unittest.TestCase):
+    def test_counts_occurrences_and_ignores_comments_and_strings(self):
+        from tools.coop.smell_scan import scan_text
+        src = (
+            "// reinterpret_cast<int*>(p)\n"
+            "/* reinterpret_cast<int*>(p) */\n"
+            'const char* s = "reinterpret_cast<int*>(p)";\n'
+            "int* a = reinterpret_cast<int*>(reinterpret_cast<char*>(p) + 4);\n"
+        )
+        self.assertEqual(scan_text(src).reinterpret_cast, 2)
+
+    def test_path_scoping(self):
+        from tools.coop.smell_scan import reinterpret_cast_applies
+        self.assertTrue(reinterpret_cast_applies(None))
+        self.assertTrue(reinterpret_cast_applies("src/kyoshin/cf/CfCam.cpp"))
+        self.assertTrue(reinterpret_cast_applies("include/kyoshin/Foo.hpp"))
+        self.assertTrue(reinterpret_cast_applies("libs/monolib/src/core/CView.cpp"))
+        self.assertFalse(reinterpret_cast_applies("libs/nw4r/src/ut/ut_PackedFont.cpp"))
+        self.assertFalse(reinterpret_cast_applies("libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp"))
+        self.assertFalse(reinterpret_cast_applies("src/kyoshin/foo.c"))
+
+    def test_clean_tier_respects_path_scoping(self):
+        body = "void f(void* p) { int* x = reinterpret_cast<int*>(p); }"
+        self.assertEqual(clean_tier.body_smells(body, "src/kyoshin/foo.cpp").get("reinterpret_cast"), 1)
+        self.assertNotIn("reinterpret_cast", clean_tier.body_smells(body, "libs/nw4r/src/ut/foo.cpp"))
+

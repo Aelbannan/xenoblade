@@ -105,7 +105,7 @@ void AdjustRelateValue(u16 a, u16 b, s8 delta);
 void FetchRelatePair(u8* outA, u8* outB, int idx);
 
 // --- map reveal ---
-int GetMapItemBitFlag(u8 max, u8 count, u32 offset);
+int GetMapItemBitFlag(u8 max, u8 count, u16 offset);
 void RevealMinimapArea();
 void TryRevealMapArea(u8 area);
 void code80135FDC_thunk_BFE8C(u8* arg);

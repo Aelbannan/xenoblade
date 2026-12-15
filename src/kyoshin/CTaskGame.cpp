@@ -909,7 +909,7 @@ void CTaskGame::moveTitleTick() {
             // (rlwinm 20,18) with a FRESH unk68 read (retail re-loads r0,
             // 0x68 instead of reusing the test value); the volatile read
             // stops MWCC's value CSE (same shape as CTaskGame::moveSelectErrWin).
-            s32 f4 = static_cast<s32>(unkF4);
+            s32 f4 = unkF4;
             volatile u32* f68 = &unk68;
             *f68 = *f68 & ~0x1000;
             if (f4 == 0) {

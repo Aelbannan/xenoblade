@@ -769,14 +769,20 @@ end:
 // (flag == 0 && the entry's wid..unk10 already match) the entry is re-stamped
 // (unk23 = 9, wid..unk10 = payload) and command 1 is dispatched. Retail name
 // updateCmd1Words__8CGXCacheFv is zero-param mangled although r4-r8 are live.
+// The four command words travel as one 16-byte block (compared with memcmp,
+// stored with a whole-block copy).
+struct CGXCmdWords {
+    u32 w[4];
+};
+
 extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* self, u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
-    u32 payload[4] = {w0, w1, w2, w3};
+    CGXCmdWords payload = {{w0, w1, w2, w3}};
     u32 i = ringFindIndex<0x1>(self);
     if (flag != 0) goto update;
     {
         u32 idx = self->unk4.mMsg.mRing.mFront + i;
         u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, payload, 0x10) == 0);
+        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, &payload, 0x10) == 0);
         if (same) goto end;
     }
 update:
@@ -787,9 +793,7 @@ update:
         u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
         u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
         CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
-        u32* dst = &e->wid;
-        *(u64*)&dst[0] = *(u64*)&payload[0];
-        *(u64*)&dst[2] = *(u64*)&payload[2];
+        *(CGXCmdWords*)&e->wid = payload;
         dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x1);
     }
 end:
@@ -1547,7 +1551,7 @@ extern "C" u32* findRingEntry__8CGXCacheFv(CStateCacheMsg* ring, u32 id) {
 // retail's `bne skip; b found` two-branch search loop, same rationale as
 // ringFindIndex above.
 template <int N>
-static u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
+static inline u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
     // Loop bound kept inline so MWCC hoists it into a short-lived temp
     // register (retail holds the count in r0 for mtctr+cmplwi).
     for (u32 i = 0; i < self->size(); i++) {
@@ -1608,10 +1612,12 @@ append:
 stamp:
     {
         // Each store recomputes the slot from freshly reloaded members.
+        u32 w = *widSrc;
         u32 slot = (mRing.mFront + mRing.field6) % mRing.mCapacity;
         mRing.mArrayPtr[slot].unk23 = 3;
         u32 slot2 = (mRing.mFront + mRing.field6) % mRing.mCapacity;
-        mRing.mArrayPtr[slot2].wid = *widSrc;    }
+        mRing.mArrayPtr[slot2].wid = w;
+    }
 }
 
 // Ring command-0xD cache update carrying an 8-byte payload (two words from

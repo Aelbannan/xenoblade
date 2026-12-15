@@ -522,6 +522,12 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
     }
 }
 
+// Point the move sub-object at its primary anim target's position (works on
+// the CfObjectMove base, so the target is read through the base pointer).
+static inline void faceMoveTarget(cf::CfObjectMove& move) {
+    move.CfObject_setMoveTargetVec(&move.mTarget[0]->vec3B4());
+}
+
 // Battle-start gate for the walker: with no battle registered and the time
 // outside the flagged cutscene windows, validates the actor/talk state and
 // starts a battle (camera/art setup, party sight-line clamps) or runs the
@@ -620,7 +626,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         }
         if (bf != 0) {
             bf->field4EC |= 0x1000;
-            mActor->CfObject_setMoveTargetVec(&mActor->mTarget[0]->vec3B4());
+            faceMoveTarget(*mActor);
         }
         gmGameFlags |= 0x1000000;
         if (((cf::CfWalkActorObj*)actor)->battleSubObject != 0) {
@@ -647,7 +653,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     if ((f64 & 0x4000) != 0 || (f64 & 0x8000) != 0) {
         cf::CfObjectPoint* point =
             dynamic_cast<cf::CfObjectPoint*>((cf::CfObject*)actor);
-        if (point->mFlag91 == 0xc) return;
+        if (point->getKind() == 0xc) return;
         if (point->mFlag90 != 0) {
             getUnk80664658()->field_0x218 = actor;
             return;
@@ -1085,7 +1091,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         mActor->CActorParam_refreshBattleAction();
         if (mActor->mTarget[0] != 0) {
             mActor->mTarget[0]->field4EC |= 0x1000;
-            mActor->CfObject_setMoveTargetVec(&mActor->mTarget[0]->vec3B4());
+            faceMoveTarget(*mActor);
         }
         // Scan the 9 party members (battle then reserve) for status 0x8F.
         int found = 0;

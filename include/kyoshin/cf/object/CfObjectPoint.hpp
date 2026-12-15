@@ -41,6 +41,9 @@ public:
     virtual void setPointEnabled(int flag);                      //0x158
     virtual int CfObject_checkSubReady() { return (mFlags68 >> 20) & 1; } //0x160
 
+    // Object kind (0x91), widened to int for comparisons.
+    int getKind() const { return mFlag91; }
+
     u8 mFlag90; // 0x90
     u8 mFlag91; // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
 };

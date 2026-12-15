@@ -387,7 +387,7 @@
   "main/kyoshin/cf/code_801C2C14": 4,
   "main/kyoshin/cf/object/CAIAction": 28,
   "main/kyoshin/cf/object/CActorParam": 13,
-  "main/kyoshin/cf/object/CBattleState": 14,
+  "main/kyoshin/cf/object/CBattleState": 9,
   "main/kyoshin/cf/object/CfObjectActor": 17,
   "main/kyoshin/cf/object/CfObjectColl": 4,
   "main/kyoshin/cf/object/CfObjectEne": 20,

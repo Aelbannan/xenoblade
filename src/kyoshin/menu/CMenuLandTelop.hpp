@@ -105,7 +105,6 @@ int isLandTelopIdle();
 void requestLandTelop();
 unsigned char getLandTelopE0(void);
 void buildTelopLayout(CMenuLandTelop* self);
-const char* getTelopString(int index);
 }
 
 // C++-linkage helpers (retail symbols are their mangled forms).

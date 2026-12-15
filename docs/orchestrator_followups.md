@@ -4251,3 +4251,169 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   16 regressed or did nothing (one dropped a retail call). Fix: in `collect`, when there is no
   `.result` and the omp log ends in `429 Rate limit`, auto-mark the task `drop (rate-limited)` and
   requeue the target, so unfinished work never gets as far as review.
+
+## 2026-12-15 telop / CAIAction (tasks TELOP-SPLIT, CAIACTION-FETCH, TELOP-CXX)
+- getTelopString lives at the start of CBattleState in retail (its extab/rodata sit there), not in
+  CMenuLandTelop; splits moved it. Retail pools "name_dbg" ahead of "name"/"" in that rodata: the
+  only plausible source is a stripped debug sibling (`getTelopDbgString`, name-guess) reading the
+  "name_dbg" column, defined first. Both are plain C++ now (`getTelopString__Fi`), so the move adds
+  no extern "C" definitions to CBattleState.cpp.
+- CAIAction: rebootAction and ringAppend are inlined into fetchAction/judgeAction/tagDispatch under
+  the unit's `-ipa file`, which only happens for small bodies; the simple shapes now in the tree
+  (early-return compare chain as `CAIActionEntry::isSameAction`, plain clear/memset/probe body)
+  match 100% and inline like retail, which is the evidence for them. fetchAction is still 92%:
+  retail keeps dead per-field stores of `fixed_ring::erase`'s returned slot (frame 0x530); ours
+  keeps only unk14.
+- Checkpoint note: report-compare ran against a local report_last.json from Dec 7, older than
+  HEAD. Its three LOSTs were already on main before this work (CAIAction ctor 96.6%: r30/r31 swap
+  on the ring-slot ctor loop; CMenuUpdate MenuUpdate_SpawnProcessForMode: `new (workMem)` under
+  `-inline off` calls the weak `__nw__FUlUl`, retail calls `allocate__Q23mtl10MemManagerFUlUl`
+  at 0x804373F4 (size 0x24, possibly the real out-of-line operator new misnamed); CCharEffect
+  detachBySubId 98.8% after its member rename). Accepted as the new baseline; CAIAction ctor is
+  in scope for the CAIAction rebuild.
+
+## 2026-12-15 step 2/3 residuals (tasks CITEM-B1/B2, WALK-B1, CGX-B1)
+- Gate chains: a small inline helper that `return`s from inside nested loops
+  (`CItemFour_pickWeighted`) is the faithful way to get retail's `bge +8; b target` exits; it
+  replaced the goto ladders in CItem_rollWeighted4/4B. Same rationale as the existing ring-search
+  helpers in CGXCache.
+- CItem roll family (rollTwoCol, rollTwoColAlt, rollTwoColPick, rollThreeCol, rollThreeColAlt):
+  retail interleaves `mr r3; stbx; mr r5; stbx`, ours hoists `mr r5`. char/u8 locals, inline
+  setters, globals, order swaps and the oracle all failed. rollWeighted4/4B: retail reloads mCount
+  before `mCount--` after the dedupe; any merge that kills our CSE adds li/cmpwi. Parked.
+- getSkillId (CItemImpl vtable 0x54) returns u32: CItemBoxGrid/CEquipItemBox/CMCGetItemBox sites keep
+  a u32 local and clrlwi at the (u16) use. CItemBoxInfo's BuildNameRec/RenderKind3 instead show
+  `mr` on both the getSkillId and the u16 BdatGetItemId paths, which no single local type gives
+  (u16 return loses 8 elsewhere, u32 BdatGetItemId loses 7 units). Parked as a declaration question.
+- CfGameManager func_8007E514: retail both emits and inlines fadeOutGameEffects; only
+  `-inline auto` / `#pragma auto_inline on` reproduce it and that costs 3 matches in the TU. Parked as
+  compiler steering (not applied).
+- CfObjectImplWalker: retail reads the move target through the CfObjectMove base (`this` adjusted
+  first, no null check), i.e. a reference helper (`faceMoveTarget(*mActor)`). tryStartBattle's code
+  now matches; it still fails on two sdata2 relocs because the TU's float pool is a hybrid of
+  literals and `extern lbl_eu_80666Bxx` (retail pool starts 80.0f, 0.0, 0.5, 1.0...; ours has a
+  double 80.0 from `__cvt_fp2unsigned(80.0f)`). Fixing the pool is a whole-TU data task.
+- CGXCache: the ring search is inlined in retail (storeMsg1W had a `bl` to the static template);
+  `static inline` restores it. All five storeMsg* now share one residual: the append's register
+  colouring around the volatile uninitialised entry, same as CWorkThread's enqueue. The volatile
+  entry is the established workaround in both TUs; a faithful non-volatile form (struct copy or
+  const-ref push) scalarises the uninitialised fields and loses the stack loads.
+- sdata2 pools: CGXCache's s32ToF/u32ToF bit-construction helpers and the Walker hybrid both exist to
+  dodge anonymous @N pool entries. The real fix is per-TU pool layout, not more helpers.
+- Small scheduling residuals left as is: emitSpeedEvent (code_800B06A4), ColiFindNodePair and the
+  coli bounds blocks (load after the flags `sth` in retail), appendScnEntA/B (retail hoists
+  sColiQueryState loads above the entry stores).
+
+
+## 2026-12-15 CFloorMap (tasks FLOOR-B1..B7)
+
+Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions fully matched).
+
+- **Real logic bugs fixed** (not just shape): PlaceWorldMarker/PlaceLandmarks tested the wrong
+  `unk64`/`field_214` masks (0x110000 → 0x48000); PlaceTypedMarkers had an inverted hide test and a
+  bogus `CtrlRemote_TouchBitByArg(0x3212)` check, a missing `sprintf` argument (`pic_pop%d`), a
+  `placed = 1` that retail does not set on case 4, and reused `sel` where retail reads `relate_no`;
+  Init gave `sFoundRowColor1` the wrong alpha source; CursorPrevFloor played sound 0xC (retail 0xA).
+- **Real struct fields instead of byte views.** `CFloorMapFloorEntry::mNameId` is the Bdat
+  `height` column (`s16 mHeight`). `CFloorMapMarkerBlock` and `CFloorMapFloorNameEntry` were byte
+  views of `mEntries[]` and are gone; RefreshFloorRows/RebuildMarkers/CursorNext/PrevFloor index
+  `mEntries` directly. `CfObjectPoint::getKind()` widens the 0x91 kind byte to int.
+- **Helpers (each plausible original code, none a matching trick):**
+  `getLandmarkPos` / `getValPopPos` (row-position readers; their scratch vectors sit below the
+  caller's locals, which only an inlined callee gives); `CFloorMapCursor::SetCurToFloorPane` (shared
+  by UpdateFloorCur and RefreshFloorRows' marker placement); `GetFloorMapTplId(u8 row)` (the
+  sflag/qflag1/val1 → mapimg* column pick, shared by LoadStageLayout, CursorNextFloor and
+  CursorPrevFloor, which was a hand-inlined copy); `CFloorMapCursor::GetCurFloorId()`.
+  FLOOR-B3 carried a `single_use_inline +1` allowance for `getValPopPos`.
+- **Empty `~CFloorCur() {}`** is what keeps retail's dead stack temporaries in
+  `CFloorMapCursor::Init`'s derived-cursor assignments (checked on a reduced test: base temp
+  eliminated, derived temps kept, exactly as retail).
+- **`GetMapItemBitFlag`'s offset is `u16`** (both call sites truncate; the callee still matches).
+- **MWCC notes.** A u8 value returned by a call (or an inline accessor) is not trusted as
+  zero-extended: storing it in a u8 local keeps the raw register and every later use re-emits
+  `clrlwi` — that is how LoadStageLayout and CursorNextFloor match. Locals of inlined callees and
+  inline by-value formals are placed below the caller's own locals; function-scope locals are placed
+  with the earliest declaration highest. Struct assignment of `VEC3` is scalarised; only an
+  initialising declaration or a by-value argument gives retail's lwz/stw copy.
+- **Residuals left:** RebuildMarkers and RefreshFloorRows (99.96%) differ only in which of three
+  12-byte stack slots holds the scaled pane position vs. its by-value copy; no source shape found
+  that puts the copy above the original. PlaceMarkers family / PlaceTypedMarkers / PlaceWorldMarker
+  are register-colouring residuals.
+
+## 2026-12-15 CFloorMap pane walk and map scrolling (task FLOOR-B8)
+
+- **`FloorMap_AccumPaneTranslate` is `CFloorMapMarkerLayout::GetPaneTranslate(Pane*)`**, a
+  recursive member: zero VEC3, return it at the layout root or a NULL pane, else the pane's
+  translate plus the parent's. MWCC unrolls the recursion 3–4 levels into itself and into every
+  caller; at the depth limit it calls the out-of-line weak VEC3 inlines (`__ct__`, `__as__`,
+  `__apl__` of `nw4r::math::VEC3` = retail `code80135FDC_setVec3`, `copyVEC3`, `Vec3AddInto`).
+  The hand-unrolled goto walks in UpdateCursorMove, UpdateWorldMap, HandleMapDown,
+  NormalizeMapPos, MoveToCursorRow and PickMarkerRow are gone.
+- **Follow-up:** rename those three VEC3 stand-ins to the real weak inline names repo-wide
+  (~15 TUs). Until then `weak_dedup` keeps our extra weak copies in CFloorMap.o and
+  GetPaneTranslate shows 3 reloc-name mismatches.
+- **Helpers (plausible original code, no matching tricks):**
+  `CFloorMapMarkerLayout::GetLandPos(u16 id)` (map position of `pic_land<id>`, scaled and
+  offset by the root); `CFloorMapCursor::GetCurRowId()`; `CFloorMapCursor::UpdateLandCur()`
+  (move the land cursor to `txt_land<row>` and place the scroll thumb; shared by CursorUp,
+  CursorDown, CursorPageDown, SetCursorState and the new `CursorPageUp`, removing four
+  word-copy views); `CFloorMapCursor::CursorPageUp()` (inlined into HandleMapDown; not a retail
+  symbol); `CFloorMap::StartScroll(const VEC3&, f32 frames)` (stores frames, state 2 and the
+  per-frame step; it divides by the stored `field_54`, which is why MoveToCursorRow's `/ 2.0f`
+  stays an `fdivs`); `CFloorMap::SetCursorToSysWin()`.
+- **MWCC notes.** `-inline auto` inlines member functions defined later in the TU. Auto-inline
+  has a size limit: CursorPageUp with the land-cursor tail written out was not inlined, with the
+  tail as its own helper it was, and that also gave the exact retail frame. Locals of nested
+  inline helpers reorder the caller frame, so RebuildMarkers keeps its open-coded tail for now.
+- **Bugs fixed:** ResolveMapPos now zeroes the map z like retail; the old cursor moves formatted
+  `pic_land%d` with no argument and bailed on row id 0; PickMarkerRow added the scale pane's
+  translate instead of the root pane's.
+- **Open residual:** in all five map-scroll callers the first unrolled level of GetPaneTranslate
+  is `bne; b` in retail and `beq` in ours (same pattern standalone matches). Body/caller variants
+  tried (||, nested ifs, if/else, temp copies, early return, definition order) did not help.
+- **FLOOR-B9 PlacePlayerMarker / PlacePlayerMarkerScaled.** The player position is a plain VEC3
+  copy (via CVec3's `const VEC3*` conversion, no word views); the projection is written out in
+  each (an inline helper reordered the frame); the camera picture is stood on the holder with a
+  `Size` copy and `SetTranslate(VEC3(0, h * 0.5f, 0))`, the facing with `SetRotate`. Residuals
+  are register colouring only (loop flag/counter, operand order of `rate * 0.1f`, shared with
+  ResolveMapPos).
+- **FLOOR-B10 RefreshLayoutBlock (71% → 100% objdiff).** Rewritten from retail: only
+  category-2 landmarks get an area label (the old code skipped exactly those), and the UI_posX /
+  UI_posY nudges go to x / y (they were swapped). Three plausible file-local inline helpers give
+  the retail frame and colouring: `GetLandmarkWorldPos(row)` (its CVec3 temp lands below the
+  caller's locals), `IsLandmarkInScenario(fp, row)` (the row-0 / 0x48000 / S_FLG range test
+  that recurs in this TU, returning its bool in r3; RebuildMarkers, PlaceTypedMarkers and
+  PlaceWorldMarker now call it too, byte-identical), and `ProjectToMapPane(pos, origin, rate)`
+  (work copy, x/z scaled, z zeroed). The label is placed with `SetTranslate(pos)` (pos.z is
+  already 0, retail stores the propagated constant). GetLandmarkWorldPos and ProjectToMapPane
+  are single-use for now and land with a `single_use_inline` allowance; the projection recurs in
+  about ten functions here and should be reused as those are reworked.
+- **MWCC note: compound assignment fixes `fmuls` operand order.** `rate = x * 0.1f` emits
+  `fmuls d, K, x`; `rate = x; rate *= 0.1f` emits `fmuls d, x, K` like retail, and the same for
+  `dx = a / rate; dx *= 1.5f`. Applied to PlacePlayerMarker (89.7% → 93.9%) and
+  PlacePlayerMarkerScaled (94.1% → 93.8%, now only scheduling/colouring). In the PlaceMarkers
+  group any such change reshuffles the hoisted float constants (retail keeps the s16 conversion
+  constant in f31), so those keep the old expressions for now.
+
+### FLOOR-B11 CFloorMap OpenRowWindow + OnFileEvent (2026-12-15)
+- OpenRowWindow now matches. Two real bugs fixed on the way: the scenario gate reads
+  `getUnk80664658()->field_214 & 0x48000` (old code tested 0x2000/0x10000), and the per-row flag is
+  the row's +0x14 `flag` via the new `CFloorMapCursor::GetCurRowFlag()` (old code read +0x02).
+- OnFileEvent (93.9% -> 99.9%): the four "re-center once every map file is in" tails are one member
+  inline `CFloorMap::UpdateMapView()`; the file members are typed `CFileHandle*` (no casts at the
+  call sites); `CFloorMapMarkerEntry` holds a `VEC3 pos`.
+- Retail passes the row's `type` and `&pos` to PlaceFloorMarker (r5/r6) even though the body does not
+  read them, so the signature is `PlaceFloorMarker(u32, u8, const VEC3&)` (renamed symbol).
+- Retail quirk kept: the current-map branch (field_28) guards `mMemRegion04`, the floor-list region,
+  not `mMemRegion14`. The frame size (0x240) needs the branch-0x2C `mBufTimer = CFloorMapBufTimer(...)`
+  temp assignment. Remaining OnFileEvent residual is register colouring only.
+- FLOOR-B12: the marker release helper (ReleaseGroup) destroys each pane in place with an explicit
+  `~Pane()` (retail passes -1 to the virtual dtor and has no null check), because
+  `CLibLayout::deleteTextboxOrPicture` owns the storage; `delete` was wrong. It also picks the child
+  list per branch and walks with a saved `next` iterator, like CMiniMap's matched release loop.
+  ReleaseMarkers and ReloadMarkerPanes now match. PickMarkerRow: the name buffer is 0x20 (retail
+  frame), and the hit radius is an un-folded sum of two 12.0 radii (retail `fadds`).
+- FLOOR-B13: PlacePlayerMarker 93.9% -> 99.4%, PlacePlayerMarkerScaled 93.8% -> 97.7%. Retail
+  declares the floor-scan `i`/`count` up front and reads the player's y into a local before the
+  scan; the half-height is a compound `*= 0.5f`; the "ico_rot" holder comes from the existing
+  `FloorMap_CreateNamedPane` helper (name materialised before the allocation, fixes the 4-byte size).

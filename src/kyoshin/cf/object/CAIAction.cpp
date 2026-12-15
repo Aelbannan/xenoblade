@@ -25,6 +25,11 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/CVision.hpp"
+#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/coli/CTaskColiManager.hpp"
+#include "kyoshin/cf/CtrlRemote.hpp"
 
 // Retail float pools live in CMenuGetItem's sdata2; reference them as
 // externs so this TU emits no local sdata2 (raw .data MATCH needs empty
@@ -116,23 +121,8 @@ void cf::CAIAction::ringCompact() {
     }
 }
 int cf::CAIAction::ringAppend(const cf::CAIActionSlot* in) {
-    u32 i;
-    for (i = 0; i < ring.queue.mSize; i++) {
-        u32 pos = ring.queue.mFront + i;
-        u32 cap = ring.queue.mCapacity;
-        const cf::CAIActionSlot* sb = &ring.queue.mArrayPtr[pos % cap];
-        // Byte-wise duplicate test over [0x5..0xD].
-        u32 dup;
-        if (sb->entry.b1 != in->entry.b1) dup = 0;
-        else if (sb->entry.b2 != in->entry.b2) dup = 0;
-        else if (sb->entry.b3 != in->entry.b3) dup = 0;
-        else if (sb->entry.b4 != in->entry.b4) dup = 0;
-        else if (sb->entry.b5 != in->entry.b5) dup = 0;
-        else if (sb->entry.b6 != in->entry.b6) dup = 0;
-        else if (sb->entry.b7 != in->entry.b7) dup = 0;
-        else if (sb->entry.b8 != in->entry.b8) dup = 0;
-        else dup = (u32)(sb->entry.b9 == in->entry.b9);
-        if (dup)
+    for (u32 i = 0; i < ring.queue.size(); i++) {
+        if (ring.queue[i].entry.isSameAction(in->entry))
             return 0;
     }
     ring.queue.push_back(*in);
@@ -236,7 +226,155 @@ void cf::CAIAction::resetEntries() {
         p = (u8*)p + sizeof(cf::CAIActionEntry);
     }
 }
-int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) { return 0; }
+// Probe the actor's state tag (state sub-object vt 0x30) against `id`.
+static inline long aiProbeStatus(cf::CfObjectActor* actor, u32 id) {
+    u32 tag = *(u32*)actor->CActorState::unk4->getStateData();
+    return testActorStatus(actor, &tag, id);
+}
+
+// Picks the next AI action for the owning actor into `out`; returns 1 when an
+// action is ready to run. A held trailer (flag 0x20, or the 0x806 state)
+// is re-dispatched first. Otherwise the queued ring entries are scanned:
+// a ready entry (timer run down and its tag dispatch accepted) is consumed,
+// stale ones are dropped, and when nothing is pending the 160-entry action
+// table is judged and the hits are appended to the ring.
+int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
+    if (ring.unk4 & 2)
+        return 0;
+
+    cf::CfObjectActor* actor = unkB14;
+    cf::CAIActionSlot* cur = &actor->trailer;
+    if (cur->entry.flags & 2) {
+        *out = *cur;
+        return 0;
+    }
+
+    if ((cur->entry.flags & 0x20) || aiProbeStatus(actor, 0x806)) {
+        if (tagDispatch((CAIActionQuery*)cur)) {
+            *out = *cur;
+            return 1;
+        }
+        u32 id = cur->unk00;
+        if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+            id != unkB14->field_0x74 && (cur->entry.flags & 0x400)) {
+            unkB14->mSubObj38->rebindHandler(id);
+        }
+        *out = *cur;
+        if (cur->entry.b9 == 0 && unkB14->CActorParam_getBattleStats()->unk4 == 0)
+            rebootAction();
+        if (cur->unk1C == 8)
+            rebootAction();
+        return 0;
+    }
+
+    if (unkB14->checkStateFlags(0x200))
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF) || unkB14->CBattleState_isStatusActive(9))
+        return 0;
+    if (!CBattleManager::getInstance()->isChainActive() && aiProbeStatus(unkB14, 0x807))
+        return 0;
+
+    int pending = 0;
+    CVisionSub* vision = CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    if (ring.queue.mSize != 0) {
+        bool rebound = false;
+        for (int i = 0; i < (int)ring.queue.mSize; i++) {
+            cf::CAIActionSlot* s = &ring.queue[i];
+            if ((s->entry.flags & 1) == 0)
+                pending++;
+            int hit = tagDispatch((CAIActionQuery*)s);
+            if (s->unk14 <= 0.0f && hit) {
+                u32 id = s->unk00;
+                if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    id != unkB14->field_0x74 && (s->entry.flags & 0x400)) {
+                    s->entry.flags &= ~0x20;
+                    if (!rebound)
+                        unkB14->mSubObj38->rebindHandler(s->unk00);
+                    rebound = true;
+                    continue;
+                }
+                if (vision != 0 && vision->field_00 == unkB14->field_0x74) {
+                    if (aiProbeStatus(unkB14, 0x806) || aiProbeStatus(unkB14, 0xA) ||
+                        aiProbeStatus(unkB14, 0xB))
+                        continue;
+                }
+                *out = *s;
+                ringConsume(i);
+                return 1;
+            }
+
+            u16 flags = s->entry.flags;
+            if (!(flags & 2) || (flags & 4) || s->unk14 < -15.0f) {
+                u32 kind = s->unk1C;
+                if (kind - 6 <= 6 || ((flags & 4) && kind != 3)) {
+                    ring.queue.erase(i);
+                    i--;
+                    continue;
+                }
+                if ((s->unk1C == 4 || s->unk1C == 13) && s->unk14 < -3.0f) {
+                    ring.queue.erase(i);
+                    ring.unk4 &= ~1;
+                    i--;
+                    continue;
+                }
+            }
+
+            if (s->unk1C != 3) {
+                u32 id = s->unk00;
+                if (id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    id != unkB14->field_0x74 && (s->entry.flags & 0x400) &&
+                    !unkB14->checkStateFlags(4)) {
+                    unkB14->mSubObj38->rebindHandler(s->unk00);
+                }
+            }
+        }
+        if (pending > 0)
+            return 0;
+    } else {
+        cf::CfObjectActor* owner =
+            MapFx_ResolveOwner(findObjectById(unkB14->CObjectParam_getSelfObjectId()));
+        if (owner != 0 && owner->CfObjectActor_sharesMoveFlags(unkB14) &&
+            !unkB14->checkStateFlags(4) && !aiProbeStatus(unkB14, 0x1F) &&
+            !unkB14->checkStateFlags(0x800)) {
+            unkB14->mSubObj38->rebindHandler(0);
+        }
+    }
+
+    if (ring.unk4 & 4)
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF0))
+        return 0;
+    if (unkB14->CBattleState_isStatusActive(0xF1))
+        return 0;
+    if (!aiProbeStatus(unkB14, 6))
+        return 0;
+
+    if (unkB14->CBattleState_isStatusActive(0xB) && !aiProbeStatus(unkB14, 0x1C0)) {
+        cf::CAIActionSlot slot;
+        slot.entry.b9 = 0x30;
+        slot.entry.b2 = 6;
+        ringAppend(&slot);
+        return 0;
+    }
+
+    cf::CAIActionEntry* e = entries;
+    for (int i = 0; i < 160; i++, e++) {
+        cf::CAIActionSlot slot;
+        if (e->b0 == (int)ring.unk0 && judgeAction((const u8*)e, &slot)) {
+            if (pending <= 0 || (slot.entry.flags & 1)) {
+                u32 id = slot.unk00;
+                if (slot.unk1C != 3 && id != 0 && id != unkB14->CObjectParam_getSelfObjectId() &&
+                    (slot.entry.flags & 0x400)) {
+                    unkB14->mSubObj38->rebindHandler(id);
+                }
+                ringAppend(&slot);
+                if (!(e->flags & 1))
+                    return 0;
+            }
+        }
+    }
+    return 0;
+}
 
 
 
@@ -700,93 +838,654 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
 
     return 1; // 0x3F..0x52
 }
+// Aim point of an object: its 0x64 position sample when it has one,
+// otherwise one unit above its position.
+// Ticket draw over n weighted entries (100 tickets each).
+static inline int aiLottery(int tickets) {
+    return rand() % tickets / 100;
+}
+
+static inline ml::CVec3 aiAimPoint(cf::CfObject* obj) {
+    nw4r::math::MTX34* m = obj->CfObject_getPosSample(0x64);
+    if (m != 0)
+        return ml::CVec3(m->_03, m->_13, m->_23);
+    return *obj->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f);
+}
+
+// Checks whether the queued action (class tag at byte 0xD) can run now,
+// resolving its target and arts record on the way. Returns 1 when it can;
+// otherwise returns 0 with the reason code in unk1C.
 int cf::CAIAction::tagDispatch(CAIActionQuery* in) {
-    // Retail dispatch on query byte 0xD (0..90, 91 entries -> EC80 0x16C).
-    // Grouping mirrors the retail jumptable targets so MWCC lowers to a dense
-    // 91-entry address table; each group probes a distinct action list id.
-    u8 tag = in->unk0D;
-    switch (tag) {
-    case 0:
-    case 15: case 16:
-    case 33: case 34: case 35: case 36: case 37: case 38:
-    case 57: case 58:
+    in->unk1C = 0;
+    if (aiProbeStatus(unkB14, 0x1000)
+        || (unkB14->checkStateFlags(4) && (cf::CfObject*)unkB14 != CfGameManager::getPlayer(0))) {
         in->unk1C = 3;
         return 0;
-    case 1: {
-        u16 f = in->unk10 | 0x400;
-        in->unk10 = f;
-        u32 r = targetQuery(in);
-        in->unk00 = r;
-        if (r == 0)
-            return 0;
-        return 1;
     }
-    case 2: case 3:
-    case 84: case 85:
-        if (isPcEffectSlotActive(0))
-            return 1;
-        return 0;
-    case 5: case 6: case 7: case 8:
-    case 9: case 10: case 11: case 12:
-        if (isPcEffectSlotActive(1))
-            return 1;
-        return 0;
-    case 39: case 40: case 41: case 42: case 43: case 44: case 45:
-    case 46: case 47: case 48: case 49: case 50: case 51: case 52:
-    case 83:
-        if (isPcEffectSlotActive(2))
-            return 1;
-        return 0;
-    case 53:
-        if (unkB14->CBattleState_isStatusActive(0x11))
-            return 1;
-        return 0;
-    case 54:
-        if (unkB14->CBattleState_isStatusActive(0x12))
-            return 1;
-        return 0;
-    case 55:
-        if (unkB14->CBattleState_isStatusActive(0x13))
-            return 1;
-        return 0;
-    case 56:
-        if (unkB14->CBattleState_isStatusActive(0x14))
-            return 1;
-        return 0;
-    case 59:
-        if (unkB14->CBattleState_isStatusActive(0x15))
-            return 1;
-        return 0;
-    case 60:
-        if (unkB14->CBattleState_isStatusActive(0x16))
-            return 1;
-        return 0;
-    case 61: case 62:
-        if (unkB14->CBattleState_isStatusActive(0x17))
-            return 1;
-        return 0;
+
+    switch (in->unk0D) {
     case 63: case 64: case 65: case 66: case 67:
     case 68: case 69: case 70: case 71: case 72:
         return 1;
-    case 73: case 74: case 75: case 76:
-    case 77: case 78: case 79: case 80:
-        if (unkB14->CBattleState_isStatusActive(0x18))
-            return 1;
-        return 0;
+
+    case 1:
+        in->unk10 |= 0x400;
+        in->unk00 = targetQuery(in);
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        return 1;
+
     case 81: case 82:
-        if (unkB14->CBattleState_isStatusActive(0x19))
-            return 1;
-        return 0;
-    case 86: case 87: case 88:
-        if (unkB14->CBattleState_isStatusActive(0x1A))
-            return 1;
-        return 0;
-    case 89: case 90:
-        return 0;
-    default:
-        return 0;
+        return 1;
+
+    case 53: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 1, obj);
+        if (in->unk14 > -10.0f && r != 1) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
     }
+    case 54: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 2, obj);
+        if (in->unk14 > -10.0f && r != 2) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 55: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 3, obj);
+        if (in->unk14 > -10.0f && r != 3) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 59: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 7, 0);
+        if (in->unk14 > -10.0f && r != 7) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 60: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 8, 0);
+        if (r != 8) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 56: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 4, 0);
+        if (r != 4) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+
+    case 39: case 40: case 41: case 42: case 43: case 44: case 45:
+    case 46: case 47: case 48: case 49: case 50: case 51: case 52:
+    case 83: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 61: case 62: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0x117)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 2: case 3: case 84: case 85: {
+        in->unk10 |= 0x400;
+        if (in->unk18 == 0) {
+            s16 idx = in->unk12;
+            if (idx == -1) {
+                int buf[6];
+                int* bp = buf;
+                int n = 0;
+                for (int i = 0; i < 6; i++) {
+                    if (((u16*)unkB14->CActorParam_getArtsSlotIds())[(s16)i] != 0)
+                        { *bp++ = i; n++; }
+                }
+                if (n != 0) {
+                    in->unk12 = buf[aiLottery(n * 100)];
+                    idx = in->unk12;
+                }
+            }
+            if (((u16*)unkB14->CActorParam_getArtsSlotIds())[idx] != 0) {
+                in->unk18 = (CAIQueryTarget*)getAtkParam(unkB14->CActorParam_getArtsSlotIds(), idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0 || obj->CActorParam_isBattleLocked() || obj->CfObjectActor_sharesMoveFlags(unkB14)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCA)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(7)) {
+            int rate = unkB14->CActorParam_UnkVirtualFunc111();
+            if (rand() % 100 < rate) {
+                in->unk1C = 0xA;
+                in->unk10 &= ~2;
+                return 0;
+            }
+        }
+        if (in->unk0D == 0x54) {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 9)
+                && !aiProbeStatus(unkB14, 0x12)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        } else if (in->unk0D == 0x55) {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 9)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        } else {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+            if (unkB14->CBattleState_isStatusActive(0xEB)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        PSVECMag(d);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 angle = dir - unkB14->CfObject_getMoveHeadAngle();
+        while (ml::pi <= angle)
+            angle -= ml::tau;
+        while (angle < -ml::pi)
+            angle += ml::tau;
+        if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+            in->unk1C = 4;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 73: case 74: case 75: case 76:
+    case 77: case 78: case 79: case 80: {
+        in->unk12 = in->unk0D - 0x49;
+        int id = in->unk12;
+        if (!(in->unk10 & 0x800)) {
+            for (int i = 0; i < 0x10; i++) {
+                if (getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)i)
+                    && unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(i)->unk77 == id) {
+                    in->unk12 = i;
+                    break;
+                }
+            }
+        }
+        return 1;
+    }
+
+    case 86: case 87: case 88: {
+        if (in->unk18 == 0) {
+            int idx = in->unk0D - 0x56;
+            if (((u16*)unkB14->CActorParam_getArtsSlotIds())[(s16)idx] != 0) {
+                in->unk18 = (CAIQueryTarget*)getAtkParam(unkB14->CActorParam_getArtsSlotIds(), idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+            in->unk12 = idx;
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0 || obj->CActorParam_isBattleLocked() || obj->CfObjectActor_sharesMoveFlags(unkB14)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCA)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(7)) {
+            int rate = unkB14->CActorParam_UnkVirtualFunc111();
+            if (rand() % 100 < rate) {
+                in->unk1C = 0xA;
+                in->unk10 &= ~2;
+                return 0;
+            }
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        f32 dist = PSVECMag(d);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 angle = dir - unkB14->CfObject_getMoveHeadAngle();
+        while (ml::pi <= angle)
+            angle -= ml::tau;
+        while (angle < -ml::pi)
+            angle += ml::tau;
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if (dist > obj->mColi.field_0x24[3] + *unkB14->CActorParam_UnkVirtualFunc75()) {
+            int far = 1;
+            if ((obj->mFlags68 & 0x20000000)
+                && ColiCheckMoveGate(&obj->mColi, unkB14->CfObject_getPosVector(),
+                                     *unkB14->CActorParam_UnkVirtualFunc75()))
+                far = 0;
+            if (far) {
+                in->unk1C = 4;
+                return 0;
+            }
+        }
+        if (-(*(f32*)unkB14->CActorParam_getMoveRate() * 0.5f) > angle
+            || angle >= *(f32*)unkB14->CActorParam_getMoveRate() * 0.5f) {
+            in->unk1C = 5;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 4: case 13: case 14:
+    case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+    case 25: case 26: case 27: case 28: case 29: case 30: case 31: case 32:
+    case 89: case 90: {
+        in->unk10 |= 0x400;
+        if (in->unk18 == 0) {
+            int idx;
+            if (in->unk0D == 4) {
+                idx = in->unk12;
+                if (idx == -1) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    }
+                }
+            } else if (in->unk0D == 0x59 || in->unk0D == 0x5A) {
+                idx = in->unk12;
+                if (idx >= 0) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            continue;
+                        CArtsParam* p = getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i);
+                        if (getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk77 == idx)
+                            continue;
+                        if (p->unk80 > 0.0f)
+                            continue;
+                        if (!unkB14->CBattleState_isStatusActive(0x31)) {
+                            if (p->unk34 > unkB14->CActorParam_getArtsGauge()) {
+                                in->unk1C = 8;
+                                continue;
+                            }
+                            if ((p->unk78 & 0x40) && unkB14->CActorParam_getArtsGauge() < 10.0f) {
+                                in->unk1C = 8;
+                                continue;
+                            }
+                        }
+                        if (in->unk0D != 0x5A || p->unk3C == 1 || p->unk3C == 2)
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        in->unk0D = 4;
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    } else {
+                        in->unk0D = idx + 0x11;
+                        in->unk10 &= ~0x800;
+                    }
+                }
+            } else if (in->unk0D == 0xD || in->unk0D == 0xE) {
+                idx = in->unk12;
+                if (idx == -1) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            continue;
+                        if (in->unk0D == 0xE && !unkB14->CBattleState_isStatusActive(0x2F)
+                            && getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk80 > 0.0f)
+                            continue;
+                        if (!unkB14->CBattleState_isStatusActive(0x31)
+                            && getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk34
+                                   > unkB14->CActorParam_getArtsGauge())
+                            continue;
+                        if (getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk3C == 1
+                            || getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk3C == 2)
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    }
+                }
+            } else {
+                in->unk12 = in->unk0D - 0x11;
+                idx = in->unk12;
+                if (!(in->unk10 & 0x800)) {
+                    in->unk12 = -1;
+                    for (int i = 0; i < 0x10; i++) {
+                        if (getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)i)
+                            && unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(i)->unk77 == idx) {
+                            in->unk12 = i;
+                            idx = in->unk12;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (in->unk12 != -1 && getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)idx)) {
+                in->unk18 = (CAIQueryTarget*)unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+        }
+
+        u32 target = targetQuery(in);
+        if (in->unk00 != 0 && in->unk00 != target) {
+            in->unk00 = target;
+            return 0;
+        }
+        in->unk00 = target;
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CArtsParam* arts = (CArtsParam*)in->unk18;
+        if (arts->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (aiProbeStatus(unkB14, 0x18) || aiProbeStatus(unkB14, 0x805)
+            || aiProbeStatus(unkB14, 0x13) || aiProbeStatus(unkB14, 0x12)
+            || aiProbeStatus(unkB14, 0x800) || aiProbeStatus(unkB14, 0x1000)) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if ((unkB14->unk64 & 4) != 0 && CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0x117)
+            && isBattleEventKind3(((CArtsParam*)in->unk18)->unk48))
+            return 0;
+        if (isBattleEventKind3(((CArtsParam*)in->unk18)->unk48)) {
+            if (unkB14->unk1528 == ((CArtsParam*)in->unk18)->unk48)
+                return 1;
+        } else if (((CArtsParam*)in->unk18)->unk48 == 0xEB && unkB14->CBattleState_isStatusActive(0xEB)) {
+            return 1;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCB)) {
+            in->unk1C = 0xE;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xC)) {
+            u32 f = ((CArtsParam*)in->unk18)->unk78;
+            if ((f & 0x40000000) && !(f & 0x80000000) && !(f & 0x4000)) {
+                in->unk1C = 0xA;
+                return 0;
+            }
+        }
+        if (((CArtsParam*)in->unk18)->unk5C != 2) {
+            if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+                in->unk1C = 4;
+                return 0;
+            }
+            ml::CVec3* self = unkB14->CfObject_getPosVector();
+            ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+            f32 dist = PSVECMag(d);
+            if (((CArtsParam*)in->unk18)->unk78 & 0x10000) {
+                ml::CVec3 from = aiAimPoint(unkB14);
+                ml::CVec3 to = aiAimPoint(obj);
+                if (ScnRes_SegQueryForward_E348(&from, &to, 0x44A05, 0, 0)) {
+                    ml::CVec3 hit;
+                    ScnRes_CopyEntryHead(&hit, 0);
+                    ml::CVec3 hitMid;
+                    ScnRes_CopyEntryMid(&hitMid, 0);
+                    ml::CVec3 h = hit - *unkB14->CfObject_getPosVector();
+                    if (dist > PSVECMag(h) - 0.0f) {
+                        in->unk1C = 5;
+                        return 0;
+                    }
+                }
+                if (ColiQuerySegment(sEneColiProbe, to, from, 1, 0)) {
+                    in->unk1C = 5;
+                    return 0;
+                }
+            }
+        }
+        CArtsParam* p = (CArtsParam*)in->unk18;
+        if (!unkB14->CBattleState_isStatusActive(0x2F)
+            && !(p->unk48 == 0xEB && unkB14->CBattleState_isStatusActive(0xEB))
+            && !(in->unk10 & 0x1000) && p->unk80 > 0.0f) {
+            in->unk1C = 0xB;
+            return 0;
+        }
+        if (!unkB14->CBattleState_isStatusActive(0x30) && 0.0f > unkB14->CActorParam_getHitCharge()) {
+            in->unk1C = 7;
+            return 0;
+        }
+        if (!unkB14->CBattleState_isStatusActive(0x31)) {
+            if (p->unk34 > unkB14->CActorParam_getArtsGauge()) {
+                in->unk1C = 8;
+                return 0;
+            }
+            if ((((CArtsParam*)in->unk18)->unk78 & 0x40) && unkB14->CActorParam_getArtsGauge() < 10.0f) {
+                in->unk1C = 8;
+                return 0;
+            }
+        }
+        if (in->unk10 & 0x20) {
+            if (unkB14->CBattleState_isStatusActive(0xF) || unkB14->CBattleState_isStatusActive(9)) {
+                in->unk1C = 0xA;
+                return 0;
+            }
+            f32 ratio = p->unk2C != 0.0f ? p->unk7C / p->unk2C : -1.0f;
+            if (0.0f < ratio) {
+                in->unk1C = 2;
+                return 0;
+            }
+            in->unk10 &= ~0x20;
+        } else if (p->unk2C != 0.0f && !unkB14->CBattleState_isStatusActive(0x2E)) {
+            in->unk10 |= 0x20;
+        }
+        return 1;
+    }
+
+    case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
+        int col = in->unk0D - 5;
+        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotRC(2, col)) {
+            in->unk1C = 9;
+            return 0;
+        }
+        if (in->unk18 == 0) {
+            in->unk12 = (s16)col + 0x10;
+            in->unk18 = (CAIQueryTarget*)unkB14->CActorParam_getArtsSet()->getArtsParamRC2(2, col);
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (((CArtsParam*)in->unk18)->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCC)) {
+            in->unk1C = 0xF;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+            in->unk1C = 4;
+            return 0;
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        PSVECMag(d);
+        if (!unkB14->CBattleState_isStatusActive(0x31)
+            && ((CArtsParam*)in->unk18)->unk34 > unkB14->CActorParam_getArtsGauge()) {
+            in->unk1C = 8;
+            return 0;
+        }
+        return 1;
+    }
+    }
+    return 0;
 }
+
 // Returns the result of dispatching the query through the party's move
 // vtable (or the cached battle handle at 0x3F10), with bit 0x400 in the
 // query's flags set in two pre-dispatch paths.
@@ -797,20 +1496,19 @@ u32 cf::CAIAction::targetQuery(CAIActionQuery* in) {
     CfEnumListHolder holder;
 
     CAIQueryTarget* tgt = in->unk18;
-    if (tgt != 0 && tgt->unk3C != 3 && tgt->unk3C != 4) {
-        in->unk10 = in->unk10 | 0x400;
-    } else {
+    int cls; // action-class tag, compared as int
+    if (tgt == 0 || (cls = tgt->unk3C) == 3 || cls == 4) {
         // Action-class filter: bytes 0xCB..0xCD or the 0x3B sentinel also
         // request the 0x400 flag.
         u8 byteD = in->unk0D;
-        u8 sum = byteD + 0xCB;
-        if (sum <= 2 || byteD == 0x3B)
+        if ((u8)(byteD + 0xCB) <= 2 || byteD == 0x3B)
             in->unk10 = in->unk10 | 0x400;
+    } else {
+        in->unk10 = in->unk10 | 0x400;
     }
 
     if (in->unk06 == 0x25) {
-        result = in->unk00;
-        return result;
+        return in->unk00;
     }
 
     // CAIAction::queryHandle returns the primary handle; on success one of the three
@@ -819,42 +1517,46 @@ u32 cf::CAIAction::targetQuery(CAIActionQuery* in) {
 
     tgt = in->unk18;
     if (tgt != 0) {
-        s16 which = tgt->unk5C;
-        if (which == 1) {
+        switch (tgt->unk5C) {
+        case 1:
             if (result != 0) {
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
-                // Cross-pair exclusion: party bit 2 (0x2) blocks when the
-                // candidate has bit 4 (0x4), and vice versa; otherwise take
-                // the move object's own vtable slot 0x4C result.
-                cf::CfObjectActor* party = unkB14;
-                u32 mf = party->unk64;
-                u32 of = obj->unk64;
-                if (!((mf & 2) && (of & 4)) && !((mf & 4) && (of & 2))) {
-                    result = party->CObjectParam_getSelfObjectId();
-                }
+                // Cross-pair exclusion: party bit 2 (0x2) blocks a candidate
+                // with bit 4 (0x4) and vice versa; otherwise take the party's
+                // own object id (CObjectParam slot 0x4C on its CfObject base).
+                cf::CfObject& self = *unkB14;
+                u32 mf = self.unk64;
+                if ((mf & 2) && (obj->unk64 & 4))
+                    break;
+                if ((mf & 4) && (obj->unk64 & 2))
+                    break;
+                result = self.CObjectParam_getSelfObjectId();
             }
-        } else if (which == 2) {
-            cf::CfObjectActor* party = unkB14;
-            u32 v = party->field_0x74;
+            break;
+        case 2: {
+            u32 v = unkB14->field_0x74;
             if (result != v)
                 result = v;
-        } else if (which == 3) {
+            break;
+        }
+        case 3:
             if (result != 0) {
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
                 // Same-pair exclusion: matching bits suppress the fallback.
-                cf::CfObjectActor* party = unkB14;
-                u32 mf = party->unk64;
-                u32 of = obj->unk64;
-                if (!((mf & 2) && (of & 2)) && !((mf & 4) && (of & 4))) {
-                    result = party->field_0x74;
-                }
+                u32 mf = unkB14->unk64;
+                if ((mf & 2) && (obj->unk64 & 2))
+                    break;
+                if ((mf & 4) && (obj->unk64 & 4))
+                    break;
+                result = unkB14->field_0x74;
             }
+            break;
         }
     }
 
@@ -2277,44 +2979,15 @@ u32 cf::CAIAction::queryHandle(CAIActionQuery* q) {
 // current state via three tagged probes (3 / 0x1c / 0x805); if none hits,
 // queues action 0x31 and refreshes the battle-object handle.
 void cf::CAIAction::rebootAction() {
-    // Reset the ring; retail computes ring.unk4|4 between clearing ring.queue.mSize/ring.queue.mFront.
-    ring.unk4 = ring.unk4 | 4;
-    ring.queue.mSize = 0;
-    ring.queue.mFront = 0;
+    ring.unk4 |= 4;
+    ring.queue.clear();
     std::memset(&trailer, 0, 0x20);
-
-    // Three tagged probes on the party's state sub-object (vt slot 0x30).
-    // Retail re-reads unkB14 before every probe and caches the party
-    // pointer in a callee-saved reg only within each probe block.
-    u32 tagA;
-    u32 tagB;
-    u32 tagC;
-    {
-        cf::CfObjectActor* pr1 = unkB14;
-        tagA = *(u32*)pr1->CActorState::unk4->getStateData();
-        if (testActorStatus(pr1, &tagA, 3) == 0) {
-            cf::CfObjectActor* pr2 = unkB14;
-            tagB = *(u32*)pr2->CActorState::unk4->getStateData();
-            if (testActorStatus(pr2, &tagB, 0x1c) == 0) {
-                cf::CfObjectActor* pr3 = unkB14;
-                tagC = *(u32*)pr3->CActorState::unk4->getStateData();
-                if (testActorStatus(pr3, &tagC, 0x805) == 0) {
-                    unkB14->setAnimModeArgs(0x31, 0, -1, 1);
-                }
-            }
-        }
-    }
-
-    // Resolve the battle object from the move sub-object's vt slot 0x4C;
-    // clear its this when it matches this party (or the party reports an
-    // active battle via vt slot 0x5C0, probed with the resolved object).
-    cf::CfObjectActor* cur = unkB14;
-    int src = cur->CObjectParam_getSelfObjectId();
-    cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(MapFx_ResolveOwner(findObjectById(src)));
-    cur = unkB14;
-    if (obj == cur || cur->CfObjectActor_sharesMoveFlags(obj) != 0) {
+    if (!aiProbeStatus(unkB14, 3) && !aiProbeStatus(unkB14, 0x1C) && !aiProbeStatus(unkB14, 0x805))
+        unkB14->setAnimModeArgs(0x31, 0, -1, 1);
+    cf::CfObjectActor* obj =
+        MapFx_ResolveOwner(findObjectById(unkB14->CObjectParam_getSelfObjectId()));
+    if (obj == unkB14 || unkB14->CfObjectActor_sharesMoveFlags(obj))
         unkB14->CObjectParam_signalActionEnd(0);
-    }
 }
 // Walks the AI config table (*gAIActionTable): finds the entry whose id
 // matches (0x70/0x65 derived from the party flags when sel == 0, else sel
@@ -2325,91 +2998,71 @@ void cf::CAIAction::rebootAction() {
 // entry's 0xC-byte action sub-entries are installed via aiActionStoreIndexedBytes.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
-void cf::CAIAction::installArts(u32 sel, u32 unused) {
+void cf::CAIAction::installArts(u32 sel, u32 want) {
     cf::CAIActionTable* table = gAIActionTable;
-    u32 want;
-    u32 raw = table->count;
-    u16 count = aiSwap16(raw);
-    const u8* cur = (const u8*)table + 2;
+    u16 count = aiSwap16(table->count);
+    const cf::CAIActionTableEntry* e = table->entries;
+    const cf::CAIActionTableEntry* p;
 
     if (sel == 0) {
+        // Faction default: party bit 2 picks set 0x70, bit 4 picks set 0x65,
+        // keyed by the party's arts id.
         u32 flags = unkB14->unk64;
         if (flags & 0x2)
             sel = 0x70;
         else if (flags & 0x4)
             sel = 0x65;
         if (sel != 0) {
-            // Declared index-first: MWCC hands the pointer the lower
-            // callee-saved register this way (retail r25=ptr, r26=idx).
-            u32 i = 0;
-            u8* p = (u8*)entries;
+            int i = 0;
+            CAIActionEntry* p = entries;
             while (i < 0xA0) {
-                std::memset(p, 0, 0xE);
-                p += 0xE;
+                std::memset(p, 0, sizeof(CAIActionEntry));
+                p++;
                 i++;
             }
-            // Countdown form: MWCC converts the unused-counter loop to
-            // mtctr/bdnz with an initial zero guard.
-            u32 k = 0;
-            while (k < count) {
-                const cf::CAIActionTableEntry* e = (const cf::CAIActionTableEntry*)cur;
-                if (e->id == sel &&
-                    (u32)aiSwap16(e->artsId) ==
-                        (u32)unkB14->unk8C_3) {
+            for (int k = 0; k < count; k++) {
+                u16 arts = aiSwap16(e->artsId);
+                if (e->id == sel && arts == unkB14->unk8C_3) {
                     char name[0x11];
                     std::memcpy(name, e->name, 0x10);
-                    sel = 0;
-                    name[0x10] = (u8)sel;
-                    unkB10 = (u32)std::strlen(name);
+                    name[0x10] = 0;
+                    unkB10 = std::strlen(name);
                     std::strcpy((char*)&unkB00, name);
-                    {
-                        const cf::CAIActionSubEntry* s = e->actions;
-                        for (s32 j = 0; j < e->actionCount; j++) {
-                            storeEntry(j, s->b0, s->b2, s->b3,
-                                          s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                                          s->b10, s->b11, (int)sel);
-                            s++;
-                        }
+                    int j;
+                    const cf::CAIActionSubEntry* s = e->actions;
+                    for (j = 0; j < e->actionCount; j++) {
+                        storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
+                                   s->b10, s->b11, 0);
+                        s++;
                     }
                     return;
                 }
-                cur += 0x16 + e->actionCount * 0xC;
-                i++;
+                e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
             }
         }
+        // Fallback set 0x63 with no arts key.
         sel = 0x63;
         want = 0;
     }
 
-    {
-        // Derived via the entries member (same address as table+2, but a
-        // distinct expression so MWCC keeps the base pointer live like retail).
-        const cf::CAIActionTableEntry* p =
-            (const cf::CAIActionTableEntry*)table->entries;
-        u32 i = 0;
-        while (i < count) {
-            if (p->id == sel &&
-                (u32)aiSwap16(p->artsId) ==
-                    (u32)want) {
-                char name[0x11];
-                std::memcpy(name, p->name, 0x10);
-                sel = 0;
-                name[0x10] = (u8)sel;
-                unkB10 = (u32)std::strlen(name);
-                std::strcpy((char*)&unkB00, name);
-                {
-                    const cf::CAIActionSubEntry* s = p->actions;
-                    for (s32 j = 0; j < p->actionCount; j++) {
-                        storeEntry(j, s->b0, s->b2, s->b3,
-                                      s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                                      s->b10, s->b11, (int)sel);
-                        s++;
-                    }
-                }
-                return;
+    p = table->entries;
+    for (int k = 0; k < count; k++) {
+        u16 arts = aiSwap16(p->artsId);
+        if (p->id == sel && arts == want) {
+            char name[0x11];
+            std::memcpy(name, p->name, 0x10);
+            name[0x10] = 0;
+            unkB10 = std::strlen(name);
+            std::strcpy((char*)&unkB00, name);
+            int j;
+            const cf::CAIActionSubEntry* s = p->actions;
+            for (j = 0; j < p->actionCount; j++) {
+                storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
+                           s->b10, s->b11, 0);
+                s++;
             }
-            p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);
-            i++;
+            return;
         }
+        p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);
     }
 }

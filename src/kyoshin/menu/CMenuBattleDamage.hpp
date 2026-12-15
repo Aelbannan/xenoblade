@@ -212,11 +212,13 @@ extern CMenuBattleDamage* spBattleDamageMenu;
 
 // C-linkage imports kept here:
 
+// Owner: CBattleState.cpp (bdat "name" column of the buff list).
+const char* getTelopString(int index);
+
 extern "C" {
 //
 //
 //
-const char* getTelopString(int index);
 //
 //
 //

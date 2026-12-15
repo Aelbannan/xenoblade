@@ -283,7 +283,7 @@ void SchedList_FindBoth(CScn* scene);
 
 struct CScnRootEnv;
 extern CScnRootEnv* sActiveSceneRoot;
-extern u8 lbl_eu_80663B3C;
+extern bool lbl_eu_80663B3C; // scene-is-active-root flag (bool store: cntlzw/srwi)
 extern const GXColor sEffectAmbientColor;
 
 // u16 -> float.

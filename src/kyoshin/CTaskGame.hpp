@@ -170,7 +170,7 @@ public:
     int unkE8; /* 0xE8 */
     u32 unkEC; /* 0xEC */
     u32 unkF0; /* 0xF0 */
-    u32 unkF4; /* 0xF4 */
+    s32 unkF4; /* 0xF4 */
     int unkF8; /* 0xF8 */
     u32 unkFC; /* 0xFC */
     u32 unk100; /* 0x100 */

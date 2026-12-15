@@ -1,6 +1,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/IUIWindow.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
+#include <cstring>
 
 // C-ABI runtime helpers: extern "C" so MWCC emits the plain `memset`/`memcpy`
 // reloc names (retail `bl memset`; C++ mangling would give memset__FPviUl).
@@ -15,6 +17,26 @@ extern "C" u8 lbl_eu_80662248[8] = {0};
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
 extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s32 fourth);
+
+// name-guess: getTelopDbgString. Debug sibling of getTelopString reading the
+// "name_dbg" column; its stripped out-of-line copy is why retail pools
+// "name_dbg" ahead of getTelopString's "name" and "".
+const char* getTelopDbgString(int index) {
+    return (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
+                                                 "name_dbg", index);
+}
+
+// Resolve the bdat string for the given row: read the "name" column; when
+// it is missing or empty, return the empty string.
+const char* getTelopString(int index) {
+    const char* s =
+        (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
+                                              "name", index);
+    if (s != 0 && std::strcmp(s, "") != 0) {
+        return s;
+    }
+    return "";
+}
 
 namespace cf {
 
@@ -1179,7 +1201,7 @@ u8 classifyBattleCommand(int index) {
         u32 w;
         u8 b;
     } u;
-    u.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], index);
+    u.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index);
     return u.b;
 }
 void cf::CBattleState::CBattleState_setBattleParam(int id) {
@@ -1648,7 +1670,7 @@ case133_138:
                 u32 bitPos;
 
             u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
+                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
             if ((u32)target == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
@@ -1808,7 +1830,7 @@ case139_13E:
 
         if (kind == 0) {
             u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
+                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
             if ((u32)(id - 0x139) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
@@ -1968,7 +1990,7 @@ case13F_144:
 
         if (kind == 1) {
             u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, &lbl_eu_805018A8[0xf], i);
+                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
             if ((u32)(id - 0x13f) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {

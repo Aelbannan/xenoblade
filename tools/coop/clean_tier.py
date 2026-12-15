@@ -42,7 +42,7 @@ from tools.coop.ptr_sites import (  # noqa: E402
     function_spans,
 )
 from tools.coop.land.bans import pseudo_member_applies  # noqa: E402
-from tools.coop.smell_scan import scan_text  # noqa: E402
+from tools.coop.smell_scan import reinterpret_cast_applies, scan_text  # noqa: E402
 
 # Must mirror smell_report.METRICS keys (kept here to avoid an import cycle;
 # test_smell_ratchet pins the equality).
@@ -57,6 +57,7 @@ CLEAN_METRICS = (
     "rn_params",
     "goto_count",
     "pseudo_member",
+    "reinterpret_cast",
     "asm_insn_shim",
     "schedule_pragma",
     "init_side_effect",
@@ -82,6 +83,8 @@ def body_smells(text: str, source: str | None = None) -> dict[str, int]:
     st = scan_text(text)
     if source is not None and not pseudo_member_applies(source):
         st.pseudo_member = 0
+    if source is not None and not reinterpret_cast_applies(source):
+        st.reinterpret_cast = 0
     return {k: getattr(st, k) for k in CLEAN_METRICS if getattr(st, k)}
 
 

@@ -506,14 +506,14 @@ kyoshin/menu/CMenuUpdate.cpp:
 	.text       start:0x80142F60 end:0x80144FAC
 
 kyoshin/menu/CMenuLandTelop.cpp:
-	extab       start:0x8000CF84 end:0x8000D054
-	extabindex  start:0x80028480 end:0x80028504
-	.text       start:0x80144FAC end:0x80146520
+	extab       start:0x8000CF84 end:0x8000D04C
+	extabindex  start:0x80028480 end:0x800284F8
+	.text       start:0x80144FAC end:0x801464AC
 
 kyoshin/cf/object/CBattleState.cpp:
-	extab       start:0x8000D054 end:0x8000D0BC
-	extabindex  start:0x80028504 end:0x800285A0
-	.text       start:0x80146520 end:0x8014A184
+	extab       start:0x8000D04C end:0x8000D0BC
+	extabindex  start:0x800284F8 end:0x800285A0
+	.text       start:0x801464AC end:0x8014A184
 
 kyoshin/menu/CMenuGetItem.cpp:
 	extab       start:0x8000D0BC end:0x8000D204

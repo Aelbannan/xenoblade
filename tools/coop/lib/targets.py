@@ -1554,10 +1554,13 @@ def sync_symbol_names(
     rows = data.setdefault("targets", [])
     symbols_path = project.root / "config" / config.region / "symbols.txt"
     symbols = load_symbols(symbols_path)
-    # address -> current SymbolEntry (last entry wins; addresses are unique)
-    by_address: Dict[str, Any] = {}
+    # address -> current SymbolEntries.  Labels can share an address with the
+    # function that starts there (symbols.txt lists the function first, then
+    # its entry labels); pick the entry matching the row's kind instead of
+    # letting the trailing label overwrite the function name.
+    by_address: Dict[str, List[Any]] = {}
     for entry in symbols:
-        by_address[entry.address_hex] = entry
+        by_address.setdefault(entry.address_hex, []).append(entry)
 
     renamed = 0
     size_only = 0
@@ -1566,7 +1569,11 @@ def sync_symbol_names(
         if row.get("origin") != "symbols.txt":
             continue
         address = row.get("address")
-        entry = by_address.get(address) if address else None
+        entries = by_address.get(address, ()) if address else ()
+        kind = row.get("kind")
+        entry = next((item for item in entries if item.sym_type == kind), None)
+        if entry is None and kind == "function":
+            entry = next((item for item in entries if item.sym_type == "function"), None)
         if entry is None:
             unchanged += 1
             continue

@@ -519,15 +519,3 @@ void buildTelopLayout(CMenuLandTelop* self) {
     self->mMemRegion.validateHeap();
 }
 
-
-// Resolve the bdat string for the given row: read the "name" column; when
-// it is missing or empty, return the empty string.
-const char* getTelopString(int index) {
-    const char* s =
-        (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
-                                              "name", index);
-    if (s != 0 && std::strcmp(s, "") != 0) {
-        return s;
-    }
-    return "";
-}

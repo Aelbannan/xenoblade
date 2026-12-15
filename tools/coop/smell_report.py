@@ -98,6 +98,9 @@ METRICS = (
     # member functions written as free functions (`void CFoo_Update(CFoo* foo)`),
     # whatever the first parameter is named; same detector as the land-gate ban.
     ("pseudo_member", "pseudo-member"),
+    # reinterpret_cast occurrences in project C++ (src/, include/, libs/monolib/);
+    # excludes libs/nw4r and libs/RVL_SDK where it is idiomatic SDK style.
+    ("reinterpret_cast", "reint-cast"),
     # Fakematch-candidate families (source reproduces retail codegen, not
     # retail source; each hit is a candidate for the natural-rewrite hexdiff
     # test). Audited 2026-10-10: the remaining schedule pragmas (the
@@ -136,6 +139,7 @@ SEVERITY_WEIGHTS = {  # cleanable-smell weight for the top-offenders list
     "asm_code": 3,
     "rn_params": 2,
     "pseudo_member": 2,
+    "reinterpret_cast": 1,
     "asm_insn_shim": 3,
     "schedule_pragma": 3,
     "init_side_effect": 4,  # strongest fakematch signal: pure codegen choreography
@@ -193,7 +197,7 @@ def totals(rows: dict[str, Stats]) -> Stats:
 # exploding on existing hits; seeding these keys at 0 makes them established
 # from the very first commit after introduction, so future increases are
 # enforced normally.
-NEW_METRIC_SEED = ("asm_insn_shim", "schedule_pragma", "init_side_effect", "pseudo_member")
+NEW_METRIC_SEED = ("asm_insn_shim", "schedule_pragma", "init_side_effect", "pseudo_member", "reinterpret_cast")
 
 
 def baseline_json(rows: dict[str, Stats]) -> str:
@@ -404,6 +408,7 @@ def render_report(rows: dict[str, Stats], clean=None) -> str:
         "rn_params": "rN-named params",
         "goto_count": "goto",
         "pseudo_member": "member functions written as free `Owner_name(Owner*)` functions",
+        "reinterpret_cast": "`reinterpret_cast` (project C++: `src/`, `libs/monolib/`)",
         "asm_insn_shim": "DECOMP_ASM_INSN asm shims (fakematch candidate)",
         "schedule_pragma": "#pragma schedule once/twice (fakematch candidate)",
         "init_side_effect": "assignment inside cast / init-list (fakematch candidate)",

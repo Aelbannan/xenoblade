@@ -24,9 +24,7 @@ struct CFloorMapMarkerEntry {
     u16 id;      // +0x00 row/map id
     u8 type;     // +0x02 marker type
     u8 _03;      // +0x03
-    f32 x;       // +0x04
-    f32 y;       // +0x08
-    f32 z;       // +0x0C
+    nw4r::math::VEC3 pos;  // +0x04 world position (Bdat posX/posY/posZ)
     char* name;  // +0x10 row label (Bdat "name" cell)
     u8 flag;     // +0x14
     u8 _15[0x18 - 0x15];
@@ -39,7 +37,7 @@ struct CFloorMapMarkerEntry {
 // name-guess: CFloorMapFloorEntry (no retail name for this record)
 struct CFloorMapFloorEntry {
     u8 mFloorId;                       // +0x000
-    u16 mNameId;                       // +0x002
+    s16 mHeight;                       // +0x002 - floor height (Bdat "height")
     char* mName;                       // +0x004
     CFloorMapMarkerEntry mRows[32];    // +0x008
     u8 mRowCount;                      // +0x308
@@ -55,6 +53,9 @@ public:
         : mpLayout(NULL), mArcResAcc(acc), mpAnimTrans0(NULL), mpAnimTrans1(NULL),
           mActive(0), mVisible(1) {}
     virtual void initLayout();
+    // Empty dtor: it is what keeps retail's dead stack temporaries in
+    // CFloorMapCursor::Init's derived-cursor assignments.
+    ~CFloorCur() {}
     void setFloorName(const char* name);
 
     nw4r::lyt::Layout* mpLayout;                 // +0x04
@@ -94,9 +95,33 @@ public:
     ~CFloorMapCursor();
     void Init();
     void UpdateFloorCur();
+    void SetCurToFloorPane(CFloorCur& cur);
+    // name-guess: GetCurFloorId (current floor entry's 1-based floor id)
+    u8 GetCurFloorId() { return mEntries[field_09].mFloorId; }
+    // name-guess: GetCurRowId. Row id under the cursor (0 when no page).
+    u16 GetCurRowId() {
+        if (field_0A < 0) return 0;
+        return mEntries[field_09].mRows[field_0B + field_0A].id;
+    }
+    // name-guess: GetRowId. Row id of row `idx` on the current floor; 0xFF
+    // means the row under the cursor.
+    u16 GetRowId(u8 idx) {
+        if (idx == 0xFF && field_0A < 0) return 0;
+        if (idx != 0xFF) return mEntries[field_09].mRows[idx].id;
+        return mEntries[field_09].mRows[field_0B + field_0A].id;
+    }
+    // name-guess: GetCurRowFlag. Scenario-range flag of the row under the cursor.
+    u8 GetCurRowFlag() {
+        if (field_0A < 0) return 0;
+        return mEntries[field_09].mRows[field_0B + field_0A].flag;
+    }
+    // name-guess: GetCurFloorRowCount. Row count of the current floor.
+    u8 GetCurFloorRowCount() { return mEntries[field_09].mRowCount; }
     void CursorUp();
     void CursorDown();
     void CursorPageDown();
+    void CursorPageUp();
+    void UpdateLandCur();
     void SetCursorState(u16 val);
     void RefreshFloorRows();
     void RebuildMarkers();
@@ -177,9 +202,15 @@ public:
     CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), field_0C(0) {}
     ~CFloorMapMarkerLayout();
     nw4r::math::VEC3 ResolveMapPos();
+    // name-guess: GetPaneTranslate. Sum of the translates of `pane` and its
+    // parents up to (not including) the layout root. Recursive; MWCC unrolls
+    // it a few levels into every caller.
+    nw4r::math::VEC3 GetPaneTranslate(nw4r::lyt::Pane* pane);
+    // name-guess: GetLandPos. Map position of the "pic_land%d" pane of a row id.
+    nw4r::math::VEC3 GetLandPos(u16 id);
     void BuildMarkerLayout();
     void ReleaseGroup(const char* name);
-    void PlaceFloorMarker(u32 idx);
+    void PlaceFloorMarker(u32 idx, u8 type, const nw4r::math::VEC3& pos);
     void PlaceMarkersB();
     void PlaceMarkersC();
     void PlaceMarkersD();
@@ -215,6 +246,10 @@ public:
     CFloorMapWinLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
     ~CFloorMapWinLayout();
     void BuildLayoutBaseArc();
+    void SetAccessor(nw4r::lyt::ArcResourceAccessor* acc) {
+        mpLayout = NULL;
+        mpArcResAcc = acc;
+    }
 
     nw4r::lyt::Layout* mpLayout;                 // +0x00
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
@@ -288,10 +323,10 @@ public:
 
     UnkClass_8045F564 mMemRegion04;          // 0x04-0x13
     UnkClass_8045F564 mMemRegion14;          // 0x14-0x23
-    u32 field_24;                            // 0x24
-    u32 field_28;                            // 0x28
-    u32 field_2C;                            // 0x2C
-    u32 field_30;                            // 0x30
+    CFileHandle* field_24;                   // 0x24 floor-list layout archive file
+    CFileHandle* field_28;                   // 0x28 current-map layout archive file
+    CFileHandle* field_2C;                   // 0x2C per-floor map image file
+    CFileHandle* field_30;                   // 0x30 auxiliary map BDAT file
     u32 field_34;                            // 0x34
     u32 field_38;                            // 0x38
     u32 allocated_buf_3C;                    // 0x3C
@@ -321,6 +356,7 @@ public:
     bool field_333C;                         // 0x333C
     CFloorMapBufTimer mBufTimer;             // 0x3340
     void SetMapTable(u8 id);
+    void UpdateMapView();
 
     // Push the current map position into every map layout's root pane.
     // name-guess: CFloorMap::SetLayoutTranslate
@@ -345,6 +381,16 @@ public:
     void UpdateRowPanePos();
     void CursorNextFloor();
     void UpdateCursorMove();
+    // name-guess: SetCursorToSysWin. Map cursor onto the syswin row cursor_idx_5C.
+    void SetCursorToSysWin();
+    // name-guess: StartScroll. Scroll the map by `delta` over `frames` frames
+    // (field_41 == 2 is the scrolling state; the per-frame step is 4C/50).
+    void StartScroll(const nw4r::math::VEC3& delta, f32 frames) {
+        field_54 = frames;
+        field_41 = 2;
+        field_4C = delta.x / field_54;
+        field_50 = delta.y / field_54;
+    }
     void UpdateWorldMap();
     void HandleMapDown();
     void NormalizeMapPos();
@@ -388,33 +434,6 @@ public:
 // Sub-object layouts (from retail field analysis)
 // ============================================================================
 
-
-// 0x30C-stride floor-name entry written by CFloorMapCursor::RefreshFloorRows (base at
-// cursor + fi*0x30C): the floor-id/name fields sit at +0x10..+0x17 (the
-// marker-block header at base+0x10) and the row-count byte at +0x318 (the
-// marker block's count at +0x308).
-// 0x30C-stride floor-name entry written by
-struct CFloorMapFloorNameEntry {
-    u8 _00[0x10];
-    u8 field_10;              // +0x10 - floor id (1-based)
-    u8 _11;
-    u16 field_12;             // +0x12 - floor-name id (from BdatGetS16Direct)
-    u32 field_14;             // +0x14 - floor-name string (from BdatGetPtrDirect)
-    u8 _18[0x318 - 0x18];
-    u8 field_318;             // +0x318 - row/entry count
-};
-
-
-// View of one floor block's marker list at CFloorMapCursor + fi*0x30C + 0x10:
-// a floor-height field at +0x02, the 0x18-byte marker records at +0x08 and
-// the marker count byte at +0x308.
-struct CFloorMapMarkerBlock {
-    u8 _00[0x02];
-    s16 height;                         // +0x02 - floor height, compared against marker y
-    u8 _04[0x08 - 0x04];                // +0x04..0x07
-    CFloorMapMarkerEntry records[32];   // +0x08, 32 x 0x18 = 0x300 -> ends at +0x308
-    u8 count;                           // +0x308
-};
 
 // Global gimmick settings container returned by getUnk80664658 (flag word at
 // +0x214); used by the marker flag check in CFloorMapCursor::RebuildMarkers.
@@ -502,16 +521,11 @@ extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// Flat C-ABI imports used by the map-cursor functions (retail symbols are
-// unmangled). playUISound keeps C++ linkage so MWCC emits the retail
-// mangled name playUISound__FUl.
-// C linkage so the same-TU definition emits the retail plain name.
-extern "C" void FloorMap_AccumPaneTranslate(nw4r::math::VEC3*, void*, nw4r::lyt::Pane*);
+// playUISound keeps C++ linkage so MWCC emits the retail mangled name
+// playUISound__FUl.
 extern void playUISound(u32);
 
 // C-ABI imports used by the floor-map update functions (retail plain names).
-// (code80135FDC_setVec3 comes from kyoshin/CSysWin.hpp: VEC3* form.)
-extern "C" void copyVEC3(void*, const void*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" void TagProcMeasureText(f32* out, nw4r::lyt::Pane* pane, u16* str);

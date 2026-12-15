@@ -1207,12 +1207,12 @@
   },
   "src/kyoshin/CFade.cpp": {},
   "src/kyoshin/CFloorMap.cpp": {
-   "deref_arith": 3,
+   "deref_arith": 2,
    "extern_c_nonlbl_decl": 4,
-   "goto_count": 19,
-   "ptr_arith": 6,
-   "reinterpret_cast": 23,
-   "void_ptr": 15
+   "goto_count": 2,
+   "ptr_arith": 3,
+   "reinterpret_cast": 10,
+   "void_ptr": 12
   },
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
@@ -1463,7 +1463,7 @@
    "goto_count": 199,
    "pseudo_member": 2,
    "ptr_arith": 11,
-   "reinterpret_cast": 102,
+   "reinterpret_cast": 103,
    "void_ptr": 10
   },
   "src/kyoshin/CUIErrMesWin.cpp": {
@@ -1535,7 +1535,7 @@
   "src/kyoshin/cf/CItem.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 33,
-   "goto_count": 10,
+   "goto_count": 7,
    "pseudo_member": 11,
    "reinterpret_cast": 1,
    "void_ptr": 10

@@ -515,7 +515,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual void CActorParam_UnkVirtualFunc108(u8 val); //0x244
         virtual u32 CActorParam_UnkVirtualFunc109(); //0x248
         virtual u32 CActorParam_UnkVirtualFunc110(); //0x24C
-        virtual u8 CActorParam_UnkVirtualFunc111(); //0x250
+        virtual int CActorParam_UnkVirtualFunc111(); //0x250
         virtual void CActorParam_setParam161C(u32 val); //0x254 (was UnkVirtualFunc112)
         virtual u32* CActorParam_UnkVirtualFunc113(); //0x258
         virtual void CActorParam_setFlag1628(u8 val); //0x25C (was UnkVirtualFunc114)

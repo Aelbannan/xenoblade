@@ -1068,7 +1068,7 @@ void cf::CActorParam::CActorParam_copyArtsSetBlock(const cf::CfEneArtsData* src)
 
 
 
-u8 cf::CActorParam::CActorParam_UnkVirtualFunc111() {
+int cf::CActorParam::CActorParam_UnkVirtualFunc111() {
     // retail: lbz r3, 0x183c(r3) - member block is +8 shifted, raw view pins the offset
     return this->unk17E4.field_58;
 }

@@ -27,6 +27,9 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CVision.hpp"
+#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/coli/CTaskColiManager.hpp"
+#include "kyoshin/cf/CtrlRemote.hpp"
 
 // Retail float pools live in CMenuGetItem's sdata2; reference them as
 // externs so this TU emits no local sdata2 (raw .data MATCH needs empty
@@ -835,93 +838,654 @@ int cf::CAIAction::judgeAction(const u8* e, cf::CAIActionSlot* out) {
 
     return 1; // 0x3F..0x52
 }
+// Aim point of an object: its 0x64 position sample when it has one,
+// otherwise one unit above its position.
+// Ticket draw over n weighted entries (100 tickets each).
+static inline int aiLottery(int tickets) {
+    return rand() % tickets / 100;
+}
+
+static inline ml::CVec3 aiAimPoint(cf::CfObject* obj) {
+    nw4r::math::MTX34* m = obj->CfObject_getPosSample(0x64);
+    if (m != 0)
+        return ml::CVec3(m->_03, m->_13, m->_23);
+    return *obj->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f);
+}
+
+// Checks whether the queued action (class tag at byte 0xD) can run now,
+// resolving its target and arts record on the way. Returns 1 when it can;
+// otherwise returns 0 with the reason code in unk1C.
 int cf::CAIAction::tagDispatch(CAIActionQuery* in) {
-    // Retail dispatch on query byte 0xD (0..90, 91 entries -> EC80 0x16C).
-    // Grouping mirrors the retail jumptable targets so MWCC lowers to a dense
-    // 91-entry address table; each group probes a distinct action list id.
-    u8 tag = in->unk0D;
-    switch (tag) {
-    case 0:
-    case 15: case 16:
-    case 33: case 34: case 35: case 36: case 37: case 38:
-    case 57: case 58:
+    in->unk1C = 0;
+    if (aiProbeStatus(unkB14, 0x1000)
+        || (unkB14->checkStateFlags(4) && (cf::CfObject*)unkB14 != CfGameManager::getPlayer(0))) {
         in->unk1C = 3;
         return 0;
-    case 1: {
-        u16 f = in->unk10 | 0x400;
-        in->unk10 = f;
-        u32 r = targetQuery(in);
-        in->unk00 = r;
-        if (r == 0)
-            return 0;
-        return 1;
     }
-    case 2: case 3:
-    case 84: case 85:
-        if (isPcEffectSlotActive(0))
-            return 1;
-        return 0;
-    case 5: case 6: case 7: case 8:
-    case 9: case 10: case 11: case 12:
-        if (isPcEffectSlotActive(1))
-            return 1;
-        return 0;
-    case 39: case 40: case 41: case 42: case 43: case 44: case 45:
-    case 46: case 47: case 48: case 49: case 50: case 51: case 52:
-    case 83:
-        if (isPcEffectSlotActive(2))
-            return 1;
-        return 0;
-    case 53:
-        if (unkB14->CBattleState_isStatusActive(0x11))
-            return 1;
-        return 0;
-    case 54:
-        if (unkB14->CBattleState_isStatusActive(0x12))
-            return 1;
-        return 0;
-    case 55:
-        if (unkB14->CBattleState_isStatusActive(0x13))
-            return 1;
-        return 0;
-    case 56:
-        if (unkB14->CBattleState_isStatusActive(0x14))
-            return 1;
-        return 0;
-    case 59:
-        if (unkB14->CBattleState_isStatusActive(0x15))
-            return 1;
-        return 0;
-    case 60:
-        if (unkB14->CBattleState_isStatusActive(0x16))
-            return 1;
-        return 0;
-    case 61: case 62:
-        if (unkB14->CBattleState_isStatusActive(0x17))
-            return 1;
-        return 0;
+
+    switch (in->unk0D) {
     case 63: case 64: case 65: case 66: case 67:
     case 68: case 69: case 70: case 71: case 72:
         return 1;
-    case 73: case 74: case 75: case 76:
-    case 77: case 78: case 79: case 80:
-        if (unkB14->CBattleState_isStatusActive(0x18))
-            return 1;
-        return 0;
+
+    case 1:
+        in->unk10 |= 0x400;
+        in->unk00 = targetQuery(in);
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        return 1;
+
     case 81: case 82:
-        if (unkB14->CBattleState_isStatusActive(0x19))
-            return 1;
-        return 0;
-    case 86: case 87: case 88:
-        if (unkB14->CBattleState_isStatusActive(0x1A))
-            return 1;
-        return 0;
-    case 89: case 90:
-        return 0;
-    default:
-        return 0;
+        return 1;
+
+    case 53: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 1, obj);
+        if (in->unk14 > -10.0f && r != 1) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
     }
+    case 54: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 2, obj);
+        if (in->unk14 > -10.0f && r != 2) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 55: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0 || !(obj->unk64 & 2)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)
+            && !aiProbeStatus(unkB14, 0x13) && !aiProbeStatus(unkB14, 0x14)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 3, obj);
+        if (in->unk14 > -10.0f && r != 3) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 59: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 7, 0);
+        if (in->unk14 > -10.0f && r != 7) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 60: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 8, 0);
+        if (r != 8) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+    case 56: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(unkB14->mSubObj38);
+        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 4, 0);
+        if (r != 4) {
+            in->unk1C = 4;
+            in->unk10 |= 2;
+            if ((cf::CfObject*)unkB14 == CfGameManager::getPlayer(0))
+                in->unk10 |= 4;
+            return 0;
+        }
+        in->unk00 = obj->field_0x74;
+        return 1;
+    }
+
+    case 39: case 40: case 41: case 42: case 43: case 44: case 45:
+    case 46: case 47: case 48: case 49: case 50: case 51: case 52:
+    case 83: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        in->unk10 &= ~2;
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (!aiProbeStatus(unkB14, 6)) {
+            in->unk1C = 0xD;
+            in->unk10 |= 2;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 61: case 62: {
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0x117)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 2: case 3: case 84: case 85: {
+        in->unk10 |= 0x400;
+        if (in->unk18 == 0) {
+            s16 idx = in->unk12;
+            if (idx == -1) {
+                int buf[6];
+                int* bp = buf;
+                int n = 0;
+                for (int i = 0; i < 6; i++) {
+                    if (((u16*)unkB14->CActorParam_getArtsSlotIds())[(s16)i] != 0)
+                        { *bp++ = i; n++; }
+                }
+                if (n != 0) {
+                    in->unk12 = buf[aiLottery(n * 100)];
+                    idx = in->unk12;
+                }
+            }
+            if (((u16*)unkB14->CActorParam_getArtsSlotIds())[idx] != 0) {
+                in->unk18 = (CAIQueryTarget*)getAtkParam(unkB14->CActorParam_getArtsSlotIds(), idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0 || obj->CActorParam_isBattleLocked() || obj->CfObjectActor_sharesMoveFlags(unkB14)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCA)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(7)) {
+            int rate = unkB14->CActorParam_UnkVirtualFunc111();
+            if (rand() % 100 < rate) {
+                in->unk1C = 0xA;
+                in->unk10 &= ~2;
+                return 0;
+            }
+        }
+        if (in->unk0D == 0x54) {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 9)
+                && !aiProbeStatus(unkB14, 0x12)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        } else if (in->unk0D == 0x55) {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 9)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        } else {
+            if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+            if (unkB14->CBattleState_isStatusActive(0xEB)) {
+                in->unk1C = 0xD;
+                return 0;
+            }
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        PSVECMag(d);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 angle = dir - unkB14->CfObject_getMoveHeadAngle();
+        while (ml::pi <= angle)
+            angle -= ml::tau;
+        while (angle < -ml::pi)
+            angle += ml::tau;
+        if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+            in->unk1C = 4;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 73: case 74: case 75: case 76:
+    case 77: case 78: case 79: case 80: {
+        in->unk12 = in->unk0D - 0x49;
+        int id = in->unk12;
+        if (!(in->unk10 & 0x800)) {
+            for (int i = 0; i < 0x10; i++) {
+                if (getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)i)
+                    && unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(i)->unk77 == id) {
+                    in->unk12 = i;
+                    break;
+                }
+            }
+        }
+        return 1;
+    }
+
+    case 86: case 87: case 88: {
+        if (in->unk18 == 0) {
+            int idx = in->unk0D - 0x56;
+            if (((u16*)unkB14->CActorParam_getArtsSlotIds())[(s16)idx] != 0) {
+                in->unk18 = (CAIQueryTarget*)getAtkParam(unkB14->CActorParam_getArtsSlotIds(), idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+            in->unk12 = idx;
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0 || obj->CActorParam_isBattleLocked() || obj->CfObjectActor_sharesMoveFlags(unkB14)) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCA)) {
+            in->unk1C = 0xA;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(7)) {
+            int rate = unkB14->CActorParam_UnkVirtualFunc111();
+            if (rand() % 100 < rate) {
+                in->unk1C = 0xA;
+                in->unk10 &= ~2;
+                return 0;
+            }
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        f32 dist = PSVECMag(d);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 angle = dir - unkB14->CfObject_getMoveHeadAngle();
+        while (ml::pi <= angle)
+            angle -= ml::tau;
+        while (angle < -ml::pi)
+            angle += ml::tau;
+        if (!aiProbeStatus(unkB14, 6) && !aiProbeStatus(unkB14, 0x12)) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if (dist > obj->mColi.field_0x24[3] + *unkB14->CActorParam_UnkVirtualFunc75()) {
+            int far = 1;
+            if ((obj->mFlags68 & 0x20000000)
+                && ColiCheckMoveGate(&obj->mColi, unkB14->CfObject_getPosVector(),
+                                     *unkB14->CActorParam_UnkVirtualFunc75()))
+                far = 0;
+            if (far) {
+                in->unk1C = 4;
+                return 0;
+            }
+        }
+        if (-(*(f32*)unkB14->CActorParam_getMoveRate() * 0.5f) > angle
+            || angle >= *(f32*)unkB14->CActorParam_getMoveRate() * 0.5f) {
+            in->unk1C = 5;
+            return 0;
+        }
+        return 1;
+    }
+
+    case 4: case 13: case 14:
+    case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+    case 25: case 26: case 27: case 28: case 29: case 30: case 31: case 32:
+    case 89: case 90: {
+        in->unk10 |= 0x400;
+        if (in->unk18 == 0) {
+            int idx;
+            if (in->unk0D == 4) {
+                idx = in->unk12;
+                if (idx == -1) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    }
+                }
+            } else if (in->unk0D == 0x59 || in->unk0D == 0x5A) {
+                idx = in->unk12;
+                if (idx >= 0) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            continue;
+                        CArtsParam* p = getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i);
+                        if (getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk77 == idx)
+                            continue;
+                        if (p->unk80 > 0.0f)
+                            continue;
+                        if (!unkB14->CBattleState_isStatusActive(0x31)) {
+                            if (p->unk34 > unkB14->CActorParam_getArtsGauge()) {
+                                in->unk1C = 8;
+                                continue;
+                            }
+                            if ((p->unk78 & 0x40) && unkB14->CActorParam_getArtsGauge() < 10.0f) {
+                                in->unk1C = 8;
+                                continue;
+                            }
+                        }
+                        if (in->unk0D != 0x5A || p->unk3C == 1 || p->unk3C == 2)
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        in->unk0D = 4;
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    } else {
+                        in->unk0D = idx + 0x11;
+                        in->unk10 &= ~0x800;
+                    }
+                }
+            } else if (in->unk0D == 0xD || in->unk0D == 0xE) {
+                idx = in->unk12;
+                if (idx == -1) {
+                    int buf[8];
+                int* bp = buf;
+                    int n = 0;
+                    for (int i = 0; i < 8; i++) {
+                        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotAtCnt((s16)i))
+                            continue;
+                        if (in->unk0D == 0xE && !unkB14->CBattleState_isStatusActive(0x2F)
+                            && getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk80 > 0.0f)
+                            continue;
+                        if (!unkB14->CBattleState_isStatusActive(0x31)
+                            && getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk34
+                                   > unkB14->CActorParam_getArtsGauge())
+                            continue;
+                        if (getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk3C == 1
+                            || getArtsParamAtCnt(unkB14->CActorParam_getArtsSet(), i)->unk3C == 2)
+                            { *bp++ = i; n++; }
+                    }
+                    if (n != 0) {
+                        int col = buf[aiLottery(n * 100)];
+                        idx = (s16)col + (s16)unkB14->CActorParam_getArtsSet()->unk0 * 8;
+                        in->unk12 = idx;
+                    }
+                }
+            } else {
+                in->unk12 = in->unk0D - 0x11;
+                idx = in->unk12;
+                if (!(in->unk10 & 0x800)) {
+                    in->unk12 = -1;
+                    for (int i = 0; i < 0x10; i++) {
+                        if (getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)i)
+                            && unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(i)->unk77 == idx) {
+                            in->unk12 = i;
+                            idx = in->unk12;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (in->unk12 != -1 && getArtsSlotByFlatIdx(unkB14->CActorParam_getArtsSet(), (s16)idx)) {
+                in->unk18 = (CAIQueryTarget*)unkB14->CActorParam_getArtsSet()->getArtsParamByIdx(idx);
+            } else {
+                in->unk1C = 9;
+                return 0;
+            }
+        }
+
+        u32 target = targetQuery(in);
+        if (in->unk00 != 0 && in->unk00 != target) {
+            in->unk00 = target;
+            return 0;
+        }
+        in->unk00 = target;
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        CArtsParam* arts = (CArtsParam*)in->unk18;
+        if (arts->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (aiProbeStatus(unkB14, 0x18) || aiProbeStatus(unkB14, 0x805)
+            || aiProbeStatus(unkB14, 0x13) || aiProbeStatus(unkB14, 0x12)
+            || aiProbeStatus(unkB14, 0x800) || aiProbeStatus(unkB14, 0x1000)) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if ((unkB14->unk64 & 4) != 0 && CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
+            in->unk1C = 0xD;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0x117)
+            && isBattleEventKind3(((CArtsParam*)in->unk18)->unk48))
+            return 0;
+        if (isBattleEventKind3(((CArtsParam*)in->unk18)->unk48)) {
+            if (unkB14->unk1528 == ((CArtsParam*)in->unk18)->unk48)
+                return 1;
+        } else if (((CArtsParam*)in->unk18)->unk48 == 0xEB && unkB14->CBattleState_isStatusActive(0xEB)) {
+            return 1;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCB)) {
+            in->unk1C = 0xE;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xC)) {
+            u32 f = ((CArtsParam*)in->unk18)->unk78;
+            if ((f & 0x40000000) && !(f & 0x80000000) && !(f & 0x4000)) {
+                in->unk1C = 0xA;
+                return 0;
+            }
+        }
+        if (((CArtsParam*)in->unk18)->unk5C != 2) {
+            if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+                in->unk1C = 4;
+                return 0;
+            }
+            ml::CVec3* self = unkB14->CfObject_getPosVector();
+            ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+            f32 dist = PSVECMag(d);
+            if (((CArtsParam*)in->unk18)->unk78 & 0x10000) {
+                ml::CVec3 from = aiAimPoint(unkB14);
+                ml::CVec3 to = aiAimPoint(obj);
+                if (ScnRes_SegQueryForward_E348(&from, &to, 0x44A05, 0, 0)) {
+                    ml::CVec3 hit;
+                    ScnRes_CopyEntryHead(&hit, 0);
+                    ml::CVec3 hitMid;
+                    ScnRes_CopyEntryMid(&hitMid, 0);
+                    ml::CVec3 h = hit - *unkB14->CfObject_getPosVector();
+                    if (dist > PSVECMag(h) - 0.0f) {
+                        in->unk1C = 5;
+                        return 0;
+                    }
+                }
+                if (ColiQuerySegment(sEneColiProbe, to, from, 1, 0)) {
+                    in->unk1C = 5;
+                    return 0;
+                }
+            }
+        }
+        CArtsParam* p = (CArtsParam*)in->unk18;
+        if (!unkB14->CBattleState_isStatusActive(0x2F)
+            && !(p->unk48 == 0xEB && unkB14->CBattleState_isStatusActive(0xEB))
+            && !(in->unk10 & 0x1000) && p->unk80 > 0.0f) {
+            in->unk1C = 0xB;
+            return 0;
+        }
+        if (!unkB14->CBattleState_isStatusActive(0x30) && 0.0f > unkB14->CActorParam_getHitCharge()) {
+            in->unk1C = 7;
+            return 0;
+        }
+        if (!unkB14->CBattleState_isStatusActive(0x31)) {
+            if (p->unk34 > unkB14->CActorParam_getArtsGauge()) {
+                in->unk1C = 8;
+                return 0;
+            }
+            if ((((CArtsParam*)in->unk18)->unk78 & 0x40) && unkB14->CActorParam_getArtsGauge() < 10.0f) {
+                in->unk1C = 8;
+                return 0;
+            }
+        }
+        if (in->unk10 & 0x20) {
+            if (unkB14->CBattleState_isStatusActive(0xF) || unkB14->CBattleState_isStatusActive(9)) {
+                in->unk1C = 0xA;
+                return 0;
+            }
+            f32 ratio = p->unk2C != 0.0f ? p->unk7C / p->unk2C : -1.0f;
+            if (0.0f < ratio) {
+                in->unk1C = 2;
+                return 0;
+            }
+            in->unk10 &= ~0x20;
+        } else if (p->unk2C != 0.0f && !unkB14->CBattleState_isStatusActive(0x2E)) {
+            in->unk10 |= 0x20;
+        }
+        return 1;
+    }
+
+    case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
+        int col = in->unk0D - 5;
+        if (!unkB14->CActorParam_getArtsSet()->getArtsSlotRC(2, col)) {
+            in->unk1C = 9;
+            return 0;
+        }
+        if (in->unk18 == 0) {
+            in->unk12 = (s16)col + 0x10;
+            in->unk18 = (CAIQueryTarget*)unkB14->CActorParam_getArtsSet()->getArtsParamRC2(2, col);
+        }
+        in->unk00 = targetQuery(in);
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(in->unk00));
+        if (obj == 0) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (((CArtsParam*)in->unk18)->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+            in->unk1C = 6;
+            return 0;
+        }
+        if (unkB14->CBattleState_isStatusActive(0xCC)) {
+            in->unk1C = 0xF;
+            return 0;
+        }
+        if (in->unk14 > 0.0f) {
+            in->unk1C = 1;
+            return 0;
+        }
+        if (!ArtsGateClear(in->unk18, unkB14, 0x20)) {
+            in->unk1C = 4;
+            return 0;
+        }
+        ml::CVec3* self = unkB14->CfObject_getPosVector();
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        PSVECMag(d);
+        if (!unkB14->CBattleState_isStatusActive(0x31)
+            && ((CArtsParam*)in->unk18)->unk34 > unkB14->CActorParam_getArtsGauge()) {
+            in->unk1C = 8;
+            return 0;
+        }
+        return 1;
+    }
+    }
+    return 0;
 }
+
 // Returns the result of dispatching the query through the party's move
 // vtable (or the cached battle handle at 0x3F10), with bit 0x400 in the
 // query's flags set in two pre-dispatch paths.

@@ -228,7 +228,7 @@ void adxsjd_decode_prep(ADXSJD* self) {
             p++;
         }
         SJ_SplitChunk(&chk.head, idx, &chk.tail, &chk.head);
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &chk.head);
+        ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &chk.tail);
         len = chk.head.len;
         if (len < 0x10) {
             /* Too small to hold a header */
@@ -326,15 +326,15 @@ void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap) {
         p += 4;
     }
 
-    /* outHalf = distance of wr[0].ptr from the channel buffer start, halved */
+    /* outHalf = distance of chanChunk[0].ptr from the channel buffer start, halved */
     {
-        s32 diff = (u32)self->chunk.ptr - (u32)SJRBF_GetBufPtr(chan0);
+        s32 diff = (u32)self->chanChunk[0].ptr - (u32)SJRBF_GetBufPtr(chan0);
         *(s32*)outHalf = diff / 2;
     }
 
-    /* outNumSmpl = min(wr[0].len / 2, maxDecSmpl) */
+    /* outNumSmpl = min(chanChunk[0].len / 2, maxDecSmpl) */
     {
-        s32 half = self->chunk.len / 2;
+        s32 half = self->chanChunk[0].len / 2;
         u32 maxSmpl = self->maxDecSmpl;
         if (half < (s32)maxSmpl) {
             maxSmpl = (u32)half;

@@ -64,9 +64,9 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStat
     CPcKizunaSlotEntry* sub;
     u8* b;
     CPcKizunaSlotEntry* cur;
-    for (int i = 0; i < 0xb; i++) {
-        CPcKizunaSlot* s = &dst->slots[i];
-        CPcKizunaCompactSlot* cs = &src->slots[i];
+    CPcKizunaSlot* s = &dst->slots[0];
+    CPcKizunaCompactSlot* cs = &src->slots[0];
+    for (int i = 0; i < 0xb; i++, cs++, s++) {
         s->byteC0 = cs->bytes[0xC];
         memset(&s->entries[0], 0, 0x20);
         s->entries[0].word = cs->bytes[0];

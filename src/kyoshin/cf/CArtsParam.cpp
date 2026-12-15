@@ -100,7 +100,7 @@ namespace cf {
     // past the count word) on the row*0x10 + index*2 grid - the same strides
     // as getArtsSlotRC. Out-of-range index reads past the declared grid,
     // which is intentional (retail performs the same raw memory access).
-    unsigned short CArtsSet::getArtsSlotAtCnt(unsigned int index) {
+    int CArtsSet::getArtsSlotAtCnt(unsigned int index) {
         unsigned short count = mArtsSlotData[0];
         // Match-pinned: count*0x10 + index*2 at +4 (same grid as getArtsSlotRC).
         u8* p = (u8*)this;

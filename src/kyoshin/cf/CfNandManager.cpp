@@ -25,8 +25,6 @@ namespace cf { class CfGameManager; }
 
 #pragma section data_type ".data" ".data"
 
-// Switch cases for NandResolveOp; the table itself is owned by this TU.
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char jumptable_eu_80536B2C[0x90] = {0};
 __attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char s_nandTail[4] = {0}; // retail +0x1C8 null word
 #pragma section data_type ".data" ".bss"
 extern const char kNandSaveNameFormat[0x18];
@@ -193,7 +191,7 @@ extern "C" int NandCheckSave(void* block);
 // the queued completion callback. The flush pump prepends the request to the
 // ring before calling it.
 void NandVerifyBlk(void* manager, u16 type, u8* ok, s32* result);
-extern "C" void NandResolveOp(void* manager, u16 type, u8* ok, s32* result);
+extern "C" void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result);
 void NandDownsample(void* manager);
 void NandImageMake(void* buf, bool flag);
 
@@ -878,14 +876,13 @@ void NandImageMake(void* buf, bool flag) {
 // LLM-HARNESS-BEGIN: us-80240618
 // Handle the IWorkEvent file event delivered through the +0x54 vtable thunk.
 bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
-    s32 mode = event->unk0;
     gCfNandFileEventPending = 0;
-    if (mode == 1) {
+    if (event->unk0 == 1) {
         if (event->field_14 != 0) {
             cf::CfGameManager::resetBattlePresentation();
         }
-    } else if (mode == 4) {
-        if (gpCfNandManager != 0 && gpCfNandManager->mImageBuf != 0) {
+    } else if (event->unk0 == 4) {
+        if (gpCfNandManager->mImageBuf != 0) {
             operator delete(gpCfNandManager->mImageBuf);
             gpCfNandManager->mImageBuf = 0;
         }
@@ -1054,10 +1051,10 @@ void NandDispatchPendingEvent(void* manager) {
                         }
                     }
                 } else {
-                    NandResolveOp(manager, type, &ok, &result);
+                    NandResolveOp(mgr, type, &ok, &result);
                 }
             } else {
-                NandResolveOp(manager, type, &ok, &result);
+                NandResolveOp(mgr, type, &ok, &result);
             }
             if (type == 8 && mgr->mPending.mSubtype != 3) {
                 mgr->mPending.mCb = 0;
@@ -1081,6 +1078,49 @@ dispatchDone:
     mgr->mPending.mType = 0;
     mgr->mPending.mPayload = 0;
     mgr->mPending.mFlag = 0;
+}
+
+// Result code for the request types NandDispatchPendingEvent has no branch
+// of its own for: types 16/33 and the second access group report the NAND
+// check answer (1 when bit 0 or bit 2 is set, 2 otherwise), types 1/2 report
+// 3 and types 6/7 report 4; the rest leave the result untouched. `ok` is not
+// used.
+void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result) {
+    if (type == 16 || type == 33) {
+        if ((mgr->mCheckResult & 1) || (mgr->mCheckResult & 4)) {
+            *result = 1;
+        } else {
+            *result = 2;
+        }
+    } else if (type == 1 || type == 2) {
+        *result = 3;
+    } else {
+        switch (type) {
+        case 4:
+        case 5:
+        case 11:
+        case 12:
+        case 13:
+        case 38:
+            if ((mgr->mCheckResult & 1) || (mgr->mCheckResult & 4)) {
+                *result = 1;
+            } else {
+                *result = 2;
+            }
+            break;
+        case 3:
+        case 8:
+        case 9:
+        case 17:
+        case 18:
+            break;
+        default:
+            if (type == 6 || type == 7) {
+                *result = 4;
+            }
+            break;
+        }
+    }
 }
 
 // Pump the manager's ring: each iteration pops one request into mPending,
@@ -1240,7 +1280,7 @@ void NandFlushEvts(void* manager) {
     resolve:
         ok = 0;
         result = 0;
-        NandResolveOp(manager, type, &ok, &result);
+        NandResolveOp(mgr, type, &ok, &result);
         if (mgr->mPending.mCb != 0) {
             ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
                 mgr->mPending.mType, (u8)mgr->mPending.mSubtype, ok, result);
@@ -1521,6 +1561,9 @@ cf::CfNandManager::CfNandManager(void* arg)
 // The retail virtual destructor unregisters the render callback, frees the
 // capture buffer and clears the manager's global state before the base-class
 // teardown emitted by the compiler runs.
+template<>
+CTTask<cf::CfNandManager>::~CTTask() {}
+
 cf::CfNandManager::~CfNandManager() {
     ::CScn* scn = CfRes_getScene();
     if (scn != 0) {

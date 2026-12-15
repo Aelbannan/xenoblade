@@ -1458,12 +1458,12 @@
    "void_ptr": 31
   },
   "src/kyoshin/CUICfManager.cpp": {
-   "extern_c_nonlbl_decl": 21,
+   "extern_c_nonlbl_decl": 20,
    "extern_c_nonlbl_def": 25,
    "goto_count": 199,
    "pseudo_member": 2,
    "ptr_arith": 11,
-   "reinterpret_cast": 103,
+   "reinterpret_cast": 72,
    "void_ptr": 10
   },
   "src/kyoshin/CUIErrMesWin.cpp": {
@@ -1514,8 +1514,8 @@
    "extern_c_nonlbl_decl": 43,
    "extern_c_nonlbl_def": 1,
    "goto_count": 102,
-   "ptr_arith": 80,
-   "reinterpret_cast": 8,
+   "ptr_arith": 79,
+   "reinterpret_cast": 7,
    "void_ptr": 101
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
@@ -1534,11 +1534,11 @@
   "src/kyoshin/cf/CInfoCf.cpp": {},
   "src/kyoshin/cf/CItem.cpp": {
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 33,
+   "extern_c_nonlbl_def": 32,
    "goto_count": 7,
-   "pseudo_member": 11,
+   "pseudo_member": 10,
    "reinterpret_cast": 1,
-   "void_ptr": 10
+   "void_ptr": 9
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
    "extern_c_nonlbl_def": 1
@@ -1625,11 +1625,11 @@
    "void_ptr": 27
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
-   "extern_c_nonlbl_decl": 99,
+   "extern_c_nonlbl_decl": 98,
    "extern_c_nonlbl_def": 9,
    "goto_count": 9,
-   "reinterpret_cast": 70,
-   "void_ptr": 95
+   "reinterpret_cast": 69,
+   "void_ptr": 94
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
    "extern_c_nonlbl_decl": 16,
@@ -1705,7 +1705,7 @@
    "goto_count": 1,
    "ptr_arith": 28,
    "reinterpret_cast": 4,
-   "void_ptr": 20
+   "void_ptr": 19
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2291,16 +2291,16 @@
    "void_ptr": 2
   },
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 5,
    "reinterpret_cast": 14,
    "self_params": 5,
-   "void_ptr": 9
+   "void_ptr": 5
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 42,
-   "ptr_arith": 22,
-   "reinterpret_cast": 528,
-   "void_ptr": 36
+   "extern_c_nonlbl_decl": 39,
+   "ptr_arith": 20,
+   "reinterpret_cast": 526,
+   "void_ptr": 34
   },
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {
    "extern_c_nonlbl_decl": 11,

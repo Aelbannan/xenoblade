@@ -442,7 +442,7 @@ void cf::CtrlObjectParamEntry::setEquipSlot5(s32 c) {
     writeEquipSlot(5, c);
 }
 
-long cf::CtrlObjectParamEntry::getShortAt1C(unsigned long index) {
+s16 cf::CtrlObjectParamEntry::getShortAt1C(unsigned long index) {
     return equip.items[index];
 }
 

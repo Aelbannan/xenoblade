@@ -382,14 +382,14 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win) {
             u8 boxTemp[0x1508];    // CMCCrystalBox temp at +0x2DE0
             u8 dispTemp[0x2DD8];   // CModelDispMakeCrystal temp at +0x8
             __ct__13CMCCrystalBoxFUc(reinterpret_cast<CMCCrystalBox*>(boxTemp), 0);
-            MakeCrystalCopyBox(&win->mCrystalBox, reinterpret_cast<const CMCCrystalBox*>(boxTemp));
+            win->mCrystalBox = *reinterpret_cast<const CMCCrystalBox*>(boxTemp);
             reinterpret_cast<CMCCrystalBox*>(boxTemp)->CMCCrystalBox::~CMCCrystalBox();
             win->mCrystalBox.initCrystalBoxResources();
 
             // Rebuild the model display the same way (temp constructed with
             // the owning scene, copied in, destroyed).
             __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), win->mScene);
-            MakeCrystalCopyDispArea(reinterpret_cast<u8*>(&win->mModelDisp), &dispTemp[0]);
+            win->mModelDisp = *reinterpret_cast<const CModelDispMakeCrystal*>(dispTemp);
             reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
             win->mModelDisp.InitFiles();
             win->mTitleAHelp.layoutHelpRow(0x30);

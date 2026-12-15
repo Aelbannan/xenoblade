@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include <types.h>
+#include "nw4r/math/math_types.h"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CSortMenu.hpp"
@@ -212,9 +213,7 @@ public:
     u8 field_14EC[5];                   // +0x14EC..0x14F0 (indexed by pageIndex)
     u8 pageCount;                      // +0x14F1: page count (5)
     u8 pageIndex;                      // +0x14F2: current page index/ticker
-    f32 sizePaneTranslateX;                     // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
-    f32 sizePaneTranslateY;                     // +0x14F8
-    f32 sizePaneTranslateZ;                     // +0x14FC
+    nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
     u8 gridActive;                         // +0x1500: crystal-grid cursor active
     u8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
     union {                             // +0x1502 (signed alias view)

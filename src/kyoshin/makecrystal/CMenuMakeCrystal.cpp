@@ -15,18 +15,6 @@
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 extern u32 gmPauseFlags;
 
-// Data block copied by MakeCrystalCopyParamBlock (fields +0x4..+0x14 only; +0x0 is not
-// part of the copy). Two bytes, three words, one byte - meaning unknown.
-struct CMakeCrystalCopyBlock {
-    u32 field_0x0;   // +0x00 (not copied)
-    u8  field_0x4;   // +0x04
-    u8  field_0x5;   // +0x05
-    u32 field_0x8;   // +0x08
-    u32 field_0xC;   // +0x0C
-    u32 field_0x10;  // +0x10
-    u8  field_0x14;  // +0x14
-};
-
 // ---------------------------------------------------------------------------
 // Retail-unmangled callees bound literally (US relocs carry stripped names;
 // see CTaskGameEvt.cpp / CSysWinScenarioLog.cpp precedent).
@@ -47,13 +35,7 @@ void mkCrystalTeardown(void*);
 // Unmangled local helper (bound literally).
 
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-void MakeCrystalCopyDispArea(void* dst, const void* src);            // big state copy
-void MakeCrystalCopyBox(void* dst, const void* src);                  // crystal-box state copy
 
-// CTitleAHelp's copy is still bound literally; its owning header is outside
-// this translation unit.
-extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(void* dst, void* src);
-void MakeCrystalCopyStateRecord(void* dst, const void* src);            // state record copy
 // The render callback is registered through CScn::addRenderCB (see CScn.hpp).
 
 
@@ -153,23 +135,12 @@ void CMenuMakeCrystal::Init() {
 
     mBgTex.BgTex_Acquire_3C14();
 
-    // Build a temporary CMakeCrystalWin seeded from this object, harvest its
-    // four words into this+0x88..+0x94, hand the rest to ItemEx_CopyTitle, then
-    // destroy the temp.
-    {
-        CMakeCrystalWin win(reinterpret_cast<u32>(this),
-                            *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x5C));
-        mCrystalWin.field_08 = win.field_08;
-        mCrystalWin.field_0C = win.field_0C;
-        mCrystalWin.mScene = win.mScene;
-        mCrystalWin.mThread = win.mThread;
-        __as__11CTitleAHelpFRC11CTitleAHelp(&mCrystalWin.mTitleAHelp, &win.mTitleAHelp);
-        MakeCrystalCopyDispArea(&mCrystalWin.mModelDisp, &win.mModelDisp);
-        MakeCrystalCopyBox(&mCrystalWin.mCrystalBox, &win.mCrystalBox);
-        MakeCrystalCopyStateRecord(&mCrystalWin.mLoad, &win.mLoad);
-        mCrystalWin.field_4360 = win.field_4360;
-        mCrystalWin.field_4361 = win.field_4361;
-    }
+    // Reset the window by assigning a freshly built one. The implicit
+    // CMakeCrystalWin::operator= is inlined here; the member assignments it
+    // calls (CModelDispMakeCrystal, CMCCrystalBox, CLoad, ...) are emitted
+    // out of line in this unit.
+    mCrystalWin = CMakeCrystalWin(reinterpret_cast<u32>(this),
+                                  *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x5C));
 
     // Register the render callback (the IScnRender sub-object at +0x58) with
     // the owning scene.
@@ -182,63 +153,6 @@ void CMenuMakeCrystal::Init() {
 
     reinterpret_cast<MCTailState*>(this)->gate = (CtrlRemote_TouchBitByArg(0x3386) != 0);
     MiniMapSetActiveFlag();
-}
-
-void MakeCrystalCopyDispArea(){}
-
-void func_802116D4(){}
-
-// Copy fields +0x4..+0x14 from src to dst (byte/word/byte copy).
-void MakeCrystalCopyParamBlock(CMakeCrystalCopyBlock* dst, const CMakeCrystalCopyBlock* src) {
-    dst->field_0x4 = src->field_0x4;
-    dst->field_0x5 = src->field_0x5;
-    dst->field_0x8 = src->field_0x8;
-    dst->field_0xC = src->field_0xC;
-    dst->field_0x10 = src->field_0x10;
-    dst->field_0x14 = src->field_0x14;
-}
-
-void MakeCrystalCopyBox(){}
-
-// Copy-construct the window-state record: run the UnkClass_8011C974 base
-// copy-ctor at +0x04, then clone the five words (+0x14..+0x24) and six
-// bytes (+0x28..+0x2D) verbatim.
-struct MCStateWords {
-    u32 w0;
-    u32 w1;
-    u32 w2;
-    u32 w3;
-    u32 w4;
-};
-struct MCStateBytes6 {
-    u8 b0;
-    u8 b1;
-    u8 b2;
-    u8 b3;
-    u8 b4;
-    u8 b5;
-};
-struct MCStateRecord {
-    u8 _00[0x04];
-    UnkClass_8045F564 base;  // 0x04-0x13: UnkClass_8011C974 sub-object
-    MCStateWords words;    // 0x14-0x27
-    MCStateBytes6 bytes;   // 0x28-0x2D
-};
-
-MCStateRecord* MakeCrystalCopyStateRecord(MCStateRecord* dst, volatile MCStateRecord* src) {
-    dst->base = const_cast<const UnkClass_8045F564&>(src->base);
-    dst->words.w0 = src->words.w0;
-    dst->words.w1 = src->words.w1;
-    dst->words.w2 = src->words.w2;
-    dst->words.w3 = src->words.w3;
-    dst->words.w4 = src->words.w4;
-    dst->bytes.b0 = src->bytes.b0;
-    dst->bytes.b1 = src->bytes.b1;
-    dst->bytes.b2 = src->bytes.b2;
-    dst->bytes.b3 = src->bytes.b3;
-    dst->bytes.b4 = src->bytes.b4;
-    dst->bytes.b5 = src->bytes.b5;
-    return dst;
 }
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"

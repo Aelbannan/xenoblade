@@ -66,14 +66,6 @@ CMCCrystalData::CMCCrystalData() {
     }
 }
 
-// Retail calls this out-of-line from the reset loops; it copies the two
-// named fields only.
-CMCCrystalDataEntry& CMCCrystalDataEntry::operator=(const CMCCrystalDataEntry& other) {
-    id = other.id;
-    flag = other.flag;
-    return *this;
-}
-
 // Out of line here: retail emits it in this unit right after the ctor. (The
 // retail CMCCrystalBox dtor inlines it, which an out-of-line definition
 // cannot reproduce; see docs/MWCC_CASES.md.)
@@ -2216,9 +2208,9 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         nw4r::lyt::Pane* pane =
             ((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
                 sMakeCrystalStrings + 0x156, 1);
-        vec[0] = this->sizePaneTranslateX;
-        vec[1] = this->sizePaneTranslateY;
-        vec[2] = this->sizePaneTranslateZ;
+        vec[0] = this->sizePaneTranslate.x;
+        vec[1] = this->sizePaneTranslate.y;
+        vec[2] = this->sizePaneTranslate.z;
         // Slide the highlight one row step per selected crystal and up one
         // step per unused row. The signed/unsigned int -> float conversions
         // emit the retail 2^52+2^31 and 2^52 pool words at their first uses.
@@ -2980,11 +2972,11 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                           sMakeCrystalStrings + 0x20f, (TPLPalette*)res2);
         }
 
-        // Mirror the window-size pane's translate onto sizePaneTranslateX.
+        // Mirror the window-size pane's translate onto sizePaneTranslate.
         nw4r::lyt::Pane* sizePane =
             ((CLytVf3C*)mLayout->GetRootPane())
                 ->vf_3C(sMakeCrystalStrings + 0x523, 1);
-        copyVEC3(&sizePaneTranslateX, &sizePane->GetTranslate());
+        copyVEC3(&sizePaneTranslate, &sizePane->GetTranslate());
 
         // Re-init all six cursor sub-objects from temps (accessor or the
         // shared resource manager), then poke each member's slot-0x08 virtual.

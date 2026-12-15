@@ -4691,3 +4691,26 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   reasons: warpToLandmark/readLandmarkPose and spawnLandmarkColliders read their BDAT column names
   straight from the TU's `lbl_eu_804FB824` string pool, as retail does. Regain by converting the
   TU's string pool to literals (one pass over the whole TU).
+
+- 2026-12-15 cp16: faithful baseline for `main/kyoshin/cf/CfGameManager` raised 93 -> 94 by hand.
+  The +1 is the `lbl_eu_804FB824` string-pool read in `transferMemberEquipment` (landed as GM-EQUIP
+  with a `hard:label +1` allowance): the column name lives in the TU's shared string pool, and the
+  pool-to-literals conversion is a TU-wide pass, not something to fake per function.
+- 2026-12-15 cp16: `CItem_copyRecMasked` is `CItemExt::operator=` (`__as__8CItemExtFRC8CItemExt`): the
+  implicit `CModelDispMakeCrystal::operator=` calls it per element of a 128-record `CItemExt` array, so
+  the declaring class is the 0x34-byte record.
+- 2026-12-15 cp16: `CUICfManager`'s request slots are now a real class. Manager +0x148/+0x149 are two
+  flag bytes and +0x14C is `CUICfSlotList` (8 x 0x168 `CUICfSwapSlot`, then the no-resort byte at
+  +0xB40). A slot is kind/arg bytes, a `CItemFour` (four CItemExt records + count), five item ids, a
+  4-byte quest arg {id, state} and two 0x40 strings; it has a user default ctor (kind 7, the rest
+  cleared) and an inline user copy ctor (CItemFour default-constructs, then field copies, strings
+  re-printed with "%s"), with implicit assignment. That one class reproduces the manager ctor (now
+  100%), Init (one temp per slot) and both sorts (three temporaries per swap, written out in the sort
+  body: a swap helper made the sorts small enough for -ipa file to inline them into every claim
+  function). The slot helpers take `CUICfSlotList*` (the `__FPUc` placeholder mangling of
+  tryResetFreeSlot became `__FP13CUICfSlotList`). Remaining misses there are register order only.
+  Including CItem.hpp in CUICfManager.hpp exposed untyped redeclarations of the CItemFour globals
+  `lbl_eu_80573E18`/`lbl_eu_80573EEC` in CfObjectImplWalker/CBattleManager; those now use the typed
+  globals (`.mCount`, `&global`).
+  The five `MakeCrystalCopy*`/`func_802116D4` stubs were the implicit member assignments emitted by
+  `mCrystalWin = CMakeCrystalWin(...)` in `CMenuMakeCrystal::Init`; they are now named and scoped weak.

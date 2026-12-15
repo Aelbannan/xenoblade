@@ -1437,7 +1437,7 @@ void cf::CfObjectImplWalker::finishLeave() {
             f32 dist = sub->vf14() - 1.0f;
             if (sub->vf0C() == dist) {
                 CItem_openAreaEventBox(obj->areaId, obj->areaStep);
-                UIWin_CreateB4790Win((u32)lbl_eu_80573E18, 0);
+                UIWin_CreateB4790Win((u32)&lbl_eu_80573E18, 0);
                 gmGameFlags &= ~0x200000;
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.

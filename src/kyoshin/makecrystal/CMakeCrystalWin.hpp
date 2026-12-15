@@ -36,10 +36,6 @@ void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* disp, CScn* sce
 }
 void unregisterEffectScene(CScn* scene);
 
-// State-copy helpers defined in CMenuMakeCrystal.cpp. Retail uses the plain
-// C names at both call sites (config/us/symbols.txt).
-extern "C" void MakeCrystalCopyDispArea(u8* dst, const u8* src);
-extern "C" void MakeCrystalCopyBox(CMCCrystalBox* dst, const CMCCrystalBox* src);
 
 // DrawInfo setup helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 

@@ -96,8 +96,6 @@
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
-extern "C" u32 getEffectFlagFromMgr(void* mgr);
-extern "C" void setVoiceActionActive(void* act, bool enable);
 
 
 // No owner header yet for these unmangled helpers.
@@ -707,6 +705,9 @@ class UnkClass_800AA714;
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CItem.hpp"
+// Item-record helpers defined in CItem.cpp (transferMemberEquipment).
+u16 CItem_getKindFromFamily(int param);
+extern "C" CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut);
 
 // CObjectState slot 0x20.
 void cf::CObjectState::clearStateFlags8(int mask) {
@@ -1995,7 +1996,7 @@ namespace cf {
 cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
                                            u16 arg) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
-    gmScene = reinterpret_cast<CScn*>(scene);
+    gmScene = scene;
     gmCurrentView = view;
     __ct__8009D604();
     __dt__801570F0();
@@ -2018,7 +2019,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     CProcess* gameRoot = CTaskManager::GetRootProcGame();
     gmResManager = __ct__Q22cf5CfResFv(gameRoot, scene);
     gameRoot = CTaskManager::GetRootProcGame();
-    gmTaskMain = cf::CfTaskMain::create(gameRoot, reinterpret_cast<CScn*>(scene));
+    gmTaskMain = cf::CfTaskMain::create(gameRoot, scene);
     KyoshinHeap_Init();
     NpcMove_ClearRowBmp();
     gmCallInit1120();
@@ -2412,10 +2413,132 @@ u32 cf::CfGameManager::getBdatIndexMapping(u32 value) {
     return result;
 }
 
-// Retail symbol is Fv but callers pass (row id, mode) in r3/r4 - declared
-// extern "C" with a matching body so the Fv name is preserved while the
-// hidden args stay ABI-visible.
-void cf::CfGameManager::func_8007E9CC(u16 value, u32 mode) {}
+// Moves a party member's equipment between their character entry and the
+// item block when they join (joining != 0) or leave the roster. Joining
+// re-creates each stored piece as an equipped record and re-sockets the gems
+// stashed in the block's gem table; leaving copies each equipped piece back
+// into the block, stashes its gems in the gem table and clears the slot.
+bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
+    int gemSlot = 0;
+    void* bdat = ::cf::CfBdat::spBtlPcListFileData;
+    cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(charId);
+    for (int slot = 0; slot <= 5; ++slot) {
+        u16 row = entry->field_02[static_cast<u16>(slot)];
+        u32 kind = 0;
+        switch (static_cast<u32>(slot)) {
+        case 0: kind = 4; break;
+        case 1: kind = 5; break;
+        case 2: kind = 6; break;
+        case 3: kind = 7; break;
+        case 4: kind = 8; break;
+        case 5: kind = 2; break;
+        }
+        CItemData* stored = static_cast<CItemData*>(CItemBlock_getKindSlot(kind, charId, 0));
+        if (joining) {
+            CItemBlock_setKindFlag(charId, 0, kind);
+            if (row == 0 && slot == 5) {
+                row = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x55], charId));
+            }
+            if (row != 0) {
+                s16 index = -1;
+                u32 extra;
+                if (CItem_findOrCreateRec(row, &index, 1, &extra) == nullptr) {
+                    return false;
+                }
+                CItem_getKindFromFamily(row);
+                entry->writeEquipSlot(slot, index);
+                CItemData* equipped = entry->equip.getItem(slot);
+                u32 storedKind = 0;
+                if (slot == 0) {
+                    storedKind = 4;
+                } else if (slot == 1) {
+                    storedKind = 5;
+                } else if (slot == 2) {
+                    storedKind = 6;
+                } else if (slot == 3) {
+                    storedKind = 7;
+                } else if (slot == 4) {
+                    storedKind = 8;
+                } else if (slot == 5) {
+                    storedKind = 2;
+                }
+                CItemData* previous =
+                    static_cast<CItemData*>(CItemBlock_getKindSlot(storedKind, charId, 0));
+                if (previous != nullptr && (previous->field_00 >> 20) != 0) {
+                    int gemCount = CItem_initItemImplInstances(previous)->getSlotNum(previous);
+                    if (gemCount > 4) {
+                        gemCount = 4;
+                    }
+                    CItem_initItemImplInstances(equipped)->setSlotNum(equipped, gemCount);
+                    if (1 <= charId && charId <= 11) {
+                        for (int gem = 0; gem < gemCount; ++gem) {
+                            for (int i = 0; i < 8; ++i) {
+                                char* owner = CItemBlock_getSlotU16(charId, i);
+                                if (slot == owner[0] - 1 && gem == owner[1]) {
+                                    CItemData* stash =
+                                        static_cast<CItemData*>(CItemBlock_getKindSlot(3, charId, i));
+                                    if (stash->field_00 != 0) {
+                                        owner[0] = 0;
+                                        owner[1] = 0;
+                                        s16 gemIndex;
+                                        CItemExt* rec = CItemData_lookupOrAlloc(stash, &gemIndex);
+                                        CItem_initItemImplInstances(stash)->clear(stash);
+                                        if (rec == nullptr || gemIndex == -1) {
+                                            cf::CfGameManager::syncItemGroups();
+                                        }
+                                        if (rec != nullptr) {
+                                            CItem_initItemImplInstances(equipped)
+                                                ->setSlotGemId(equipped, gem, gemIndex);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                entry->refreshArtsStatus();
+            }
+        } else {
+            s16 index = entry->getShortAt1C(slot);
+            CItemData* equipped = entry->equip.getItem(slot);
+            if (index != -1) {
+                memcpy(stored, equipped, sizeof(CItemExt));
+                if (1 <= charId && charId <= 11) {
+                    for (int gem = 0;
+                         gem < CItem_initItemImplInstances(equipped)->getSlotNum(equipped); ++gem) {
+                        CItemRec* rec = reinterpret_cast<CItemExt*>(equipped)->slotRec(gem);
+                        if (rec != nullptr) {
+                            char* owner = CItemBlock_getSlotU16(charId, gemSlot);
+                            CItemExt* stash = static_cast<CItemExt*>(CItemBlock_getKindSlot(3, charId, gemSlot));
+                            owner[0] = slot + 1;
+                            owner[1] = gem;
+                            *stash = *reinterpret_cast<CItemExt*>(rec);
+                            CItemData* gemItem = reinterpret_cast<CItemData*>(rec);
+                            CItem_initItemImplInstances(gemItem)->clear(gemItem);
+                            gemSlot++;
+                        }
+                    }
+                }
+                CItem_initItemImplInstances(stored)->clearSlotGems(stored);
+                CItemBlock_setKindFlag(charId, 1, kind);
+                entry->removeEquipSlot(slot);
+            } else {
+                CItemBlock_setKindFlag(charId, 0, kind);
+                CItem_initItemImplInstances(stored)->clear(stored);
+            }
+        }
+    }
+    if (!joining && 1 <= charId && charId <= 11) {
+        for (; gemSlot < 8; ++gemSlot) {
+            char* owner = CItemBlock_getSlotU16(charId, gemSlot);
+            CItemData* stash = static_cast<CItemData*>(CItemBlock_getKindSlot(3, charId, gemSlot));
+            owner[0] = 0;
+            owner[1] = 0;
+            CItem_initItemImplInstances(stash)->clear(stash);
+        }
+    }
+    return true;
+}
 
 
 u32 cf::CtrlObjectParamEntry::getSlotRow(u16 slot) const {
@@ -2510,7 +2633,7 @@ void cf::CfGameManager::syncItemGroups() {
             }
         }
         for (s32 slot = 0; slot < 8; ++slot) {
-            if (*reinterpret_cast<s8*>(CItemBlock_getSlotU16(dataId, slot)) > 0) {
+            if (*CItemBlock_getSlotU16(dataId, slot) > 0) {
                 CItemBlock_getKindSlot(3, dataId, slot);
             }
         }
@@ -2569,7 +2692,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 }
             }
             if (!listed) {
-                cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 0);
+                cf::CfGameManager::transferMemberEquipment(static_cast<u16>(x), 0);
                 party->clearValue(x);
             }
         }
@@ -2590,7 +2713,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             }
             if (!listed) {
                 CItem_famFlag(x, 1);
-                cf::CfGameManager::func_8007E9CC(static_cast<u16>(x), 1);
+                cf::CfGameManager::transferMemberEquipment(static_cast<u16>(x), 1);
                 if (mode) {
                     if (!party->insertValue(x, 1)) {
                         party->insertValue(x, 2);
@@ -3214,7 +3337,7 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj) {
     result->vtable_0x10 = &__vt__Q22cf15CfObjectImplObj[0xC4];
     __ct__Q22cf11CCharEffectFv(effect);
     effect->vtable_0x0 = __vt__Q22cf14CCharEffectObj;
-    __ct__Q22cf12CPartsChangeFv(reinterpret_cast<void*>(&result->parts_0x368));
+    __ct__Q22cf12CPartsChangeFv(&result->parts_0x368);
     return result;
 }
 

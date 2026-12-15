@@ -225,7 +225,7 @@ public:
     static bool initParticleSystem(u32 value);
     static void clearGameFlagMask(u32 mask);
     static u32 getBdatIndexMapping(u32 value);
-    static void func_8007E9CC(u16 value, u32 mode);
+    static bool transferMemberEquipment(u16 charId, u32 joining);
     u32 getPackedResourceBits();
     // Gem-slot access through the item's ItemImpl (count / record / id).
     static u16 getGemSlotNum(CItemData* item);
@@ -612,7 +612,7 @@ extern "C" void func_800A2974(void* data, u16 value);
 extern "C" void func_8025EE7C(void* block, u32 value);
 extern u32 gmJoinArtsPointTable[];
 
-// --- imports for beginGameOver / setEventRunning / func_8007E9CC / warpToLandmark ---
+// --- imports for beginGameOver / setEventRunning / transferMemberEquipment / warpToLandmark ---
 namespace ml { class CVec3; }
 // Mangled global C++ function (retail func_800AD860__FPv) - NOT extern "C";
 // CfObjectMove.hpp declares the same prototype.

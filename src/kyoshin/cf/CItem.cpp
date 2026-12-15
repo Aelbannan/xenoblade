@@ -881,13 +881,11 @@ void* CItem_copyRecordByCat(void* dst, const void* src) {
     return dst;
 }
 
-// Copy an item record to dst, sized by the category recorded in the source
-// word's bits 16-19 (CItem_catSize maps the category to the record stride).
-extern "C" void* CItem_copyRecMasked(void* dst, const void* src) {
-    u32 w = static_cast<const CItemData*>(src)->field_00;
-    int size = CItem_catSize((w >> 16) & 0xF);
-    memcpy(dst, src, size);
-    return dst;
+// Assign an item record: copy only the category-sized prefix of the source
+// (CItem_catSize maps the category to the record stride).
+CItemExt& CItemExt::operator=(const CItemExt& other) {
+    memcpy(this, &other, CItem_catSize(other.mWord.mKind));
+    return *this;
 }
 
 // Dispatch to the per-category impl's setRank with the passthrough arg.

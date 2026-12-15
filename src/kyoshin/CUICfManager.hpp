@@ -9,6 +9,7 @@
 #include <types.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
 namespace nw4r {
 namespace ut {
@@ -60,11 +61,12 @@ extern "C" int sprintf(char* str, const char* fmt, ...);
 // Memory-handle getter for the ctor's node-pool allocation (CUIWindowManager.hpp).
 class CScn;
 
+struct CUICfSlotList;
 // This unit's own slot helpers (flat retail names; bodies live in the .cpp).
-extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index);
-extern "C" void CUICfManager_sortSlotsByFlag(u8* base);          // slot-rebuild helper (this unit)
-extern "C" void CUICfManager_sortSlotList(u8* base);          // slot re-sort helper (this unit)
-extern "C" void CUICfManager_dispatchFreeSlot(u8* base);          // slot dispatch + rebuild (this unit)
+extern "C" int CUICfManager_claimFreeSlotByIndex(CUICfSlotList* list, u8 index);
+extern "C" void CUICfManager_sortSlotsByFlag(CUICfSlotList* list);          // slot-rebuild helper (this unit)
+extern "C" void CUICfManager_sortSlotList(CUICfSlotList* list);          // slot re-sort helper (this unit)
+extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list);          // slot dispatch + rebuild (this unit)
 extern "C" int CUICfManager_prepareMenus(); // flat helper using the real manager fields
 // --- flat imports for the free-menu helpers (CUICfManager_dispatchFreeSlot family) ---
 // Caller-shape CTaskGame imports (the full CTaskGame.hpp conflicts with this
@@ -89,19 +91,6 @@ IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // .sdata slot-list format strings (4-byte entries, sda21 li loads).
 extern char lbl_eu_806621EC[4];
 extern char lbl_eu_806621E8[4];
-
-// 0x168-stride slot-flag array at manager +0x14C. RETAIL SHAPE: MWCC needs
-// the 0x168-stride element type to reproduce the unrolled li/mulli/lbzx scan
-// in CUICfManager_hasInUseSlot (a u8 pointer folds to direct lbz offsets).
-struct CUICfSlotFlagView {
-    u8 flag;                     // mInitSlots[i].unk04 (0x14c + i*0x168)
-    u8 pad[0x168 - 0x01];
-};
-
-struct CUICfManagerSlotView {
-    u8 pad[0x14C];
-    CUICfSlotFlagView slots[8];  // +0x14C, 0x168 stride
-};
 
 // 0x40-byte string buffer inside a swap record (struct assignment makes
 
@@ -136,68 +125,53 @@ struct CBattleListHead {
 };
 
 
-struct CUICfInitBlock {
-    u32 unk00;
-    u16 unk04;
-    u8 unk06[0x34 - 6];
+// Quest-window request argument; copied as one 4-byte block.
+struct CUICfQuestArg {
+    u16 id;
+    u8 state;
 };
 
-// Full slot record used by the CUICfManager_sortSlotsByFlag/CUICfManager_sortSlotList swap helpers
-// (same 0x168 layout as the init slots at base+i*0x168).
+// One queued UI request (0x168 bytes, 8 of them at manager +0x14C). The
+// request kind sits in field_0 (7 = free) with a small argument in field_1;
+// mItems carries up to four item records (claimFreeSlotByCopy), and the
+// trailing ids / strings carry the other request kinds' arguments.
+// The user default constructor (kind 7, everything else cleared) is what
+// the manager's slot array and Init's per-slot template run; the user copy
+// constructor re-prints the two strings with "%s" (the two sdata format
+// strings), while assignment stays implicit (member-wise: the four
+// CItemExt::operator= calls, then a plain copy of the trailing words).
 struct CUICfSwapSlot {
-    u8 field_0;                  // +0x00 flag
-    u8 field_1;                  // +0x01 state
-    u8 pad[2];
-    CUICfInitBlock block1;       // +0x04
-    CUICfInitBlock block2;       // +0x38
-    CUICfInitBlock block3;       // +0x6C
-    CUICfInitBlock block4;       // +0xA0
-    u32 wordD4;                  // +0xD4
-    u16 ids[6];                  // +0xD8..+0xE2
-    u8 byteE4;                   // +0xE4
-    u8 padE5;                    // +0xE5
+    CUICfSwapSlot() {
+        field_0 = 7;
+        field_1 = 0;
+        mItems.mCount = 0;
+        mItemIds[0] = 0;
+        mItemIds[1] = 0;
+        mItemIds[2] = 0;
+        mItemIds[3] = 0;
+        mItemIds[4] = 0;
+        mQuest.id = 0;
+        mQuest.state = 0;
+        strE6.b[0] = 0;
+        str126.b[0] = 0;
+    }
+    CUICfSwapSlot(const CUICfSwapSlot& other);
+
+    u8 field_0;                  // +0x00 request kind (7 = free)
+    u8 field_1;                  // +0x01 argument / state
+    CItemFour mItems;            // +0x04 four item records, count at +0xD4
+    u16 mItemIds[5];             // +0xD8 item-window ids
+    CUICfQuestArg mQuest;        // +0xE2 quest-window id and state
     CUICfSwapStr strE6;          // +0xE6
     CUICfSwapStr str126;         // +0x126
 }; // size 0x168
 
-struct CUICfInitState {
-    u8 mode;
-    u8 state;
-    u8 unk02[2];
-};
-
-// Retail copy: lwz +0; paired +8/+4; lhz +0xC; lone lwz +0x0E; paired words from +0x12.
-// Trailing bytes split so MWCC pair-unrolls (one big u8[] → lwzu). Zeros via u16* overlay.
-#pragma pack(push, 1)
-struct CUICfInitTailChunk8 {
-    u8 b[8];
-};
-struct CUICfInitTailChunk40 {
-    u8 b[0x40];
-};
-struct CUICfInitTailChunk3E {
-    u8 b[0x3E];
-};
-struct CUICfInitTailChunk40View {
-    u8 b[0x40]; // assign view: 2-byte overhang past Tail (retail last lwz pair)
-};
-struct CUICfInitTail {
-    u32 unk00;                  // +0x00
-    CUICfInitTailChunk8 mid;    // +0x04..+0x0B (memcpy pair → +8/+4 loads)
-    u16 unk0C;                  // +0x0C
-    u32 unk0E;                  // +0x0E
-    CUICfInitTailChunk40 rest0; // +0x12
-    CUICfInitTailChunk3E rest1; // +0x52
-}; // size = 0x90
-#pragma pack(pop)
-
-// Forces retail stack contiguity: state, block0, blocks[3], tail.
-struct CUICfInitTemplates {
-    CUICfInitState state;
-    CUICfInitBlock block0;
-    CUICfInitBlock blocks[3];
-    CUICfInitTail tail;
-};
+// The manager's request list (+0x14C): eight slots, then the byte that
+// suppresses the re-sort after a claim (+0xB40, manager +0xC8C).
+struct CUICfSlotList {
+    CUICfSwapSlot mSlots[8];     // +0x000
+    u8 mNoSort;                  // +0xB40
+}; // size 0xB44
 
 class IUICf;
 
@@ -214,27 +188,6 @@ class CUICfManager;
 
 // Flat retail helper that fills the CTTask move-function words; it needs
 // member access to the protected CTTask base storage.
-
-struct CUICfInitSlot {
-    u8 unk00[4];
-    u8 unk04;
-    u8 unk05;
-    u8 unk06[2];
-    CUICfInitBlock unk08;
-    CUICfInitBlock unk3C;
-    CUICfInitBlock unk70;
-    CUICfInitBlock unkA4;
-    CUICfInitTail unkD8;
-}; // size = 0x168
-
-
-struct CUICfSlotTemplate {
-    CUICfInitBlock block1;         // +0x00
-    CUICfInitBlock block2;         // +0x34
-    CUICfInitBlock block3;         // +0x68
-    CUICfInitBlock block4;         // +0x9C
-    u32 field_D0;                  // +0xD0
-};
 
 class CUICfManager : public CTTask<CUICfManager>, public IWorkEvent, public cf::IFlagEvent {
 public:
@@ -272,9 +225,9 @@ public:
     void setTimeout30() { unk120 = 30; }
     void setFlagState(bool value) {
         if (value) {
-            mInitSlots[0].unk00[1] = 1;
+            mMarkFlag = 1;
         } else {
-            mInitSlots[0].unk00[0] = 1;
+            mClearFlag = 1;
         }
         mFlags = 0;
     }
@@ -282,7 +235,7 @@ public:
         return mArcResourceAccessor;
     }
     void setFieldC8C(u8 value) {
-        unkC88[4] = value;
+        mSlotList.mNoSort = value;
     }
     nw4r::ut::PackedFont* getPackedFont60() { return &mPackedFont60; }
     nw4r::ut::PackedFont* getPackedFont9C() { return &mPackedFont9C; }
@@ -313,9 +266,9 @@ public:
     u32 unk120;                                          // 0x120 - Move countdown
     reslist<IUICf*> mEventQueue;                         // 0x124 - queued menus
     CProcess* unk144;                                    // 0x144
-    CUICfInitSlot mInitSlots[8];                         // 0x148
-    // Slot0.unk00[0]/[1] are manager-wide clear/mark flags (0x148/0x149).
-    u8 unkC88[8];                                        // 0xC88
+    u8 mClearFlag;                                       // 0x148
+    u8 mMarkFlag;                                        // 0x149
+    CUICfSlotList mSlotList;                             // 0x14C
     u16 mFlags;                                          // 0xC90 - Move bitflags
     u8 unkC92[2];                                        // 0xC92
 

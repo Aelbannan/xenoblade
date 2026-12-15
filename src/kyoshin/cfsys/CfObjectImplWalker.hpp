@@ -461,7 +461,6 @@ extern u32 gmPauseFlags;   // presentation bitfield 2 (.sbss)
 extern f32 lbl_eu_80666B8C;   // sdata2 constant
 extern const f32 lbl_eu_80666B88;  // sdata2 constant (0.5f)
 extern char lbl_eu_804FC694[];  // .rodata string/buffer
-extern char lbl_eu_80573E18[];  // .data CItemFour block (non-SDA)
 
 // Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).
 namespace ml {

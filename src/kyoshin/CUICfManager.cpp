@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -39,7 +40,6 @@ const char* lbl_eu_806621A8;
 u32 __ptmf_null[3];
 void __ct__8CProcessFv(CProcess*);
 // CProcess's deleting destructor is declared by CProcess.hpp itself.
-void CItem_copyRecMasked(CUICfInitBlock*, const CUICfInitBlock*);
 // CProcess::Regist is declared by CProcess.hpp itself.
 void __ct__Q34nw4r2ut10PackedFontFv(void*);
 }
@@ -120,30 +120,29 @@ extern "C" {
 
 
 
- // &mInitSlots[0].unk04
 }
 int lookupWorkAtAddr(void*);
 
 typedef void* (*CUICfVPtrFn)(void*);
 // Slot-reset helper below (TU-local free function, C++ linkage).
-int CUICfManager_tryResetFreeSlot(u8* base);
+int CUICfManager_tryResetFreeSlot(CUICfSlotList* list);
 // CUICfManager_claimSlotByTemplate: like CUICfManager_tryResetSlots but forwards its first argument (the
 // caller's this) as the src arg of the template-copy claim CUICfManager_claimFreeSlotByCopy.
 // Declaring CUICfManager_claimFreeSlotByCopy extern "C" makes its C++ definition emit the
 // flat retail symbol.
-extern "C" int CUICfManager_claimFreeSlotByCopy(u8* base, CUICfSlotTemplate* src);
+extern "C" int CUICfManager_claimFreeSlotByCopy(CUICfSlotList* list, CItemFour* src);
 // CUICfManager_claimSlotByIds: forwards all five args to the 5-id slot claim
 // CUICfManager_claimFreeSlotByIds after the null gate (retail shifts the arg registers up).
-extern "C" int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
+extern "C" int CUICfManager_claimFreeSlotByIds(CUICfSlotList* list, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
 // CUICfManager_claimSlotByIdState: forwards both args (id, state) to the slot claim
 // CUICfManager_claimFreeSlotByIdState after the null gate (retail: or r5,r4,r4; or r4,r3,r3).
-extern "C" int CUICfManager_claimFreeSlotByIdState(u8* base, u16 id, u8 state);
+extern "C" int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u8 state);
 // CUICfManager_claimSlotFormatted: forwards its first argument as the (u16) second arg of the
 // sprintf-based slot claim CUICfManager_claimFreeSlotFormatted (same null-gate shape as the other
 // slot helpers).
-extern "C" int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1);
+extern "C" int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1);
 // CUICfManager_claimSlotByTwoIds: same two-arg forward to CUICfManager_claimFreeSlotByTwoIds (slot claim with id + arg).
-extern "C" int CUICfManager_claimFreeSlotByTwoIds(u8* base, u16 a1, u16 a2);
+extern "C" int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, u16 a1, u16 a2);
 // Shared shape of us-80134774/us-80134bd4/us-80134cac/us-80134d84/us-80134e5c:
 // call the menu factory with (unk144, unk11C) from the CUICfManager::spInstance
 // singleton, bail on NULL, then reslist push_back the new node onto the
@@ -269,11 +268,11 @@ static inline int CUICfManager_isWindowBusy() {
     return SysWinGetSingleton() != 0;
 }
 
-static inline int CUICfManager_isSlotBusy(u8* base) {
+static inline int CUICfManager_isSlotBusy(CUICfSlotList* list) {
     if (CUICfManager_isWindowBusy())
         return 1;
     for (u8 i = 0; i < 8; i++) {
-        if (base[i * 0x168] != 7)
+        if (list->mSlots[i].field_0 != 7)
             return 1;
     }
     return 0;
@@ -288,7 +287,7 @@ static inline int CUICfManager_isSlotBusy(u8* base) {
 //   5/6 -> open the message windows. The slot flag is then reset to 7 (free)
 // and the slot list is re-sorted (CUICfManager_sortSlotList).
 // ---------------------------------------------------------------------------
-extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
+extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
         (gmPauseFlags & 0x00200000u) != 0) {
         return;
@@ -311,7 +310,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
         return;
     }
 
-    CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base);
+    CUICfSwapSlot* slot = &list->mSlots[0];
     if (slot->field_0 == 7) {
         return;
     }
@@ -334,14 +333,14 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
         break;
     }
     case 3:
-        UIWin_CreateB4790Win((u32)(uintptr_t)&slot->block1, 1);
+        UIWin_CreateB4790Win((u32)(uintptr_t)&slot->mItems, 1);
         break;
     case 2:
-        UIWin_CreateItemMulti(slot->ids[0], slot->ids[1], slot->ids[2], slot->ids[3],
-                      slot->ids[4], 1, 1, 1, 0);
+        UIWin_CreateItemMulti(slot->mItemIds[0], slot->mItemIds[1], slot->mItemIds[2], slot->mItemIds[3],
+                      slot->mItemIds[4], 1, 1, 1, 0);
         break;
     case 4:
-        UIWin_CreateQuestWin(slot->ids[5], slot->byteE4, 1);
+        UIWin_CreateQuestWin(slot->mQuest.id, slot->mQuest.state, 1);
         break;
     case 5:
         UIWin_CreateSysWin0(slot->strE6.b, 0, 1);
@@ -354,13 +353,13 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
     }
 
     slot->field_0 = 7;
-    CUICfManager_sortSlotList(base);
+    CUICfManager_sortSlotList(list);
 }
 
 // CUICfManager_tryResetFreeSlot (us-80130d18): slot reset. When no busy gate is set and
 // some init slot is in use, clears the first free (state 7) slot and rebuilds
 // the slot list (CUICfManager_sortSlotsByFlag) unless the 0xb40 byte is set.
-int CUICfManager_tryResetFreeSlot(u8* base) {
+int CUICfManager_tryResetFreeSlot(CUICfSlotList* list) {
     int flag;
     if (PTNotice_IsActive_3C10() != 0) {
         flag = 1;
@@ -379,7 +378,7 @@ int CUICfManager_tryResetFreeSlot(u8* base) {
         // u8 counter: MWCC fully unrolls this scan keeping li/mulli/lbzx
         // per site (an int counter folds to direct-offset lbz instead).
         for (u8 i = 0; i < 8; i++) {
-            if (base[i * 0x168] != 7) {
+            if (list->mSlots[i].field_0 != 7) {
                 flag = 1;
                 break;
             }
@@ -391,14 +390,14 @@ int CUICfManager_tryResetFreeSlot(u8* base) {
         // countable loop in mtctr/bdnz form with the mulli index inside.
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            if (base[j * 0x168] == 7) {
-                base[j * 0x168] = 0;
+            if (list->mSlots[j].field_0 == 7) {
+                list->mSlots[j].field_0 = 0;
                 changed = 1;
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -408,11 +407,11 @@ int CUICfManager_tryResetFreeSlot(u8* base) {
 // CUICfManager_claimFreeSlotByIndex (us-80130f00): slot claim. Same busy-gate + all-free scan
 // skeleton as CUICfManager_claimFreeSlotByIds; the claim body sets flag 1 and the index byte
 // at +1, then rebuilds the slot list unless the 0xb40 byte is set.
-extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index) {
-    if (CUICfManager_isSlotBusy(base)) {
+extern "C" int CUICfManager_claimFreeSlotByIndex(CUICfSlotList* list, u8 index) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 changed = 1;
                 slot->field_0 = 1;
@@ -420,8 +419,8 @@ extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index) {
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -432,24 +431,20 @@ extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index) {
 // gate/scan skeleton; the claim body sets slot flag 3 and copies four
 // 0x34-byte blocks (src +0/0x34/0x68/0x9C -> slot +4/0x38/0x6C/0xA0) plus a
 // word (src +0xD0 -> slot +0xD4) via the block-copy helper.
-int CUICfManager_claimFreeSlotByCopy(u8* base, CUICfSlotTemplate* src) {
-    if (CUICfManager_isSlotBusy(base)) {
+int CUICfManager_claimFreeSlotByCopy(CUICfSlotList* list, CItemFour* src) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 slot->field_0 = 3;
                 changed = 1;
-                CItem_copyRecMasked(&slot->block1, &src->block1);
-                CItem_copyRecMasked(&slot->block2, &src->block2);
-                CItem_copyRecMasked(&slot->block3, &src->block3);
-                CItem_copyRecMasked(&slot->block4, &src->block4);
-                slot->wordD4 = src->field_D0;
+                slot->mItems = *src;
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -461,24 +456,24 @@ int CUICfManager_claimFreeSlotByCopy(u8* base, CUICfSlotTemplate* src) {
 // with flag 2 and the five u16 ids at +0xD8..+0xE0, then rebuilds the slot
 // list unless the 0xb40 byte is set. Returns 1 when it claimed (or was
 // busy), 0 when everything was already idle.
-int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
-    if (CUICfManager_isSlotBusy(base)) {
+int CUICfManager_claimFreeSlotByIds(CUICfSlotList* list, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 slot->field_0 = 2;
                 changed = 1;
-                slot->ids[0] = a1;
-                slot->ids[1] = a2;
-                slot->ids[2] = a3;
-                slot->ids[3] = a4;
-                slot->ids[4] = a5;
+                slot->mItemIds[0] = a1;
+                slot->mItemIds[1] = a2;
+                slot->mItemIds[2] = a3;
+                slot->mItemIds[3] = a4;
+                slot->mItemIds[4] = a5;
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -488,21 +483,21 @@ int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u1
 // CUICfManager_claimFreeSlotByIdState (us-80131648): slot claim. When idle, fills the first free
 // init slot (state 7) with flag 4, the passed id (u16 at +0xE2) and state
 // (u8 at +0xE4), then rebuilds the slot list unless the 0xb40 byte is set.
-int CUICfManager_claimFreeSlotByIdState(u8* base, u16 id, u8 state) {
-    if (CUICfManager_isSlotBusy(base)) {
+int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u8 state) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 slot->field_0 = 4;
                 changed = 1;
-                slot->ids[5] = id;
-                slot->byteE4 = state;
+                slot->mQuest.id = id;
+                slot->mQuest.state = state;
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -512,11 +507,11 @@ int CUICfManager_claimFreeSlotByIdState(u8* base, u16 id, u8 state) {
 // CUICfManager_claimFreeSlotFormatted (us-80131854): single-arg slot claim that sprintf-formats
 // the passed id into the slot's +0xE6 buffer. Same gate/scan skeleton as
 // CUICfManager_claimFreeSlotByIds; the claim body sets slot flag 5 and formats the id.
-int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1) {
-    if (CUICfManager_isSlotBusy(base)) {
+int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 slot->field_0 = 5;
                 changed = 1;
@@ -524,8 +519,8 @@ int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1) {
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
@@ -535,11 +530,11 @@ int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1) {
 // CUICfManager_claimFreeSlotByTwoIds (us-80131a6c): two-arg slot claim that sprintf-formats both
 // ids into the slot's +0xE6 and +0x126 buffers. Same gate/scan skeleton as
 // CUICfManager_claimFreeSlotFormatted.
-int CUICfManager_claimFreeSlotByTwoIds(u8* base, u16 a1, u16 a2) {
-    if (CUICfManager_isSlotBusy(base)) {
+int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, u16 a1, u16 a2) {
+    if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            CUICfSwapSlot* slot = &list->mSlots[j];
             if (slot->field_0 == 7) {
                 slot->field_0 = 6;
                 changed = 1;
@@ -548,12 +543,30 @@ int CUICfManager_claimFreeSlotByTwoIds(u8* base, u16 a1, u16 a2) {
                 break;
             }
         }
-        if (changed != 0 && base[0xb40] == 0) {
-            CUICfManager_sortSlotsByFlag(base);
+        if (changed != 0 && list->mNoSort == 0) {
+            CUICfManager_sortSlotsByFlag(list);
         }
         return 1;
     }
     return 0;
+}
+
+// Copy constructor: the CItemFour member default-constructs first (records
+// cleared, count zeroed), then every field is copied over and the two
+// strings are re-printed through "%s".
+inline CUICfSwapSlot::CUICfSwapSlot(const CUICfSwapSlot& other) {
+    field_0 = other.field_0;
+    field_1 = other.field_1;
+    mItems = other.mItems;
+    mItemIds[0] = other.mItemIds[0];
+    mItemIds[1] = other.mItemIds[1];
+    mItemIds[2] = other.mItemIds[2];
+    mItemIds[3] = other.mItemIds[3];
+    mItemIds[4] = other.mItemIds[4];
+    mQuest.id = other.mQuest.id;
+    mQuest.state = other.mQuest.state;
+    sprintf(strE6.b, lbl_eu_806621EC, other.strE6.b);
+    sprintf(str126.b, lbl_eu_806621E8, other.str126.b);
 }
 
 // ---------------------------------------------------------------------------
@@ -565,8 +578,7 @@ int CUICfManager_claimFreeSlotByTwoIds(u8* base, u16 a1, u16 a2) {
 // copies + sprintf of the two id strings). Passes repeat until a pass makes
 // no swap; the pass length shrinks by one each time (retail subfic limit).
 // ---------------------------------------------------------------------------
-extern "C" void CUICfManager_sortSlotsByFlag(u8* base) {
-    CUICfSwapSlot slots[3]; // [0]=writeback A, [1]=buffer B, [2]=template
+extern "C" void CUICfManager_sortSlotsByFlag(CUICfSlotList* list) {
     u8 start = 0;
     u8 didSwap;
     u8 i;
@@ -574,145 +586,15 @@ extern "C" void CUICfManager_sortSlotsByFlag(u8* base) {
     do {
         didSwap = 0;
         for (i = 0; i < 7 - start; i++) {
-            CUICfSwapSlot* slotI = reinterpret_cast<CUICfSwapSlot*>(base + i * 0x168);
-            CUICfSwapSlot* slotJ = reinterpret_cast<CUICfSwapSlot*>(base + (i + 1) * 0x168);
+            CUICfSwapSlot* slotI = &list->mSlots[i];
+            CUICfSwapSlot* slotJ = &list->mSlots[i + 1];
             if (slotI->field_0 > slotJ->field_0) {
                 didSwap = 1;
-
-                // SWAP A: template <- slot i (3 blocks + tail, sprintf the ids).
-                slots[2].block1.unk04 = 0;
-                slots[2].block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &slots[2].block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&slots[2].wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                slots[2].wordD4 = 0;
-                slots[2].field_0 = slotI->field_0;
-                slots[2].field_1 = slotI->field_1;
-                CItem_copyRecMasked(&slots[2].block1, &slotI->block1);
-                CItem_copyRecMasked(&slots[2].block2, &slotI->block2);
-                CItem_copyRecMasked(&slots[2].block3, &slotI->block3);
-                CItem_copyRecMasked(&slots[2].block4, &slotI->block4);
-                slots[2].wordD4 = slotI->wordD4;
-                slots[2].ids[0] = slotI->ids[0];
-                slots[2].ids[1] = slotI->ids[1];
-                slots[2].ids[2] = slotI->ids[2];
-                slots[2].ids[3] = slotI->ids[3];
-                slots[2].ids[4] = slotI->ids[4];
-                slots[2].ids[5] = slotI->ids[5];
-                slots[2].byteE4 = slotI->byteE4;
-                sprintf(slots[2].strE6.b, lbl_eu_806621EC, slotI->strE6.b);
-                sprintf(slots[2].str126.b, lbl_eu_806621E8, slotI->str126.b);
-
-                // SWAP B: buffer B <- slot j (full copy, sprintf the ids).
-                slots[1].block1.unk04 = 0;
-                slots[1].block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &slots[1].block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&slots[1].wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                slots[1].wordD4 = 0;
-                slots[1].field_0 = slotJ->field_0;
-                slots[1].field_1 = slotJ->field_1;
-                CItem_copyRecMasked(&slots[1].block1, &slotJ->block1);
-                CItem_copyRecMasked(&slots[1].block2, &slotJ->block2);
-                CItem_copyRecMasked(&slots[1].block3, &slotJ->block3);
-                CItem_copyRecMasked(&slots[1].block4, &slotJ->block4);
-                slots[1].wordD4 = slotJ->wordD4;
-                slots[1].ids[0] = slotJ->ids[0];
-                slots[1].ids[1] = slotJ->ids[1];
-                slots[1].ids[2] = slotJ->ids[2];
-                slots[1].ids[3] = slotJ->ids[3];
-                slots[1].ids[4] = slotJ->ids[4];
-                slots[1].ids[5] = slotJ->ids[5];
-                slots[1].byteE4 = slotJ->byteE4;
-                sprintf(slots[1].strE6.b, lbl_eu_806621EC, slotJ->strE6.b);
-                sprintf(slots[1].str126.b, lbl_eu_806621E8, slotJ->str126.b);
-
-                // write-back A: slot i <- buffer B (raw copy, no sprintf).
-                slotI->field_0 = slots[1].field_0;
-                slotI->field_1 = slots[1].field_1;
-                CItem_copyRecMasked(&slotI->block1, &slots[1].block1);
-                CItem_copyRecMasked(&slotI->block2, &slots[1].block2);
-                CItem_copyRecMasked(&slotI->block3, &slots[1].block3);
-                CItem_copyRecMasked(&slotI->block4, &slots[1].block4);
-                slotI->wordD4 = slots[1].wordD4;
-                slotI->ids[0] = slots[1].ids[0];
-                slotI->ids[1] = slots[1].ids[1];
-                slotI->ids[2] = slots[1].ids[2];
-                slotI->ids[3] = slots[1].ids[3];
-                slotI->ids[4] = slots[1].ids[4];
-                slotI->ids[5] = slots[1].ids[5];
-                slotI->byteE4 = slots[1].byteE4;
-                slotI->strE6 = slots[1].strE6;
-                slotI->str126 = slots[1].str126;
-
-                // SWAP C: buffer A <- template (block copies, sprintf the ids).
-                slots[0].block1.unk04 = 0;
-                slots[0].block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &slots[0].block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&slots[0].wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                slots[0].wordD4 = 0;
-                slots[0].field_0 = slots[2].field_0;
-                slots[0].field_1 = slots[2].field_1;
-                CItem_copyRecMasked(&slots[0].block1, &slots[2].block1);
-                CItem_copyRecMasked(&slots[0].block2, &slots[2].block2);
-                CItem_copyRecMasked(&slots[0].block3, &slots[2].block3);
-                CItem_copyRecMasked(&slots[0].block4, &slots[2].block4);
-                slots[0].wordD4 = slots[2].wordD4;
-                slots[0].ids[0] = slots[2].ids[0];
-                slots[0].ids[1] = slots[2].ids[1];
-                slots[0].ids[2] = slots[2].ids[2];
-                slots[0].ids[3] = slots[2].ids[3];
-                slots[0].ids[4] = slots[2].ids[4];
-                slots[0].ids[5] = slots[2].ids[5];
-                slots[0].byteE4 = slots[2].byteE4;
-                sprintf(slots[0].strE6.b, lbl_eu_806621EC, slots[2].strE6.b);
-                sprintf(slots[0].str126.b, lbl_eu_806621E8, slots[2].str126.b);
-
-                // write-back C: slot j <- buffer A (raw copy, no sprintf).
-                slotJ->field_0 = slots[0].field_0;
-                slotJ->field_1 = slots[0].field_1;
-                CItem_copyRecMasked(&slotJ->block1, &slots[0].block1);
-                CItem_copyRecMasked(&slotJ->block2, &slots[0].block2);
-                CItem_copyRecMasked(&slotJ->block3, &slots[0].block3);
-                CItem_copyRecMasked(&slotJ->block4, &slots[0].block4);
-                slotJ->wordD4 = slots[0].wordD4;
-                slotJ->ids[0] = slots[0].ids[0];
-                slotJ->ids[1] = slots[0].ids[1];
-                slotJ->ids[2] = slots[0].ids[2];
-                slotJ->ids[3] = slots[0].ids[3];
-                slotJ->ids[4] = slots[0].ids[4];
-                slotJ->ids[5] = slots[0].ids[5];
-                slotJ->byteE4 = slots[0].byteE4;
-                slotJ->strE6 = slots[0].strE6;
-                slotJ->str126 = slots[0].str126;
+                CUICfSwapSlot a(*slotI);
+                CUICfSwapSlot b(*slotJ);
+                *slotI = b;
+                CUICfSwapSlot c(a);
+                *slotJ = c;
             }
         }
         if (didSwap == 0) {
@@ -729,10 +611,7 @@ extern "C" void CUICfManager_sortSlotsByFlag(u8* base) {
 // the neighbour is free (flag == 7), so freed slots sink to the end. The
 // comparison booleanizes each flag's != 7 (retail subfic/subi/or/srwi).
 // ---------------------------------------------------------------------------
-extern "C" void CUICfManager_sortSlotList(u8* base) {
-    CUICfSwapSlot bufA;
-    CUICfSwapSlot bufB;
-    CUICfSwapSlot tpl;
+extern "C" void CUICfManager_sortSlotList(CUICfSlotList* list) {
     u8 start = 0;
     u8 didSwap;
     u8 i;
@@ -740,145 +619,15 @@ extern "C" void CUICfManager_sortSlotList(u8* base) {
     do {
         didSwap = 0;
         for (i = 0; i < 7 - start; i++) {
-            CUICfSwapSlot* slotI = reinterpret_cast<CUICfSwapSlot*>(base + i * 0x168);
-            CUICfSwapSlot* slotJ = reinterpret_cast<CUICfSwapSlot*>(base + (i + 1) * 0x168);
+            CUICfSwapSlot* slotI = &list->mSlots[i];
+            CUICfSwapSlot* slotJ = &list->mSlots[i + 1];
             if ((slotI->field_0 != 7) > (slotJ->field_0 != 7)) {
                 didSwap = 1;
-
-                // SWAP A: template <- slot i (3 blocks + tail, sprintf the ids).
-                tpl.block1.unk04 = 0;
-                tpl.block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &tpl.block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&tpl.wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                tpl.wordD4 = 0;
-                tpl.field_0 = slotI->field_0;
-                tpl.field_1 = slotI->field_1;
-                CItem_copyRecMasked(&tpl.block1, &slotI->block1);
-                CItem_copyRecMasked(&tpl.block2, &slotI->block2);
-                CItem_copyRecMasked(&tpl.block3, &slotI->block3);
-                CItem_copyRecMasked(&tpl.block4, &slotI->block4);
-                tpl.wordD4 = slotI->wordD4;
-                tpl.ids[0] = slotI->ids[0];
-                tpl.ids[1] = slotI->ids[1];
-                tpl.ids[2] = slotI->ids[2];
-                tpl.ids[3] = slotI->ids[3];
-                tpl.ids[4] = slotI->ids[4];
-                tpl.ids[5] = slotI->ids[5];
-                tpl.byteE4 = slotI->byteE4;
-                sprintf(tpl.strE6.b, lbl_eu_806621EC, slotI->strE6.b);
-                sprintf(tpl.str126.b, lbl_eu_806621E8, slotI->str126.b);
-
-                // SWAP B: buffer B <- slot j (full copy, sprintf the ids).
-                bufB.block1.unk04 = 0;
-                bufB.block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &bufB.block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&bufB.wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                bufB.wordD4 = 0;
-                bufB.field_0 = slotJ->field_0;
-                bufB.field_1 = slotJ->field_1;
-                CItem_copyRecMasked(&bufB.block1, &slotJ->block1);
-                CItem_copyRecMasked(&bufB.block2, &slotJ->block2);
-                CItem_copyRecMasked(&bufB.block3, &slotJ->block3);
-                CItem_copyRecMasked(&bufB.block4, &slotJ->block4);
-                bufB.wordD4 = slotJ->wordD4;
-                bufB.ids[0] = slotJ->ids[0];
-                bufB.ids[1] = slotJ->ids[1];
-                bufB.ids[2] = slotJ->ids[2];
-                bufB.ids[3] = slotJ->ids[3];
-                bufB.ids[4] = slotJ->ids[4];
-                bufB.ids[5] = slotJ->ids[5];
-                bufB.byteE4 = slotJ->byteE4;
-                sprintf(bufB.strE6.b, lbl_eu_806621EC, slotJ->strE6.b);
-                sprintf(bufB.str126.b, lbl_eu_806621E8, slotJ->str126.b);
-
-                // write-back A: slot i <- buffer B (raw copy, no sprintf).
-                slotI->field_0 = bufB.field_0;
-                slotI->field_1 = bufB.field_1;
-                CItem_copyRecMasked(&slotI->block1, &bufB.block1);
-                CItem_copyRecMasked(&slotI->block2, &bufB.block2);
-                CItem_copyRecMasked(&slotI->block3, &bufB.block3);
-                CItem_copyRecMasked(&slotI->block4, &bufB.block4);
-                slotI->wordD4 = bufB.wordD4;
-                slotI->ids[0] = bufB.ids[0];
-                slotI->ids[1] = bufB.ids[1];
-                slotI->ids[2] = bufB.ids[2];
-                slotI->ids[3] = bufB.ids[3];
-                slotI->ids[4] = bufB.ids[4];
-                slotI->ids[5] = bufB.ids[5];
-                slotI->byteE4 = bufB.byteE4;
-                slotI->strE6 = bufB.strE6;
-                slotI->str126 = bufB.str126;
-
-                // SWAP C: buffer A <- template (block copies, sprintf the ids).
-                bufA.block1.unk04 = 0;
-                bufA.block1.unk00 = 0;
-                {
-                    CUICfInitBlock* clear = &bufA.block2;
-                    CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&bufA.wordD4);
-                    if (clear < clearEnd) {
-                        u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-                        do {
-                            clear->unk04 = 0;
-                            clear->unk00 = 0;
-                            ++clear;
-                        } while (--n != 0);
-                    }
-                }
-                bufA.wordD4 = 0;
-                bufA.field_0 = tpl.field_0;
-                bufA.field_1 = tpl.field_1;
-                CItem_copyRecMasked(&bufA.block1, &tpl.block1);
-                CItem_copyRecMasked(&bufA.block2, &tpl.block2);
-                CItem_copyRecMasked(&bufA.block3, &tpl.block3);
-                CItem_copyRecMasked(&bufA.block4, &tpl.block4);
-                bufA.wordD4 = tpl.wordD4;
-                bufA.ids[0] = tpl.ids[0];
-                bufA.ids[1] = tpl.ids[1];
-                bufA.ids[2] = tpl.ids[2];
-                bufA.ids[3] = tpl.ids[3];
-                bufA.ids[4] = tpl.ids[4];
-                bufA.ids[5] = tpl.ids[5];
-                bufA.byteE4 = tpl.byteE4;
-                sprintf(bufA.strE6.b, lbl_eu_806621EC, tpl.strE6.b);
-                sprintf(bufA.str126.b, lbl_eu_806621E8, tpl.str126.b);
-
-                // write-back C: slot j <- buffer A (raw copy, no sprintf).
-                slotJ->field_0 = bufA.field_0;
-                slotJ->field_1 = bufA.field_1;
-                CItem_copyRecMasked(&slotJ->block1, &bufA.block1);
-                CItem_copyRecMasked(&slotJ->block2, &bufA.block2);
-                CItem_copyRecMasked(&slotJ->block3, &bufA.block3);
-                CItem_copyRecMasked(&slotJ->block4, &bufA.block4);
-                slotJ->wordD4 = bufA.wordD4;
-                slotJ->ids[0] = bufA.ids[0];
-                slotJ->ids[1] = bufA.ids[1];
-                slotJ->ids[2] = bufA.ids[2];
-                slotJ->ids[3] = bufA.ids[3];
-                slotJ->ids[4] = bufA.ids[4];
-                slotJ->ids[5] = bufA.ids[5];
-                slotJ->byteE4 = bufA.byteE4;
-                slotJ->strE6 = bufA.strE6;
-                slotJ->str126 = bufA.str126;
+                CUICfSwapSlot a(*slotI);
+                CUICfSwapSlot b(*slotJ);
+                *slotI = b;
+                CUICfSwapSlot c(a);
+                *slotJ = c;
             }
         }
         if (didSwap == 0) {
@@ -900,38 +649,9 @@ extern "C" void CUICfManager_sortSlotList(u8* base) {
 // ---------------------------------------------------------------------------
 CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
     : mArcResourceAccessor(NULL), mFileHandle(NULL), unk118((int)mHandle), unk11C(pScene),
-      unk120(0) {
-    CUICfManager* const this_ = this;
-    this_->unk144 = NULL;                            // 0x144
-    this_->mInitSlots[0].unk00[0] = 0;               // 0x148
-    this_->mInitSlots[0].unk00[1] = 0;               // 0x149
-
-    for (u32 i = 0; i < 8; i++) {
-        CUICfInitSlot& s = this_->mInitSlots[i];
-        // unk08's word pair, then the unk3C..unkA4 block clear (retail divwu
-        // countdown over the 0x34 stride).
-        s.unk08.unk04 = 0;
-        s.unk08.unk00 = 0;
-        CUICfInitBlock* clear = &s.unk3C;
-        CUICfInitBlock* clearEnd = reinterpret_cast<CUICfInitBlock*>(&s.unkD8);
-        if (clear < clearEnd) {
-            u32 n = (clearEnd - clear + sizeof(CUICfInitBlock) - 1) / sizeof(CUICfInitBlock);
-            do {
-                clear->unk04 = 0;
-                clear->unk00 = 0;
-                clear++;
-            } while (--n != 0);
-        }
-        s.unk00[0] = 7;
-        s.unk00[1] = 0;
-        s.unkD8.unk00 = 0;                    // +0xD4 word, +0xD8..
-        s.unkD8.mid = CUICfInitTailChunk8();
-        s.unkD8.unk0C = 0;
-        s.unkD8.unk0E = 0;
-    }
-
-    this_->unkC88[0] = 0;                            // 0xC8C
-    this_->mFlags = 0;                               // 0xC90
+      unk120(0), unk144(NULL), mClearFlag(0), mMarkFlag(0) {
+    mSlotList.mNoSort = 0;
+    mFlags = 0;
     mEventQueue.reserve(pScene->getAllocHandle(), 12);
     mMoveFunc = &CUICfManager::MoveWaitFile;
 }
@@ -946,18 +666,6 @@ CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
 CUICfManager::~CUICfManager() {}
 
 void CUICfManager::Init() {
-    CUICfManager* uiMgr = this;
-    // Retail stack: state@+0x8, block0@+0xC, blocks[3]@+0x40, tail@+0xDC.
-    CUICfInitTemplates tmpl;
-    CUICfInitBlock* clearEnd;
-    CUICfInitBlock* initBlock1Ptr;
-    CUICfInitBlock* initBlock2Ptr;
-    CUICfInitBlock* initBlock3Ptr;
-    CUICfInitBlock* clearPtr;
-    u32 blockStride;
-    u32 clearCount;
-    u8 i;
-
     mFileHandle = CDeviceFile::readFile(unk118, lbl_eu_806621A8, static_cast<IWorkEvent*>(this), 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
 
@@ -965,59 +673,9 @@ void CUICfManager::Init() {
     unk144 = test;
     test->Regist(CUICfManager::spInstance, false);
 
-    // Retail: r27=&tail end, r26/r25/r24 = blocks, r22 = 0x34 stride.
-    clearEnd = reinterpret_cast<CUICfInitBlock*>(&tmpl.tail);
-    initBlock1Ptr = &tmpl.blocks[0];
-    initBlock2Ptr = &tmpl.blocks[1];
-    initBlock3Ptr = &tmpl.blocks[2];
-    blockStride = sizeof(CUICfInitBlock);
-    for (i = 0; i < 8; ++i) {
-        CUICfInitSlot& slot = mInitSlots[i];
-        u16* tailHalves;
-        u8* tailBytes;
-
-        tmpl.block0.unk04 = 0;
-        tmpl.block0.unk00 = 0;
-        // Fresh &blocks[0] + (end+stride-1-start)/stride (retail clear shape).
-        clearPtr = &tmpl.blocks[0];
-        if (clearPtr < clearEnd) {
-            clearCount = clearEnd - clearPtr;
-            do {
-                clearPtr->unk04 = 0;
-                clearPtr->unk00 = 0;
-                ++clearPtr;
-            } while (--clearCount != 0);
-        }
-
-        tmpl.state.state = 0;
-        tmpl.tail.unk00 = 0;
-        // Overlay: retail sth zeros at +4..+0xE (copy still words at +4/+8).
-        tailHalves = reinterpret_cast<u16*>(&tmpl.tail.mid);
-        tailHalves[0] = 0;
-        tailHalves[1] = 0;
-        tailHalves[2] = 0;
-        tailHalves[3] = 0;
-        tailHalves[4] = 0;
-        tailHalves[5] = 0;
-        tailBytes = reinterpret_cast<u8*>(&tmpl.tail);
-        tailBytes[0x10] = 0;
-        tailBytes[0x12] = 0;
-        tailBytes[0x52] = 0;
-        tmpl.state.mode = 7;
-        slot.unk04 = tmpl.state.mode;
-        slot.unk05 = tmpl.state.state;
-
-        CItem_copyRecMasked(&slot.unk08, &tmpl.block0);
-        CItem_copyRecMasked(&slot.unk3C, initBlock1Ptr);
-        CItem_copyRecMasked(&slot.unk70, initBlock2Ptr);
-        CItem_copyRecMasked(&slot.unkA4, initBlock3Ptr);
-        slot.unkD8.unk00 = tmpl.tail.unk00;
-        slot.unkD8.mid = tmpl.tail.mid;
-        slot.unkD8.unk0C = tmpl.tail.unk0C;
-        slot.unkD8.unk0E = tmpl.tail.unk0E;
-        slot.unkD8.rest0 = tmpl.tail.rest0;
-        *reinterpret_cast<CUICfInitTailChunk40View*>(&slot.unkD8.rest1) =
-            *reinterpret_cast<CUICfInitTailChunk40View*>(&tmpl.tail.rest1);
+    for (u8 i = 0; i < 8; ++i) {
+        CUICfSwapSlot& slot = mSlotList.mSlots[i];
+        slot = CUICfSwapSlot();
     }
 }
 
@@ -1451,7 +1109,7 @@ mark_scan_body:
     if (it->mItem->unk55 != 0) {
         goto mark_set_check;
     }
-    if (mInitSlots[0].unk00[1] == 0) {
+    if (mMarkFlag == 0) {
         goto mark_scan_next;
     }
     goto mark_set_check;
@@ -1480,7 +1138,7 @@ mark_done:
     goto collect_check;
 collect_body:
     item = node->mItem;
-    if (item->unk54 == 0 && mInitSlots[0].unk00[0] == 0) {
+    if (item->unk54 == 0 && mClearFlag == 0) {
         goto collect_next;
     }
     if (needWait != 0) {
@@ -1551,9 +1209,9 @@ unlink_tail_check:
     }
 unlink_done:
 
-    mInitSlots[0].unk00[0] = 0;
-    mInitSlots[0].unk00[1] = 0;
-    CUICfManager_dispatchFreeSlot(&mInitSlots[0].unk04);
+    mClearFlag = 0;
+    mMarkFlag = 0;
+    CUICfManager_dispatchFreeSlot(&mSlotList);
 
     nextCount = (int)unk120 - 1;
     unk120 = (u32)nextCount;
@@ -3088,7 +2746,7 @@ extern "C" u32 CUICfManager_queueTutorialMenu(u32 a0, u32 a1, u32 a2) {
         if (inst == NULL) {
             reset = 0;
         } else {
-            reset = CUICfManager_claimFreeSlotByIndex(&inst->mInitSlots[0].unk00[4], (u8)a0);
+            reset = CUICfManager_claimFreeSlotByIndex(&inst->mSlotList, (u8)a0);
         }
         if (reset != 0) {
             return 0;
@@ -3611,9 +3269,9 @@ extern "C" void CUICfManager_setFlagState(int value) {
         return;
     }
     if (value != 0) {
-        base->mInitSlots[0].unk00[1] = 1;
+        base->mMarkFlag = 1;
     } else {
-        base->mInitSlots[0].unk00[0] = 1;
+        base->mClearFlag = 1;
     }
     reload = (CUICfManager*)CUICfManager::spInstance;
     reload->mFlags = 0;
@@ -3647,16 +3305,16 @@ int CUICfManager_tryResetSlots() {
     if (m == 0) {
         return 0;
     }
-    return CUICfManager_tryResetFreeSlot(reinterpret_cast<u8*>(&m->mInitSlots[0].unk04));
+    return CUICfManager_tryResetFreeSlot(&m->mSlotList);
 }
 
-extern "C" int CUICfManager_claimSlotByTemplate(CUICfSlotTemplate* src) {
+extern "C" int CUICfManager_claimSlotByTemplate(CItemFour* src) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
     }
     return CUICfManager_claimFreeSlotByCopy(
-        reinterpret_cast<u8*>(&m->mInitSlots[0].unk04), src);
+        &m->mSlotList, src);
 }
 
 extern "C" int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
@@ -3665,7 +3323,7 @@ extern "C" int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a
         return 0;
     }
     return CUICfManager_claimFreeSlotByIds(
-        reinterpret_cast<u8*>(&m->mInitSlots[0].unk04),
+        &m->mSlotList,
         a1, a2, a3, a4, a5);
 }
 
@@ -3675,7 +3333,7 @@ extern "C" int CUICfManager_claimSlotByIdState(u16 id, u8 state) {
         return 0;
     }
     return CUICfManager_claimFreeSlotByIdState(
-        reinterpret_cast<u8*>(&m->mInitSlots[0].unk04), id, state);
+        &m->mSlotList, id, state);
 }
 
 extern "C" int CUICfManager_claimSlotFormatted(u16 arg1) {
@@ -3684,7 +3342,7 @@ extern "C" int CUICfManager_claimSlotFormatted(u16 arg1) {
         return 0;
     }
     return CUICfManager_claimFreeSlotFormatted(
-        reinterpret_cast<u8*>(&m->mInitSlots[0].unk04), arg1);
+        &m->mSlotList, arg1);
 }
 
 extern "C" int CUICfManager_claimSlotByTwoIds(u16 a1, u16 a2) {
@@ -3693,7 +3351,7 @@ extern "C" int CUICfManager_claimSlotByTwoIds(u16 a1, u16 a2) {
         return 0;
     }
     return CUICfManager_claimFreeSlotByTwoIds(
-        reinterpret_cast<u8*>(&m->mInitSlots[0].unk04), a1, a2);
+        &m->mSlotList, a1, a2);
 }
 
 // CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe: an open window,
@@ -3703,11 +3361,11 @@ extern "C" int CUICfManager_isUIBusy() {
     if (inst == NULL) {
         return 0;
     }
-    u8* base = reinterpret_cast<u8*>(&inst->mInitSlots[0].unk04);
+    CUICfSlotList* list = &inst->mSlotList;
     if (CUICfManager_isWindowBusy())
         return 1;
     for (u8 i = 0; i < 8; i++) {
-        if (base[i * 0x168] != 7)
+        if (list->mSlots[i].field_0 != 7)
             return 1;
     }
     return 0;
@@ -3720,10 +3378,10 @@ extern "C" int CUICfManager_hasInUseSlot() {
     }
     // Scan the init slots' unk04 flag for the "in use" value 4 (0x168 stride).
     // u8 counter: MWCC unrolls keeping li+mulli+lbzx per site (int folds to lbz).
-    CUICfSlotFlagView* slots = reinterpret_cast<CUICfManagerSlotView*>(inst)->slots;
+    CUICfSwapSlot* slots = inst->mSlotList.mSlots;
     u8 i;
     for (i = 0; i < 8; i++) {
-        if (slots[i].flag == 4) {
+        if (slots[i].field_0 == 4) {
             return 1;
         }
     }
@@ -3849,7 +3507,7 @@ int CUICfManager::checkMenuOpenGate() {
     } else {
         u8 i;
         for (i = 0; i < 8; i++) {
-            if (inst->mInitSlots[i].unk04 == 4) {
+            if (inst->mSlotList.mSlots[i].field_0 == 4) {
                 slotUsed = 1;
                 break;
             }

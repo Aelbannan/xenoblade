@@ -367,8 +367,8 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb
     vfrm = sfmpvf_SearchVfrm(self, frm);
 
     vfrm->state = 1;
-    self->curFrame = frm;
     *out = &vfrm->info;
+    self->curFrame = frm;
     cb(self, frm);
 
     self->tim.curTime = (*out)->time;

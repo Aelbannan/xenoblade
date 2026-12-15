@@ -68,25 +68,22 @@ s32 ADX_DecodeInfoWav(u8* src, s32 size, s16* out1, s8* out2, s8* out3, s8* out4
                       s8* out5, s32* out6, s32* out7, s32* out8, s16* out9) {
     u8 buf[0x14];
     u32 dataSize;
-    const void* tag1 = AdxBwavFmtChunkPtr;
-    const void* tag2;
     s32 i;
+    const void* tag;
     s32 r;
+    tag = AdxBwavFmtChunkPtr;
     for (i = 0; i < size; i++) {
-        if (memcmp(src + i, tag1, 4) == 0)
+        if (memcmp(src + i, tag, 4) == 0)
             break;
     }
     if (i == size)
         return -1;
-    {
-        u8* p = i + src + 8;
-        memcpy(buf, p, 0x14);
-    }
+    memcpy(buf, &src[i + 8], 0x14);
     if ((s16)(((*(u16*)buf & 0xFF00) >> 8) | ((*(u16*)buf & 0xFF) << 8)) > 1)
         return -1;
-    tag2 = AdxBwavDataChunkPtr;
+    tag = AdxBwavDataChunkPtr;
     for (i = 0; i < size; i++) {
-        if (memcmp(src + i, tag2, 4) == 0)
+        if (memcmp(src + i, tag, 4) == 0)
             break;
     }
     if (i == size)
@@ -114,7 +111,7 @@ s32 ADX_DecodeInfoWav(u8* src, s32 size, s16* out1, s8* out2, s8* out3, s8* out4
     } else if ((s8)*out3 == 4) {
         *out4 = (s8)((s8)*out5 * 2);
         *out8 = 4;
-        *out7 = ((s32)(dataSize + (dataSize >> 31)) >> 1) / (s8)*out5;
+        *out7 = (s32)dataSize / 2 / (s8)*out5;
         *out3 = (s8)0x10;
         *out9 = 2;
     }

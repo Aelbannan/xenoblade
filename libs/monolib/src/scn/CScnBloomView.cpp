@@ -329,10 +329,7 @@ void CScnBloomView::renderHalfRes() {
     }
 
     CTexWorkObj* texWork = ((CScnBloomHost*)mView)->mTexWork;
-    u32 w = (u32)rect.mSize.x;
-    u32 h = (u32)rect.mSize.y;
-    u32 fmt = mTexFormat;
-    GXTexObj* tex = TexMan_AllocBuffer_0208(texWork, (u16)((w + (w >> 31)) >> 1), (u16)((h + (h >> 31)) >> 1), fmt);
+    GXTexObj* tex = TexMan_AllocBuffer_0208(texWork, (u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), mTexFormat);
     if (tex != 0) {
         TexObj_BlitRect(tex, &rect, 1, 0);
         CDeviceGX::getCacheInstance()->resetGXStateA();

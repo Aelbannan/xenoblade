@@ -116,7 +116,7 @@ extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager,
         CfHikariItemRecord* rec = (CfHikariItemRecord*)mtl::MemManager::allocate(
             0x44, CfRes_getAllocHandle());
         if (rec != NULL) {
-            hikariInitFreshRecord(rec, value);
+            rec = hikariInitFreshRecord(rec, value);
         }
 
         rec->field_00 = src[0];
@@ -547,7 +547,7 @@ void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record) {
 // item record - zero the vector/accumulator floats, set the four color words
 // and the caller-supplied u16 at +0x40.  Field order mirrors the retail
 // store sequence (0x42 is written before 0x20/0x24).
-void hikariInitFreshRecord(CfHikariItemRecord* record, u16 value) {
+CfHikariItemRecord* hikariInitFreshRecord(CfHikariItemRecord* record, u16 value) {
     f32 zero = lbl_eu_80668EF8; // const sdata2 float: schedules the lfs early
     *(f32*)&record->field_00 = zero;
     *(f32*)&record->field_04 = zero;
@@ -564,6 +564,7 @@ void hikariInitFreshRecord(CfHikariItemRecord* record, u16 value) {
     record->field_34 = 0x20402064;
     record->field_38 = 0x20AAFF00;
     record->field_3C = 0x20AAFF64;
+    return record;
 }
 
 // (us-802b6224): destructor for the unknown class at 0x802B37B4
@@ -967,10 +968,12 @@ __declspec(noinline) u32 hikariGradColor(f32* progress, const f32* rows, const f
                 f32 inv = lbl_eu_80668F54 - (progress[0] - prev) * table[i + count];
                 f32 blend = (progress[0] - prev) * table[i + count];
                 int next = (i + 1) % count;
-                out[0] = inv * rows[i * 4 + 0] + blend * rows[next * 4 + 0];
-                out[1] = inv * rows[i * 4 + 1] + blend * rows[next * 4 + 1];
-                out[2] = inv * rows[i * 4 + 2] + blend * rows[next * 4 + 2];
-                out[3] = inv * rows[i * 4 + 3] + blend * rows[next * 4 + 3];
+                const f32* row = rows + i * 4;
+                const f32* nextRow = rows + next * 4;
+                out[0] = inv * row[0] + blend * nextRow[0];
+                out[1] = inv * row[1] + blend * nextRow[1];
+                out[2] = inv * row[2] + blend * nextRow[2];
+                out[3] = inv * row[3] + blend * nextRow[3];
                 break;
             }
             prev = *t;

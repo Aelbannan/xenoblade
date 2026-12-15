@@ -2007,12 +2007,15 @@ extern "C" void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pa
     f32 out[2];
     f32 out2[3];
     int newline = 0;
+    u16 ch;
+    int nl;
+    u16 j;
+    u16 i;
     memset(buf2, 0, sizeof(buf2));
+    nl = 0;
     if (str == 0) {
-        u16 ch;
-        int nl = 0;
-        u16 j = 0;
-        u16 i = msg->field_810;
+        j = 0;
+        i = msg->field_810;
         while ((ch = msg->mBuf[i]) != 0 && ch != 3 && ch != 4) {
             if (i - msg->field_810 >= 0x3ff)
                 break;
@@ -2020,8 +2023,7 @@ extern "C" void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pa
                 nl++;
             if (ch == 1 && nl > 0)
                 newline = 1;
-            buf2[j] = ch;
-            j++;
+            buf2[j++] = ch;
             i++;
         }
         buf2[j] = 0;
@@ -2041,15 +2043,13 @@ extern "C" void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pa
         out[1] = 16.0f * out[1];
     AccumPaneWorldPos((nw4r::math::VEC3*)out2, pane);
     nw4r::lyt::Size v3 = pv->GetSize();
-    // Retail computes BOTH differences first, then both products; out2
-    // entries forward the stored v3 values.
-    f32 dy = v3.height - out[1];
     f32 dx = v3.width - out[0];
-    v3.height = dy * 0.5f;
-    v3.width = dx * 0.5f;
+    f32 dy = v3.height - out[1];
+    v3.width = dx / 2.0f;
+    v3.height = dy / 2.0f;
     out2[0] = v3.width;
     out2[1] = -193.0f - v3.height;
-    pv->SetTranslate(*(const nw4r::math::VEC3*)out2);
+    copyVEC3((f32*)&pv->GetTranslate(), out2);
     pv->FreeStringBuffer();
     pv->AllocStringBuffer(0x400);
 }

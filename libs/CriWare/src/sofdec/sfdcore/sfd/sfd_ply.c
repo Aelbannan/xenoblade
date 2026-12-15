@@ -1418,22 +1418,22 @@ out:
 int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
     int result = 0;
     void* ctx;
+    int frmState;
+    int gc;
 
     *outFrm = NULL;
     if (SFLIB_CheckHn(self)) {
         return SFLIB_SetErr(0, 0xff000136);
     }
 
-    {
-        int frmState = self->field_0x0068;
-        if (frmState == 0) {
-            self->field_0x0068 = 1;
-            result = 0;
-        } else if (frmState == 1) {
-            result = 0;
-        } else {
-            result = SFLIB_SetErr(self, 0xff000207);
-        }
+    frmState = self->field_0x0068;
+    if (frmState == 0) {
+        self->field_0x0068 = 1;
+        result = 0;
+    } else if (frmState == 1) {
+        result = 0;
+    } else {
+        result = SFLIB_SetErr(self, 0xff000207);
     }
     if (result) return result;
 
@@ -1446,7 +1446,7 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
     result = SFTRN_CallTrtTrif(self, 6, 0xB, (int)outFrm, 0);
 
     if (*outFrm) {
-        int gc = self->field_0x0978;
+        gc = self->field_0x0978;
         if (gc == self->field_0x097c) {
             if (gc == 0) {
                 self->field_0x2760 = SFTMR_GetTmr(self);
@@ -1455,10 +1455,9 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
         }
         ctx = gpSfdCoreTraceCb;
         if (ctx) {
-            SfdFrmInfo* frm = *outFrm;
-            sTraceSfdGetFrm.exit.args[0].value = frm;
-            sTraceSfdGetFrm.exit.args[1].value = &frm->time;
-            sTraceSfdGetFrm.exit.args[2].value = &frm->field_0x10;
+            sTraceSfdGetFrm.exit.args[0].value = *outFrm;
+            sTraceSfdGetFrm.exit.args[1].value = &(*outFrm)->time;
+            sTraceSfdGetFrm.exit.args[2].value = &(*outFrm)->field_0x10;
             ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
         }
     } else {

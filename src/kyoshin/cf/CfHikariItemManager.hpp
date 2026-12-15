@@ -155,7 +155,7 @@ void hikariInitRandomEntry(CfHikariItemRecord* record, const u32* src, u16 val, 
 // Initializes a freshly allocated 0x44-byte Hikari item record (us-802b61c0):
 // zeroes the vector/accumulator floats, sets the color words and the u16 at
 // +0x40.  Declared here so hikariAddRecord (defined earlier in the TU) can call it.
-void hikariInitFreshRecord(CfHikariItemRecord* record, u16 value);
+CfHikariItemRecord* hikariInitFreshRecord(CfHikariItemRecord* record, u16 value);
 
 // Record deleting-destructor helper (retail __dt__802B37B4, already matched in
 // this TU).  Declared here for hikariRemoveRecordTarget / hikariResetManagerRecords / the manager dtor.

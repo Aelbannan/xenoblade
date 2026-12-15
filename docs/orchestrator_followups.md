@@ -4246,3 +4246,8 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   user-approved; other categories -6). Ratchets back down when the retail-order reorder collapses the
   regions.
 - (WPM1 planner) `pseudo_member_plan.json` counts any `Prefix_fn(void* p, …)` as a pseudo-member, even when p is not an owner object: vec/math helpers (cfCam_isVecNear0), packed integers (CfRes_extractBits*), pointers under test (KyoshinHeap_Contains38), and (actor, target) callbacks that use a singleton (CCharVoiceMan_*, 11 hits). Fix: count a `void*` first param only when the body casts it to the prefix's class or accesses its members, and skip units whose owner type lives only in a header outside the pack's file set.
+- (WF4 reviewer) 24 of 40 WF4 workers died on a provider 429 (retry-after ~16.6h) mid-task; `collect`
+  still harvested their unfinished patches as `review` with `(no result)`. Probed them all lock-free:
+  16 regressed or did nothing (one dropped a retail call). Fix: in `collect`, when there is no
+  `.result` and the omp log ends in `429 Rate limit`, auto-mark the task `drop (rate-limited)` and
+  requeue the target, so unfinished work never gets as far as review.

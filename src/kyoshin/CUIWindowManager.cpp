@@ -2799,7 +2799,7 @@ int CFlagBuffer::queryItemAvail(u32 arg1, u32 arg2) {
     }
     // No explicit item-id local: MWCC CSEs the (int)mFlagMemoryState load until the
     // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
-    if ((u32)((int)mFlagMemoryState - 0xFC) <= 3) {
+    if ((u32)(mFlagMemoryState - 0xFC) <= 3) {
         return 1;
     }
     // Dispatch on the per-row entry type; cases 3/5/6 share a body.
@@ -2848,9 +2848,9 @@ int CFlagBuffer::queryItemAvail(u32 arg1, u32 arg2) {
         if (flagId == -1) {
             return 0;
         }
-        // Accept unless the flag-memory byte is 0xFE or 0xFF.
+        // Accept when the flag-memory byte is 0xFE or 0xFF.
         u32 res = CtrlRemote_TouchBitByArg((u32)flagId);
-        return res - 0xFE >= 2;
+        return res - 0xFE <= 1;
     }
     return (s8)mItemByteTable[arg1 * 4 + arg2] >=
            (int)row->mEntryLimits[arg2];

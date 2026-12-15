@@ -674,18 +674,17 @@ CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
     self->field_0x40 = 0x1e;
     da[0] = sa[0];
     da[1] = sa[1];
+    da[2] = sa[2];
     db[0] = sb[0];
     db[1] = sb[1];
-    da[2] = sa[2];
     db[2] = sb[2];
+    self->field_0x5c = f;
     VEC3Sub(&self->field_0x68, &self->field_0x50, &self->field_0x44);
     self->field_0x68.y = 0.0f;
-    self->field_0x5c = f;
     double sq = VEC3Dot(&self->field_0x68, &self->field_0x68);
     self->field_0x308 = sq;
-    f32 fsq = (f32)sq;
-    if (fsq != 0.0f) {
-        self->field_0x308 = 1.0f / fsq;
+    if ((f32)sq != 0.0f) {
+        self->field_0x308 = 1.0f / (f32)sq;
     }
     self->field_0x8c = 0;
     return self;

@@ -18,13 +18,13 @@ void CHelp_Talk::reset() {
 
 // Evaluate whether the talk help condition is satisfied.
 //
-// NOTE (open item): retail schedules the `mConditionMet = true` store before the
-// mTalkTargetId guard load (`li r0,1 ; stb ; lwz`); this build hoists the load
-// above the store (`lwz ; li r3,1 ; stb`).  Everything else - control flow,
-// sizes, save set and the this -> r29 / voice -> r31 / flag -> r30 colours -
-// reproduces retail exactly.  Same cross-version scheduler split documented
-// for CtrlAct.cpp / CfCamEvent_1.cpp / code_800B06A4.cpp, which only match
-// under mw_version="GC/3.0a5.2".
+// The three narrowing checks below share the same shape: each is guarded
+// by the latched mConditionMet and its own enable flag/id.  For the talk-
+// target check that guard is still true from the store above, so the
+// compiler folds the reload, but keeping the uniform guard is what makes
+// the store schedule before the mTalkTargetId load, as in retail
+// (`li r0,1 ; stb ; lwz`); dropping it hoists the load above the store.
+// Everything else (control flow, sizes, save set, register colours) matches.
 UNKWORD CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
     CfObjectActor* voice = MapFx_ResolveOwner(CfGameManager::getPlayer(0));
@@ -44,8 +44,8 @@ UNKWORD CHelp_Talk::isTriggered() {
         if (voiceActive) {
         mConditionMet = true;
 
-        // If mTalkTargetId is set, validate it against the talk target's id (+0x8C).
-        if (mTalkTargetId != 0) {
+        // If the condition is still met and mTalkTargetId is set, validate it against the talk target's id (+0x8C).
+        if (mConditionMet && mTalkTargetId != 0) {
             cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             // The embedded CfObjectMove's CObjectParam slot yields the actor id.

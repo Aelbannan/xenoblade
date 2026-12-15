@@ -2409,14 +2409,12 @@ done:
 // ---------------------------------------------------------------------------
 // sfmpv_GoDdelim
 // ---------------------------------------------------------------------------
-// NOTE: residual 24-instruction reg swap vs retail: retail homes param3 (mask)
-// into r31 and param1 (self) into r30; this MWCC always homes param1 first.
-// Declaration-order/copy/coalescing levers all exhausted (see session notes).
+// NOTE: the scan loop indexes info[] directly (LICM/strength reduction
+// hoists the segment loads); copying the segments into named locals first
+// renumbered the loop webs ahead of n and flipped the r30/r31 homing.
+// Residual: 5-instruction r0/r3 swap in the final s64 field-add block.
 s32 sfmpv_GoDdelim(SfdHandle* self, u32 unused, u32 mask) {
     s32 n;
-    u8* seg0;
-    u32 siz0;
-    u8* seg1;
     s32 found;
     s32 i;
     u32 info[7];
@@ -2446,23 +2444,19 @@ s32 sfmpv_GoDdelim(SfdHandle* self, u32 unused, u32 mask) {
     }
     SFBUF_RingAddRead(self, self->trn[2].bufIdx, n);
     /* scan up to min(n,3) bytes of the (possibly two-segment) ring for a
-     * non-zero byte; a nonzero byte means the skipped chunk carries data */
-    seg0 = (u8*)info[0];
-    siz0 = info[1];
-    seg1 = (u8*)info[2];
+     * nonzero byte; a nonzero byte means the skipped chunk carries data */
     found = 0;
     for (i = 0; i < (n < 3 ? n : 3); i++) {
-        u8* p2;
-        if (i < (s32)siz0) {
-            p2 = seg0;
+        u8* p;
+        if (i < (s32)info[1]) {
+            p = (u8*)info[0] + i;
         } else {
-            p2 = seg1 + (i - (s32)siz0);
+            p = (u8*)info[2] + (i - (s32)info[1]);
         }
-        if (*(s8*)p2 != 0) {
+        if (*(s8*)p != 0) {
             found = 1;
             break;
         }
-        seg0++;
     }
     if (found != 0) {
         self->field_0x09c0 += n;

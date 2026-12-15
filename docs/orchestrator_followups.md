@@ -4461,3 +4461,24 @@ The ITEM-B2 forward declaration in CItem.cpp raised the extC-decl smell count. M
 signature: retail does no clrlwi on r3) and dropped the four conflicting local copies
 (CCol6System.hpp `CItemExt*(u16)`, CCollepedia.hpp `u32(u16)`, CfGimmickItem.hpp /
 CfGimmickObject.hpp `unsigned int(unsigned short)`); those TUs now include CItem.hpp. No match change.
+
+### VEC-N1 — code_800A3B24 VecMath near-misses blocked on nw4r inline-asm headers (2026-12-15, parked)
+
+CircleOverlapXZ 99.14, SegSphereProbe 99.82, SegmentParam 99.15, LerpVec 98.87, PushOutCircleXZ 99.19
+all differ only in which volatile GPR holds a stack-VEC3 address passed to the asm inlines
+`nw4r::math::VEC3Sub` / `VEC3LenSq` (`register` params in libs/nw4r/include/nw4r/math/math_types.h).
+Retail colours the first-used address one register higher (e.g. CircleOverlapXZ: &d=r6, &dv=r5;
+ours r5/r6). Local declaration order, ctor vs member stores, `a - b`, VEC3Dot and ml::CVec3 locals
+were tried; none moves it. The likely fix is in the nw4r math inline definitions (param order /
+`register` usage), which belong to the nw4r owner, so left for them.
+
+### SWEEP-B1/B2 (2026-12-15)
+- code_800B06A4 `processSortedBuffer`: the sort buffer holds 8-byte `SortEntryF` records, so
+  `sortBufIdentity`/`sortBufEnd` now return `SortEntryF*` and the walk steps one record at a time
+  (it stepped 4 bytes before). The `relaySubB0Slot68` count now only runs for newly pushed entries,
+  as retail does. Residual: hasVal/lateFlag r30/r31 swap.
+- CSuddenCommu `dispatchAttacker` matches with a plain `if (type 1 || type 2) { tryStart; return; } return;`.
+  `tryStart` and CtrlRemote `artsWindowDispatch` now have retail's block shape; what is left is
+  scheduling / colouring only.
+- Parked: CMenuZeal `GetZealResult` (float load order in the fmadds compare), CDevice
+  `isColdStartReady` (retail reloads `*it` twice; ours CSEs it).

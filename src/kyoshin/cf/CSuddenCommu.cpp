@@ -332,12 +332,10 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
                 return;
             }
             if (!(flags & 0x40)) return;
-            for (;;) {
-                if ((s32)target->CActorParam_getActorType() == 1 ||
-                    (s32)target->CActorParam_getActorType() == 2) {
-                    tryStart(i, 0, player, 0);
-                }
-                break;
+            if ((s32)target->CActorParam_getActorType() == 1 ||
+                (s32)target->CActorParam_getActorType() == 2) {
+                tryStart(i, 0, player, 0);
+                return;
             }
             return;
         }
@@ -490,10 +488,9 @@ void CSuddenCommu::rearmTimer() {
 // documented us-801bc48c duplicated-exit wall in dispatchAttacker.
 __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
-    // Mutate the parameter: merging the arg5/chance webs lets MWCC reuse
-    // arg5's saved register for the roll result (retail subf r26,r26,r3).
-    arg5 = ml::math::mtRand(100) - arg5;
-    if (arg5 < 0) arg5 = 0;
+    // Roll against the per-type threshold; arg5 lowers the chance.
+    int chance = ml::math::mtRand(100) - arg5;
+    if (chance < 0) chance = 0;
     field_C = type;
     field_E = type;
     int thresh; // int: retail keeps the table byte in a full register
@@ -516,7 +513,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
         thresh = sSuddenCommuType3Thresholds[player->CActorParam_getStatusCount()];
         field_E = 1;
     }
-    if (arg5 >= thresh) return;
+    if (chance >= thresh) return;
     field_A = 0;
     int found = 0;
     for (int i = 0; i < 3; i++) {
@@ -548,8 +545,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
     // Cached once in a scratch register by MWCC (retail reuses r0 for both
     // the zero-test and the swap test; no call intervenes).
     s16 queued = field_A;
-    if (queued == 0) return;
-    if (found == 0) return;
+    if (queued == 0 || found == 0) return;
     // With exactly two queued partners the retail randomly swaps the pair.
     if (queued == 2 && ml::math::mtRand(2) != 0) {
         s16 t = field_6;

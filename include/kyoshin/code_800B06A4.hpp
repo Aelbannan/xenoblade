@@ -1598,8 +1598,8 @@ struct B83ACCharObj {
 
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
-void** sortBufIdentity(void* buf);
-void** sortBufEnd(void* buf);
+SortEntryF* sortBufIdentity(void* buf);
+SortEntryF* sortBufEnd(void* buf);
 u32* sortBufAt(void* it, u32 index);
 int cmpFloatAt4(const void* a, const void* b);
 void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*));

@@ -2475,8 +2475,8 @@ void scanTboxByXY() {
 // dedup list unless already present; the count accumulates the per-entry
 // weight from CfObjectMove::relaySubB0Slot68.
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
-    void** end = sortBufEnd(buf);
-    qsortEntries(sortBufIdentity(buf), end, cmpFloatAt4);
+    SortEntryF* end = sortBufEnd(buf);
+    qsortEntries((void**)sortBufIdentity(buf), (void**)end, cmpFloatAt4);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
     if (getUnk80664658() != 0) {
@@ -2498,9 +2498,9 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
     u32 count = 0;
     ((UnkClass_805764CC*)itBuf)->clear_380();
     KyoshinHeap_GetMaxSize38();
-    void** cur = sortBufIdentity(buf);
+    SortEntryF* cur = sortBufIdentity(buf);
     while (cur != sortBufEnd(buf)) {
-        void* obj = *cur;
+        void* obj = cur->mPointer;
         if (static_cast<cf::CfObject*>(obj)->testFlags(0x100000)) {
             if (hasVal != 0 || count >= 8) {
                 if (testObj6Cmask(obj, 1) != 0) {
@@ -2525,14 +2525,14 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
                 }
                 if (!found) {
                     pushWordToBuf((UnkClass_805764CC*)itBuf, &v);
+                    count += ((cf::CfObjectMove*)obj)->relaySubB0Slot68();
                 }
-                count += ((cf::CfObjectMove*)obj)->relaySubB0Slot68();
             }
         }
         cur++;
     }
 }
-void** sortBufIdentity(void* buf) { return (void**)buf; }
+SortEntryF* sortBufIdentity(void* buf) { return (SortEntryF*)buf; }
 // Inlined by probeReadyLists once per list (retail emits four copies).
 static inline bool listReady45A0(void* list) {
     CfReslistNode* cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;
@@ -4600,9 +4600,9 @@ extern "C" unsigned long workBufSize(void* ctx) {
 void clearFixStrBuf(void* dst) {
     ((ml::FixStr<64>*)dst)->clear();
 }
-void** sortBufEnd(void* buf) {
+SortEntryF* sortBufEnd(void* buf) {
     SpeedSortBuffer* sort = (SpeedSortBuffer*)buf;
-    return (void**)(sort->mRecords + sort->mCount);
+    return (SortEntryF*)(sort->mRecords + sort->mCount);
 }
 u32* sortBufAt(void* it, u32 index) {
     return &((u32*)it)[index];

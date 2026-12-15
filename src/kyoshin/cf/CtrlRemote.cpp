@@ -1322,11 +1322,11 @@ void cf::CtrlRemote::artsWindowDispatch()
                 sub->vf58(1);
                 SysWinLog_TickCounter29();
                 AddZealEffect(fd, 1);
-                return;
-            default:
-                return;
+                break;
             }
+            return;
         }
+
         if (sel == 5) {
             ea =
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();

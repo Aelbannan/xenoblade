@@ -9,6 +9,7 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CCollepedia.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include <revolution/tpl/TPL.h>
 #include "nw4r/lyt.h"
 #include "kyoshin/code_80135FDC.hpp"
@@ -501,7 +502,7 @@ void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
 
     u16 itemId =
         self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[row].mCells[col].mItemId;
-    u32 res = CItem_findRecByFamily(itemId);
+    CItemExt* res = CItem_findRecByFamily(itemId);
 
     // Grant path falls through first in retail; consume call is branched to
     if (remaining <= 0) {

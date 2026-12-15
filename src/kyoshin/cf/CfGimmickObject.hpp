@@ -211,7 +211,6 @@ int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::C
                   const f32* ang, CfGimmickObject* partyId);
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 
-unsigned int CItem_findRecByFamily(unsigned short id);
 // cf::CfGameManager::getQueuedFileEventCount() / getResourceFromTable() are
 // declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
 void CPartsChange_FireIdEffect(int id);

@@ -396,7 +396,7 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     for (nw4r::lyt::Pane::PaneList::Iterator it = node->GetChildList().GetBeginIter();
          it != node->GetChildList().GetEndIter(); ++it) {
         nw4r::lyt::Pane* type = &*it;
-        sprintf(buf, lbl_eu_80500664, type->GetName());
+        sprintf(buf, "%s", type->GetName());
         SplitStringTrim(buf, '_', tokens);
         char* t0 = tokens[0];
         int tl = strlen(t0);
@@ -405,7 +405,7 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
             t0[i] = (char)toupper(t0[i]);
             i++;
         }
-        if (strcmp(tokens[0], &lbl_eu_80500664[3]) == 0) {
+        if (strcmp(tokens[0], "TXT") == 0) {
             if (type != 0) {
                 ((nw4r::lyt::TextBox*)type)->SetFont(font);
             }
@@ -425,7 +425,14 @@ void setLayoutTextBoxFont(
 void setLayoutTextBoxNumber(
     nw4r::lyt::Layout* layout, char* name, int value) {
     char buf[512];
-    sprintf(buf, &lbl_eu_80500664[7], value);
+    sprintf(buf, "%d", value);
+    LayoutSetTextBoxText(layout, name, buf, 0);
+}
+
+// Link-dead in retail (keeps its "%.1f" string-pool slot; PLAN 17.8).
+void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, char* name, f32 value) {
+    char buf[512];
+    sprintf(buf, "%.1f", value);
     LayoutSetTextBoxText(layout, name, buf, 0);
 }
 
@@ -472,19 +479,14 @@ void LayoutSetTextBoxText(
 
 void LayoutSetTextBoxFmtValue(
     nw4r::lyt::Layout* layout, const char* name, const char* text, u32 tagProc) {
-    // Retail ignores the fmt param (r5 is never read) and formats with the
-    // constant string-table extern lbl_eu_80500664 (lis/@l relocs, offset 0).
     char buf[520];
-    // Retail passes the fmt param (r5) as the sprintf vararg; the format is
-    // the constant lbl_eu_80500664 (r4 = lis/@l, fmt param never read as a
-    // format). The 4th LayoutSetTextBoxText arg is the value param (r6 -> r31).
-    sprintf(buf, lbl_eu_80500664, text);
+    sprintf(buf, "%s", text);
     LayoutSetTextBoxText(layout, name, buf, tagProc);
 }
 
 void LayoutSetTextBoxInt(nw4r::lyt::Layout* layout, u32 value) {
     char buf[512];
-    sprintf(buf, &lbl_eu_80500664[7], value);
+    sprintf(buf, "%d", value);
     SetLayoutSelfText(layout, buf, 0);
 }
 
@@ -649,12 +651,21 @@ ret0:
     return 0;
 }
 
+// Link-dead in retail (keeps its "mapID"/"landmarklist" string-pool slots;
+// PLAN 17.8): landmark row -> map id.
+u8 GetLandmarkMapId(u16 landmark) {
+    const char* col = "mapID";
+    (Bdat_GetTable_AA34)();
+    u32 r = (u32)getBdatStringColumnValue(getFP("landmarklist"), col, (const char*)(u32)landmark);
+    return *(u8*)&r;
+}
+
 u32 BdatGetRankByName(u32 row) {
     // BDAT lookup: row index from one table keyed by the caller row, then a u8 column
     // from another table keyed by that index; the byte maps through a range
     // tree identical to MapValueToRank6's (inlined here in retail).
     // col0x22 is computed before the global test (retail hoists it).
-    const char* col0x22 = &lbl_eu_80500664[0x22];
+    const char* col0x22 = "rlt_lnd";
     u16 rowIdx;
     if (::cf::CfBdat::spFldNpcListFileData == 0) {
         rowIdx = 0;
@@ -667,10 +678,10 @@ u32 BdatGetRankByName(u32 row) {
     }
 
     // retail validates the raw base row here, then opens base+0x15
-    Bdat_GetTable_AA34(lbl_eu_80500664);
-    void* fp = getFP(&lbl_eu_80500664[0x15]);
+    (Bdat_GetTable_AA34)();
+    void* fp = getFP("landmarklist");
     void* result2 = getBdatStringColumnValue(
-        fp, &lbl_eu_80500664[0x0F],
+        fp, "mapID",
         reinterpret_cast<const void*>(static_cast<u32>(rowIdx)));
     u8 val = *reinterpret_cast<u8*>(&result2);
 
@@ -1076,21 +1087,21 @@ static inline u8 readBdatU8(const char* name, const char* col, u32 id) {
 u32 CheckEntryConditions(const char* name, u32 id) {
     if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
 
-    const char* c1 = &lbl_eu_80500664[0x2A];
+    const char* c1 = "flg_s";
     u16 v1 = readBdatU16(name, c1, id);
-    const char* c2 = &lbl_eu_80500664[0x30];
+    const char* c2 = "cnd_questID";
     u16 v2 = readBdatU16(name, c2, id);
-    const char* c3 = &lbl_eu_80500664[0x3C];
+    const char* c3 = "flg_famous";
     u8 v3 = readBdatU8(name, c3, id);
-    const char* c4 = &lbl_eu_80500664[0x47];
+    const char* c4 = "cnd_famous";
     u16 v4 = readBdatU16(name, c4, id);
-    const char* c5 = &lbl_eu_80500664[0x52];
+    const char* c5 = "npcmeetID1";
     u16 v5 = readBdatU16(name, c5, id);
-    const char* c6 = &lbl_eu_80500664[0x5D];
+    const char* c6 = "npcmeetID2";
     u16 v6 = readBdatU16(name, c6, id);
-    const char* c7 = &lbl_eu_80500664[0x68];
+    const char* c7 = "flg_relate";
     u16 v7 = readBdatU16(name, c7, id);
-    const char* c8 = &lbl_eu_80500664[0x73];
+    const char* c8 = "cnd_relate";
     u8 v8 = readBdatU8(name, c8, id);
 
     // Retail sums the eight cells in this exact pairwise grouping.
@@ -1106,7 +1117,7 @@ u32 CheckEntryConditions(const char* name, u32 id) {
 
     u32 flag = 0;
     if (v5 != 0) {
-        void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x7E], (const char*)v5);
+        void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, "rlt_meet", (const char*)v5);
         u16 val = *(u16*)&result;
         if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
             flag = 1;
@@ -1117,7 +1128,7 @@ u32 CheckEntryConditions(const char* name, u32 id) {
     {
         u32 flag2 = 0;
         if (v6 != 0) {
-            void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x7E], (const char*)v6);
+            void* result = getBdatStringColumnValue((void*)::cf::CfBdat::spFldNpcListFileData, "rlt_meet", (const char*)v6);
             u16 val = *(u16*)&result;
             if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
                 flag2 = 1;
@@ -1136,22 +1147,22 @@ u32 func_80138574(const char* name, u32 id) {
 
     u8 v1 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x87], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "main_PC", (const char*)id);
         v1 = *(u8*)&result;
     }
     if (v1 != 0 && v1 != player->unk8C_3) return 0;
 
     u16 v2 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x8F], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "scenario_s", (const char*)id);
         v2 = *(u16*)&result;
     }
     u16 v3 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x9A], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "scenario_e", (const char*)id);
         v3 = *(u16*)&result;
     }
 
@@ -1160,30 +1171,30 @@ u32 func_80138574(const char* name, u32 id) {
 
     u8 v4 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xA5], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "type", (const char*)id);
         v4 = *(u8*)&result;
     }
     if (v4 == 5) {
-        void* fp = getFP(&lbl_eu_80500664[0xAA]);
+        void* fp = getFP("FLD_valpoplist");
         u16 key = 0;
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xB9], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue((void*)name, "marker", (const char*)id);
             key = *(u16*)&result;
         }
         u8 v5 = 0;
         if (fp != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue(fp, &lbl_eu_80500664[0xC0], (const char*)key);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue(fp, "popTime", (const char*)key);
             v5 = *(u8*)&result;
         }
         if (v5 != 0 && v5 != CfT_DispatchFrameCounts()) return 0;
 
         u8 v6 = 0;
         if (fp != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue(fp, &lbl_eu_80500664[0xC8], (const char*)key);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue(fp, "wtrType", (const char*)key);
             v6 = *(u8*)&result;
         }
         if (v6 != 0 && v6 != (u16)getReloadParam0()) return 0;
@@ -1194,64 +1205,64 @@ u32 func_80138574(const char* name, u32 id) {
         if (tick >= 21) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xD0], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_21", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 18) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xDA], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_18", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 15) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xE4], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_15", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 12) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xEE], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_12", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 9) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xF8], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_9", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 6) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x101], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_6", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else if (tick >= 3) {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x10A], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_3", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
         } else {
             u8 v = 0;
             if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x113], (const char*)id);
+                (Bdat_GetTable_AA34)();
+                void* result = getBdatStringColumnValue((void*)name, "OCLOCK_0", (const char*)id);
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
@@ -1260,53 +1271,53 @@ u32 func_80138574(const char* name, u32 id) {
 
     u16 v7 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x11C], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "quest_no", (const char*)id);
         v7 = *(u16*)&result;
     }
     if (v7 != 0) {
         u8 v8 = 0;
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x125], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue((void*)name, "quest", (const char*)id);
             v8 = *(u8*)&result;
         }
         if ((CtrlRemote_TouchBitByArg(v7 + 0x220) & 0xFF) != v8) return 0;
     }
     u8 v9 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x12B], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "select_no", (const char*)id);
         v9 = *(u8*)&result;
     }
     if (v9 != 0) {
         u8 v10 = 0;
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x135], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue((void*)name, "select", (const char*)id);
             v10 = *(u8*)&result;
         }
         if ((CtrlRemote_TouchBitByArg(v9 + 0x798) & 0xFF) != v10) return 0;
     }
     u8 v11 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x13C], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "popular_no", (const char*)id);
         v11 = *(u8*)&result;
     }
     if (v11 != 0) {
         u16 v12 = 0;
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x147], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue((void*)name, "popular", (const char*)id);
             v12 = *(u16*)&result;
         }
         if ((u16)CtrlRemote_TouchBitByArg(v11 + 0x21) < v12) return 0;
     }
     u16 v13 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x14F], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "npcmeet_no", (const char*)id);
         v13 = *(u16*)&result;
     }
     if (v13 != 0) {
@@ -1314,48 +1325,52 @@ u32 func_80138574(const char* name, u32 id) {
     }
     u8 v14 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x15A], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "col6_h_no", (const char*)id);
         v14 = *(u8*)&result;
     }
     if (v14 != 0) {
         u16 v15 = 0;
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x164], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            void* result = getBdatStringColumnValue((void*)name, "col6_h", (const char*)id);
             v15 = *(u16*)&result;
         }
         if ((u16)CtrlRemote_TouchBitByArg(v14 + 0x7FC) < v15) return 0;
     }
     u8 v16 = 0;
     if (name != NULL) {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-        void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x16B], (const char*)id);
+        (Bdat_GetTable_AA34)();
+        void* result = getBdatStringColumnValue((void*)name, "col6_k_no", (const char*)id);
         v16 = *(u8*)&result;
     }
     if (v16 != 0) {
         if (name != NULL) {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x175], (const char*)id);
+            (Bdat_GetTable_AA34)();
+            getBdatStringColumnValue((void*)name, "col6_k", (const char*)id);
         }
         if (CtrlRemote_TouchBitByArg(v16 + 0x2578) == 0) return 0;
     }
     return 1;
 }
 
-char* GetBdatNameByNumId(const char* str) {
-    int v = atoi(str);
-    if (v <= 0) return (char*)str;
-    const char* base = lbl_eu_80500664;
-    const char* col = base + 0x17C;
-    const char* file = base + 0x181;
-    Bdat_GetTable_AA34(base);
+// MNU_name row -> its "name" text.
+static inline char* BdatMenuName(int v) {
+    const char* col = "name";
+    const char* file = "MNU_name";
+    (Bdat_GetTable_AA34)();
     void* fp = getFP(file);
     return (char*)(getBdatStringColumnValue)(fp, col, v);
 }
 
+char* GetBdatNameByNumId(const char* str) {
+    int v = atoi(str);
+    if (v <= 0) return (char*)str;
+    return BdatMenuName(v);
+}
+
 int BdatGetSexFlag(u32 row) {
-    const char* col = &lbl_eu_80500664[0x18A];
+    const char* col = "rlt_sex";
     u8* src = (u8*)::cf::CfBdat::spFldNpcListFileData;
     if (src == 0) {
         return 0;
@@ -1369,7 +1384,7 @@ u32 MapSexFlagGroup(u32 row) {
     u8 v = 0;
     if (::cf::CfBdat::spFldNpcListFileData != 0) {
         Bdat_GetTable_AA34((const char*)row);
-        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spFldNpcListFileData, &lbl_eu_80500664[0x18A], row);
+        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spFldNpcListFileData, "rlt_sex", row);
         v = *(u8*)&result;
     }
     u32 result = 0;
@@ -1406,29 +1421,29 @@ u32 MapSexFlagGroup(u32 row) {
 char* MakeTplNameSysFile(u32 row) {
     if (gSysFileListBdat == 0) {
         Bdat_GetTable_AA34((const char*)row);
-        gSysFileListBdat = (u32)getFP(&lbl_eu_80500664[0x192]);
+        gSysFileListBdat = (u32)getFP("SYS_filelist");
     }
-    const char* col = &lbl_eu_80500664[0x19F];
+    const char* col = "filename";
     u32 fp = gSysFileListBdat;
     char* result;
     if (fp == 0) {
         result = NULL;
     } else {
-        // retail: bl Bdat_GetTable_AA34 with no arg move - r3 already holds
-        // &lbl_eu_80500664[0] from the shared base computation with col
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+        (Bdat_GetTable_AA34)();
         result = (char*)(getBdatStringColumnValue)((void*)fp, col, row);
     }
-    sprintf(&gTplNameBuffer[0], &lbl_eu_80500664[0x1A8], result);
+    sprintf(&gTplNameBuffer[0], "%s.tpl", result);
     return &gTplNameBuffer[0];
 }
 
-char* MakeIconTplName(u32 row) {
+// Link-dead in retail (keeps its "filename_1" string-pool slot; PLAN 17.8):
+// the first-icon sibling of MakeIconTplName.
+char* MakeIconTplName1(u32 row) {
     if (gSysIconListBdat == 0) {
         (Bdat_GetTable_AA34)();
-        gSysIconListBdat = (u32)getFP(&lbl_eu_80500664[0x1AF]);
+        gSysIconListBdat = (u32)getFP("SYS_iconlist");
     }
-    const char* col = &lbl_eu_80500664[0x1C7];
+    const char* col = "filename_1";
     BdatHeader* fp = (BdatHeader*)gSysIconListBdat;
     char* result;
     if (fp == NULL) {
@@ -1437,7 +1452,25 @@ char* MakeIconTplName(u32 row) {
         (Bdat_GetTable_AA34)();
         result = (char*)(getBdatStringColumnValue)(fp, col, row);
     }
-    sprintf(&gIconNameBuffer[0], &lbl_eu_80500664[0x1A8], result);
+    sprintf(&gIconNameBuffer[0], "%s.tpl", result);
+    return &gIconNameBuffer[0];
+}
+
+char* MakeIconTplName(u32 row) {
+    if (gSysIconListBdat == 0) {
+        (Bdat_GetTable_AA34)();
+        gSysIconListBdat = (u32)getFP("SYS_iconlist");
+    }
+    const char* col = "filename_2";
+    BdatHeader* fp = (BdatHeader*)gSysIconListBdat;
+    char* result;
+    if (fp == NULL) {
+        result = NULL;
+    } else {
+        (Bdat_GetTable_AA34)();
+        result = (char*)(getBdatStringColumnValue)(fp, col, row);
+    }
+    sprintf(&gIconNameBuffer[0], "%s.tpl", result);
     return &gIconNameBuffer[0];
 }
 
@@ -1526,7 +1559,7 @@ extern u8 gSlotItemCount;
 u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
 
 u16 BdatGetItemType(u32 row) {
-    const char* col = &lbl_eu_80500664[0x1D2];
+    const char* col = "itemType";
     u8* src = (u8*)::cf::CfBdat::spItmItemListFileData;
     if (src == 0) {
         return 0;
@@ -1537,7 +1570,7 @@ u16 BdatGetItemType(u32 row) {
 }
 
 u16 BdatGetItemId(u32 row) {
-    const char* col = &lbl_eu_80500664[0x1DB];
+    const char* col = "itemID";
     u8* src = (u8*)::cf::CfBdat::spItmItemListFileData;
     if (src == 0) {
         return 0;
@@ -1551,7 +1584,7 @@ u32 LookupItemTypeTable(u32 row) {
     u32 v = 0;
     if (::cf::CfBdat::spItmItemListFileData != 0) {
         Bdat_GetTable_AA34((const char*)row);
-        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80500664[0x1D2], row);
+        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, "itemType", row);
         v = *(u16*)&result;
     }
     switch (v) {
@@ -1576,7 +1609,7 @@ u32 LookupItemTypeTable(u32 row) {
 
 char* BuildItemNameStr(u32 row) {
     u32 a = LookupItemTypeTable(row);
-    const char* col1DB = &lbl_eu_80500664[0x1DB];
+    const char* col1DB = "itemID";
     u16 b;
     if (::cf::CfBdat::spItmItemListFileData == 0) {
         b = 0;
@@ -1586,38 +1619,38 @@ char* BuildItemNameStr(u32 row) {
         b = *(u16*)&r;
     }
     u16 c;
-    const char* col1D2 = &lbl_eu_80500664[0x1D2];
+    const char* col1D2 = "itemType";
     if (::cf::CfBdat::spItmItemListFileData == 0) {
         c = 0;
     } else {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+        (Bdat_GetTable_AA34)();
         void* r = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, col1D2, row);
         c = *(u16*)&r;
     }
     void* d0 = 0;
-    const char* col17C = &lbl_eu_80500664[0x17C];
+    const char* col17C = "name";
     if (a == 0) {
         d0 = 0;
     } else {
-        Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+        (Bdat_GetTable_AA34)();
         d0 = getBdatStringColumnValue((void*)a, col17C, (const char*)(u32)b);
     }
-    sprintf(&gItemNameBuffer[0], &lbl_eu_80500664[0], d0);
+    sprintf(&gItemNameBuffer[0], "%s", d0);
     if (c == 3) {
         u8 d;
         void* rv;
         if (::cf::CfBdat::spItmItemListFileData == 0) {
             d = 0;
         } else {
-            Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-            rv = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80500664[0x1E2], row);
+            (Bdat_GetTable_AA34)();
+            rv = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, "rankType", row);
             d = *(u8*)&rv;
         }
         Bdat_GetTable_AA34((const char*)rv);
-        void* fp = getFP(&lbl_eu_80500664[0x1EB]);
+        void* fp = getFP("MNU_item");
         void* r2 = getBdatStringColumnValue(fp, col17C,
                                            (const char*)(0x1E - (d - 1)));
-        sprintf(&gItemNameBuffer[0], &lbl_eu_80500664[0x1F4], &gItemNameBuffer[0], r2);
+        sprintf(&gItemNameBuffer[0], "%s%s", &gItemNameBuffer[0], r2);
     }
     return &gItemNameBuffer[0];
 }
@@ -1782,7 +1815,7 @@ f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 d) {
 
 extern "C" void InitCol6LodTables(const char* arg) {
     Bdat_GetTable_AA34(arg);
-    getFP(&lbl_eu_80500664[0x1F9]);
+    getFP("CL6_uplist");
     UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
     if (gm == NULL) return;
 
@@ -2093,37 +2126,40 @@ int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
 }
 
 u16 LookupRelateValue(u16 arg1, u16 arg2) {
-    const char* col204 = &lbl_eu_80500664[0x204];
+    const char* col204 = "flg_s1";
     int flag = 0;
-    const char* fpName = &lbl_eu_80500664[0x20B];
-    Bdat_GetTable_AA34((const char*)arg1);
+    const char* fpName = "JNL_PCrelatelist";
+    (Bdat_GetTable_AA34)();
     void* fp = getFP(fpName);
     void* r = getBdatStringColumnValue(fp, col204, (const char*)5);
-    u16 row0 = *(u16*)&r;
-    if (CtrlRemote_TouchBitByArg(0x20) >= row0) flag = 1;
+    if (CtrlRemote_TouchBitByArg(0x20) >= *(u16*)&r) flag = 1;
 
-    u32 arrA[2] = { (u32)sFacePaneN01, (u32)sFacePaneM01 };
-    u32 arrB[2] = { (u32)sFacePaneN02, (u32)sFacePaneM02 };
-    void* fp2 = getFP(&lbl_eu_80500664[0x21C]);
-    u32 colA = arrA[flag];
-    u32 colB = arrB[flag];
+    const char* arrA[2] = { sFacePaneN01, sFacePaneM01 };
+    const char* arrB[2] = { sFacePaneN02, sFacePaneM02 };
+    void* fp2 = getFP("JNL_PClinelist");
+    const char* colA = arrA[flag];
+    const char* colB = arrB[flag];
     s16 result = -1;
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 v1 = 0;
-        if (fp2 != 0) {
-            Bdat_GetTable_AA34((const char*)fp2);
-            void* r1 = getBdatStringColumnValue(fp2, (const char*)colA, (const char*)(u32)i);
+        u16 v1;
+        if (fp2 == 0) {
+            v1 = 0;
+        } else {
+            (Bdat_GetTable_AA34)();
+            void* r1 = getBdatStringColumnValue(fp2, colA, (const char*)(u32)i);
             v1 = *(u16*)&r1;
         }
-        u16 v2 = 0;
-        if (fp2 != 0) {
-            Bdat_GetTable_AA34((const char*)fp2);
-            void* r2 = getBdatStringColumnValue(fp2, (const char*)colB, (const char*)(u32)i);
+        u16 v2;
+        if (fp2 == 0) {
+            v2 = 0;
+        } else {
+            (Bdat_GetTable_AA34)();
+            void* r2 = getBdatStringColumnValue(fp2, colB, (const char*)(u32)i);
             v2 = *(u16*)&r2;
         }
-        u16 a = (u16)(v1 + 0xFF91);
-        u16 b = (u16)(v2 + 0xFF91);
-        if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
+        int a = v1 + 0xFF91;
+        int b = v2 + 0xFF91;
+        if (((u16)a == arg1 && (u16)b == arg2) || ((u16)a == arg2 && (u16)b == arg1)) {
             result = (s16)CtrlRemote_TouchBitByArg(i + 0x28);
             break;
         }
@@ -2133,36 +2169,36 @@ u16 LookupRelateValue(u16 arg1, u16 arg2) {
 }
 
 void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
-    const char* col204 = &lbl_eu_80500664[0x204];
+    const char* col204 = "flg_s1";
     int flag = 0;
-    const char* fpName = &lbl_eu_80500664[0x20B];
+    const char* fpName = "JNL_PCrelatelist";
     Bdat_GetTable_AA34((const char*)arg1);
     void* fp = getFP(fpName);
     void* r = getBdatStringColumnValue(fp, col204, (const char*)5);
     u16 row0 = *(u16*)&r;
     if (CtrlRemote_TouchBitByArg(0x20) >= row0) flag = 1;
 
-    u32 arrA[2] = { (u32)sFacePaneN01, (u32)sFacePaneM01 };
-    u32 arrB[2] = { (u32)sFacePaneN02, (u32)sFacePaneM02 };
-    void* fp2 = getFP(&lbl_eu_80500664[0x21C]);
-    u32 colA = arrA[flag];
-    u32 colB = arrB[flag];
+    const char* arrA[2] = { sFacePaneN01, sFacePaneM01 };
+    const char* arrB[2] = { sFacePaneN02, sFacePaneM02 };
+    void* fp2 = getFP("JNL_PClinelist");
+    const char* colA = arrA[flag];
+    const char* colB = arrB[flag];
     for (u8 i = 1; i <= 0x15; i++) {
         u16 v1 = 0;
         if (fp2 != 0) {
             Bdat_GetTable_AA34((const char*)fp2);
-            void* r1 = getBdatStringColumnValue(fp2, (const char*)colA, (const char*)(u32)i);
+            void* r1 = getBdatStringColumnValue(fp2, colA, (const char*)(u32)i);
             v1 = *(u16*)&r1;
         }
         u16 v2 = 0;
         if (fp2 != 0) {
             Bdat_GetTable_AA34((const char*)fp2);
-            void* r2 = getBdatStringColumnValue(fp2, (const char*)colB, (const char*)(u32)i);
+            void* r2 = getBdatStringColumnValue(fp2, colB, (const char*)(u32)i);
             v2 = *(u16*)&r2;
         }
-        u16 a = (u16)(v1 + 0xFF91);
-        u16 b = (u16)(v2 + 0xFF91);
-        if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
+        int a = v1 + 0xFF91;
+        int b = v2 + 0xFF91;
+        if (((u16)a == arg1 && (u16)b == arg2) || ((u16)a == arg2 && (u16)b == arg1)) {
             u8 idx = i + 0x28;
             s16 v = (s16)CtrlRemote_TouchBitByArg(idx);
             s16 nv = (s16)(v + (s8)delta);
@@ -2175,40 +2211,34 @@ void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
 }
 
 void FetchRelatePair(u8* out1, u8* out2, int idx) {
-    // Retail derives every table/column name from the string-table base
-    // lbl_eu_80500664 (no 4th param); the base address is re-materialized
-    // per use (no persistent copy). The four column-name words are read
-    // into two stack arrays AFTER the unlock check, indexed by the flag.
+    // The two face-pane column-name arrays are read AFTER the unlock check,
+    // indexed by the flag.
     int flag = 0;
     u32 row = idx - 0x28;
     Bdat_GetTable_AA34((const char*)out1);
-    void* fp = getFP(&lbl_eu_80500664[0x20B]);
-    void* r = getBdatStringColumnValue(fp, &lbl_eu_80500664[0x204],
+    void* fp = getFP("JNL_PCrelatelist");
+    void* r = getBdatStringColumnValue(fp, "flg_s1",
                                        (const char*)5);
     u16 row0 = *(u16*)&r;
     if (CtrlRemote_TouchBitByArg(0x20) >= row0) flag = 1;
 
-    u32 arrB[2];
-    u32 arrA[2];
-    arrA[0] = (u32)sFacePaneN01;
-    arrA[1] = (u32)sFacePaneM01;
-    arrB[0] = (u32)sFacePaneN02;
-    arrB[1] = (u32)sFacePaneM02;
+    const char* arrA[2] = { sFacePaneN01, sFacePaneM01 };
+    const char* arrB[2] = { sFacePaneN02, sFacePaneM02 };
 
-    void* fp2 = getFP(&lbl_eu_80500664[0x21C]);
-    u32 colA = arrA[flag];
+    void* fp2 = getFP("JNL_PClinelist");
+    const char* colA = arrA[flag];
     u16 v1 = 0;
     if (fp2 != 0) {
         Bdat_GetTable_AA34((const char*)fp2);
-        void* r1 = getBdatStringColumnValue(fp2, (const char*)colA,
+        void* r1 = getBdatStringColumnValue(fp2, colA,
                                             (const char*)row);
         v1 = *(u16*)&r1;
     }
-    u32 colB = arrB[flag];
+    const char* colB = arrB[flag];
     u16 v2 = 0;
     if (fp2 != 0) {
         Bdat_GetTable_AA34((const char*)fp2);
-        void* r2 = getBdatStringColumnValue(fp2, (const char*)colB,
+        void* r2 = getBdatStringColumnValue(fp2, colB,
                                             (const char*)row);
         v2 = *(u16*)&r2;
     }
@@ -2253,8 +2283,8 @@ void RevealMinimapArea() {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = 0;
     if (bdat != NULL) {
-        Bdat_GetTable_AA34((const char*)(tbl + 0x22B));
-        void* r = getBdatStringColumnValue(bdat, (const char*)(tbl + 0x22B),
+        (Bdat_GetTable_AA34)();
+        void* r = getBdatStringColumnValue(bdat, "minimap_origin",
                                            (const char*)(u32)flag);
         row = *(u16*)&r;
     }
@@ -2263,8 +2293,8 @@ void RevealMinimapArea() {
 
     u8 col2 = 0;
     if (bdat != NULL) {
-        Bdat_GetTable_AA34((const char*)(tbl + 0x23A));
-        void* r = getBdatStringColumnValue(bdat, (const char*)(tbl + 0x23A),
+        (Bdat_GetTable_AA34)();
+        void* r = getBdatStringColumnValue(bdat, "minimap_rate",
                                            (const char*)(u32)flag);
         col2 = *(u8*)&r;
     }
@@ -2286,7 +2316,7 @@ void RevealMinimapArea() {
     void* fp = getFP((const char*)name);
     u8 n = (u8)Bdat_GetMaxRow_B1EC((void*)fp);
 
-    const char* colName = (const char*)(tbl + 0x247);
+    const char* colName = "height";
     u8 idx = 0;
     for (u8 i = 1; i <= n; i++) {
         s16 v = 0;
@@ -2307,7 +2337,8 @@ void RevealMinimapArea() {
     u16 q = prev / 24;
     // kept in a local so MWCC holds it in an fpr across the whole loop
     f32 cell = 64.0f;
-    f32 R = (f32)(0.5 * (cell * sqrt(2.0)));
+    f64 sq = sqrt(2.0);
+    f32 R = (f32)(0.5 * (cell * sq));
     f32 R2 = R * R;
     u32 baseOff = (idx - 1) * 0x240;
 
@@ -2347,6 +2378,22 @@ void RevealMinimapArea() {
             }
         }
     }
+}
+
+// Link-dead in retail (keeps its Colony 6 material string-pool slots;
+// PLAN 17.8): one upgrade row's money cost and its material/number pair.
+u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
+    char col[16];
+    (Bdat_GetTable_AA34)();
+    BdatHeader* fp = (BdatHeader*)getFP("CL6_materiallist");
+    u32 money = (u32)getBdatStringColumnValue(fp, "money", (const char*)row);
+    sprintf(col, "material%d", slot);
+    u32 m = (u32)getBdatStringColumnValue(fp, col, (const char*)row);
+    *item = *(u16*)&m;
+    sprintf(col, "number%d", slot);
+    u32 c = (u32)getBdatStringColumnValue(fp, col, (const char*)row);
+    *count = *(u16*)&c;
+    return money;
 }
 
 extern "C" void SetMapAllBits(u32 v) {
@@ -2481,15 +2528,17 @@ void TryRevealMapArea(u8 v) {
     if (v == 0) {
         return;
     } else if (v <= 0x1D) {
-        void* fp = getFP(&lbl_eu_80500664[0x15]);
+        void* fp = getFP("landmarklist");
         int n = Bdat_GetMaxRow_B1EC((void*)fp);
         u8 count = 0;
         u8 good = 0;
         for (int i = 1; i <= n; i++) {
-            u8 c = 0;
-            if (fp != 0) {
-                Bdat_GetTable_AA34((const char*)fp);
-                void* r = getBdatStringColumnValue(fp, &lbl_eu_80500664[0x0F],
+            u8 c;
+            if (fp == 0) {
+                c = 0;
+            } else {
+                (Bdat_GetTable_AA34)();
+                void* r = getBdatStringColumnValue(fp, "mapID",
                                                    (const char*)(u32)i);
                 c = *(u8*)&r;
             }
@@ -2566,19 +2615,20 @@ void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res,
 }
 
 int StepAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
+    int ret = 1;
     nw4r::lyt::AnimationLink* t = FindAnimLink(pane, res);
-    if (t != 0) {
-        nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
-        f32 f = anim->GetFrame();
-        u16 fs = anim->GetFrameSize();
-        f32 limit = (f32)(u32)(fs - 1);
-        if (f >= limit) return 1;
-        f32 d = f + 1.0f;
-        if (d > limit) d = limit;
-        SetAnimLinkFrame(pane, res, d);
-        return 0;
+    if (t == 0) {
+        return 1;
     }
-    return 1;
+    nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
+    f32 f = anim->GetFrame();
+    f32 limit = (f32)(s32)(anim->GetFrameSize() - 1);
+    f32 one = 1.0f;
+    if (f < limit) {
+        SetAnimLinkFrame(pane, res, nw4r::ut::Min(limit, f + one));
+        ret = 0;
+    }
+    return ret;
 }
 
 void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
@@ -2761,78 +2811,6 @@ __attribute__((used)) extern const void* const sMinimapPtrTable34[34] = {
 // 0x80500630: 13-entry float table (GetFloatTableEntry copies it to the stack).
 __attribute__((used)) const FloatTable13 sRankFloatTable = {{1.5f, 2.0f, 1.7f, 1.7f, 3.7f, 1.5f, 1.9f, 1.7f, 1.7f, 1.6f, 1.5f, 1.7f, 1.7f}};
 
-// 0x80500664: BDAT column-name pool (68 NUL-separated strings, tail-padded).
-__attribute__((used))
-extern const char lbl_eu_80500664[0x27C] =
-    /* 0x000 */ "%s\0"
-    /* 0x003 */ "TXT\0"
-    /* 0x007 */ "%d\0"
-    /* 0x00A */ "%.1f\0"
-    /* 0x00F */ "mapID\0"
-    /* 0x015 */ "landmarklist\0"
-    /* 0x022 */ "rlt_lnd\0"
-    /* 0x02A */ "flg_s\0"
-    /* 0x030 */ "cnd_questID\0"
-    /* 0x03C */ "flg_famous\0"
-    /* 0x047 */ "cnd_famous\0"
-    /* 0x052 */ "npcmeetID1\0"
-    /* 0x05D */ "npcmeetID2\0"
-    /* 0x068 */ "flg_relate\0"
-    /* 0x073 */ "cnd_relate\0"
-    /* 0x07E */ "rlt_meet\0"
-    /* 0x087 */ "main_PC\0"
-    /* 0x08F */ "scenario_s\0"
-    /* 0x09A */ "scenario_e\0"
-    /* 0x0A5 */ "type\0"
-    /* 0x0AA */ "FLD_valpoplist\0"
-    /* 0x0B9 */ "marker\0"
-    /* 0x0C0 */ "popTime\0"
-    /* 0x0C8 */ "wtrType\0"
-    /* 0x0D0 */ "OCLOCK_21\0"
-    /* 0x0DA */ "OCLOCK_18\0"
-    /* 0x0E4 */ "OCLOCK_15\0"
-    /* 0x0EE */ "OCLOCK_12\0"
-    /* 0x0F8 */ "OCLOCK_9\0"
-    /* 0x101 */ "OCLOCK_6\0"
-    /* 0x10A */ "OCLOCK_3\0"
-    /* 0x113 */ "OCLOCK_0\0"
-    /* 0x11C */ "quest_no\0"
-    /* 0x125 */ "quest\0"
-    /* 0x12B */ "select_no\0"
-    /* 0x135 */ "select\0"
-    /* 0x13C */ "popular_no\0"
-    /* 0x147 */ "popular\0"
-    /* 0x14F */ "npcmeet_no\0"
-    /* 0x15A */ "col6_h_no\0"
-    /* 0x164 */ "col6_h\0"
-    /* 0x16B */ "col6_k_no\0"
-    /* 0x175 */ "col6_k\0"
-    /* 0x17C */ "name\0"
-    /* 0x181 */ "MNU_name\0"
-    /* 0x18A */ "rlt_sex\0"
-    /* 0x192 */ "SYS_filelist\0"
-    /* 0x19F */ "filename\0"
-    /* 0x1A8 */ "%s.tpl\0"
-    /* 0x1AF */ "SYS_iconlist\0"
-    /* 0x1BC */ "filename_1\0"
-    /* 0x1C7 */ "filename_2\0"
-    /* 0x1D2 */ "itemType\0"
-    /* 0x1DB */ "itemID\0"
-    /* 0x1E2 */ "rankType\0"
-    /* 0x1EB */ "MNU_item\0"
-    /* 0x1F4 */ "%s%s\0"
-    /* 0x1F9 */ "CL6_uplist\0"
-    /* 0x204 */ "flg_s1\0"
-    /* 0x20B */ "JNL_PCrelatelist\0"
-    /* 0x21C */ "JNL_PClinelist\0"
-    /* 0x22B */ "minimap_origin\0"
-    /* 0x23A */ "minimap_rate\0"
-    /* 0x247 */ "height\0"
-    /* 0x24E */ "CL6_materiallist\0"
-    /* 0x25F */ "money\0"
-    /* 0x265 */ "material%d\0"
-    /* 0x270 */ "number%d\0"
-;
 /* ===== END typified .rodata ===== */
 // ---------- typified .bss/.sdata/.sbss (retail sizes) ----------
 // Retail section order: .bss (3 buffers) -> .sdata (flag + table base)

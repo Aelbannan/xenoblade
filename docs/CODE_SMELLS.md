@@ -17,7 +17,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `self`/register-style params | 1166 |
 | `void*` (params + locals) | 3413 |
 | raw pointer offset arithmetic | 882 |
-| deref-through-cast arithmetic | 217 |
+| deref-through-cast arithmetic | 216 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2270 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1758  |  inside accepted functions: **319**  |  unmatched: 1439
+- expression sites: 1761  |  inside accepted functions: **319**  |  unmatched: 1442
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 614 | 157 |
-| `ptr_offset_deref` | 391 | 69 |
-| `cast_byte_offset_deref` | 352 | 33 |
+| `cast_byte_ptr_arith` | 616 | 157 |
+| `ptr_offset_deref` | 393 | 69 |
+| `cast_byte_offset_deref` | 351 | 33 |
 | `subscript_on_cast` | 196 | 17 |
 | `reinterpret_arith` | 191 | 35 |
 | `cast_int_arith` | 14 | 8 |
@@ -167,7 +167,7 @@ Top TUs by view debt:
 | libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 19 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 28 | 4 | 26 | 19 | 10 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 95 | 9 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 28 | 4 | 26 | 19 | 9 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 98 | 9 |
 | libs/monolib/src/core/code_804EE558.cpp | 17 | 5 | 0 | 27 | 3 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 75 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -959,13 +959,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/code_804DEDA8.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 10,
+  "deref_arith": 9,
   "extern_c_nonlbl_decl": 15,
   "extern_c_nonlbl_def": 28,
   "init_side_effect": 0,
   "pseudo_member": 23,
   "ptr_arith": 19,
-  "ptr_sites": 95,
+  "ptr_sites": 98,
   "ptr_sites_accepted": 9,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,

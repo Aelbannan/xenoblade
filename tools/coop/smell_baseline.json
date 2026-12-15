@@ -163,7 +163,7 @@
    "void_ptr": 3
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "deref_arith": 10,
+   "deref_arith": 9,
    "extern_c_nonlbl_decl": 15,
    "extern_c_nonlbl_def": 28,
    "pseudo_member": 23,

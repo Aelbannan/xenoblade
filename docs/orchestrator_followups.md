@@ -4507,3 +4507,31 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   clrlwi compare (the old comment said this was impossible).
 - CfObjectPc `resetArtsStatus` now passes `arts` to the base, as retail does (it passed nullptr).
 - code_80135FDC `SetAnimLinkFrame` matches once the material loop calls `GetAnimTransform()->SetFrame` on the link it found (it wrote through the material's own +8 field before).
+
+## Schedule-anim and menu-helper units (SCHED-1..3, MENU-POOL1, MENU-LIT1/2, 2026-12-15)
+
+- code_804DEDA8 (monolib schedule anim): flag bytes are bitfields (`mFlagBit03 = 1; mFlagBit07 = 0;`
+  gives retail's single lbz/ori/rlwinm/stb); a chained `a = b = c = schedZero;` matches retail's
+  one load + three stores; truthy float tests (`if (f)`) give retail's `fcmpu field, zero` order;
+  mSlot0C/0E are u16. FrameRate and InitRand08 are byte-identical but stay ◇: the unit's .sdata2
+  lacks 255.0f and the duplicate unsigned-magic double, both owned by the unwritten
+  SchedAnim_NoOp / AdvanceColor10 bodies (GQR paired-single color code, §17.6 PS backend).
+- code_80135FDC: the 0x27C BDAT column-name table at 0x80500664 is the TU's `@stringBase0`
+  (us/eu renamed, scope:local string_table). With real literals MWCC keeps the pool base and its
+  offsets in saved registers across calls, as retail does; the extern hand table forced
+  rematerialization. Pool order is first textual use. Four link-dead functions keep their
+  pool slots (PLAN §17.8): setLayoutTextBoxFloat ("%.1f"), GetLandmarkMapId ("mapID",
+  "landmarklist" ahead of BdatGetRankByName's "rlt_lnd"), MakeIconTplName1 ("filename_1"),
+  GetCol6MaterialCost (CL6_materiallist/money/material%d/number%d). Names are guesses.
+- Bdat_GetTable_AA34 calls whose old argument was the table base are now plain no-argument calls
+  `(Bdat_GetTable_AA34)()`; the other call sites still pass a value through the cast macro and
+  should be converted the same way as their functions are reworked.
+- The Relate trio's face-pane column arrays are `const char* arr[2] = { sFacePaneN01, ... }`
+  (sdata2 initializers with relocs, as retail). Open: their compares use cmpw in retail
+  (signed int compare), ours cmplw; and the col/v1 register order.
+- RevealMinimapArea read "minimap_origin"/"minimap_rate"/"height" through `sSjisWordTable + off`
+  (wrong relocation); now literals. The sqrt(2.0) is a separate `f64 sq` so 2.0 pools before 0.5.
+- The pool's symbol size is 0x279 (the string bytes); the 3 bytes up to 0x805008E0 are alignment
+  padding before CUIWindowManager. objdiff scores the unit's .rodata 99.93% because ours ends
+  before that padding (same as CMenuEnemyState's pool), so matched_data_percent drops by this
+  unit's 2008 bytes even though the linked bytes are identical.

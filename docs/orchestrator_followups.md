@@ -4787,4 +4787,23 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   sign/index uninitialised until a slab sets them, as retail does.
 - Hypothesis for the open `field_0x3c_p` reload after VEC3Scale/VEC3Sub: retail's nw4r asm
   helpers may address memory with raw offsets (`0(pOut)`) rather than `VEC3.x(pOut)`, so MWCC
-  treats them as clobbering memory. Not tried, because it means editing the shared nw4r header.
+  treats them as clobbering memory. Tried later as a temporary header edit (reverted): no
+  change. `-ipa`, `-inline auto`, `volatile_asm on` and the Wii/1.0, 1.0a and 1.1 compilers
+  also leave the reload out. Reading the proc through another union member forces a reload,
+  so CSE keys on the access path, but nothing natural reproduces retail's. Left open.
+- Float zero tests: `if (x)` / `!x` give retail's `fcmpu val,0`; `x != 0.0f` gives
+  `fcmpu 0,val`. Most sites in code_804A7878 use the truthy form (19 converted, all gains).
+- Retail sometimes writes a squared length as `VEC3Dot(&d, &d)` rather than `VEC3LenSq`; the
+  shared paired-single load plus a `ps_mr` copy is the tell (ColiTestSegmentCapsule).
+- ColiClipSegmentStrip clamps with a min/max macro pair in nw4r::ut operand order: retail
+  re-evaluates the inner max on the not-above-one path, which a function call cannot give.
+  The old C also missed the third refine step of the both-out-of-range branch; restored.
+  The invented `v3_*` helpers were removed in favour of the nw4r VEC3 calls.
+- Retail's compiler treats every inline asm block (nw4r VEC3Add/Sub/Scale, FAbs) as a memory
+  clobber: loads after one are re-read (the proc pointer after VEC3Scale, `diff[k]` after FAbs
+  in ColiCastRayAabb, the partner radius in ColiSweepSphereCylinder). Our setup never re-reads.
+  The GC 3.0a compilers do not help either. This explains most of the remaining coli
+  residuals; source is written the natural way and the reloads are left open.
+- ColiSweepCapsulePair: the discriminant is `t1 * t1 - denom * discBase`; the old C dropped
+  the `denom` factor (behaviour fix). ColiCastRayAabb's per-axis inverse is a 3-step loop that
+  MWCC unrolls, the slab test runs on `val != 0` first, and the hit axis is left uninitialised.

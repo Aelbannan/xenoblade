@@ -838,15 +838,18 @@ inline void CFloorMapMarkerLayout::ReleaseGroup(const char* name) {
         if (group == NULL)
             return;
     }
-    nw4r::lyt::Pane::PaneList& kids = ((group != NULL) ? group : pane)->GetChildList();
+    nw4r::lyt::Pane::PaneList& kids = (group != NULL) ? group->GetChildList() : pane->GetChildList();
     for (nw4r::lyt::Pane::PaneList::Iterator it = kids.GetBeginIter(); it != kids.GetEndIter();) {
-        nw4r::lyt::Pane::PaneList::Iterator cur = it++;
-        nw4r::lyt::Pane* marker = mpLayout->GetRootPane()->FindPaneByName(cur->GetName(), 1);
+        nw4r::lyt::Pane::PaneList::Iterator next = it;
+        ++next;
+        nw4r::lyt::Pane* marker = mpLayout->GetRootPane()->FindPaneByName(it->GetName(), 1);
         if (marker != NULL && marker->GetParent() != NULL) {
             marker->GetParent()->RemoveChild(marker);
-            delete marker;
+            // Destroy in place; CLibLayout owns the storage and frees it.
+            marker->~Pane();
             CLibLayout::deleteTextboxOrPicture(marker);
         }
+        it = next;
     }
 }
 
@@ -870,7 +873,7 @@ void CFloorMapMarkerLayout::ReleaseMarkers() {
     nw4r::lyt::Pane* root = mpLayout->GetRootPane()->FindPaneByName("ico_root", 1);
     if (root != NULL && root->GetParent() != NULL) {
         root->GetParent()->RemoveChild(root);
-        delete root;
+        root->~Pane();
         CLibLayout::deleteTextboxOrPicture(root);
     }
 
@@ -1049,14 +1052,17 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
 // translate up to the layout root, and pick the first pane inside the hit
 // radius. The trailing digits of that pane's name are the row id.
 u32 CFloorMapMarkerLayout::PickMarkerRow() {
-    char buf2[0x40];
+    char buf2[0x20];
 
     nw4r::lyt::Pane* pane = this->pane->FindPaneByName("ico_land", 1);
 
     nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
     nw4r::lyt::Pane::PaneList::Iterator end = pane->GetChildList().GetEndIter();
 
-    f32 d = 12.0f + 12.0f;
+    // Hit when the cursor circle and the marker circle overlap.
+    f32 cursorRadius = 12.0f;
+    f32 markerRadius = 12.0f;
+    f32 d = cursorRadius + markerRadius;
     f32 threshold = d * d;
 
     for (; it != end; ++it) {
@@ -1069,9 +1075,9 @@ u32 CFloorMapMarkerLayout::PickMarkerRow() {
         out.x *= scalePane->GetScale().x;
         out += mpLayout->GetRootPane()->GetTranslate();
 
-        f32 dy = -out.y;
         f32 dx = -out.x;
-        f32 dist2 = dy * dy + dx * dx;
+        f32 dy = -out.y;
+        f32 dist2 = dx * dx + dy * dy;
         if (dist2 <= threshold) {
             sprintf(buf2, "%s", it->GetName());
 
@@ -2015,12 +2021,15 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     if (player == NULL) return;
 
     const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
-    bool found = false;
+    u8 i;
+    u8 count;
     nw4r::math::VEC3 pos = *playerPos;
+    bool found = false;
+    f32 py = pos.y;
 
-    u8 count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-    for (u8 i = 1; i <= count; i++) {
-        if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > pos.y) {
+    count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+    for (i = 1; i <= count; i++) {
+        if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > py) {
             if (i == field_0C) found = true;
             break;
         }
@@ -2046,14 +2055,12 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 
     // Stand the camera picture on the holder's origin.
     nw4r::lyt::Size size = picPane->GetSize();
-    picPane->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
+    f32 half = size.height;
+    half *= 0.5f;
+    picPane->SetTranslate(nw4r::math::VEC3(0.0f, half, 0.0f));
 
     // Wrapper pane that owns the picture and carries the projected position.
-    nw4r::lyt::Pane* holder =
-        new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-    holder->SetName("ico_rot");
-
-    holder->SetVisible(true);
+    nw4r::lyt::Pane* holder = FloorMap_CreateNamedPane("ico_rot");
 
     holder->SetTranslate(mapPos);
 
@@ -2085,12 +2092,15 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     if (player == NULL) return;
 
     const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
-    bool found = false;
+    u8 i;
+    u8 count;
     nw4r::math::VEC3 pos = *playerPos;
+    bool found = false;
+    f32 py = pos.y;
 
-    u8 count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
-    for (u8 i = 1; i <= count; i++) {
-        if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > pos.y) {
+    count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
+    for (i = 1; i <= count; i++) {
+        if (BdatGetS16Direct((const void*)spFloorDataTable, "height", i) > py) {
             if (i == field_0C) found = true;
             break;
         }

@@ -4407,3 +4407,13 @@ Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions f
 - Retail quirk kept: the current-map branch (field_28) guards `mMemRegion04`, the floor-list region,
   not `mMemRegion14`. The frame size (0x240) needs the branch-0x2C `mBufTimer = CFloorMapBufTimer(...)`
   temp assignment. Remaining OnFileEvent residual is register colouring only.
+- FLOOR-B12: the marker release helper (ReleaseGroup) destroys each pane in place with an explicit
+  `~Pane()` (retail passes -1 to the virtual dtor and has no null check), because
+  `CLibLayout::deleteTextboxOrPicture` owns the storage; `delete` was wrong. It also picks the child
+  list per branch and walks with a saved `next` iterator, like CMiniMap's matched release loop.
+  ReleaseMarkers and ReloadMarkerPanes now match. PickMarkerRow: the name buffer is 0x20 (retail
+  frame), and the hit radius is an un-folded sum of two 12.0 radii (retail `fadds`).
+- FLOOR-B13: PlacePlayerMarker 93.9% -> 99.4%, PlacePlayerMarkerScaled 93.8% -> 97.7%. Retail
+  declares the floor-scan `i`/`count` up front and reads the player's y into a local before the
+  scan; the half-height is a compound `*= 0.5f`; the "ico_rot" holder comes from the existing
+  `FloorMap_CreateNamedPane` helper (name materialised before the allocation, fixes the 4-byte size).

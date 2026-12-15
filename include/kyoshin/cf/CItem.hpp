@@ -479,7 +479,7 @@ extern "C" s32 CItemBlock_countEmpty(u32 arg);
 
 // Compact one kind's record list into the out table (retail symbol
 // unmangled - C linkage; the capacity argument is ignored by the callee).
-extern "C" int CItem_compactRecList(u16 arg, u16* out, s32 capacity);
+extern "C" int CItem_compactRecList(u32 arg, s16* out, s32 capacity);
 
 // Item-slot randomizer (size 0x144): counts non-empty slots for kind 3
 // (per-slot u16 high-byte table) or the CItemBlock_testKindFlag family flags.
@@ -490,6 +490,9 @@ extern "C" s32 CItem_slotCnt(u32 arg);
 // Find a free record in the item-block list for arg (writes the record
 // index to *pOut; retail symbol unmangled - C linkage).
 extern "C" CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family);
+
+// Locate the record whose family id matches (null when none; C linkage).
+extern "C" CItemExt* CItem_findRecByFamily(u32 family);
 
 // Item record lookup by kind + entry id (defined in CItem.cpp; noinline in
 // retail - call sites bl the out-of-line symbol).

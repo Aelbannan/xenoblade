@@ -4417,3 +4417,47 @@ Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions f
   declares the floor-scan `i`/`count` up front and reads the player's y into a local before the
   scan; the half-height is a compound `*= 0.5f`; the "ico_rot" holder comes from the existing
   `FloorMap_CreateNamedPane` helper (name materialised before the allocation, fixes the 4-byte size).
+
+## ITEM-B1 (2026-12-15): CItem roll helpers, kindPtr, compactRecList, rebuildBoxTables
+
+- rollTwoCol/rollThreeCol/rollTwoColAlt/rollThreeColAlt: the per-column unions became the
+  `u32 v = getBdatStringColumnValue(...); *(u16*)&v / *(u8*)&v` idiom (as in code_80135FDC).
+  Residual is a one-instruction `mr`/`stbx` schedule swap shared with rollTwoColPick and
+  rollSubColumns; left alone.
+- CItem_kindPtr matches: retail keeps one case per kind (14-entry jump table) and every case
+  plus the default steps by the reported stride. The old shape returned the base unscaled for
+  kinds past 13, which was a behaviour bug.
+- CItem_compactRecList matches: `out` is `s16*` (retail stores `li -1`), the kind is `u32`
+  (callers pass the loop counter unextended), and the destination pointer is formed before the
+  empty-record test.
+- CItem_rebuildBoxTables 94.7→99.8: the six per-kind clearSlotGems loops are one inlined helper
+  (CItem_clearKindSlotGems, 6 call sites). The equip-gem re-sync indexed mArr1/2/3 with the
+  12-byte mSlots row stride; retail uses each array's own 16-byte row (a behaviour bug, fixed).
+  Residual: frame is 16 bytes larger plus a k/j register swap.
+- CItem_rankVal: retail's if-chain lowers to an unsigned (cmplwi) range tree; Wii/1.1 here turns
+  every if-chain/switch-range form tried into a signed (cmpwi) tree. Parked.
+
+## ITEM-B2 (2026-12-15): CItem_findOrCreateRec matches
+
+- The +0xBD family scan is CItem_findRecByFamily, auto-inlined (the unit builds with
+  `-ipa file -inline auto`), which is why retail reads the itemType column twice. Forward
+  declaration added above the caller.
+- The rank bump over kinds 2..13 is a file-local inline helper (CItem_bumpKindRanks); its
+  locals sit below the caller's on the stack, and the `i, kind, n` declaration order gives
+  retail's r27/r30/r29. CItemData_lookupOrAlloc has the same loop body but a different
+  register order (i r31, n r30, kind r29), so it keeps its own copy. Landed with a
+  single_use_inline allowance.
+- The percent byte is read into a `u32 pct` local so retail keeps it in r26 across the impl
+  lookup.
+- Parked: rollWeighted4/rollWeighted4B (retail reloads mCount for the dedupe store; every
+  rewrite tried CSEs it), clearSlotGems (retail reloads the count for the first bound check),
+  refreshFourRec (retail indexes by a byte offset; ours makes two pointer inductions), and
+  freeRec/reCount/slotCnt (r4/r5 colour swaps).
+
+### ITEM-B3 — one declaration for CItem_findRecByFamily (2026-12-15)
+
+The ITEM-B2 forward declaration in CItem.cpp raised the extC-decl smell count. Moved it into
+`include/kyoshin/cf/CItem.hpp` (`extern "C" CItemExt* CItem_findRecByFamily(u32)`, the definition's
+signature: retail does no clrlwi on r3) and dropped the four conflicting local copies
+(CCol6System.hpp `CItemExt*(u16)`, CCollepedia.hpp `u32(u16)`, CfGimmickItem.hpp /
+CfGimmickObject.hpp `unsigned int(unsigned short)`); those TUs now include CItem.hpp. No match change.

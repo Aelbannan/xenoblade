@@ -12,6 +12,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGimmickObject.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 
 static float delta = 0.0f;

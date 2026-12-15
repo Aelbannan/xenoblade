@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGimmickItem.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
 // BDAT column result: the raw call result lives in a word frame slot and is

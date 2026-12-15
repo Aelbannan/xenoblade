@@ -124,7 +124,6 @@ void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      /
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);     // CUICfManager.cpp
 
 void CItemBlock_setCount(s32);                                             // CItemBoxInfo.cpp
-CItemExt* CItem_findRecByFamily(u16);                                            // cf/CItem.cpp
 u32 CItem_sumFamilyByte6(u16);                                              // CItemBoxInfo.cpp
 void CItemData_initFromFamily(void*, u16, u32);                                 // CItemBoxInfo.cpp
 // CItem_initItemImplInstances is declared extern "C" by

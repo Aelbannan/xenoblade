@@ -69,7 +69,6 @@ void CItem_thunkAllocRecord(u32 a, u32 b);
 
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId);
-unsigned int CItem_findRecByFamily(unsigned short id);
 void* Bdat_GetTable_AA34(void);
 
 }

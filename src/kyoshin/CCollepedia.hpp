@@ -201,7 +201,6 @@ extern "C" void* gpClpItemMsgTable;
 extern "C" u32 CtrlObjectParam_GetStateBitFlag(u16);
 // CCur per-frame update
 
-extern "C" u32 CItem_findRecByFamily(u16);
 extern "C" void CItemData_initFromFamily(void*, u16, u32);
 
 #include "kyoshin/KyoshinHeap.hpp"

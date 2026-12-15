@@ -318,8 +318,9 @@ TextBox::TextBox(const res::TextBox* pRes, const ResBlockSet& rBlockSet)
 
     const u32* pMatOffsetTbl = detail::ConvertOffsToPtr<u32>(
         rBlockSet.pMaterialList, sizeof(res::MaterialList));
-    const res::Material* pResMaterial = detail::ConvertOffsToPtr<res::Material>(
-        rBlockSet.pMaterialList, pMatOffsetTbl[pRes->materialIdx]);
+    const res::Material* pResMaterial = reinterpret_cast<const res::Material*>(
+        reinterpret_cast<const u8*>(rBlockSet.pMaterialList) +
+        pMatOffsetTbl[pRes->materialIdx]);
 
     mpMaterial = Layout::NewObj<Material>(pResMaterial, rBlockSet);
 }
@@ -566,27 +567,20 @@ ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
 }
 
 f32 TextBox::GetTextMagH() const {
-    f32 mag = 0.0f;
-
     switch (GetTextPositionH()) {
     default:
     case HORIZONTALPOSITION_LEFT: {
-        mag = 0.0f;
-        break;
+        return 0.0f;
     }
 
     case HORIZONTALPOSITION_CENTER: {
-        mag = 0.5f;
-        break;
+        return 0.5f;
     }
 
     case HORIZONTALPOSITION_RIGHT: {
-        mag = 1.0f;
-        break;
+        return 1.0f;
     }
     }
-
-    return mag;
 }
 
 f32 TextBox::GetTextMagV() const {

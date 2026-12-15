@@ -308,6 +308,13 @@ void StrmPlayer::Pause(bool flag) {
     UpdatePauseStatus();
 }
 
+f32 StrmPlayerConstPool(u8 volume, s32 pan) {
+    f32 zero = 0.0f;
+    f32 signedPan = (f32)pan;
+    f32 unsignedVol = (f32)volume;
+    return zero + signedPan + unsignedVol;
+}
+
 void StrmPlayer::InitParam() {
     BasicPlayer::InitParam();
 
@@ -334,8 +341,8 @@ void StrmPlayer::InitParam() {
 
     for (int i = 0; i < 8; i++) {
         mTracks[i].activeFlag = false;
-        mTracks[i].volume = lbl_eu_8066A078;
-        mTracks[i].pan = lbl_eu_8066A060;
+        mTracks[i].volume = 1.0f;
+        mTracks[i].pan = 0.0f;
         mTracks[i].voice = NULL;
     }
 

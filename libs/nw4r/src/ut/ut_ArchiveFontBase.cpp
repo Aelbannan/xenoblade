@@ -51,6 +51,19 @@ public:
         void Attach(const void* pStream, u32 size);
         u32 GetRemain() const;
         void CopyTo(void* pDst, u32 size);
+        void CopyToMove(u8* pDst, u32 size) {
+            u32 buffered = mBufferEnd - mBufferPos;
+            if (buffered >= size) {
+                memmove(pDst, mBufferPos, size);
+                mBufferPos += size;
+            } else {
+                u32 rest = size - buffered;
+                memmove(pDst, mBufferPos, buffered);
+                memmove(pDst + buffered, mStreamPos, rest);
+                mBufferPos = mBufferEnd;
+                mStreamPos += rest;
+            }
+        }
         int RequestData(ConstructContext* pCtx, u32 size);
 
         u8* mStreamStart;  // at 0x00
@@ -245,8 +258,11 @@ int ArchiveFontBase::CachedStreamReader::RequestData(ConstructContext* pCtx,
             return 0;
         }
 
-        u8* pDst = reinterpret_cast<u8*>(pCtx->field_0x4C) + size;
-        CopyTo(pDst, remain);
+        u8* pDst = reinterpret_cast<u8*>(
+                       *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C)) +
+                   size;
+
+        CopyToMove(pDst, remain);
 
         mBufferStart = pDst;
         mBufferPos = pDst;
@@ -418,19 +434,20 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
     // The context's first word aliases the FontInformation of the font being
     // built: point its glyph sheet at the current write position.
     // Retail reloads the write position past the capacity check (no CSE).
+    u32 glyphPos = *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C);
     reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph =
-        reinterpret_cast<FontTextureGlyph*>(pCtx->field_0x4C);
+        reinterpret_cast<FontTextureGlyph*>(glyphPos);
 
     pReader->CopyTo(reinterpret_cast<void*>(pCtx->field_0x4C), 0x18);
 
     pCtx->field_0x4C += 0x18;
+    u16 count = 0;
     FontTextureGlyph* pGlyph =
         reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph;
     u16 sheetFormat = pGlyph->sheetFormat;
     u32 reverse = (sheetFormat >> 15) & 1;
     pGlyph->sheetFormat = sheetFormat & 0x7FFF;
 
-    u16 count = 0;
     for (int i = 0; i < pCtx->field_0x62; i++) {
         if (*reinterpret_cast<const u16*>(
                 pCtx->field_0x40 + i * sizeof(u16)) != 0xFFFF) {
@@ -701,6 +718,7 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
     CachedStreamReader* pStream = pReader;
 
     u32 amount = pCtx->field_0x54;
+    u32 buffered;
     u32 avail = pReader->GetRemain();
     if (amount > avail) {
         amount = avail;
@@ -708,7 +726,7 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
 
     // Consume the buffered range first; once it is exhausted, spill the rest
     // of the skip into the stream itself.
-    u32 buffered = pReader->mBufferEnd - pReader->mBufferPos;
+    buffered = pReader->mBufferEnd - pReader->mBufferPos;
     if (buffered > amount) {
         pReader->mBufferPos += amount;
     } else {

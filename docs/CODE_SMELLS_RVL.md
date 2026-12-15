@@ -88,156 +88,156 @@ No files carry the `void* self` offset-deref pattern.
 
 ## Per-TU metrics
 
-| TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | pseudo-member | asm-shim | schedule-pragma | init-side-effect |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| libs/RVL_SDK/src/revolution/ai/ai.c | 0 | 0 | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/arc/arc.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ax/AXAux.c | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ax/AXCL.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ax/AXOut.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/axfx/AXFXChorusExp.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/axfx/AXFXDelayExpDpl2.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/axfx/AXFXHooks.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/axfx/AXFXReverbHi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/base/PPCArch.c | 0 | 0 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 0 | 0 | 0 | 21 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_api.c | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/sys/bd.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/gki/gki_buffer.c | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/gki/gki_ppc.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/hci/hcisu_h2.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 0 | 0 | 0 | 9 | 7 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/main/bte_hcisu.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.c | 0 | 0 | 0 | 9 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/gap/gap_api.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hcic/hcicmds.c | 0 | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_pm.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_api.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_csm.c | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.c | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_fsm.c | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_api.c | 0 | 0 | 0 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_db.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_server.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/cx/CXStreamingUncompression.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/cx/CXUncompression.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/db/db.c | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/dvd/dvd.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/dvd/dvdDeviceError.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/dvd/dvd_broadway.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/dvd/dvdfs.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/esp/esp.c | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/exi/EXIBios.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/exi/EXICommon.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/exi/EXIUart.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/fs/fs.c | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXAttr.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXDisplayList.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXFifo.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXFrameBuf.c | 0 | 0 | 0 | 2 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXInit.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXLight.c | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXPerf.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXPixel.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXTexture.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXTransform.c | 0 | 0 | 0 | 5 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMAxSound.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 3 | 1 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMCommon.cpp | 0 | 4 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMGUIManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMRemoteSpk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/mix.c | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_arcResourceAccessor.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_common.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFont.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/seq.c | 11 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/syn.c | 8 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 17 | 2 | 0 | 8 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synenv.c | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synmix.c | 6 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synpitch.c | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synsample.c | 23 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synvoice.c | 14 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ipc/ipcMain.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ipc/ipcclt.c | 0 | 0 | 0 | 21 | 0 | 0 | 2 | 0 | 7 | 0 | 2 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/ipc/memory.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/kpad/KPAD.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mem/mem_allocator.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mem/mem_expHeap.c | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mem/mem_frameHeap.c | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mem/mem_heapCommon.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mem/mem_list.c | 0 | 0 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mix/mix.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mix/remote.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mtx/mtx.c | 0 | 0 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mtx/mtxvec.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mtx/quat.c | 0 | 0 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/mtx/vec.c | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/NANDCheck.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/NANDCore.c | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/NANDLogging.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/NANDOpenClose.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/nand.c | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OS.c | 0 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSAlarm.c | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSAlloc.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSArena.c | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSCache.c | 0 | 0 | 0 | 1 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSContext.c | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSExec.c | 0 | 0 | 0 | 13 | 14 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSFatal.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSFont.c | 0 | 0 | 0 | 4 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSInterrupt.c | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSIpc.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSLaunch.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSMemory.c | 0 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSNet.c | 0 | 0 | 0 | 9 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSPlayTime.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSReset.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSRtc.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSStateTM.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSSync.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSThread.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSTime.c | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/__ppc_eabi_init.c | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/__start.c | 0 | 0 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/sc/scsystem.c | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/si/SIBios.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 13 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 6 | 7 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | pseudo-member | reint-cast | asm-shim | schedule-pragma | init-side-effect |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| libs/RVL_SDK/src/revolution/ai/ai.c | 0 | 0 | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/arc/arc.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ax/AXAux.c | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ax/AXCL.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ax/AXOut.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/axfx/AXFXChorusExp.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/axfx/AXFXDelayExpDpl2.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/axfx/AXFXHooks.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/axfx/AXFXReverbHi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/base/PPCArch.c | 0 | 0 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 0 | 0 | 0 | 21 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_api.c | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/sys/bd.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/gki/gki_buffer.c | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/gki/gki_ppc.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/hci/hcisu_h2.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 0 | 0 | 0 | 9 | 7 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/main/bte_hcisu.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c | 0 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.c | 0 | 0 | 0 | 9 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/gap/gap_api.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hcic/hcicmds.c | 0 | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_pm.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_api.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_csm.c | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.c | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_fsm.c | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_api.c | 0 | 0 | 0 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_db.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_server.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/cx/CXStreamingUncompression.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/cx/CXUncompression.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/db/db.c | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/dvd/dvd.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/dvd/dvdDeviceError.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/dvd/dvd_broadway.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/dvd/dvdfs.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/esp/esp.c | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/exi/EXIBios.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/exi/EXICommon.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/exi/EXIUart.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/fs/fs.c | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXAttr.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXDisplayList.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXFifo.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXFrameBuf.c | 0 | 0 | 0 | 2 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXInit.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXLight.c | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXPerf.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXPixel.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXTexture.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXTransform.c | 0 | 0 | 0 | 5 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMAxSound.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 3 | 1 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMCommon.cpp | 0 | 4 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMGUIManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMRemoteSpk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/mix.c | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_arcResourceAccessor.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_common.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFont.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/seq.c | 11 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/syn.c | 8 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 17 | 2 | 0 | 8 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synenv.c | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synmix.c | 6 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synpitch.c | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synsample.c | 23 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synvoice.c | 14 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ipc/ipcMain.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ipc/ipcclt.c | 0 | 0 | 0 | 21 | 0 | 0 | 2 | 0 | 7 | 0 | 0 | 2 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/ipc/memory.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/kpad/KPAD.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mem/mem_allocator.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mem/mem_expHeap.c | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mem/mem_frameHeap.c | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mem/mem_heapCommon.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mem/mem_list.c | 0 | 0 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mix/mix.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mix/remote.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mtx/mtx.c | 0 | 0 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mtx/mtxvec.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mtx/quat.c | 0 | 0 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/mtx/vec.c | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/NANDCheck.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/NANDCore.c | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/NANDLogging.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/NANDOpenClose.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/nand.c | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OS.c | 0 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSAlarm.c | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSAlloc.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSArena.c | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSCache.c | 0 | 0 | 0 | 1 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSContext.c | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSExec.c | 0 | 0 | 0 | 13 | 14 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSFatal.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSFont.c | 0 | 0 | 0 | 4 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSInterrupt.c | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSIpc.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSLaunch.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSMemory.c | 0 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSNet.c | 0 | 0 | 0 | 9 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSPlayTime.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSReset.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSRtc.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSStateTM.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSSync.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSThread.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSTime.c | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/__ppc_eabi_init.c | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/__start.c | 0 | 0 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/sc/scsystem.c | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/si/SIBios.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 13 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 6 | 7 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 
 ## Notes
 
@@ -254,6 +254,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -262,6 +263,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -269,18 +271,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/AXAlloc.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/AXAux.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 20
  },
@@ -288,6 +293,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -295,12 +301,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/AXOut.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -308,24 +316,28 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/AXSPB.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/AXVPB.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ax/DSPCode.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXChorusExp.c": {
@@ -333,6 +345,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.c": {
@@ -340,12 +353,14 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXDelayExp.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXDelayExpDpl2.c": {
@@ -353,12 +368,14 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXHooks.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -366,12 +383,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXReverbHi.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -379,24 +398,28 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXReverbStdExp.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXReverbStdExpDpl2.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/axfx/AXFXSrcCoef.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/base/PPCArch.c": {
@@ -404,6 +427,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c": {
@@ -412,6 +436,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 21
  },
@@ -419,6 +444,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -426,12 +452,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_main.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -439,6 +467,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -446,6 +475,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -453,18 +483,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_cfg.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -472,6 +505,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -479,6 +513,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -486,18 +521,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/sys/bta_sys_conn.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -505,12 +543,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/bta/sys/utl.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/gki/gki_buffer.c": {
@@ -518,6 +558,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 6,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 16
  },
@@ -525,6 +566,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -532,12 +574,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/hci/hcisu_h2.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -547,6 +591,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 7,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 9
  },
@@ -554,6 +599,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -561,30 +607,35 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/main/bte_logmsg.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/main/bte_main.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/main/btu_task1.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -592,6 +643,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -599,6 +651,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 23
  },
@@ -606,12 +659,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 22
  },
@@ -619,18 +674,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c": {
@@ -638,6 +696,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 24
  },
@@ -646,6 +705,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 9
  },
@@ -653,12 +713,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/gap/gap_api.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -666,12 +728,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -680,6 +744,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 18
  },
@@ -687,12 +752,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -700,6 +767,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -708,6 +776,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 11,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -715,6 +784,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -722,6 +792,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 25
  },
@@ -729,6 +800,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -736,6 +808,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 21
  },
@@ -743,6 +816,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -750,6 +824,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -757,6 +832,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -764,12 +840,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_rfc.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c": {
@@ -777,18 +855,21 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_l2cap_if.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 16
  },
@@ -796,6 +877,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 13
  },
@@ -803,6 +885,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c": {
@@ -810,12 +893,14 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 25,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -824,6 +909,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -831,6 +917,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -838,6 +925,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -845,6 +933,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -852,6 +941,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -859,6 +949,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -866,12 +957,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/cx/CXSecureUncompression.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/cx/CXStreamingUncompression.c": {
@@ -879,6 +972,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -886,6 +980,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -894,6 +989,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -901,24 +997,28 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dsp/dsp_debug.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dsp/dsp_task.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dvd/dvd.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -927,18 +1027,21 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 10,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dvd/dvdFatal.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dvd/dvd_broadway.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -946,6 +1049,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dvd/dvdfs.c": {
@@ -953,6 +1057,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -960,30 +1065,35 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/dvd/dvdqueue.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/enc/encjapanese.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/enc/encunicode.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/enc/encutility.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/esp/esp.c": {
@@ -992,6 +1102,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -999,12 +1110,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/exi/EXIBios.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1012,6 +1125,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1020,6 +1134,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/fs/fs.c": {
@@ -1027,6 +1142,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 17,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 22
  },
@@ -1034,6 +1150,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1041,12 +1158,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/gx/GXDisplayList.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1054,12 +1173,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/gx/GXFifo.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1068,6 +1189,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 16,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1075,12 +1197,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/gx/GXInit.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1089,6 +1213,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1096,12 +1221,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/gx/GXPerf.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1109,6 +1236,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1116,12 +1244,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/gx/GXTexture.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1130,6 +1260,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -1137,12 +1268,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/HBMAxSound.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1152,6 +1285,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 21
  },
@@ -1160,6 +1294,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1167,18 +1302,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/HBMFrameController.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/HBMGUIManager.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1186,6 +1324,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1195,18 +1334,21 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_animation.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_arcResourceAccessor.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1214,12 +1356,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_common.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1227,18 +1371,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_group.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1246,30 +1393,35 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_pane.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_picture.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_resourceAccessor.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1277,42 +1429,49 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/math/math_triangular.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_CharStrmReader.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_CharWriter.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_Font.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_LinkList.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFont.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1320,6 +1479,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1327,24 +1487,28 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_binaryFileFormat.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_list.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/seq.c": {
@@ -1354,6 +1518,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1363,6 +1528,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1374,6 +1540,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -1382,6 +1549,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -1390,6 +1558,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_decl": 6,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 10
  },
@@ -1399,6 +1568,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1408,6 +1578,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/hbm/synvoice.c": {
@@ -1416,6 +1587,7 @@ No files carry the `void* self` offset-deref pattern.
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1423,6 +1595,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1430,6 +1603,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/ipc/ipcclt.c": {
@@ -1438,6 +1612,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 7,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 21
  },
@@ -1446,6 +1621,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 11,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -1454,6 +1630,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 17,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1461,6 +1638,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1468,6 +1646,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 23
  },
@@ -1475,6 +1654,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 11
  },
@@ -1482,6 +1662,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1490,6 +1671,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1497,6 +1679,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1504,6 +1687,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1512,12 +1696,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/mtx/mtx44.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/mtx/mtxvec.c": {
@@ -1525,6 +1711,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/mtx/quat.c": {
@@ -1532,6 +1719,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/mtx/vec.c": {
@@ -1539,12 +1727,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/nand/NANDCheck.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1552,6 +1742,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -1559,6 +1750,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1566,6 +1758,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1573,6 +1766,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -1581,6 +1775,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7
  },
@@ -1589,6 +1784,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1596,6 +1792,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1603,6 +1800,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 17
  },
@@ -1610,6 +1808,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSCache.c": {
@@ -1617,6 +1816,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1625,18 +1825,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSCrc.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSError.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSExec.c": {
@@ -1646,6 +1849,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 14,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 13
  },
@@ -1654,6 +1858,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1662,6 +1867,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 8,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1670,12 +1876,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSIpc.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1683,6 +1891,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1690,6 +1899,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSMemory.c": {
@@ -1697,6 +1907,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1704,18 +1915,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSMutex.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSNandbootInfo.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSNet.c": {
@@ -1724,6 +1938,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 9
  },
@@ -1731,6 +1946,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSPlayTime.c": {
@@ -1738,6 +1954,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 13,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 3
  },
@@ -1745,12 +1962,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSReset.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1758,6 +1977,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1765,6 +1985,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSStateTM.c": {
@@ -1772,6 +1993,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1780,12 +2002,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSThread.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 4
  },
@@ -1794,12 +2018,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/OSUtf.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/__ppc_eabi_init.c": {
@@ -1807,6 +2033,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/os/__start.c": {
@@ -1814,6 +2041,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
  },
@@ -1821,18 +2049,21 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/sc/scapi.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/sc/scapi_prdinfo.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/sc/scsystem.c": {
@@ -1841,6 +2072,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -1848,6 +2080,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 5
  },
@@ -1855,12 +2088,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/tpl/TPL.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/usb/usb.c": {
@@ -1868,6 +2103,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 18,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 29
  },
@@ -1875,6 +2111,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/vi/vi.c": {
@@ -1882,6 +2119,7 @@ No files carry the `void* self` offset-deref pattern.
   "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1889,12 +2127,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wenc/wenc.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wpad/WPAD.c": {
@@ -1903,6 +2143,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 2,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 13
  },
@@ -1910,6 +2151,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c": {
@@ -1917,12 +2159,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wpad/WPADMem.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
  },
@@ -1930,6 +2174,7 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wud/WUD.c": {
@@ -1938,6 +2183,7 @@ No files carry the `void* self` offset-deref pattern.
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 7,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 6
  },
@@ -1945,12 +2191,14 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
  "libs/RVL_SDK/src/revolution/wud/debug_msg.c": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0
  }
 }

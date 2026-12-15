@@ -1,8 +1,8 @@
 #include <nw4r/ut.h>
 
 // Absorbed .bss 0x80653EC8 (12) + 0x80653ED4 (12) + .sbss 0x80665560-0x80665570 (0x10)
-unsigned char lbl_eu_80653EC8[12] __attribute__((aligned(4)));
-unsigned char lbl_eu_80653ED4[12] __attribute__((aligned(4)));
+// The two 12-byte .bss objects are the compiler's __sinit_ global-object
+// cookies (@3592/@3992), emitted automatically by the static-member ctors.
 
 
 // Absorbed .bss 0x80653EC8-0x80653EE0 (0x18) + .sbss 0x80665560-0x80665570 (0x10)
@@ -24,19 +24,20 @@ template <> TagProcessorBase<char> TextWriterBase<char>::mDefaultTagProcessor;
 template <>
 TagProcessorBase<wchar_t> TextWriterBase<wchar_t>::mDefaultTagProcessor;
 
-extern "C" {
-    u8 lbl_eu_80665568;
-    // Retail symbol lbl_eu_80665569 is a 7-byte object at 0x80665569. MWCC
-    // 4-aligns a u8[7] array (offset 0xC), overshooting the retail 0x10
-    // section -- individual u8 globals pack at byte granularity (0x9..0xF).
-    u8 lbl_eu_80665569;
-    u8 lbl_eu_8066556A;
-    u8 lbl_eu_8066556B;
-    u8 lbl_eu_8066556C;
-    u8 lbl_eu_8066556D;
-    u8 lbl_eu_8066556E;
-    u8 lbl_eu_8066556F;
-}
+// The .sbss init guards are the compiler's @GUARD@ symbols at 0x80665568
+// (char) and 0x80665569 (wchar_t), emitted automatically alongside the
+// static members; no source-level guard objects are defined here.
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 
 // mFormatBuffer / mFormatBufferSize are not defined here (retail
 // ut_TextWriterBase.o has .sdata/.bss size 0; the FormatV/VPrintf family that

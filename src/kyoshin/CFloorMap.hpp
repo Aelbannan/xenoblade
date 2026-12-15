@@ -24,9 +24,7 @@ struct CFloorMapMarkerEntry {
     u16 id;      // +0x00 row/map id
     u8 type;     // +0x02 marker type
     u8 _03;      // +0x03
-    f32 x;       // +0x04
-    f32 y;       // +0x08
-    f32 z;       // +0x0C
+    nw4r::math::VEC3 pos;  // +0x04 world position (Bdat posX/posY/posZ)
     char* name;  // +0x10 row label (Bdat "name" cell)
     u8 flag;     // +0x14
     u8 _15[0x18 - 0x15];
@@ -105,6 +103,20 @@ public:
         if (field_0A < 0) return 0;
         return mEntries[field_09].mRows[field_0B + field_0A].id;
     }
+    // name-guess: GetRowId. Row id of row `idx` on the current floor; 0xFF
+    // means the row under the cursor.
+    u16 GetRowId(u8 idx) {
+        if (idx == 0xFF && field_0A < 0) return 0;
+        if (idx != 0xFF) return mEntries[field_09].mRows[idx].id;
+        return mEntries[field_09].mRows[field_0B + field_0A].id;
+    }
+    // name-guess: GetCurRowFlag. Scenario-range flag of the row under the cursor.
+    u8 GetCurRowFlag() {
+        if (field_0A < 0) return 0;
+        return mEntries[field_09].mRows[field_0B + field_0A].flag;
+    }
+    // name-guess: GetCurFloorRowCount. Row count of the current floor.
+    u8 GetCurFloorRowCount() { return mEntries[field_09].mRowCount; }
     void CursorUp();
     void CursorDown();
     void CursorPageDown();
@@ -198,7 +210,7 @@ public:
     nw4r::math::VEC3 GetLandPos(u16 id);
     void BuildMarkerLayout();
     void ReleaseGroup(const char* name);
-    void PlaceFloorMarker(u32 idx);
+    void PlaceFloorMarker(u32 idx, u8 type, const nw4r::math::VEC3& pos);
     void PlaceMarkersB();
     void PlaceMarkersC();
     void PlaceMarkersD();
@@ -234,6 +246,10 @@ public:
     CFloorMapWinLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
     ~CFloorMapWinLayout();
     void BuildLayoutBaseArc();
+    void SetAccessor(nw4r::lyt::ArcResourceAccessor* acc) {
+        mpLayout = NULL;
+        mpArcResAcc = acc;
+    }
 
     nw4r::lyt::Layout* mpLayout;                 // +0x00
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
@@ -307,10 +323,10 @@ public:
 
     UnkClass_8045F564 mMemRegion04;          // 0x04-0x13
     UnkClass_8045F564 mMemRegion14;          // 0x14-0x23
-    u32 field_24;                            // 0x24
-    u32 field_28;                            // 0x28
-    u32 field_2C;                            // 0x2C
-    u32 field_30;                            // 0x30
+    CFileHandle* field_24;                   // 0x24 floor-list layout archive file
+    CFileHandle* field_28;                   // 0x28 current-map layout archive file
+    CFileHandle* field_2C;                   // 0x2C per-floor map image file
+    CFileHandle* field_30;                   // 0x30 auxiliary map BDAT file
     u32 field_34;                            // 0x34
     u32 field_38;                            // 0x38
     u32 allocated_buf_3C;                    // 0x3C
@@ -340,6 +356,7 @@ public:
     bool field_333C;                         // 0x333C
     CFloorMapBufTimer mBufTimer;             // 0x3340
     void SetMapTable(u8 id);
+    void UpdateMapView();
 
     // Push the current map position into every map layout's root pane.
     // name-guess: CFloorMap::SetLayoutTranslate

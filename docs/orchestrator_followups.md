@@ -4377,3 +4377,33 @@ Matched or near-matched most of `kyoshin/CFloorMap` (39 → 44 of 75 functions f
   `Size` copy and `SetTranslate(VEC3(0, h * 0.5f, 0))`, the facing with `SetRotate`. Residuals
   are register colouring only (loop flag/counter, operand order of `rate * 0.1f`, shared with
   ResolveMapPos).
+- **FLOOR-B10 RefreshLayoutBlock (71% → 100% objdiff).** Rewritten from retail: only
+  category-2 landmarks get an area label (the old code skipped exactly those), and the UI_posX /
+  UI_posY nudges go to x / y (they were swapped). Three plausible file-local inline helpers give
+  the retail frame and colouring: `GetLandmarkWorldPos(row)` (its CVec3 temp lands below the
+  caller's locals), `IsLandmarkInScenario(fp, row)` (the row-0 / 0x48000 / S_FLG range test
+  that recurs in this TU, returning its bool in r3; RebuildMarkers, PlaceTypedMarkers and
+  PlaceWorldMarker now call it too, byte-identical), and `ProjectToMapPane(pos, origin, rate)`
+  (work copy, x/z scaled, z zeroed). The label is placed with `SetTranslate(pos)` (pos.z is
+  already 0, retail stores the propagated constant). GetLandmarkWorldPos and ProjectToMapPane
+  are single-use for now and land with a `single_use_inline` allowance; the projection recurs in
+  about ten functions here and should be reused as those are reworked.
+- **MWCC note: compound assignment fixes `fmuls` operand order.** `rate = x * 0.1f` emits
+  `fmuls d, K, x`; `rate = x; rate *= 0.1f` emits `fmuls d, x, K` like retail, and the same for
+  `dx = a / rate; dx *= 1.5f`. Applied to PlacePlayerMarker (89.7% → 93.9%) and
+  PlacePlayerMarkerScaled (94.1% → 93.8%, now only scheduling/colouring). In the PlaceMarkers
+  group any such change reshuffles the hoisted float constants (retail keeps the s16 conversion
+  constant in f31), so those keep the old expressions for now.
+
+### FLOOR-B11 CFloorMap OpenRowWindow + OnFileEvent (2026-12-15)
+- OpenRowWindow now matches. Two real bugs fixed on the way: the scenario gate reads
+  `getUnk80664658()->field_214 & 0x48000` (old code tested 0x2000/0x10000), and the per-row flag is
+  the row's +0x14 `flag` via the new `CFloorMapCursor::GetCurRowFlag()` (old code read +0x02).
+- OnFileEvent (93.9% -> 99.9%): the four "re-center once every map file is in" tails are one member
+  inline `CFloorMap::UpdateMapView()`; the file members are typed `CFileHandle*` (no casts at the
+  call sites); `CFloorMapMarkerEntry` holds a `VEC3 pos`.
+- Retail passes the row's `type` and `&pos` to PlaceFloorMarker (r5/r6) even though the body does not
+  read them, so the signature is `PlaceFloorMarker(u32, u8, const VEC3&)` (renamed symbol).
+- Retail quirk kept: the current-map branch (field_28) guards `mMemRegion04`, the floor-list region,
+  not `mMemRegion14`. The frame size (0x240) needs the branch-0x2C `mBufTimer = CFloorMapBufTimer(...)`
+  temp assignment. Remaining OnFileEvent residual is register colouring only.

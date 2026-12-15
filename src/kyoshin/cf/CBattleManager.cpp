@@ -746,17 +746,6 @@ static inline int artsType(const cf::CAttackParam* arts) { return arts->unk40; }
 // busy check; unregistered idle actors are pushed into the lists, notified
 // through their vtable holders and the battle-event chain, and reset the
 // sudden-commu voice state when they become the lone list-2 member.
-// Iterator distance (std::distance-style; the MSL here ships no <iterator>
-// distance). Iterators are taken by value, so retail keeps both copies in the frame.
-template <typename It>
-static inline int iterDistance(It first, It last) {
-    int n = 0;
-    while (first != last) {
-        ++first;
-        n++;
-    }
-    return n;
-}
 // World position of an actor (its CfObjectMove sub-object).
 static inline ml::CVec3* actorPos(cf::CfObjectActor* actor) {
     return static_cast<cf::CfObjectMove&>(*actor).CfObject_getPosVector();
@@ -1499,14 +1488,14 @@ void cf::CBattleManager::updateBattleManager() {
                     for (n = mActorList2.mStartNodePtr->mNext; n != mActorList2.mStartNodePtr; n = n->mNext) {
                         cf::CfObjectActor* item = n->mItem;
                         if (obj == item) {
-                            mActorList2.remove(item);
+                            mActorList2.removeAll(item);
                             break;
                         }
                     }
                     for (n = mActorList3.mStartNodePtr->mNext; n != mActorList3.mStartNodePtr; n = n->mNext) {
                         cf::CfObjectActor* item = n->mItem;
                         if (obj == item) {
-                            mActorList3.remove(item);
+                            mActorList3.removeAll(item);
                             break;
                         }
                     }
@@ -1611,7 +1600,8 @@ void cf::CBattleManager::registerBattleActor(cf::CfObjectActor* actor) {
         }
 
         // If mActorList2 holds at most one actor, reset the voice state.
-        int count = iterDistance(mActorList2.begin(), mActorList2.end());
+        // reslist::size(): std::distance over const iterators kept in the frame.
+        int count = mActorList2.size();
         if (count <= 1 && (actor->unk64 & 0x2)) {
             CCharVoiceMan_ResetAndAppend();
             SysWinLog_ResetState();

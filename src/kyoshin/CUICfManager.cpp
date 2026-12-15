@@ -255,6 +255,30 @@ typedef float (*CUICfVFloatFn)(cf::CfObjectActor*);
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // ---------------------------------------------------------------------------
+// Busy test shared by the slot claims: any open notice/tutorial/item/quest/
+// system window, or any of the 8 init slots not free (state 7).
+static inline int CUICfManager_isWindowBusy() {
+    if (PTNotice_IsActive_3C10() != 0)
+        return 1;
+    if (MenuTutorialIsCreated() != 0)
+        return 1;
+    if (GetItemMulti_IsActiveFlag() != 0)
+        return 1;
+    if (hasQuestWindow() != 0)
+        return 1;
+    return SysWinGetSingleton() != 0;
+}
+
+static inline int CUICfManager_isSlotBusy(u8* base) {
+    if (CUICfManager_isWindowBusy())
+        return 1;
+    for (u8 i = 0; i < 8; i++) {
+        if (base[i * 0x168] != 7)
+            return 1;
+    }
+    return 0;
+}
+
 // CUICfManager_dispatchFreeSlot (us-80130a88)
 //
 // Per-slot state machine for the free-menu system. Runs only when the task /
@@ -283,19 +307,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(u8* base) {
     if (cf::CfGameManager::isSceneLoading() != 0) {
         return;
     }
-    int busy;
-    if (PTNotice_IsActive_3C10() != 0) {
-        busy = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        busy = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        busy = 1;
-    } else if (hasQuestWindow() != 0) {
-        busy = 1;
-    } else {
-        busy = SysWinGetSingleton() != 0;
-    }
-    if (busy != 0) {
+    if (CUICfManager_isWindowBusy()) {
         return;
     }
 
@@ -395,67 +407,25 @@ int CUICfManager_tryResetFreeSlot(u8* base) {
 
 // CUICfManager_claimFreeSlotByIndex (us-80130f00): slot claim. Same busy-gate + all-free scan
 // skeleton as CUICfManager_claimFreeSlotByIds; the claim body sets flag 1 and the index byte
-// at +1, then rebuilds the slot list unless the 0xb40 byte is set. The
-// claim loop keeps `changed` uninitialized on the no-claim path (retail
-// never materializes a 0 init; the flag is only read after a claim).
+// at +1, then rebuilds the slot list unless the 0xb40 byte is set.
 extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index) {
-    int ret;
-    int changed;
-
-    // Gate chain + all-slots-free check share one r0-colored result.
-    if (PTNotice_IsActive_3C10() != 0 || MenuTutorialIsCreated() != 0 || GetItemMulti_IsActiveFlag() != 0 ||
-        hasQuestWindow() != 0 || SysWinGetSingleton() != 0) {
-        ret = 1;
-    } else if (base[0 * 0x168] != 7 || base[1 * 0x168] != 7 || base[2 * 0x168] != 7 ||
-               base[3 * 0x168] != 7 || base[4 * 0x168] != 7 || base[5 * 0x168] != 7 ||
-               base[6 * 0x168] != 7 || base[7 * 0x168] != 7) {
-        ret = 1;
-    } else {
-        ret = 0;
+    if (CUICfManager_isSlotBusy(base)) {
+        int changed = 0;
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
+                changed = 1;
+                slot->field_0 = 1;
+                slot->field_1 = index;
+                break;
+            }
+        }
+        if (changed != 0 && base[0xb40] == 0) {
+            CUICfManager_sortSlotsByFlag(base);
+        }
+        return 1;
     }
-    if (ret == 0) {
-        return 0;
-    }
-
-    // Fully-unrolled claim scan; `changed` shares the register that stores 1.
-    changed = 0;
-    if (base[0 * 0x168] == 7) {
-        base[0 * 0x168] = 1;
-        base[0 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[1 * 0x168] == 7) {
-        base[1 * 0x168] = 1;
-        base[1 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[2 * 0x168] == 7) {
-        base[2 * 0x168] = 1;
-        base[2 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[3 * 0x168] == 7) {
-        base[3 * 0x168] = 1;
-        base[3 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[4 * 0x168] == 7) {
-        base[4 * 0x168] = 1;
-        base[4 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[5 * 0x168] == 7) {
-        base[5 * 0x168] = 1;
-        base[5 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[6 * 0x168] == 7) {
-        base[6 * 0x168] = 1;
-        base[6 * 0x168 + 1] = index;
-        changed = 1;
-    } else if (base[7 * 0x168] == 7) {
-        base[7 * 0x168] = 1;
-        base[7 * 0x168 + 1] = index;
-        changed = 1;
-    }
-    if (changed != 0 && base[0xb40] == 0) {
-        CUICfManager_sortSlotsByFlag(base);
-    }
-    return 1;
+    return 0;
 }
 
 // CUICfManager_claimFreeSlotByCopy (us-801311f4): template-copy slot claim. Same
@@ -463,52 +433,27 @@ extern "C" int CUICfManager_claimFreeSlotByIndex(u8* base, u8 index) {
 // 0x34-byte blocks (src +0/0x34/0x68/0x9C -> slot +4/0x38/0x6C/0xA0) plus a
 // word (src +0xD0 -> slot +0xD4) via the block-copy helper.
 int CUICfManager_claimFreeSlotByCopy(u8* base, CUICfSlotTemplate* src) {
-    int gateBusy;
-    if (PTNotice_IsActive_3C10() != 0) {
-        gateBusy = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        gateBusy = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        gateBusy = 1;
-    } else if (hasQuestWindow() != 0) {
-        gateBusy = 1;
-    } else {
-        gateBusy = SysWinGetSingleton() != 0;
-    }
-    int flag;
-    if (gateBusy != 0) {
-        flag = 1;
-    } else {
-        for (u8 i = 0; i < 8; i++) {
-            if (base[i * 0x168] != 7) {
-                flag = 1;
+    if (CUICfManager_isSlotBusy(base)) {
+        int changed = 0;
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
+                slot->field_0 = 3;
+                changed = 1;
+                CItem_copyRecMasked(&slot->block1, &src->block1);
+                CItem_copyRecMasked(&slot->block2, &src->block2);
+                CItem_copyRecMasked(&slot->block3, &src->block3);
+                CItem_copyRecMasked(&slot->block4, &src->block4);
+                slot->wordD4 = src->field_D0;
                 break;
             }
         }
-    }
-    if (flag == 0) {
-        return 0;
-    }
-    int changed = 0;
-    u8 j;
-    for (j = 0; j < 8; j++) {
-        if (base[j * 0x168] == 7) {
-            CUICfSwapSlot* slot =
-                reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
-            slot->field_0 = 3;
-            changed = 1;
-            CItem_copyRecMasked(&slot->block1, &src->block1);
-            CItem_copyRecMasked(&slot->block2, &src->block2);
-            CItem_copyRecMasked(&slot->block3, &src->block3);
-            CItem_copyRecMasked(&slot->block4, &src->block4);
-            slot->wordD4 = src->field_D0;
-            break;
+        if (changed != 0 && base[0xb40] == 0) {
+            CUICfManager_sortSlotsByFlag(base);
         }
+        return 1;
     }
-    if (changed != 0 && base[0xb40] == 0) {
-        CUICfManager_sortSlotsByFlag(base);
-    }
-    return 1;
+    return 0;
 }
 
 // CUICfManager_claimFreeSlotByIds (us-80131434): 5-id slot claim. When the busy gates are
@@ -517,44 +462,11 @@ int CUICfManager_claimFreeSlotByCopy(u8* base, CUICfSlotTemplate* src) {
 // list unless the 0xb40 byte is set. Returns 1 when it claimed (or was
 // busy), 0 when everything was already idle.
 int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
-    // Gate chain: if/else-if form materializes the flag per branch (retail
-    // emits li r0,1; b common per gate); a plain || chain would branch to a
-    // shared flag-set instead (12B-spaced gates vs retail's 20B).
-    int flag;
-    int gateBusy;
-    if (PTNotice_IsActive_3C10() != 0) {
-        gateBusy = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        gateBusy = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        gateBusy = 1;
-    } else if (hasQuestWindow() != 0) {
-        gateBusy = 1;
-    } else {
-        gateBusy = SysWinGetSingleton() != 0;
-    }
-    if (gateBusy != 0) {
-        flag = 1;
-    } else {
-        // u8 counter: MWCC fully unrolls the 8-entry scan keeping the
-        // li/mulli/lbzx shape (retail); int would fold to lbz displacements.
-        // u32 cast: retail compares the flag with unsigned cmplwi.
-        for (u8 i = 0; i < 8; i++) {
-            if ((u32)base[i * 0x168] != 7) {
-                flag = 1;
-                break;
-            }
-        }
-    }
-    if (flag == 0) {
-        return 0;
-    } else {
-        u8 j;
+    if (CUICfManager_isSlotBusy(base)) {
         int changed = 0;
-        for (j = 0; j < 8; j++) {
-            if ((u32)base[j * 0x168] == 7) {
-                CUICfSwapSlot* slot =
-                    reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
                 slot->field_0 = 2;
                 changed = 1;
                 slot->ids[0] = a1;
@@ -570,97 +482,42 @@ int CUICfManager_claimFreeSlotByIds(u8* base, u16 a1, u16 a2, u16 a3, u16 a4, u1
         }
         return 1;
     }
+    return 0;
 }
 
 // CUICfManager_claimFreeSlotByIdState (us-80131648): slot claim. When idle, fills the first free
 // init slot (state 7) with flag 4, the passed id (u16 at +0xE2) and state
 // (u8 at +0xE4), then rebuilds the slot list unless the 0xb40 byte is set.
 int CUICfManager_claimFreeSlotByIdState(u8* base, u16 id, u8 state) {
-    // Flag stays symbolic through every busy path: retail funnels all of
-    // them (gates + slot scan) into one shared test before the claim body,
-    // so the flag must not be const-folded per path.
-    int flag;
-    int gateBusy;
-    if (PTNotice_IsActive_3C10() != 0) {
-        gateBusy = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        gateBusy = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        gateBusy = 1;
-    } else if (hasQuestWindow() != 0) {
-        gateBusy = 1;
-    } else {
-        gateBusy = SysWinGetSingleton() != 0;
-    }
-    if (gateBusy != 0) {
-        flag = 1;
-    } else {
-        for (u8 i = 0; i < 8; i++) {
-            if (base[i * 0x168] != 7) {
-                flag = 1;
+    if (CUICfManager_isSlotBusy(base)) {
+        int changed = 0;
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
+                slot->field_0 = 4;
+                changed = 1;
+                slot->ids[5] = id;
+                slot->byteE4 = state;
                 break;
             }
         }
-    }
-    if (flag == 0) {
-        return 0;
-    }
-    int changed = 0;
-    u8 j;
-    for (j = 0; j < 8; j++) {
-        if (base[j * 0x168] == 7) {
-            CUICfSwapSlot* slot =
-                reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
-            slot->field_0 = 4;
-            changed = 1;
-            slot->ids[5] = id;
-            slot->byteE4 = state;
-            break;
+        if (changed != 0 && base[0xb40] == 0) {
+            CUICfManager_sortSlotsByFlag(base);
         }
+        return 1;
     }
-    if (changed != 0 && base[0xb40] == 0) {
-        CUICfManager_sortSlotsByFlag(base);
-    }
-    return 1;
+    return 0;
 }
 
 // CUICfManager_claimFreeSlotFormatted (us-80131854): single-arg slot claim that sprintf-formats
 // the passed id into the slot's +0xE6 buffer. Same gate/scan skeleton as
-// CUICfManager_claimFreeSlotByIds; the claim body sets slot flag 5, formats the id, then sets
-// changed (live across the sprintf, hence a saved register).
+// CUICfManager_claimFreeSlotByIds; the claim body sets slot flag 5 and formats the id.
 int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1) {
-    int gateBusy;
-    if (PTNotice_IsActive_3C10() != 0) {
-        gateBusy = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        gateBusy = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        gateBusy = 1;
-    } else if (hasQuestWindow() != 0) {
-        gateBusy = 1;
-    } else {
-        gateBusy = SysWinGetSingleton() != 0;
-    }
-    int flag;
-    if (gateBusy != 0) {
-        flag = 1;
-    } else {
-        for (u8 i = 0; i < 8; i++) {
-            if (base[i * 0x168] != 7) {
-                flag = 1;
-                break;
-            }
-        }
-    }
-    if (flag == 0) {
-        return 0;
-    } else {
+    if (CUICfManager_isSlotBusy(base)) {
         int changed = 0;
-        u8 j;
-        for (j = 0; j < 8; j++) {
-            if (base[j * 0x168] == 7) {
-                CUICfSwapSlot* slot =
-                    reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
                 slot->field_0 = 5;
                 changed = 1;
                 sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, arg1);
@@ -672,55 +529,31 @@ int CUICfManager_claimFreeSlotFormatted(u8* base, u16 arg1) {
         }
         return 1;
     }
+    return 0;
 }
 
 // CUICfManager_claimFreeSlotByTwoIds (us-80131a6c): two-arg slot claim that sprintf-formats both
 // ids into the slot's +0xE6 and +0x126 buffers. Same gate/scan skeleton as
-// CUICfManager_claimFreeSlotFormatted; both sprintf calls share the pool-base format address (kept
-// in a saved register across the calls).
+// CUICfManager_claimFreeSlotFormatted.
 int CUICfManager_claimFreeSlotByTwoIds(u8* base, u16 a1, u16 a2) {
-    // Busy gates as a nested if/else chain: each site shares one merge block
-    // (retail keeps the result in r0).
-    int flag;
-    if (PTNotice_IsActive_3C10() != 0) {
-        flag = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        flag = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        flag = 1;
-    } else if (hasQuestWindow() != 0) {
-        flag = 1;
-    } else {
-        flag = SysWinGetSingleton() != 0;
-    }
-    if (flag == 0) {
-        for (u8 i = 0; i < 8; i++) {
-            if (base[i * 0x168] != 7) {
-                flag = 1;
+    if (CUICfManager_isSlotBusy(base)) {
+        int changed = 0;
+        for (u8 j = 0; j < 8; j++) {
+            CUICfSwapSlot* slot = reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
+            if (slot->field_0 == 7) {
+                slot->field_0 = 6;
+                changed = 1;
+                sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, a1);
+                sprintf(slot->str126.b, (const char*)lbl_eu_805000A8, a2);
                 break;
             }
         }
-    }
-    if (flag == 0) {
-        return 0;
-    }
-    u8 j;
-    int changed = 0;
-    for (j = 0; j < 8; j++) {
-        if (base[j * 0x168] == 7) {
-            CUICfSwapSlot* slot =
-                reinterpret_cast<CUICfSwapSlot*>(base + j * 0x168);
-            slot->field_0 = 6;
-            changed = 1;
-            sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, a1);
-            sprintf(slot->str126.b, (const char*)lbl_eu_805000A8, a2);
-            break;
+        if (changed != 0 && base[0xb40] == 0) {
+            CUICfManager_sortSlotsByFlag(base);
         }
+        return 1;
     }
-    if (changed != 0 && base[0xb40] == 0) {
-        CUICfManager_sortSlotsByFlag(base);
-    }
-    return 1;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -3865,40 +3698,19 @@ extern "C" int CUICfManager_claimSlotByTwoIds(u16 a1, u16 a2) {
         reinterpret_cast<u8*>(&m->mInitSlots[0].unk04), a1, a2);
 }
 
-// CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe. Gates funnel into a
-// flag variable (shared compare), then the slot scan is fully unrolled by
-// MWCC (per-index li/mulli/lbzx).
+// CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe: an open window,
+// or any init slot not free (state 7).
 extern "C" int CUICfManager_isUIBusy() {
     CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
     if (inst == NULL) {
         return 0;
     }
-    // Retail holds the slot-array base (inst+0x14C) in r31 across the gates.
     u8* base = reinterpret_cast<u8*>(&inst->mInitSlots[0].unk04);
-    int flag;
-    if (PTNotice_IsActive_3C10() != 0) {
-        flag = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
-        flag = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        flag = 1;
-    } else if (hasQuestWindow() != 0) {
-        flag = 1;
-    } else if (SysWinGetSingleton() != 0) {
-        // Booleanizing assignment: retail emits neg/or/srwi here.
-        flag = 1;
-    } else {
-        flag = 0;
-    }
-    if (flag != 0) {
+    if (CUICfManager_isWindowBusy())
         return 1;
-    }
-    // Best-known shape: MWCC unrolls this scan but merges the per-copy
-    // returns (retail duplicates li r3,1/b per copy - uncontrollable).
-    for (int i = 0; i < 8; i++) {
-        if (base[i * 0x168] != 7) {
+    for (u8 i = 0; i < 8; i++) {
+        if (base[i * 0x168] != 7)
             return 1;
-        }
     }
     return 0;
 }

@@ -1496,20 +1496,19 @@ u32 cf::CAIAction::targetQuery(CAIActionQuery* in) {
     CfEnumListHolder holder;
 
     CAIQueryTarget* tgt = in->unk18;
-    if (tgt != 0 && tgt->unk3C != 3 && tgt->unk3C != 4) {
-        in->unk10 = in->unk10 | 0x400;
-    } else {
+    int cls; // action-class tag, compared as int
+    if (tgt == 0 || (cls = tgt->unk3C) == 3 || cls == 4) {
         // Action-class filter: bytes 0xCB..0xCD or the 0x3B sentinel also
         // request the 0x400 flag.
         u8 byteD = in->unk0D;
-        u8 sum = byteD + 0xCB;
-        if (sum <= 2 || byteD == 0x3B)
+        if ((u8)(byteD + 0xCB) <= 2 || byteD == 0x3B)
             in->unk10 = in->unk10 | 0x400;
+    } else {
+        in->unk10 = in->unk10 | 0x400;
     }
 
     if (in->unk06 == 0x25) {
-        result = in->unk00;
-        return result;
+        return in->unk00;
     }
 
     // CAIAction::queryHandle returns the primary handle; on success one of the three
@@ -1518,42 +1517,46 @@ u32 cf::CAIAction::targetQuery(CAIActionQuery* in) {
 
     tgt = in->unk18;
     if (tgt != 0) {
-        s16 which = tgt->unk5C;
-        if (which == 1) {
+        switch (tgt->unk5C) {
+        case 1:
             if (result != 0) {
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
-                // Cross-pair exclusion: party bit 2 (0x2) blocks when the
-                // candidate has bit 4 (0x4), and vice versa; otherwise take
-                // the move object's own vtable slot 0x4C result.
-                cf::CfObjectActor* party = unkB14;
-                u32 mf = party->unk64;
-                u32 of = obj->unk64;
-                if (!((mf & 2) && (of & 4)) && !((mf & 4) && (of & 2))) {
-                    result = party->CObjectParam_getSelfObjectId();
-                }
+                // Cross-pair exclusion: party bit 2 (0x2) blocks a candidate
+                // with bit 4 (0x4) and vice versa; otherwise take the party's
+                // own object id (CObjectParam slot 0x4C on its CfObject base).
+                cf::CfObject& self = *unkB14;
+                u32 mf = self.unk64;
+                if ((mf & 2) && (obj->unk64 & 4))
+                    break;
+                if ((mf & 4) && (obj->unk64 & 2))
+                    break;
+                result = self.CObjectParam_getSelfObjectId();
             }
-        } else if (which == 2) {
-            cf::CfObjectActor* party = unkB14;
-            u32 v = party->field_0x74;
+            break;
+        case 2: {
+            u32 v = unkB14->field_0x74;
             if (result != v)
                 result = v;
-        } else if (which == 3) {
+            break;
+        }
+        case 3:
             if (result != 0) {
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)result));
                 if (obj == 0) {
                     return 0;
                 }
                 // Same-pair exclusion: matching bits suppress the fallback.
-                cf::CfObjectActor* party = unkB14;
-                u32 mf = party->unk64;
-                u32 of = obj->unk64;
-                if (!((mf & 2) && (of & 2)) && !((mf & 4) && (of & 4))) {
-                    result = party->field_0x74;
-                }
+                u32 mf = unkB14->unk64;
+                if ((mf & 2) && (obj->unk64 & 2))
+                    break;
+                if ((mf & 4) && (obj->unk64 & 4))
+                    break;
+                result = unkB14->field_0x74;
             }
+            break;
         }
     }
 
@@ -2995,91 +2998,71 @@ void cf::CAIAction::rebootAction() {
 // entry's 0xC-byte action sub-entries are installed via aiActionStoreIndexedBytes.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
-void cf::CAIAction::installArts(u32 sel, u32 unused) {
+void cf::CAIAction::installArts(u32 sel, u32 want) {
     cf::CAIActionTable* table = gAIActionTable;
-    u32 want;
-    u32 raw = table->count;
-    u16 count = aiSwap16(raw);
-    const u8* cur = (const u8*)table + 2;
+    u16 count = aiSwap16(table->count);
+    const cf::CAIActionTableEntry* e = table->entries;
+    const cf::CAIActionTableEntry* p;
 
     if (sel == 0) {
+        // Faction default: party bit 2 picks set 0x70, bit 4 picks set 0x65,
+        // keyed by the party's arts id.
         u32 flags = unkB14->unk64;
         if (flags & 0x2)
             sel = 0x70;
         else if (flags & 0x4)
             sel = 0x65;
         if (sel != 0) {
-            // Declared index-first: MWCC hands the pointer the lower
-            // callee-saved register this way (retail r25=ptr, r26=idx).
-            u32 i = 0;
-            u8* p = (u8*)entries;
+            int i = 0;
+            CAIActionEntry* p = entries;
             while (i < 0xA0) {
-                std::memset(p, 0, 0xE);
-                p += 0xE;
+                std::memset(p, 0, sizeof(CAIActionEntry));
+                p++;
                 i++;
             }
-            // Countdown form: MWCC converts the unused-counter loop to
-            // mtctr/bdnz with an initial zero guard.
-            u32 k = 0;
-            while (k < count) {
-                const cf::CAIActionTableEntry* e = (const cf::CAIActionTableEntry*)cur;
-                if (e->id == sel &&
-                    (u32)aiSwap16(e->artsId) ==
-                        (u32)unkB14->unk8C_3) {
+            for (int k = 0; k < count; k++) {
+                u16 arts = aiSwap16(e->artsId);
+                if (e->id == sel && arts == unkB14->unk8C_3) {
                     char name[0x11];
                     std::memcpy(name, e->name, 0x10);
-                    sel = 0;
-                    name[0x10] = (u8)sel;
-                    unkB10 = (u32)std::strlen(name);
+                    name[0x10] = 0;
+                    unkB10 = std::strlen(name);
                     std::strcpy((char*)&unkB00, name);
-                    {
-                        const cf::CAIActionSubEntry* s = e->actions;
-                        for (s32 j = 0; j < e->actionCount; j++) {
-                            storeEntry(j, s->b0, s->b2, s->b3,
-                                          s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                                          s->b10, s->b11, (int)sel);
-                            s++;
-                        }
+                    int j;
+                    const cf::CAIActionSubEntry* s = e->actions;
+                    for (j = 0; j < e->actionCount; j++) {
+                        storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
+                                   s->b10, s->b11, 0);
+                        s++;
                     }
                     return;
                 }
-                cur += 0x16 + e->actionCount * 0xC;
-                i++;
+                e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
             }
         }
+        // Fallback set 0x63 with no arts key.
         sel = 0x63;
         want = 0;
     }
 
-    {
-        // Derived via the entries member (same address as table+2, but a
-        // distinct expression so MWCC keeps the base pointer live like retail).
-        const cf::CAIActionTableEntry* p =
-            (const cf::CAIActionTableEntry*)table->entries;
-        u32 i = 0;
-        while (i < count) {
-            if (p->id == sel &&
-                (u32)aiSwap16(p->artsId) ==
-                    (u32)want) {
-                char name[0x11];
-                std::memcpy(name, p->name, 0x10);
-                sel = 0;
-                name[0x10] = (u8)sel;
-                unkB10 = (u32)std::strlen(name);
-                std::strcpy((char*)&unkB00, name);
-                {
-                    const cf::CAIActionSubEntry* s = p->actions;
-                    for (s32 j = 0; j < p->actionCount; j++) {
-                        storeEntry(j, s->b0, s->b2, s->b3,
-                                      s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                                      s->b10, s->b11, (int)sel);
-                        s++;
-                    }
-                }
-                return;
+    p = table->entries;
+    for (int k = 0; k < count; k++) {
+        u16 arts = aiSwap16(p->artsId);
+        if (p->id == sel && arts == want) {
+            char name[0x11];
+            std::memcpy(name, p->name, 0x10);
+            name[0x10] = 0;
+            unkB10 = std::strlen(name);
+            std::strcpy((char*)&unkB00, name);
+            int j;
+            const cf::CAIActionSubEntry* s = p->actions;
+            for (j = 0; j < p->actionCount; j++) {
+                storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
+                           s->b10, s->b11, 0);
+                s++;
             }
-            p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);
-            i++;
+            return;
         }
+        p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);
     }
 }

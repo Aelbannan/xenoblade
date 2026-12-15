@@ -2612,10 +2612,11 @@ s32 CItemFour::rollTwoColPick(u32 a, u32 unused, BdatFileData* c, u32 d, u32 e) 
     memset(&local, 0, 0x34);
     s32 idx = sTwoColPickLen;
     for (s32 i = 0; i < 2; i++) {
-        int ch = 0x31 + i;
         char* colA = sTwoColPickColumnA;
+        char* colB = sTwoColPickColumnB;
+        int ch = 0x31 + i;
         colA[idx] = (char)ch;
-        sTwoColPickColumnB[idx] = (char)ch;
+        colB[idx] = (char)ch;
         BdatValue id;
         id.w = getBdatStringColumnValue(c, colA, a);
         int pct = BdatValue::toU8(getBdatStringColumnValue(c, sTwoColPickColumnB, a));
@@ -2731,9 +2732,9 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
             u8 b[4];
         } col3Val;
         r1v.v = getBdatStringColumnValue(c, col1, a);
-        r2v.v = getBdatStringColumnValue(c, col2, a);
+        r2v.v = getBdatStringColumnValue(c, sThreeColAltColumnB, a);
         int v2b = r2v.b[0];
-        col3Val.v = getBdatStringColumnValue(c, col3, a);
+        col3Val.v = getBdatStringColumnValue(c, sThreeColAltColumnC, a);
         // Retail reads the amount byte before rolling.
         int v3b = col3Val.b[0];
         int r = ml::math::mtRand(100);
@@ -2832,8 +2833,6 @@ s32 CItemFour::rollTwoColAlt(u32 a, u32 unused, void* c, u32 d) {
     return 0;
 }
 
-// Roll up to maxCount items for the shared four-record block (body not yet
-// recovered; noinline keeps the retail `bl` at the CItem_rollWeighted4B call site).
 // Try each of the eight numbered sub-columns for one item roll: mutate the
 // two column-name strings' last character with the iteration digit, read the
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
@@ -2897,7 +2896,7 @@ void CItemFour::rollForced(u32 row, s32 maxCount,
         col1[len] = (char)ch;
         col2[len] = (char)ch;
         r1v.v = getBdatStringColumnValue(handle, col1, row);
-        r2v.v = getBdatStringColumnValue(handle, col2, row);
+        r2v.v = getBdatStringColumnValue(handle, sForcedColumnB, row);
         u8 pct = r2v.b[0];
         int rnd = ml::math::mtRand(100);
         if (forceA != 0 && forceB == 0) pct = 100;
@@ -2911,6 +2910,18 @@ void CItemFour::rollForced(u32 row, s32 maxCount,
         }
         if (added >= maxCount) break;
     }
+}
+
+// Weighted column pick shared by the four-record rolls: walk the four
+// percent weights, taking the first column whose roll passes, for up to 100
+// passes; falls back to column 0.
+static inline s32 CItemFour_pickWeighted(const u16* probs) {
+    for (s32 tries = 0; tries < 100; tries++) {
+        for (s32 pick = 0; pick < 4; pick++) {
+            if (ml::math::mtRand(100) < probs[pick]) return pick;
+        }
+    }
+    return 0;
 }
 
 // Roll up to `count` items into the shared four-record block using the four
@@ -2951,26 +2962,7 @@ extern "C" void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 i
     probs[3] = (u16)t4.b[0];
     s32 added = 0;
     while (added < (s32)count) {
-        s32 pick;
-        s32 tries = 0;
-        const u16* p;
-    retry:
-        p = &probs[0];
-        pick = 0;
-        // Failure path (roll >= prob) advances to the next column; a
-        // successful roll exits to the dispatch below.
-        while (pick < 4) {
-            if ((s32)ml::math::mtRand(100) >= *p) {
-                pick++;
-                p++;
-                continue;
-            }
-            goto roll;
-        }
-        tries++;
-        if (tries < 100) goto retry;
-        pick = 0;
-    roll:
+        s32 pick = CItemFour_pickWeighted(probs);
         if (pick == 0) {
             added += block->rollThreeColAlt(item, count, handle, 1);
         } else if (pick == 1) {
@@ -2980,27 +2972,22 @@ extern "C" void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 i
         } else if (pick == 3) {
             added += block->rollSubColumns(item, count, handle, 1);
         }
+        // Two picks of the same item family in a row: drop the newer one.
         if ((s32)count > 1 && added > 1) {
             s32 last = (s32)block->mCount - 1;
-            if (last >= 1 &&
-                (block->mItems[last].field_00 >> 20) ==
-                    (block->mItems[last - 1].field_00 >> 20)) {
+            if (last >= 1 && block->mItems[last].mWord.mId == block->mItems[last - 1].mWord.mId) {
                 added--;
-                block->mCount = block->mCount - 1;
-                //
-                //
+                block->mCount--;
             }
         }
     }
 }
 
-// Roll a third item into the shared block (body not yet recovered).
 // Roll up to `count` items for the shared four-record block from the four
 // per-item probability columns: pick a column by weighted roll (retrying up
 // to 100 times), roll the matching kind's record, and dedupe the last two
 // records when they share the same family id.
 void CItemFour::rollWeighted4B(u32 item, u32 count) {
-    CItemFour* block = this;
     BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurDropSprListFileData;
     u16 probs[4];
     union {
@@ -3029,34 +3016,22 @@ void CItemFour::rollWeighted4B(u32 item, u32 count) {
     probs[3] = (u16)t4.b[0];
     s32 added = 0;
     while (added < (s32)count) {
-        s32 pick = 0;
-        s32 tries = 0;
-        do {
-            pick = 0;
-            while (pick < 4) {
-                if (ml::math::mtRand(100) < probs[pick]) goto roll;
-                pick++;
-            }
-            tries++;
-        } while (tries < 100);
-        pick = 0;
-    roll:
+        s32 pick = CItemFour_pickWeighted(probs);
         if (pick == 0) {
-            added += block->rollSubColumns(item, count, handle, 2);
+            added += rollSubColumns(item, count, handle, 2);
         } else if (pick == 1) {
-            added += block->rollThreeCol(item, count, handle, 2);
+            added += rollThreeCol(item, count, handle, 2);
         } else if (pick == 2) {
-            added += block->rollTwoCol(item, count, handle, 2);
+            added += rollTwoCol(item, count, handle, 2);
         } else if (pick == 3) {
-            added += block->rollTwoColAlt(item, count, handle, 2);
+            added += rollTwoColAlt(item, count, handle, 2);
         }
+        // Two picks of the same item family in a row: drop the newer one.
         if ((s32)count > 1 && added > 1) {
-            s32 last = (s32)block->mCount - 1;
-            if (last >= 1 &&
-                (block->mItems[last].field_00 >> 20) ==
-                    (block->mItems[last - 1].field_00 >> 20)) {
+            s32 last = (s32)mCount - 1;
+            if (last >= 1 && mItems[last].mWord.mId == mItems[last - 1].mWord.mId) {
                 added--;
-                block->mCount = block->mCount - 1;
+                mCount--;
             }
         }
     }

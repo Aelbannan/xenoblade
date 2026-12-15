@@ -1448,7 +1448,7 @@
   "src/kyoshin/cf/CItem.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 33,
-   "goto_count": 10,
+   "goto_count": 7,
    "pseudo_member": 11,
    "void_ptr": 10
   },

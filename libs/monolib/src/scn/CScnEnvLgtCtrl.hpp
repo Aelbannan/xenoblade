@@ -164,7 +164,7 @@ struct CScnEnvLgtCtrlListItem {
     virtual int v30() = 0;                     // vtable slot 32 (0x80) - "in use" query (scnLgtRemoveLgtItem / scnLgtCreateEnvController)
     virtual void v31(u32 a, u32 b) = 0;        // vtable slot 33 (0x84)
     virtual void v32(u32 a, u32 b, void* c, void* d) = 0; // vtable slot 34 (0x88)
-    virtual void v33(u32 a, u32 b, void* c) = 0; // vtable slot 35 (0x8C)
+    virtual void v33(u32 a, u32 b, void* c, float d) = 0; // vtable slot 35 (0x8C)
     virtual void v34() = 0;                    // vtable slot 36 (0x90)
     virtual void v35(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g) = 0; // vtable slot 37 (0x94)
     virtual void v36() = 0;                    // vtable slot 38 (0x98)

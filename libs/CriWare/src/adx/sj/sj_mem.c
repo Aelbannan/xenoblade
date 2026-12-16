@@ -479,7 +479,7 @@ int sjmem_IsGetChunk(SJMEM *self, int mode, int size, int *out) {
         if (self->err_func) self->err_func(self->err_arg, -3);
     }
     *out = result;
-    return (result == size) ? 1 : 0;
+    return (result == size);
 }
 #pragma pop
 

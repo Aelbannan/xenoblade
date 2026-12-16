@@ -127,6 +127,7 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
     // stack and indexes it by fxType (lwzx); kept as an explicit local array
     // to reproduce that shape.  `pFx` is the pointer handed to AppendEffect.
     nw4r::snd::FxBase* pFxList[3] = { &self->mReverb, &self->mChorus, &self->mDelay };
+    u32 busId;
     nw4r::snd::FxBase* pFx = pFxList[fxType];
 
     if (self->mActive) {
@@ -142,9 +143,12 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
         self->mActive = 0;
     }
 
-    u32 busId = self->mBusId;
+    busId = self->mBusId;
     nw4r::snd::detail::AxManager& mgr = nw4r::snd::detail::AxManager::GetInstance();
-    int busOk = busId <= 2;
+    bool busOk = false;
+    if (busId <= 2) {
+        busOk = true;
+    }
     if (!busOk) {
         nw4r::db::Panic(lbl_eu_80533D80, 0x6e, lbl_eu_80533D48, busId, 0, 3);
     }

@@ -177,7 +177,8 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     // shape, cf. CfGimmickSaveOff ctor).
     u32 v0 = getBdatStringColumnValue(bdat, sNpcRowColumnNames, idx);
     u32 f = gmGameFlags;
-    if ((f & (0x02000000u | 0x400u)) && *(u8*)&v0 != 0) {
+    u8 v0b = *(u8*)&v0;
+    if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
         return 0;
     }
 
@@ -195,14 +196,19 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     u32 v10 = getBdatStringColumnValue(bdat, p1, idx);
     int flag2 = 1;
     if (*(u16*)&v10 != 0) {
-        u32 range1 = cf::CfGameManager::getResourceFromTable((u32)*(u16*)&v10);
+        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)*(u16*)&v10);
         u32 v0c = getBdatStringColumnValue(bdat, p2, idx);
         u32 v08 = getBdatStringColumnValue(bdat, p3, idx);
-        if ((u32)*(u8*)&v0c <= (u32)range1 && (u32)range1 <= (u32)*(u8*)&v08)
+        u8 v08b = *(u8*)&v08;
+        if ((u32)*(u8*)&v0c <= (u32)range1 && (u32)range1 <= (u32)v08b)
             flag2 = 0;
 
         if (*(u16*)&v1c != 0 || *(u16*)&v14 != 0) {
-            return (flag1 != 0 || flag2 != 0);
+            int ret = 0;
+            if (flag1 != 0 || flag2 != 0) {
+                ret = 1;
+            }
+            return ret;
         }
         return flag2;
     }

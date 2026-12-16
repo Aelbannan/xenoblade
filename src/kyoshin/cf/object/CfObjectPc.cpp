@@ -462,11 +462,8 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
         fireLvUpCombo(f->field_0x3F10, this->resetArtsState());
         void* state;
         void* state2;
-        cf::CBattleManager* bm =
-            static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-        u8 phase = bm->mChain.mHead.field_2;
-        if (phase < 1 || phase > 0x18) goto actedDone;
-        if (bm->unk20C8.field_0 != 0) goto actedDone;
+        if (cf::CBattleManager::getInstance()->isChainActive()) goto actedDone;
+        if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) goto actedDone;
         state = *(void**)(*(cf::CObjectState**)((u8*)this + 4))->getStateData();
         if (testActorStatus(this, (int*)&state, 6) ||
             ((state2 = *(void**)(*(cf::CObjectState**)((u8*)this + 4))->getStateData()),

@@ -282,8 +282,8 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                 u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((bdat & 1) == 0) {
                     fx->v31(1, 0);
-                    ml::CVec3 dir3(0.15f, 46.0f, 0.15f);
-                    fx->v33(0, 0, &dir3);
+                    ml::CVec3 dir3(0.15f, 0.15f, 0.15f);
+                    fx->v33(0, 0, &dir3, 46.0f);
                     fx->v35(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 self->field_0x2F41 = 0;
@@ -338,13 +338,13 @@ void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
     if (fx != 0) {
         if (gmGameFlags & 0x02000000) {
             if (self->field_0x2F41 == 0) {
-                ml::CVec4 vec(0.085f, 0.111f, 0.19f, 10000.0f);
-                fx->v33(0, 0, &vec);
+                ml::CVec3 vec(0.085f, 0.111f, 0.19f);
+                fx->v33(0, 0, &vec, 10000.0f);
                 self->field_0x2F41 = !self->field_0x2F41;
             }
         } else if (self->field_0x2F41 != 0) {
-            ml::CVec3 vec(0.15f, 46.0f, 0.15f);
-            fx->v33(0, 0, &vec);
+            ml::CVec3 vec(0.15f, 0.15f, 0.15f);
+            fx->v33(0, 0, &vec, 46.0f);
             self->field_0x2F41 = !self->field_0x2F41;
         }
     }

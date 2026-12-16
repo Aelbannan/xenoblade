@@ -111,7 +111,7 @@ namespace cf {
         u32 field_0x2F38;                  // 0x2F38 packed map id
         CScnEnvLgtCtrlListItem* field_0x2F3C; // 0x2F3C map effect object
         u8 field_0x2F40;                   // 0x2F40
-        u8 field_0x2F41;                   // 0x2F41
+        bool field_0x2F41;                 // 0x2F41
         u8 field_0x2F42[2];                // 0x2F42-0x2F43
         u32 field_0x2F44;                  // 0x2F44
         float field_0x2F48;                // 0x2F48

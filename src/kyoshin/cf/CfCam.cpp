@@ -4203,35 +4203,35 @@ const char* cfCamJointNamePtrTable[7] = {
 // vector feeds the scaled camera basis transform (cfCam_applyBasis) using the
 // slot-0xCC scale factor.
 extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel) {
-    if (src == 0) {
-        copyVec3f(out, pos);
-        return;
-    }
-    nw4r::math::MTX33 pad; // retail reserves this unused stack space
-    nopFunc(&pad);
-    ml::CVec3 cur;
-    copyVec3f(&cur, src->CfObject_getPosVector());
-    if (sel > 0) {
-        ml::CVec3 v;
-        cfCam_extractTrans(&v.x, src->CfObject_getPosSample(sel)->a);
-        copyVec3Words(&cur, &v);
-    } else if (sel < 0) {
-        ml::CVec3 v;
-        cfCam_extractTrans(&v.x, src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel])->a);
-        copyVec3Words(&cur, &v);
-    } else {
-        if (cfCam_isVecNear0(reinterpret_cast<void*>(pos)) != 0) {
-            const nw4r::math::MTX34* p = src->CfObject_getSubPosWord();
-            if (p != 0) {
-                ml::CVec3 v;
-                cfCam_extractTrans(&v.x, p->a);
-                copyVec3Words(&cur, &v);
+    if (src != 0) {
+        nw4r::math::MTX33 pad; // retail reserves this unused stack space
+        nopFunc(&pad);
+        ml::CVec3 cur;
+        copyVec3f(&cur, src->CfObject_getPosVector());
+        if (sel > 0) {
+            ml::CVec3 v;
+            cfCam_extractTrans(&v.x, src->CfObject_getPosSample(sel)->a);
+            copyVec3Words(&cur, &v);
+        } else if (sel < 0) {
+            ml::CVec3 v;
+            cfCam_extractTrans(&v.x, src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel])->a);
+            copyVec3Words(&cur, &v);
+        } else {
+            if (cfCam_isVecNear0(reinterpret_cast<void*>(pos)) != 0) {
+                const nw4r::math::MTX34* p = src->CfObject_getSubPosWord();
+                if (p != 0) {
+                    ml::CVec3 v;
+                    cfCam_extractTrans(&v.x, p->a);
+                    copyVec3Words(&cur, &v);
+                }
             }
         }
+        cfCam_applyBasis(reinterpret_cast<nw4r::math::VEC3*>(out),
+                      reinterpret_cast<nw4r::math::VEC3*>(&cur),
+                      reinterpret_cast<nw4r::math::VEC3*>(pos), src->CfObject_getMoveHeadAngle());
+    } else {
+        copyVec3f(out, pos);
     }
-    cfCam_applyBasis(reinterpret_cast<nw4r::math::VEC3*>(out),
-                  reinterpret_cast<nw4r::math::VEC3*>(&cur),
-                  reinterpret_cast<nw4r::math::VEC3*>(pos), src->CfObject_getMoveHeadAngle());
 }
 
 // cfCam_extractTrans: copy the translation column of a 3x4 matrix (row-major) into a vec3.

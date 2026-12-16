@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4081 |
 | extern "C" declarations (non-lbl_*, imports) | 1282 |
 | extern "C" definitions (forced names) | 851 |
-| `self`/register-style params | 1111 |
+| `self`/register-style params | 1109 |
 | `void*` (params + locals) | 3359 |
 | raw pointer offset arithmetic | 831 |
 | deref-through-cast arithmetic | 200 |
@@ -238,7 +238,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 36 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 11 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 34 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 11 |
 | libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
 | libs/monolib/src/scn/CScnFilterMan.cpp | 14 | 11 | 0 | 12 | 1 | 0 | 0 | 0 | 2 | 15 | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -1922,7 +1922,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 11,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 36,
+  "self_params": 34,
   "void_ptr": 6
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {

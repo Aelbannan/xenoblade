@@ -287,7 +287,8 @@ struct CScnEnvLgtCtrlLgtCmd {
     u16 field_0x1E;    // +0x1E
     u8 _20[0x10];      // +0x20 .. +0x30
     f32 field_0x30[3]; // +0x30
-    u8 _3C[0x08];      // +0x3C .. +0x44
+    f32 field_0x3C;    // +0x3C outer radius (scnLgtRecomputeSlotField)
+    f32 field_0x40;    // +0x40 inner radius (scnLgtRecomputeSlotField)
     u32 field_0x44;    // +0x44
     f32 field_0x48;    // +0x48
     f32 field_0x4C;    // +0x4C
@@ -396,6 +397,7 @@ struct CScnEnvLgtCtrlCtorCtl;
 struct CScnEnvLgtCtrlGrad;
 struct CScnEnvLgtCtrlWorkDst40;
 struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
+struct CScnEnvLgtCtrlFogKey;
 
 // Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
 // +0x04 is the owning scene (CScn; CScnEnvLgtCtrlResList::mOwner
@@ -469,6 +471,7 @@ public:
     union {
         f32 field_0x1C;                       // +0x1C (value sampled by scnLgtSampleGradColor) /* 0x1C */
         CScnEnvLgtCtrlListNode* field_0x1C_nodes;  // +0x1C 0xc-stride node array (scnLgtCreateEnvController) /* 0x1C */
+        CScnEnvLgtCtrlRow1C* rows1C;               // +0x1C blended fog rows (0x1c-stride, scnLgtWalkFogGateEntry) /* 0x1C */
     };
     union {
         u32 field_0x20;                        // +0x20 flags word (scnLgtStepWorkBlob test, scnLgtPtmfSetF18 family) /* 0x20 */
@@ -512,7 +515,7 @@ public:
         struct {
             u8 pad_0x40[0x08];              // +0x38..+0x40 /* 0x38 */
             CScnEnvLgtCtrlFogGate* field_0x40;  // +0x40 fog-enable gate (scnLgtPushFogView0 / scnLgtPushFogView1) /* 0x40 */
-            void* field_0x44;               // +0x44 ctor sub-blob pointer /* 0x44 */
+            CScnEnvLgtCtrlFogKey* field_0x44;  // +0x44 fog keyframe array (scnLgtWalkFogGateEntry) /* 0x44 */
             CScnEnvLgtCtrlLgtCtl* field_0x48;  // +0x48 light-count control /* 0x48 */
             CScnEnvLgtCtrlLgtLimit* field_0x4C;  // +0x4C light limit object /* 0x4C */
             f32* field_0x50;                // +0x50 light-row array (scnLgtBlendRow5) /* 0x50 */
@@ -574,7 +577,7 @@ public:
             u32 field_0xE0;                 // +0xE0 reset selector (scnLgtRecomputeSlotField) /* 0xE0 */
         } dcw;
     };
-    u32 field_0xE4;                         // +0xE4 active light count / slot field /* 0xE4 */
+    s32 field_0xE4;                         // +0xE4 active light count / slot field /* 0xE4 */
     union {
         u8 field_0xE8[4];                   // +0xE8 /* 0xE8 */
         u32 field_0xE8_count;               // +0xE8 saved count across scnLgtRankGateLights /* 0xE8 */
@@ -890,7 +893,6 @@ struct CScnEnvLgtCtrlFadeList {
 
 // scnLgtPushControlRows (int->float magics, clamps and blend weights).
 extern const f64 kSignedIntToF64Magic;   // 2^52+2^31 (slot-blend signed magic, scnLgtPushSlotBlend)
-extern const f64 kCurveIntToF64Magic;   // 2^52 (curve-window conversion)
 extern const f64 kFogByteToF64Magic;   // 2^52 (fog-byte conversion)
 extern const u32 kLgtColorAlphaSeed;   // color-template word (alpha seed, scnLgtPushFogSlot0)
 extern const float kLgtByteScale; // fog color clamp ceiling
@@ -1284,7 +1286,6 @@ extern const float kLgtFadeWeight;
 // Shared .sdata2 float constants used by scnLgtSetFlashSlot / scnLgtFillLightVec4
 // (the 1.0 color value stored to the +0xC0/+0xC4 pair and the output's
 // +0x0C word).
-extern const float kLgtOneShared;
 
 // .sdata2 light-blend constants used by scnLgtPushSlotBlend (ambient/diffuse
 // coefficients and blend bounds) and scnLgtDispatchEnv (slot color defaults).
@@ -1448,13 +1449,33 @@ struct CScnEnvLgtCtrlWorkEnt64 : CScnEnvLgtCtrlWorkEntBase { u8 _24[0x40]; };
 // at +0x18.
 struct CScnEnvLgtCtrlFogEnt {
     u32 _00;
-    u32 flags;      // +0x04
-    u8 _08[0x08];
+    u32 flags;      // +0x04 (bits 1.. select the BlendRow5 column, 2 << slot)
+    u16 keyStart;   // +0x08 first keyframe (self+0x44)
+    u16 keyCount;   // +0x0A keyframe count
+    u8 _0C[0x04];
     u16 idxSrc;     // +0x10 (*0x1C -> self+0x10)
     u16 idxDst;     // +0x12 (*0x1C -> self+0x1C)
-    u8 _14[0x04];
+    u32 colBase;    // +0x14 BlendRow5 column base
     u16 field_0x18; // +0x18
     u16 _1A;
+    u8 _1C[0x08];
+    ml::CCol3 color;  // +0x24 default fog color
+    f32 start;      // +0x30 default fog start
+    f32 end;        // +0x34 default fog end
+    u16 fogIdx;     // +0x38 scene fog slot
+    u16 _3A;
+};
+
+// 0x24-byte fog keyframe at self+0x44, walked by scnLgtWalkFogGateEntry:
+// a key is active once time*60 reaches the +0xA8 bound and fades in over
+// fade*60 frames.
+struct CScnEnvLgtCtrlFogKey {
+    ml::CCol3 color;  // +0x00
+    f32 start;        // +0x0C
+    f32 end;          // +0x10
+    u16 time;         // +0x14
+    u16 fade;         // +0x16
+    u8 _18[0x0C];
 };
 
 // Typed view of the 0x14-byte rows installed at self+0x0C / self+0x18
@@ -1469,8 +1490,7 @@ struct CScnEnvLgtCtrlRow14 {
 
 // Typed view of the 0x1C-byte rows installed at self+0x10 / self+0x1C.
 struct CScnEnvLgtCtrlRow1C {
-    u32 field_0x00;   // +0x00 fog color red (word-copied; float-read by the fog push)
-    u32 field_0x04; u32 field_0x08;   // +0x04/+0x08 green/blue
+    ml::CCol3 mColor; // +0x00 fog color (CCol3 copies it as words)
     f32 field_0x0C;   // +0x0C fog start
     f32 field_0x10;   // +0x10 fog end
     u32 field_0x14;   // +0x14 saved GXFogType word (read back as a pointer)

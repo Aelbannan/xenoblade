@@ -551,7 +551,7 @@
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "deref_arith": 3,
    "ptr_arith": 19,
-   "self_params": 36,
+   "self_params": 34,
    "void_ptr": 6
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {

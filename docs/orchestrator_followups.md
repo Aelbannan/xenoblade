@@ -4983,3 +4983,18 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 - Left for the register pass: SchedAnim_InitRandDir14 (a constant 1 is kept in r29 across
   PickRandom), SchedRes_AllocEntries, UpdateSpline14, the Claim* trio, AdvanceQuad,
   RerollSlots, TintColor.
+- CScnEnvLgtCtrl int->float conversions: retail uses MWCC's native (f32)int casts
+  (lis 0x4330 / xoris / lfd / fsubs against an anonymous magic-double literal), so the
+  union-built doubles and the named kCurveIntToF64Magic / kLgtOneShared constants are gone
+  from BlendCurveSlots and RefreshEntryFade. The anonymous literals are pooled first in
+  .sdata2 (0.0f, 1.0f, the signed magic), which made .sdata2 byte-identical to retail.
+  RefreshFogList and PushFogSlot0 still use the unsigned-byte union path
+  (kFogByteToF64Magic); retail is native there too, left open.
+- CScnEnvLgtCtrl fog types: the +0x1C rows start with an ml::CCol3 (whole-struct copies
+  in RefreshLightRows), fog-gate entries are 0x3C bytes (CScnEnvLgtCtrlFogEnt) and the
+  +0x44 array holds CScnEnvLgtCtrlFogKey keyframes (colour, start/end, u16 time/fade).
+  field_0xE4 is s32 (retail compares signed). scnLgtWalkFogGateEntry reloads the entry
+  flags through the raw entry pointer inside the slot-count loop, which retail does too.
+  RecomputeSlotField walks the mBaseB list as CScnEnvLgtCtrlWorkEnt3C.
+- Left for the register pass: scnLgtReadLightDataWords/Raw (a 576-way store-order search
+  found nothing exact; best was 4 lines off).

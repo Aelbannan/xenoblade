@@ -43,16 +43,6 @@ static inline u32 f32tou32(f32 f) {
 // instead of the union-local form above (descending local slots).
 static inline u32 f32tou32b(f32 f) { return *(u32*)&f; }
 
-// Curve-window int->double: retail builds a 0x43300000 double temp and
-// subtracts the shared 2^52 constant kCurveIntToF64Magic, keeping the value as
-// a raw double (no frsp).
-extern const f64 kCurveIntToF64Magic;
-static inline f64 negIntToF64(int v) {
-    union { u32 w[2]; f64 d; } c;
-    c.w[0] = 0x43300000u;
-    c.w[1] = (u32)v ^ 0x80000000u;
-    return c.d;
-}
 
 
 // Compact light-header builder (defined later in this TU; forward decl so
@@ -79,9 +69,9 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, void* arg) {
     s->field_0x2C = (u8*)data;
     s->lgt2.field_0xBE = 0;
     s->lgt2.field_0xC0 = 0.0f;
-    s->lgt2.field_0xC4 = kLgtOneShared;
+    s->lgt2.field_0xC4 = 1.0f;
     s->lgt2.field_0xC8 = 0.0f;
-    s->lgt2.field_0xCC = kLgtOneShared;
+    s->lgt2.field_0xCC = 1.0f;
     s->lgt2.field_0xBC = -1;
     s->mColor90 = ml::CCol3::black;
     s->mColor9C = ml::CCol3::black;
@@ -145,7 +135,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, void* arg) {
                 CScnEnvLgtCtrlCtorElem2* obj2 =
                     (CScnEnvLgtCtrlCtorElem2*)(base + elem->mOffset);
                 s->alt2.field_0x40 = (CScnEnvLgtCtrlFogGate*)obj2;
-                s->alt2.field_0x44 = base + obj2->mOff44;
+                s->alt2.field_0x44 = (CScnEnvLgtCtrlFogKey*)(base + obj2->mOff44);
                 if (obj2->mCount10) {
                     n10 = obj2->mCount10 * 0x1c;
                     total += n10;
@@ -287,7 +277,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, void* arg) {
         }
     }
     s->field_0x04 |= 0x80000000;
-    f32 f0 = kLgtOneShared;
+    f32 f0 = 1.0f;
     s->lgtRows.mFlashWeights[0] = f0;
     s->lgtRows.mFlashWeights[1] = f0;
     s->lgtRows.mFlashWeights[2] = f0;
@@ -372,11 +362,6 @@ void CScnEnvLgtCtrl::scnLgtFrameStep(float f1) {
 // with bit 1 set also receive the caller's vec3 at +0x18.
 void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) {
     CScnEnvLgtCtrl* self = this;
-    // Shared int->double temps (retail writes the 0x43300000 words once,
-    // hoisted above the slot-null check, and reuses the pair).
-    union { u32 w[2]; double d; } tDen, tNum;
-    tNum.w[0] = 0x43300000u;
-    tDen.w[0] = 0x43300000u;
     CScnEnvLgtCtrlLgtSlot* slot = self->field_0x24;
     if (slot == 0) return;
     for (int i = 0; i < 4; i++) {
@@ -387,27 +372,20 @@ void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) {
                 int v1 = (int)slot->field_0x2C * 60;
                 int v2 = (int)slot->field_0x2E * 60;
                 int changed = 0;
-                f32 f = kLgtOneShared;
+                f32 f = 1.0f;
                 if (v0 > v1) {
                     // The bound is re-read inside each branch (retail
                     // keeps it off the pre-branch path).
                     int bound = self->field_0xA8;
                     if (v0 <= bound) {
                         if (v2 != 0 && v0 + v2 > bound) {
-                            tDen.w[1] = (u32)v2 ^ 0x80000000u;
-                            tNum.w[1] = (u32)(v0 + v2 - bound) ^ 0x80000000u;
-                            f = kLgtOneShared -
-                                (f32)(tNum.d - kCurveIntToF64Magic) /
-                                    (f32)(tDen.d - kCurveIntToF64Magic);
+                            f = 1.0f - (f32)(v0 + v2 - bound) / (f32)v2;
                         }
                         changed = 1;
                     } else {
                         if (v1 >= bound) {
                             if (v2 != 0 && v1 - v2 < bound) {
-                                tDen.w[1] = (u32)v2 ^ 0x80000000u;
-                                tNum.w[1] = (u32)(v1 - bound) ^ 0x80000000u;
-                                f = (f32)(tNum.d - kCurveIntToF64Magic) /
-                                    (f32)(tDen.d - kCurveIntToF64Magic);
+                                f = (f32)(v1 - bound) / (f32)v2;
                             }
                             changed = 1;
                         }
@@ -417,16 +395,9 @@ void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) {
                     if (v0 <= bound && v1 >= bound) {
                         if (v2 != 0) {
                             if (v0 + v2 > bound) {
-                                tDen.w[1] = (u32)v2 ^ 0x80000000u;
-                                tNum.w[1] = (u32)(v0 + v2 - bound) ^ 0x80000000u;
-                                f = kLgtOneShared -
-                                    (f32)(tNum.d - kCurveIntToF64Magic) /
-                                        (f32)(tDen.d - kCurveIntToF64Magic);
+                                f = 1.0f - (f32)(v0 + v2 - bound) / (f32)v2;
                             } else if (v1 - v2 < bound) {
-                                tDen.w[1] = (u32)v2 ^ 0x80000000u;
-                                tNum.w[1] = (u32)(v1 - bound) ^ 0x80000000u;
-                                f = (f32)(tNum.d - kCurveIntToF64Magic) /
-                                    (f32)(tDen.d - kCurveIntToF64Magic);
+                                f = (f32)(v1 - bound) / (f32)v2;
                             }
                         }
                         changed = 1;
@@ -466,7 +437,7 @@ void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
     self->lgtRows.lgtColors64[2] = zeroF;
     self->lgtRows.lgtColors64[3] = zeroF;
     if (((CScnEnvLgtCtrlCtorCtl*)self->field_0x30)->mCountA == 0) return;
-    const f32 oneF = kLgtOneShared;
+    f32 oneF = 1.0f;
     for (u32 layer = 0; layer < 4; layer++) {
         u32 bit = 1 << layer;
         CScnEnvLgtCtrlLgtItem30* items =
@@ -595,14 +566,14 @@ int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
         if (ctl->field_0x00 == self->lgt2.field_0xBC) {
             ml::CCol4 col;
             ml::CCol3 tmp = entry->mColor * self->lgt2.field_0xB8;
-            col.set(tmp.r, tmp.g, tmp.b, kLgtOneShared);
+            col.set(tmp.r, tmp.g, tmp.b, 1.0f);
             LightCtlSetColor(view, &col);
         } else {
             ml::CCol4 col;
             col.r = entry->mColor.r;
             col.g = entry->mColor.g;
             col.b = entry->mColor.b;
-            col.a = kLgtOneShared;
+            col.a = 1.0f;
             LightCtlSetColor(view, &col);
         }
         LightCtlSetDir(view, (const ml::CVec3*)entry->field_0x0C);
@@ -613,10 +584,10 @@ int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
     if (ctl->field_0x00 == self->lgt2.field_0xBC) {
         scale = self->lgt2.field_0xB8;
     } else {
-        scale = kLgtOneShared;
+        scale = 1.0f;
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
-        out.a = kLgtOneShared;
+        out.a = 1.0f;
         LightCtlSetAttnMode(view, 1);
         LightCtlSetColor(view, &out);
         LightCtlSetDir(view, (const ml::CVec3*)ctl->field_0x30);
@@ -649,7 +620,7 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
         LightCtlSetAttnMode(view, 3);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * scale;
-        col.set(tmp.r, tmp.g, tmp.b, kLgtOneShared);
+        col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         LightCtlSetColor(view, &col);
         LightCtlSetPos(view, (const ml::CVec3*)entry);
         LightCtlInitDistAttn(view, entry->field_0x28, entry->field_0x2C,
@@ -658,7 +629,7 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
         return 1;
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
-        out.a = kLgtOneShared;
+        out.a = 1.0f;
         LightCtlSetAttnMode(view, 3);
         LightCtlSetColor(view, &out);
         LightCtlSetPos(view, (const ml::CVec3*)ctl->field_0x30);
@@ -691,7 +662,7 @@ int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
         LightCtlSetAttnMode(view, 4);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * scale;
-        col.set(tmp.r, tmp.g, tmp.b, kLgtOneShared);
+        col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         LightCtlSetColor(view, &col);
         LightCtlSetPos(view, (const ml::CVec3*)entry);
         LightCtlSetDir(view, (const ml::CVec3*)entry->field_0x0C);
@@ -702,7 +673,7 @@ int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
         return 1;
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
-        out.a = kLgtOneShared;
+        out.a = 1.0f;
         LightCtlSetAttnMode(view, 4);
         LightCtlSetColor(view, &out);
         LightCtlSetPos(view, (const ml::CVec3*)ctl->field_0x30);
@@ -721,7 +692,7 @@ int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
 // position; accepted lights record a zero priority and bump the count.
 void scnLgtPushSlotLights(
     CScnEnvLgtCtrl* self, CLight* lights, int flag) {
-    f32 one = kLgtOneShared;
+    f32 one = 1.0f;
     f32 zero = 0.0f;
     f32 kAtten = kLgtRankWeight;
     CScnEnvLgtCtrlLgtSlot* slot = &self->field_0x24[(flag != 0) * 2];
@@ -788,11 +759,11 @@ int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, ml::CCol4* out,
         if (item->field_0x10 & 1) return 0;
         if (self->field_0x04 & 0x8000 && item->field_0x10 & 4) {
             ml::CCol3 tmp = self->mColor90 * (f1 * item->f);
-            out->set(tmp.r, tmp.g, tmp.b, kLgtOneShared);
+            out->set(tmp.r, tmp.g, tmp.b, 1.0f);
             self->field_0x04 |= 0x8000;
         } else {
             ml::CCol3 tmp = item->mColor * (f1 * item->f);
-            out->set(tmp.r, tmp.g, tmp.b, kLgtOneShared);
+            out->set(tmp.r, tmp.g, tmp.b, 1.0f);
         }
     } else {
         f32 scale = ctl->field_0x14 * f1;
@@ -896,7 +867,7 @@ void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f) {
         }
     }
     // Advance the fog blend accumulator
-    f32 lim = kLgtOneShared;
+    f32 lim = 1.0f;
     f32 c0;
     f32 c4;
     c4 = self->lgt2.field_0xC4;
@@ -1005,11 +976,9 @@ void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self,
         }
     } else if ((int)((best->weight + best->tail) * 60) > self->field_0xA8) {
         // Overshoot: scale by the fraction of the tail window inside the bound.
-        int diff = self->field_0xA8 - (int)((best->weight + best->tail) * 60);
-        int den = (int)best->tail * 60;
-        ratio = (f32)((negIntToF64(-diff) - kCurveIntToF64Magic) /
-                      (negIntToF64(-den) - kCurveIntToF64Magic));
-        fadeT = kLgtOneShared - ratio;
+        ratio = (f32)((int)((best->weight + best->tail) * 60) - self->field_0xA8) /
+                (f32)((int)best->tail * 60);
+        fadeT = 1.0f - ratio;
         outPos.r = best->x * fadeT;
         outPos.g = best->y * fadeT;
         outPos.b = best->z * fadeT;
@@ -1095,8 +1064,8 @@ void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self,
 
     // Fade fold: apply the +0xC0 progress against the sel22 row.
     f32 prog = self->lgt2.field_0xC0;
-    if (prog < kLgtOneShared) {
-        f32 inv = kLgtOneShared - prog;
+    if (prog < 1.0f) {
+        f32 inv = 1.0f - prog;
         outW *= prog;
         outPos.r *= prog;
         outPos.g *= prog;
@@ -1177,13 +1146,131 @@ void scnLgtBlendRow5(CScnEnvLgtCtrl* self, f32* out4, f32* out5, f32* out6,
     out6[0] += prev[4] * f1;
 }
 
-void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self,
-                                                   void* entry) {}
+// scnLgtWalkFogGateEntry (us-804c8ab0): blend one fog-gate entry into its
+// +0x10 fog row. The entry's keyframes (self+0x44) are walked up to the +0xA8
+// bound; the newest active key fades in over fade*60 frames from the previous
+// key (or the entry's own defaults). Flag bit 3 then pulls the per-slot row
+// out of the +0x50 table (scnLgtBlendRow5), and a +0xC0 weight below 1.0
+// mixes in the saved +0x1C row.
+void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* ctrl, void* entry) {
+    CScnEnvLgtCtrlFogEnt* ent = (CScnEnvLgtCtrlFogEnt*)entry;
+    u32 row = 0;
+    CScnEnvLgtCtrlFogKey* cur = NULL;
+    CScnEnvLgtCtrlFogKey* prev = NULL;
+    CScnEnvLgtCtrlFogKey* key = &ctrl->alt2.field_0x44[ent->keyStart];
+    int count = ent->keyCount;
+    int i;
+    for (i = 0; i < count; i++, key++) {
+        if (key->time * 60 > ctrl->field_0xA8) {
+            break;
+        }
+        prev = cur;
+        cur = key;
+        row = i + 1;
+    }
+    CScnEnvLgtCtrlRow1C* dst = &ctrl->rows10[ent->idxSrc];
+    f32 t = 0.0f;
+    f32 u = t;
+    ml::CCol3 color;
+    f32 start;
+    f32 end;
+    if (cur != NULL) {
+        int fade = cur->fade;
+        int fadeEnd = (cur->time + fade) * 60;
+        if (fadeEnd > ctrl->field_0xA8) {
+            t = (f32)(fadeEnd - ctrl->field_0xA8) / (f32)(fade * 60);
+            u = 1.0f - t;
+            color.set(cur->color.r, cur->color.g, cur->color.b);
+            start = cur->start * u;
+            end = cur->end * u;
+            color.b *= u;
+            color.r *= u;
+            color.g *= u;
+            if (prev != NULL) {
+                color.r += prev->color.r * t;
+                color.g += prev->color.g * t;
+                color.b += prev->color.b * t;
+                start += prev->start * t;
+                end += prev->end * t;
+            } else {
+                f32 r = color.r + ent->color.r * t;
+                f32 g = color.g + ent->color.g * t;
+                f32 b = color.b + ent->color.b * t;
+                f32 s = start + ent->start * t;
+                f32 e = end + ent->end * t;
+                color.set(r, g, b);
+                start = s;
+                end = e;
+            }
+        } else {
+            color.set(cur->color.r, cur->color.g, cur->color.b);
+            start = cur->start;
+            end = cur->end;
+        }
+    } else {
+        f32 e = ent->end;
+        f32 s = ent->start;
+        f32 r = ent->color.r;
+        f32 g = ent->color.g;
+        f32 b = ent->color.b;
+        color.set(r, g, b);
+        start = s;
+        end = e;
+    }
+    u32 flags = ctrl->field_0x04;
+    if ((flags & 0x28) && (ent->flags & 0x1E)) {
+        int slot;
+        int blended = 0;
+        if (flags & 8) {
+            slot = ctrl->lgt2.field_0xBE;
+            if (ent->flags & (2 << slot)) {
+                int n = 0;
+                // Column = number of enabled slots below this one. Retail
+                // reloads the flags word through the raw entry pointer on
+                // every pass and keeps the redundant slot == k exit.
+                for (int k = 0; k < slot; k++) {
+                    if (slot == k) {
+                        break;
+                    }
+                    if (((CScnEnvLgtCtrlFogEnt*)entry)->flags & (2 << k)) {
+                        n++;
+                    }
+                }
+                scnLgtBlendRow5(ctrl, &color.r, &start, &end, t, u,
+                                ent->colBase + n * 20, row);
+                ctrl->field_0x04 |= 0x20;
+                blended = 1;
+            }
+        }
+        f32 w = ctrl->lgt2.field_0xC0;
+        if (w >= 1.0f) {
+            if (!blended) {
+                ctrl->field_0x04 &= ~0x20;
+            }
+        } else {
+            f32 rem = 1.0f - w;
+            CScnEnvLgtCtrlRow1C* old = &ctrl->rows1C[ent->idxDst];
+            color.r *= w;
+            color.g *= w;
+            color.b *= w;
+            start *= w;
+            end *= w;
+            ml::CCol3 tmp = old->mColor * rem;
+            color.r += tmp.r;
+            color.g += tmp.g;
+            color.b += tmp.b;
+            start += rem * old->field_0x0C;
+            end += rem * old->field_0x10;
+        }
+    }
+    dst->mColor = color;
+    dst->field_0x0C = start;
+    dst->field_0x10 = end;
+}
 
 bool CScnEnvLgtCtrl::scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) {
     if (this->field_0x04 & 0x200) {
         const CScnEnvLgtCtrlLgtData* src = (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords54;
-        // Ascending loads are hoisted into r7/r6/r5/r0; retail stores +C,+4,+8,+0.
         const u32* s = &src->field_0x00;
         u32 v8;
         u32 v4;
@@ -1193,10 +1280,10 @@ bool CScnEnvLgtCtrl::scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) {
         v4 = s[1];
         v8 = s[2];
         vC = s[3];
-        out->field_0x0C = vC;
+        out->field_0x00 = v0;
         out->field_0x04 = v4;
         out->field_0x08 = v8;
-        out->field_0x00 = v0;
+        out->field_0x0C = vC;
         return true;
     }
     return false;
@@ -1214,10 +1301,10 @@ bool CScnEnvLgtCtrl::scnLgtReadLightDataRaw(void* out) {
         t1 = src->lgtRows.lgtWords64[1];
         t2 = src->lgtRows.lgtWords64[2];
         t3 = src->lgtRows.lgtWords64[3];
-        dst->field_0x0C = t3;
+        dst->field_0x00 = t0;
         dst->field_0x04 = t1;
         dst->field_0x08 = t2;
-        dst->field_0x00 = t0;
+        dst->field_0x0C = t3;
         return true;
     }
     return false;
@@ -1404,7 +1491,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
         if (fog.ptr() != NULL) {
             fog.ptr()->type = (GXFogType)type;
         }
-        f32 t = kLgtOneShared - f;
+        f32 t = 1.0f - f;
         // Color bytes: each channel blends the two views' bytes (view-0
         // weighted by f, view-1 by t), then clamps to the shared ceiling.
         u8* cb = (u8*)self->mFog.mColor;
@@ -1553,7 +1640,7 @@ void CScnEnvLgtCtrl::scnLgtSetFlashSlot(int enable, int slot, float f1) {
                 scnLgtRefreshLightRows(self);
             }
         } else {
-            self->lgt2.field_0xC0 = kLgtOneShared;
+            self->lgt2.field_0xC0 = 1.0f;
         }
         self->lgt2.field_0xBE = slot;
         self->field_0x04 |= 0x8;
@@ -1564,15 +1651,15 @@ void CScnEnvLgtCtrl::scnLgtSetFlashSlot(int enable, int slot, float f1) {
                 scnLgtRefreshLightRows(self);
             }
         } else {
-            self->lgt2.field_0xC0 = kLgtOneShared;
+            self->lgt2.field_0xC0 = 1.0f;
         }
         self->field_0x04 &= ~0x8;
     }
     f32 z = 0.0f;
     if (f1 != z) {
-        self->lgt2.field_0xC4 = kLgtOneShared / f1;
+        self->lgt2.field_0xC4 = 1.0f / f1;
     } else {
-        f32 v = kLgtOneShared;
+        f32 v = 1.0f;
         self->lgt2.field_0xC0 = v;
         self->lgt2.field_0xC4 = v;
     }
@@ -1906,12 +1993,7 @@ void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self) {
             }
             CScnEnvLgtCtrlRow1C* src = &LGT_VIEW->rows10[eF->idxSrc];
             CScnEnvLgtCtrlRow1C* dst = &LGT_VIEW->rows1C[eF->idxDst];
-            dst->field_0x00 = src->field_0x00;
-            dst->field_0x04 = src->field_0x04;
-            dst->field_0x08 = src->field_0x08;
-            dst->field_0x0C = src->field_0x0C;
-            dst->field_0x10 = src->field_0x10;
-            dst->field_0x18 = src->field_0x18;
+            *dst = *src;
         }
     }
     // Refresh every 0xD8 entry of the +0x14 array (the +0x48 handle and
@@ -1925,10 +2007,65 @@ void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self) {
 #undef LGT_VIEW
 }
 
-u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
+u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* ctrl,
                                                     CLight* light, u32 slot,
                                                     u32 reset) {
-    return 0;  // stub - separate target (us-804ca604)
+    ctrl->dcw.field_0xE0 = reset;
+    ctrl->dcw.field_0xDC_w = 1 << slot;
+    CScnEnvLgtCtrlWorkEnt3C* ent =
+        (CScnEnvLgtCtrlWorkEnt3C*)(ctrl->field_0x2C +
+                                   ((CScnEnvLgtCtrlCtorCtl*)ctrl->field_0x30)->mBaseB);
+    for (u32 i = 0; i < ((CScnEnvLgtCtrlCtorCtl*)ctrl->field_0x30)->mCountB;
+         i++, ent++) {
+        CScnEnvLgtCtrlLgtCmd* cmd = (CScnEnvLgtCtrlLgtCmd*)ent;
+        int idx = cmd->field_0x00;
+        if (ctrl->field_0x28[idx >> 5] & (1 << (idx & 31))) continue;
+        if (!(cmd->field_0x04 & ctrl->dcw.field_0xDC_w)) continue;
+        if (scnLgtApplyLightCmd(ctrl, light, cmd)) {
+            ctrl->field_0x130[ctrl->field_0xE4] = 0.0f;
+            light++;
+            ctrl->field_0xE4++;
+            if (ctrl->field_0xAC <= ctrl->field_0xE4) {
+                return ctrl->field_0xE4;
+            }
+        }
+    }
+    CScnEnvLgtCtrlLgtGate* gate = ctrl->altGate.gate38;
+    if (gate != NULL) {
+        ctrl->field_0xE8_count = ctrl->field_0xE4;
+        scnLgtRankGateLights(ctrl, gate);
+        CScnEnvLgtCtrlCtorCtl* ctl = (CScnEnvLgtCtrlCtorCtl*)ctrl->field_0x30;
+        u8* rows50 = ctrl->field_0x2C + ctl->mBaseC;
+        u8* rows64 = ctrl->field_0x2C + ctl->mBaseD;
+        for (int i = ctrl->field_0xE8_count; i < ctrl->field_0xE4; i++) {
+            if (ctrl->field_0x160[i] != 0) {
+                CScnEnvLgtCtrlLgtCmd* row =
+                    (CScnEnvLgtCtrlLgtCmd*)(rows64 + ctrl->field_0x150[i] * 100);
+                f32 d2 = ctrl->field_0x110[i];
+                f32 scale = 1.0f;
+                f32 inner = ctrl->field_0xEC + row->field_0x40;
+                if (inner * inner < d2) {
+                    f32 dist = nw4r::math::FSqrt(d2);
+                    scale = (row->field_0x3C + ctrl->field_0xEC - dist) /
+                            (row->field_0x3C - row->field_0x40);
+                }
+                if (scnLgtApplyLightCmdEx(ctrl, light, row, scale)) light++;
+            } else {
+                CScnEnvLgtCtrlLgtCmd* row =
+                    (CScnEnvLgtCtrlLgtCmd*)(rows50 + ctrl->field_0x150[i] * 80);
+                f32 d2 = ctrl->field_0x110[i];
+                f32 scale = 1.0f;
+                f32 inner = ctrl->field_0xEC + row->field_0x40;
+                if (inner * inner < d2) {
+                    f32 dist = nw4r::math::FSqrt(d2);
+                    scale = (row->field_0x3C + ctrl->field_0xEC - dist) /
+                            (row->field_0x3C - row->field_0x40);
+                }
+                if (scnLgtApplyLightCmdScaled(ctrl, light, row, scale)) light++;
+            }
+        }
+    }
+    return ctrl->field_0xE4;
 }
 
 // scnLgtRankGateLights (us-804ca8e8): rank the gate's phase-1 light rows by
@@ -2146,9 +2283,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
         nw4r::g3d::Fog fog = root->GetFog((int) * (u16*)(entries + 0x38));
         CScnEnvLgtCtrlRow1C* row = &self->rows10[*(u16*)(entries + 0x10)];
         GXColor col;
-        col.r = (u8)(int)(scale * *(f32*)&row->field_0x00);
-        col.g = (u8)(int)(scale * *(f32*)&row->field_0x04);
-        col.b = (u8)(int)(scale * *(f32*)&row->field_0x08);
+        col.r = (u8)(int)(scale * row->mColor.r);
+        col.g = (u8)(int)(scale * row->mColor.g);
+        col.b = (u8)(int)(scale * row->mColor.b);
         col.a = 0xff;
         if (*(u32*)&col == 0) {
             nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
@@ -2227,9 +2364,8 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
 
 
 // [.sdata2] 0x8066B010-0x8066B058
-// 0.0f is pooled with FSqrt's 0.0f literal at +0x00 (0x8066B010).
-const float kLgtOneShared = 1.0f;
-const f64 kCurveIntToF64Magic = 4503601774854144.0;
+// The first three entries are compiler literals: 0.0f (pooled with FSqrt's),
+// 1.0f, and the signed int->float conversion double (0x8066B010..0x8066B01F).
 const float kLgtFogTypeScale = 14.0f;
 const float kLgtSpotFalloff = 0.4000000059604645f;
 const float kLgtRankWeight = 0.8999999761581421f;

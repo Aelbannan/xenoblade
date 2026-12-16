@@ -441,43 +441,43 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
         return result;
     }
 
-    CachedStreamReader& reader = pCtx->mReader;
     int status = 3;
-    reader.Attach(pArchive, size);
+    CachedStreamReader* pReader = &pCtx->mReader;
+    pCtx->mReader.Attach(pArchive, size);
     while (status == 3) {
         switch (pCtx->field_0xC) {
         case 0:
-            status = ConstructOpDispatch(pCtx, &reader);
+            status = ConstructOpDispatch(pCtx, pReader);
             break;
         case 1:
-            status = ConstructOpAnalyzeFileHeader(pCtx, &reader);
+            status = ConstructOpAnalyzeFileHeader(pCtx, pReader);
             break;
         case 2:
-            status = ConstructOpAnalyzeGLGRPacked(pCtx, &reader);
+            status = ConstructOpAnalyzeGLGRPacked(pCtx, pReader);
             break;
         case 3:
-            status = ConstructOpAnalyzeFINF(pCtx, &reader);
+            status = ConstructOpAnalyzeFINF(pCtx, pReader);
             break;
         case 4:
-            status = ConstructOpAnalyzeCMAP(pCtx, &reader);
+            status = ConstructOpAnalyzeCMAP(pCtx, pReader);
             break;
         case 5:
-            status = ConstructOpAnalyzeCWDH(pCtx, &reader);
+            status = ConstructOpAnalyzeCWDH(pCtx, pReader);
             break;
         case 6:
-            status = ConstructOpCopy(pCtx, &reader);
+            status = ConstructOpCopy(pCtx, pReader);
             break;
         case 7:
-            status = ConstructOpSkip(pCtx, &reader);
+            status = ConstructOpSkip(pCtx, pReader);
             break;
         case 8:
-            status = ConstructOpFatalError(pCtx, &reader);
+            status = ConstructOpFatalError(pCtx, pReader);
             break;
         case 9:
-            status = ConstructOpAnalyzeTGLP(pCtx, &reader);
+            status = ConstructOpAnalyzeTGLP(pCtx, pReader);
             break;
         case 10:
-            status = ConstructOpPrepairCopyPackedSheet(pCtx, &reader);
+            status = ConstructOpPrepairCopyPackedSheet(pCtx, pReader);
             // Signed compare: retail emits cmpwi here (int-typed check).
             if ((int)pCtx->field_0xC == 9) {
                 reinterpret_cast<u32*>(field_0x34)[field_0x28] =
@@ -613,8 +613,8 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
             u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                     ->nameIndices[i];
-            const char* pSheet =
-                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
+            const char* pSheet = reinterpret_cast<const char*>(
+                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 maskB |= reinterpret_cast<const u32*>(
                     rGroups.field_0x18 +
@@ -642,8 +642,8 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
             u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                     ->nameIndices[i];
-            const char* pSheet =
-                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
+            const char* pSheet = reinterpret_cast<const char*>(
+                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
                     rGroups.field_0x1C +
@@ -671,8 +671,8 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
             u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                     ->nameIndices[i];
-            const char* pSheet =
-                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
+            const char* pSheet = reinterpret_cast<const char*>(
+                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
                     rGroups.field_0x20 +
@@ -844,14 +844,15 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     const GlyphGroupsBlock* pBlock =
         reinterpret_cast<const GlyphGroupsBlock*>(pBlockRaw);
 
+    u32 avail = pCtx->field_0x48 - pCtx->field_0x4C;
+    u32 bufferEnd = (u32)pCursor + avail;
+    u32 count = 0;
+
     // Summarise the glyph-group tables (same layout GetRequireBufferSize
     // computes): glyphs per group (A) and the three group counts B/C/D.
     FontGlyphGroupsAcs groups;
     groups.field_0x0 = pCursor;
     groups.field_0x4 = pBlockRaw;
-
-    u32 avail = pCtx->field_0x48 - pCtx->field_0x4C;
-    u32 bufferEnd = (u32)pCursor + avail;
 
     int bCnt = pBlock->groupBCount;
     u32 strideB = ((bCnt + 31) / 32) * 4;
@@ -885,7 +886,8 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     u16 mapCount = pBlock->groupBCount;
     u16 extra = pBlock->field_0xC;
     u16 mapSkip = *reinterpret_cast<const u16*>(pCursor + 0xE);
-    u32 imageSize = pBlock->imageSize;
+    u32 imageSize =
+        reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)->imageSize;
     u32 mapBytes = (mapCount * 2 + 3) & ~3u;
     u16* pGlyphMap = reinterpret_cast<u16*>((bufferEnd - mapBytes) & ~1u);
     if (avail < mapBytes + (blockEnd - reinterpret_cast<u32>(pCursor))) {
@@ -920,8 +922,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     // Assign sequential indices to the used glyphs; unused runs are skipped
     // by the extra count stored in the resource.
-    u16 nextIndex = 0;
-    u32 count = 0;
+    u32 nextIndex = 0;
     for (int i = 0; i < mapCount; i++) {
         if (pGlyphMap[i] == 1) {
             pGlyphMap[i] = nextIndex;
@@ -948,7 +949,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return 2;
     }
 
-    memmove(pAssigned, pGlyphMap, (((int)mapCount * 2) / 2) * 2);
+    memmove(pAssigned, pGlyphMap, (((s32)((u32)mapCount * 2)) / 2) * 2);
 
     pCtx->field_0x40 = reinterpret_cast<u32>(pAssigned);
     pCtx->field_0x62 = mapCount;

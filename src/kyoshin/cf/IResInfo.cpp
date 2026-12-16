@@ -1487,17 +1487,20 @@ char* getEntryPtrGrid(char* base, int a, int b) {
 }
 
 
-extern "C" u8* ResContainer::findResEntry(u32 id, u32* outIndex, u32* outValue) {
-    ResEntry* entry = table;
-    u32 index = 0x59;
+// Search the 40 reload slots (entries 0x59..0x80 of the instance table) for
+// `id`; on a hit report the slot index and its +0x36 byte and return the
+// slot's data. Misses leave index 0 / value -1 and return null. C linkage:
+// the retail name is unmangled (callers declare it in their own headers).
+extern "C" u8* findResEntry(ResEntry* entries, u32 id, u32* outIndex, u32* outValue) {
     *outIndex = 0;
     *outValue = (u32)-1;
-    if (id == 0) return 0;
-    for (u32 i = 0; i < 0x28; i++, index++, entry++) {
-        if (entry->id == id) {
-            *outIndex = index;
-            *outValue = entry->value;
-            return entry->data;
+    if (id != 0) {
+        for (u32 i = 0x59; i < 0x59 + 0x28; i++) {
+            if (id == entries[i].id) {
+                *outIndex = i;
+                *outValue = entries[i].value;
+                return entries[i].data;
+            }
         }
     }
     return 0;

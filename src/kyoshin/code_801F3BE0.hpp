@@ -41,7 +41,7 @@ extern "C" {
 CGimmickGlobal* getUnk80664658();
 CGimmickGlobal* __ct__801F3BE8(CGimmickGlobal* self);
 CGimmickGlobal* __dt__801F3C08(CGimmickGlobal* self, int flags);
-void GimSpawnAll(CGimmickGlobal* self, void* obj);
+void GimSpawnAll(CGimmickGlobal* self);
 void GimTeardownAll(CGimmickGlobal* self);
 bool GimSpawnObjects(CGimmickGlobal* self);
 bool GimSpawnLocks(CGimmickGlobal* self);

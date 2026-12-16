@@ -284,7 +284,7 @@ int fadeWait(VMThread* pThread) {
 
 // Report whether an event is running. Normalizes the bool arg to 0/1.
 int checkEvent(VMThread* pThread) {
-    cf::CfGameManager::func_80085978(
+    cf::CfGameManager::setEventRunning(
         vmArgBoolGet(2, vmArgPtrGet(pThread, 1)) != 0);
     return 0;
 }

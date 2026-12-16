@@ -5,8 +5,49 @@
 #include "monolib/util/reslist.hpp"
 
 struct CNameSource;
+namespace cf { class CfObjectActor; }
+struct BdatFileData;
+
+// One spawn-point record of the parts-change manager (0x4C bytes): its
+// position, reload radius and flag words, filled from a BDAT row.
+struct CfPartsElem4C {
+    void SetFlag400(int enable);
+    u32 TestFlag400();
+    u32 TestFlag8();
+    void reseedTimer();
+    void releaseMember(cf::CfObjectActor* actor, bool engaged);
+
+    /* 0x00 */ ml::CVec3 mPos;
+    /* 0x0C */ f32 mRadius;
+    /* 0x10 */ f32 field_10;
+    /* 0x14 */ f32 field_14;
+    /* 0x18 */ f32 field_18;
+    /* 0x1C */ u16 field_1C;
+    /* 0x1E */ u16 field_1E;
+    /* 0x20 */ u16 field_20;
+    /* 0x22 */ u16 field_22;
+    /* 0x24 */ u8 mFlags24;
+    /* 0x25 */ u8 field_25;
+    /* 0x26 */ u8 field_26;
+    /* 0x27 */ u8 field_27[9];
+    /* 0x30 */ u8 field_30[9];
+    /* 0x39 */ u8 field_39[9];
+    /* 0x42 */ u8 field_42[9];
+};
 
 namespace cf {
+// A record inside the reload radius, with its squared distance (the sort key
+// of the near list).
+struct CfPartyInfoSortKey {
+    /* 0x00 */ CfPartsElem4C* mElem;
+    /* 0x04 */ f32 mDistSq;
+};
+} // namespace cf
+
+namespace cf {
+
+class CfObjectEne;
+class CfObjectActor;
 
 class CPartsChange {
 public:
@@ -37,6 +78,19 @@ struct CfPartyInfo {
 
     void SetField2D(u8 val);
     void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
+
+    // Spawn-pose routines (picked by field_0C through a member-pointer table):
+    // each places `out` around mPos and then settles it on the ground.
+    int CopyHeaderAndLoad(ml::CVec3* out);
+    int ComputeSpawnPoseModulo(ml::CVec3* out);
+    int ComputeSpawnPoseA(ml::CVec3* out);
+    int ComputeSpawnPoseDirect(ml::CVec3* out);
+    int ComputeSpawnPoseB(ml::CVec3* out);
+    int ComputeSpawnPoseC(ml::CVec3* out);
+    int ComputeSpawnPoseD(ml::CVec3* out);
+    int ComputeSpawnPoseStaggered(ml::CVec3* out);
+    int ComputeSpawnPoseFull(ml::CVec3* out);
+    int ProbePartyCollisions(ml::CVec3* pos);
 };
 
 // Party-change manager (0xB27C heap block owned by the game manager at
@@ -47,6 +101,8 @@ struct CPartsChangeWorkSlot {
     u32 GetField94();
     u16 GetField9E();
     void SetField8C(float val);
+    void reset();
+    bool hasActor();
 
     /* 0x00 */ u32 mSlots[16][2];
     /* 0x80 */ u8 mPad80[0xC];
@@ -58,7 +114,7 @@ struct CPartsChangeWorkSlot {
     /* 0x9C */ u8 mPad9C[2];
     /* 0x9E */ u16 mField9E;
     /* 0xA0 */ u16 mFieldA0;
-    /* 0xA2 */ u16 mFieldA2;
+    /* 0xA2 */ s16 mFieldA2;
 };
 
 class CPartsChangeMan {
@@ -66,10 +122,32 @@ public:
     CPartsChangeMan();
     ~CPartsChangeMan();
 
-    /* 0x0000 */ u8 mPad0000[0x9800];
-    /* 0x9800 */ u32 mField9800;
-    /* 0x9804 */ u8 mPad9804[0x1000];
-    /* 0xA804 */ u32 mFieldA804;
+    CPartsChangeWorkSlot* AcquireWorkSlot(u16 id);
+    CPartsChangeWorkSlot* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
+    void DispatchChangeList();
+    void FlushChangeList();
+    void LoadBdatTables();
+    void CheckPlayerReload(const ml::CVec3* pos, f32 radius);
+    int FindActorForFileEvent();
+    void UpdateElemSpeeds();
+    void UpdatePartyState(f32 radius);
+    void RebuildPartyTable(f32 radius);
+    CfPartsElem4C* findElemById(u32 id);
+    CPartsChangeWorkSlot* findWorkSlot(u32 id);
+    CfObjectEne* SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem);
+    CfPartsElem4C* findActorElem(CfObjectActor* actor);
+    void RemoveBattleEntry(CfObjectActor* obj);
+    void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
+
+    // Spawn-row gates read from the BDAT row (quest step and scenario window).
+    static bool isQuestStepOk(BdatFileData* bdat, u16 row);
+    static bool inScenarioWindow(BdatFileData* bdat, u16 row);
+    static bool isRowActive(BdatFileData* bdat, u16 row);
+
+    /* 0x0000 */ CfPartsElem4C mElems[0x200];
+    /* 0x9800 */ u32 mElemCount;
+    /* 0x9804 */ CfPartyInfoSortKey mNear[0x200];
+    /* 0xA804 */ u32 mNearCount;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
     /* 0xA828 */ CPartsChangeWorkSlot mWork[16];
     /* 0xB268 */ f32 mFieldB268;
@@ -77,15 +155,17 @@ public:
     /* 0xB270 */ u16 mFieldB270;
     /* 0xB272 */ u16 mFieldB272;
     /* 0xB274 */ u16 mFieldB274;
-    /* 0xB276 */ u16 mFieldB276;
+    /* 0xB276 */ s16 mFieldB276;
     /* 0xB278 */ u16 mFieldB278;
 };
 
-// Comparator key struct for CompareSortKey
-struct CfPartyInfoSortKey {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ f32 sortKey;
-};
+} // namespace cf
+
+// The live manager (null when none is loaded).
+extern cf::CPartsChangeMan* spPartsActorTable;
+
+namespace cf {
+
 
 
 // Accessor spelling retained for the recorded retail symbols. No data

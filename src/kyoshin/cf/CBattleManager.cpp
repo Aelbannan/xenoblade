@@ -397,7 +397,6 @@ extern "C" s32 CItem_rollBoxEntry(s32 a, u16 b);
 s32 spawnBankByte(void);
 extern "C" void CCharVoiceMan_EnqueueArtsVoice(void* pc, s32 v);
 extern void getCfObjectPc(cf::CfObjectMove* moveObj);
-extern "C" u8 lbl_eu_80573EEC[];
 
 
 extern "C" float calcBattleDamage(void* obj, void* target, void* source);
@@ -9821,7 +9820,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         s32 chosen = 0;                                // r15
         s32 i = 3;                                     // r17 start index
         u32 f15F0 = acc->unk15F0;              // lwz r0,0x15f0(r24)
-        if ((f15F0 == 0 || f15F0 == 2) && *(u32*)(lbl_eu_80573EEC + 0xD0) < 4) {
+        if ((f15F0 == 0 || f15F0 == 2) && lbl_eu_80573EEC.mCount < 4) {
             i = 0;                                     // blt .L_800F2F04
         }
         s32 diff = acc->CActorParam_getActorLevel() - pc->CActorParam_getActorLevel();  // subf r0,r3,r14
@@ -10540,9 +10539,8 @@ void cf::CBattleManager::refreshChainEnum() {
 // Handles battle finish / state transition logic.
 // Checks various battle state flags and performs cleanup.
 void cf::CBattleManager::onActorsEmpty() {
-    struct EECView { u8 _pad[0xD0]; u32 field_d0; };
     struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
-    if (reinterpret_cast<EECView*>(lbl_eu_80573EEC)->field_d0 == 0) return;
+    if (lbl_eu_80573EEC.mCount == 0) return;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
         if (!cf::CfGameManager::getInstance()->checkFlags_48000()) {
@@ -10558,7 +10556,7 @@ void cf::CBattleManager::onActorsEmpty() {
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {
-                        UIWin_CreateB4790Win((u32)(uintptr_t)lbl_eu_80573EEC, 0);
+                        UIWin_CreateB4790Win((u32)(uintptr_t)&lbl_eu_80573EEC, 0);
 
                         CItem_clearSharedBox();
 

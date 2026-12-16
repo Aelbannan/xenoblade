@@ -11,7 +11,7 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // [.bss] work areas defined at the bottom of this TU.
-extern u8 lbl_eu_8065F428[];
+extern u8 sColiHitList[];
 extern u8 ScnResAnchorArray[];
 
 using ml::CVec3;
@@ -60,7 +60,7 @@ extern const f32 lbl_eu_8066AF28;
 // [.sbss] state shared with the scn/coli managers.
 extern s32 lbl_eu_80665974;
 extern s32 lbl_eu_80665978;
-extern u32 lbl_eu_80665988;
+extern u32 sColiHitCount;
 extern u32 lbl_eu_8066598C;   // per-entry enable bitmask
 extern u32 lbl_eu_80665970;  // pointer to the current reference position
 extern f32 ScnResHeightThreshold;
@@ -112,7 +112,7 @@ struct ScnTriInfo {
     u16 field_0x12;     // 0x12 - table-select word read by EDFC/EE54/EEAC
 };
 
-// 0x24-byte resource entry (32 of them at lbl_eu_8065F428).
+// 0x24-byte resource entry (32 of them at sColiHitList).
 struct ScnResourceEntry {
     ml::CVec3 head;              // 0x00 - hit position
     ml::CVec3 mid;               // 0x0C - hit normal
@@ -131,7 +131,7 @@ struct Rec12 {
 // Overlay spanning the resource table, anchor vector and history table so
 // the walk below can use a single base register like retail does.
 struct ScnWork {
-    ScnResourceEntry entries[32];  // 0x000 (lbl_eu_8065F428)
+    ScnResourceEntry entries[32];  // 0x000 (sColiHitList)
     f32 anchor[3];          // 0x480 (ScnResAnchorArray)
     u8 pad[0x498 - 0x48C];  // 0x48C
     Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
@@ -151,7 +151,7 @@ struct ScnWork {
 // the reference listing; control flow here follows the visible structure.
 extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
                                           s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5) {
-    ScnWork* w = (ScnWork*)lbl_eu_8065F428;
+    ScnWork* w = (ScnWork*)sColiHitList;
     // Retail calls this helper with the entry index; the TU-local definition
     // is declared without parameters, so go through a typed pointer.
     s32 (*recordCrossing)(s32) = (s32 (*)(s32))&ScnRes_DispatchCrossCb_EEEC;
@@ -188,18 +188,18 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     s32 crossed = 0;
 
     // Pass 1: walk every enabled entry, accumulate crossings.
-    for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
+    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
         ScnResourceEntry* e = &w->entries[i];
         e->mid.x += cur.x;
         e->mid.y += cur.y;
         e->mid.z += cur.z;
         e->mid.y += moveY;
         beginColiPass(lbl_eu_8065F32C, &base.x, 0, 1);
-        if (lbl_eu_80665988 == 0) {
+        if (sColiHitCount == 0) {
             continue;
         }
         s32 count = 0;
-        for (s32 j = 0; j < (s32)lbl_eu_80665988; ++j) {
+        for (s32 j = 0; j < (s32)sColiHitCount; ++j) {
             if (!((1 << j) & lbl_eu_8066598C)) {
                 continue;
             }
@@ -232,7 +232,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     }
 
     // Pass 2: resolve remaining collisions against the recorded history.
-    for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
+    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
         if (!((1 << i) & lbl_eu_8066598C)) {
             continue;
         }
@@ -270,7 +270,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     // Final vertical clamp: find the highest entry surface below the point.
     f32 bestY = base.y;
     s32 found = 0;
-    for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
+    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
         ScnResourceEntry* e = &w->entries[i];
         if (e->mid.y < zero && e->mid.y > pos->y && e->mid.y < bestY) {
             bestY = e->mid.y;
@@ -283,7 +283,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         f32 lowest = bestY - 0.5f * t2;
         f32 hi = 0.0f;
         s32 seen = 0;
-        for (s32 i = 0; i < (s32)lbl_eu_80665988; ++i) {
+        for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
             ScnResourceEntry* e = &w->entries[i];
             if (e->mid.y > zero && base.y - e->mid.y > lowest) {
                 continue;
@@ -310,7 +310,7 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
     } else {
         beginLinkPass(lbl_eu_8065F32C, offset, flags, mode);
     }
-    return lbl_eu_80665988;
+    return sColiHitCount;
 }
 
 // Forward the segment-query pass to the collision manager and surface the
@@ -318,14 +318,14 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
                   u32 flag) {
     segVolumePass((void*)lbl_eu_8065F32C, start, end, filterA, filterB, flag);
-    return lbl_eu_80665988;
+    return sColiHitCount;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
 s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound) {
     updownRayPass((void*)lbl_eu_8065F32C, pos, filterA, mode, flag, rayLen, yBound);
-    return lbl_eu_80665988;
+    return sColiHitCount;
 }
 
 void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
@@ -337,7 +337,7 @@ void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
 s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
                             f32 yBound) {
     updownRayFlag(lbl_eu_8065F32C, pos, filter, mode, rayLen, yBound);
-    if (lbl_eu_80665988 != 0) {
+    if (sColiHitCount != 0) {
         return ScnRes_ProjectTracked(out);
     }
     return 0;
@@ -361,32 +361,32 @@ u32 ScnRes_IsStateActive_E4A0() {
 }
 
 s32 ScnRes_GetEntryCount_E4AC() {
-    return lbl_eu_80665988;
+    return sColiHitCount;
 }
 
 // Copy the 12-byte header of resource entry [index] into dst.
 void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     *dst = entries[index].head;
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
 void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     *dst = entries[index].mid;
 }
 
-ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx].head; }
+ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)sColiHitList)[idx].head; }
 
 ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
-    return &((ScnResourceEntry*)lbl_eu_8065F428)[index].mid;
+    return &((ScnResourceEntry*)sColiHitList)[index].mid;
 }
 
 s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
 
 // Fetch the scale/pair table row referenced by resource entry [index].
 s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
-    u8 code = ((ScnResourceEntry*)lbl_eu_8065F428)[index].tri->field_0x0F;
+    u8 code = ((ScnResourceEntry*)sColiHitList)[index].tri->field_0x0F;
     if (code != 0) {
         s32 sel = code - 1;
         dst[0] = ((ScnTblObj*)lbl_eu_8065F32C)->field_0x4C[sel * 2];
@@ -415,8 +415,8 @@ int ScnRes_GetCrossFlagB_E5C0() { return ScnResCrossNotifyFlag; }
 
 // Scan the resource entries for one whose info selects an enabled mask bit.
 s32 ScnRes_AnyEntryValued_E5C8() {
-    s32 count = lbl_eu_80665988;
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    s32 count = sColiHitCount;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     for (; count > 0; --count) {
         if (entries->value != 0) {
             return 1;
@@ -427,7 +427,7 @@ s32 ScnRes_AnyEntryValued_E5C8() {
 }
 
 int ScnRes_IsEntryValued_E604(int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     return entries[index].value != 0;
 }
 
@@ -449,11 +449,11 @@ struct ScnStateObj2 {
 // resolving the closest point across the three edge pairs. Returns 1 when a
 // projected position was written to out, 0 when no data is active.
 s32 ScnRes_ProjectTracked(ml::CVec3* out) {
-    if (lbl_eu_80665988 == 0) {
+    if (sColiHitCount == 0) {
         return 0;
     }
 
-    ScnResourceEntry* e = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* e = (ScnResourceEntry*)sColiHitList;
     ScnTriInfo* info = e->tri;
     ScnStateObj2* st = (ScnStateObj2*)lbl_eu_8065F32C;
 
@@ -604,7 +604,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
     u32 sel = entries[index].tri->field_0x12;
     if (table[sel] & mask) {
@@ -619,9 +619,9 @@ s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
 // Scan every active resource entry; report 1 when any entry's info selects a
 // mask bit enabled by 'flags'.
 int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
-    s32 count = lbl_eu_80665988;
+    s32 count = sColiHitCount;
     if (count != 0) {
-        ScnResourceEntry* p = (ScnResourceEntry*)lbl_eu_8065F428;
+        ScnResourceEntry* p = (ScnResourceEntry*)sColiHitList;
         u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
         for (; count > 0; --count) {
             u32 sel = p->tri->field_0x12;
@@ -639,7 +639,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one like retail).
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
+    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
     u32 sel = entries[index].tri->field_0x12;
     return (flags & table[sel]) != 0 ? 1 : 0;
@@ -659,7 +659,7 @@ void ScnRes_DispatchCrossCb_EEEC() {
 // the threshold ladder, project onto the crossing-history table and flag the
 // ground/anchor crossings.
 s32 ScnRes_ValidateCrossing(s32 idx) {
-    ScnWork* w = (ScnWork*)lbl_eu_8065F428;
+    ScnWork* w = (ScnWork*)sColiHitList;
     ml::CVec3* ref;
     s32 crossing;
     ml::CVec3 dir;
@@ -763,7 +763,7 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
 // table and project it against previously recorded positions. Returns 1
 // when the projected position dips below the active threshold.
 s32 ScnRes_RecordCrossing(s32 index) {
-    ScnWork* w = (ScnWork*)lbl_eu_8065F428;
+    ScnWork* w = (ScnWork*)sColiHitList;
     const f32 thrMin = -0.05f;
     ScnResourceEntry* e = &w->entries[index];
     f32 y = e->mid.y;
@@ -865,7 +865,7 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
 // Construct the 32 resource-entry records and the 32 history slots.
 extern u8 ScnResHistoryRecords[384];
 void sinit_804BF540() {
-    __construct_array(lbl_eu_8065F428, (ConstructorDestructor)ScnEnvLgt_noopF59C,
+    __construct_array(sColiHitList, (ConstructorDestructor)ScnEnvLgt_noopF59C,
                       NULL, 0x24, 32);
     __construct_array(ScnResHistoryRecords, (ConstructorDestructor)noopAnimVec3,
                       NULL, 12, 32);
@@ -879,7 +879,7 @@ u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
 
 // [.bss] 0x8065F418-0x8065FA40 (0x628 = 1576B) zero-fill
 u8 lbl_eu_8065F418[16];
-u8 lbl_eu_8065F428[1152];
+u8 sColiHitList[1152];
 u8 ScnResAnchorArray[24];
 u8 ScnResHistoryRecords[384];
 
@@ -892,7 +892,7 @@ u8 ScnResFlatCrossFlag;
 u8 ScnResValidateCrossingEnabled;
 f32 ScnResHeightThreshold;
 u32 ScnResMoveThreshold;
-u32 lbl_eu_80665988;
+u32 sColiHitCount;
 u32 lbl_eu_8066598C;
 u32 lbl_eu_80665990;
 u32 lbl_eu_80665994;

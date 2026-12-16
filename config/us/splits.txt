@@ -6833,7 +6833,7 @@ monolib/src/coli/CTaskColiManager.cpp:
 monolib/src/coli/code_804B59C8.cpp:
 	.bss	start:0x8065D1A0 end:0x8065F32C
 	.ctors	start:0x804FA174 end:0x804FA178
-	.data	start:0x8056F508 end:0x8056F8F0
+	.data	start:0x8056F508 end:0x8056F8EC
 	.sdata	start:0x80663AC8 end:0x80663AD8
 	.text	start:0x804B9BC4 end:0x804BEF6C
 	.sdata2     start:0x8066aed0 end:0x8066aef0

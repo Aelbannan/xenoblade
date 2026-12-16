@@ -24,8 +24,14 @@ namespace mtl {
             }
         }
 
-        //T* begin()
-        //T* end()
+        T* begin(){
+            return mArray;
+        }
+
+        T* end(){
+            return mArray + mCount;
+        }
+
         //T& at(u32 index)
         //T* find(const T& value)
         //T* erase(T* value)
@@ -40,6 +46,10 @@ namespace mtl {
 
         T& operator[](u32 index){
             return mArray[index];
+        }
+
+        void clear(){
+            mCount = 0;
         }
 
         void push_back(const T& value){

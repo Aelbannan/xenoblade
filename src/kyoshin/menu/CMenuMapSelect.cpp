@@ -199,7 +199,7 @@ void CMenuMapSelect::Move() {
 
     case 10:
         if (mFade.IsVisible() == 0) break;
-        cf::CfGameManager::func_8008413C(mFloorMap.GetU16Field5A(), 0);
+        cf::CfGameManager::warpToLandmark(mFloorMap.GetU16Field5A(), 0);
         mState = 0xb;
         if (CMainMenu_IsOpen()) {
             CMainMenu_GetInstancePtr();

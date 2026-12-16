@@ -383,7 +383,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
 void cf::CfObjectPc::CActorParam_resetArtsStatus(void* arts) {
     CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     // Direct (non-virtual) call to the CActorParam base implementation.
-    ((cf::CActorParam*)this)->cf::CActorParam::CActorParam_resetArtsStatus(nullptr);
+    ((cf::CActorParam*)this)->cf::CActorParam::CActorParam_resetArtsStatus(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
     int n = this->CActorParam_getStatusCount();
     if (n <= 1) {

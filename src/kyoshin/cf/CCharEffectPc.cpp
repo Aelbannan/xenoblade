@@ -7,8 +7,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-namespace cf {
-
 // name-guess: per-slot effect ids (same encoding as sEneEffectIds).
 static const u16 sPcEffectIds[44] = {
     0x007B, 0x0051, 0x0065, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -18,6 +16,8 @@ static const u16 sPcEffectIds[44] = {
     0x0059, 0x0058, 0x0000, 0x0000, 0x0000, 0x0031, 0x0000, 0x0000,
     0x005A, 0x0054, 0x0053, 0x0000,
 };
+
+namespace cf {
 
 CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
     CfObjectEff* obj = nullptr;

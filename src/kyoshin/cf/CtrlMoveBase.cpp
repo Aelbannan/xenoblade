@@ -748,6 +748,6 @@ haveOk:
     return 0;
 }
 
-void cf::CtrlEneAiCall::Update() {}
+void cf::CtrlEneAiCall::Update(u32) {}
 
 cf::CtrlEneAiCall sEneColiProbeBuffer;

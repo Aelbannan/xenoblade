@@ -4461,3 +4461,578 @@ The ITEM-B2 forward declaration in CItem.cpp raised the extC-decl smell count. M
 signature: retail does no clrlwi on r3) and dropped the four conflicting local copies
 (CCol6System.hpp `CItemExt*(u16)`, CCollepedia.hpp `u32(u16)`, CfGimmickItem.hpp /
 CfGimmickObject.hpp `unsigned int(unsigned short)`); those TUs now include CItem.hpp. No match change.
+
+### VEC-N1 — code_800A3B24 VecMath near-misses blocked on nw4r inline-asm headers (2026-12-15, parked)
+
+CircleOverlapXZ 99.14, SegSphereProbe 99.82, SegmentParam 99.15, LerpVec 98.87, PushOutCircleXZ 99.19
+all differ only in which volatile GPR holds a stack-VEC3 address passed to the asm inlines
+`nw4r::math::VEC3Sub` / `VEC3LenSq` (`register` params in libs/nw4r/include/nw4r/math/math_types.h).
+Retail colours the first-used address one register higher (e.g. CircleOverlapXZ: &d=r6, &dv=r5;
+ours r5/r6). Local declaration order, ctor vs member stores, `a - b`, VEC3Dot and ml::CVec3 locals
+were tried; none moves it. The likely fix is in the nw4r math inline definitions (param order /
+`register` usage), which belong to the nw4r owner, so left for them.
+
+### SWEEP-B1/B2 (2026-12-15)
+- code_800B06A4 `processSortedBuffer`: the sort buffer holds 8-byte `SortEntryF` records, so
+  `sortBufIdentity`/`sortBufEnd` now return `SortEntryF*` and the walk steps one record at a time
+  (it stepped 4 bytes before). The `relaySubB0Slot68` count now only runs for newly pushed entries,
+  as retail does. Residual: hasVal/lateFlag r30/r31 swap.
+- CSuddenCommu `dispatchAttacker` matches with a plain `if (type 1 || type 2) { tryStart; return; } return;`.
+  `tryStart` and CtrlRemote `artsWindowDispatch` now have retail's block shape; what is left is
+  scheduling / colouring only.
+- Parked: CMenuZeal `GetZealResult` (float load order in the fmadds compare), CDevice
+  `isColdStartReady` (retail reloads `*it` twice; ours CSEs it).
+
+
+### GM-NEW1: CfGameManager impl-object construction (parked, 2026-12-15)
+- The placeholder ctors `__ct__800814BC/800815A4/80080338/80081B80` are the real inline ctors
+  of `cf::CfObjectImplNpc/Obj/Pc/Ene`. Written as `new (CfRes_getHeapHandle()) cf::CfObjectImplNpc()`
+  etc., MWCC emits all four byte-identical to retail (including the dead `mr r31,r30` the fakes
+  miss), and the hand-written `DEFINE_POD_DTOR` dtors then come out naturally and identical too.
+  `func_8007FF6C` (the 0% party spawner) also decompiles cleanly around `new CfObjectImplWalker()`
+  (only arg-order/regalloc left).
+- Blocker: every one of those call sites sits inside the TU's `#pragma dont_inline` region, and
+  there `operator new(size_t, ALLOC_HANDLE)` is called out of line (`__nw__FUlUl`), even with
+  `#pragma always_inline` or `__attribute__((always_inline))`. Retail calls `allocate` directly,
+  and no `__nw__FUlUl` exists anywhere in retail, so retail always inlined it. Switching the region
+  to `#pragma auto_inline off` (with `getInstance`/`queueCameraRequest` made non-inline) fixes
+  `queueCameraRequest` and `checkAvailableValue` but inlines the class-inline ctors and reslist
+  iterators retail keeps out of line (getPlayerContainerForCam etc.). The region's real shape is
+  still unknown, so this is parked until the TU's inline mode is worked out.
+
+### SWEEP-B3 (2026-12-15)
+- code_80135FDC `SplitWStringTrim`: the trim scan reads each character through its byte offset
+  (`*(u16*)((u8*)t + pos * 2)`), which is what gives retail its separate scaled induction variable.
+- CUICfManager `createQueuedMenus`: a `u8 row = gCurFldMapRow;` local reproduces retail's double
+  clrlwi compare (the old comment said this was impossible).
+- CfObjectPc `resetArtsStatus` now passes `arts` to the base, as retail does (it passed nullptr).
+- code_80135FDC `SetAnimLinkFrame` matches once the material loop calls `GetAnimTransform()->SetFrame` on the link it found (it wrote through the material's own +8 field before).
+
+## Schedule-anim and menu-helper units (SCHED-1..3, MENU-POOL1, MENU-LIT1/2, 2026-12-15)
+
+- code_804DEDA8 (monolib schedule anim): flag bytes are bitfields (`mFlagBit03 = 1; mFlagBit07 = 0;`
+  gives retail's single lbz/ori/rlwinm/stb); a chained `a = b = c = schedZero;` matches retail's
+  one load + three stores; truthy float tests (`if (f)`) give retail's `fcmpu field, zero` order;
+  mSlot0C/0E are u16. FrameRate and InitRand08 are byte-identical but stay ◇: the unit's .sdata2
+  lacks 255.0f and the duplicate unsigned-magic double, both owned by the unwritten
+  SchedAnim_NoOp / AdvanceColor10 bodies (GQR paired-single color code, §17.6 PS backend).
+- code_80135FDC: the 0x27C BDAT column-name table at 0x80500664 is the TU's `@stringBase0`
+  (us/eu renamed, scope:local string_table). With real literals MWCC keeps the pool base and its
+  offsets in saved registers across calls, as retail does; the extern hand table forced
+  rematerialization. Pool order is first textual use. Four link-dead functions keep their
+  pool slots (PLAN §17.8): setLayoutTextBoxFloat ("%.1f"), GetLandmarkMapId ("mapID",
+  "landmarklist" ahead of BdatGetRankByName's "rlt_lnd"), MakeIconTplName1 ("filename_1"),
+  GetCol6MaterialCost (CL6_materiallist/money/material%d/number%d). Names are guesses.
+- Bdat_GetTable_AA34 calls whose old argument was the table base are now plain no-argument calls
+  `(Bdat_GetTable_AA34)()`; the other call sites still pass a value through the cast macro and
+  should be converted the same way as their functions are reworked.
+- The Relate trio's face-pane column arrays are `const char* arr[2] = { sFacePaneN01, ... }`
+  (sdata2 initializers with relocs, as retail). Open: their compares use cmpw in retail
+  (signed int compare), ours cmplw; and the col/v1 register order.
+- RevealMinimapArea read "minimap_origin"/"minimap_rate"/"height" through `sSjisWordTable + off`
+  (wrong relocation); now literals. The sqrt(2.0) is a separate `f64 sq` so 2.0 pools before 0.5.
+- The pool's symbol size is 0x279 (the string bytes); the 3 bytes up to 0x805008E0 are alignment
+  padding before CUIWindowManager. objdiff scores the unit's .rodata 99.93% because ours ends
+  before that padding (same as CMenuEnemyState's pool), so matched_data_percent drops by this
+  unit's 2008 bytes even though the linked bytes are identical.
+
+## Collision work area, overrides and C-linkage placeholders (COLI-WA1, NAND-OVR1, CLINK1-3, EFFNS1, 2026-12-15)
+
+- coli code_804B59C8: the .bss block is five adjacent globals (sColiWorkArea, sColiSeenBitTable,
+  sColiQueryState, sScnResourceCategoryList, sScnResDtorReg). MWCC addresses the later ones off
+  the first one's anchor only when they are *defined before use* in the TU; definitions at the end
+  of the file are not anchored. The six append*Idx functions match once the tables are split out.
+- Lead, not landed: making CColiMgr's vectors ml::CVec3 (user copy ctor) gives retail's lwz/stw
+  word copies (a POD _VEC3 copies with lfs/stfs). sColiStageConfigTable and the CMoverState
+  fields copied in beginColiPass are vectors too. Gains were small; revisit with that rebuild.
+- A retail 8-byte `subi r3,r3,N; b X` thunk that dtk names `X__...Fv` means X overrides a
+  secondary-base virtual (CfNandManager::OnFileEvent overrides IWorkEvent's). Declaring it as a
+  new virtual (`handleFileEvent`) lost the `@84@` thunk.
+- dtk placeholder functions (`__dt__XXXXXXXX`, `sinit_XXXXXXXX`, `__dt__reslist_*`) that our source
+  defines as C++ free functions never paired with retail. `extern "C"` definitions count as a smell
+  (smell ratchet extC-def), so the retail placeholder symbols are renamed to the mangled names we
+  emit (rename_syms), and callers that declared them `extern "C"` now use C++ declarations
+  (CTaskGameImports, CTaskREvtSequence.hpp, code_804BC9EC.hpp). 13 matched this way. Held back:
+  CScnFilterMan `__dt__reslist_CScnFilter` (its hand-built reslist vtables still name the C symbol;
+  needs the real reslist template) and CMCCrystalInfo `sinit_8021BBC4` (calls the C-linkage
+  SplitU32ToS16s; its real fix is rebuilding the file's static initializers so MWCC emits __sinit).
+- CCharEffect{Obj,Ene,Pc,Npc}: the effect-id tables are file-scope statics outside namespace cf
+  (retail symbols carry no `__2cf`).
+- CItem_rankVal: an unsigned if-chain compiles to a compare tree with signed cmpwi on every Wii
+  compiler version; retail has cmplw. Unresolved.
+
+## Class rebuilds: action params, game manager, parts-change manager (APD/GM/PC batches, 2026-12-15)
+
+- CActParamData: the predicate helpers and the frame-window fix gave 10 more matches. Cb18 still differs.
+- CfGameManager text entries: `BdatTextEntry` got small inline methods (`clear`, `textDiffers`,
+  `setText`, ...). `return strcmp(...) != 0;` in an inline bool method is what produces retail's
+  neg/or/srwi. func_8007C198/C374 now differ only in register order.
+- CfGameManager +0x18 is a CVec3 `mPlayerMove` (player 0's movement over the last frame, written by
+  func_8007F9C4). `getField18Value` reads it as u16, but retail calls it on a CtrlObjectParam
+  char entry, so the accessor probably belongs to that class. Left as is with a comment.
+- CPartsChangeMan: `AcquireWorkSlot` and `FlushChangeList` are now members (renamed symbols).
+  `CPartsChangeWorkSlot::reset()` is an inline defined in the TU, so retail inlines it ahead of the
+  out-of-line InitActorEntry. The manager's list is `reslist<cf::CfPartyInfo*>` (retail RTTI), but
+  it holds the 0xA4-byte work slots. So retail's CfPartyInfo is probably our CPartsChangeWorkSlot,
+  and our 0x2F-byte CfPartyInfo needs another name. Not done yet; the cast stays for now.
+- `mtl::fixed_vector` gained `begin()`/`end()`; FlushChangeList's 96-entry found list is one.
+- code_800B06A4 `field_0xCA0` is now `cf::CPartsChangeMan*` (several casts gone). notifyObjCA0810
+  calls FlushChangeList on it (retail tail-branches there; the extra arg was wrong).
+- CPartsChange .sdata2: compiler literals come before the tail blob, in the order functions are
+  defined. Moving ReseedElemTimer to its retail position and defining the `_ppp` prefix pointer
+  (`sSlotNamePrefix`, first .sdata object; the .sdata tail shrank by its 8 bytes) puts the literals
+  at retail offsets, so ReseedElemTimer and UpdateElemSpeeds stay matched.
+- Register-order leftovers (for the end pass): ComputeSpawnPoseBlend (deg2rad/0.01 and
+  radius/scale float regs), AverageGimmickOffsets (list/tmp/iterator), FlushChangeList (node/actor,
+  clearList temps, B270/B272 store order), AcquireWorkSlot (push_back temps).
+
+## Parts-change manager, second pass (PC-GATE/MAN/SORT/REBUILD/SPAWN/DISPATCH, 2026-12-15)
+
+- The `call47A8flag0/1` shims take their real types (scale, two positions, modes, out distance/hit).
+  CheckPlayerReload, FindActorForFileEvent, UpdateElemSpeeds, UpdatePartyState, RebuildPartyTable,
+  SpawnEnemy and DispatchChangeRecord are members of `cf::CPartsChangeMan`; the old per-function
+  view structs are gone and `spPartsActorTable` is the one manager pointer.
+- The near list is sorted with the real `std::sort` and an `inline` comparator (`CompareSortKey`).
+  An inline function whose address is taken is emitted right after its first user, which is
+  retail's order (UpdatePartyState, CompareSortKey, sort, sort&, __sort132). The sort statics
+  (`@LOCAL@...@shuffle`) are placed by source position, so the .sdata blob was split into real
+  objects (`sEneIdKey`, `sPartsChangeDropSoundIds`, `sSpawnIdKey/PerKey/NumKey`) defined where
+  retail emits them.
+- The remaining 0x10 zero bytes ahead of the spawn keys (CPartsChange RTTI slot plus two words
+  that LoadBdatTables reads) are kept in .sdata with `#pragma explicit_zero_data` (allowed
+  ban:pragma +2, same treatment as CGXCache). Revisit when LoadBdatTables defines those words.
+- DispatchChangeRecord calls every small accessor out of line (TestFlag8, GetField94, the CVec3
+  copy/default ctors as `copyVec3f`/`noopAnimVec3`, `cfCam_getBit27_64`), while its neighbours
+  inline the same helpers. Retail evidently stopped inlining inside this one large function; we
+  keep the out-of-line definitions at their retail positions. `copyVec3f` now returns its
+  destination (it is the CVec3 copy ctor), which DispatchChangeRecord passes straight to
+  InitRecord, so InitRecord's first parameter is probably a by-value CVec3 in the original.
+- `findWorkSlot` (inline) duplicates FindActorById's loop; FindActorById keeps its raw body because
+  rewriting it through the inline member costs a register swap.
+- `CPartsChange_IsSubStateClear(u32 flag)` and `CPartsChange_CheckNameEntry(u16 eneId, u16 row,
+  u16 group, elem)` were retyped from pointer parameters (renamed symbols); `isFieldBlockedByFlag`
+  is static. Bdat table pointers in the TU are `BdatFileData*` (getGlobalPtr6409C still returns
+  u32 repo-wide).
+- Near-misses left for the end pass: UpdatePartyState 97.5% (gmGameFlags double-load pattern),
+  RebuildPartyTable 94% (this+0x10000 and i*8 spills, column-name address rematerialization).
+
+## Parts-change manager, third pass (PC-LOAD1/REMOVE1/PROBE1, 2026-12-15)
+
+- `LoadBdatTables`, `RemoveBattleEntry` and `ReleaseEntryWithDrop` are `CPartsChangeMan` members
+  (renamed symbols); the two removal paths take the enemy as `cf::CfObjectActor*` and read the
+  work-slot id through `static_cast<CfObjectEne*>` (the real 0x45C0 owner) instead of the
+  `CfObjectPcTailView` counted view.
+- Retail inlines several helpers into RemoveBattleEntry that also exist out of line:
+  `CfPartsElem4C::reseedTimer()` (body of `CPartsChange_ReseedElemTimer`, which now just calls it)
+  and `CPartsChangeMan::findActorElem()` (same body as `CPartsChange_FindPartsElem`, which keeps
+  its own copy because the out-of-line version allocates registers differently through `this`).
+- `mtl::fixed_vector` gained `clear()`: LoadBdatTables declares its file list outside the row
+  loop and resets it per row (retail stores the count both before the loop and per row).
+- `CPartsChange_SpawnItemDrop` takes `(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f32)`;
+  the old `u8*` parameters were BDAT row / flag integers.
+- The spawn-pose routines and the ground probe are `CfPartyInfo` members taking the output
+  `ml::CVec3*` (the retail member-pointer table at 0x80532AF0 is typed
+  `int (CfPartyInfo::*)(ml::CVec3*)`); the old `SpawnPose` partial view is gone. The probe's
+  ray start uses `ml::CVec3::add` (temp + set).
+- Near-misses: LoadBdatTables 97% (prologue float hoisting, pos copy), ProbePartyCollisions
+  99.6% (paired-single scratch registers inside VEC3Add, fabs result register).
+
+## Game manager rebuilds (GM-REBUILD1, 2026-12-15)
+
+- `CfGameManager::beginGameOver(u32 faint)` (was the empty `func_80084654()`; callers in the PC
+  and walker implementations passed the faint flag through an extern) and
+  `CfGameManager::warpToLandmark(u16 landmarkId, u32 restart)` (was `func_8008413C`) are named
+  for what they do; there are no retail symbols, so the names and parameter names are ours.
+  beginGameOver is 99.5% (retail reloads `gmGameFlags` for the second test).
+- `readLandmarkPose` is a file-local inline that reads the landmark's jump position, yaw and
+  packed map/area through bdat, like `bdatGetPosXYZ` in CfBdat. Retail groups its locals as an
+  inlined helper's block, which is what lines the stack up; landed with a
+  `ban:single_use_inline +1` allowance. The column names come from the TU's existing
+  `lbl_eu_804FB824` string pool (`label +6` allowance) until the whole TU's pool is turned into
+  literals.
+- `notifyObjCA0D48`, `notifyObjCA0810`, `notifyObjCFCccc` and `GimSpawnAll` take one parameter:
+  the second argument was never read (r4 dead in every body), so the function-pointer casts in
+  `runMgrTeardownSeq` are gone. `GimSpawnAll` is C linkage, so only the declaration changed.
+- `UIWin_FlagBufClear(CFlagBuffer*)` is declared once in the UI window headers and takes the
+  buffer `UIWin_BuildFlagBuf` returns; CVision and code_800F42AC lost their local zero-argument
+  externs.
+
+## Game manager rebuilds, second batch (GM-REBUILD2, 2026-12-15)
+
+- `setEventRunning(int running)` (was `func_80085978`; the script's checkEvent calls it): retail
+  takes the teardown path when the argument is set and the restore path when it is clear (the
+  old source had them swapped). 99.3%: retail reloads `gmGameFlags`/`gmPauseFlags` between a
+  bit test and its clear, which plain C++ CSEs. A trial `volatile` flag word fixed those reloads
+  but broke matched functions (setPauseMode), so it was dropped.
+- `bindPadSubobjects(u32 enable)`, `CfMapItemManager::setItemEnable(u32 enable)` and
+  `CfRes_callFunc_67F10()` now have their real parameter lists (the old pointer / unused
+  arguments were wrong; retail call sites never set r3 for CfRes_callFunc_67F10).
+- `spawnLandmarkColliders` (was `func_80086778`) builds each landmark's cylinder or rotated box
+  from BdatValue reads; the map id is an `int` local, as retail compares it signed. Its column
+  names read `lbl_eu_804FB824` directly (`label +9` allowance): a cached base pointer moves the
+  base out of r31.
+- `refreshPartyBattleStatus()` is a file-local inline used by three callers: it calls the real
+  CActorParam slots 0xA8/0xB8 on each party PC. The old code called the script plugin
+  `setGimmick(VMThread*)` and an unrelated `refreshGimmickObject`, or empty shim methods. The
+  `ItemListManager`/`ItemListNode` views and the `UnkArea70CE0` view (really
+  `gmBdatTextEntries`/`gmBdatNameEntry`, cleared with `BdatTextEntry::clear()`) are gone.
+- `func_80085FB8(int mode)`: both callers pass an argument (script value, or 0 from the event
+  queue) that the body never reads. Its final pause-mask clear is `~8`; the old `~0x10000000`
+  misread the wrap mask.
+- `setFieldLeader` (was `func_80082C48`) works on `cf::CfObjectPc` directly (slots 0x600/0x604
+  are `triggerActionRefreshA/B`).
+- `writeVec3f`/`copyVec3Words` look like the out-of-line `ml::CVec3(f32,f32,f32)` ctor and
+  assignment (the 0x80080BD4-0x80084AF8 dont_inline block calls them where retail builds a
+  temporary); renaming them is left for a pass over their 14 users. func_8008064C stays at 95%
+  until then.
+
+- 2026-12-15 cp15: faithful baseline CfGameManager 78 -> 93 raised by hand. The rise is the
+  `hard:label +6` (GM-REBUILD1) and `hard:label +9` (GM-REBUILD2) that the land gate accepted with
+  reasons: warpToLandmark/readLandmarkPose and spawnLandmarkColliders read their BDAT column names
+  straight from the TU's `lbl_eu_804FB824` string pool, as retail does. Regain by converting the
+  TU's string pool to literals (one pass over the whole TU).
+
+- 2026-12-15 cp16: faithful baseline for `main/kyoshin/cf/CfGameManager` raised 93 -> 94 by hand.
+  The +1 is the `lbl_eu_804FB824` string-pool read in `transferMemberEquipment` (landed as GM-EQUIP
+  with a `hard:label +1` allowance): the column name lives in the TU's shared string pool, and the
+  pool-to-literals conversion is a TU-wide pass, not something to fake per function.
+- 2026-12-15 cp16: `CItem_copyRecMasked` is `CItemExt::operator=` (`__as__8CItemExtFRC8CItemExt`): the
+  implicit `CModelDispMakeCrystal::operator=` calls it per element of a 128-record `CItemExt` array, so
+  the declaring class is the 0x34-byte record.
+- 2026-12-15 cp16: `CUICfManager`'s request slots are now a real class. Manager +0x148/+0x149 are two
+  flag bytes and +0x14C is `CUICfSlotList` (8 x 0x168 `CUICfSwapSlot`, then the no-resort byte at
+  +0xB40). A slot is kind/arg bytes, a `CItemFour` (four CItemExt records + count), five item ids, a
+  4-byte quest arg {id, state} and two 0x40 strings; it has a user default ctor (kind 7, the rest
+  cleared) and an inline user copy ctor (CItemFour default-constructs, then field copies, strings
+  re-printed with "%s"), with implicit assignment. That one class reproduces the manager ctor (now
+  100%), Init (one temp per slot) and both sorts (three temporaries per swap, written out in the sort
+  body: a swap helper made the sorts small enough for -ipa file to inline them into every claim
+  function). The slot helpers take `CUICfSlotList*` (the `__FPUc` placeholder mangling of
+  tryResetFreeSlot became `__FP13CUICfSlotList`). Remaining misses there are register order only.
+  Including CItem.hpp in CUICfManager.hpp exposed untyped redeclarations of the CItemFour globals
+  `lbl_eu_80573E18`/`lbl_eu_80573EEC` in CfObjectImplWalker/CBattleManager; those now use the typed
+  globals (`.mCount`, `&global`).
+  The five `MakeCrystalCopy*`/`func_802116D4` stubs were the implicit member assignments emitted by
+  `mCrystalWin = CMakeCrystalWin(...)` in `CMenuMakeCrystal::Init`; they are now named and scoped weak.
+- 2026-12-15 cp17: navigation walker (`UnkClass_8047E110`) rebuilt as real C++.
+  The walker callback is a real pointer-to-member (`ScnWalkFn`); its `@5487/@5514/@5520` PTMF
+  literals are TU-local (`scope:local`, @5520 size 0xC). Region records are `ScnNodeRef` and
+  link records `ScnRec10`, so `nodeRefs`/`links` are typed and the old byte-offset reads are gone.
+  `sWalkTableLocator` now uses its real type (`UnkClass_8047D02C`, from UnkClass_8047CD0C.hpp:
+  `mField08` table base, `mStride` path limit); the `Fe48Table` overlay structs were removed.
+  findPathBidirectional is exact. The rest of the TU is at 0 structural for the rebuilt functions;
+  what is left is register order (floodFill, seedPathTable, expandWalkPath, stepToBestNeighbor,
+  findNodeContaining, rebuildWalkBox) plus three known shape gaps, saved for the end:
+  - findClosestNeighbor: retail reads `flags` once per node and the later `& 4` tests reuse it;
+    our member-inline usable test plus local `flags` loads it twice. A static helper taking flags
+    lets MWCC hoist the load out of the loop (worse), so the member inline stays.
+  - buildCandidateList: retail forms the link list with `lhzux` (count load updates the pointer);
+    none of the obvious spellings reproduce it.
+  - fetchWalkTarget: the 4-entry waypoint table is retail's function-local static (`static
+    ml::CVec3 table[4]` with an init guard), but its bss/sbss storage currently sits in
+    UnkClass_8047CD0C's split together with `sMaruShadowCenter`. Doing it properly needs a split
+    change across UnkClass_8047CD0C / UnkClass_8047E110 / CScnMaruShadowNw4r, so it is deferred.
+  findNodeContaining also had a wrong leaf test (`fy > x`); retail tests `fy <= x` and `fz <= z`.
+
+## Collision class rebuild (COLI-CLAMP/SEGCAP/PROC/NORM/RAND/PTR, 2026-12-15)
+
+- The contact callback is a real C++ virtual: `CColiProc::Update(u32 id)` at vtable +8 (retail
+  passes `self->field_0x314`), overridden by CColiObjCall, CColiResCall, CColiManCall and
+  cf::CtrlEneAiCall. The five `...Fv` symbols were renamed to `...FUl` (rename_syms, all regions).
+  The CColiObj3C/CColiVtbl3C stand-ins are gone; `CColiObject::field_0x3c_p` is `CColiProc*` and
+  CColiProc's three vectors are `ml::CVec3` (pos, field_0x18, off).
+- Hand-rolled normalize blocks on `ml::CVec3` became `normalizeSub()` (22 sites). Plain VEC3 blocks
+  stay as they are. The random XZ direction is one `SetRandomNormalXZ(ml::CVec3*)` helper (16 uses,
+  so not a single-use inline).
+- `clamp01` is the in-place two-if clamp; that is what reproduces retail's control flow.
+- Behaviour fix: ColiTestSegmentCapsule's early-out was wrong. Retail returns false only when
+  `c >= 0 && dot >= 0`, then on a non-positive discriminant.
+- 80 `(CColiObj3C*)(uintptr_t)` casts were removed. One `uintptr` site in ColiSweepBoxContact
+  stays on purpose: it is what makes MWCC reload the destination the way retail does.
+- The transformed partner behind `field_0x00` is now a named type, `CColiXformPartner` (matrix at
+  +0x04, inverse at +0x34, ray scalar at +0x64), replacing CColiAabbPartnerView and nine
+  `(u8*)obj + 4/0x34` casts.
+- Open: retail reloads `field_0x3c_p` / `field_0x00` after the nw4r asm VEC3 ops where our build
+  keeps them in a register. No source spelling found yet; kept for the near-miss pass along with
+  ColiRegisterSubObjects (register order) and ColiInitAngleSpec (unrounded f30 store).
+
+## Collision class rebuild, part 2 (COLI-CAPPAIR/TRR/TRT/RESOLVE, 2026-12-15)
+
+- The two record-tree walks (`ColiTraverseRecordRadius`, `ColiTraverseRecordTree`) are plain
+  recursive functions declared `inline`. In this TU (`-ipa file`, `-inline noauto`) MWCC unrolls
+  the recursion one level inside the out-of-line copy and inlines two levels into
+  ColiResolveContacts / ColiProcessBoxTree. That reproduces the retail shape exactly, so the
+  hand-unrolled copies in the callers were removed. A static inline helper called from inside the
+  recursion is not inlined at depth 3, so the group-member loop is written out in the walk.
+- `ColiTestVisited` / `ColiSetVisited` wrap the sColiVisitedIds bitset (used by both walks).
+- ColiSweepCapsulePair follows retail's control flow: discriminant early-out before the sqrt, then
+  `if (proj < 0) {first cap} else if (proj > BB) {second cap} else if (t in [0,1]) {interior}`
+  falling through to one shared `return 0`.
+- ColiResolveContacts final pass was rewritten from the retail asm, fixing behaviour bugs: pass 1
+  now sums the contact normals into `field_0x18`; its distance test was inverted (retail resolves
+  when `d2 <= r*r`); the steep case uses `diff.y` (was `diff.z`); pass 2 tests `<=` and its
+  y-zeroing condition was inverted; the final average has no zero-count guard.
+- Residual, not fixable from source: retail shifts u16 indices with `slwi` where every compiler
+  version we have emits `rlwinm` with a mask. Left for the near-miss pass.
+- The contact-list counts (`field_0x84`, `field_0x88`, `field_0x210`, `field_0x2d4`) are `s32`:
+  retail compares them with `cmpw`/`cmpwi`.
+- More behaviour fixes found while rebuilding from the retail asm:
+  - ColiSweepTriangle: the edge table is indexed `field_0x0a * 3` (three normals per triangle),
+    not `field_0x0a`; the edge-distance test is a counted loop that breaks on `<= -0.00001f`.
+  - ColiSweepSphereBound: the reach gate tests flag `0x10` of `field_0x8c`, not `0x08`.
+  - ColiSweepSphereSegment / func_804AE388: past the cap rim, the containment test and the
+    fallback penetration use the sphere radius (`field_0x5c`), not the sum of radii.
+- ColiSweepSegmentAabb uses `ml::CVec3` locals (copy ctor and `operator=` give retail's
+  lfs/stfs vs lwz/stw swap), `ml::math::abs` for the near-zero test, and leaves the face
+  sign/index uninitialised until a slab sets them, as retail does.
+- Hypothesis for the open `field_0x3c_p` reload after VEC3Scale/VEC3Sub: retail's nw4r asm
+  helpers may address memory with raw offsets (`0(pOut)`) rather than `VEC3.x(pOut)`, so MWCC
+  treats them as clobbering memory. Tried later as a temporary header edit (reverted): no
+  change. `-ipa`, `-inline auto`, `volatile_asm on` and the Wii/1.0, 1.0a and 1.1 compilers
+  also leave the reload out. Reading the proc through another union member forces a reload,
+  so CSE keys on the access path, but nothing natural reproduces retail's. Left open.
+- Float zero tests: `if (x)` / `!x` give retail's `fcmpu val,0`; `x != 0.0f` gives
+  `fcmpu 0,val`. Most sites in code_804A7878 use the truthy form (19 converted, all gains).
+- Retail sometimes writes a squared length as `VEC3Dot(&d, &d)` rather than `VEC3LenSq`; the
+  shared paired-single load plus a `ps_mr` copy is the tell (ColiTestSegmentCapsule).
+- ColiClipSegmentStrip clamps with a min/max macro pair in nw4r::ut operand order: retail
+  re-evaluates the inner max on the not-above-one path, which a function call cannot give.
+  The old C also missed the third refine step of the both-out-of-range branch; restored.
+  The invented `v3_*` helpers were removed in favour of the nw4r VEC3 calls.
+- Retail's compiler treats every inline asm block (nw4r VEC3Add/Sub/Scale, FAbs) as a memory
+  clobber: loads after one are re-read (the proc pointer after VEC3Scale, `diff[k]` after FAbs
+  in ColiCastRayAabb, the partner radius in ColiSweepSphereCylinder). Our setup never re-reads.
+  The GC 3.0a compilers do not help either. This explains most of the remaining coli
+  residuals; source is written the natural way and the reloads are left open.
+  Same root, second symptom: loops whose body holds such an asm block are not strength-reduced
+  in retail (index IVs like `i*12`, `lwzux`, no pre-test), while ours turn into pointer IVs.
+  `-opt nostrength` on the unit reproduces it (VisitGroupMember 91.7 -> 98.0%, SweepTriangle
+  85 -> 89%) but hurts the asm-free loops (CastRayAabb, SweepSegmentAabb), so it is not the
+  retail flag and was not applied. Both symptoms point at how retail's nw4r inline asm is
+  declared; that header belongs to the nw4r owner.
+- Retail inlines nw4r FSqrt with an extra dead `cmpwi rX,0` on a zero-initialised register
+  after the domain-warning call (one per inlined site). Ours lacks it; it sits in the nw4r
+  assert/warn macro, so it is left to the nw4r owner.
+- Retail early-exit shape in coli: success paths sit inside positive ifs that fall through to
+  one shared `return 0` (ResolveContacts, SweepSegmentSphere, ClipStripRadius endcaps), and the
+  bounds fold in ProcessBoxTree is a 3-step loop with `>` (reloads after each store).
+  ClipStripRadius is the same capsule math as ColiSweepCapsulePair and now uses its names.
+- ColiSweepCapsulePair: the discriminant is `t1 * t1 - denom * discBase`; the old C dropped
+  the `denom` factor (behaviour fix). ColiCastRayAabb's per-axis inverse is a 3-step loop that
+  MWCC unrolls, the slab test runs on `val != 0` first, and the hit axis is left uninitialised.
+- code_804CC2B8 (effect walk renderers, 2026-12-16): the seven walk renderers share retail's
+  inlined prologue, now written once as `EffFxSceneCanDraw`, `EffFxSceneColor` (GXColor
+  return), `EffFxApplyNodeSpace` and `EffFxInitTexMtxSrc`. EffectScene 0x284/0x29c and
+  SceneSubObj 0x1a0..0x1c0 are `ml::CVec3` (lwz/stw copies), 0x10 is f32 scene time.
+  Unresolved residuals, left for the near-miss pass: the bit-11 bool lowering
+  (`neg/or/srwi.`), the gate's `cmpwi; bne; li 0; b; li 1` shape, the switch tree pivoting on
+  case 8, a 48-byte larger retail frame, and the colour temp order (retail 12(r1) then 8(r1)).
+  Renamed `self` params/locals to `scene` (smell ratchet).
+- code_804CC2B8 (scene setup pass, 2026-12-16):
+  - ProjectWorldToScreen: the old C culled the wrong side of the camera; retail returns 0 when
+    `0 <= z` (behaviour fix). UpdateNodeToneLight: retail returns straight after storing
+    `field_0x18` when node bit 15 is clear (the old C kept going), AdvanceCursor reads sub
+    `0xfc` (not `0xf8`), and the first processor block tests `active || mode != 0`.
+  - Processor flag bytes at EffectScene 0x210..0x314 are `AnimProcFlags` (active:1, mode:2).
+  - EffFxMtxIsIdentity: retail materialises each `&&` step; reproduced with up-front
+    `bool tN = false;` and `if (tN-1 && cond) tN = true;` chains (same idiom as CVec3::isZero).
+  - Float literals (`0.0f`, `1.0f`) instead of the extern pool labels let MWCC share the loads
+    as retail does; the data section is unchanged.
+  - SetupMatrixPair landed with `single_use_inline +3` (EffFxAlignToGround, EffFxCameraBasis,
+    EffFxTypeKeepsLocal): each is a self-contained step with retail's inlined shape, so they
+    are plausible original helpers (FQ-060).
+  - Still open: the `neg/or/srwi.` bool-before-branch lowering on every processor-flag test
+    (bool accessors, bool bitfields, `== true`, locals and casts all failed), the aim-class
+    compare chain in UpdateSceneAim, `lha` vs `lhz` on InitSceneFromSrc's field_0x04, and a
+    32-byte larger retail frame in SetupMatrixPair.
+  - Changing monolib `CVec3::operator+` to suit this unit regressed kyoshin, so it was
+    reverted: the two libraries were probably built against different header versions.
+- code_804CC2B8 (scene render pass, 2026-12-16):
+  - SetupAxisRotation: the old C mapped the switch cases to the wrong rotation types; retail
+    is Z-only for 0/1/6/7, euler by the sub's order (0x48) for 2/3/8/9, aim-built euler for
+    4/10 and the scene's own euler for 5 (behaviour fix). The hand-written jump-table data
+    block was removed; MWCC now emits the table itself.
+  - ApplySceneMatrix: retail normalises the matrix columns when it is NOT identity (the old C
+    had the test inverted) and clamps `m[2][0]` before getRotXYZ (the old C clamped `[2][3]`).
+  - UpdateLightColor: the gate is flag bit 14 (was 13) and the far fade range is `f06 - f04`
+    (sign was flipped). CF700Obj was folded into MatFlags (same object at scene 0x08).
+    Landed with `single_use_inline +2` (EffFxSampleLightTint, EffFxFadeAlpha): each is a
+    self-contained step with retail's inline shape (FQ-060).
+  - ChainStrip: the old C reused the `index` texture-slot argument as the chain loop counter;
+    retail counts its own `s16 i` from 0. The scroll bit for texture B is AnimProcFlags
+    `mode & 2` (0x40); the old C tested 0x08 (ChainStrip, SceneQuad) and 0x10 (Type8Trail).
+  - MWCC notes: `if (f)` on a float gives retail's fcmpu operand order where `!= 0.0f`
+    reverses it; CVec3's copy constructor copies floats (lfs/stfs) while its implicit
+    assignment copies words, so `ml::CVec3 v; v = x;` gives the word copy; a default passed
+    as a parameter is hoisted, a literal at the use keeps the branchy ternary.
+  - BuildScaleMatrix matches with plain `(f32)` casts and float literals; the old
+    `fconvS32` wrapper reversed the multiply operands.
+  - Still open: the ApplyNodeSpace class switch (retail splits around case 8, ours around
+    4..7; explicit empty cases do not change it), the two-case texgen switch shape, and
+    retail keeping the strip colours in memory (our byte-copy version gets scalarised).
+  - TexMtxSrc ends in two CVec3s (translation at 0x0c, scale at 0x18) set with `CVec3::set`;
+    drawGradBands takes the band position as a `CVec3*` (the old `DrawQuad*` was a cast of
+    the same pointer), renamed in all regions.
+  - ComputeInheritDir: `SchedRes_EntryByIndex` takes `(lookup, index)`; the old prototype
+    dropped the index, so both calls passed garbage in r4 (behaviour fix, now a full match).
+  - UpdateNodeToneLight: SceneSubObj was missing a 4-byte pad at 0x20c, so the third tone
+    block copied every word from 4 bytes early, and it skipped the 0x209..0x20b bytes into
+    scene 0x2ed..0x2ef (behaviour fix).
+  - AccumSubObjDir is now `pos - prev`, `normalizeSub()` and `dir * gain` on CVec3, which
+    gives retail's instruction stream; only stack slots and one saved register differ.
+  - PushPolyPass uses `CCol4::clamp(0, 1)` (same code as the hand-written chain).
+  - Compiler-flag probe: `-opt nocse` on this unit lifts most walkers and ToneLight by 1-3%
+    (retail reloads `scene->field_0x0c` in each branch) but drops ComputeInheritDir and
+    SetupMatrixPair, so it is not retail's setting. Not adopted. The repeated reloads and the
+    `neg/or/srwi.` flag tests stay open.
+
+- code_804B59C8 (collision manager, 2026-12-16)
+  - CColiMgr's vectors (ray origin/direction, reference position, AABB corners, OBB plane
+    normals, sample points, sampled normal) are `ml::CVec3`; the old `nw4r::math::_VEC3`
+    casts are gone. makeObbPlanes builds each axis pair with `axis * -1.0f` and
+    VEC3Scale/VEC3Add/VEC3Dot per plane (11% to 50%).
+  - resolveHitBwd/resolveHitFwd compute the hit position z, x, y, use `VEC3Sub` plus
+    `CVec3::dot` for the edge tests, and pass `&pos` straight to the callback.
+  - ScnResourceEntry is a hit position and a hit normal (`ml::CVec3`), the same layout
+    code_804BD8E8 uses. The four registration callbacks take `const ml::CVec3*` pairs;
+    appendScnEntA was renamed in all regions. regScnHitDist is `VEC3Sub` + `dot` with an
+    early return when the threshold is below the distance.
+  - clipTri6Plane works on `ml::CVec3 poly[9], out[9]` and `f32 dist[9]` (retail's frame
+    has room for 9 vertices, the most a triangle clipped by six planes can have), with
+    VEC3Sub/dot/VEC3Scale/VEC3Add for the intersection (45% to 77%).
+  - segVolumePass: the ray direction is `pos2 - data` (retail ps_sub order); the old C
+    computed `data - pos2` (behaviour fix). The raw u32 copy of the ray origin is now a
+    CVec3 assignment.
+  - Open: retail's 12-byte copy `lwz 0; lwz 4; stw 4; stw 0; lwz 8; stw 8` is MWCC's
+    copy when it thinks source and destination may overlap (reproduced by
+    `m->p = gm[i].q` with a global source and pointer destination). Retail uses it for
+    param-to-global copies too, which our build treats as non-overlapping; no variant
+    (types, unions, inline helpers, `-ipa off`, address-taken tables) reproduced that.
+  - Open, larger: sColiStageConfigTable is a table of pointer-to-member-functions
+    (each entry is MWCC's `{0, -1, fn}` PTMF), and CColiMoverState 0x7C..0xC0 are PTMF
+    slots copied from it. Typing them for real means making the ~35 callbacks members of
+    the collision classes (renames in all regions). Worth doing as one batch; the copies in
+    segVolumePass/obbVolumePass/begin*Pass/updownRay*/scanVertQuery/initColiMover depend
+    on it.
+
+## Core scheduler rebuild (code_804DEDA8, SCHED-* landings, 2026-12-16)
+
+- CSchedAnimItem::TintColor is the colour-tint kernel (was SchedAnim_NoOp). Its
+  paired-single body is the one PLAN §17.6 PS-backend use in this unit
+  (`code_804DEDA8_ps.inl`, logged in attempts.jsonl as a policy exception). SplitHue and
+  HsvToRgb became CSchedAnimItem members (pseudo_member fix) and are now exact; they sit
+  after SchedAnim_RefreshScaleVec, as in retail .text. Their ◇ is sdata2 pool order:
+  retail's pool has a second unsigned-int magic double (ResolveElem) and the
+  InitRand3Ch/TintColor constants before 4.0/6.0. Open.
+- SchedAnim_EvalSpline (19% to 45%) uses CVec3 operators. A CVec3::operator+ that goes
+  through add() fits better here but breaks extab in kyoshin CfGimmickWarp and
+  CfObjectModel, so the header is unchanged.
+- SchedElem_ClaimNode was three functions merged by a tail call: split in symbols.txt
+  into ClaimNode, SchedElem_BindFree and SchedElem_AddNode (all exact). EffObjFlags moved
+  to CScheduleItem.hpp and CEffectObj::mObjFlags uses it.
+- AdvanceQuad (24% to 99.5%): CSchedAnimItem's 0x10/0x28/0x34 triples are ml::CVec3
+  (mVel10, mPos28, mMul34) and the body is a switch with direct nw4r VEC3Add/VEC3Scale
+  (retail has no temporaries). CEntryVec10::mVec is an ml::CVec3.
+- Resource entries: CResLookup, CSchedResMgr and DedccHdr were three views of one
+  0x18-byte entry; they are now one CResEntry (typed tables, mHeapFlag bitfield).
+  SchedRes_LookupKeyIndexed was renamed to the new mangling in all regions.
+  __dt__804DEDCC (the bind/init function, despite the dtk name) now walks the resource's
+  chunk chain at res+0x20 (the old C walked entry+0x20, a behaviour fix) and frees the
+  entry through the shared inline SchedRes_FreeEntry that __dt__804DF068 also uses
+  (46% to 95.5%). Open: retail lowers its 4-case switch as a binary tree and reloads the
+  type, which only GC/3.0a5.2 reproduces (Wii/1.1 always emits a cmpwi chain for up to
+  6 cases; empty cases are dropped). The unit is otherwise clearly Wii/1.1, so this is
+  left as is. gEffectSystem's flag word is now bitfields (mResBank, mMem1Active).
+- Pools: the schedule-item, effect-object and effect-node pools each have an inline
+  claim() (ring scan from the last released handle). The three Claim* functions went
+  from 64-70% to ~99.4%; the rest is a count/last register swap. CEffectObj is padded to
+  its real 0x22C size so CEffectPool holds CEffectObj* directly (CEffectObject removed).
+  ClaimConstruct's failure path is SchedFx_ReleaseIndex inlined.
+
+## Scheduler and BDAT helpers, second pass (SCHED-RAND3CH/RESOLVE/SPLINE14/POSDIR/TEXCACHE, K135-BDATCOL/RANK6, 2026-12-16)
+
+- Behaviour fixes found while matching code_804DEDA8: SchedEntry_ResolveElem took the
+  modulo with the wrong element's limit, passed the advance count by value and read the
+  channel byte from the third pick instead of the first. SchedAnim_UpdateSpline14 read
+  its mode word from +0x00 (it is +0x0C, now CSchedAnimItem::mSplineMode), missed the
+  early return on a negative rate and checked the wrong spline window slot.
+- SchedRes_FindOrClaim matches through a bool-returning scan helper (SchedRes_IsLoaded);
+  retail's li 1 / li 0 + test is that inline. A goto version also matched but goto is a
+  smell counter, so the helper landed with a single_use_inline allowance (FQ-060).
+- SchedAnim_AdvanceColor8 (92% to 99.7%): channel B rounds to 0.1 steps through a
+  volatile u16 that retail stores to the stack and never reads back. The last 4 lines are
+  a float register swap.
+- sTexLoadCache is now CTexLoadCacheEntry[8] (same .bss size and address) and
+  SchedTexLoadCached indexes it directly, which is retail's addressing. A register
+  colouring difference is left.
+- CVec3 operator+: SchedAnim_EvalSpline in monolib fits an operator+ built on add() (temp
+  plus copy), while kyoshin CfGimmickWarp and CfObjectModel fit the current header. The
+  libraries look like they were built against different header versions; the header is
+  unchanged (the CVEC3-ADD trial was rejected on extab).
+- code_80135FDC: the BDAT column getters hoist the column string, keep the table pointer
+  in one local and test it once (MapSexFlagGroup, LookupItemTypeTable exact;
+  BuildItemNameStr and BdatGetRankByName left with callee-saved register colouring).
+  MapValueToRank6 is a switch now (no goto); its body and GetLandmarkMapId's are inline
+  helpers that BdatGetRankByName also inlines. PaneMatGetS16QuadByName inlines a copy of
+  PaneMatGetS16Quad's body (PaneTevColorS10, single_use_inline allowance under FQ-060;
+  the unit builds with -inline noauto, so the copy comes from an inline helper).
+- AccumPaneWorldPos/B and ScalePaneWorldPos look like one recursive inline function
+  expanded three levels, with out-of-line calls to code80135FDC_setVec3, copyVEC3 and
+  Vec3AddInto at the depth limit (retail emits those copies right after it). That needs
+  the unit's inline flags worked out first; left open.
+- Left for the register pass: SchedAnim_InitRandDir14 (a constant 1 is kept in r29 across
+  PickRandom), SchedRes_AllocEntries, UpdateSpline14, the Claim* trio, AdvanceQuad,
+  RerollSlots, TintColor.
+- CScnEnvLgtCtrl int->float conversions: retail uses MWCC's native (f32)int casts
+  (lis 0x4330 / xoris / lfd / fsubs against an anonymous magic-double literal), so the
+  union-built doubles and the named kCurveIntToF64Magic / kLgtOneShared constants are gone
+  from BlendCurveSlots and RefreshEntryFade. The anonymous literals are pooled first in
+  .sdata2 (0.0f, 1.0f, the signed magic), which made .sdata2 byte-identical to retail.
+  RefreshFogList and PushFogSlot0 still use the unsigned-byte union path
+  (kFogByteToF64Magic); retail is native there too, left open.
+- CScnEnvLgtCtrl fog types: the +0x1C rows start with an ml::CCol3 (whole-struct copies
+  in RefreshLightRows), fog-gate entries are 0x3C bytes (CScnEnvLgtCtrlFogEnt) and the
+  +0x44 array holds CScnEnvLgtCtrlFogKey keyframes (colour, start/end, u16 time/fade).
+  field_0xE4 is s32 (retail compares signed). scnLgtWalkFogGateEntry reloads the entry
+  flags through the raw entry pointer inside the slot-count loop, which retail does too.
+  RecomputeSlotField walks the mBaseB list as CScnEnvLgtCtrlWorkEnt3C.
+- Left for the register pass: scnLgtReadLightDataWords/Raw (a 576-way store-order search
+  found nothing exact; best was 4 lines off).
+- CfNandManager: MWCC ignores `__attribute__((packed))`, so the old packed CfNandEntryHead
+  was 0x2C bytes and shifted every later field of the work entries and save images by 4
+  (by 0x38 across the 14 entries). The head is now u16 + three 12-byte halfword records
+  (retail copies them as word pairs), with the 0x28..0xE8 and 0xE8..0x17A ranges as
+  whole-struct copies; the source-entry gaps are corrected to retail offsets (0x177C,
+  0x17CC, 0x34D4). The CActorParam at source +0x17C is embedded (retail calls its vtable
+  through the entry address); the entry still reads it as a pointer word, left open.
+- NandImageMake returns int and fills each tagged region in retail order (FLAG, GAME, TIME,
+  PCPM, CAMD, ITEM, WTHR, SNDS, MINE, THUM, TBOX, OPTD). Retail keeps image+0x10000 and
+  image+0x20000 in callee-saved registers across the calls; ours rebuilds them, left for
+  the register pass. NandDownsample reads 4x4-tiled RGBA8 and writes tiled RGB565 with a
+  rounded nearest-pixel scale; the 164x116 size is held in int locals (retail converts
+  them at run time).
+- Collision mover unit (coli/code_804B59C8): the 0x3E8 .data block that was
+  sColiStageConfigTable is 83 compiler-made member-function-pointer constants
+  ({0, -1, fn}), one per `state->cb = &CColiMoverState::fn;` expression in creation
+  order. The callbacks are now CColiMoverState members (typedefs TriCb, QueryCb, HitCb,
+  ListCb, GateCb) and the old views (CColiSrc, CColiThing, CColiVolume, CColiObj,
+  CColiEntry, CColiEntry2, CColiRegObj, CColiBitObj) are gone; symbols.txt carries the
+  constants as scope:local @N objects. Eleven constants between segVolumePass's and
+  updownRayPass's are referenced by no retail code: a sibling pass (sampleInFront +
+  appendQryIdx4) that the linker dead-stripped. It is restored as segVolumeFrontPass and
+  the linked view drops its code.
+- MWCC aliasing: a `const T*` input parameter lets MWCC hoist loads above stores; retail
+  allocMoverTbl and regColiVolume keep the interleaved order, so CColiInEntry is passed
+  non-const. obbVolumePass seeds the query AABB from lbl_eu_8065F3F0 /
+  sColiQueryBounds.max (it read past the old table before); those are ColiQueryVec while
+  CColiMgr uses ml::CVec3, so the copy goes through a reference cast. Unifying the
+  query-box types across code_804BAE10/code_804BC9EC is left open.
+- Renamed lbl_eu_80665988 -> sColiHitCount and lbl_eu_8065F428 -> sColiHitList (the
+  32-entry hit list filled by appendScnEntA/B). Still open in the unit: the GQR5 s16
+  window in every pass function (mtgqr before Coli_CheckFlag) and the pass functions'
+  register allocation.
+- The coli unit's .data split now ends at 0x8056F8EC: retail's last word before
+  0x8056F8F0 is the next TU's 8-byte alignment pad (data allowance 4, same as
+  CfResPcImpl). The 83 @N names in symbols.txt follow the compiler's numbering and need a
+  resync when an edit earlier in the TU shifts it (objdiff pairs data by name). JP still
+  carries the block as lbl_80572D50; left as is.

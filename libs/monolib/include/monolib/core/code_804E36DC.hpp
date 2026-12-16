@@ -34,8 +34,8 @@ void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
 extern "C" s16 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry,
                              CSchedule* sched, s32 slotVal, u32 index);
-extern "C" void* EffObj_GetPriority(CEffectObj* obj);
-extern "C" void SchedElem_ClaimNode(CSchedule* sched, void* arg, CEffectObj* obj, f32 delta);
+extern "C" s32 EffObj_GetPriority(CEffectObj* obj);
+extern "C" void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta);
 extern "C" void EffObj_Update(CEffectObj* obj, f32 delta);
 void EffSys_AdvanceChain(CEffectObj* obj);
 extern "C" void EffFrame_Update(CEffectObj* obj);

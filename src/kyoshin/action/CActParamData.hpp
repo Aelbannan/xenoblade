@@ -398,7 +398,6 @@ struct ActParamSrc5 {
     u8 _pad00[8];
     union {
         u16 mShort08;                  // zero-extended and converted to float
-        volatile u16 mShort08v;        // volatile view: blocks cross-call CSE
         struct {                       // byte view used by evalParamByte
             u8 _pad08[2];
             u8 mByte0A;

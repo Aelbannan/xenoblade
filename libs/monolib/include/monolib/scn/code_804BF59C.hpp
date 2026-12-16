@@ -69,7 +69,7 @@ public:
 // ---------------------------------------------------------------------------
 // No-op constructor for trivial sub-object initialization via __construct_array.
 // Used by sinit_804BF540 to construct an array of 32 objects (0x24 bytes each)
-// at lbl_eu_8065F428. Since BSS zero-init suffices, the constructor body is empty.
+// at sColiHitList. Since BSS zero-init suffices, the constructor body is empty.
 // ---------------------------------------------------------------------------
 extern "C" void ScnEnvLgt_noopF59C(void);
 

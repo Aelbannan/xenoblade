@@ -23,6 +23,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "kyoshin/menu/CMenuArtsSet.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_SyncParamFromActor (owner)
 #include "kyoshin/code_8028130C.hpp" // scenario-log helpers (owning header)
 #include "kyoshin/CBgTex.hpp"
@@ -580,12 +581,12 @@ void artsSyncSlots(SArtsSub8022FA58* slotCursor, u8 v) {
                 msg = 0x77;
                 break;
             }
-            SArtsEntryWord* e = CItem_kindPtr(8);
-            if (e == NULL || e->field_0x00 == 0) {
+            CItemExt* e = CItem_kindPtr(8, cd->field_0x24);
+            if (e == NULL || e->field_00 == 0) {
                 msg = 0x77;
                 break;
             }
-            u32 w = e->field_0x00;
+            u32 w = e->field_00;
             u32 tblEntry = *(u32*)((char*)&::cf::CfBdat::spItmEquipListFileData + w);
             u32 cat = (u16)BdatGetItemId(w >> 20);
             u32 k = BdatGetU8Direct((const void*)tblEntry, (char*)lbl_eu_8050AC70 + 0x1df,
@@ -806,15 +807,15 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
                 result = 0x77;
                 break;
             }
-            SArtsEntryWord* entry = CItem_kindPtr(8);
-            if (entry == 0 || entry->field_0x00 == 0) {
+            CItemExt* entry = CItem_kindPtr(8, rec->field_0x24);
+            if (entry == 0 || entry->field_00 == 0) {
                 result = 0x77;
                 break;
             }
             // Item word top 12 bits -> category; BDAT row keyed by category.
             // tbl is loaded ahead of the category lookup (retail schedule).
             u32 tbl = (u32)::cf::CfBdat::spItmEquipListFileData;
-            u16 cat = (u16)BdatGetItemId(entry->field_0x00 >> 20);
+            u16 cat = (u16)BdatGetItemId(entry->field_00 >> 20);
             u8 row = BdatGetU8Direct((const void*)tbl, lbl_eu_8050AC70 + 0x1df, cat);
             switch (row) {
             case 4: result = 119; break;    // 119 == 0x77: distinct arm keeps

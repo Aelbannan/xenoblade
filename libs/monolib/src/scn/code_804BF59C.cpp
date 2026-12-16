@@ -20,7 +20,7 @@
 // FULL_MATCH: No-op default constructor for trivial sub-object arrays.
 //
 // Used as a constructor callback by __construct_array in sinit_804BF540
-// to initialize a BSS array of 32 objects (0x24 bytes each) at lbl_eu_8065F428.
+// to initialize a BSS array of 32 objects (0x24 bytes each) at sColiHitList.
 // Since BSS provides zero-initialization, runtime construction is a no-op.
 // ---------------------------------------------------------------------------
 void ScnEnvLgt_noopF59C(void) {}

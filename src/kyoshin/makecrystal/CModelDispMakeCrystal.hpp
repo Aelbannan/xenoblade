@@ -12,6 +12,7 @@ class CScnItemModel;
 
 // their ctors/dtors run from the compiler-generated ctor/dtor).
 #include "monolib/lib/UnkClass_8045F564.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -236,12 +237,10 @@ public:
     CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)
     u8 field_BDC;                 // 0xBDC
     u8 field_BDD;                 // 0xBDD
-    u8 _BDE[0xBE0 - 0xBDE];
     f32 field_BE0;                // 0xBE0
     f32 field_BE4;                // 0xBE4
     u8 field_BE8;                 // 0xBE8 (getCrystalStateA)
     u8 field_BE9;                 // 0xBE9
-    u8 _BEA[0xBEC - 0xBEA];
     CMCCylinderGauge mGauge;      // 0x0BEC
     CMCCrystalList mCrystalList;  // 0xC18
     CMCCrystalSupport mSupport;   // 0xC70
@@ -264,15 +263,22 @@ public:
     CMCGetItemBox mItemBox;       // 0xECC (0x4EC bytes)
     u8 mCrystalIds[7];            // 0x13B8
     u8 mCrystalNum;               // 0x13BF
-    u8 mStepTable[0x80 * 0x34];   // 0x13C0 (128 step entries, stride 0x34)
+    CItemExt mStepTable[0x80];    // 0x13C0 (128 step item records)
     u8 field_2DC0;                // 0x2DC0
     s8 mRow;                      // 0x2DC1 tune-list cursor row within the page (0..7)
     s8 mPage;                     // 0x2DC2 tune-list first visible entry
-    u8 mCursorState[0x09];        // 0x2DC3
+    u8 field_2DC3;                // 0x2DC3
+    s16 field_2DC4;               // 0x2DC4 tune value
+    u8 field_2DC6;                // 0x2DC6 (tune value / 30)
+    u8 field_2DC7;                // 0x2DC7 (tune value / 20)
+    u8 field_2DC8;                // 0x2DC8 tune step counter
     f32 field_2DCC;               // 0x2DCC
     u8 field_2DD0;                // 0x2DD0
     s8 mResultSel;                // 0x2DD1 result dialog cursor (0/1)
-    u8 mCursorState2[0x04];       // 0x2DD2
+    u8 field_2DD2;                // 0x2DD2
+    u8 field_2DD3;                // 0x2DD3 success threshold
+    u8 field_2DD4;                // 0x2DD4
+    u8 field_2DD5;                // 0x2DD5
 };
 
 

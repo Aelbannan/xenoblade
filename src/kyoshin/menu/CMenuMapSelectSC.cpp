@@ -17,7 +17,7 @@
 
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
 
-// func_8008413C is declared in CfGameManager.hpp with its retail (u16,u32) form.
+// warpToLandmark is declared in CfGameManager.hpp with its retail (u16,u32) form.
 
 
 
@@ -457,7 +457,7 @@ void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* menu) {
 // floor-map cursor index to the game manager and move to phase 7 (idle).
 void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* menu) {
     if (menu->mFade.IsVisible()) {
-        cf::CfGameManager::func_8008413C(menu->mFloorMap.GetU16Field5A(), 0);
+        cf::CfGameManager::warpToLandmark(menu->mFloorMap.GetU16Field5A(), 0);
         menu->mState = 7;
     }
 }

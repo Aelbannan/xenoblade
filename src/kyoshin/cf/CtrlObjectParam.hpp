@@ -352,7 +352,7 @@ namespace cf {
         // Equip-slot setters for slots 2/3 and the equip-id getter.
         void setEquipSlot2(s32 arg);
         void setEquipSlot3(s32 arg);
-        long getShortAt1C(unsigned long index);
+        s16 getShortAt1C(unsigned long index);
     };  // total 0x3DD4
 
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --

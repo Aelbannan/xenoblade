@@ -57,22 +57,10 @@ struct ColiObj {
     ColiNode* tris2;  // 0x0C secondary node array (12-byte stride)
     u16* indices2;    // 0x10 secondary index array
 };
-// Authority: helpers owned by sibling code_804B59C8 TU as
-// CColiRegObj::DispatchRegCb (PUsUs), CColiBitObj::setSeenBitLst (PUs,i),
-// CColiObj2::rayBoxHitTest (PCUs,i) -- retail asm confirms manglings
-// DispatchRegCb__11CColiRegObjFPUsUs, setSeenBitLst__11CColiBitObjFPUsi,
-// rayBoxHitTest__9CColiObj2FPCUsi. Same class/method signatures here keep
-// retail relocs; storage stays ColiObj (0x14 view), calls cast for correct
-// `this` (methods only touch sibling layouts at runtime, `this` passthrough
-// is free). Single-def header move is the end state; this view is transitional.
-class CColiRegObj {
-public:
-    void DispatchRegCb(u16* entry, u16 value);
-};
-class CColiBitObj {
-public:
-    void setSeenBitLst(u16* list, int count);
-};
+// Helpers owned by the sibling code_804B59C8 TU: CColiMoverState::DispatchRegCb
+// and CColiMoverState::setSeenBitLst (declared on the scn-header view of
+// CColiMoverState), and CColiObj2::rayBoxHitTest (PCUs,i).  Storage here stays
+// the ColiObj view of the same mover state, so calls cast for `this`.
 class CColiObj2 {
 public:
     bool rayBoxHitTest(const u16* list, int count);
@@ -82,8 +70,6 @@ public:
 // Collision walk helpers in the sibling coli unit (code_804B59C8): take the
 // processing object plus a pointer into its u16 index array. C linkage so the
 // bl relocs carry the retail names.
-// (memberized: Coli_DispatchRegCb_791C -> CColiRegObj::DispatchRegCb; declaration moved into class CColiRegObj)
-// (memberized: setSeenBitLst -> CColiBitObj::setSeenBitLst; declaration moved into class CColiBitObj)
 // (memberized: rayBoxHitTest -> CColiObj2::rayBoxHitTest; declaration moved into class CColiObj2)
 
 void ColiQuery_Reset(void* self) { *(u32*)self = 0; }
@@ -227,13 +213,13 @@ void ColiWalkSphereTree(ColiObj* self, ColiTri* tri) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                ((CColiRegObj*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
+                ((CColiMoverState*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
                 idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                ((CColiBitObj*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                ((CColiMoverState*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
             }
         } else {
             for (u32 i = tri->field_0x8; i < tri->field_0x8 + tri->field_0x1; i++) {
@@ -284,13 +270,13 @@ void ColiWalkSegTree(ColiObj* self, ColiTri* tri) {
     if ((tri->field_0x0 & 6) != 0) {
         u32 idx;
         if ((tri->field_0x0 & 2) != 0) {
-            ((CColiRegObj*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
+            ((CColiMoverState*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
             idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
         } else {
             idx = tri->field_0x8;
         }
         if ((tri->field_0x0 & 4) != 0) {
-            ((CColiBitObj*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+            ((CColiMoverState*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
         }
     } else {
         // bounds hoisted; signed ints so retail emits cmpw/blt
@@ -321,13 +307,13 @@ void ColiWalkBoxTreeA(ColiObj* self, ColiTri* tri) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                ((CColiRegObj*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
+                ((CColiMoverState*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
                 idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                ((CColiBitObj*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                ((CColiMoverState*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
             }
         } else {
             int start = tri->field_0x8;
@@ -357,13 +343,13 @@ void ColiWalkBoxTreeB(ColiObj* self, ColiTri* tri) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                ((CColiRegObj*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
+                ((CColiMoverState*)self)->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
                 idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                ((CColiBitObj*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                ((CColiMoverState*)self)->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
             }
         } else {
             // bounds hoisted: retail keeps start/end/2*i live across the loop

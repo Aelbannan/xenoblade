@@ -672,13 +672,6 @@ struct SArtsCharData24 {
     char _pad[0x24];
     s16 field_0x24;
 };
-// Entry object returned by CItem_kindPtr; artsReadSelId only reads the
-// leading word (top 12 bits feed the category lookup).
-struct SArtsEntryWord {
-    u32 field_0x00;
-};
-// Mode-4/id-8 imports (code_80135FDC.cpp / CItem.cpp; C symbols).
-extern "C" SArtsEntryWord* CItem_kindPtr(u32 kind);
 // Current BDAT text-table handle consumed by BdatGetU8Direct (.sdata word).
 
 // Same-TU cursor/state helpers (retail unmangled names; definitions below).

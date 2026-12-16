@@ -41,7 +41,7 @@ extern "C" u8 lbl_eu_80665A8E_pad = 0;
 extern "C" u8 lbl_eu_80665A8F_pad = 0;
 
 
-// Screen-aligned quad payload drawn by drawGradQuad / drawGradBands.
+// Screen-aligned quad payload drawn by drawGradQuad.
 struct DrawQuad {
     f32 x;         // 0x00
     f32 y;         // 0x04
@@ -1445,7 +1445,7 @@ ml::CMat34* getTexMtx(int update, TexScaleParam* params) {
 // Gradient-shaded textured quad emitter: clamps the direction vector into a
 // unit band, then emits up to three gradient quads through emitGradQuad -
 // a background pair via a nested sub-context and the main quad directly.
-void drawGradBands(void* desktop, DrawQuad* quad, ml::CVec3* dir, TexDrawSize* size,
+void drawGradBands(void* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
                    void* material, TexMtxSrc* mtxSrc) {
     if (size->field_0x0c <= 0.0f) return;
     snapTexCursor(desktop);
@@ -1507,7 +1507,7 @@ void drawGradBands(void* desktop, DrawQuad* quad, ml::CVec3* dir, TexDrawSize* s
                     releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&subU));
                 }
             }
-            emitGradQuad(0, &draw, reinterpret_cast<const ml::CVec3*>(quad),
+            emitGradQuad(0, &draw, pos,
                           (const f32*)&ml::CVec3::unit, (const f32*)&v,
                           reinterpret_cast<const f32*>(size), -1, 1,
                           (QuadTexCtx*)NULL, 1);
@@ -1556,7 +1556,7 @@ void drawGradBands(void* desktop, DrawQuad* quad, ml::CVec3* dir, TexDrawSize* s
             if (mtxSrc->mTex != NULL) {
                 SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
             }
-            emitGradQuad(0, &draw, reinterpret_cast<const ml::CVec3*>(quad),
+            emitGradQuad(0, &draw, pos,
                           (const f32*)&ml::CVec3::unit, (const f32*)&v,
                           reinterpret_cast<const f32*>(size), 1, 1,
                           reinterpret_cast<QuadTexCtx*>(mtxSrc), 1);

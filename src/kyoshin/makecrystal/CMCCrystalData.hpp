@@ -21,7 +21,6 @@ struct CMCCrystalDataEntry {
     bool flag;  // +0x02
 
     CMCCrystalDataEntry() : id(-1), flag(false) {}
-    CMCCrystalDataEntry& operator=(const CMCCrystalDataEntry& other);
 };
 
 // Crystal-state table embedded in CMCCrystalBox at +0x3D8 (retail ctor
@@ -52,5 +51,9 @@ public:
     u8  category;                       // +0x1002 item category
     u8  limit;                          // +0x1003 page count
     s8  current;                        // +0x1004 current page
-    char name[0x10A8 - 0x1005];         // +0x1005 getItemName buffer
+    // getItemName formats into `name`. The 0xA0 bytes after `current` are two
+    // separate arrays: the implicit CMCCrystalData::operator= (emitted in
+    // CMenuMakeCrystal) copies them as a 0x20-byte and a 0x80-byte block.
+    char name[0x20];                    // +0x1005 getItemName buffer
+    char nameExt[0x80];                 // +0x1025
 };

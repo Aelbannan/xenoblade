@@ -27,9 +27,22 @@ using nw4r::math::_VEC3;
  * 0x04/0x08 are a kind/valid word pair (ColiSetAxisBlockInverse, ColiCheckStateGate);
  * 0x60/0x64 are scalars (ColiInitScaledSpec); 0x310/0x314 tail fields.
  */
+class CColiProc;
+
+// Transformed partner shape reached through CColiObject::field_0x00: the
+// local->world matrix at +0x04 (group members map hits through it), its
+// inverse at +0x34 and the ray scalar at +0x64 (ColiClipPartnerBox).
+struct CColiXformPartner {
+    u32 field_0x00;   // 0x00
+    Mtx field_0x04;   // 0x04..0x33 local->world
+    Mtx field_0x34;   // 0x34..0x63 world->local
+    f32 field_0x64;   // 0x64
+};
+
 struct CColiObject {
     union {
         _VEC3 field_0x00[4];   // 0x00..0x2f corner pair + axes
+        CColiXformPartner* field_0x00_xfrm; // 0x00 transformed partner shape
         struct {
             CColiObject* field_0x00_obj; // 0x00 partner-object pointer
             u32 field_0x04;              // 0x04 kind/valid word
@@ -61,7 +74,7 @@ struct CColiObject {
             union {
                 f32 field_0x3c_f;      // 0x3c (lfs view)
                 u32 field_0x3c_u;      // 0x3c (stw view)
-                CColiObject* field_0x3c_p; // 0x3c (partner object pointer)
+                CColiProc* field_0x3c_p;   // 0x3c contact proc (the embedded +0x04 one or the caller's)
             };
             union {
                 u32 field_0x40;        // 0x40 (lwz/stw view)
@@ -80,8 +93,8 @@ struct CColiObject {
             VEC3 field_0x68;           // 0x68..0x73 segment diff (y forced to 0)
             VEC3 field_0x74;           // 0x74..0x7f (ColiSweepBoxContact / ColiSweepSphereBound gate point)
             u32 field_0x80;            // 0x80 (ColiSweepTriangle hit counter)
-            u32 field_0x84;            // 0x84 saved point-list count (ColiResolveContacts)
-            u32 field_0x88;            // 0x88 saved sweep-point count (ColiResolveContacts)
+            s32 field_0x84;            // 0x84 saved point-list count (ColiResolveContacts)
+            s32 field_0x88;            // 0x88 saved sweep-point count (ColiResolveContacts)
             u32 field_0x8c;            // 0x8c
             union {
                 _VEC3 field_0x90[16];   // 0x90..0x14f transformed point list
@@ -96,9 +109,9 @@ struct CColiObject {
         };
     };
     VEC3 field_0x150[16];     // 0x150..0x20f transformed normal list
-    u32 field_0x210;          // 0x210
+    s32 field_0x210;          // 0x210
     VEC3 field_0x214[16];     // 0x214..0x2d3 transformed point list
-    u32 field_0x2d4;          // 0x2d4
+    s32 field_0x2d4;          // 0x2d4
     f32 field_0x2d8[3];       // 0x2d8 per-kind radius bounds (ColiTraverseRecordRadius)
     f32 field_0x2e4[3];       // 0x2e4 (ColiProcessBoxTree transformed partner point)
     f32 field_0x2f0[3];       // 0x2f0 per-kind lower distance bounds (ColiTraverseRecordTree)

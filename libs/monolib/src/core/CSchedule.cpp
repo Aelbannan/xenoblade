@@ -421,7 +421,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != NULL) {
                     obj = SchedFx_FetchByHandle(slotVal);
-                    obj->mFlags1C |= 0x2000;
+                    obj->mObjFlags.mBit13 = 1;
                 }
             }
             count++;
@@ -439,7 +439,7 @@ void CScheduleItem::StepSlots(f32 delta) {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
-            if (obj->mFlags1C & 0x8000) {
+            if (obj->mObjFlags.mAlive) {
                 EffObj_Update(obj, delta);
             } else {
                 int referenced = 0;

@@ -2,13 +2,14 @@
 
 #include <types.h>
 #include <nw4r/math/math_types.h>
+#include <monolib/math/CVec3.hpp>
 
 // Collision-procedure class hierarchy (monolib/src/coli CColiProc unit).
 //
 // Retail shape, read off the DOL tables:
-//   .data 0x8056F380 __vt__12CColiObjCall  {__RTTI__12CColiObjCall, 0, Update__12CColiObjCallFv}
-//   .data 0x8056F398 __vt__9CColiProc      {__RTTI__9CColiProc, 0, Update__9CColiProcFv}
-//   .data 0x8056F3A8 __vt__12CColiResCall  {__RTTI__12CColiResCall, 0, Update__12CColiResCallFv}
+//   .data 0x8056F380 __vt__12CColiObjCall  {__RTTI__12CColiObjCall, 0, Update__12CColiObjCallFUl}
+//   .data 0x8056F398 __vt__9CColiProc      {__RTTI__9CColiProc, 0, Update__9CColiProcFUl}
+//   .data 0x8056F3A8 __vt__12CColiResCall  {__RTTI__12CColiResCall, 0, Update__12CColiResCallFUl}
 //   both base lists are {__RTTI__9CColiProc, 0, 0} => single inheritance, one
 //   virtual slot each, so the hierarchy is
 //
@@ -52,13 +53,15 @@ struct CColiMtxOut {
 class CColiProc {
 public:
     CColiProc();
-    virtual void Update(); // slot 0 (empty default: retail ColiNoop)
+    // Contact notification: the collision tests call it through the vtable
+    // with the hit object's +0x314 id once pos/normal/off are written.
+    virtual void Update(u32 id); // slot 0 (empty default: retail ColiNoop)
 
     u32 field_0x4;                 // +0x04 zeroed by the ctor
     u32 field_0x8;                 // +0x08
-    nw4r::math::VEC3 pos;          // +0x0C mover position
-    nw4r::math::VEC3 field_0x18;   // +0x18 second point (kept with pos)
-    nw4r::math::VEC3 off;          // +0x24 mover offset
+    ml::CVec3 pos;                 // +0x0C contact / mover position
+    ml::CVec3 field_0x18;          // +0x18 contact normal
+    ml::CVec3 off;                 // +0x24 mover offset (normal * penetration)
     u8 field_0x30[0x38 - 0x30];    // +0x30
 };
 
@@ -68,7 +71,7 @@ public:
     // base ctor, own vptr, then +0x38/+0x3C/+0x40 cleared and the +0x3C
     // scalar set to 0.0f.
     CColiObjCall() : field_0x38(0), field_0x3c(0.0f), field_0x40(0) {}
-    virtual void Update(); // +0x38 accumulator, +0x3C scale, +0x40 flag
+    virtual void Update(u32 id); // +0x38 accumulator, +0x3C scale, +0x40 flag
 
     nw4r::math::VEC3* field_0x38;  // +0x38 accumulator vector
     f32 field_0x3c;                // +0x3C scale
@@ -80,7 +83,7 @@ struct CColiObjDispatch;
 
 class CColiResCall : public CColiProc {
 public:
-    virtual void Update(); // ColiMoverUpdate
+    virtual void Update(u32 id); // ColiMoverUpdate
     nw4r::math::VEC3 acc;          // +0x38 accumulated displacement
     CColiMtxOut* src;              // +0x44 matrix source (cleared by the walkers)
     CColiObjDispatch* target;      // +0x48 object the points are resolved against

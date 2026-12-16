@@ -68,6 +68,8 @@ struct CFlagBuffer {
 
 // Flag-buffer builder (retail UIWin_BuildFlagBuf).
 extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
+// Clears every byte flag of a built flag buffer (retail UIWin_FlagBufClear).
+extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf);
 
 // C++-linkage helpers owned by CUIWindowManager.cpp (canonical copies in
 // CUIWindowManager.hpp).

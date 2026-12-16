@@ -16,12 +16,6 @@ struct ResEntry {
     u8 _37[5];        // 0x37 - 0x3B
 };
 
-struct ResContainer {
-    u8 _00[0x14DC];
-    ResEntry table[0x28]; // 0x14DC - 40 entries
-
-    u8* findResEntry(u32 id, u32* outIndex, u32* outValue);
-};
 
 struct ResInfoEntry;
 

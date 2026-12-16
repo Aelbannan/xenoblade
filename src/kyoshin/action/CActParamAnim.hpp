@@ -452,7 +452,7 @@ extern "C" void clearFlagMask(u32* flags, u32 mask);
 extern "C" f32 getOwnerFloat(CActParamAnimOwner* obj);
 extern "C" int takeAnimBit18(CActParamData* data);
 extern "C" int testAnimBit16(CActParamData* data);
-extern "C" void copyVec3f(ml::CVec3* out, const ml::CVec3* src);
+extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);
 extern "C" void noopAnimQuat(void* q);

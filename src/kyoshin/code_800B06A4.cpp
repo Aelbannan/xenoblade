@@ -64,11 +64,8 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 
 extern "C" void CfRes_releaseCachedBase(int flag);
-extern "C" void CPartsChange_FlushChangeList(unsigned long a, void* b);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
-extern "C" void CPartsChange_InitChangeRecord(unsigned long a, void* b);
-extern "C" void CPartsChange_LoadBdatTables(unsigned long a, void* b);
-extern "C" void CPartsChange_UpdatePartyState(unsigned long a, float b);
+extern "C" void CPartsChange_InitChangeRecord(cf::CPartsChangeMan* a, void* b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -247,7 +244,6 @@ void spawnObjFromRes(cf::CfObject* obj) {
 // us-800b23f8 - resetSubManagers
 // Reset pass over the singleton: copy the default float, then release each
 // optional sub-object (each null-guarded) with its own teardown entry point.
-extern "C" void CPartsChange_DispatchChangeList(u32 obj);
 extern "C" void mineReleasePoints(u32 obj);
 void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
@@ -259,7 +255,7 @@ void resetSubManagers(UnkClass_805764CC* mgr) {
     extern const float lbl_eu_806669D8;
     lbl_eu_80663EDC = lbl_eu_806669D8;
     if (mgr->field_0xCA0 != 0) {
-        CPartsChange_DispatchChangeList(mgr->field_0xCA0);
+        mgr->field_0xCA0->DispatchChangeList();
     }
     if (mgr->mMapItemManager != nullptr) {
         mgr->mMapItemManager->clearMapItems();
@@ -468,14 +464,14 @@ void gflagNandMask(int mask) {
     gEventSequenceFlags = gEventSequenceFlags & ~mask;
 }
 
-// to `self` via setItemEnable, each null-guarded.
-void bindPadSubobjects(UnkClass_805764CC* mgr) {
+// Turns the map and value item managers' hikari items on or off.
+void bindPadSubobjects(u32 enable) {
     UnkClass_805764CC* obj = getInstance();
     if (obj->mMapItemManager != nullptr) {
-        obj->mMapItemManager->setItemEnable(mgr);
+        obj->mMapItemManager->setItemEnable(enable);
     }
     if (obj->mValueItemManager != nullptr) {
-        obj->mValueItemManager->setItemEnable(mgr);
+        obj->mValueItemManager->setItemEnable(enable);
     }
 }
 void init_1CDC(){}
@@ -512,24 +508,21 @@ extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr) {
     UnkClass_805764CC* obj = getInstance();
     if (gflagHasMask(2) == 0) {
         resetSubManagers(obj);
-        // Retail passes no second arg (r4 dead at callee); the 1-param
-        // pointer type skips li r4,0 while the matched 2-arg definition
-        // in this TU stays untouched.
-        ((void (*)(UnkClass_805764CC*))notifyObjCA0D48)(obj);
+        notifyObjCA0D48(obj);
     }
     tickPadSubobjects(obj);
     tickMineSubobject(obj);
-    ((void (*)(UnkClass_805764CC*))notifyObjCFCccc)(obj);
+    notifyObjCFCccc(obj);
 }
 void init_1F2C(){}
-void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_LoadBdatTables(mgr->field_0xCA0, obj);}}
-void notifyObjCA0810(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_FlushChangeList(mgr->field_0xCA0, obj);}}
+void notifyObjCA0D48(UnkClass_805764CC* mgr){if (mgr->field_0xCA0){mgr->field_0xCA0->LoadBdatTables();}}
+void notifyObjCA0810(UnkClass_805764CC* mgr){if (mgr->field_0xCA0){mgr->field_0xCA0->FlushChangeList();}}
 
-// us-800b2820 - field_0xCA0; if nonzero tail-call CPartsChange_UpdatePartyState(field, const)
+// us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
 void setCA0ScaleFloat(UnkClass_805764CC* mgr) {
     if (mgr->field_0xCA0 == 0) return;
     extern float sReslistGaugeA;
-    CPartsChange_UpdatePartyState(mgr->field_0xCA0, sReslistGaugeA);
+    mgr->field_0xCA0->UpdatePartyState(sReslistGaugeA);
 }
 void init_1F6C(){}
 // us-800b2838: with the game manager active, run the virtual slot-2 callback
@@ -558,7 +551,7 @@ void releasePadObjects(UnkClass_805764CC* mgr) {
         hikariSetFlagBit1((void*)mgr->field_0xD00);
     }
 }
-void notifyObjCFCccc(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimSpawnAll(mgr->field_0xCFC, obj);}}
+void notifyObjCFCccc(UnkClass_805764CC* mgr){if (mgr->field_0xCFC){GimSpawnAll(mgr->field_0xCFC);}}
 void notifyObjCFC5b4(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimUpdateGlobal(mgr->field_0xCFC, obj);}}
 // TEST_FUNC_205C
 void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mineUpdateAll(mgr->field_0xCAC, obj);}}
@@ -1367,7 +1360,7 @@ void* lookupCA0ById(u32 id) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1388,7 +1381,7 @@ extern "C" void* lookupCA0By45C0(UnkClass_805764CC* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorById(ca0, id);
     }
@@ -1407,7 +1400,7 @@ void* lookupCA0BySelf(void* obj) {
         sFactoryMgrInitialized = 1;
     }
 
-    cf::CPartsChangeMan* ca0 = (cf::CPartsChangeMan*)((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
+    cf::CPartsChangeMan* ca0 = ((UnkClass_805764CC*)sFactoryMgrInstance)->field_0xCA0;
     if (ca0 != NULL) {
         result = CPartsChange_FindActorByObj(ca0, obj);
     }
@@ -1694,16 +1687,17 @@ void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
 
 
 // us-800ba2a8 - call47A8flag1
-// Retail is a pure GPR-rotation tail call into checkAudibleDistance with an all-GPR
-// argument view (r3=flag, r4=self, r5..r8=a1..a4; a5 is dropped).
-typedef void* (*B99ShimFn)(long, void*, void*, void*, void*, void*, void*);
-void* call47A8flag1(void* obj, void* a1, void* a2, void* a3, void* a4, void* a5) {
-    return ((B99ShimFn)checkAudibleDistance)(1, obj, a1, a2, a3, a4, a5);  // DEBT(callcast): C symbol; retail callers use all-GPR or mixed-FPR views incompatible with one canonical decl
+// Distance test with the Y-mode flag set: forwards everything to
+// checkAudibleDistance (the scale stays in f1, the GPR arguments rotate up by
+// one to make room for the mode word).
+typedef u32 (*B99ShimFn)(int, f32, const ml::CVec3*, const ml::CVec3*, int, int, f32*, u8*);
+u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return ((B99ShimFn)checkAudibleDistance)(1, scale, posA, posB, modeNear, modeScale, outDist, outHit);  // DEBT(callcast): checkAudibleDistance still takes the local B47Vec3 view of ml::CVec3
 }
 
 // us-800ba2d8 - call47A8flag0
-void* call47A8flag0(void* obj, void* a1, void* a2, void* a3, void* a4, void* a5) {
-    return ((B99ShimFn)checkAudibleDistance)(0, obj, a1, a2, a3, a4, a5);  // DEBT(callcast): C symbol; retail callers use all-GPR or mixed-FPR views incompatible with one canonical decl
+u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return ((B99ShimFn)checkAudibleDistance)(0, scale, posA, posB, modeNear, modeScale, outDist, outHit);  // DEBT(callcast): checkAudibleDistance still takes the local B47Vec3 view of ml::CVec3
 }
 
 // us-800ba308 - unlinkNodesByKey: walk the sentinel list at +4 and
@@ -2475,8 +2469,8 @@ void scanTboxByXY() {
 // dedup list unless already present; the count accumulates the per-entry
 // weight from CfObjectMove::relaySubB0Slot68.
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
-    void** end = sortBufEnd(buf);
-    qsortEntries(sortBufIdentity(buf), end, cmpFloatAt4);
+    SortEntryF* end = sortBufEnd(buf);
+    qsortEntries((void**)sortBufIdentity(buf), (void**)end, cmpFloatAt4);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
     if (getUnk80664658() != 0) {
@@ -2498,9 +2492,9 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
     u32 count = 0;
     ((UnkClass_805764CC*)itBuf)->clear_380();
     KyoshinHeap_GetMaxSize38();
-    void** cur = sortBufIdentity(buf);
+    SortEntryF* cur = sortBufIdentity(buf);
     while (cur != sortBufEnd(buf)) {
-        void* obj = *cur;
+        void* obj = cur->mPointer;
         if (static_cast<cf::CfObject*>(obj)->testFlags(0x100000)) {
             if (hasVal != 0 || count >= 8) {
                 if (testObj6Cmask(obj, 1) != 0) {
@@ -2525,14 +2519,14 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
                 }
                 if (!found) {
                     pushWordToBuf((UnkClass_805764CC*)itBuf, &v);
+                    count += ((cf::CfObjectMove*)obj)->relaySubB0Slot68();
                 }
-                count += ((cf::CfObjectMove*)obj)->relaySubB0Slot68();
             }
         }
         cur++;
     }
 }
-void** sortBufIdentity(void* buf) { return (void**)buf; }
+SortEntryF* sortBufIdentity(void* buf) { return (SortEntryF*)buf; }
 // Inlined by probeReadyLists once per list (retail emits four copies).
 static inline bool listReady45A0(void* list) {
     CfReslistNode* cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;
@@ -2589,7 +2583,7 @@ void buildSingleton(UnkClass_805764CC* mgr) {
     allocTboxPool(&mgr->field_0xC48, CfRes_getAllocHandle(), 0x14);
     ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
 
-    mgr->field_0xCA0 = (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
+    mgr->field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
     mgr->mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
     mgr->mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
     CGimmickGlobal* gimmick = (CGimmickGlobal*)mtl::MemManager::allocate(0x220, CfRes_getAllocHandle());
@@ -2643,7 +2637,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
         mgr->mMapItemManager = nullptr;
     }
     if (mgr->field_0xCA0 != 0) {
-        delete (cf::CPartsChangeMan*)mgr->field_0xCA0;
+        delete mgr->field_0xCA0;
         mgr->field_0xCA0 = 0;
     }
     if (mgr->field_0xCFC != 0) {
@@ -2715,7 +2709,7 @@ int scanBattleReady() {
     void* list;
     u8* inst = (u8*)sFactoryMgrInstance;
     if (*(u32*)(inst + 0xCA0) != 0) {
-        CPartsChange_UpdatePartyState(*(u32*)(inst + 0xCA0), sReslistGaugeA);
+        (*(cf::CPartsChangeMan**)(inst + 0xCA0))->UpdatePartyState(sReslistGaugeA);
     }
     list = getReslistB48();
     cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;
@@ -3482,7 +3476,7 @@ s32 scanBattleObjects() {
         return 1;
     }
     if (inst->field_0xCA0 != 0) {
-        CPartsChange_UpdatePartyState(inst->field_0xCA0, sReslistGaugeA);
+        inst->field_0xCA0->UpdatePartyState(sReslistGaugeA);
     }
     IB8FC4Player* player = (IB8FC4Player*)cf::CfGameManager::getPlayer(0);
     reslist<cf::CfObject*>* list = getReslistB48();
@@ -4600,9 +4594,9 @@ extern "C" unsigned long workBufSize(void* ctx) {
 void clearFixStrBuf(void* dst) {
     ((ml::FixStr<64>*)dst)->clear();
 }
-void** sortBufEnd(void* buf) {
+SortEntryF* sortBufEnd(void* buf) {
     SpeedSortBuffer* sort = (SpeedSortBuffer*)buf;
-    return (void**)(sort->mRecords + sort->mCount);
+    return (SortEntryF*)(sort->mRecords + sort->mCount);
 }
 u32* sortBufAt(void* it, u32 index) {
     return &((u32*)it)[index];

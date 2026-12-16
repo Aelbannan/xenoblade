@@ -10,6 +10,7 @@
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
+namespace cf { class CPartsChangeMan; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -833,7 +834,7 @@ public:
     reslist<cf::CfObject*> field_0xC28;
     reslist<cf::TboxInfo> field_0xC48;      // 0xC48 (0x38 bytes)
     reslist<cf::IFactoryEvent*> field_0xC80;
-    u32 field_0xCA0;
+    cf::CPartsChangeMan* field_0xCA0;
     cf::CfMapItemManager* mMapItemManager;    // 0xCA4
     cf::CfMapItemManager* mValueItemManager;  // 0xCA8 (a cf::CfValueItemManager)
     u32 field_0xCAC;
@@ -1374,13 +1375,14 @@ extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
 extern "C" void tickPadSubobjects(UnkClass_805764CC* mgr);
-void notifyObjCA0D48(UnkClass_805764CC* mgr, void* obj);
+void notifyObjCA0D48(UnkClass_805764CC* mgr);
+void notifyObjCA0810(UnkClass_805764CC* mgr);
 void tickMineSubobject(UnkClass_805764CC* mgr);
-void notifyObjCFCccc(UnkClass_805764CC* mgr, void* obj);
+void notifyObjCFCccc(UnkClass_805764CC* mgr);
 void releasePadObjects(UnkClass_805764CC* mgr);
 extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr);
 void runMgrTeardownSeq(UnkClass_805764CC* mgr);
-void bindPadSubobjects(UnkClass_805764CC* mgr);
+void bindPadSubobjects(u32 enable);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
@@ -1598,8 +1600,8 @@ struct B83ACCharObj {
 
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
-void** sortBufIdentity(void* buf);
-void** sortBufEnd(void* buf);
+SortEntryF* sortBufIdentity(void* buf);
+SortEntryF* sortBufEnd(void* buf);
 u32* sortBufAt(void* it, u32 index);
 int cmpFloatAt4(const void* a, const void* b);
 void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*));
@@ -2127,6 +2129,8 @@ void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
                              float* outDist, u8* outHit);
+u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj);
 
 // Spawned object interface used by scanTboxByXY.

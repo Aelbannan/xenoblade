@@ -419,8 +419,8 @@ void CfValueItemManager::collectItems() {
 // The singleton is the same object CfHikariItemRecord views (flag word at
 // +0x1194), so the record member is called on it directly.
 
-void CfMapItemManager::setItemEnable(void* arg) {
-    reinterpret_cast<CfHikariItemRecord*>(ClearMenu_GetGlobal10())->SetEnableBit0((u32)arg);
+void CfMapItemManager::setItemEnable(u32 enable) {
+    reinterpret_cast<CfHikariItemRecord*>(ClearMenu_GetGlobal10())->SetEnableBit0(enable);
 }
 
 // updateMapItems - per-frame map item update.  Walks every collected item,

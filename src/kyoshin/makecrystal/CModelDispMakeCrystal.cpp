@@ -131,11 +131,8 @@ int sprintf(char*, const char*, ...);
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
-extern "C" void CItem_copyRecMasked(void* dst, const void* src);
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
-int Bdat_GetMaxRow_B1EC(void*);
-extern "C" void CItem_initSlot(void* dispObj, u32 family, u32 row, u16 kind);
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
 void CrySupBuildLayout(void*);
 void EffSched_LookupA(void*);
@@ -275,15 +272,6 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     u8 sub[0xc];       // initCrystalSubStruct scratch
     CMCryVec3 group1[2];
     CMCryVec3 group2[2];
-
-    // --- zero the 128 step slots (stride 0x34 at +0x13c0) ---
-    // Pointer-walk do-while with the increment inside the condition: MWCC
-    // keeps this rolled (cmplw/blt) instead of unrolling it.
-    u8* p = base + 0x13c0;
-    do {
-        *(u16*)(p + 4) = 0;
-        *(u32*)p = 0;
-    } while ((p += 0x34) < base + 0x2dc0);
 
     // --- cursor-state fields (second zero constant: retail r30) ---
     u32 zero2 = 0;
@@ -1383,23 +1371,6 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
     }
 }
 
-// Local mirror of the item record used by CModelDispMakeCrystal::FinalizeCylCount: 0x34 bytes, head
-// zeroed as a u32 + u16, then copied into the 0x34-stride step slots at
-// +0x13c0 by CItem_copyRecMasked.
-struct CMCItemData {
-    u32 field_00;
-    u8 field_04;
-    u8 field_05;
-    u8 field_06;
-    u8 field_07;
-    u8 field_08[0x20];
-    s16 mEntries[4];
-    u8 mCount;
-    u8 field_31;
-    u8 field_32;
-    u8 field_33;
-};
-
 // Retail 0x80220418: cylinder-count finalize. Once the cylinder effect
 // finishes, rebuild the item step list from the gauge value and the current
 // crystal-slot entries, then hand the next step off to the cylinder UI.
@@ -1409,9 +1380,7 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     u8 v = mGauge.getLevel();
     mEffCylinder.setNumber(v);
     u8* entries = mEntries;
-    CMCItemData item;
-    item.field_00 = 0;
-    *reinterpret_cast<u16*>(&item.field_04) = 0;
+    CItemExt item;
     CItem_initKind9Rec(&item, 1);
     ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setup((CItemData*)&item);
     ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setCylinder((CItemData*)&item, 1);
@@ -1425,7 +1394,7 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, 0, *(u16*)(entries + ((u16)idx << 3) + 4));
     u8 n = ((u8*)this)[0x2dc0];
     ((u8*)this)[0x2dc0] = n + 1;
-    CItem_copyRecMasked((u8*)this + n * 0x34 + 0x13c0, &item);
+    mStepTable[n] = item;
     reinterpret_cast<CMCCrystalParamTable*>(entries)->clearSlot(idx);
     reinterpret_cast<CMCCrystalParamTable*>(entries)->refreshCount();
     ((u8*)this)[0x2dc1] = 0;
@@ -2301,9 +2270,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
         idx--;
     }
     if (count >= 0xc8) ch = (u8)(ch + 1);
-    CMCItemData item;
-    item.field_00 = 0;
-    *reinterpret_cast<u16*>(&item.field_04) = 0;
+    CItemExt item;
     u8 tier;
     if (ch < 1) {
         tier = 1;
@@ -2312,7 +2279,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     } else {
         tier = ch;
     }
-    CItem_initSlot(&item, idx, n, tier);
+    CItem_initSlot((CItemData*)&item, idx, n, tier);
     ((CItemImpl*)CItem_initItemImplInstances((CItemData*)&item))->setSkillId((CItemData*)&item, n);
     void* g2 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 first = 0;
@@ -2377,7 +2344,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     for (u8 k = 0; k < copyCount; k++) {
         u8 stepN = base[0x2dc0];
         base[0x2dc0] = (u8)(stepN + 1);
-        CItem_copyRecMasked(base + 0x13c0 + stepN * 0x34, &item);
+        mStepTable[stepN] = item;
     }
     reinterpret_cast<CMCCrystalParamTable*>(entries)->clearSlot(0);
     reinterpret_cast<CMCCrystalParamTable*>(entries)->refreshCount();

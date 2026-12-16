@@ -279,6 +279,8 @@ struct CItemExt {
     }
     // Copies only the category-sized prefix of the source record.
     CItemExt(const CItemExt& other) { CItem_copyRecordByCat(this, &other); }
+    // Copies only the category-sized prefix of the source record (CItem.cpp).
+    CItemExt& operator=(const CItemExt& other);
 
     // Packs the item id, category and per-category row into the item word.
     void SetIdent(u32 id, u32 kind, u32 row) {

@@ -101,7 +101,6 @@ extern u32 gCurFldMapRow;
 #ifndef CODE_80135FDC_CPP
 #endif
 extern u32 gSjisTablePtr;
-extern const char lbl_eu_80500664[];
 
 // Face pane names (defined in code_80135FDC.cpp .rodata; fwd here so the
 // .sdata2 pointer table can precede them in TU layout experiments).

@@ -278,7 +278,7 @@ extern "C" int CfRes_callFunc_67E78() {
 
 extern u32 gCfResInstance;
 extern "C" int CfRes_updateHighGridFiltered(int, int);
-void CfRes_callFunc_67F10(s32 value) {
+void CfRes_callFunc_67F10() {
     u32 val = gCfResInstance;
     int ret = 0;
     if (val) {

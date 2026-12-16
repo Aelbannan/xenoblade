@@ -2000,72 +2000,52 @@ int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDat
     return 0;
 }
 // ============================================================
+// Threshold predicates shared by the bit-3-gated param evaluators: the time
+// value t fires when it lies in (start, end] while the owner's rate is
+// positive, or on the first hit exactly at a zero-length start == end point.
+// ============================================================
+static inline float actParamRate388(ActParamHost5* host) {
+    return static_cast<ActParamData388*>(host->mObj04)->mFloat388;
+}
+static inline bool actParamPastStart(ActParamHost5* host, ActParamVals5* vals, float t) {
+    return t > vals->mFloat50 && actParamRate388(host) > 0.0f;
+}
+static inline bool actParamInWindow(ActParamHost5* host, ActParamVals5* vals, float t) {
+    return t <= vals->mFloat54 && actParamPastStart(host, vals, t);
+}
+static inline bool actParamAtStart(ActParamHost5* host, ActParamVals5* vals, float t) {
+    return t == vals->mFloat50 && actParamRate388(host) > 0.0f;
+}
+static inline bool actParamAtPoint(ActParamHost5* host, ActParamVals5* vals, float t) {
+    return t == vals->mFloat54 && actParamAtStart(host, vals, t);
+}
+static inline bool actParamFirstHit(ActParamHost5* host, ActParamVals5* vals, float t) {
+    return actParamAtPoint(host, vals, t) && vals->mField58 < 1;
+}
+
+static inline bool actParamShouldFire(ActParamHost5* host, ActParamVals5* vals, float t) {
+    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
+        return false;
+    }
+    return actParamInWindow(host, vals, t) || actParamFirstHit(host, vals, t);
+}
+
+// ============================================================
 // us-80057530: evalParamCb18
-// Bit-3-gated threshold check (evalParamBase variant): the range test here
-// CLEARS the fire flag; a fired callback invokes the cb object's vt+0x18
-// with the data object and the source record.
+// Bit-3-gated threshold check: a fired callback invokes the cb object's
+// vt+0x18 with the data object and the source record.
+// Open: retail also reads src->mShort08 on the not-fired path (lhz/cmpwi
+// with both branches to the return); the source shape is unknown.
 // ============================================================
 int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    int fire;
-    float t = static_cast<float>(src->mShort08);
+    float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        // Retail keeps t live in f1 across this call: the callback RETURNS
-        // the replacement time value.
         t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    if (vals->mFloat50 <= 0.0f) {
-        if (vals->mFloat54 >= 8.0f) {
-            // Range already satisfied: never fire.
-            fire = 0;
-            goto invoke;
-        }
-    }
-    fire = 1;
-    {
-        int pass = 0;
-        int ok = 0;
-        if (t <= vals->mFloat54) {
-            ok = (t > vals->mFloat50) &&
-                 (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f);
-            if (ok != 0) {
-                pass = 1;
-            }
-        }
-        if (pass != 0) {
-            goto invoke;
-        }
-        // Edge case: t exactly on both bounds while the entry threshold
-        // is crossed and the fire count is still zero.
-        pass = 0;
-        int edge = 0;
-        if (t == vals->mFloat54) {
-            int hit = (t == vals->mFloat50) &&
-                      (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f);
-            if (hit != 0) {
-                pass = 1;
-            }
-        }
-        if (pass != 0) {
-            if (vals->mField58 < 1) {
-                edge = 1;
-            }
-        }
-        if (edge == 0) {
-            fire = 0;
-        }
-    }
-invoke:
-    if (fire == 0) {
-        // Retail re-reads src+0x08 through the volatile view here; the
-        // load+compare survives even though both paths return 0.
-        if (src->mShort08v == 0) {
-            return 0;
-        }
-        return 0;
-    } else {
+    if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
             host->mCb24->dispatchRequest(host->mObj04, reinterpret_cast<CfMoveReqParam*>(src));
         }
@@ -2084,61 +2064,19 @@ int applyParamMask(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
         return 0;
     }
     if (vals->mField14 != 0) {
-    float t = static_cast<float>(src->mShort08);
-    if (lbl_eu_80665F80 == t) {
-        // Retail keeps t live in f1 across this call: the callback RETURNS
-        // the replacement time value.
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
-    }
-    int fire;
-    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
-        // Range already satisfied: never fire.
-        fire = 0;
-        goto apply;
-    }
-    fire = 1;
-    int pass = 0;
-    if (t <= vals->mFloat54) {
-        int ok = (t > vals->mFloat50) &&
-                 (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f);
-        if (ok != 0) {
-            pass = 1;
+        float t = src->mShort08;
+        if (lbl_eu_80665F80 == t) {
+            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
         }
-    }
-    if (pass != 0) {
-        goto apply;
-    }
-    // Edge case: t exactly on both bounds while the entry threshold
-    // is crossed and the fire count is still zero.
-    pass = 0;
-    int edge = 0;
-    if (t == vals->mFloat54) {
-        int hit = (t == vals->mFloat50) &&
-                  (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f);
-        if (hit != 0) {
-            pass = 1;
+        if (actParamShouldFire(host, vals, t)) {
+            u8 set = src->mByte0A;
+            u32 mask = src->mWord0C;
+            if (set != 0) {
+                vals->mField00 |= mask;
+            } else {
+                vals->mField00 &= ~mask;
+            }
         }
-    }
-    if (pass != 0) {
-        if (vals->mField58 < 1) {
-            edge = 1;
-        }
-    }
-    if (edge == 0) {
-        fire = 0;
-    }
-apply:
-    if (fire == 0) {
-        return 0;
-    }
-    // Fired: apply src+0x0C as a set/clear mask on vals+0x00.
-    u8 flagByte = src->mByte0A;
-    u32 mask = src->mWord0C;
-    if (flagByte != 0) {
-        vals->mField00 |= mask;
-    } else {
-        vals->mField00 &= ~mask;
-    }
     }
     return 0;
 }
@@ -2221,198 +2159,54 @@ int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CAct
     dst->mByte30 = src->mByte0C;
     return 0;
 }
+
+// ============================================================
 // us-80057af8: evalParamCb28
-// Bit-3-gated threshold check (evalParamBase variant): the vt+0x14 time
-// callback fires when t==0 and RETURNS the replacement time value (kept in
-// f1 across the call); on fire the cb object's vt+0x28 receives obj04, the
-// src mask word, two vals words, and getAnimTick(obj04) evaluated as the
-// last argument. Goto form mirrors retail's shared li r3,0 fail tail.
-//
-// Plateau packet (best 22 mismatch / 6 structural / 16 reg-swap, size PASS
-// 452B=452B, relocs clean 7=7): semantics fully reconstructed; the residual
-// is the evalParamBase-family conversion-block wall shared with
-// evalParamByte (21 mism there) - MWCC assigns the 0x4330-magic f1/f2 pair
-// and the fire/pass/edge int temps (r4/r5/r6/r0) one position rotated vs
-// retail. Tried & ruled out this session: && bools (bool-normalize or-copies),
-// nested ifs, per-block inner bool copied into pass, float t (adds frsp),
-// interleaved named-const load (fixed lfd order; fsub-vs-fsubs remains),
-// discarded-result getAttachedAnimRate (forces f31 spill). Next experiments: none known
-// at this opt level; revisit only with a family-level allocator insight.
+// Bit-3-gated threshold check gated on vals+0x14: on fire it calls the cb
+// object's driveTransition with the source word, vals+0x14/+0x0C and the
+// owner's anim tick.
+// ============================================================
 int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
-    int fire;
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 == 0) {
-        goto ret;
-    }
-    // The halfword time is widened once to double via the 0x4330
-    // magic-high-word idiom; subtracting the NAMED 2^52 constant makes MWCC
-    // reference the compiler-emitted 2^52 sdata2 pool entry.
-    union {
-        u32 w[2];
-        double d;
-    } cvt;
-    // Halfword first, magic word second: retail's store order on the frame.
-    // The named-const load is interleaved between the stores to mirror
-    // retail's scheduling.
-    cvt.w[1] = src->mShort08;
-    double base = 4503599627370496.0;
-    cvt.w[0] = 0x43300000;
-    double t = cvt.d - base;
-    if (lbl_eu_80665F80 == t) {
-        // Retail keeps t live in f1 across this call: the callback RETURNS
-        // the replacement time value.
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
-    }
-    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
-        // Range already satisfied: never fire.
-        fire = 0;
-        goto invoke;
-    }
-    fire = 1;
-    {
-        // Retail keeps a per-block inner bool and copies it into `pass`.
-        int pass = 0;
-        int inner = 0;
-        if (t <= vals->mFloat54) {
-            if (t > vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    inner = 1;
-                }
-            }
+    if (vals->mField14 != 0) {
+        float t = src->mShort08;
+        if (lbl_eu_80665F80 == t) {
+            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
         }
-        if (inner != 0) {
-            pass = 1;
-        }
-        if (pass != 0) {
-            goto invoke;
-        }
-        // Edge case: t exactly on both bounds while the entry threshold
-        // is crossed and the fire count is still zero.
-        pass = 0;
-        int edge = 0;
-        if (t == vals->mFloat54) {
-            inner = 0;
-            if (t == vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    inner = 1;
-                }
-            }
-            if (inner != 0) {
-                pass = 1;
-            }
-        }
-        if (pass != 0) {
-            if (vals->mField58 < 1) {
-                edge = 1;
-            }
-        }
-        if (edge == 0) {
-            fire = 0;
+        if (actParamShouldFire(host, vals, t)) {
+            host->mCb24->driveTransition(
+                static_cast<ActParamData388*>(host->mObj04), src->mWord0C,
+                vals->mField14, vals->mField0C,
+                getAnimTick(static_cast<ActParamData388*>(host->mObj04)));
         }
     }
-invoke:
-    if (fire == 0) {
-        goto ret;
-    }
-    host->mCb24->driveTransition(
-        static_cast<ActParamData388*>(host->mObj04), src->mWord0C,
-        vals->mField14, vals->mField0C,
-        getAnimTick(static_cast<ActParamData388*>(host->mObj04)));
-ret:
     return 0;
 }
+
+// ============================================================
 // us-80057f04: evalParamTimed
-// Bit-3-gated threshold check (evalParamCb18 variant) additionally gated on
-// vals+0x14: on fire it calls the callback object held at obj04+0x3a0 with a
-// pointer to the src mask word (src+0x0C) and the normalized src byte flag.
-//
-// Open-item packet (best 68 mismatch / 57 structural / 440B vs 456B,
-// reloc drift 5): semantics fully reconstructed. Residual shares the
-// evalParamBase-family conversion-block wall (see evalParamCb28 packet):
-// MWCC assigns the 0x4330-magic f1/f2 pair and the fire/pass/edge int temps
-// one position rotated vs retail.
-// Session findings: two separate early-return ifs made MWCC DROP the
-// mField14 check entirely (-8B); merging via || recovers it (72->68 with
-// retzero split). Retail shape = flags-fail inline li+b, mField14 beq to a
-// shared tail also serving fire==0/cb==null (goto retzero form matches).
-// Plain (float) cast pools 2^52 to a TU-local cookie (@118xx name drift);
-// the named-const subtraction forces the 2^52 pool entry but adds frsp+fsub.
-// Ruled out: && bool forms (+16B), union composite shared with callback arg
-// (arg is &src+0x0C), cvt.w[1]-sourced cast (duplicate buffer).
+// Bit-3-gated threshold check gated on vals+0x14: on fire it forwards the
+// node name at src+0x0C and the flag byte at src+0x0A to the owner model.
+// ============================================================
 int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
-        // Flags-gate failure keeps its own inline zero-return.
         return 0;
     }
-    if (vals->mField14 == 0) {
-        goto retzero;
-    }
-    int fire;
-    // The halfword is widened to a single-precision float via the standard
-    // 0x4330-magic uint->float idiom.
-    float t = static_cast<float>(src->mShort08);
-    if (lbl_eu_80665F80 == t) {
-        // Retail keeps t live in f1 across this call: the callback RETURNS
-        // the replacement time value.
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
-    }
-    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
-        // Range already satisfied: never fire.
-        fire = 0;
-        goto invoke;
-    }
-    fire = 1;
-    {
-        int pass = 0;
-        if (t <= vals->mFloat54) {
-            if (t > vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    pass = 1;
-                }
+    if (vals->mField14 != 0) {
+        float t = src->mShort08;
+        if (lbl_eu_80665F80 == t) {
+            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        }
+        if (actParamShouldFire(host, vals, t)) {
+            CScnItemModel* model = reinterpret_cast<CScnItemModel*>(
+                static_cast<CActParamAnim*>(host->mObj04)->mModel);
+            if (model != NULL) {
+                model->vfunc28(src->mName0C, src->mByte0A != 0);
             }
         }
-        if (pass != 0) {
-            goto invoke;
-        }
-        // Edge case: t exactly on both bounds while the entry threshold
-        // is crossed and the fire count is still zero.
-        pass = 0;
-        int edge = 0;
-        if (t == vals->mFloat54) {
-            int hit = 0;
-            if (t == vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    hit = 1;
-                }
-            }
-            if (hit != 0) {
-                pass = 1;
-            }
-        }
-        if (pass != 0) {
-            if (vals->mField58 < 1) {
-                edge = 1;
-            }
-        }
-        if (edge == 0) {
-            fire = 0;
-        }
     }
-invoke:
-    if (fire != 0) {
-        CScnItemModel* model = reinterpret_cast<CScnItemModel*>(
-            static_cast<CActParamAnim*>(host->mObj04)->mModel);
-        if (model != NULL) {
-            model->vfunc28(src->mName0C, src->mByte0A != 0);
-        }
-    }
-retzero:
     return 0;
 }
 
@@ -2568,57 +2362,33 @@ u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
 
 // ============================================================
 // us-80058208: dispatchParamTable
-// Range test against the packed halfword pair at c+0x28/0x2A, then
-// dispatch through sActParamTbl19[(u16)lo - 0x2A] with
-// (a->mField10, c->mField24, hi). Semantics verified against retail asm;
-// byte-match of the conversion blocks still open (see attempts.jsonl).
+// Frame-window test: t (b+0x54) must lie in [c+0x28, c+0x2A), where a zero
+// bound is open. In range, dispatch through sActParamTbl19[(u16)lo - 0x2A]
+// with (a->mField10, c->mField24, hi).
 // ============================================================
 int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActParamT19ArgC* c) {
     if ((flags & 2) == 0) {
         return 0;
     }
-    u16 x = c->mShort28;
-    if (x == 0) {
-        if (c->mShort2A != 0) {
-            // Upper index only: pass when t reaches it.
-            if (b->mFloat54 >= c->mShort2A) {
-                goto dispatch;
-            }
-            goto ret0;
+    if ((c->mShort28 == 0 && c->mShort2A == 0) ||
+        (c->mShort28 == 0 && c->mShort2A != 0 && b->mFloat54 < c->mShort2A) ||
+        (c->mShort2A == 0 && c->mShort28 != 0 && b->mFloat54 >= c->mShort28) ||
+        (c->mShort28 != 0 && c->mShort2A != 0 && b->mFloat54 >= c->mShort28 &&
+         b->mFloat54 < c->mShort2A)) {
+        u32 packed = c->mField08;
+        if (sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField24, packed >> 16)) {
+            return 1;
         }
-        goto dispatch;
     }
-    // x != 0
-    if (c->mShort2A != 0) {
-        goto window;
-    }
-    // Lower index only: pass when t reaches it.
-    if (b->mFloat54 >= x) {
-        goto dispatch;
-    }
-    goto ret0;
-window:
-    // Both indices set: t must reach the lower index but stay below the
-    // upper one.
-    if (b->mFloat54 < x) {
-        goto ret0;
-    }
-    if (b->mFloat54 >= c->mShort2A) {
-        goto ret0;
-    }
-    goto dispatch;
-ret0:
     return 0;
-dispatch:
-    u32 packed = c->mField08;
-    return sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField24,
-                                               packed >> 16)
-               ? 1
-               : 0;
-}// us-80057d24: evalParamTableOp
+}
+
+// ============================================================
+// us-80057d24: evalParamTableOp
 // Window variant of dispatchParamTable: bounds are the halfword pair at c+0x10 /
 // c+0x12, flag bit 0 gates, and the dispatch passes (vals->mField10,
 // c->mField0C, hi) into sActParamTbl19[(u16)lo - 0x2A].
+// ============================================================
 struct ActParamT19ArgD {
     u8 _pad00[8];
     u32 mWord08;
@@ -2631,45 +2401,17 @@ int evalParamTableOp(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b,
     if ((flags & 1) == 0) {
         return 0;
     }
-    u16 x = c->mShort10;
-    if (x == 0) {
-        // x == 0
-        if (c->mShort12 != 0) {
-            // y only: pass when t reaches it.
-            if (b->mFloat54 >= c->mShort12) {
-                goto dispatch;
-            }
-            goto ret0;
+    if ((c->mShort10 == 0 && c->mShort12 == 0) ||
+        (c->mShort10 == 0 && c->mShort12 != 0 && b->mFloat54 < c->mShort12) ||
+        (c->mShort12 == 0 && c->mShort10 != 0 && b->mFloat54 >= c->mShort10) ||
+        (c->mShort10 != 0 && c->mShort12 != 0 && b->mFloat54 >= c->mShort10 &&
+         b->mFloat54 < c->mShort12)) {
+        u32 packed = c->mWord08;
+        if (sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField0C, packed >> 16)) {
+            return 1;
         }
-        goto dispatch;
     }
-    // x != 0
-    if (c->mShort12 != 0) {
-        goto window;
-    }
-    // x only: pass when t reaches it.
-    if (b->mFloat54 >= x) {
-        goto dispatch;
-    }
-    goto ret0;
-window:
-    // Both indices set: t must reach the lower index but stay below the
-    // upper one.
-    if (b->mFloat54 < x) {
-        goto ret0;
-    }
-    if (b->mFloat54 >= c->mShort12) {
-        goto ret0;
-    }
-    goto dispatch;
-ret0:
     return 0;
-dispatch:
-    u32 packed = c->mWord08;
-    return sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField0C,
-                                               packed >> 16)
-               ? 1
-               : 0;
 }
 // ============================================================
 // us-80054440: getParamFloatByName
@@ -2840,32 +2582,11 @@ int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if ((flags & 8) == 0) {
         return 0;
     }
-    float t = static_cast<float>(src->mShort08);
-    if (t == lbl_eu_80665F80) {
-        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+    float t = src->mShort08;
+    if (lbl_eu_80665F80 == t) {
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    int fire;
-    if (vals->mFloat50 <= 0.0f) {
-        if (vals->mFloat54 >= 8.0f) {
-            fire = 1;
-            goto invoke;
-        }
-    }
-    fire = 0;
-    if (t > vals->mFloat54) {
-        if (t > vals->mFloat50) {
-            if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-                fire = 1;
-            }
-        }
-    } else if (t == vals->mFloat54 && t == vals->mFloat50 &&
-               static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-        if (vals->mField58 < 1) {
-            fire = 1;
-        }
-    }
-invoke:
-    if (fire != 0) {
+    if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
             host->mCb24->onBattleEntry(host->mObj04);
         }
@@ -2879,63 +2600,15 @@ invoke:
 // vt+0x14 (with src), vt+0x1C (with src), vt+0x0C (two bytes from src),
 // and vt+0x20 (with src, gated on vals+0x14 being set).
 // ============================================================
-// The conversion is spelled out at every use (no local): MWCC keeps the
-// CSE'd value in a volatile FP register like retail.
-#define actSrc5Time(s) ((float)(s)->mShort08)
-
 int evalParamCb0C(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    int fire;
-    // Head: convert + float-compare before the call like retail; the value
-    // dies at the compare so no nonvolatile spill is needed.
-    if (actSrc5Time(src) == lbl_eu_80665F80) {
-        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+    float t = src->mShort08;
+    if (lbl_eu_80665F80 == t) {
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    // Volatile view blocks CSE with the head conversion, so this copy is
-    // recomputed after the call and stays in a volatile FP register.
-    float t = static_cast<float>(src->mShort08v);
-    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
-        // Range already satisfied: never fire.
-        fire = 0;
-    } else {
-        fire = 1;
-        int g2;
-        if (t > vals->mFloat54) {
-            g2 = 1;
-        } else {
-            int gate2Ok = 0;
-            if (t > vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-                    gate2Ok = 1;
-                }
-            }
-            g2 = gate2Ok;
-        }
-        if (g2 == 0) {
-            int g3 = 0;
-            if (t == vals->mFloat54) {
-                int gate3Ok = 0;
-                if (t == vals->mFloat50) {
-                    if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-                        gate3Ok = 1;
-                    }
-                }
-                if (gate3Ok != 0) {
-                    g3 = 1;
-                }
-            }
-            if (g3 != 0) {
-                if (vals->mField58 >= 1) {
-                    fire = 0;
-                }
-            } else {
-                fire = 0;
-            }
-        }
-    }
-    if (fire != 0) {
+    if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
             host->mCb24->driveRequest(host->mObj04, reinterpret_cast<CfMoveParam*>(src));
         }
@@ -2947,48 +2620,11 @@ int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if ((flags & 8) == 0) {
         return 0;
     }
-    // Head check converts independently; the working copy below is computed
-    // after the call so its lifetime never spans the bctrl (a local that
-    // spans the call makes MWCC spill it to a nonvolatile FPR, unlike retail).
-    if (actSrc5Time(src) == lbl_eu_80665F80) {
-        static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+    float t = src->mShort08;
+    if (lbl_eu_80665F80 == t) {
+        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    float t = static_cast<float>(src->mShort08);
-    // fire defaults to 1; only the range/edge tests below can clear it.
-    int fire = 1;
-    if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
-        // Already inside the passive range: never fire.
-        fire = 0;
-    } else {
-        int hit = 0;
-        if (t <= vals->mFloat54) {
-            if (t > vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    hit = 1;
-                }
-            }
-        }
-        if (hit == 0) {
-            hit = 0;
-            if (t == vals->mFloat54) {
-                if (t == vals->mFloat50) {
-                    if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                        0.0f) {
-                        hit = 1;
-                    }
-                }
-            }
-            if (hit != 0) {
-                if (vals->mField58 >= 1) {
-                    fire = 0;
-                }
-            } else {
-                fire = 0;
-            }
-        }
-    }
-    if (fire != 0) {
+    if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
             host->mCb24->driveMoveSounds(host->mObj04, reinterpret_cast<CfMoveSndParam*>(src));
         }
@@ -3000,79 +2636,12 @@ int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if ((flags & 8) == 0) {
         return 0;
     }
-    // The halfword time is widened once to double via the 0x4330
-    // magic-high-word idiom; subtracting the NAMED 2^52 constant makes MWCC
-    // reference the compiler-emitted 2^52 sdata2 pool entry.
-    union {
-        u32 w[2];
-        double d;
-    } cvt;
-    // Halfword first, magic word second: retail's store order on the frame.
-    cvt.w[1] = src->mShort08;
-    cvt.w[0] = 0x43300000;
-    double t = cvt.d - 4503599627370496.0;
+    float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        // CActParamAnim::getAttachedAnimRate (vt+0x14) returns the time in
-        // f1, so t stays live across the call (retail reuses the ABI return
-        // register).
         t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    int fire;
-    int flag;
-    int both;
-    int edge;
-    if (vals->mFloat50 <= 0.0f) {
-        if (vals->mFloat54 >= 8.0f) {
-            // Range already satisfied: never fire.
-            fire = 0;
-            goto invoke;
-        }
-    }
-    fire = 1;
-    edge = 0;
-    // Negated spelling: only this form lowers a mixed double/float compare
-    // with retail's fcmpo + cror eq,lt,eq merge.
-    if (!(t <= vals->mFloat54)) {
-        flag = 0;
-        if (t > vals->mFloat50) {
-            if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-                flag = 1;
-            }
-        }
-        if (flag != 0) {
-            edge = 1;
-        }
-    }
-    if (edge != 0) {
-        goto invoke;
-    }
-    {
-        edge = 0;
-        flag = 0;
-        if (t == vals->mFloat54) {
-            both = 0;
-            if (t == vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 > 0.0f) {
-                    both = 1;
-                }
-            }
-            if (both != 0) {
-                edge = 1;
-            }
-        }
-        if (edge != 0) {
-            if (vals->mField58 < 1) {
-                flag = 1;
-            }
-        }
-        if (flag == 0) {
-            fire = 0;
-        }
-    }
-invoke:
-    if (fire != 0) {
+    if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
-            // The two payload bytes ride along with the object pointer.
             host->mCb24->actParamNop0(static_cast<CModelDispParent*>(host->mObj04),
                                       src->mByte0A, src->mByte0B);
         }
@@ -3084,82 +2653,17 @@ int evalParamFloat(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 == 0) {
-        // Shared zero-return lives at the very end so MWCC branches forward
-        // to it (retail beq-to-END shape) instead of duplicating a local
-        // return block here.
-        goto zeroret;
-    }
-    // Halfword widened to single-precision float via the standard
-    // 0x4330-magic uint->float idiom.
-    float t = static_cast<float>(src->mShort08);
-    if (lbl_eu_80665F80 == t) {
-        // CActParamAnim::getAttachedAnimRate (vt+0x14) returns the time in
-        // f1, keeping t live across the call (retail reuses the ABI return
-        // register).
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
-    }
-    int fire;
-    if (vals->mFloat50 <= 0.0f) {
-        if (vals->mFloat54 >= 8.0f) {
-            // Already inside the passive range: never fire.
-            fire = 0;
-            goto invoke;
+    if (vals->mField14 != 0) {
+        float t = src->mShort08;
+        if (lbl_eu_80665F80 == t) {
+            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
         }
-    }
-    fire = 1;
-    {
-        int edge = 0;
-        int tmp;
-        if (t <= vals->mFloat54) {
-            // Inside the window: a dip below 50 with threshold crossed
-            // fires immediately.
-            tmp = 0;
-            if (t > vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    tmp = 1;
-                }
+        if (actParamShouldFire(host, vals, t)) {
+            if (host->mCb24 != 0) {
+                host->mCb24->triggerCamShake(host->mObj04, reinterpret_cast<CfMoveCd460Arg*>(src));
             }
         }
-        if (tmp != 0) {
-            edge = 1;
-        }
-        if (edge != 0) {
-            goto invoke;
-        }
     }
-    {
-        int keep = 0;
-        int edge = 0;
-        int hit = 0;
-        if (t == vals->mFloat54) {
-            if (t == vals->mFloat50) {
-                if (static_cast<ActParamData388*>(host->mObj04)->mFloat388 >
-                    0.0f) {
-                    hit = 1;
-                }
-            }
-            if (hit != 0) {
-                edge = 1;
-            }
-        }
-        if (edge != 0) {
-            if (vals->mField58 < 1) {
-                keep = 1;
-            }
-        }
-        if (keep == 0) {
-            fire = 0;
-        }
-    }
-invoke:
-    if (fire != 0) {
-        if (host->mCb24 != 0) {
-            host->mCb24->triggerCamShake(host->mObj04, reinterpret_cast<CfMoveCd460Arg*>(src));
-        }
-    }
-zeroret:
     return 0;
 }
 

@@ -351,6 +351,10 @@ void StrmPlayer::InitParam() {
     }
 }
 
+#pragma opt_strength_reduction off
+#pragma opt_propagation off
+#pragma opt_common_subs off
+#pragma opt_loop_invariants off
 bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
                             StartOffsetType offsetType, int offset) {
     ut::AutoMutexLock lock(sLoadBufferMutex);
@@ -389,13 +393,14 @@ bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
         }
 
         if (offset != 0) {
+            s32 sample = offset;
             if (offsetType == START_OFFSET_TYPE_SAMPLE) {
-                // Already a sample index
+                sample = offset;
             } else if (offsetType == START_OFFSET_TYPE_MILLISEC) {
-                offset = offset * mStrmInfo.sampleRate / 1000;
+                sample = offset * mStrmInfo.sampleRate / 1000;
             }
 
-            s32 block = offset / static_cast<s32>(mStrmInfo.blockSamples);
+            s32 block = sample / static_cast<s32>(mStrmInfo.blockSamples);
 
             u16 yn1[STRM_CHANNEL_MAX];
             u16 yn2[STRM_CHANNEL_MAX];
@@ -499,6 +504,10 @@ bool StrmPlayer::LoadStreamData(ut::FileStream* pFileStream, int offset,
 
     return true;
 }
+#pragma opt_loop_invariants reset
+#pragma opt_common_subs reset
+#pragma opt_propagation reset
+#pragma opt_strength_reduction reset
 
 // Reads the already-populated mStrmInfo and allocates the channel buffers
 // from the pool.

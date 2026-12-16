@@ -12,11 +12,6 @@ SeqSound::GetRuntimeTypeInfo() const {
     return &typeInfo;
 }
 
-// Retail stores mLoadingFlag/mPreparedFlag (0x2A4/0x2A5) before
-// mTempSpecialHandle..mFileStream (0x290..0x2A8). Both flags are volatile
-// (as in other nw4r decomps); that pulls the 0x2A4 store first, but the 0x2A5
-// store still follows mManager (objdiff 94.87%, same 0x9c size). Kept in
-// natural source shape (no side-effecting cast fakematch).
 SeqSound::SeqSound(SoundInstanceManager<SeqSound>* pManager, int priority,
                    int ambientPriority)
     : BasicSound(priority, ambientPriority),

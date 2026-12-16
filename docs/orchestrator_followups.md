@@ -4820,3 +4820,11 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 - ColiSweepCapsulePair: the discriminant is `t1 * t1 - denom * discBase`; the old C dropped
   the `denom` factor (behaviour fix). ColiCastRayAabb's per-axis inverse is a 3-step loop that
   MWCC unrolls, the slab test runs on `val != 0` first, and the hit axis is left uninitialised.
+- code_804CC2B8 (effect walk renderers, 2026-12-16): the seven walk renderers share retail's
+  inlined prologue, now written once as `EffFxSceneCanDraw`, `EffFxSceneColor` (GXColor
+  return), `EffFxApplyNodeSpace` and `EffFxInitTexMtxSrc`. EffectScene 0x284/0x29c and
+  SceneSubObj 0x1a0..0x1c0 are `ml::CVec3` (lwz/stw copies), 0x10 is f32 scene time.
+  Unresolved residuals, left for the near-miss pass: the bit-11 bool lowering
+  (`neg/or/srwi.`), the gate's `cmpwi; bne; li 0; b; li 1` shape, the switch tree pivoting on
+  case 8, a 48-byte larger retail frame, and the colour temp order (retail 12(r1) then 8(r1)).
+  Renamed `self` params/locals to `scene` (smell ratchet).

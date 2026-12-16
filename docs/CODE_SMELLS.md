@@ -14,10 +14,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4084 |
 | extern "C" declarations (non-lbl_*, imports) | 1283 |
 | extern "C" definitions (forced names) | 852 |
-| `self`/register-style params | 1138 |
-| `void*` (params + locals) | 3382 |
-| raw pointer offset arithmetic | 863 |
-| deref-through-cast arithmetic | 215 |
+| `self`/register-style params | 1113 |
+| `void*` (params + locals) | 3380 |
+| raw pointer offset arithmetic | 860 |
+| deref-through-cast arithmetic | 212 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2216 |
@@ -36,12 +36,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804A7878.cpp | 777 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 530 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
 | src/kyoshin/code_800B06A4.cpp | 381 |
 | libs/monolib/src/coli/code_804B0924.cpp | 374 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
+| src/kyoshin/cf/CfRes.cpp | 368 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -64,7 +64,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | extC-def | 563 |
 | reint-cast | 506 |
 | pseudo-member | 180 |
-| self | 162 |
+| self | 161 |
 | goto | 136 |
 | extC-decl | 129 |
 | ptr-arith | 93 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1724  |  inside accepted functions: **321**  |  unmatched: 1403
+- expression sites: 1717  |  inside accepted functions: **321**  |  unmatched: 1396
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 599 | 157 |
+| `cast_byte_ptr_arith` | 595 | 157 |
 | `ptr_offset_deref` | 383 | 69 |
-| `cast_byte_offset_deref` | 350 | 33 |
+| `cast_byte_offset_deref` | 347 | 33 |
 | `subscript_on_cast` | 189 | 17 |
 | `reinterpret_arith` | 187 | 35 |
 | `cast_int_arith` | 16 | 10 |
@@ -186,7 +186,7 @@ Top TUs by view debt:
 | libs/monolib/src/effect/CETrailLight.cpp | 7 | 1 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 25 | 66 | 20 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 47 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 0 | 64 | 17 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 2 |
 | libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1231,18 +1231,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/code_804CC2B8.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 7,
+  "deref_arith": 4,
   "extern_c_nonlbl_decl": 23,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 20,
-  "ptr_sites": 47,
+  "ptr_arith": 17,
+  "ptr_sites": 40,
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 25,
-  "void_ptr": 66
+  "void_ptr": 64
  },
  "libs/monolib/src/effect/code_804D854C.cpp": {
   "asm_insn_shim": 0,

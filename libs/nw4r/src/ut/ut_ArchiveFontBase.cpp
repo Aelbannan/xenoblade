@@ -453,16 +453,16 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
     pReader->CopyTo(reinterpret_cast<void*>(pCtx->field_0x4C), 0x18);
 
     pCtx->field_0x4C += 0x18;
-    u16 count = 0;
-    FontTextureGlyph* pGlyph =
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph;
-    u16 sheetFormat = pGlyph->sheetFormat;
-    u32 reverse = (sheetFormat >> 15) & 1;
-    pGlyph->sheetFormat = sheetFormat & 0x7FFF;
+    u32 reverse = (reinterpret_cast<FontInformation*>(pCtx->field_0x0)
+                       ->pGlyph->sheetFormat >>
+                   15) &
+                  1;
+    reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph->sheetFormat &=
+        0x7FFF;
 
+    u16 count = 0;
     for (int i = 0; i < pCtx->field_0x62; i++) {
-        if (*reinterpret_cast<const u16*>(
-                pCtx->field_0x40 + i * sizeof(u16)) != 0xFFFF) {
+        if (reinterpret_cast<const u16*>(pCtx->field_0x40)[i] != 0xFFFF) {
             count++;
         }
     }

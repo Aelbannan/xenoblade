@@ -141,7 +141,7 @@ private:
 private:
     MemoryPool<T> mPool;     // at 0x0
     TPrioList mPriorityList; // at 0x4
-    mutable OSMutex mMutex;  // at 0x10
+    OSMutex mMutex;          // at 0x10
 };
 
 } // namespace detail

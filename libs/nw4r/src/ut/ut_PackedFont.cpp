@@ -272,9 +272,9 @@ private:
         u16 next;
         u16 prev;
     };
-    SheetLink* mBuffer; // at 0x20
-    u16 mSheetCount;    // at 0x24
-    u16 field_0x26;     // at 0x26
+    mutable SheetLink* mBuffer; // at 0x20
+    u16 mSheetCount;            // at 0x24
+    mutable u16 field_0x26;     // at 0x26
     u16 field_0x28;     // at 0x28
     u16 field_0x2A;     // at 0x2A
     u16* field_0x2C;    // at 0x2C
@@ -569,16 +569,20 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
     }
 
     // Rotate the consumed slot to the tail of the sheet list (round-robin).
-    SheetLink* pSlot = &mBuffer[slot];
-    if (mBuffer[slot].next != 0xFFFF) {
-        mBuffer[pSlot->next].prev = pSlot->prev;
-        mBuffer[pSlot->prev].next = pSlot->next;
-        SheetLink* pHead = &mBuffer[mSheetCount];
+    SheetLink* pBuf = mBuffer;
+    SheetLink* pSlot = &pBuf[slot];
+    if (pBuf[slot].next != 0xFFFF) {
+        u16 prev = pSlot->prev;
+        pBuf[pSlot->next].prev = prev;
+        pBuf[prev].next = pSlot->next;
+
+        SheetLink* pBuf2 = mBuffer;
+        SheetLink* pHead = &pBuf2[mSheetCount];
         u16 tail = pHead->prev;
         pSlot->prev = tail;
-        pSlot->next = mBuffer[tail].next;
+        pSlot->next = pBuf2[tail].next;
         pHead->prev = (u16)slot;
-        mBuffer[tail].next = (u16)slot;
+        pBuf2[tail].next = (u16)slot;
     }
 
     MakeGlyph(pGlyph, index, slot);
@@ -740,8 +744,7 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
 
     // Doubly-linked sheet chain: entry i points to i+1 (last entry terminates
     // with 0) and back to i-1 (first entry wraps to `count`).
-    int i;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         SheetLink& node = mBuffer[i];
         node.next = (u16)(i + 1);
         node.prev = (u16)(i <= 0 ? count : i - 1);

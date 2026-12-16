@@ -89,14 +89,12 @@ typedef struct SFXZKey {
 } SFXZKey;
 
 void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 a, s32* out1, s32* out2) {
-    // tag payload format strings; precomputed so the address setup is hoisted
-    // above the flag checks (matches retail scheduling)
     char* fmtB = "SFXINFE";
     char* fmtA = "ZMFSIZE";
     s32 p;
-    u32 found1;
+    SFXZKey found1;
     SFXZKey key1;
-    u32 found2;
+    SFXZKey found2;
     SFXZKey key2;
     int base;
     int v0;
@@ -108,21 +106,25 @@ void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 a, s32* out1, s32* out2) {
     } else {
         key1.grp = self->_2C;
         key1.key = self->_30;
-        SJ_SearchTag((u32*)&key1, fmtA, fmtB, &found1);
-        p = found1;
+        SJ_SearchTag((u32*)&key1, fmtA, fmtB, (u32*)&found1);
+        p = found1.grp;
     }
     if (p == 0) {
         *out1 = 0;
         *out2 = 0x7FFFFFFF;
     } else {
+        char* fmtB2;
+        char* fmtA2;
         sscanf((char*)p, "%lx", &base);
+        fmtB2 = "SFXINFE";
+        fmtA2 = "ZMFDATA";
         if (self->_28 != 1 || self->_2C == 0) {
             p = 0;
         } else {
             key2.grp = self->_2C;
             key2.key = self->_30;
-            SJ_SearchTag((u32*)&key2, "ZMFDATA", "SFXINFE", &found2);
-            p = found2;
+            SJ_SearchTag((u32*)&key2, fmtA2, fmtB2, (u32*)&found2);
+            p = found2.grp;
         }
         if (p == 0) {
             *out1 = 0x7FFFFFFF;

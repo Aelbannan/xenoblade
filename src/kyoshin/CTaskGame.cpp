@@ -1927,18 +1927,21 @@ void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 
         DevFile_SubstLangPath(filename.mString);
     }
     gTaskGameInstance->unkD8 = CLibCri::dispatchFilePlayback(filename.mString, a3, a1);
-    // Single textual read of the flag word: retail hoists the global-pointer
-    // load above the branch and shares it between both arms.
-    u32 flags = gTaskGameInstance->unk68;
-    if (a5 != 0) {
-        gTaskGameInstance->unk68 = flags | 0x40;
-    } else {
-        gTaskGameInstance->unk68 = flags & ~0x40u;
+    {
+        CTaskGame* inst = gTaskGameInstance;
+        if (a5 != 0) {
+            inst->unk68 |= 0x40;
+        } else {
+            inst->unk68 &= ~0x40;
+        }
     }
-    if (a6 != 0) {
-        gTaskGameInstance->unk68 |= 0x80;
-    } else {
-        gTaskGameInstance->unk68 &= ~0x80;
+    {
+        CTaskGame* inst = gTaskGameInstance;
+        if (a6 != 0) {
+            inst->unk68 |= 0x80;
+        } else {
+            inst->unk68 &= ~0x80;
+        }
     }
     if (CTaskGame_playTimeGate() == 0) {
         CTaskGame_resetStream();

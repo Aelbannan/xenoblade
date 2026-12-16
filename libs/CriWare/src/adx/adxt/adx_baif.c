@@ -83,10 +83,10 @@ s32 ADX_DecodeInfoAiff(u8* src, s32 size, s16* outA, s8* outB, s8* outE, u8* out
         if (s <= 0)
             return -1;
     }
-    *outH = v1;
+    *outG = v1;
     *outF = (u8)v2;
     *outE = (u8)v3;
-    *outG = v4;
+    *outH = v4;
     *outB = -1;
     *outD = (s8)((s8)*outF * (s8)*outE / 8);
     *outC = 1;

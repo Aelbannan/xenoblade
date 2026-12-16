@@ -689,10 +689,9 @@ ml::CPnt16 CViewFrame::getFrame2ViewOffset() const {
         return out;
     }
 
-    s16 x = out.x;
     apply = 0;
     s16 b = mBorder;
-    out.x = (s16)(x + b);
+    out.x = (s16)(out.x + b);
     out.y = (s16)(out.y + b);
 
     owner = mOwner;
@@ -1295,42 +1294,26 @@ done:
 // ctor and emits __vt__10CViewFrame in this TU. Initialises the whole 0x5C-byte
 // layout; the float constants are imports from the shared sdata2 pool.
 CViewFrame::CViewFrame() {
-    // Preload the sdata2 float constants so MWCC hoists the lfs loads to the
-    // top (retail loads f5..f0 in first-use order); declaration order drives
-    // the register assignment - the retail claims HIGH first (fZero lands in
-    // f5), so the declarations are REVERSED vs the use order.
-    // NOTE: MWCC colors FP locals f0-upward in declaration order and emits
-    // the hoisted lfs block in the same order, so the retail prologue weave
-    // (lfs f5/lis/li r5/lfs f4/f3/addi/f2/li r4/f1/li r0/f0) is NOT
-    // reproducible by reordering these decls alone - every variant tried
-    // (decl flip, split fZero, int-first, stmt-interleave) regressed.
-    float f06 = 0.6f; // 0.6
-    float f04 = 0.4f; // 0.4
-    float f08 = 0.8f; // 0.8
-    float fOne = 1.0f; // 1.0
-    float fHalf = 0.5f; // 0.5
-    float fZero = 0.0f; // 0.0
-
     this->mOwner = 0;
     this->unk38 = 8;
-    this->unk3C = fZero;
-    this->unk40 = fZero;
-    this->unk44 = fZero;
-    this->unk48 = fZero;
-    this->unk4C = fZero;
+    this->unk3C = 0.0f;
+    this->unk40 = 0.0f;
+    this->unk44 = 0.0f;
+    this->unk48 = 0.0f;
+    this->unk4C = 0.0f;
     this->mBorder = 4;
-    this->mFrameColor.r = fHalf;
-    this->mFrameColor.g = fHalf;
-    this->mFrameColor.b = fHalf;
-    this->mFrameColor.a = fOne;
-    this->mColor18.r = f08;
-    this->mColor18.g = f08;
-    this->mColor18.b = f08;
-    this->mColor18.a = fOne;
-    this->mColor28.r = f04;
-    this->mColor28.g = fHalf;
-    this->mColor28.b = f06;
-    this->mColor28.a = fOne;
+    this->mFrameColor.r = 0.5f;
+    this->mFrameColor.g = 0.5f;
+    this->mFrameColor.b = 0.5f;
+    this->mFrameColor.a = 1.0f;
+    this->mColor18.r = 0.8f;
+    this->mColor18.g = 0.8f;
+    this->mColor18.b = 0.8f;
+    this->mColor18.a = 1.0f;
+    this->mColor28.r = 0.4f;
+    this->mColor28.g = 0.5f;
+    this->mColor28.b = 0.6f;
+    this->mColor28.a = 1.0f;
     this->unk50 = 0;
     this->unk52 = 0;
     this->mContentX = 0;
@@ -1386,11 +1369,11 @@ ml::CRect16 CViewFrame::getFrame2ViewRect(const ml::CRect16& src) const {
 
     int gateInner2;
     int gateOuter2;
+    CView* view2 = mOwner;
     s16 sxAdj = 0;
     s16 syAdj = 0;
     gateInner2 = 0;
     gateOuter2 = 0;
-    CView* view2 = mOwner;
     u32 flags2 = view2->unk27C;
 
     if ((flags2 & 1) != 0 && (view2->unk278 & 1) == 0) {

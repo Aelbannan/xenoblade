@@ -722,8 +722,8 @@ void CVision::gateVisionByFusionParam() {
 // ---------------------------------------------------------------------------
 void CVision::forwardVisionShowRequests() {
     CVisionSub* sub = getActiveSub();
-    CActorParam* p;
     int i;
+    CActorParam* p;
     if (isStateTimeReached(0.0f)) {
         f32 scl = 8.0f;
         if (sub->getSubObject() != 0) {

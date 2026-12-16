@@ -1383,6 +1383,8 @@ void CItemBoxLine::ResolveEntry() {
 // slot%4 via a float multiply), prime the cursors and push the slot VEC3.
 // ============================================================================
 void CItemBoxLine::ShowDetailWin() {
+    u8 sel;
+    CItemBoxPage* page2;
     if (mNumSel.IsOpen() != 0) return;
     if (field3A0 != 0) {
         if (mSysWin.isOpened() != 0) {
@@ -1410,8 +1412,7 @@ void CItemBoxLine::ShowDetailWin() {
         return;
     }
     if (mSysWin.isOpened() != 0) return;
-    u8 sel;
-    CItemBoxPage* page2 = &mInfo2.mPage;
+    page2 = &mInfo2.mPage;
     if (page2->SelectFirstSlot()) {
         sel = page2->mSelSlot;
         // Row = slot / 4, column = slot % 4.

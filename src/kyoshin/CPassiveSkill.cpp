@@ -3805,13 +3805,11 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         return 1;
     }
 
-    if (field_1C != handle) {
-        return 0;
-    }
-    {
+    if (field_1C == handle) {
         CFileHandle* fh2 = (CFileHandle*)field_1C;
+        u8* data = (u8*)fh2->mData;
         fh2->mData = 0;
-        CBdat::setBdatEntry(2, 0);
+        CBdat::setBdatEntry(2, data);
         Bdat_GetTable_AA34();
         gpPassiveSkillHelpBdat = (BdatFileData*)getFP("MNU_PSskil");
         Bdat_GetTable_AA34();
@@ -3828,6 +3826,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         this->learnAllSkills();
         return 1;
     }
+    return 0;
 }
 
 // Retail .sbss block (0x18 bytes) owned by this TU: BDAT file handles filled

@@ -15,9 +15,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1283 |
 | extern "C" definitions (forced names) | 852 |
 | `self`/register-style params | 1113 |
-| `void*` (params + locals) | 3380 |
-| raw pointer offset arithmetic | 860 |
-| deref-through-cast arithmetic | 212 |
+| `void*` (params + locals) | 3377 |
+| raw pointer offset arithmetic | 856 |
+| deref-through-cast arithmetic | 211 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2216 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1717  |  inside accepted functions: **321**  |  unmatched: 1396
+- expression sites: 1711  |  inside accepted functions: **321**  |  unmatched: 1390
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 595 | 157 |
-| `ptr_offset_deref` | 383 | 69 |
-| `cast_byte_offset_deref` | 347 | 33 |
+| `ptr_offset_deref` | 381 | 69 |
+| `cast_byte_offset_deref` | 343 | 33 |
 | `subscript_on_cast` | 189 | 17 |
 | `reinterpret_arith` | 187 | 35 |
 | `cast_int_arith` | 16 | 10 |
@@ -186,7 +186,7 @@ Top TUs by view debt:
 | libs/monolib/src/effect/CETrailLight.cpp | 7 | 1 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 0 | 64 | 17 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 40 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 23 | 2 | 0 | 61 | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 34 | 2 |
 | libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1231,17 +1231,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/code_804CC2B8.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 4,
+  "deref_arith": 3,
   "extern_c_nonlbl_decl": 23,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 17,
-  "ptr_sites": 40,
+  "ptr_arith": 13,
+  "ptr_sites": 34,
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 64
+  "void_ptr": 61
  },
  "libs/monolib/src/effect/code_804D854C.cpp": {
   "asm_insn_shim": 0,

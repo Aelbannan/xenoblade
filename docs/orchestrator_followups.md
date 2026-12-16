@@ -4828,3 +4828,22 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   (`neg/or/srwi.`), the gate's `cmpwi; bne; li 0; b; li 1` shape, the switch tree pivoting on
   case 8, a 48-byte larger retail frame, and the colour temp order (retail 12(r1) then 8(r1)).
   Renamed `self` params/locals to `scene` (smell ratchet).
+- code_804CC2B8 (scene setup pass, 2026-12-16):
+  - ProjectWorldToScreen: the old C culled the wrong side of the camera; retail returns 0 when
+    `0 <= z` (behaviour fix). UpdateNodeToneLight: retail returns straight after storing
+    `field_0x18` when node bit 15 is clear (the old C kept going), AdvanceCursor reads sub
+    `0xfc` (not `0xf8`), and the first processor block tests `active || mode != 0`.
+  - Processor flag bytes at EffectScene 0x210..0x314 are `AnimProcFlags` (active:1, mode:2).
+  - EffFxMtxIsIdentity: retail materialises each `&&` step; reproduced with up-front
+    `bool tN = false;` and `if (tN-1 && cond) tN = true;` chains (same idiom as CVec3::isZero).
+  - Float literals (`0.0f`, `1.0f`) instead of the extern pool labels let MWCC share the loads
+    as retail does; the data section is unchanged.
+  - SetupMatrixPair landed with `single_use_inline +3` (EffFxAlignToGround, EffFxCameraBasis,
+    EffFxTypeKeepsLocal): each is a self-contained step with retail's inlined shape, so they
+    are plausible original helpers (FQ-060).
+  - Still open: the `neg/or/srwi.` bool-before-branch lowering on every processor-flag test
+    (bool accessors, bool bitfields, `== true`, locals and casts all failed), the aim-class
+    compare chain in UpdateSceneAim, `lha` vs `lhz` on InitSceneFromSrc's field_0x04, and a
+    32-byte larger retail frame in SetupMatrixPair.
+  - Changing monolib `CVec3::operator+` to suit this unit regressed kyoshin, so it was
+    reverted: the two libraries were probably built against different header versions.

@@ -830,10 +830,12 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
     outLen[0] = 1.0f;
     // Single-exit shape: retail branches straight to the epilogue for the
     // zero-vector early out (no `li r3, 1` materialisation).
-    if (v[0] != 0.0f || v[1] != 0.0f ||
-        v[2] != 0.0f) {
+    f32 zero = 0.0f;
+    if (v[0] != zero || v[1] != zero ||
+        v[2] != zero) {
         f32 mag = PSVECMag((const Vec*)v);
-        if (mag != 0.0f) {
+        f32 zero2 = 0.0f;
+        if (mag != zero2) {
             result = (s32)(mag / scale);
             if (result == 0) {
                 if (flag != 0) {
@@ -852,9 +854,11 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
                     result <<= 1;
                 }
                 outLen[0] = 1.0f / mag;
-                f32 t = mag / (f32)(s32)result;
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)v,
-                                      (const nw4r::math::VEC3*)v, t);
+                                      (const nw4r::math::VEC3*)v, outLen[0]);
+                nw4r::math::VEC3Scale((nw4r::math::VEC3*)v,
+                                      (const nw4r::math::VEC3*)v,
+                                      mag / (f32)(s32)result);
             }
         }
     }

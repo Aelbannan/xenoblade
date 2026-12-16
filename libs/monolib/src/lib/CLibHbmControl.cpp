@@ -188,5 +188,7 @@ bool CLibHbmControl::wkStandbyLogout() {
 }
 
 CLibHbmControl* CLibHbmControl::create() {
-    return CLibHbmControl::create("CLibHbmControl", CLibHbm::getInstance());
+    CLibHbmControl* control = CLibHbmControl::create("CLibHbmControl", CLibHbm::getInstance());
+    control->unk1E4 = CDesktop::getView()->mWorkID;
+    return control;
 }

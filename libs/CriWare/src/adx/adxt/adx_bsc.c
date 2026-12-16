@@ -24,7 +24,7 @@ extern void* ADXPD_Create(void);
 extern void ADXPD_Destroy(void* pd);
 
 extern void ADXPD_Reset(void* pd);
-extern void ADXPD_EntryMono(void* pd, void* data, void* dest, void* arg7);
+extern void ADXPD_EntryMono(void* pd, void* data, s32 numBlks, void* dest, void* arg7);
 extern void ADXPD_EntrySte(void* pd, void* data, s32 num, void* dest, void* arg7);
 extern void ADXPD_EntryPl2(void* pd, void* data, s32 num, void* dest, void* arg7);
 extern void ADXPD_Start(void* pd);
@@ -606,9 +606,10 @@ void ADXB_EvokeDecode(ADXB* adxb) {
     }
 
     if (wrPos < availWrPos) {
-        availBlks = (availWrPos + endAdj) / blkSize;
-        if (maxBlks > availBlks) maxBlks = availBlks;
+        availWrPos += endAdj;
     }
+    availBlks = availWrPos / blkSize;
+    if (maxBlks > availBlks) maxBlks = availBlks;
     if (maxBlks > numBlks) maxBlks = numBlks;
     if (maxBlks > decodeEnd) maxBlks = decodeEnd;
 
@@ -626,7 +627,7 @@ void ADXB_EvokeDecode(ADXB* adxb) {
         ADXPD_Start(pd);
     } else {
         void* pd = adxb->pd;
-        ADXPD_EntryMono(pd, adxb->data,
+        ADXPD_EntryMono(pd, adxb->data, maxBlks,
             (void*)(adxb->pcmBase + (adxb->pcmOfst << 1)),
             NULL);
         ADXPD_Start(pd);

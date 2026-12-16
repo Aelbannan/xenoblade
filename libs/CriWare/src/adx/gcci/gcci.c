@@ -121,7 +121,7 @@ static const char gcci_version[] __attribute__((aligned(8))) =
     } while (0)
 
 #define GCCI_TICKS_TO_MS(ticks)                                              \
-    ((ticks) / (__mulhwu(*(volatile u32 *)0x800000F8 >> 2, 0x10624DD3) >> 6))
+    ((ticks) / ((*(volatile u32 *)0x800000F8 >> 2) / 1000))
 
 void gcCiExecServer(void);
 void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg);
@@ -451,16 +451,16 @@ void gcCiStopTr(GciHndl *hndl) {
         return;
     }
     start = GCCI_TICKS_TO_MS(OSGetTick());
-    while (hndl->dvdStatus != 0 && hndl->dvdStatus != 10) {
+    while (((hndl->dvdStatus == 0 || hndl->dvdStatus == 10) ? 1 : 0) == 0) {
         hndl->dvdStatus = DVDGetCommandBlockStatus(&hndl->fi.block);
         gcci_status.status = hndl->dvdStatus;
         now = GCCI_TICKS_TO_MS(OSGetTick());
         if (now >= start) {
             elapsed = now - start;
         } else {
-            elapsed = now - start - 1;
+            elapsed = (0xFFFFFFFFu - start) + now;
         }
-        if (elapsed > GCI_TIMEOUT_MS) {
+        if ((elapsed > GCI_TIMEOUT_MS) == 1) {
             GCCI_ERR_H(0x18a, hndl);
             break;
         }

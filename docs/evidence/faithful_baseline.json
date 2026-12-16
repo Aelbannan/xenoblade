@@ -390,7 +390,7 @@
   "main/kyoshin/cf/object/CfObjectActor": 17,
   "main/kyoshin/cf/object/CfObjectColl": 4,
   "main/kyoshin/cf/object/CfObjectEne": 20,
-  "main/kyoshin/cf/object/CfObjectMap": 4,
+  "main/kyoshin/cf/object/CfObjectMap": 3,
   "main/kyoshin/cf/object/CfObjectModel": 8,
   "main/kyoshin/cf/object/CfObjectMove": 28,
   "main/kyoshin/cf/object/CfObjectPc": 17,

@@ -352,19 +352,17 @@ extern "C" void scanNodeUserData(CMdlMaterial* self, nw4r::g3d::ResNode* node,
 // sub-index (value % 10) matches subIdx, either restore that material's cull
 // mode from the model resource (show != 0) or cull it entirely.
 extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx) {
-    CScnItemModelNw4r* ctx = material->field_0x04;
-
     for (s32 i = 0; i < material->field_0x34; i++) {
         s32 entry = material->field_0x18[i];
 
         // Entries encode <group>*10 + sub-index; select by sub-index.
-        if ((u32)(entry % 10) != subIdx) {
+        if (subIdx != (u32)(entry % 10)) {
             continue;
         }
 
         nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(ctx->field_0x146C).GetResMat((int)(entry / 10));
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(ctx->field_0x147C, mat.GetID());
+            nw4r::g3d::ResMdl(material->field_0x04->field_0x146C).GetResMat((int)(entry / 10));
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(material->field_0x04->field_0x147C, mat.GetID());
         nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
         nw4r::g3d::ResGenMode matGenMode = mat.GetResGenMode();
         genMode.GXSetCullMode(show ? matGenMode.GXGetCullMode()

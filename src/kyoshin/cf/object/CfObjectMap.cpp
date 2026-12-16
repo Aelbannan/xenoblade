@@ -16,6 +16,7 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
 
 // (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
@@ -376,10 +377,8 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
 // Slot 0x190: snap the sub-model, then set or clear the map effect flag (the
 // slot's pointer argument, tested for non-null).
 void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable, float scale) {
-    cf::CfObject* model = reinterpret_cast<cf::CfObject*>(mSubObj98);
-    if (model != 0) {
-        model->CfObject_snapMoveTarget(
-            &model->mPos, lbl_eu_80666A84);
+    if (mSubObj98 != 0) {
+        mSubObj98->vfuncB4((u32)enable);
     }
     UnkClass_8047BB54* sub = &field_0xF0;
     if (sub != 0) {

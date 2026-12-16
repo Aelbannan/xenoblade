@@ -219,15 +219,18 @@ CWorkSystemPack::~CWorkSystemPack() {
 // Retail's addic/subfe setnz bool tail is the -O4,s (unit flag) signature.
 extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
                    u32* outEntryId, u32* outIndex, u32* outFileId) {
-    const char* pFile = ml::CPathUtil::getFilePtrFromPath(pPath);
     PackItemListNode* sentinel;
+    CPackItem* item;
     PackItemListNode* node;
+    const char* pFile = ml::CPathUtil::getFilePtrFromPath(pPath);
     sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
     node = sentinel->mNext;
     while (node != sentinel) {
-        if (!strcmp(node->mItem->mBaseName, pName)) {
-            return node->mItem->lookupFile(pFile, outPkbPath, outEntryId,
-                                           outIndex, outFileId);
+        item = node->mItem;
+        bool diff = strcmp(item->mBaseName, pName) != 0;
+        if (!diff) {
+            return item->lookupFile(pFile, outPkbPath, outEntryId,
+                                    outIndex, outFileId);
         }
         node = node->mNext;
     }

@@ -47,30 +47,22 @@ struct PlainWidths {
     u8 charWidth;
 };
 
-// Local work area for the character query (MWCC lays this out as one block:
-// destLen/srcLen/widths copy/UTF-16 dest/SJIS-style src/glyph).
-struct DeviceFontCharWork {
-    u32 destLen;
-    u32 srcLen;
-    u8 widths[3];   // CharWidths copy: left/glyphWidth/charWidth
-    u16 dest[2];
-    char src[3];
-    nw4r::ut::Glyph glyph;
-};
 const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
                                              u32* pCellX, u32* pCellY,
                                              u32* pGlyphWidth) {
-    DeviceFontCharWork work;
+    nw4r::ut::Glyph glyph;
+    char src[3];
+    u16 dest[2];
 
-    reinterpret_cast<u16&>(work.src[0]) = 0;
-    work.src[2] = 0;
-    work.src[0] = pStr[0];
+    reinterpret_cast<u16&>(src[0]) = 0;
+    src[2] = 0;
+    src[0] = pStr[0];
     ++pStr;
-    work.dest[0] = 0;
-    work.dest[1] = 0;
+    dest[0] = 0;
+    dest[1] = 0;
     // Lead byte re-read from the buffer keeps the boundary compares on the
     // loaded value.
-    u8 lead = static_cast<u8>(work.src[0]);
+    u8 lead = static_cast<u8>(src[0]);
     switch ((u32)lead) {
     case 0x81:
     case 0x82:
@@ -119,7 +111,7 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     case 0xED:
     case 0xEE:
     case 0xEF:
-        work.src[1] = pStr[0];
+        src[1] = pStr[0];
         ++pStr;
         break;
     default:
@@ -127,22 +119,17 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     }
 
     // Convert to UTF-16 and fetch that codepoint's glyph from the embedded font.
-    work.destLen = 2;
-    work.srcLen = strlen(work.src);
-    ENCConvertStringUtf8ToUtf16(work.dest, &work.destLen, (const u8*)work.src, &work.srcLen);
+    u32 destLen = 2;
+    u32 srcLen = strlen(src);
+    ENCConvertStringUtf8ToUtf16(dest, &destLen, (const u8*)src, &srcLen);
 
-    nw4r::ut::Font* font = CDeviceFontInfoExt::getFont();
-    font->GetGlyph(&work.glyph, work.dest[0]);
+    reinterpret_cast<nw4r::ut::Font*>(_1C)->GetGlyph(&glyph, dest[0]);
 
-    *pCellX = work.glyph.cellX;
-    *pCellY = work.glyph.cellY;
-    *ppTexture = work.glyph.pTexture;
-    // 3-byte CharWidths copy: halfword first, trailing charWidth byte stored
-    // after the metric exports.
-    s8 cw = work.glyph.widths.charWidth;
-    reinterpret_cast<u16&>(work.widths[0]) = reinterpret_cast<u16&>(work.glyph.widths);
-    *pGlyphWidth = work.widths[1];
-    work.widths[2] = cw;
+    *pCellX = glyph.cellX;
+    *pCellY = glyph.cellY;
+    *ppTexture = glyph.pTexture;
+    nw4r::ut::CharWidths widths = glyph.widths;
+    *pGlyphWidth = widths.glyphWidth;
     return pStr;
 }
 CDeviceFontInfoExt* CDeviceFontInfoExt::create() {

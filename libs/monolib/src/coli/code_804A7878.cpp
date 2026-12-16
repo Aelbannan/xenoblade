@@ -835,42 +835,44 @@ int ColiSweepSegmentSphere(CColiObject* self) {
     f32 dist2 = VEC3LenSq(&diff);
     f32 rsum = self->field_0x5c +
                ((CColiSegment804ABAF0*)self->field_0x00_obj)->field_0x28;
-    if (rsum * rsum < dist2) return 0;
-    f32 pen = rsum;
-    if (dist2) {
-        f32 dist = nw4r::math::FSqrt(dist2);
-        pen = rsum - dist;
-        f32 inv = 1.0f / dist;
-        CColiProc* proc = self->field_0x3c_p;
-        VEC3Scale((VEC3*)&proc->field_0x18, &diff, inv);
-    } else {
-        // Random horizontal direction (y = 0) when the points coincide.
-        CColiProc* proc = self->field_0x3c_p;
-        ml::CVec3* n = &proc->field_0x18;
-        SetRandomNormalXZ(n);
-    }
-    // Contact point: normal * partner radius + closest point; the normal
-    // scaled by the penetration goes to +0x24.  The partner/proc pointers
-    // are re-derived per statement so MWCC reloads them like retail.
-    VEC3Scale(
-        (VEC3*)&(self->field_0x3c_p)->pos,
-        (const VEC3*)&(self->field_0x3c_p)
-                         ->field_0x18,
-        ((CColiSegment804ABAF0*)self->field_0x00_obj)->field_0x28);
-    VEC3Add((VEC3*)&(self->field_0x3c_p)->pos,
+    if (rsum * rsum >= dist2) {
+        f32 pen = rsum;
+        if (dist2) {
+            f32 dist = nw4r::math::FSqrt(dist2);
+            pen = rsum - dist;
+            f32 inv = 1.0f / dist;
+            CColiProc* proc = self->field_0x3c_p;
+            VEC3Scale((VEC3*)&proc->field_0x18, &diff, inv);
+        } else {
+            // Random horizontal direction (y = 0) when the points coincide.
+            CColiProc* proc = self->field_0x3c_p;
+            ml::CVec3* n = &proc->field_0x18;
+            SetRandomNormalXZ(n);
+        }
+        // Contact point: normal * partner radius + closest point; the normal
+        // scaled by the penetration goes to +0x24.  The partner/proc pointers
+        // are re-derived per statement so MWCC reloads them like retail.
+        VEC3Scale(
             (VEC3*)&(self->field_0x3c_p)->pos,
-            &v);
-    VEC3Scale(
-        (VEC3*)&(self->field_0x3c_p)->off,
-        (const VEC3*)&(self->field_0x3c_p)
-                         ->field_0x18,
-        pen);
-    if (self->field_0x8c & 0x2) {
-        self->field_0x8c |= 0x8000;
+            (const VEC3*)&(self->field_0x3c_p)
+                             ->field_0x18,
+            ((CColiSegment804ABAF0*)self->field_0x00_obj)->field_0x28);
+        VEC3Add((VEC3*)&(self->field_0x3c_p)->pos,
+                (VEC3*)&(self->field_0x3c_p)->pos,
+                &v);
+        VEC3Scale(
+            (VEC3*)&(self->field_0x3c_p)->off,
+            (const VEC3*)&(self->field_0x3c_p)
+                             ->field_0x18,
+            pen);
+        if (self->field_0x8c & 0x2) {
+            self->field_0x8c |= 0x8000;
+        }
+        CColiProc* pc = self->field_0x3c_p;
+        pc->Update(self->field_0x314);
+        return 1;
     }
-    CColiProc* pc = self->field_0x3c_p;
-    pc->Update(self->field_0x314);
-    return 1;
+    return 0;
 }
 
 // Transform the (radius, 0, 0) normal of self (+0x5c) into the partner's
@@ -929,9 +931,8 @@ int ColiResolveContacts(CColiObject* self) {
     v.z = 0.0f;
     nw4r::math::VEC3TransformNormal(
         &v, (const nw4r::math::MTX34*)self->field_0x00_xfrm->field_0x34, &v);
-    f32 mag = PSVECMag((const Vec*)&v);
-    self->field_0x308 = mag;
-    self->field_0x30c = mag * mag;
+    self->field_0x308 = PSVECMag((const Vec*)&v);
+    self->field_0x30c = self->field_0x308 * self->field_0x308;
     PSMTXMultVec(self->field_0x00_xfrm->field_0x34,
                  (const Vec*)&self->field_0x44, (Vec*)&self->field_0x2d8);
 
@@ -946,85 +947,87 @@ int ColiResolveContacts(CColiObject* self) {
     self->field_0x88 = self->field_0x2d4;
 
     ColiTraverseRecordRadius(self, &((CColiRec16*)sColiRecords)[ctrl->field_0x04]);
-    if (self->field_0x80 == 0) return 0;
-    if (self->field_0x8c & 1) return 2;
+    if (self->field_0x80 != 0) {
+        if (!(self->field_0x8c & 1)) {
+            // Phase 3: average the gathered contacts into the proc object and push
+            // self's centre out of every contact it penetrates.
+            self->field_0x3c_p->pos.set(0.0f, 0.0f, 0.0f);
+            self->field_0x3c_p->field_0x18.set(0.0f, 0.0f, 0.0f);
+            self->field_0x3c_p->off.set(0.0f, 0.0f, 0.0f);
+            ml::CVec3 diff;
+            ml::CVec3 dir;
+            ml::CVec3 accN(0.0f, 0.0f, 0.0f);
+            f32 cnt = 0.0f;
+            f32 rr = self->field_0x5c * self->field_0x5c;
+            ml::CVec3 pos(self->field_0x44.x, self->field_0x44.y, self->field_0x44.z);
 
-    // Phase 3: average the gathered contacts into the proc object and push
-    // self's centre out of every contact it penetrates.
-    self->field_0x3c_p->pos.set(0.0f, 0.0f, 0.0f);
-    self->field_0x3c_p->field_0x18.set(0.0f, 0.0f, 0.0f);
-    self->field_0x3c_p->off.set(0.0f, 0.0f, 0.0f);
-    ml::CVec3 diff;
-    ml::CVec3 dir;
-    ml::CVec3 accN(0.0f, 0.0f, 0.0f);
-    f32 cnt = 0.0f;
-    f32 rr = self->field_0x5c * self->field_0x5c;
-    ml::CVec3 pos(self->field_0x44.x, self->field_0x44.y, self->field_0x44.z);
-
-    // Pass 1: the transformed points gathered before this call, with their
-    // normals; a steep normal only lifts the centre vertically.
-    for (int i = self->field_0x84; i < self->field_0x210; i++) {
-        nw4r::math::VEC3Add(self->field_0x3c_p->pos, self->field_0x3c_p->pos,
-                (const VEC3*)&self->field_0x90[i]);
-        nw4r::math::VEC3Add(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18,
-                &self->field_0x150[i]);
-        nw4r::math::VEC3Sub(diff, pos, (const VEC3*)&self->field_0x90[i]);
-        f32 d2 = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-        if (d2 <= rr) {
-            f32 dist = nw4r::math::FSqrt(d2);
-            if (0.5f < self->field_0x150[i].y) {
-                f32 k = diff.y * (1.0f / dist) * (self->field_0x5c - dist);
-                pos.y += k;
-                accN.y += k;
-            } else {
-                nw4r::math::VEC3Scale(diff, &self->field_0x150[i], self->field_0x5c - dist);
-                nw4r::math::VEC3Add(accN, accN, diff);
-                nw4r::math::VEC3Add(pos, pos, diff);
+            // Pass 1: the transformed points gathered before this call, with their
+            // normals; a steep normal only lifts the centre vertically.
+            for (int i = self->field_0x84; i < self->field_0x210; i++) {
+                nw4r::math::VEC3Add(self->field_0x3c_p->pos, self->field_0x3c_p->pos,
+                        (const VEC3*)&self->field_0x90[i]);
+                nw4r::math::VEC3Add(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18,
+                        &self->field_0x150[i]);
+                nw4r::math::VEC3Sub(diff, pos, (const VEC3*)&self->field_0x90[i]);
+                f32 d2 = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+                if (d2 <= rr) {
+                    f32 dist = nw4r::math::FSqrt(d2);
+                    if (0.5f < self->field_0x150[i].y) {
+                        f32 k = diff.y * (1.0f / dist) * (self->field_0x5c - dist);
+                        pos.y += k;
+                        accN.y += k;
+                    } else {
+                        nw4r::math::VEC3Scale(diff, &self->field_0x150[i], self->field_0x5c - dist);
+                        nw4r::math::VEC3Add(accN, accN, diff);
+                        nw4r::math::VEC3Add(pos, pos, diff);
+                    }
+                }
+                cnt += 1.0f;
             }
-        }
-        cnt += 1.0f;
-    }
-    if (cnt) {
-        self->field_0x3c_p->off = accN;
-    }
-
-    // Pass 2: the sweep points; each adds its unit direction towards self's
-    // centre to the proc normal and pushes the centre out by the overlap.
-    accN.set(0.0f, 0.0f, 0.0f);
-    for (int j = self->field_0x88; j < self->field_0x2d4; j++) {
-        nw4r::math::VEC3Add(self->field_0x3c_p->pos, self->field_0x3c_p->pos, &self->field_0x214[j]);
-        nw4r::math::VEC3Sub(dir, &self->field_0x44, &self->field_0x214[j]);
-        f32 d2 = nw4r::math::VEC3LenSq(dir);
-        if (d2 != 0.0f) {
-            nw4r::math::VEC3Scale(dir, dir, 1.0f / nw4r::math::FSqrt(d2));
-        } else {
-            SetRandomNormalXZ(&dir);
-        }
-        nw4r::math::VEC3Add(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18, dir);
-        nw4r::math::VEC3Sub(dir, pos, &self->field_0x214[j]);
-        f32 len = nw4r::math::VEC3LenSq(dir);
-        if (len <= rr) {
-            if (len) {
-                len = nw4r::math::FSqrt(len);
-                nw4r::math::VEC3Scale(dir, dir, 1.0f / len);
-            } else {
-                SetRandomNormalXZ(&dir);
+            if (cnt) {
+                self->field_0x3c_p->off = accN;
             }
-            nw4r::math::VEC3Scale(dir, dir, self->field_0x5c - len);
-            if (pos.y <= self->field_0x214[j].y) dir.y = 0.0f;
-            nw4r::math::VEC3Add(pos, pos, dir);
-            nw4r::math::VEC3Add(accN, accN, dir);
-        }
-        cnt += 1.0f;
-    }
 
-    f32 inv = 1.0f / cnt;
-    nw4r::math::VEC3Scale(self->field_0x3c_p->pos, self->field_0x3c_p->pos, inv);
-    nw4r::math::VEC3Scale(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18, inv);
-    nw4r::math::VEC3Add(self->field_0x3c_p->off, self->field_0x3c_p->off, accN);
-    self->field_0x3c_p->Update(self->field_0x314);
-    self->field_0x8c |= 0x8000;
-    return 2;
+            // Pass 2: the sweep points; each adds its unit direction towards self's
+            // centre to the proc normal and pushes the centre out by the overlap.
+            accN.set(0.0f, 0.0f, 0.0f);
+            for (int j = self->field_0x88; j < self->field_0x2d4; j++) {
+                nw4r::math::VEC3Add(self->field_0x3c_p->pos, self->field_0x3c_p->pos, &self->field_0x214[j]);
+                nw4r::math::VEC3Sub(dir, &self->field_0x44, &self->field_0x214[j]);
+                f32 d2 = nw4r::math::VEC3LenSq(dir);
+                if (d2) {
+                    nw4r::math::VEC3Scale(dir, dir, 1.0f / nw4r::math::FSqrt(d2));
+                } else {
+                    SetRandomNormalXZ(&dir);
+                }
+                nw4r::math::VEC3Add(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18, dir);
+                nw4r::math::VEC3Sub(dir, pos, &self->field_0x214[j]);
+                f32 len = nw4r::math::VEC3LenSq(dir);
+                if (len <= rr) {
+                    if (len) {
+                        len = nw4r::math::FSqrt(len);
+                        nw4r::math::VEC3Scale(dir, dir, 1.0f / len);
+                    } else {
+                        SetRandomNormalXZ(&dir);
+                    }
+                    nw4r::math::VEC3Scale(dir, dir, self->field_0x5c - len);
+                    if (pos.y <= self->field_0x214[j].y) dir.y = 0.0f;
+                    nw4r::math::VEC3Add(pos, pos, dir);
+                    nw4r::math::VEC3Add(accN, accN, dir);
+                }
+                cnt += 1.0f;
+            }
+
+            f32 inv = 1.0f / cnt;
+            nw4r::math::VEC3Scale(self->field_0x3c_p->pos, self->field_0x3c_p->pos, inv);
+            nw4r::math::VEC3Scale(self->field_0x3c_p->field_0x18, self->field_0x3c_p->field_0x18, inv);
+            nw4r::math::VEC3Add(self->field_0x3c_p->off, self->field_0x3c_p->off, accN);
+            self->field_0x3c_p->Update(self->field_0x314);
+            self->field_0x8c |= 0x8000;
+        }
+        return 2;
+    }
+    return 0;
 }
 
 // Sphere-vs-cylinder sweep: test the sphere at self->field_0x50 (radius
@@ -1435,27 +1438,15 @@ int ColiProcessBoxTree(CColiObject* self) {
                  (const Vec*)&self->field_0x50, (Vec*)&self->field_0x2e4);
 
     // Fold the transformed point pair into per-axis max (0x2f0) / min
-    // (0x2fc) bounds; compare orientation matches retail's fcmpo/ble shape.
-    if (self->field_0x2e4[0] >= self->field_0x2d8[0]) {
-        self->field_0x2f0[0] = self->field_0x2e4[0];
-        self->field_0x2fc[0] = self->field_0x2d8[0];
-    } else {
-        self->field_0x2f0[0] = self->field_0x2d8[0];
-        self->field_0x2fc[0] = self->field_0x2e4[0];
-    }
-    if (self->field_0x2e4[1] >= self->field_0x2d8[1]) {
-        self->field_0x2f0[1] = self->field_0x2e4[1];
-        self->field_0x2fc[1] = self->field_0x2d8[1];
-    } else {
-        self->field_0x2f0[1] = self->field_0x2d8[1];
-        self->field_0x2fc[1] = self->field_0x2e4[1];
-    }
-    if (self->field_0x2e4[2] >= self->field_0x2d8[2]) {
-        self->field_0x2f0[2] = self->field_0x2e4[2];
-        self->field_0x2fc[2] = self->field_0x2d8[2];
-    } else {
-        self->field_0x2f0[2] = self->field_0x2d8[2];
-        self->field_0x2fc[2] = self->field_0x2e4[2];
+    // (0x2fc) bounds.
+    for (int i = 0; i < 3; i++) {
+        if (self->field_0x2d8[i] > self->field_0x2e4[i]) {
+            self->field_0x2f0[i] = self->field_0x2d8[i];
+            self->field_0x2fc[i] = self->field_0x2e4[i];
+        } else {
+            self->field_0x2f0[i] = self->field_0x2e4[i];
+            self->field_0x2fc[i] = self->field_0x2d8[i];
+        }
     }
 
     CColiSweepCtrl* ctrl = sColiSweepControl;
@@ -1881,7 +1872,7 @@ void ColiSweepTriangle(CColiObject* self, u16 id) {
     CColiRec14* rec = &((CColiRec14*)sColiCurrentTriangle)[id];
     const VEC3* dir = &((const VEC3*)sColiDirections)[rec->field_0x10];
     // Signed distance of self's axis point from the triangle's plane.
-    f32 d = VEC3Dot((const VEC3*)self->field_0x2d8, dir) - rec->field_0x00;
+    f32 d = VEC3Dot(dir, (const VEC3*)self->field_0x2d8) - rec->field_0x00;
     if ((f32)__fabs(d) < self->field_0x308) {
         VEC3 o[3];
         VEC3 toSelf;
@@ -1907,7 +1898,8 @@ void ColiSweepTriangle(CColiObject* self, u16 id) {
             pts[3] = pts[0];
             for (i = 0; i < 3; i++) {
                 VEC3Sub(&P, pts[i + 1], pts[i]);
-                f32 t = VEC3Dot(&P, &o[i]) / VEC3Dot(&P, &P);
+                f32 len2 = VEC3Dot(&P, &P);
+                f32 t = VEC3Dot(&P, &o[i]) / len2;
                 if (0.0f > t) t = 0.0f;
                 if (1.0f < t) t = 1.0f;
                 VEC3Scale(&P, &P, t);
@@ -2910,91 +2902,66 @@ void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
 // written into e and 1 is returned.
 int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* d,
                              VEC3* e, f32 f) {
-    VEC3 v0;  // b - a
-    VEC3 v1;  // a - c
-    VEC3 v2;  // d - c
-    // Declared in the retail's saved-FPR order (first-declared -> f31); all
-    // nine stay live across the Warning/FrSqrt calls in the general branch.
-    f32 v1v0;   // v1 . v0
-    f32 v2v0;   // v2 . v0
-    f32 v0sq;   // |v0|^2
-    f32 v2sq;   // |v2|^2
-    f32 v1v2;   // v1 . v2
-    f32 det;    // Gram determinant
-    f32 f25v;   // |v1|^2 - f^2
-    f32 f24v;   // cross term
-    f32 disc;   // discriminant
-    f32 f4v;    // |v1|^2 (volatile scratch)
-    f32 f3v;    // v0^2*f25 - v1v0^2 (volatile scratch)
-    VEC3Sub(&v0, b, a);
-    VEC3Sub(&v1, a, c);
-    VEC3Sub(&v2, d, c);
-    v0sq = VEC3Dot(&v2, &v2);
-    v1v0 = VEC3Dot(&v1, &v2);
-    v2v0 = VEC3Dot(&v0, &v2);
+    VEC3 B, A, C;
+    VEC3Sub(&B, d, c);
+    VEC3Sub(&A, a, c);
+    VEC3Sub(&C, b, a);
+    f32 AB = VEC3Dot(&A, &B);
+    f32 CB = VEC3Dot(&C, &B);
+    f32 BB = VEC3Dot(&B, &B);
     // Endpoint gates: the whole segment before the frame start or past the
     // frame end misses.
-    if (v1v0 < 0.0f && v1v0 + v2v0 < 0.0f) return 0;
-    if (v1v0 > v0sq && v1v0 + v2v0 > v0sq) return 0;
+    if (AB < 0.0f && AB + CB < 0.0f) return 0;
+    if (AB > BB && AB + CB > BB) return 0;
+    f32 CC = VEC3Dot(&C, &C);
+    f32 AA = VEC3Dot(&A, &A);
+    f32 AC = VEC3Dot(&A, &C);
 
-    v2sq = VEC3Dot(&v0, &v0);
-    f4v = VEC3Dot(&v1, &v1);
-    f32 sq30 = v2v0 * v2v0;
-    f32 sq31 = v1v0 * v1v0;
-    det = v0sq * v2sq - sq30;
-    f25v = f4v - f * f;
-    v1v2 = VEC3Dot(&v1, &v0);
-    f3v = v0sq * f25v - sq31;
-    if ((f32)__fabs(det) < 0.00001f) {
+    // Infinite-line closest approach.
+    f32 denom = BB * CC - CB * CB;
+    f32 rr = AA - f * f;
+    f32 discBase = BB * rr - AB * AB;
+    if ((f32)__fabs(denom) < 0.00001f) {
         // Near-parallel: project the frame-start offset onto the segment.
-        if (f3v > 0.0f) return 0;
+        if (discBase > 0.0f) return 0;
         f32 t;
-        if (v1v0 < 0.0f) {
-            t = -v1v2 / v2sq;
-        } else if (v1v0 > v0sq) {
-            t = (v2v0 - v1v2) / v2sq;
+        if (AB < 0.0f) {
+            t = -AC / CC;
+        } else if (AB > BB) {
+            t = (CB - AC) / CC;
         }
-        VEC3Scale(e, &v0, t);
+        VEC3Scale(e, &C, t);
         VEC3Add(e, e, a);
         return 1;
     }
-    // General (non-parallel) intersection: quadratic closest approach.
-    f24v = v0sq * v1v2 - v2v0 * v1v0;
-    disc = f24v * f24v - det * f3v;
+    f32 t1 = BB * AC - CB * AB;
+    f32 disc = t1 * t1 - denom * discBase;
     if (disc < 0.0f) return 0;
-    f32 sq;
-    sq = nw4r::math::FSqrt(disc);
-    f32 t = (-f24v - sq) / det;
-    f32 proj = t * v2v0 + v1v0;
+    f32 sq = nw4r::math::FSqrt(disc);
+    f32 t = (-t1 - sq) / denom;
+    f32 proj = t * CB + AB;
     if (proj < 0.0f) {
         // Closest approach before the frame start: clip at the start line
         // and test the quadratic there.
-        if (v2v0 <= 0.0f) return 0;
-        f32 t2 = -v1v0 / v2v0;
-        if (t2 * (2.0f * v1v2 + t2 * v2sq) + f25v >
-            0.0f) {
-            return 0;
+        if (CB <= 0.0f) return 0;
+        f32 t2 = -AB / CB;
+        if (t2 * (2.0f * AC + t2 * CC) + rr <= 0.0f) {
+            VEC3Scale(e, &C, t2);
+            VEC3Add(e, e, a);
+            return 1;
         }
-        VEC3Scale(e, &v0, t2);
-        VEC3Add(e, e, a);
-        return 1;
-    }
-    if (proj > v0sq) {
+    } else if (proj > BB) {
         // Closest approach past the frame end: clip at the end line.
-        if (v2v0 >= 0.0f) return 0;
-        f32 t3 = (v0sq - v1v0) / v2v0;
-        if (t3 * (2.0f * (v1v2 - v2v0) + t3 * v2sq) +
-                (f25v + v0sq - 2.0f * v1v0) >
-            0.0f) {
-            return 0;
+        if (CB >= 0.0f) return 0;
+        f32 t3 = (BB - AB) / CB;
+        if (t3 * (2.0f * (AC - CB) + t3 * CC) + (rr + BB - 2.0f * AB) <= 0.0f) {
+            VEC3Scale(e, &C, t3);
+            VEC3Add(e, e, a);
+            return 1;
         }
-        VEC3Scale(e, &v0, t3);
-        VEC3Add(e, e, a);
-        return 1;
-    }
-    // Closest approach within the frame: parameter must be interior.
-    if (t >= 0.0f && t <= 1.0f) {
-        VEC3Scale(e, &v0, t);
+    } else if (t >= 0.0f && t <= 1.0f) {
+        // Closest approach within the frame: parameter must be interior.
+        VEC3Scale(e, &C, t);
         VEC3Add(e, e, a);
         return 1;
     }

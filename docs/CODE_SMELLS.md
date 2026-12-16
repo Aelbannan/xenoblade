@@ -33,7 +33,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | TU | severity |
 |---|---|
 | src/kyoshin/cf/CfCam.cpp | 826 |
-| libs/monolib/src/coli/code_804A7878.cpp | 787 |
+| libs/monolib/src/coli/code_804A7878.cpp | 777 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 530 |

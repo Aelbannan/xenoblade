@@ -4804,6 +4804,19 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   in ColiCastRayAabb, the partner radius in ColiSweepSphereCylinder). Our setup never re-reads.
   The GC 3.0a compilers do not help either. This explains most of the remaining coli
   residuals; source is written the natural way and the reloads are left open.
+  Same root, second symptom: loops whose body holds such an asm block are not strength-reduced
+  in retail (index IVs like `i*12`, `lwzux`, no pre-test), while ours turn into pointer IVs.
+  `-opt nostrength` on the unit reproduces it (VisitGroupMember 91.7 -> 98.0%, SweepTriangle
+  85 -> 89%) but hurts the asm-free loops (CastRayAabb, SweepSegmentAabb), so it is not the
+  retail flag and was not applied. Both symptoms point at how retail's nw4r inline asm is
+  declared; that header belongs to the nw4r owner.
+- Retail inlines nw4r FSqrt with an extra dead `cmpwi rX,0` on a zero-initialised register
+  after the domain-warning call (one per inlined site). Ours lacks it; it sits in the nw4r
+  assert/warn macro, so it is left to the nw4r owner.
+- Retail early-exit shape in coli: success paths sit inside positive ifs that fall through to
+  one shared `return 0` (ResolveContacts, SweepSegmentSphere, ClipStripRadius endcaps), and the
+  bounds fold in ProcessBoxTree is a 3-step loop with `>` (reloads after each store).
+  ClipStripRadius is the same capsule math as ColiSweepCapsulePair and now uses its names.
 - ColiSweepCapsulePair: the discriminant is `t1 * t1 - denom * discBase`; the old C dropped
   the `denom` factor (behaviour fix). ColiCastRayAabb's per-axis inverse is a 3-step loop that
   MWCC unrolls, the slab test runs on `val != 0` first, and the hit axis is left uninitialised.

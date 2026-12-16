@@ -67,21 +67,6 @@ struct Field08Obj {
     void* field_0x0c;        // 0x0c
 };
 
-// Effect-object state word at +0x1c (PPC bitfields allocate from the MSB).
-struct EffObjFlags {
-    u16 mAlive:1;     // 0x8000
-    u16 mActive:1;    // 0x4000
-    u16 mBit13:1;     // 0x2000
-    u16 mSigned:1;    // 0x1000 arg7 >= 0
-    u16 mEmitType:1;  // 0x0800 emitter type 0x10..0x14
-    u16 mBit10:1;     // 0x0400
-    u16 mSelect:2;    // 0x0300 blob +0x08
-    u16 mBlob0E:1;    // 0x0080 blob +0x0e
-    u16 mBlob0F:1;    // 0x0040 blob +0x0f
-    u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
-    u16 mLow:5;
-};
-
 // Effect-system state word at +0x00 (PPC bitfields allocate from the MSB).
 struct EffRootFlags {
     u16 mEnabled:1;   // 0x8000
@@ -1129,7 +1114,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             }
         } else {
             CEffectObj* parent = SchedFx_FetchByHandle(obj->field_0x20);
-            if (parent != 0 && !(parent->mFlags1C & 0x8000)) {
+            if (parent != 0 && !parent->mObjFlags.mAlive) {
                 obj->mFlags.mActive = 0;
             }
         }

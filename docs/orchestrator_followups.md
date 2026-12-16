@@ -4914,3 +4914,37 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     the collision classes (renames in all regions). Worth doing as one batch; the copies in
     segVolumePass/obbVolumePass/begin*Pass/updownRay*/scanVertQuery/initColiMover depend
     on it.
+
+## Core scheduler rebuild (code_804DEDA8, SCHED-* landings, 2026-12-16)
+
+- CSchedAnimItem::TintColor is the colour-tint kernel (was SchedAnim_NoOp). Its
+  paired-single body is the one PLAN §17.6 PS-backend use in this unit
+  (`code_804DEDA8_ps.inl`, logged in attempts.jsonl as a policy exception). SplitHue and
+  HsvToRgb became CSchedAnimItem members (pseudo_member fix) and are now exact; they sit
+  after SchedAnim_RefreshScaleVec, as in retail .text. Their ◇ is sdata2 pool order:
+  retail's pool has a second unsigned-int magic double (ResolveElem) and the
+  InitRand3Ch/TintColor constants before 4.0/6.0. Open.
+- SchedAnim_EvalSpline (19% to 45%) uses CVec3 operators. A CVec3::operator+ that goes
+  through add() fits better here but breaks extab in kyoshin CfGimmickWarp and
+  CfObjectModel, so the header is unchanged.
+- SchedElem_ClaimNode was three functions merged by a tail call: split in symbols.txt
+  into ClaimNode, SchedElem_BindFree and SchedElem_AddNode (all exact). EffObjFlags moved
+  to CScheduleItem.hpp and CEffectObj::mObjFlags uses it.
+- AdvanceQuad (24% to 99.5%): CSchedAnimItem's 0x10/0x28/0x34 triples are ml::CVec3
+  (mVel10, mPos28, mMul34) and the body is a switch with direct nw4r VEC3Add/VEC3Scale
+  (retail has no temporaries). CEntryVec10::mVec is an ml::CVec3.
+- Resource entries: CResLookup, CSchedResMgr and DedccHdr were three views of one
+  0x18-byte entry; they are now one CResEntry (typed tables, mHeapFlag bitfield).
+  SchedRes_LookupKeyIndexed was renamed to the new mangling in all regions.
+  __dt__804DEDCC (the bind/init function, despite the dtk name) now walks the resource's
+  chunk chain at res+0x20 (the old C walked entry+0x20, a behaviour fix) and frees the
+  entry through the shared inline SchedRes_FreeEntry that __dt__804DF068 also uses
+  (46% to 95.5%). Open: retail lowers its 4-case switch as a binary tree and reloads the
+  type, which only GC/3.0a5.2 reproduces (Wii/1.1 always emits a cmpwi chain for up to
+  6 cases; empty cases are dropped). The unit is otherwise clearly Wii/1.1, so this is
+  left as is. gEffectSystem's flag word is now bitfields (mResBank, mMem1Active).
+- Pools: the schedule-item, effect-object and effect-node pools each have an inline
+  claim() (ring scan from the last released handle). The three Claim* functions went
+  from 64-70% to ~99.4%; the rest is a count/last register swap. CEffectObj is padded to
+  its real 0x22C size so CEffectPool holds CEffectObj* directly (CEffectObject removed).
+  ClaimConstruct's failure path is SchedFx_ReleaseIndex inlined.

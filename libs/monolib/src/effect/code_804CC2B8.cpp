@@ -23,6 +23,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "monolib/effect/code_804D854C.hpp"
+#include "monolib/core/code_804DEDA8.hpp"
 
 // Float constant 0.0f and the 0x4330000000000000 double magic, shared in this TU
 extern f32 lbl_eu_8066B0DC;
@@ -112,7 +113,6 @@ struct VecWords {
 
 // EffFxUpdateLightColor helper imports (retail C-linkage names; no shared header
 // declares them). Color scale + falloff constants and light-source helpers.
-extern "C" u32* SchedAnim_NoOp(void* a, void* b);
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
 // MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
@@ -1250,7 +1250,7 @@ void EffFxUpdateLightColor(EffectScene* scene, f32* out, Vec* p1) {
             base.b *= tint.z;
         }
     }
-    GXColor col = *(GXColor*)SchedAnim_NoOp(&scene->field_0x2e8, &base);
+    GXColor col = *((CSchedAnimItem*)&scene->field_0x2e8)->TintColor(&base);
     base.set(col.r, col.g, col.b, col.a);
     s32 alpha = base.a;
 

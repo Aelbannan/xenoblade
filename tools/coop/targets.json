@@ -554193,7 +554193,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "drawGradBands",
-      "symbol": "drawGradBands__FPvP8DrawQuadPQ22ml5CVec3P11TexDrawSizePvP9TexMtxSrc",
+      "symbol": "drawGradBands__FPvPQ22ml5CVec3PQ22ml5CVec3P11TexDrawSizePvP9TexMtxSrc",
       "address": "0x804F47B4",
       "size": "0x46C",
       "unit": "monolib/src/core/code_804F0258",

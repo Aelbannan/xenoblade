@@ -4870,3 +4870,18 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   - Still open: the ApplyNodeSpace class switch (retail splits around case 8, ours around
     4..7; explicit empty cases do not change it), the two-case texgen switch shape, and
     retail keeping the strip colours in memory (our byte-copy version gets scalarised).
+  - TexMtxSrc ends in two CVec3s (translation at 0x0c, scale at 0x18) set with `CVec3::set`;
+    drawGradBands takes the band position as a `CVec3*` (the old `DrawQuad*` was a cast of
+    the same pointer), renamed in all regions.
+  - ComputeInheritDir: `SchedRes_EntryByIndex` takes `(lookup, index)`; the old prototype
+    dropped the index, so both calls passed garbage in r4 (behaviour fix, now a full match).
+  - UpdateNodeToneLight: SceneSubObj was missing a 4-byte pad at 0x20c, so the third tone
+    block copied every word from 4 bytes early, and it skipped the 0x209..0x20b bytes into
+    scene 0x2ed..0x2ef (behaviour fix).
+  - AccumSubObjDir is now `pos - prev`, `normalizeSub()` and `dir * gain` on CVec3, which
+    gives retail's instruction stream; only stack slots and one saved register differ.
+  - PushPolyPass uses `CCol4::clamp(0, 1)` (same code as the hand-written chain).
+  - Compiler-flag probe: `-opt nocse` on this unit lifts most walkers and ToneLight by 1-3%
+    (retail reloads `scene->field_0x0c` in each branch) but drops ComputeInheritDir and
+    SetupMatrixPair, so it is not retail's setting. Not adopted. The repeated reloads and the
+    `neg/or/srwi.` flag tests stay open.

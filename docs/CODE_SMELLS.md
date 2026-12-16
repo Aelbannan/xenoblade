@@ -15,14 +15,14 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1282 |
 | extern "C" definitions (forced names) | 851 |
 | `self`/register-style params | 1111 |
-| `void*` (params + locals) | 3362 |
-| raw pointer offset arithmetic | 832 |
+| `void*` (params + locals) | 3359 |
+| raw pointer offset arithmetic | 831 |
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2216 |
+| goto | 2200 |
 | member functions written as free `Owner_name(Owner*)` functions | 369 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4928 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4924 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12880 | 1953420 |
-| **clean** | 5383 | 864184 |
-| accepted but dirty | 2036 | 417392 |
+| **clean** | 5384 | 864304 |
+| accepted but dirty | 2035 | 417272 |
 | accepted, body unlocated | 5461 | 671844 |
 
 - Clean TUs (every target clean): **73** / 665
@@ -65,7 +65,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | reint-cast | 506 |
 | pseudo-member | 180 |
 | self | 161 |
-| goto | 136 |
+| goto | 135 |
 | extC-decl | 128 |
 | ptr-arith | 93 |
 | deref-arith | 21 |
@@ -96,15 +96,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1671  |  inside accepted functions: **321**  |  unmatched: 1350
+- expression sites: 1665  |  inside accepted functions: **321**  |  unmatched: 1344
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 581 | 157 |
-| `ptr_offset_deref` | 370 | 69 |
+| `cast_byte_ptr_arith` | 580 | 157 |
+| `ptr_offset_deref` | 369 | 69 |
 | `cast_byte_offset_deref` | 328 | 33 |
-| `subscript_on_cast` | 189 | 17 |
 | `reinterpret_arith` | 187 | 35 |
+| `subscript_on_cast` | 185 | 17 |
 | `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -167,7 +167,7 @@ Top TUs by view debt:
 | libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 19 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 27 | 2 | 12 | 6 | 1 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 81 | 9 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 27 | 2 | 12 | 5 | 1 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 75 | 9 |
 | libs/monolib/src/core/code_804EE558.cpp | 17 | 5 | 0 | 27 | 3 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 73 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -536,7 +536,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800B06A4.cpp | 29 | 30 | 0 | 195 | 47 | 7 | 0 | 0 | 53 | 5 | 9 | 0 | 0 | 0 | 64 | 3 |
-| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 85 | 0 | 1 | 0 | 0 | 27 | 0 | 32 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 82 | 0 | 1 | 0 | 0 | 11 | 0 | 28 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -963,8 +963,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 27,
   "init_side_effect": 0,
   "pseudo_member": 23,
-  "ptr_arith": 6,
-  "ptr_sites": 81,
+  "ptr_arith": 5,
+  "ptr_sites": 75,
   "ptr_sites_accepted": 9,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
@@ -5796,15 +5796,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 1,
   "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 3,
-  "goto_count": 27,
+  "goto_count": 11,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 1,
-  "reinterpret_cast": 32,
+  "reinterpret_cast": 28,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 85
+  "void_ptr": 82
  },
  "src/kyoshin/code_801862C0.cpp": {
   "asm_insn_shim": 0,

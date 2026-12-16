@@ -619,101 +619,80 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
     drawInfo->SetLocationAdjust(adj);
 }
 
-u8 MapValueToRank6(int value) {
-    // Range lookup via shared result labels so each value emits exactly one
-    // li/blr block, laid out in retail's ascending order.
-    if (value < 11) {
-        if (value < 4) {
-            if (value < 2) goto ret0;
-            goto ret1;
-        }
-        if (value < 7) goto ret2;
-        goto ret3;
+// Region value -> rank 0..5 (shared by MapValueToRank6 and the inlined copy in
+// BdatGetRankByName).
+static inline u8 MapRank6(int value) {
+    switch (value) {
+    case 2:
+    case 3:
+        return 1;
+    case 4:
+    case 5:
+    case 6:
+    case 17:
+    case 18:
+        return 2;
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+        return 3;
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+        return 4;
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+        return 5;
     }
-    if (value >= 19) {
-        if (value >= 29) goto ret0;
-        goto ret5;
-    }
-    if (value >= 17) goto ret2;
-    goto ret4;
-
-ret1:
-    return 1;
-ret2:
-    return 2;
-ret3:
-    return 3;
-ret4:
-    return 4;
-ret5:
-    return 5;
-ret0:
     return 0;
+}
+
+u8 MapValueToRank6(int value) {
+    return MapRank6(value);
+}
+
+// Landmark row -> map id (shared by GetLandmarkMapId and the inlined copy in
+// BdatGetRankByName).
+static inline u8 LandmarkMapId(u16 landmark) {
+    const char* col = "mapID";
+    const char* file = "landmarklist";
+    (Bdat_GetTable_AA34)();
+    u32 r = (u32)getBdatStringColumnValue(getFP(file), col, (const char*)(u32)landmark);
+    return *(u8*)&r;
 }
 
 // Link-dead in retail (keeps its "mapID"/"landmarklist" string-pool slots;
 // PLAN 17.8): landmark row -> map id.
 u8 GetLandmarkMapId(u16 landmark) {
-    const char* col = "mapID";
-    (Bdat_GetTable_AA34)();
-    u32 r = (u32)getBdatStringColumnValue(getFP("landmarklist"), col, (const char*)(u32)landmark);
-    return *(u8*)&r;
+    return LandmarkMapId(landmark);
 }
 
+// Rank (0..5) of the map that NPC row `row`'s landmark lies on.
 u32 BdatGetRankByName(u32 row) {
-    // BDAT lookup: row index from one table keyed by the caller row, then a u8 column
-    // from another table keyed by that index; the byte maps through a range
-    // tree identical to MapValueToRank6's (inlined here in retail).
-    // col0x22 is computed before the global test (retail hoists it).
-    const char* col0x22 = "rlt_lnd";
-    u16 rowIdx;
-    if (::cf::CfBdat::spFldNpcListFileData == 0) {
-        rowIdx = 0;
+    const char* column = "rlt_lnd";
+    u16 landmark;
+    void* npcs = ::cf::CfBdat::spFldNpcListFileData;
+    if (npcs == NULL) {
+        landmark = 0;
     } else {
         Bdat_GetTable_AA34((const char*)row);
-        void* result = (void*)(getBdatStringColumnValue)(
-            reinterpret_cast<void*>(::cf::CfBdat::spFldNpcListFileData),
-            col0x22, row);
-        rowIdx = *reinterpret_cast<u16*>(&result);
+        BdatValue value;
+        value.w = (getBdatStringColumnValue)(npcs, column, row);
+        landmark = value.h;
     }
-
-    // retail validates the raw base row here, then opens base+0x15
-    (Bdat_GetTable_AA34)();
-    void* fp = getFP("landmarklist");
-    void* result2 = getBdatStringColumnValue(
-        fp, "mapID",
-        reinterpret_cast<const void*>(static_cast<u32>(rowIdx)));
-    u8 val = *reinterpret_cast<u8*>(&result2);
-
-    // Range lookup via shared result labels so each value emits exactly one
-    // li/blr-style block, laid out in retail's ascending order.
-    if (val < 11) {
-        if (val < 4) {
-            if (val < 2) goto ret0;
-            goto ret1;
-        }
-        if (val < 7) goto ret2;
-        goto ret3;
-    }
-    if (val >= 19) {
-        if (val >= 29) goto ret0;
-        goto ret5;
-    }
-    if (val >= 17) goto ret2;
-    goto ret4;
-
-ret1:
-    return 1;
-ret2:
-    return 2;
-ret3:
-    return 3;
-ret4:
-    return 4;
-ret5:
-    return 5;
-ret0:
-    return 0;
+    return MapRank6(LandmarkMapId(landmark));
 }
 
 u32 advanceAnimTransform(
@@ -1381,13 +1360,18 @@ int BdatGetSexFlag(u32 row) {
 }
 
 u32 MapSexFlagGroup(u32 row) {
-    u8 v = 0;
-    if (::cf::CfBdat::spFldNpcListFileData != 0) {
-        Bdat_GetTable_AA34((const char*)row);
-        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spFldNpcListFileData, "rlt_sex", row);
-        v = *(u8*)&result;
-    }
+    const char* column = "rlt_sex";
+    void* data = ::cf::CfBdat::spFldNpcListFileData;
     u32 result = 0;
+    u8 v;
+    if (data == NULL) {
+        v = 0;
+    } else {
+        Bdat_GetTable_AA34((const char*)row);
+        BdatValue value;
+        value.w = (getBdatStringColumnValue)(data, column, row);
+        v = value.b;
+    }
     switch (v) {
     case 0:
     case 1:
@@ -1395,6 +1379,8 @@ u32 MapSexFlagGroup(u32 row) {
         break;
     case 2:
     case 3:
+    case 9:
+    case 10:
         result = 2;
         break;
     case 4:
@@ -1407,10 +1393,6 @@ u32 MapSexFlagGroup(u32 row) {
         break;
     case 8:
         result = 5;
-        break;
-    case 9:
-    case 10:
-        result = 2;
         break;
     default:
         break;
@@ -1581,90 +1563,106 @@ u16 BdatGetItemId(u32 row) {
 }
 
 u32 LookupItemTypeTable(u32 row) {
-    u32 v = 0;
-    if (::cf::CfBdat::spItmItemListFileData != 0) {
+    const char* column = "itemType";
+    void* data = ::cf::CfBdat::spItmItemListFileData;
+    u32 result = 0;
+    u16 type;
+    if (data == NULL) {
+        type = 0;
+    } else {
         Bdat_GetTable_AA34((const char*)row);
-        void* result = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, "itemType", row);
-        v = *(u16*)&result;
+        BdatValue value;
+        value.w = (getBdatStringColumnValue)(data, column, row);
+        type = value.h;
     }
-    switch (v) {
-    case 0: v = (u32)::cf::CfBdat::spItmNullListFileData; break;
-    case 1: v = (u32)::cf::CfBdat::spItmWpnListFileData; break;
-    case 2: v = (u32)::cf::CfBdat::spBtlSkillListFileData; break;
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7: v = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 8: v = (u32)::cf::CfBdat::spItmCrystalListFileData; break;
-    case 9: v = (u32)::cf::CfBdat::spItmCollectListFileData; break;
-    case 10: v = (u32)::cf::CfBdat::spItmMaterialListFileData; break;
-    case 11: v = (u32)::cf::CfBdat::spItmValuableListFileData; break;
+    switch (type) {
+    case 0: result = (u32)::cf::CfBdat::spItmNullListFileData; break;
+    case 1: result = (u32)::cf::CfBdat::spItmWpnListFileData; break;
+    case 2: result = (u32)::cf::CfBdat::spBtlSkillListFileData; break;
+    case 3: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+    case 4: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+    case 5: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+    case 6: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+    case 7: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+    case 8: result = (u32)::cf::CfBdat::spItmCrystalListFileData; break;
+    case 9: result = (u32)::cf::CfBdat::spItmCollectListFileData; break;
+    case 10: result = (u32)::cf::CfBdat::spItmMaterialListFileData; break;
+    case 11: result = (u32)::cf::CfBdat::spItmValuableListFileData; break;
     case 12:
-    case 13: v = (u32)::cf::CfBdat::spItmArtsListFileData; break;
+    case 13: result = (u32)::cf::CfBdat::spItmArtsListFileData; break;
     default: break;
     }
-    return v;
+    return result;
 }
 
 char* BuildItemNameStr(u32 row) {
-    u32 a = LookupItemTypeTable(row);
-    const char* col1DB = "itemID";
-    u16 b;
-    if (::cf::CfBdat::spItmItemListFileData == 0) {
-        b = 0;
-    } else {
-        Bdat_GetTable_AA34((const char*)a);
-        void* r = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, col1DB, row);
-        b = *(u16*)&r;
-    }
-    u16 c;
-    const char* col1D2 = "itemType";
-    if (::cf::CfBdat::spItmItemListFileData == 0) {
-        c = 0;
+    void* table = (void*)LookupItemTypeTable(row);
+    const char* idColumn = "itemID";
+    void* items = ::cf::CfBdat::spItmItemListFileData;
+    u16 id;
+    if (items == NULL) {
+        id = 0;
     } else {
         (Bdat_GetTable_AA34)();
-        void* r = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, col1D2, row);
-        c = *(u16*)&r;
+        BdatValue value;
+        value.w = (getBdatStringColumnValue)(items, idColumn, row);
+        id = value.h;
     }
-    void* d0 = 0;
-    const char* col17C = "name";
-    if (a == 0) {
-        d0 = 0;
+    const char* typeColumn = "itemType";
+    items = ::cf::CfBdat::spItmItemListFileData;
+    u16 type;
+    if (items == NULL) {
+        type = 0;
     } else {
         (Bdat_GetTable_AA34)();
-        d0 = getBdatStringColumnValue((void*)a, col17C, (const char*)(u32)b);
+        BdatValue value;
+        value.w = (getBdatStringColumnValue)(items, typeColumn, row);
+        type = value.h;
     }
-    sprintf(&gItemNameBuffer[0], "%s", d0);
-    if (c == 3) {
-        u8 d;
-        void* rv;
-        if (::cf::CfBdat::spItmItemListFileData == 0) {
-            d = 0;
+    const char* nameColumn = "name";
+    void* name;
+    if (table == NULL) {
+        name = NULL;
+    } else {
+        (Bdat_GetTable_AA34)();
+        name = getBdatStringColumnValue(table, nameColumn, (const char*)(u32)id);
+    }
+    sprintf(&gItemNameBuffer[0], "%s", name);
+    if (type == 3) {
+        const char* rankColumn = "rankType";
+        items = ::cf::CfBdat::spItmItemListFileData;
+        u8 rank;
+        if (items == NULL) {
+            rank = 0;
         } else {
             (Bdat_GetTable_AA34)();
-            rv = (void*)(getBdatStringColumnValue)((void*)::cf::CfBdat::spItmItemListFileData, "rankType", row);
-            d = *(u8*)&rv;
+            BdatValue value;
+            value.w = (getBdatStringColumnValue)(items, rankColumn, row);
+            rank = value.b;
         }
-        Bdat_GetTable_AA34((const char*)rv);
-        void* fp = getFP("MNU_item");
-        void* r2 = getBdatStringColumnValue(fp, col17C,
-                                           (const char*)(0x1E - (d - 1)));
-        sprintf(&gItemNameBuffer[0], "%s%s", &gItemNameBuffer[0], r2);
+        const char* rankNameColumn = "name";
+        const char* menuFile = "MNU_item";
+        (Bdat_GetTable_AA34)();
+        void* menu = getFP(menuFile);
+        void* rankName = getBdatStringColumnValue(menu, rankNameColumn,
+                                                  (const char*)(0x1E - (rank - 1)));
+        sprintf(&gItemNameBuffer[0], "%s%s", &gItemNameBuffer[0], rankName);
     }
     return &gItemNameBuffer[0];
 }
 
-GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
+// TEV color `idx` of `owner`'s material, or zero when there is none. Retail
+// inlines this body into PaneMatGetS16QuadByName (the unit builds with
+// -inline noauto, so it comes from an inline helper rather than from
+// PaneMatGetS16Quad, which keeps its own out-of-line copy).
+static inline GXColorS10 PaneTevColorS10(nw4r::lyt::Pane* owner, u8 idx) {
     GXColorS10 color;
-    nw4r::lyt::Pane* owner = layout->GetRootPane();
-    nw4r::lyt::Pane* cur = owner->FindPaneByName(name, true);
-    if (cur == NULL) {
+    if (owner == NULL) {
         GXColorS10 r;
         r.a = 0; r.b = 0; r.g = 0; r.r = 0;
         return r;
     }
-    nw4r::lyt::Material* mat = cur->GetMaterial();
+    nw4r::lyt::Material* mat = owner->GetMaterial();
     if (mat != NULL) {
         GXColorS10 c = mat->GetTevColor(idx);
         color.r = c.r;
@@ -1676,6 +1674,16 @@ GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, 
     GXColorS10 r;
     r.a = 0; r.b = 0; r.g = 0; r.r = 0;
     return r;
+}
+
+GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) {
+        GXColorS10 r;
+        r.a = 0; r.b = 0; r.g = 0; r.r = 0;
+        return r;
+    }
+    return PaneTevColorS10(pane, idx);
 }
 
 GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {

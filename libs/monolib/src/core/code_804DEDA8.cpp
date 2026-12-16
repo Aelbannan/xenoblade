@@ -169,11 +169,22 @@ DECOMP_DONT_INLINE u32 SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index) {
     return (u32)lookup->mEntries[index].mKey;
 }
 
-extern u8 sTexLoadCache[0x60]; // .bss buffer cleared by SchedRes_ClearBuf60
+struct CTexLoader;
+
+// 12-byte last-loaded-texture cache entry (array at sTexLoadCache).
+// name-guess: CTexLoadCacheEntry (sTexLoadCache element layout).
+struct CTexLoadCacheEntry {
+    CTexLoader* mMgr; // 0x00
+    s32 mKey;   // 0x04
+    s32 mWrap;  // 0x08
+};
+
+// Per tex-map-slot load cache (.bss), cleared by SchedRes_ClearBuf60.
+extern CTexLoadCacheEntry sTexLoadCache[8];
 
 // Zero a 0x60-byte global buffer (tail call to memset).
 void SchedRes_ClearBuf60() {
-    memset(sTexLoadCache, 0, 0x60);
+    memset(sTexLoadCache, 0, sizeof(sTexLoadCache));
 }
 
 // Texture-loader manager: resource object pointer at +0x10.
@@ -211,22 +222,13 @@ struct CTexInfo {
     u8 mMaxLod;   // 0x22
 };
 
-// 12-byte last-loaded-texture cache entry (array at sTexLoadCache).
-// name-guess: CTexLoadCacheEntry (sTexLoadCache element layout).
-struct CTexLoadCacheEntry {
-    CTexLoader* mMgr; // 0x00
-    s32 mKey;   // 0x04
-    s32 mWrap;  // 0x08
-};
-
 // Load texture `index` of `mgr` into tex map slot `texMap` with wrap mode
 // `wrapMode`, unless that exact combination is already the cached last load
 // (the cache is indexed by tex map slot).
 extern "C" void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
                    GXTexWrapMode wrapMode) {
-    CTexLoadCacheEntry* cache = (CTexLoadCacheEntry*)sTexLoadCache;
-    if (!(cache[texMap].mMgr == mgr && index == cache[texMap].mKey &&
-          wrapMode == cache[texMap].mWrap)) {
+    if (!(sTexLoadCache[texMap].mMgr == mgr && index == sTexLoadCache[texMap].mKey &&
+          wrapMode == sTexLoadCache[texMap].mWrap)) {
         CTexResourceObject* resObj = (CTexResourceObject*)mgr->mResObj;
         CTexOffsetEntry* offsets =
             (CTexOffsetEntry*)((u8*)resObj + resObj->mOffsetTable);
@@ -244,9 +246,9 @@ extern "C" void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap
                             info->mLodBias, false, info->mEdgeLod, GX_ANISO_1);
         }
         GXLoadTexObj(&obj, texMap);
-        cache[texMap].mMgr = mgr;
-        cache[texMap].mKey = index;
-        cache[texMap].mWrap = wrapMode;
+        sTexLoadCache[texMap].mMgr = mgr;
+        sTexLoadCache[texMap].mKey = index;
+        sTexLoadCache[texMap].mWrap = wrapMode;
     }
 }
 
@@ -343,46 +345,39 @@ void SchedRes_ZeroEntry(CResEntry* pEntry) {
 struct SchedResData;
 extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit);
 
+// True when a live entry in the `n`-entry table `p` already holds `key`
+// (retail inlines this scan as a bool-returning helper: li 1 / li 0 + test).
+static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, u32 key) {
+    for (s32 i = 0; i < n; i++, p++) {
+        if (p->mKey != 0 && key == p->mKey) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Find the schedule-resource entry whose key matches `key`; if no live
 // entry matches and the pool still has capacity, claim the first free
 // (key == 0) entry instead. Returns 1 when an entry was claimed/found.
 extern "C" s32 SchedRes_FindOrClaim(u32 key) {
     CResEntry* p = spSchedResTable;
     s32 n = sSchedResCount;
-    u8 found = 0;
-    if (n > 0) {
-        CResEntry* q = p;
-        s32 c = n;
-        do {
-            if (q->mKey != 0 && key == q->mKey) {
-                found = 1;
-                break;
-            }
-            q++;
-        } while (--c);
-    }
-    if (found != 0) {
+    if (SchedRes_IsLoaded(p, n, key)) {
         return 1;
     }
     if (n <= sSchedResLiveCount[0]) {
         return 0;
     }
-    // bool-normalize the MEM1-active flag via the neg/or/srwi idiom
     s32 flagBit = gEffectSystem.mResBank;
     flagBit = (u32)(-flagBit | flagBit) >> 31;
-    if (n > 0) {
-        CResEntry* q = p;
-        s32 c = n;
-        do {
-            if (q->mKey == 0) {
-                if (__dt__804DEDCC(q, (SchedResData*)key, (u32)flagBit) != 0) {
-                    sSchedResLiveCount[0]++;
-                    return 1;
-                }
-                return 0;
+    for (s32 i = 0; i < n; i++, p++) {
+        if (p->mKey == 0) {
+            if (__dt__804DEDCC(p, (SchedResData*)key, (u32)flagBit) != 0) {
+                sSchedResLiveCount[0]++;
+                return 1;
             }
-            q++;
-        } while (--c);
+            return 0;
+        }
     }
     return 0;
 }
@@ -517,12 +512,9 @@ extern "C" s32 SchedRes_ReleaseEntries(u32 key) {
                 return 1;
             }
         }
-        return 0;
-    }
-    {
-        CResEntry* base = spSchedResTable;
+    } else {
         for (s32 i = 0; i < sSchedResCount; i++) {
-            CResEntry* e = &base[i];
+            CResEntry* e = &spSchedResTable[i];
             if (e->mKey != 0 &&
                 (u32)(-e->mHeapFlag | e->mHeapFlag) >>
                         31 ==
@@ -533,8 +525,9 @@ extern "C" s32 SchedRes_ReleaseEntries(u32 key) {
                 }
             }
         }
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 // Definition moved below SchedRes_ReleaseEntries (see prototype above).
@@ -1142,92 +1135,86 @@ struct CEntryVec10 {
 
 // Entry-blob interpreter (retail symbol SchedEntry_ResolveElem): resolves the element
 // for an anim item by walking the blob with SchedEntry_PickRandom. Guards on the
-// item flag byte (bit 7 armed, bit 3 clear), honors each candidate's u16
-// limit against mField00, applies the per-object channel mask at obj+0x59,
-// quantizes mField00 modulo the chosen element's limit, and advances
-// mField00 by the caller rate. Returns the resolved element pointer.
+// item flag byte (bit 7 armed, bit 3 clear). Once the item's frame reaches an
+// element's u16 limit, a non-negative branch target in the element's byte 2
+// (unless the schedule's channel at +0x59 is masked out by byte 3) restarts the
+// run at that target, rebasing the frame onto the target's limit; otherwise,
+// with a positive rate, the run advances and byte 3 can set the schedule's
+// 0x40 flag (0xFF) or select a new channel (bit 7 set: lowest set bit + 1).
+// Advances the frame by `rate` and returns the run's first element.
 CEntryElem* SchedEntry_ResolveElem(CScheduleItem* itemArg, CEntryElem* entries,
-                                     s32 index, void* arg4, f32 f1) {
-    CSchedule* obj = static_cast<CSchedule*>(arg4);
+                                     s32 stride, void* schedule, f32 rate) {
     CSchedAnimItem* item = (CSchedAnimItem*)itemArg;
-    u8* base = (u8*)entries;
-    u32 stride = (u32)index;
-    if (!((item->field_0x04 >> 7) & 1)) {
+    CSchedule* obj = static_cast<CSchedule*>(schedule);
+    if (!item->mFlagBit07) {
         return NULL;
     }
-    if ((item->field_0x04 >> 3) & 1) {
+    if (item->mFlagBit03) {
         return NULL;
     }
-    u8 first = 1;
     for (;;) {
-        u8 start = (u8)(item->mField05 + item->mField07);
-        u8* ret = SchedEntry_PickRandom(base, stride, start, &item->mField06, &first);
+        u8 count = 1;
+        u8* ret = SchedEntry_PickRandom((u8*)entries, stride, (u8)(item->mField05 + item->mField07),
+                                        &item->mField06, &count);
+        s8 channel;
+        bool jump;
+        bool open;
+        bool masked;
         u16 lim = *(u16*)ret;
+        u8 mask;
+        u8 target;
         if (lim == 0x4000) {
-            item->field_0x04 |= 8;
+            item->mFlagBit03 = 1;
             break;
         }
-        f32 conv = (f32)lim;
-        u8 useMask = 0;
-        if (conv <= item->mField00) {
-            s8 entryVal = (s8)((u8*)ret)[2];
-            if (entryVal >= 0) {
-                u8 entryMask = ((u8*)ret)[3];
-                u8 take = 1;
-                if (entryMask != 0) {
-                    s8 m = (s8)obj->field_0x59;
-                    u8 hit = 0;
-                    if (m != 0) {
-                        if ((entryMask & (1 << (m - 1))) != 0) {
-                            hit = 1;
-                        }
+        if (lim <= item->mField00) {
+            jump = false;
+            target = ret[2];
+            if ((s8)target >= 0) {
+                mask = ret[3];
+                open = true;
+                if (mask != 0) {
+                    masked = false;
+                    channel = (s8)obj->field_0x59;
+                    if (channel != 0 && (mask & (1 << (channel - 1))) != 0) {
+                        masked = true;
                     }
-                    if (hit != 0) {
-                        take = 0;
+                    if (masked) {
+                        open = false;
                     }
                 }
-                if (take == 0) {
-                    useMask = 1;
+                if (open) {
+                    jump = true;
                 }
             }
-            if (useMask != 0) {
-                // accepted: quantize and loop again
-                item->mField05 = (u8)entryVal;
-                u8* ret2 = SchedEntry_PickRandom(base, stride, ((u8*)ret)[2],
-                                         &item->mField05, &item->mField07);
-                u16 lim2 = *(u16*)ret2;
-                s32 qi = (s32)item->mField00;
-                item->mField00 = (f32)(lim2 + (qi % lim2));
+            if (jump) {
+                item->mField05 = target;
+                u8* dst = SchedEntry_PickRandom((u8*)entries, stride, ret[2], &item->mField05,
+                                                &item->mField07);
+                item->mField00 = (f32)(*(u16*)dst + (s32)item->mField00 % *(u16*)ret);
                 continue;
             }
         }
-        // reject path: only proceed when the limit fits mField00 and rate >= 1
-        if (!(conv <= item->mField00)) {
-            break;
-        }
-        if (!(0.0f <= f1)) {
-            break;
-        }
-        item->mField05 = item->mField06;
-        item->mField07 = first;
-        u8* ret3 = SchedEntry_PickRandom(
-            base, stride, (u8)(item->mField06 + first), &item->mField06,
-            &item->mField07);
-        u8 b3 = ((u8*)ret3)[3];
-        if (b3 == 0xFF) {
-            *(u16*)(obj + 0) |= 0x40;
-        } else if ((b3 & 0x80) != 0) {
-            u32 i = 0;
-            do {
-                i++;
-            } while ((((s32)b3) >> i) & 1);
-            obj->field_0x59 = (u8)(i + 1);
+        if (lim <= item->mField00 && 0.0f < rate) {
+            item->mField05 = item->mField06;
+            item->mField07 = count;
+            SchedEntry_PickRandom((u8*)entries, stride, (u8)(item->mField05 + item->mField07),
+                                  &item->mField06, &count);
+            u8 chan = ret[3];
+            if (chan == 0xFF) {
+                obj->field_0x00.b6 = 1;
+            } else if ((chan & 0x80) != 0) {
+                u32 i;
+                for (i = 0; !((chan >> i) & 1); i++) {
+                }
+                obj->field_0x59 = (u8)(i + 1);
+            }
         }
         break;
     }
     u32 off = stride * item->mField05;
-    item->mField00 += f1;
-    return (CEntryElem*)(base + off);
+    item->mField00 += rate;
+    return (CEntryElem*)((u8*)entries + off);
 }
 
 // Paired-single vector lerp kernel (monolib/src/effect/code_804DB938.cpp,
@@ -1465,9 +1452,8 @@ extern "C" void SchedAnim_BlendFrameU16(CSchedAnimItem* item, u8* base) {
 
 // Advance the item's two color channels: lerp the selected 8-stride entry
 // element's two u16 values toward their run-end targets at the current rate,
-// scaling channel A by the item's 0x14 factor (stored to slot +0x0E), and
-// deriving channel B from a constant chain fed by the item's 0x10 factor and
-// channel A's quantized result (stored to slot +0x0C).
+// scaling channel A by the item's 0x14 factor (stored to slot +0x0E) and
+// channel B by its 0x10 factor, rounded to 0.1 steps (stored to slot +0x0C).
 extern "C" void SchedAnim_AdvanceColor8(CSchedAnimItem* item, CEntryElem* entries, u8* arg3,
                    f32 f1) {
     CEntryU16PairElem* ret =
@@ -1476,14 +1462,18 @@ extern "C" void SchedAnim_AdvanceColor8(CSchedAnimItem* item, CEntryElem* entrie
         f32 rate = SchedAnim_FrameRate(item, entries, 8);
         if (!(rate < 0.0f)) {
             // Channel A: lerped toward the run-end element and scaled.
-            f32 a0 = ret->mA;
             f32 a1 = ((CEntryU16PairElem*)((u8*)ret + (item->mField06 - item->mField05) * 8))->mA;
-            item->mSlot0E = __OSf32tou16((rate * (a1 - a0) + a0) * item->mField14);
-            // Channel B: lerped, scaled and offset, then re-quantized.
-            f32 b0 = ret->mB;
+            f32 a0 = ret->mA;
+            f32 a = rate * (a1 - a0) + a0;
+            item->mSlot0E = __OSf32tou16(a * item->mField14);
+            // Channel B: lerped, scaled and rounded to 0.1 steps. Retail keeps
+            // the quantized value in a stack slot it never reads back.
             f32 b1 = ((CEntryU16PairElem*)((u8*)ret + (item->mField06 - item->mField05) * 8))->mB;
-            u16 q = __OSf32tou16(10.0f * (0.001f + (rate * (b1 - b0) + b0) * item->mField10));
-            item->mSlot0C = 0.1f * q;
+            f32 b0 = ret->mB;
+            f32 v = rate * (b1 - b0) + b0;
+            v *= item->mField10;
+            volatile u16 q;
+            item->mSlot0C = 0.1f * (q = __OSf32tou16(10.0f * (0.001f + v)));
         }
     }
 }
@@ -1548,7 +1538,7 @@ extern "C" void SchedAnim_EvalSpline(CScheduleItem* unused, ml::CVec3* outPos, f
                    s32 mode, SplinePt** pts, f32 t);
 
 // Spline-mode anim updater (0x14-stride entry blob). Two modes selected by
-// the raw word at item+0x00: modes 9-11 feed a four-point window around the
+// the mode word at item+0x0C: modes 9-11 feed a four-point window around the
 // resolved element to the spline evaluator SchedAnim_EvalSpline; other values run
 // the vector-advance path (lerp the +4 vector toward the frame-offset
 // element, accumulate the +0x10/+0x14/+0x18 channels, and advance the
@@ -1557,50 +1547,42 @@ extern "C" void SchedAnim_UpdateSpline14(CSchedAnimItem* item, CEntryElem* entri
                    f32 f1) {
     CEntryElem* ret = SchedEntry_ResolveElem((CScheduleItem*)item, entries, 0x14,
                                     arg3, f1);
-    u32 modeBits = *(u32*)(void*)&item->mField00;
-    if (modeBits - 9 > 2) {
+    if (item->mSplineMode - 9 > 2) {
         // standard advance path
         if (ret != NULL) {
             f32 rate = SchedAnim_FrameRate(item, entries, 0x14);
-            if (!(rate < 0.0f)) {
-                u8* b = (u8*)ret +
-                        ((item->mField06 - item->mField05) & 0xFF) * 0x14;
-                CEVec3LerpPS(&item->mField10, (u8*)ret + 4, b + 4, rate);
-                item->mField10 += item->mField1C;
-                item->mField14 += item->mField20;
-                item->mField18 += item->mField24;
-                if (((item->field_0x04 >> 1) & 3) == 0) {
-                    f32 startF = ret->mField10;
-                    f32 endF = *(f32*)((u8*)ret +
-                                       (item->mField06 - item->mField05) *
-                                           0x14 +
-                                       0x10);
-                    item->mField28 = rate * (endF - startF) + startF;
-                }
+            if (rate < 0.0f) {
+                return;
+            }
+            CEVec3LerpPS(&item->mField10, (u8*)ret + 4,
+                          (u8*)(ret + (u8)(item->mField06 - item->mField05)) + 4, rate);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&item->mField10,
+                                (nw4r::math::VEC3*)&item->mField10,
+                                (nw4r::math::VEC3*)&item->mField1C);
+            if (item->mScaleFlag == 0) {
+                f32 startF = ret->mField10;
+                item->mField28 =
+                    rate * (ret[item->mField06 - item->mField05].mField10 - startF) + startF;
             }
         }
-        if (((item->field_0x04 >> 1) & 3) != 0) {
-            u8* p = (u8*)ret;
+        if (item->mScaleFlag != 0) {
+            CEntryElem* p = ret;
             if (p == NULL) {
-                p = (u8*)entries + item->mField05 * 0x14;
+                p = entries + item->mField05;
             }
-            u16 w = *(u16*)(p + (item->mField06 - item->mField05) * 0x14);
-            if (w < 0x4000) {
+            if (p[item->mField06 - item->mField05].mField00 < 0x4000) {
                 f32 rate = SchedAnim_FrameRate(item, entries, 0x14);
-                if (!(rate < 0.0f)) {
-                    f32 startF = *(f32*)(p + 0x10);
-                    f32 endF = *(f32*)(p + (item->mField06 - item->mField05) *
-                                               0x14 +
-                                           0x10);
-                    f32 v =
-                        item->mField28 + (rate * (endF - startF) + startF);
-                    item->mField28 = v;
-                    if (v > endF) {
-                        item->mField28 = endF;
-                    }
+                if (rate < 0.0f) {
+                    return;
+                }
+                f32 startF = p->mField10;
+                CEntryElem* end = &p[item->mField06 - item->mField05];
+                item->mField28 += rate * (end->mField10 - startF) + startF;
+                if (item->mField28 > end->mField10) {
+                    item->mField28 = end->mField10;
                 }
             } else {
-                item->mField28 = item->mField28 + *(f32*)(p + 0x10);
+                item->mField28 = item->mField28 + p->mField10;
             }
         }
         return;
@@ -1614,15 +1596,15 @@ extern "C" void SchedAnim_UpdateSpline14(CSchedAnimItem* item, CEntryElem* entri
     if (item->mField05 == 0) {
         pts[0] = ret;
     }
-    if (pts[1]->mField00 == 0x4000) {
-        pts[1]--;
-        pts[2]--;
-    }
     if (pts[2]->mField00 == 0x4000) {
         pts[2]--;
+        pts[3] = pts[2];
+    }
+    if (pts[3]->mField00 == 0x4000) {
+        pts[3]--;
     }
     SchedAnim_EvalSpline((CScheduleItem*)item, (ml::CVec3*)&item->mField10,
-                  &item->mField28, (s32)modeBits, (SplinePt**)pts, rate);
+                  &item->mField28, (s32)item->mSplineMode, (SplinePt**)pts, rate);
 }
 
 // Spline evaluator over a four-point window `pts` at parameter `t`. Mode 9
@@ -1850,18 +1832,80 @@ extern "C" void SchedAnim_AdvanceScale4(CSchedAnimItem* item, CEntryElem* entrie
 // pre-scaled random channels: reset the frame state, run the terminator scan
 // (SchedEntry_PickRandom), read the three floats preceding the blob into the rate
 // slots (+0x0C/+0x10/+0x14), then draw three mtRand rates (+0x18/+0x1C/+0x20)
-// - each channel reuses the previous rate while its pre-scale is < 1.0, and
-// sets flag 0x10 when its pre-scale exceeds 1.0. When flag 0x10 was set the
-// rates are folded into the pre-scales, the element's +4 vector (copied to
-// +0x24..+0x2C) is scaled by the new rates, and the usual terminator check
-// runs. All rate/scale slots default to 2.0 when no blob is present.
+// - channels B and C reuse channel A's rate while their pre-scale is negative,
+// and every drawn channel with a positive pre-scale sets flag 0x10. When flag
+// 0x10 was set the rates are folded into the pre-scales; the element's +4
+// vector (copied to +0x24..+0x2C) is then scaled by the pre-scales, and the
+// usual terminator check runs. All slots are 1.0 when no blob is present.
 extern "C" void SchedAnim_InitRand3Ch(CSchedAnimItem* item, u8* base) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
     item->mField05 = 0;
     item->mField07 = 1;
     item->mField06 = 1;
-    if (base == NULL) {
+    if (base != NULL) {
+        u8* ret = SchedEntry_PickRandom(base, 0x10, 0, &item->mField05, &item->mField07);
+        item->mField0C = base != NULL ? *(f32*)(base - 0x18) : 1.0f;
+        item->mField10 = base != NULL ? *(f32*)(base - 0x14) : 1.0f;
+        item->mField14 = base != NULL ? *(f32*)(base - 0x10) : 1.0f;
+        item->mVecColor = *(AnimVec3*)(ret + 4);
+        // channel A
+        f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+        f32 range;
+        if (base != NULL) {
+            range = *(f32*)(base - 0xc);
+        } else {
+            range = 0.0f;
+        }
+        item->mField18 = 1.0f - rnd * range;
+        if ((base != NULL ? *(f32*)(base - 0xc) : 0.0f) > 0.0f) {
+            item->mFlagBit04 = 1;
+        }
+        // channel B: reuse channel A's rate while the pre-scale is negative
+        if ((base != NULL ? *(f32*)(base - 8) : -1.0f) < 0.0f) {
+            item->mField1C = item->mField18;
+        } else {
+            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            f32 range;
+            if (base != NULL) {
+                range = *(f32*)(base - 8);
+            } else {
+                range = -1.0f;
+            }
+            item->mField1C = 1.0f - rnd * range;
+            item->mFlagBit04 = 1;
+        }
+        // channel C: reuse channel A's rate while the pre-scale is negative
+        if ((base != NULL ? *(f32*)(base - 4) : -1.0f) < 0.0f) {
+            item->mField20 = item->mField18;
+        } else {
+            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            f32 range;
+            if (base != NULL) {
+                range = *(f32*)(base - 4);
+            } else {
+                range = -1.0f;
+            }
+            item->mField20 = 1.0f - rnd * range;
+            item->mFlagBit04 = 1;
+        }
+        if (item->mFlagBit04 == 1) {
+            item->mField0C *= item->mField18;
+            item->mField10 *= item->mField1C;
+            item->mField14 *= item->mField20;
+        }
+        item->mField24 *= item->mField0C;
+        item->mField28 *= item->mField10;
+        item->mField2C *= item->mField14;
+        u8 idx = item->mField05 + item->mField07;
+        u16 w = *(u16*)(base + ((idx & 0xFF) * 0x10));
+        if (w != 0x4000) {
+            item->mFlagBit07 = 1;
+        } else {
+            item->mFlagBit03 = 1;
+            item->mFlagBit07 = 0;
+        }
+    } else {
         item->mField14 = 1.0f;
         item->mField10 = 1.0f;
         item->mField0C = 1.0f;
@@ -1871,75 +1915,6 @@ extern "C" void SchedAnim_InitRand3Ch(CSchedAnimItem* item, u8* base) {
         item->mField2C = 1.0f;
         item->mField28 = 1.0f;
         item->mField24 = 1.0f;
-        return;
-    }
-    u8* ret = SchedEntry_PickRandom(base, 0x10, 0, &item->mField05, &item->mField07);
-    if (base != NULL) {
-        item->mField0C = *(f32*)(base - 0x18);
-    } else {
-        item->mField0C = 1.0f;
-    }
-    if (base != NULL) {
-        item->mField10 = *(f32*)(base - 0x14);
-    } else {
-        item->mField10 = 1.0f;
-    }
-    if (base != NULL) {
-        item->mField14 = *(f32*)(base - 0x10);
-    } else {
-        item->mField14 = 1.0f;
-    }
-    f32* src24 = (f32*)((u8*)ret + 4);
-    item->mField24 = src24[0];
-    item->mField28 = src24[1];
-    item->mField2C = src24[2];
-    // channel A
-    f32 rnd = s32ToF32((s32)ml::math::mtRand()) / 2147483600.0f -
-              0.5f;
-    f32 dScale = base != NULL ? *(f32*)(base - 0xc) : 0.0f;
-    item->mField18 = 1.0f - dScale * rnd;
-    if (dScale > 0.0f) {
-        item->field_0x04 |= 0x10;
-    }
-    // channel B: reuse channel A's rate while the pre-scale is < 1.0
-    f32 dScale2 = base != NULL ? *(f32*)(base - 8) : (-1.0f);
-    if (dScale2 < 0.0f) {
-        item->mField1C = item->mField18;
-    } else {
-        f32 rnd2 = s32ToF32((s32)ml::math::mtRand()) / 2147483600.0f -
-                   0.5f;
-        item->mField1C = 1.0f - dScale2 * rnd2;
-        if (dScale2 > 0.0f) {
-            item->field_0x04 |= 0x10;
-        }
-    }
-    // channel C: reuse channel A's rate while the pre-scale is < 1.0
-    f32 dScale3 = base != NULL ? *(f32*)(base - 4) : (-1.0f);
-    if (dScale3 < 0.0f) {
-        item->mField20 = item->mField18;
-    } else {
-        f32 rnd3 = s32ToF32((s32)ml::math::mtRand()) / 2147483600.0f -
-                   0.5f;
-        item->mField20 = 1.0f - dScale3 * rnd3;
-        if (dScale3 > 0.0f) {
-            item->field_0x04 |= 0x10;
-        }
-    }
-    if (((item->field_0x04 >> 4) & 1) == 1) {
-        item->mField0C *= item->mField18;
-        item->mField10 *= item->mField1C;
-        item->mField14 *= item->mField20;
-    }
-    item->mField24 *= item->mField0C;
-    item->mField28 *= item->mField10;
-    item->mField2C *= item->mField14;
-    u8 idx = item->mField05 + item->mField07;
-    u16 w = *(u16*)(base + ((idx & 0xFF) * 0x10));
-    if (w != 0x4000) {
-        item->mFlagBit07 = 1;
-    } else {
-        item->mFlagBit03 = 1;
-        item->mFlagBit07 = 0;
     }
 }
 
@@ -1968,9 +1943,10 @@ extern "C" void SchedAnim_LerpVec24(CSchedAnimItem* item, CEntryElem* entries, u
 // vector and a random-sign direction: reset the frame state, copy the
 // selected element's vector into item+0x28 and ml::CVec3::unit into
 // item+0x34 (re-randomized when the blob mode byte is set), rescale the
-// +0x10..+0x18 factors by fresh random rates whenever the stored rate triple
-// deviates from (1,1,1), advance item+0x28 by the item velocity (+0x10),
-// decay it while the 0x0C byte is nonzero, then run the terminator check.
+// +0x10..+0x18 factors by fresh random rates whenever any of the three
+// random ranges (+0x1C..+0x24) is nonzero, advance item+0x28 by the item
+// velocity (+0x10), negate it while the 0x0C byte is nonzero, then run the
+// terminator check.
 extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, u8 arg3) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
@@ -1979,107 +1955,58 @@ extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, u8 arg3) {
     item->mField06 = 1;
     item->mByte0C = arg3;
     if (base != NULL) {
-        CEntryVecElem* ret =
-            (CEntryVecElem*)SchedEntry_PickRandom(base, 0x10, 0, &item->mField05,
-                                          &item->mField07);
-        f32 sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 0x18);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField10 = sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 0x14);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField14 = sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 0x10);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField18 = sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 0xC);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField1C = sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 8);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField20 = sc;
-    if (base != NULL) {
-        sc = *(f32*)(base - 4);
-    } else {
-        sc = 0.0f;
-    }
-    item->mField24 = sc;
-    *(AnimVec3*)&item->mPos28.x = ret->mVec;
-    *(AnimVec3*)&item->mMul34.x = schedUnit;
-    u8 signMode;
-    if (base != NULL) {
-        signMode = *(u8*)(base - 0x1B);
-    } else {
-        signMode = 0;
-    }
-    if (signMode == 1) {
-        CERand::randSignVec(&item->mMul34);
-    }
-    if (!(item->mField1C == 0.0f &&
-          item->mField20 == 0.0f &&
-          item->mField24 == 0.0f)) {
-        // Retail re-loads these floats instead of CSE-ing them
-        // with the copies taken above.
-        f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                  0.5f;
-        if (base != NULL) {
-            sc = *(f32*)(base - 0xC);
-        } else {
-            sc = 0.0f;
+        CEntryVecElem* ret = (CEntryVecElem*)SchedEntry_PickRandom(
+            base, 0x10, 0, &item->mField05, &item->mField07);
+        item->mField10 = base != NULL ? *(f32*)(base - 0x18) : 0.0f;
+        item->mField14 = base != NULL ? *(f32*)(base - 0x14) : 0.0f;
+        item->mField18 = base != NULL ? *(f32*)(base - 0x10) : 0.0f;
+        item->mField1C = base != NULL ? *(f32*)(base - 0xC) : 0.0f;
+        item->mField20 = base != NULL ? *(f32*)(base - 8) : 0.0f;
+        item->mField24 = base != NULL ? *(f32*)(base - 4) : 0.0f;
+        *(AnimVec3*)&item->mPos28.x = ret->mVec;
+        *(AnimVec3*)&item->mMul34.x = schedUnit;
+        if ((base != NULL ? *(u8*)(base - 0x1B) : 0) == 1) {
+            CERand::randSignVec(&item->mMul34);
         }
-        item->mField1C = 1.0f - rnd * sc;
-        rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-              0.5f;
-        if (base != NULL) {
-            sc = *(f32*)(base - 8);
-        } else {
-            sc = 0.0f;
+        if (item->mField1C || item->mField20 || item->mField24) {
+            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            f32 range;
+            if (base != NULL) {
+                range = *(f32*)(base - 0xC);
+            } else {
+                range = 0.0f;
+            }
+            item->mField1C = 1.0f - rnd * range;
+            rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            if (base != NULL) {
+                range = *(f32*)(base - 8);
+            } else {
+                range = 0.0f;
+            }
+            item->mField20 = 1.0f - rnd * range;
+            rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            if (base != NULL) {
+                range = *(f32*)(base - 4);
+            } else {
+                range = 0.0f;
+            }
+            item->mField24 = 1.0f - rnd * range;
+            item->mField10 *= item->mField1C;
+            item->mField14 *= item->mField20;
+            item->mField18 *= item->mField24;
+            item->mFlagBit04 = 1;
         }
-        item->mField20 = 1.0f - rnd * sc;
-        rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-              0.5f;
-        if (base != NULL) {
-            sc = *(f32*)(base - 4);
-        } else {
-            sc = 0.0f;
+        nw4r::math::VEC3Add(item->mPos28, item->mPos28, item->mVel10);
+        if (item->mByte0C != 0) {
+            nw4r::math::VEC3Scale(item->mPos28, item->mPos28, -1.0f);
         }
-        item->mField24 = 1.0f - rnd * sc;
-        item->field_0x04 |= 0x10;
-        item->mField10 *= item->mField1C;
-        item->mField14 *= item->mField20;
-        item->mField18 *= item->mField24;
-    }
-    item->mPos28.x += item->mField10;
-    item->mPos28.y += item->mField14;
-    item->mPos28.z += item->mField18;
-    if (item->mByte0C != 0) {
-        item->mPos28.x *= (-1.0f);
-        item->mPos28.y *= (-1.0f);
-        item->mPos28.z *= (-1.0f);
-    }
-    u8 idx = item->mField05 + item->mField07;
-    u16 w = *(u16*)(base + ((u32)idx << 4));
-    if (w != 0x4000) {
-        item->mFlagBit07 = 1;
-    } else {
-        item->mFlagBit03 = 1;
-        item->mFlagBit07 = 0;
-    }
+        u8 idx = item->mField05 + item->mField07;
+        if (*(u16*)(base + idx * 0x10) != 0x4000) {
+            item->mFlagBit07 = 1;
+        } else {
+            item->mFlagBit03 = 1;
+            item->mFlagBit07 = 0;
+        }
     } else {
         item->mPos28.z = 0.0f;
         item->mPos28.y = 0.0f;
@@ -2138,11 +2065,11 @@ extern "C" void SchedAnim_AdvanceQuad(CSchedAnimItem* item, CEntryElem* entries,
 }
 
 // Initialize one anim item from a 0x10-stride entry blob (color variant):
-// reset the frame state, validate the four floats preceding the blob against
-// 1.0, then either snap the rate quad (+0x0C..+0x18) to the pool upper bound
-// or rebuild it from mtRand draws blended with those floats, copy the selected
-// element's color halfword/float data into item+0x1C..+0x20, set the 0x10
-// rate flag, and run the usual terminator check.
+// reset the frame state, pick the entry run, then either set the rate slots
+// (+0x0C..+0x18, +0x24) to 1.0 when all four floats preceding the blob are
+// neutral, or rebuild them from mtRand draws scaled by those floats (setting
+// the 0x10 rate flag). Copy the selected element's color halfwords/float into
+// item+0x1C..+0x20 and run the usual terminator check.
 extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
@@ -2153,74 +2080,63 @@ extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base) {
     CEntryVecElem* ret =
         (CEntryVecElem*)SchedEntry_PickRandom(base, 0x10, 0, &item->mField05,
                                       &item->mField07);
-    f32 v14 = (base != NULL) ? *(f32*)(base - 0x14) : 0.0f;
-    bool eq;
-    if (v14 == 0.0f) {
-        // fcmpo/bgt: continues only when not greater (lt/eq/unordered)
-        f32 v10 = (base != NULL) ? *(f32*)(base - 0x10) : (-1.0f);
-        if (!(v10 > 0.0f)) {
-            f32 v0C = (base != NULL) ? *(f32*)(base - 0xC) : (-1.0f);
-            if (!(v0C > 0.0f)) {
-                f32 v08 =
-                    (base != NULL) ? *(f32*)(base - 8) : 0.0f;
-                eq = (v08 == 0.0f);
-            } else {
-                eq = false;
-            }
-        } else {
-            eq = false;
-        }
-    } else {
-        eq = false;
-    }
-    if (eq) {
-        f32 c = 1.0f;
-        item->mField24 = c;
-        item->mField18 = c;
-        item->mField14 = c;
-        item->mField10 = c;
-        item->mField0C = c;
-    } else {
-        // These floats are re-loaded rather than reused from the
-        // validation reads above.
-        f32 s10 = (base != NULL) ? *(f32*)(base - 0x10)
-                                 : (-1.0f);
-        f32 s0C = (base != NULL) ? *(f32*)(base - 0xC)
-                                 : (-1.0f);
-        if (s10 < 0.0f && s0C < 0.0f) {
+    if ((base != NULL ? *(f32*)(base - 0x14) : 0.0f) ||
+        (base != NULL ? *(f32*)(base - 0x10) : -1.0f) > 0.0f ||
+        (base != NULL ? *(f32*)(base - 0xC) : -1.0f) > 0.0f ||
+        (base != NULL ? *(f32*)(base - 8) : 0.0f)) {
+        if ((base != NULL ? *(f32*)(base - 0x10) : -1.0f) < 0.0f &&
+            (base != NULL ? *(f32*)(base - 0xC) : -1.0f) < 0.0f) {
             item->mField14 = 1.0f;
             item->mField10 = 1.0f;
             item->mField0C = 1.0f;
-            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                      0.5f;
-            f32 sc = (base != NULL) ? *(f32*)(base - 0x14)
-                                    : 0.0f;
-            item->mField24 = 1.0f - rnd * sc;
+            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            f32 range;
+            if (base != NULL) {
+                range = *(f32*)(base - 0x14);
+            } else {
+                range = 0.0f;
+            }
+            item->mField24 = 1.0f - rnd * range;
         } else {
-            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                      0.5f;
-            f32 sc = (base != NULL) ? *(f32*)(base - 0x14)
-                                    : 0.0f;
-            item->mField0C = 1.0f - rnd * sc;
-            rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                  0.5f;
-            sc = (base != NULL) ? *(f32*)(base - 0x10)
-                                : (-1.0f);
-            item->mField10 = 1.0f - rnd * sc;
-            f32 c = 1.0f;
-            item->mField24 = c;
-            rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                  0.5f;
-            sc = (base != NULL) ? *(f32*)(base - 0xC)
-                                : (-1.0f);
-            item->mField14 = c - rnd * sc;
+            f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            f32 range;
+            if (base != NULL) {
+                range = *(f32*)(base - 0x14);
+            } else {
+                range = 0.0f;
+            }
+            item->mField0C = 1.0f - rnd * range;
+            rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            if (base != NULL) {
+                range = *(f32*)(base - 0x10);
+            } else {
+                range = -1.0f;
+            }
+            item->mField10 = 1.0f - rnd * range;
+            rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+            if (base != NULL) {
+                range = *(f32*)(base - 0xC);
+            } else {
+                range = -1.0f;
+            }
+            item->mField24 = 1.0f;
+            item->mField14 = 1.0f - rnd * range;
         }
-        f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f -
-                  0.5f;
-        f32 sc = (base != NULL) ? *(f32*)(base - 8) : 0.0f;
-        u8 flag = item->field_0x04 | 0x10;
-        item->mField18 = 1.0f - rnd * sc;
-        item->field_0x04 = flag;
+        f32 rnd = (f32)ml::math::mtRand() / 2147483600.0f - 0.5f;
+        f32 range;
+        if (base != NULL) {
+            range = *(f32*)(base - 8);
+        } else {
+            range = 0.0f;
+        }
+        item->mField18 = 1.0f - rnd * range;
+        item->mFlagBit04 = 1;
+    } else {
+        item->mField24 = 1.0f;
+        item->mField18 = 1.0f;
+        item->mField14 = 1.0f;
+        item->mField10 = 1.0f;
+        item->mField0C = 1.0f;
     }
     // Color bytes arrive as u16 halves; the truncating stores emit lhz/stb.
     u16* cw = (u16*)((u8*)ret + 4);
@@ -2484,7 +2400,7 @@ void CSchedAnimItem::HsvToRgb(AnimVec3* out, const AnimVec3* hsv, f32 mul) {
 // [.bss] 0x80660038-0x80661748 (0x1710 = 5904B) zero-fill
 u8 lbl_eu_80660038[2880];
 u8 lbl_eu_80660B78[2880];
-u8 sTexLoadCache[96];
+CTexLoadCacheEntry sTexLoadCache[8];
 CScheduleItemPool sScheduleItemPool;
 CEffectPool sEffectPool;
 CEffectNodePool sEffectNodePool;

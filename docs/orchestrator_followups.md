@@ -4948,3 +4948,38 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   from 64-70% to ~99.4%; the rest is a count/last register swap. CEffectObj is padded to
   its real 0x22C size so CEffectPool holds CEffectObj* directly (CEffectObject removed).
   ClaimConstruct's failure path is SchedFx_ReleaseIndex inlined.
+
+## Scheduler and BDAT helpers, second pass (SCHED-RAND3CH/RESOLVE/SPLINE14/POSDIR/TEXCACHE, K135-BDATCOL/RANK6, 2026-12-16)
+
+- Behaviour fixes found while matching code_804DEDA8: SchedEntry_ResolveElem took the
+  modulo with the wrong element's limit, passed the advance count by value and read the
+  channel byte from the third pick instead of the first. SchedAnim_UpdateSpline14 read
+  its mode word from +0x00 (it is +0x0C, now CSchedAnimItem::mSplineMode), missed the
+  early return on a negative rate and checked the wrong spline window slot.
+- SchedRes_FindOrClaim matches through a bool-returning scan helper (SchedRes_IsLoaded);
+  retail's li 1 / li 0 + test is that inline. A goto version also matched but goto is a
+  smell counter, so the helper landed with a single_use_inline allowance (FQ-060).
+- SchedAnim_AdvanceColor8 (92% to 99.7%): channel B rounds to 0.1 steps through a
+  volatile u16 that retail stores to the stack and never reads back. The last 4 lines are
+  a float register swap.
+- sTexLoadCache is now CTexLoadCacheEntry[8] (same .bss size and address) and
+  SchedTexLoadCached indexes it directly, which is retail's addressing. A register
+  colouring difference is left.
+- CVec3 operator+: SchedAnim_EvalSpline in monolib fits an operator+ built on add() (temp
+  plus copy), while kyoshin CfGimmickWarp and CfObjectModel fit the current header. The
+  libraries look like they were built against different header versions; the header is
+  unchanged (the CVEC3-ADD trial was rejected on extab).
+- code_80135FDC: the BDAT column getters hoist the column string, keep the table pointer
+  in one local and test it once (MapSexFlagGroup, LookupItemTypeTable exact;
+  BuildItemNameStr and BdatGetRankByName left with callee-saved register colouring).
+  MapValueToRank6 is a switch now (no goto); its body and GetLandmarkMapId's are inline
+  helpers that BdatGetRankByName also inlines. PaneMatGetS16QuadByName inlines a copy of
+  PaneMatGetS16Quad's body (PaneTevColorS10, single_use_inline allowance under FQ-060;
+  the unit builds with -inline noauto, so the copy comes from an inline helper).
+- AccumPaneWorldPos/B and ScalePaneWorldPos look like one recursive inline function
+  expanded three levels, with out-of-line calls to code80135FDC_setVec3, copyVEC3 and
+  Vec3AddInto at the depth limit (retail emits those copies right after it). That needs
+  the unit's inline flags worked out first; left open.
+- Left for the register pass: SchedAnim_InitRandDir14 (a constant 1 is kept in r29 across
+  PickRandom), SchedRes_AllocEntries, UpdateSpline14, the Claim* trio, AdvanceQuad,
+  RerollSlots, TintColor.

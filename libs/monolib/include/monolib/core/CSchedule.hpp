@@ -26,7 +26,9 @@ struct CScheduleFlags {
     u16 b10 : 1; // 0x0400: destroy request (Init flags_a)
     u16 b9 : 1;  // 0x0200: Init flags_b
     u16 b8 : 1;  // 0x0100: paused
-    u16 : 8;
+    u16 : 1;
+    u16 b6 : 1;  // 0x0040: set by SchedEntry_ResolveElem on a 0xFF channel byte
+    u16 : 6;
 };
 
 // Schedule entry: {u16 type, u16 flags}

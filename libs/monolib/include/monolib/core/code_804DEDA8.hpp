@@ -123,6 +123,7 @@ struct CSchedAnimItem {
             u16 mSlot0E;
         };
         AnimVec4 mQuad0C; // 0x0C: 16-byte quad view spanning +0x0C..+0x1B
+        u32 mSplineMode;  // 0x0C: SchedAnim_UpdateSpline14 mode word (9-11 = spline)
         struct { // byte/extended-float view used by SchedAnim_AdvanceQuad
             u8 mByte0C;       // 0x0C: low byte of the first scale float
             u8 _pad0D[3];     // 0x0D..0x0F

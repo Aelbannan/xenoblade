@@ -4847,3 +4847,26 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     32-byte larger retail frame in SetupMatrixPair.
   - Changing monolib `CVec3::operator+` to suit this unit regressed kyoshin, so it was
     reverted: the two libraries were probably built against different header versions.
+- code_804CC2B8 (scene render pass, 2026-12-16):
+  - SetupAxisRotation: the old C mapped the switch cases to the wrong rotation types; retail
+    is Z-only for 0/1/6/7, euler by the sub's order (0x48) for 2/3/8/9, aim-built euler for
+    4/10 and the scene's own euler for 5 (behaviour fix). The hand-written jump-table data
+    block was removed; MWCC now emits the table itself.
+  - ApplySceneMatrix: retail normalises the matrix columns when it is NOT identity (the old C
+    had the test inverted) and clamps `m[2][0]` before getRotXYZ (the old C clamped `[2][3]`).
+  - UpdateLightColor: the gate is flag bit 14 (was 13) and the far fade range is `f06 - f04`
+    (sign was flipped). CF700Obj was folded into MatFlags (same object at scene 0x08).
+    Landed with `single_use_inline +2` (EffFxSampleLightTint, EffFxFadeAlpha): each is a
+    self-contained step with retail's inline shape (FQ-060).
+  - ChainStrip: the old C reused the `index` texture-slot argument as the chain loop counter;
+    retail counts its own `s16 i` from 0. The scroll bit for texture B is AnimProcFlags
+    `mode & 2` (0x40); the old C tested 0x08 (ChainStrip, SceneQuad) and 0x10 (Type8Trail).
+  - MWCC notes: `if (f)` on a float gives retail's fcmpu operand order where `!= 0.0f`
+    reverses it; CVec3's copy constructor copies floats (lfs/stfs) while its implicit
+    assignment copies words, so `ml::CVec3 v; v = x;` gives the word copy; a default passed
+    as a parameter is hoisted, a literal at the use keeps the branchy ternary.
+  - BuildScaleMatrix matches with plain `(f32)` casts and float literals; the old
+    `fconvS32` wrapper reversed the multiply operands.
+  - Still open: the ApplyNodeSpace class switch (retail splits around case 8, ours around
+    4..7; explicit empty cases do not change it), the two-case texgen switch shape, and
+    retail keeping the strip colours in memory (our byte-copy version gets scalarised).

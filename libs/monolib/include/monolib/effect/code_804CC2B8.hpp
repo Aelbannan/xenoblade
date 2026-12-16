@@ -48,7 +48,7 @@ extern "C" void lytBindRefreshMatrix(void* obj, void* node);
 extern "C" void lytBindRefreshTrans(void* obj, void* node);
 extern "C" void lytBindSetupForPane(void* obj, u32 a, u32 b, u32 c, u32 d);
 extern "C" U16Pair* SchedRes_EntryByIndex(const void* p);
-extern "C" void CERotZMatrix(Mtx* out);
+extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 extern "C" void CERotEulerXYZ(Mtx* out, const Vec* angles);
 

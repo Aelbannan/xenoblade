@@ -445,9 +445,10 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
         return result;
     }
 
+    CachedStreamReader& reader = pCtx->mReader;
+    CachedStreamReader* pReader = &reader;
     int status = 3;
-    CachedStreamReader* pReader = &pCtx->mReader;
-    pCtx->mReader.Attach(pArchive, size);
+    reader.Attach(pArchive, size);
     while (status == 3) {
         switch (pCtx->field_0xC) {
         case 0:
@@ -839,7 +840,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     // computes): glyphs per group (A) and the three group counts B/C/D.
     FontGlyphGroupsAcs groups;
     groups.field_0x0 = pCursor;
-    groups.field_0x4 = pBlockRaw;
+    groups.field_0x4 = pCursor + 0x10;
 
     int bCnt = pBlock->groupBCount;
     u32 strideB = ((bCnt + 31) / 32) * 4;

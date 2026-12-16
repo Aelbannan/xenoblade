@@ -13,6 +13,25 @@
 // sColiWorkArea anchor because they are defined in the same TU.
 struct CColiMover;
 
+// Collision query box: min corner (lbl_eu_8065F3F0), then max corner and
+// half-extents followed by the tail word of the retail 0x1C bss block.
+// Both defined in code_804BC9EC.cpp.
+struct ColiQueryVec {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct ColiQueryBounds {
+    ColiQueryVec max;   // 0x00
+    ColiQueryVec ext;   // 0x0C
+    u32 field_0x18;     // 0x18
+};
+
+extern ColiQueryVec lbl_eu_8065F3F0;
+extern ColiQueryBounds sColiQueryBounds;
+
+
 struct CColiMgr {
     ml::CVec3 rayOrigin;                  // 0x00 - ray offset / plane offset
     ml::CVec3 rayDir;                     // 0x0C - ray direction

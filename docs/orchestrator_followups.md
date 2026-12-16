@@ -4998,3 +4998,41 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   RecomputeSlotField walks the mBaseB list as CScnEnvLgtCtrlWorkEnt3C.
 - Left for the register pass: scnLgtReadLightDataWords/Raw (a 576-way store-order search
   found nothing exact; best was 4 lines off).
+- CfNandManager: MWCC ignores `__attribute__((packed))`, so the old packed CfNandEntryHead
+  was 0x2C bytes and shifted every later field of the work entries and save images by 4
+  (by 0x38 across the 14 entries). The head is now u16 + three 12-byte halfword records
+  (retail copies them as word pairs), with the 0x28..0xE8 and 0xE8..0x17A ranges as
+  whole-struct copies; the source-entry gaps are corrected to retail offsets (0x177C,
+  0x17CC, 0x34D4). The CActorParam at source +0x17C is embedded (retail calls its vtable
+  through the entry address); the entry still reads it as a pointer word, left open.
+- NandImageMake returns int and fills each tagged region in retail order (FLAG, GAME, TIME,
+  PCPM, CAMD, ITEM, WTHR, SNDS, MINE, THUM, TBOX, OPTD). Retail keeps image+0x10000 and
+  image+0x20000 in callee-saved registers across the calls; ours rebuilds them, left for
+  the register pass. NandDownsample reads 4x4-tiled RGBA8 and writes tiled RGB565 with a
+  rounded nearest-pixel scale; the 164x116 size is held in int locals (retail converts
+  them at run time).
+- Collision mover unit (coli/code_804B59C8): the 0x3E8 .data block that was
+  sColiStageConfigTable is 83 compiler-made member-function-pointer constants
+  ({0, -1, fn}), one per `state->cb = &CColiMoverState::fn;` expression in creation
+  order. The callbacks are now CColiMoverState members (typedefs TriCb, QueryCb, HitCb,
+  ListCb, GateCb) and the old views (CColiSrc, CColiThing, CColiVolume, CColiObj,
+  CColiEntry, CColiEntry2, CColiRegObj, CColiBitObj) are gone; symbols.txt carries the
+  constants as scope:local @N objects. Eleven constants between segVolumePass's and
+  updownRayPass's are referenced by no retail code: a sibling pass (sampleInFront +
+  appendQryIdx4) that the linker dead-stripped. It is restored as segVolumeFrontPass and
+  the linked view drops its code.
+- MWCC aliasing: a `const T*` input parameter lets MWCC hoist loads above stores; retail
+  allocMoverTbl and regColiVolume keep the interleaved order, so CColiInEntry is passed
+  non-const. obbVolumePass seeds the query AABB from lbl_eu_8065F3F0 /
+  sColiQueryBounds.max (it read past the old table before); those are ColiQueryVec while
+  CColiMgr uses ml::CVec3, so the copy goes through a reference cast. Unifying the
+  query-box types across code_804BAE10/code_804BC9EC is left open.
+- Renamed lbl_eu_80665988 -> sColiHitCount and lbl_eu_8065F428 -> sColiHitList (the
+  32-entry hit list filled by appendScnEntA/B). Still open in the unit: the GQR5 s16
+  window in every pass function (mtgqr before Coli_CheckFlag) and the pass functions'
+  register allocation.
+- The coli unit's .data split now ends at 0x8056F8EC: retail's last word before
+  0x8056F8F0 is the next TU's 8-byte alignment pad (data allowance 4, same as
+  CfResPcImpl). The 83 @N names in symbols.txt follow the compiler's numbering and need a
+  resync when an edit earlier in the TU shifts it (objdiff pairs data by name). JP still
+  carries the block as lbl_80572D50; left as is.

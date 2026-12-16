@@ -344,29 +344,25 @@ struct CfNandPlayerC4 {
     CfNandSub4EC* mTarget0; // player+0xC4: CfObjectMove::mTarget[0] (see CfObjectMove.hpp); null-checked before the flag read in NandPackEntry
 };
 
-// Unaligned head fields of a work entry (offsets 0x02..0x24 are 2-mod-4),
-// kept in a minimal packed substruct so the rest of the entry stays naturally
-// aligned (MWCC needs aligned arrays to emit its word-pair copy loops).
-struct __attribute__((packed)) CfNandEntryHead {
+// Records copied whole between a live work entry and its save image. The
+// 12-byte records sit at halfword offsets (+0x02/+0x0E) and at +0x1C.
+struct CfNandEntryRec12 { u16 h[6]; };
+struct CfNandEntryBlk028 { u32 w[48]; }; // +0x28..+0xE8
+struct CfNandEntryBlk0E8 { u16 h[73]; }; // +0xE8..+0x17A
+
+struct CfNandEntryHead {
     u16 f000;
-    u32 f002;
-    u32 f006;
-    u32 f00A;
-    u32 f00E;
-    u32 f012;
-    u32 f016;
+    CfNandEntryRec12 f002;
+    CfNandEntryRec12 f00E;
     u16 gap01A;
-    u32 f01C;
-    u32 f020;
-    u32 f024;
+    CfNandEntryRec12 f01C;
 }; // 0x28
 
 // One 0x304-byte destination entry built by NandPackEntry.
 struct CfNandWorkEntryDst {
     CfNandEntryHead head;
-    u32 arr028[48]; // 0x28..0xE7
-    u32 arr0E8[36]; // 0xE8..0x177
-    u16 f178;
+    CfNandEntryBlk028 blk028; // 0x28
+    CfNandEntryBlk0E8 blk0E8; // 0xE8
     u16 gap17A;
     u32 f17C;
     f32 f180;
@@ -428,16 +424,15 @@ struct CfNandWorkEntryDst {
 // One 0x3DD4-byte source entry read by NandPackEntry.
 struct CfNandWorkEntrySrc {
     CfNandEntryHead head;
-    u32 arr028[48]; // 0x28..0xE7
-    u32 arr0E8[36]; // 0xE8..0x177
-    u16 f178;
+    CfNandEntryBlk028 blk028; // 0x28
+    CfNandEntryBlk0E8 blk0E8; // 0xE8
     u16 gap17A;
     u32 subSlot; // 0x17C: vtable slot dispatched at +0x224 via CActorParam::CActorParam_getBattleParams()
-    u8 gap180[0x159C]; // 0x180..0x177B
+    u8 gap180[0x15FC]; // 0x180..0x177B
     u32 f177C;
     u32 f1780;
     u32 f1784;
-    u8 gap1788[0x1D4C]; // 0x1788..0x17CB
+    u8 gap1788[0x44]; // 0x1788..0x17CB
     u32 f17CC;
     f32 f17D0;
     f32 f17D4;
@@ -479,6 +474,7 @@ struct CfNandWorkEntrySrc {
     u32 f1838;
     u32 f183C;
     u32 f1840;
+    u8 gap1844[0x1C90]; // 0x1844..0x34D3
     s16 f34D4;
     s16 f34D6;
     u32 f34D8;
@@ -541,25 +537,11 @@ struct CfNandSndArea {
 // Camera settings block at image +0x11F30 (filler writes through +0xC).
 struct CfNandCamBlock {
     u8 _pad0[0xC];
-    u32 f0C;
-};
-
-// Node of the circular save-name directory chain rooted by getReslistC48.
-struct CfNandNameNode {
-    CfNandNameNode* mNext; // 0x00
-    CfNandNameNode* mPrev; // 0x04
-
-    u32 f0C;
-    u32 f10;
-    u32 f14;
-    f32 f18;
-    u32 f1C;
-    u16 f20;
-    u8 f22;
-    u8 f23;
+    f32 f0C;
 };
 
 // Container whose +0x04 roots the circular name-directory chain.
+struct CfNandNameNode;
 struct CfNandNameRoot {
     u8 _pad0[4];
     CfNandNameNode* mNext;
@@ -589,6 +571,14 @@ struct __attribute__((packed)) CfNandSaveNameEntry {
     u8 f1E;
     u8 f1F;
 }; // 0x1C
+
+// Node of the circular save-name directory chain rooted by getReslistC48; the
+// payload after the links is saved as-is (minus its +0x00 word).
+struct CfNandNameNode {
+    CfNandNameNode* mNext;    // 0x00
+    CfNandNameNode* mPrev;    // 0x04
+    CfNandSaveNameEntry data; // 0x08
+}; // 0x24
 
 struct CfNandSaveNameTable {
     s32 count; // live entry counter (kept at table+0)

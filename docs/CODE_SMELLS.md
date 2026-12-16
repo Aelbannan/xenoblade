@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4081 |
-| extern "C" declarations (non-lbl_*, imports) | 1282 |
+| extern "C" (total lines) | 4059 |
+| extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
-| `self`/register-style params | 1109 |
-| `void*` (params + locals) | 3359 |
-| raw pointer offset arithmetic | 831 |
+| `self`/register-style params | 1085 |
+| `void*` (params + locals) | 3356 |
+| raw pointer offset arithmetic | 824 |
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2200 |
-| member functions written as free `Owner_name(Owner*)` functions | 369 |
+| member functions written as free `Owner_name(Owner*)` functions | 366 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4924 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 12880 | 1953420 |
-| **clean** | 5384 | 864304 |
-| accepted but dirty | 2035 | 417272 |
-| accepted, body unlocated | 5461 | 671844 |
+| **clean** | 5387 | 865216 |
+| accepted but dirty | 2031 | 416320 |
+| accepted, body unlocated | 5462 | 671884 |
 
 - Clean TUs (every target clean): **73** / 665
 
@@ -62,12 +62,12 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 846 |
 | extC-def | 563 |
-| reint-cast | 506 |
-| pseudo-member | 180 |
-| self | 161 |
+| reint-cast | 504 |
+| pseudo-member | 178 |
+| self | 160 |
 | goto | 135 |
 | extC-decl | 128 |
-| ptr-arith | 93 |
+| ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
 | rN | 16 |
@@ -96,15 +96,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1665  |  inside accepted functions: **321**  |  unmatched: 1344
+- expression sites: 1656  |  inside accepted functions: **320**  |  unmatched: 1336
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 580 | 157 |
+| `cast_byte_ptr_arith` | 574 | 156 |
 | `ptr_offset_deref` | 369 | 69 |
 | `cast_byte_offset_deref` | 328 | 33 |
 | `reinterpret_arith` | 187 | 35 |
-| `subscript_on_cast` | 185 | 17 |
+| `subscript_on_cast` | 182 | 17 |
 | `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -150,7 +150,7 @@ Top TUs by view debt:
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 7 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 11 | 1 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 10 | 14 | 23 | 8 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
@@ -461,7 +461,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 7 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 19 | 28 | 1 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 47 | 0 |
+| src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 19 | 28 | 1 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 48 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfRes.cpp | 6 | 22 | 60 | 65 | 14 | 0 | 0 | 0 | 2 | 44 | 3 | 0 | 0 | 0 | 3 | 0 |
@@ -730,17 +730,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/coli/code_804B59C8.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 30,
+  "extern_c_nonlbl_decl": 10,
   "extern_c_nonlbl_def": 14,
   "init_side_effect": 0,
-  "pseudo_member": 5,
-  "ptr_arith": 7,
-  "ptr_sites": 11,
-  "ptr_sites_accepted": 1,
+  "pseudo_member": 2,
+  "ptr_sites": 1,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "self_params": 47,
-  "void_ptr": 11
+  "self_params": 23,
+  "void_ptr": 8
  },
  "libs/monolib/src/coli/code_804BAE10.cpp": {
   "asm_insn_shim": 0,
@@ -4898,7 +4896,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 28,
-  "ptr_sites": 47,
+  "ptr_sites": 48,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 19

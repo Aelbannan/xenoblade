@@ -6541,6 +6541,14 @@ emitted.
 - Confidence: repo_proven (hexdiff; standalone MWCC compiles confirm the slot order and body schedule).
 - Applies to/a.k.a.: `char tmp[N*12]` + `Copy…Bytes` swap shuffles, "two identical copy functions", mystery 3x copy-ctor sequences.
 
+## Pure reg-swap cycles: name the shared subexpression and order locals by target color (Wii/1.1, repo_proven, 2026-12-15)
+- Symptom:   A small function differs only by a 3-cycle of volatile GPRs, stable across `-O`/flags and declaration permutations.
+- Cause:     Compiler CSE temps (shared subexpressions) are numbered after all named locals and therefore colored first under MWCC's reverse-order select; a temp sharing an expression with a lower-color value can steal that value's color and rotate the cycle. Named locals color in declaration order (first declared = highest vreg = colored first).
+- Fix:       Eliminate the CSE temp by assigning the shared subexpression to a named local and deriving the other use from it (same instruction selection, e.g. `left_shift = src_offset << 3` keeps `rlwinm`), replace reused locals (e.g. loop counter) with separate named locals when their target colors differ, and declare locals in the retail selection order (the order of their target physical colors/blocking dependencies).
+- Result:    `__copy_longs_rev_unaligned` 97.91% → FULL_MATCH (0 reg-swaps), 4/4 unit; trace replay confirmed ordering is the only graph lever.
+- Confidence: repo_proven (standalone MWCC Wii/1.1 compile + oracle trace replay + hexdiff/cycle).
+- Applies to/a.k.a.: pure reg-swap Chaitin cycles, CSE temps outpricing named locals, shared shift masks, `mem_funcs.c` copy loops.
+
 ## Dead-stripped TU helper controls orphan .sdata2 literal-pool prefix (GC/3.0a5.2, repo_proven, 2026-12-15)
 - Symptom:   Function instruction bytes/relocs are 100%, but pool relocations resolve to wrong addresses and the TU `.sdata2` layout is rotated/short (e.g. nw4r snd_StrmPlayer UpdateVoiceParams: 13 wrong-address relocs; pool `[1.0f,127,0,63,magicU,magicS]` vs retail `[0,pad,magicS,magicU,1,127,63]`).
 - Cause:     MWCC registers a TU function's float literals first (source order), then int→float conversion magic doubles (cast order). Retail's orphan pool prefix came from an earlier SDK helper the linker dead-stripped; weak_dedup's linked view keeps that helper's local pool bytes when the retail slice contains them, but a source reconstruction without the helper emits a rotated/short pool.

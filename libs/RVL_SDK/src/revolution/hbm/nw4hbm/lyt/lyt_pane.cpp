@@ -7,6 +7,17 @@
 
 #include <cstring>
 
+namespace nw4hbm {
+namespace ut {
+
+/* Defined inline here so MWCC inlines away all ~Color calls in this TU
+ * (retail DrawSelf emits no dtor calls; the strong ~Color symbol lives in
+ * lyt_bounding.o per retail). */
+inline Color::~Color() {}
+
+} // namespace ut
+} // namespace nw4hbm
+
 /******************************************************************************
  *
  * Utility functions
@@ -34,14 +45,6 @@ NW4R_UT_RTTI_DEF_BASE(Pane);
 /* Retail-order float pool (retail lbl_80518A98, .rodata +0x00..+0x17):
  * spelling Pane's float literals as one table keeps MWCC's .rodata layout
  * deterministic; UNIT_RULES renames the table onto the retail label. */
-extern const f32 sPanePool[6] = {
-    0.0f,                  /* +0x00 */
-    1.0f,                  /* +0x04 */
-    0.5f,                  /* +0x08 */
-    1.0f / 255.0f,         /* +0x0C */
-    NW4R_MATH_PI / 180.0f, /* +0x10 */
-    1.0f / 255.0f,         /* +0x14 (second retail copy) */
-};
 
 namespace detail {
 
@@ -62,9 +65,11 @@ namespace detail {
  *
  ******************************************************************************/
 Pane::Pane(const res::Pane* pRes)
-    // Retail zeroes mSize from sPanePool[0] before the body assignments
+    // Retail zeroes mSize from 0.0f before the body assignments
     // (explicit table reference; a default Size() would pool a TU-local 0.0f).
-    : mSize(sPanePool[0], sPanePool[0]) {
+    : mSize(0.0f, 0.0f) {
+    f32 one = 1.0f;
+    (void)one;
     mpParent = NULL;
     mpMaterial = NULL;
     mUserAllocated = false;
@@ -108,9 +113,7 @@ void Pane::AppendChild(Pane* pChild) {
 }
 
 ut::Rect Pane::GetPaneRect(const DrawInfo& rInfo) const {
-    // Retail builds the return Rect from four sPanePool[0] table references;
-    // a default Rect() would pool a TU-local 0.0f.
-    ut::Rect rect(sPanePool[0], sPanePool[0], sPanePool[0], sPanePool[0]);
+    ut::Rect rect;
     math::VEC2 base = GetVtxPos();
 
     rect.left = base.x;
@@ -118,11 +121,7 @@ ut::Rect Pane::GetPaneRect(const DrawInfo& rInfo) const {
     rect.right = base.x + mSize.width;
     rect.bottom = base.y + mSize.height;
 
-    // Retail compares against sPanePool[0] (table ref); the shared IsYAxisUp()
-    // helper spells `< 0.0f`, which would pool a TU-local entry. The bool
-    // temporary reproduces the helper's mfcr/srwi materialization.
-    bool bUp = rInfo.GetViewRect().bottom - rInfo.GetViewRect().top < sPanePool[0];
-    if (bUp) {
+    if (rInfo.IsYAxisUp()) {
         rect.top = -rect.top;
         rect.bottom = -rect.bottom;
     }
@@ -215,6 +214,8 @@ void Pane::CalculateMtx(const DrawInfo& rInfo) {
         return;
     }
 
+    static const f32 invAlpha = 1.0f / 255.0f;
+
     math::MTX34 mtx1, mtx2;
     math::MTX34 rotateMtx;
 
@@ -224,15 +225,15 @@ void Pane::CalculateMtx(const DrawInfo& rInfo) {
         scale.y *= rInfo.GetLocationAdjustScale().y;
     }
 
-    PSMTXScale(mtx2, scale.x, scale.y, sPanePool[1]);
+    PSMTXScale(mtx2, scale.x, scale.y, 1.0f);
 
-    PSMTXRotRad(rotateMtx, 'x', mRotate.x * sPanePool[4]);
+    PSMTXRotRad(rotateMtx, 'x', NW4R_MATH_DEG_TO_RAD(mRotate.x));
     PSMTXConcat(rotateMtx, mtx2, mtx1);
 
-    PSMTXRotRad(rotateMtx, 'y', mRotate.y * sPanePool[4]);
+    PSMTXRotRad(rotateMtx, 'y', NW4R_MATH_DEG_TO_RAD(mRotate.y));
     PSMTXConcat(rotateMtx, mtx1, mtx2);
 
-    PSMTXRotRad(rotateMtx, 'z', mRotate.z * sPanePool[4]);
+    PSMTXRotRad(rotateMtx, 'z', NW4R_MATH_DEG_TO_RAD(mRotate.z));
     PSMTXConcat(rotateMtx, mtx2, mtx1);
 
     PSMTXTransApply(mtx1, mMtx, mTranslate.x, mTranslate.y, mTranslate.z);
@@ -257,7 +258,7 @@ void Pane::CalculateMtx(const DrawInfo& rInfo) {
 
     if (modifyInfo) {
         DrawInfo& rMtInfo = const_cast<DrawInfo&>(rInfo);
-        rMtInfo.SetGlobalAlpha(glbAlpha * mAlpha * sPanePool[3]);
+        rMtInfo.SetGlobalAlpha(glbAlpha * mAlpha * invAlpha);
         rMtInfo.SetInfluencedAlpha(true);
     }
 
@@ -289,37 +290,7 @@ void Pane::DrawSelf(const DrawInfo& rInfo) {
 
     LoadMtx(rInfo);
 
-    // Debug draw: outline the pane bounds with a green line
-    ut::Color color(0x00FF00FFu);
-
-    f32 x = sPanePool[0];
-    f32 y = sPanePool[0];
-
-    switch (mBasePosition % HORIZONTALPOSITION_MAX) {
-    case HORIZONTALPOSITION_CENTER:
-        x = -mSize.width * sPanePool[2];
-        break;
-    case HORIZONTALPOSITION_RIGHT:
-        x = -mSize.width;
-        break;
-    default:
-        x = sPanePool[0];
-        break;
-    }
-
-    switch (mBasePosition / HORIZONTALPOSITION_MAX) {
-    case VERTICALPOSITION_CENTER:
-        y = -mSize.height * sPanePool[2];
-        break;
-    case VERTICALPOSITION_BOTTOM:
-        y = -mSize.height;
-        break;
-    default:
-        y = sPanePool[0];
-        break;
-    }
-
-    detail::DrawLine(math::VEC2(x, y), mSize, color);
+    detail::DrawLine(GetVtxPos(), mSize, ut::Color::GREEN);
 }
 
 void Pane::Animate(u32 option) {
@@ -430,7 +401,7 @@ void Pane::LoadMtx(const DrawInfo& rInfo) {
     if (rInfo.IsMultipleViewMtxOnDraw()) {
         PSMTXConcat(rInfo.GetViewMtx(), mGlbMtx, mtx);
 
-        bool bUp = rInfo.GetViewRect().bottom - rInfo.GetViewRect().top < sPanePool[0];
+        bool bUp = rInfo.GetViewRect().bottom - rInfo.GetViewRect().top < 0.0f;
         if (bUp) {
             mtx[0][1] = -mtx[0][1];
             mtx[1][1] = -mtx[1][1];
@@ -439,7 +410,7 @@ void Pane::LoadMtx(const DrawInfo& rInfo) {
 
         pMtx = mtx;
     } else {
-        bool bUp = rInfo.GetViewRect().bottom - rInfo.GetViewRect().top < sPanePool[0];
+        bool bUp = rInfo.GetViewRect().bottom - rInfo.GetViewRect().top < 0.0f;
         if (bUp) {
             PSMTXCopy(mGlbMtx, mtx);
 
@@ -458,17 +429,17 @@ void Pane::LoadMtx(const DrawInfo& rInfo) {
 }
 
 math::VEC2 Pane::GetVtxPos() const {
-    math::VEC2 base(sPanePool[0], sPanePool[0]);
+    math::VEC2 base(0.0f, 0.0f);
 
     switch (mBasePosition % HORIZONTALPOSITION_MAX) {
     default:
     case HORIZONTALPOSITION_LEFT: {
-        base.x = sPanePool[0];
+        base.x = 0.0f;
         break;
     }
 
     case HORIZONTALPOSITION_CENTER: {
-        base.x = -mSize.width * sPanePool[2];
+        base.x = -mSize.width / 2;
         break;
     }
 
@@ -481,12 +452,12 @@ math::VEC2 Pane::GetVtxPos() const {
     switch (mBasePosition / HORIZONTALPOSITION_MAX) {
     default:
     case VERTICALPOSITION_TOP: {
-        base.y = sPanePool[0];
+        base.y = 0.0f;
         break;
     }
 
     case VERTICALPOSITION_CENTER: {
-        base.y = -mSize.height * sPanePool[2];
+        base.y = -mSize.height / 2;
         break;
     }
 

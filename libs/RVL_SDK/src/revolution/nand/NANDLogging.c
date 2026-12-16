@@ -69,7 +69,6 @@ BOOL NANDLoggingAddMessageAsync(NANDLoggingCallback cb, const char* fmt, ...) {
 void asyncRoutine(s32 result, void* ctxt) {
     static char s_rBuf[256] ALIGN(64);
     static char s_wBuf[256] ALIGN(64);
-    char* base = s_message;
 
     (void)ctxt;
 
@@ -89,7 +88,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 3) {
         if (result == 0) {
-            if (ISFS_ReadAsync(s_fd[0], base + 0x100, 256, asyncRoutine, NULL) !=
+            if (ISFS_ReadAsync(s_fd[0], s_rBuf, 256, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -117,25 +116,25 @@ void asyncRoutine(s32 result, void* ctxt) {
             char* rbuf;
             char* line;
 
-            rbuf = base + 0x100;
+            rbuf = s_rBuf;
             {
                 /* Short-lived zero so result is not kept in an extra NV. */
                 s32 z = 0;
                 rbuf[255] = z;
             }
             result = atoi(rbuf);
-            memset(base + 0x200, ' ', 254);
+            memset(s_wBuf, ' ', 254);
             OSTicksToCalendarTime(OSGetTime(), &cal);
             strncpy(titleID, nandGetHomeDir() + 7, 8 + 1 + 8);
             titleID[8] = '-';
             titleID[8 + 1 + 8] = '\0';
-            end = snprintf(base + 0x200, 256, s_lineFmt,
+            end = snprintf(s_wBuf, 256, s_lineFmt,
                            result % (64 - 1) + 1, cal.year, cal.month + 1, cal.mday,
-                           cal.hour, cal.min, cal.sec, titleID, base);
+                           cal.hour, cal.min, cal.sec, titleID, s_message);
             if (end < 256) {
-                (base + 0x200)[end] = ' ';
+                (s_wBuf)[end] = ' ';
             }
-            line = base + 0x200;
+            line = s_wBuf;
             line[254] = '\r';
             line[255] = '\n';
             if (ISFS_WriteAsync(s_fd[0], line, 256, asyncRoutine, NULL) !=
@@ -152,7 +151,7 @@ void asyncRoutine(s32 result, void* ctxt) {
             s32 n;
             s32 fd;
 
-            n = atoi(base + 0x100);
+            n = atoi(s_rBuf);
             fd = s_fd[0];
             if (ISFS_SeekAsync(fd, n * 256, IPC_SEEK_BEG, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
@@ -164,8 +163,8 @@ void asyncRoutine(s32 result, void* ctxt) {
             s_callback(FALSE);
         }
     } else if (s_stage == 7) {
-        if (result == atoi(base + 0x100) * 256) {
-            if (ISFS_WriteAsync(s_fd[0], base + 0x200, 256, asyncRoutine, NULL) !=
+        if (result == atoi(s_rBuf) * 256) {
+            if (ISFS_WriteAsync(s_fd[0], s_wBuf, 256, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -195,6 +194,4 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     }
 
-    (void)s_rBuf;
-    (void)s_wBuf;
 }

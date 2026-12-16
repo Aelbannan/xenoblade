@@ -20,7 +20,7 @@
 /* Retail .sbss runs __OSExpireAIFade..__OSExpireTime ascending; this compiler
  * emits file-scope objects in reverse declaration order. */
 u64 __OSExpireTime;
-u64 __OSExpireCallback; /* retail st_size 8: stored as 8-byte, cast when called */
+void (*__OSExpireCallback)(void);
 u32 __OSExpireSetExpiredFlag;
 void *volatile __OSExpireAIFade;
 OSAlarm __OSExpireAlarm;
@@ -31,6 +31,7 @@ u8 pad_805D5530[0x10]; /* retail .bss tail after __OSExpireAlarm (0x40 total) */
 static char lbl_8055EEB8[0x11] = "/shared2/expired";
 static char lbl_8055EECC[0xD] = "OSPlayTime.c";
 static char lbl_8055EEDC[0x1B] = "PlayTime: %d seconds left\n";
+static char lbl_80665BB0[8] = "Expired";
 
 // Float/double constants in .sdata2 (loaded via extern to match retail relocs)
 extern const f32 float_8066C1D8;
@@ -208,13 +209,10 @@ static u32 __OSPlayTimeRebootThread(void* arg) {
 void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* ctx) {
     OSThread* thread;
     OSThread* rebootThread;
-    void* stack;
-    s32 prio;
-    u16 flags;
     BOOL created;
 
-    if (__OSExpireCallback != 0) {
-        ((void (*)(void))__OSExpireCallback)();
+    if (__OSExpireCallback != NULL) {
+        __OSExpireCallback();
         return;
     }
 
@@ -226,11 +224,10 @@ void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* ctx) {
     }
 
     // Create and start the reboot thread
-    rebootThread = (OSThread*)(*(u32*)0x80003128 - 0x1320);
-    prio = 0;
-    flags = 0;
-    created = OSCreateThread(rebootThread, (OSThreadFunc)__OSPlayTimeRebootThread,
-                             NULL, OS_USABLE_MEM2_END, 0x1000, prio, flags);
+    rebootThread = (OSThread*)((u32)OS_USABLE_MEM2_END - 0x1320);
+    created = OSCreateThread((OSThread*)((u32)OS_USABLE_MEM2_END - 0x1320),
+                             (OSThreadFunc)__OSPlayTimeRebootThread,
+                             NULL, (void*)((u32)rebootThread + 0x1320), 0x1000, 0, 0);
     if (!created) {
         __OSHotResetForError();
     }
@@ -242,52 +239,47 @@ void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* ctx) {
 
 s32 __OSGetPlayTime(ESTicketView* ticket, s32* outType, u32* outRemaining) {
     ESTicketView aligned __attribute__((aligned(32)));
-    ESTicketView* view = ticket;
     u32 hasConsumed = 0;
     ESLpEntry entries[8] __attribute__((aligned(32)));
     s32 result;
-    u32 lastUnknown = 0;
     u32 i;
+    u32 lastUnknown = 0;
     if (((u32)ticket & 31) != 0) {
         memcpy(&aligned, ticket, sizeof(ESTicketView));
-        view = &aligned;
+        ticket = &aligned;
     }
 
-    // Probe for consumption data (NULL entries = probe only)
-    result = ESP_GetConsumption(view->ticketID, NULL, &hasConsumed);
+    result = ESP_GetConsumption(ticket->ticketID, NULL, &hasConsumed);
     if (result > 0) {
-        goto search_limits;
+        goto check_result;
     }
-    if (result == 0) {
-        goto fetch_consumption;
+    switch (result) {
+    case 0:
+        if (hasConsumed != 0) {
+            result = ESP_GetConsumption(ticket->ticketID, entries, &hasConsumed);
+            switch (result) {
+            case 0:
+                break;
+            default:
+                goto check_result;
+            }
+        }
+        break;
     }
-    goto search_limits;
-
-fetch_consumption:
-    if (hasConsumed == 0) {
-        goto search_limits;
-    }
-    result = ESP_GetConsumption(view->ticketID, entries, &hasConsumed);
-    if (result != 0) {
-        return result;
-    }
-
-search_limits:
+check_result:
     if (result == 0) {
         // Search the 8-element limits array
         for (i = 0; i < 8; i++) {
-            u32 code = view->limits[i].code;
+            u32 code = ticket->limits[i].code;
             if (code == 1) {
                 *outType = 1;
                 if (hasConsumed == 0) {
-                    *outRemaining = view->limits[i].limit;
+                    *outRemaining = ticket->limits[i].limit;
                 } else {
-                    u32 consumed = entries[i].limit;
-                    u32 limit = view->limits[i].limit;
-                    if (consumed >= limit) {
+                    if (entries[i].limit >= ticket->limits[i].limit) {
                         *outRemaining = 0;
                     } else {
-                        *outRemaining = limit - consumed;
+                        *outRemaining = ticket->limits[i].limit - entries[i].limit;
                     }
                 }
                 return result;
@@ -304,23 +296,21 @@ search_limits:
         }
 
         // Fallback: use the last non-zero, non-one limit entry
-        i = lastUnknown - 1;
-        if (view->limits[i].code == 4) {
+        lastUnknown--;
+        if (ticket->limits[lastUnknown].code == 4) {
             *outType = 4;
             {
-                u32 limit = view->limits[i].limit;
+                u32 limit = ticket->limits[lastUnknown].limit;
                 *outRemaining = limit;
                 if (hasConsumed != 0) {
-                    *outRemaining = limit - entries[i].limit;
+                    *outRemaining = limit - entries[lastUnknown].limit;
                 }
             }
         } else {
             *outType = 9;
         }
 
-        return result;
     }
-
     return result;
 }
 
@@ -344,13 +334,16 @@ void __OSInitPlayTime(void) {
 
 get_ticket_view:
     result = ESP_DiGetTicketView(NULL, &ticketView);
-    if (result == -0x3F9) {
+    switch (result) {
+    case -0x3F9:
         goto check_result;
+    default:
+        break;
     }
-    if (result == 0) {
+    switch (result) {
+    case 0:
         goto get_play_time;
-    }
-    if (result != 0) {
+    default:
         goto check_result;
     }
 
@@ -358,13 +351,16 @@ get_play_time:
     result = __OSGetPlayTime(&ticketView, &resultType, &remaining);
 
 check_result:
-    if (result == 0) {
+    switch (result) {
+    case 0:
         goto type_checks;
+    default:
+        break;
     }
-    if (result == -0x3F9) {
+    switch (result) {
+    case -0x3F9:
         goto close_lib;
-    }
-    if (result != 0) {
+    default:
         goto close_lib;
     }
 
@@ -374,18 +370,16 @@ type_checks:
     }
 
     if (remaining == 0) {
-        OSPanic(lbl_8055EECC, 0x2E1, "Expired");
+        OSPanic(lbl_8055EECC, 0x2E1, lbl_80665BB0);
     }
 
     // Set up an alarm that fires when the play time expires
     {
-        u32 busClock;
         s64 tick;
 
         OSCreateAlarm(&__OSExpireAlarm);
 
-        busClock = *(u32*)0x800000F8;
-        tick = ((s64)remaining + 20) * (s64)(busClock >> 2);
+        tick = ((s64)remaining + 20) * (s64)((*(u32*)0x800000F8) >> 2);
 
         OSSetAlarm(&__OSExpireAlarm, tick, __OSPlayTimeAlarmExpired);
 

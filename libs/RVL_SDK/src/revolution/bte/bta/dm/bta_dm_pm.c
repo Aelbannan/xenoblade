@@ -174,7 +174,6 @@ void bta_dm_pm_timer(struct bta_dm_msg *p_data) {
 
 void bta_dm_pm_btm_status(struct bta_dm_msg *p_data)
 {
-    tBTA_DM_PEER_DEVICE *p_dev;
     UINT8 i;
 
     /* stop the PM timer for this device if one is running */
@@ -193,12 +192,11 @@ void bta_dm_pm_btm_status(struct bta_dm_msg *p_data)
             for (i = 0; i < bta_dm_cb.device_list.count; i++) {
                 if (!bdcmp(bta_dm_cb.device_list.peer_device[i].peer_bdaddr,
                            p_data->pm_btm_status.bd_addr)) {
-                    p_dev = &bta_dm_cb.device_list.peer_device[i];
-                    if (p_dev->pm_mode_attempted &
+                    if (bta_dm_cb.device_list.peer_device[i].pm_mode_attempted &
                         (BTA_DM_PM_PARK | BTA_DM_PM_SNIFF)) {
-                        p_dev->pm_mode_failed |=
+                        bta_dm_cb.device_list.peer_device[i].pm_mode_failed |=
                             (BTA_DM_PM_PARK | BTA_DM_PM_SNIFF) &
-                            p_dev->pm_mode_attempted;
+                            bta_dm_cb.device_list.peer_device[i].pm_mode_attempted;
                         bta_dm_pm_set_mode(p_data->pm_btm_status.bd_addr, FALSE);
                     }
                     break;
@@ -415,8 +413,8 @@ void bta_dm_pm_set_mode(BD_ADDR bd_addr, BOOLEAN timed_out)
 void bta_dm_pm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id,
                      BD_ADDR bd_addr) {
     tBTM_VERSION_INFO version;
-    UINT8 j;
     UINT8 i;
+    UINT8 j;
     UINT8 k;
 
     /* Broadcom (0x000F) controller with HCI version < 3.0: clear the SCO

@@ -29,30 +29,22 @@ static u32 GetNumXfbLines(u32 efbHeight, u32 stepLo) {
 
 void GXAdjustForOverscan(GXRenderModeObj* rmin, GXRenderModeObj* rmout,
                          u16 hor, u16 ver) {
+    u32 w14, w13, w12, w11, w10, w9, w8, w7;
+    u32 w6, w5, w4, w3, w2, w1, w0;
     u16 h2 = (u16)(hor << 1);
     u16 v2 = (u16)(ver << 1);
 
     if (rmin != rmout) {
-        u32 w0, w1, w2, w3, w4, w5, w6, w7;
-        u32 w8, w9, w10, w11, w12, w13, w14;
-        u8* src = (u8*)rmin;
-        u8* dst = (u8*)rmout;
-        w0 = *(u32*)(src + 0x00); w1 = *(u32*)(src + 0x04);
-        w2 = *(u32*)(src + 0x08); w3 = *(u32*)(src + 0x0C);
-        w4 = *(u32*)(src + 0x10); w5 = *(u32*)(src + 0x14);
-        w6 = *(u32*)(src + 0x18); w7 = *(u32*)(src + 0x1C);
-        w8 = *(u32*)(src + 0x20); w9 = *(u32*)(src + 0x24);
-        w10 = *(u32*)(src + 0x28); w11 = *(u32*)(src + 0x2C);
-        w12 = *(u32*)(src + 0x30); w13 = *(u32*)(src + 0x34);
-        w14 = *(u32*)(src + 0x38);
-        *(u32*)(dst + 0x00) = w0; *(u32*)(dst + 0x04) = w1;
-        *(u32*)(dst + 0x08) = w2; *(u32*)(dst + 0x0C) = w3;
-        *(u32*)(dst + 0x10) = w4; *(u32*)(dst + 0x14) = w5;
-        *(u32*)(dst + 0x18) = w6; *(u32*)(dst + 0x1C) = w7;
-        *(u32*)(dst + 0x20) = w8; *(u32*)(dst + 0x24) = w9;
-        *(u32*)(dst + 0x28) = w10; *(u32*)(dst + 0x2C) = w11;
-        *(u32*)(dst + 0x30) = w12; *(u32*)(dst + 0x34) = w13;
-        *(u32*)(dst + 0x38) = w14;
+        const u32* src = (const u32*)rmin;
+        volatile u32* dst = (volatile u32*)rmout;
+        w0 = *src++; w1 = *src++; w2 = *src++; w3 = *src++;
+        w4 = *src++; w5 = *src++; w6 = *src++; w7 = *src++;
+        w8 = *src++; w9 = *src++; w10 = *src++; w11 = *src++;
+        w12 = *src++; w13 = *src++; w14 = *src++;
+        dst[0] = w0; dst[1] = w1; dst[2] = w2; dst[3] = w3;
+        dst[4] = w4; dst[5] = w5; dst[6] = w6; dst[7] = w7;
+        dst[8] = w8; dst[9] = w9; dst[10] = w10; dst[11] = w11;
+        dst[12] = w12; dst[13] = w13; dst[14] = w14;
     }
 
     {
@@ -81,10 +73,10 @@ void GXAdjustForOverscan(GXRenderModeObj* rmin, GXRenderModeObj* rmout,
     }
 
     {
-        u32 viY = rmin->viYOrigin;
         u32 viX = rmin->viXOrigin;
-        rmout->viYOrigin = viY + ver;
+        u32 viY = rmin->viYOrigin;
         rmout->viXOrigin = viX + hor;
+        rmout->viYOrigin = viY + ver;
     }
 }
 
@@ -348,12 +340,10 @@ void GXCopyDisp(void* dest, GXBool clear) {
     GXBool restoreZ;
 
     if (clear) {
-        reg = gxdt->zMode;
-        reg |= 0xF;
-        GX_BP_LOAD_REG(reg);
+        u32 z = gxdt->zMode | 0xF;
+        GX_BP_LOAD_REG(z);
         reg = gxdt->blendMode;
-        reg &= ~0x3;
-        GX_BP_LOAD_REG(reg);
+        GX_BP_LOAD_REG(reg & ~0x3);
     }
 
     restoreZ = GX_FALSE;
@@ -399,12 +389,10 @@ void GXCopyTex(void* dest, GXBool clear) {
     u32 zm;
 
     if (clear) {
-        zm = gxdt->zMode;
-        WGPIPE.c = GX_FIFO_CMD_LOAD_BP_REG;
-        WGPIPE.i = zm | 0xF;
+        u32 z = gxdt->zMode | 0xF;
+        GX_BP_LOAD_REG(z);
         zm = gxdt->blendMode;
-        WGPIPE.c = GX_FIFO_CMD_LOAD_BP_REG;
-        WGPIPE.i = zm & ~0x3;
+        GX_BP_LOAD_REG(zm & ~0x3);
     }
 
     restoreZ = GX_FALSE;

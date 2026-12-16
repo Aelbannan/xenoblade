@@ -216,13 +216,14 @@ void l2c_init(void)
 void l2c_rcv_acl_data(BT_HDR *p_msg)
 {
     UINT8      *p = (UINT8 *)(p_msg + 1) + p_msg->offset;
-    UINT16      hci_len;
-    UINT16      handle;
-    UINT8       pkt_type;
-    tL2C_LCB   *p_lcb;
-    tL2C_CCB   *p_ccb;
-    UINT16      l2cap_len;
+    UINT8       opcode;
     UINT16      rcv_cid;
+    tL2C_LCB   *p_lcb;
+    UINT16      handle;
+    tL2C_CCB   *p_ccb;
+    UINT16      hci_len;
+    UINT8       pkt_type;
+    UINT16      l2cap_len;
 
     p_ccb = NULL;
 
@@ -241,7 +242,7 @@ void l2c_rcv_acl_data(BT_HDR *p_msg)
     if ((p_lcb = l2cu_find_lcb_by_handle(handle)) == NULL)
     {
         UINT16 cid    = (UINT16)(p[6] + (p[7] << 8));
-        UINT8  opcode = p[8];
+        opcode = p[8];
 
         /* While a bond is in progress, hold the first segment of signalling
         ** commands for the still-unknown link instead of dropping them. */
@@ -271,8 +272,8 @@ void l2c_rcv_acl_data(BT_HDR *p_msg)
     /* Extract the length and update the buffer header. */
     hci_len   = ((UINT16)(p[2]) + ((UINT16)(p[3]) << 8));
     p_msg->offset += L2CAP_PKT_OVERHEAD;
-    rcv_cid   = ((UINT16)(p[6]) + ((UINT16)(p[7]) << 8));
     l2cap_len = ((UINT16)(p[4]) + ((UINT16)(p[5]) << 8));
+    rcv_cid   = ((UINT16)(p[6]) + ((UINT16)(p[7]) << 8));
 
     /* For normal channels, find the CCB for this CID. */
     if (rcv_cid > L2CAP_CONNECTIONLESS_CID)
@@ -581,8 +582,8 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
             cfg_info.flags  = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
             cfg_info.result = (UINT16)(p_cmd[8] + (p_cmd[9] << 8));
             p_cmd      += 10;
-            cfg_info.flush_to_present = cfg_info.mtu_present =
-                cfg_info.qos_present = cfg_info.fcr_present = FALSE;
+            cfg_info.fcr_present = cfg_info.flush_to_present =
+                cfg_info.mtu_present = cfg_info.qos_present = FALSE;
 
             while (p_cmd < p)
             {

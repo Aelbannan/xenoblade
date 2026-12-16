@@ -24087,6 +24087,14 @@ faithful CFloorMap offset 39→7, CfRes offset 25→0 / section 38→17;
   Not changed by: OS_* address vars, OSPhysicalToCached, volatile, an inlined __OSSetExecParams(params,
   addr) helper (with/without the alloc inside), doloffset reuse for entry.
 
+## __copy_longs_rev_unaligned — 3-cycle reg-swap → FULL_MATCH via named-local vreg ordering (Wii/1.1 -O4,p)
+- Symptom:   15 pure reg-swaps, 0 structural, size exact 0xac; 3-cycle {sp r11→r4, src_offset r4→r9, right_shift r9→r11}; 97.91% objdiff.
+- Cause:     The compiler's CSE temp for `(unsigned int)sp & 3` (shared by `left_shift` and `src_offset`) was numbered after all named locals, so it was colored before them and took r4. Named locals get vregs in reverse declaration order (first declared = highest = colored first); lowering the pointer to an explicit local and ordering declarations cannot beat a compiler temp's higher vreg number.
+- Fix:       Use explicit local pointers `sp`/`dp`, a separate named `count` for `n >> 3`, and make `src_offset` a real named local (`src_offset = ((unsigned int)sp) & 3; left_shift = src_offset << 3;`). Declare locals in target-color/selection order: `i, sp, count, v1, v2, src_offset, left_shift, right_shift, dp`. This eliminates the CSE temp and yields retail's r4/r9/r11 allocation; siblings stay 100%, unit 4/4.
+- Result:    FULL_MATCH (43/43 instructions, 0 reg-swaps/structural, size 0xac, split PASS 0x2D0/0x2D0).
+- Confidence: repo_proven (isolated MWCC ladder + objective trace replay; `hexdiff --all` and `cycle` PASS).
+- Applies to/a.k.a.: `us-802c14c0`, `PowerPC_EABI_Support/src/MSL_C/MSL_Common/mem_funcs`, CSE-temp vs named-local vreg ordering.
+
 ## nw4r lyt_textBox ctor — 2 pure reg-swaps → FULL_MATCH via explicit pointer arithmetic (GC/3.0a5.2)
 - Symptom:   0 structural / 2 pure reg-swaps (0x294 add r27 vs r29, 0x2b8 or r4,r27 vs r29), size exact 0x2ec; all other instructions/relocs matched.
 - Cause:     The local `pResMaterial` result of `detail::ConvertOffsToPtr<res::Material>(rBlockSet.pMaterialList, pMatOffsetTbl[pRes->materialIdx])` was colored r29 (live across `Layout::NewObj` call); retail keeps it in r27. The helper template instantiation's expression tree differs from retail's explicit pointer add enough to shift the single live range.

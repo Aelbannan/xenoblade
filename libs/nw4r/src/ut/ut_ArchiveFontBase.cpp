@@ -10,6 +10,7 @@
 
 #include <nw4r/ut/ut_ArchiveFontBase.hpp>
 #include <nw4r/ut/ut_ResFontBase.h>
+#include <nw4r/ut/ut_algorithm.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
 
 // ResFontBase private helpers, called across the TU boundary by the retail
@@ -50,6 +51,17 @@ public:
         void Init();
         void Attach(const void* pStream, u32 size);
         u32 GetRemain() const;
+        u32 Skip(u32 size) {
+            size = ut::Min(size, GetRemain());
+            u32 buffered = mBufferEnd - mBufferPos;
+            if (buffered > size) {
+                mBufferPos += size;
+            } else {
+                mBufferPos = mBufferEnd;
+                mStreamPos += size - buffered;
+            }
+            return size;
+        }
         void CopyTo(void* pDst, u32 size);
         void CopyToMove(u8* pDst, u32 size) {
             u32 buffered = mBufferEnd - mBufferPos;
@@ -717,27 +729,8 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
     // the parameter (both stay live), so it survives as its own register web.
     CachedStreamReader* pStream = pReader;
 
-    u32 amount = pCtx->field_0x54;
-    u32 buffered;
-    u32 avail = pReader->GetRemain();
-    if (amount > avail) {
-        amount = avail;
-    }
-
-    // Consume the buffered range first; once it is exhausted, spill the rest
-    // of the skip into the stream itself.
-    buffered = pReader->mBufferEnd - pReader->mBufferPos;
-    if (buffered > amount) {
-        pReader->mBufferPos += amount;
-    } else {
-        pReader->mBufferPos = pReader->mBufferEnd;
-        pReader->mStreamPos += amount - buffered;
-    }
-
-    u32 remaining = pCtx->field_0x54;
-    if (amount > remaining) {
-        amount = remaining;
-    }
+    u32 amount = pReader->Skip(pCtx->field_0x54);
+    amount = ut::Min(amount, pCtx->field_0x54);
 
     pCtx->field_0x54 -= amount;
 

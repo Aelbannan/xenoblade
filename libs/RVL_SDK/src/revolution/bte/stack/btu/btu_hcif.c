@@ -418,10 +418,10 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         UINT16 hci_handle;
         UINT8 hci_status;
 
+        hci_status = p[2];
         hci_handle = (UINT16)(p[3] + (p[4] << 8));
         mode = p[5];
         interval = (UINT16)(p[6] + (p[7] << 8));
-        hci_status = p[2];
 
         btm_sco_chk_pend_unpark(hci_status, hci_handle, mode);
         btm_pm_proc_mode_change(hci_status, hci_handle, mode, interval);

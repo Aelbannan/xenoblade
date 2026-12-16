@@ -242,8 +242,6 @@ void AXFXReverbStdExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* bufferUpdate, AXFX_REV
                 preDelayOut = data;
             }
 
-            earlySample = earlySample * earlyGain;
-
             combLine = reverb->combLine[ch][0];
             combOut0 = combLine[combPos0];
             combLine[combPos0] = preDelayOut + (combOut0 * combCoef0);
@@ -268,7 +266,7 @@ void AXFXReverbStdExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* bufferUpdate, AXFX_REV
             allpass[allpassPos1] = allpassIn;
             fusedOut = outTmp - allpassIn * allpassCoef;
 
-            output = earlySample + fusedOut * fusedGain;
+            output = earlySample * earlyGain + fusedOut * fusedGain;
 
             *(input[ch]++) = (s32)(output * reverb->outGain);
 

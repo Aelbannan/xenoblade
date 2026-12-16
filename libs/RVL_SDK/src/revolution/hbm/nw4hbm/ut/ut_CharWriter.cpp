@@ -2,12 +2,11 @@
 
 namespace {
 
-// Opaque word-fill of the color state (mapping + vertex + text, 0x20 bytes):
-// runs as part of member initialization so the white fill is emitted before
-// the remaining member stores, matching retail's ordering.
-void FillColorsWhite(GXColor* colors) {
+// Opaque word-fill of a color range: emulates retail's inlined default
+// constructors for ColorMapping, VertexColor, and TextColor (start/end).
+void FillColorsWhite(GXColor* colors, int count) {
     u32* words = reinterpret_cast<u32*>(colors);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < count; i++) {
         words[i] = 0xFFFFFFFF;
     }
 }
@@ -57,11 +56,15 @@ inline Color::~Color() {}
 
 CharWriter::LoadingTexture CharWriter::mLoadingTexture;
 
-CharWriter::CharWriter()
-    : mAlpha((FillColorsWhite(reinterpret_cast<GXColor*>(&mColorMapping)),
-              255)),
-      mIsWidthFixed(false), mFixedWidth(0.0f), mFont(NULL) {
+CharWriter::CharWriter() {
 
+    FillColorsWhite(reinterpret_cast<GXColor*>(&mColorMapping.min), 2);
+    FillColorsWhite(reinterpret_cast<GXColor*>(&mVertexColor.lu), 4);
+    FillColorsWhite(reinterpret_cast<GXColor*>(&mTextColor.start), 2);
+    mAlpha = 255;
+    mIsWidthFixed = false;
+    mFixedWidth = 0.0f;
+    mFont = NULL;
     mLoadingTexture.Reset();
     ResetColorMapping();
     SetGradationMode(GRADMODE_NONE);

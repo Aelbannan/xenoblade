@@ -266,10 +266,6 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
 
     SetName(pRes->name);
 
-    u8 texMapNum      = ut::Min<u8>(pRes->resNum.GetTexMapNum(), GX_MAX_TEXMAP);
-    u8 texSrtNum      = ut::Min<u8>(pRes->resNum.GetTexSRTNum(), MAX_TEX_SRT);
-    u8 texCoordGenNum = ut::Min<u8>(pRes->resNum.GetTexCoordGenNum(), GX_MAX_TEXCOORD);
-
     for (int i = 0; i < TEVCOLOR_MAX; i++) {
         mTevCols[i].r = pRes->tevCols[i].r;
         mTevCols[i].g = pRes->tevCols[i].g;
@@ -296,6 +292,10 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
         reinterpret_cast<const TexCoordGen*>(reinterpret_cast<const u8*>(pRes) + offset);
     offset += pRes->resNum.GetTexCoordGenNum() * sizeof(TexCoordGen);
     // clang-format on
+
+    u8 texMapNum      = ut::Min<u8>(pRes->resNum.GetTexMapNum(), GX_MAX_TEXMAP);
+    u8 texSrtNum      = ut::Min<u8>(pRes->resNum.GetTexSRTNum(), MAX_TEX_SRT);
+    u8 texCoordGenNum = ut::Min<u8>(pRes->resNum.GetTexCoordGenNum(), GX_MAX_TEXCOORD);
 
     bool allocChanCtrl  = pRes->resNum.GetChanCtrlNum() != 0;
     bool allocMatCol    = pRes->resNum.GetMatColNum() != 0;
@@ -375,8 +375,12 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
             const TevSwapMode* const pResTevSwap =
                 detail::ConvertOffsToPtr<TevSwapMode>(pRes, offset);
 
-            *GetTevSwapAry() = *pResTevSwap;
-            offset += sizeof(TevSwapMode);
+            TevSwapMode* const pTevSwap = GetTevSwapAry();
+            for (int i = 0; i < GX_MAX_TEVSWAP; i++) {
+                pTevSwap[i] = pResTevSwap[i];
+            }
+
+            offset += GX_MAX_TEVSWAP * sizeof(TevSwapMode);
         }
 
         if (indTexSrtNum != 0) {
@@ -395,20 +399,16 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
             IndirectStage* const pIndStage = GetIndirectStageAry();
 
             for (u32 i = mGXMemNum.indStage; i < indStageNum; i++) {
-                IndirectStage& rStage = pIndStage[i];
-
-                rStage.texCoordGen = GX_TEXCOORD0;
-                rStage.texMap = GX_TEXMAP0;
-                rStage.scaleS = GX_ITS_1;
-                rStage.scaleT = GX_ITS_1;
+                pIndStage[i] = IndirectStage();
             }
             mGXMemNum.indStage = indStageNum;
 
             const IndirectStage* const pResIndStage =
                 detail::ConvertOffsToPtr<IndirectStage>(pRes, offset);
 
+            IndirectStage* const pIndStageDst = GetIndirectStageAry();
             for (int i = 0; i < indStageNum; i++) {
-                pIndStage[i] = pResIndStage[i];
+                pIndStageDst[i] = pResIndStage[i];
             }
         }
         offset += pRes->resNum.GetIndTexStageNum() * sizeof(IndirectStage);
@@ -417,29 +417,7 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
             TevStage* const pTevStage = GetTevStageAry();
 
             for (u32 i = mGXMemNum.tevStage; i < tevStageNum; i++) {
-                TevStage& rStage = pTevStage[i];
-
-                rStage.texCoordGen = GX_TEXCOORD_NULL;
-                rStage.colChan = GX_COLOR0A0;
-                rStage.texMap = GX_TEXMAP_NULL;
-                rStage.swapSel = GX_TEV_SWAP0;
-
-                rStage.colIn.ab = GX_CC_ZERO | GX_CC_ZERO << 4;
-                rStage.colIn.cd = GX_CC_ZERO | GX_CC_RASC << 4;
-                rStage.colIn.op = GX_TEV_ADD;
-                rStage.colIn.cl = true | GX_TEVPREV << 1 |
-                                  GX_TEV_KCSEL_K0 << 3;
-
-                rStage.alpIn.ab = GX_CA_ZERO | GX_CA_ZERO << 4;
-                rStage.alpIn.cd = GX_CA_ZERO | GX_CA_RASA << 4;
-                rStage.alpIn.op = GX_TEV_ADD;
-                rStage.alpIn.cl = true | GX_TEVPREV << 1 |
-                                  GX_TEV_KASEL_K0_R << 3;
-
-                rStage.indStage = GX_INDTEXSTAGE0;
-                rStage.indBiMt = 0;
-                rStage.indWrap = GX_ITW_OFF;
-                rStage.indFoAdUtAl = 0;
+                pTevStage[i] = TevStage();
             }
             mGXMemNum.tevStage = tevStageNum;
 

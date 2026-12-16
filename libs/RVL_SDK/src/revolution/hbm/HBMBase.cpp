@@ -679,9 +679,7 @@ void HomeButton::init() {
             ->SetTranslate(cursorPos);
     }
 
-    for (i = 0; i < 8; i++) {
-        mpPaneManager->update(i, -10000.0f, -10000.0f, 0, 0, 0, NULL);
-    }
+    reset_guiManager(-1);
 
     for (i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
         mPadDrawTime[i] = 0;
@@ -869,7 +867,7 @@ void HomeButton::init_battery(const HBMControllerData* pController) {
         }
     }
 
-    reset_battery();
+    reset_battery_panes();
     mGetPadInfoTime = 0;
 }
 
@@ -2870,6 +2868,24 @@ inline void HomeButton::reset_battery(bool startPair) {
     if (startPair) {
         mSelectAnmNum = res::ePairAnm_link_msg_in;
         mpPairGroupAnmController[mSelectAnmNum]->start();
+    }
+}
+
+inline void HomeButton::reset_battery_panes() {
+    const char* const* pane;
+    const char* const* row = &scBatteryPaneName[0][0];
+
+    for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        pane = row;
+
+        for (int j = 0; j < res::eBatteryPane_Max; j++) {
+            mpLayout->GetRootPane()
+                ->FindPaneByName(*pane, true)
+                ->SetVisible(false);
+            pane++;
+        }
+
+        row += res::eBatteryPane_Max;
     }
 }
 

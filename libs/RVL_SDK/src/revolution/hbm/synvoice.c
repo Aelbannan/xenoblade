@@ -46,15 +46,17 @@ typedef struct HBMSYNSYNTH {
 // Voice pointer - points to the dynamically allocated voice state table
 extern HBMSYNVoice* __HBMSYNVoice;
 
-void __HBMSYNClearVoiceReferences(AXVPB* vpb)
+void __HBMSYNClearVoiceReferences(void* raw)
 {
+    AXVPB* vpb;
+    HBMSYNSYNTH* synth;
     HBMSYNVoice* voice;
     s32 voiceIndex;
-    HBMSYNSYNTH* synth;
     u32 row;
     u32 col;
     u32* gridCell;
 
+    vpb = (AXVPB*)raw;
     synth = (HBMSYNSYNTH*)vpb->userContext;
     voiceIndex = HBMGetIndex((s32)vpb->index);
     HBMFreeIndex(voiceIndex);

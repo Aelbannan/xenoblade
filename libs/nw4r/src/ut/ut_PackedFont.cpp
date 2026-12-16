@@ -441,8 +441,8 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
         return result;
     }
 
-    int status = 3;
     CachedStreamReader& reader = pCtx->mReader;
+    int status = 3;
     reader.Attach(pArchive, size);
     while (status == 3) {
         switch (pCtx->field_0xC) {
@@ -571,17 +571,16 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
         u16 next;
         u16 prev;
     };
-    SheetLink* pLinks = reinterpret_cast<SheetLink*>(mBuffer);
-    SheetLink* pSlot = &pLinks[slot];
-    if (pSlot->next != 0xFFFF) {
-        pLinks[pSlot->next].prev = pSlot->prev;
-        pLinks[pSlot->prev].next = pSlot->next;
+    SheetLink* pSlot = &reinterpret_cast<SheetLink*>(mBuffer)[slot];
+    if (reinterpret_cast<SheetLink*>(mBuffer)[slot].next != 0xFFFF) {
+        reinterpret_cast<SheetLink*>(mBuffer)[pSlot->next].prev = pSlot->prev;
+        reinterpret_cast<SheetLink*>(mBuffer)[pSlot->prev].next = pSlot->next;
         SheetLink* pHead = &reinterpret_cast<SheetLink*>(mBuffer)[mSheetCount];
         u16 tail = pHead->prev;
         pSlot->prev = tail;
-        pSlot->next = pLinks[tail].next;
+        pSlot->next = reinterpret_cast<SheetLink*>(mBuffer)[tail].next;
         pHead->prev = (u16)slot;
-        pLinks[tail].next = (u16)slot;
+        reinterpret_cast<SheetLink*>(mBuffer)[tail].next = (u16)slot;
     }
 
     MakeGlyph(pGlyph, index, slot);
@@ -611,10 +610,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            const char* pSheet = reinterpret_cast<const char*>(
+            u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i] +
-                rGroups.field_0x0);
+                    ->nameIndices[i];
+            const char* pSheet =
+                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 maskB |= reinterpret_cast<const u32*>(
                     rGroups.field_0x18 +
@@ -639,10 +639,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            const char* pSheet = reinterpret_cast<const char*>(
+            u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i] +
-                rGroups.field_0x0);
+                    ->nameIndices[i];
+            const char* pSheet =
+                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
                     rGroups.field_0x1C +
@@ -667,10 +668,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            const char* pSheet = reinterpret_cast<const char*>(
+            u16 nameOff =
                 reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i] +
-                rGroups.field_0x0);
+                    ->nameIndices[i];
+            const char* pSheet =
+                reinterpret_cast<const char*>(nameOff + rGroups.field_0x0);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
                     rGroups.field_0x20 +
@@ -688,12 +690,13 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
         *pResult = (int)count;
     }
 
-    u32 total = size1 + size2 + size3 + 0x40;
+    u32 total = (size2 + size1);
+    total = size3 + total + 0x40;
     u32 min = (reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                    ->size +
                0x10) *
               2;
-    return total >= min ? total : min;
+    return total < min ? min : total;
 }
 
 /******************************************************************************
@@ -743,7 +746,8 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
         u16 next;
         u16 prev;
     };
-    for (int i = 0; i < count; i++) {
+    int i;
+    for (i = 0; i < count; i++) {
         SheetLink& node = reinterpret_cast<SheetLink*>(mBuffer)[i];
         node.next = (u16)(i + 1);
         node.prev = (u16)(i <= 0 ? count : i - 1);

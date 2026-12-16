@@ -592,6 +592,7 @@ void btm_event_filter_complete (UINT8 *p)
     UINT8         hci_status;
     tBTM_STATUS   status;
     tBTM_INQ_CB  *p_inq = &btm_cb;
+    tBTM_INQ_CB  *p_bd;
     const UINT8  *lap;
     tBTM_CMPL_CB *p_cb = p_inq->p_inqfilter_cmpl_cb;
 
@@ -684,13 +685,14 @@ void btm_event_filter_complete (UINT8 *p)
             else
             {
                 /* Clear the BD-addr results filter */
-                if (btm_cb.p_bd_db)
+                p_bd = &btm_cb;
+                if (p_bd->p_bd_db)
                 {
-                    GKI_freebuf (btm_cb.p_bd_db);
-                    btm_cb.p_bd_db = NULL;
+                    GKI_freebuf (p_bd->p_bd_db);
+                    p_bd->p_bd_db = NULL;
                 }
-                p_inq->num_bd_entries = 0;
-                p_inq->max_bd_entries = 0;
+                p_bd->num_bd_entries = 0;
+                p_bd->max_bd_entries = 0;
 
                 /* Allocate memory to hold the bd-addrs responding */
                 p_inq->p_bd_db = GKI_getbuf (BTM_MAX_BD_ENTRIES * sizeof (tINQ_BDADDR));
@@ -1142,6 +1144,7 @@ tBTM_STATUS BTM_StartInquiry (tBTM_INQ_PARMS *p_inqparms, tBTM_INQ_RESULTS_CB *p
 /* ------------------------------------------------------------------ */
 tBTM_STATUS BTM_CancelInquiry (void)
 {
+    tBTM_INQ_CB *p_bd;
     tBTM_INQ_CB *p_inq = &btm_cb;
     tBTM_STATUS  status = BTM_SUCCESS;
 
@@ -1179,13 +1182,14 @@ tBTM_STATUS BTM_CancelInquiry (void)
         p_inq->inq_counter++;
 
         /* Clear the BD-addr results filter */
-        if (btm_cb.p_bd_db)
+        p_bd = &btm_cb;
+        if (p_bd->p_bd_db)
         {
-            GKI_freebuf (btm_cb.p_bd_db);
-            btm_cb.p_bd_db = NULL;
+            GKI_freebuf (p_bd->p_bd_db);
+            p_bd->p_bd_db = NULL;
         }
-        p_inq->num_bd_entries = 0;
-        p_inq->max_bd_entries = 0;
+        p_bd->num_bd_entries = 0;
+        p_bd->max_bd_entries = 0;
     }
 
     return (status);

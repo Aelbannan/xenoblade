@@ -251,6 +251,7 @@ extern BOOL DVDLowOpenPartition(const u32 offset, const ESTicket *ticket,
 /* Retail defines these in OSExec.o (.sbss/.bss). */
 volatile u32 DVDLowIntType;
 extern void callback(u32 type);
+static s32 apploaderPosition;
 void* __OSNextPartitionType;
 DVDDiskID id ALIGN(32);
 
@@ -538,7 +539,6 @@ static void ReadDisc(void* addr, s32 length, s32 offset) {
  * .sbss as "@LOCAL@GetApploaderPosition__Fv@apploaderPosition").
  */
 static s32 GetApploaderPosition(void) {
-    static s32 apploaderPosition;
     void* tgcHeader;
     s32 apploaderOffsetInTGC;
 
@@ -595,7 +595,6 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
     AppLoaderStruct* header;
     OSExecParams* params;
     OSExecParams* paramsWork;
-    void (*entry)(void);
     u32 offset;
     u32 length;
     void* dst;
@@ -677,15 +676,18 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
         while (appLoaderMain(&dst, &length, &offset)) {
             ReadDisc(dst, (s32)length, (s32)(offset >> __DVDLayoutFormat));
         }
-        entry = (void (*)(void))appLoaderClose();
-        *(u32*)0x80003180 = *(u32*)0x80000000;
-        *(u8*)0x80003184 = 0x80;
+        doloffset = (u32)appLoaderClose();
+        {
+            u32* boot = (u32*)0x80000000;
+            *(u32*)0x80003180 = *boot;
+            *(u8*)0x80003184 = 0x80;
+        }
         paramsWork = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
         memcpy(paramsWork, params, sizeof(OSExecParams));
         OS_DOL_EXEC_PARAMS = paramsWork;
         *(u32*)0xCC003024 = 7;
         OSDisableInterrupts();
-        Run((void*)entry);
+        Run((void*)doloffset);
     } else {
         /* Direct DOL boot at 0x81330000. */
         *(void**)0x812FDFF0 = regionStart;

@@ -192,6 +192,7 @@ private:
     void init_battery(const HBMControllerData* pController);
     void calc_battery(int chan);
     inline void reset_battery(bool startPair = false);
+    inline void reset_battery_panes();
 
     void init_sound();
     void play_sound(int id);

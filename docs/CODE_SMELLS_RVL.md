@@ -13,13 +13,13 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 411 |
-| extern "C" declarations (non-lbl_*) | 87 |
+| extern "C" (total lines) | 413 |
+| extern "C" declarations (non-lbl_*) | 88 |
 | extern "C" definitions (forced names) | 20 |
 | `self`/register-style params | 0 |
 | `void*` (params + locals) | 726 |
-| `(void*)` casts | 139 |
-| raw pointer offset arithmetic | 88 |
+| `(void*)` casts | 141 |
+| raw pointer offset arithmetic | 74 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 207 |
 | rN-named params | 0 |
@@ -35,9 +35,9 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 
 | module | TUs | void* lines | api | cb | self-offset (actionable) | other |
 |---|---|---|---|---|---|---|
-| bte | 68 | 345 | 76 | 0 | 0 | 269 |
+| bte | 68 | 346 | 76 | 0 | 0 | 270 |
 | os | 34 | 121 | 3 | 0 | 0 | 118 |
-| hbm | 41 | 82 | 21 | 0 | 0 | 61 |
+| hbm | 41 | 83 | 22 | 0 | 0 | 61 |
 | mem | 5 | 44 | 0 | 0 | 0 | 44 |
 | gx | 15 | 35 | 3 | 0 | 0 | 32 |
 | usb | 1 | 33 | 0 | 0 | 0 | 33 |
@@ -75,7 +75,7 @@ No files carry the `void* self` offset-deref pattern.
 
 | TU | severity |
 |---|---|
-| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 43 |
+| libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 40 |
 | libs/RVL_SDK/src/revolution/hbm/synctrl.c | 38 |
@@ -160,7 +160,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/gx/GXAttr.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXDisplayList.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXFifo.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXFrameBuf.c | 0 | 0 | 0 | 2 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXFrameBuf.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXInit.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 0 | 0 | 0 | 1 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXPerf.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -186,7 +186,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/hbm/synmix.c | 6 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/synpitch.c | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/synsample.c | 23 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synvoice.c | 14 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synvoice.c | 15 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/ipc/ipcMain.c | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/ipc/ipcclt.c | 0 | 0 | 0 | 21 | 0 | 0 | 2 | 0 | 7 | 0 | 0 | 2 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/ipc/memory.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
@@ -221,7 +221,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/os/OSLaunch.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/os/OSMemory.c | 0 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/os/OSNet.c | 0 | 0 | 0 | 9 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/os/OSPlayTime.c | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/os/OSPlayTime.c | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/os/OSReset.c | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/os/OSRtc.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/os/OSStateTM.c | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -233,8 +233,8 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/sc/scsystem.c | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/si/SIBios.c | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 13 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 13 | 3 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 6 | 7 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
@@ -1188,7 +1188,6 @@ No files carry the `void* self` offset-deref pattern.
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 16,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 2
@@ -1583,13 +1582,13 @@ No files carry the `void* self` offset-deref pattern.
  },
  "libs/RVL_SDK/src/revolution/hbm/synvoice.c": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_decl": 15,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 3
+  "void_ptr": 4
  },
  "libs/RVL_SDK/src/revolution/ipc/ipcMain.c": {
   "asm_insn_shim": 0,
@@ -1951,12 +1950,13 @@ No files carry the `void* self` offset-deref pattern.
  },
  "libs/RVL_SDK/src/revolution/os/OSPlayTime.c": {
   "asm_insn_shim": 0,
-  "goto_count": 13,
+  "goto_count": 11,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "ptr_arith": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 3
+  "void_ptr": 2
  },
  "libs/RVL_SDK/src/revolution/os/OSReboot.c": {
   "asm_insn_shim": 0,
@@ -2116,7 +2116,7 @@ No files carry the `void* self` offset-deref pattern.
  },
  "libs/RVL_SDK/src/revolution/vi/vi.c": {
   "asm_insn_shim": 0,
-  "goto_count": 1,
+  "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
@@ -2139,10 +2139,10 @@ No files carry the `void* self` offset-deref pattern.
  },
  "libs/RVL_SDK/src/revolution/wpad/WPAD.c": {
   "asm_insn_shim": 0,
-  "goto_count": 7,
+  "goto_count": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 2,
+  "ptr_arith": 3,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 13

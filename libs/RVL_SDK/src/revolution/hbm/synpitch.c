@@ -128,7 +128,7 @@ f32 __HBMSYNGetRelativePitch(HBMSYNVOICE* voice)
             cent += 100;
             sem--;
         }
-        f32 r  = __HBMSYNSemitonesTableDown[-sem];
+        f32 r  = __HBMSYNSemitonesTableDown[-1 * sem];
         r     *= __HBMSYNCentsTable[cent];
         return r;
     }

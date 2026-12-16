@@ -61,13 +61,14 @@ int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
                      const T* pStr, int len, f32 width, bool* pHasNextLine) {
     ut::PrintContext<T> context = { pWriter, pStr };
 
-    ut::CharStrmReader reader = pWriter->GetFont()->GetCharStrmReader();
+    const ut::Font* pFont = pWriter->GetFont();
+    bool charSpace = false;
+    ut::CharStrmReader reader = pFont->GetCharStrmReader();
 
     pRect->left = 0.0f;
     pRect->right = 0.0f;
 
     f32 lineWidth = 0.0f;
-    bool charSpace = false;
     const T* pPrevStream = NULL;
 
     pRect->top = ut::Min(0.0f, pWriter->GetLineHeight());
@@ -388,9 +389,11 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
     writer.SetTextColor(top, bottom);
 
     // Clamp TEV colors (GXColorS10 s16->u8) for color mapping
-    writer.SetColorMapping(
-        ut::Color(ClampTevColor(mpMaterial->GetTevColor(TEVCOLOR_REG0))),
-        ut::Color(ClampTevColor(mpMaterial->GetTevColor(TEVCOLOR_REG1))));
+    GXColorS10 tev0 = mpMaterial->GetTevColor(TEVCOLOR_REG0);
+    ut::Color min = GetColor(tev0);
+    GXColorS10 tev1 = mpMaterial->GetTevColor(TEVCOLOR_REG1);
+    ut::Color max = GetColor(tev1);
+    writer.SetColorMapping(min, max);
 
     if (mpTagProcessor != NULL) {
         writer.SetTagProcessor(mpTagProcessor);
@@ -419,113 +422,64 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
     // Align rect within the pane using text position flags
     math::VEC2 pos = GetVtxPos();
 
-    f32 magH;
-    switch ((int)GetTextPositionH()) {
-    default:
-    case HORIZONTALPOSITION_LEFT: {
-        magH = 0.0f;
-        break;
-    }
+    f32 magH = GetTextMagH();
 
-    case HORIZONTALPOSITION_CENTER: {
-        magH = 0.5f;
-        break;
-    }
+    f32 magV = GetTextMagV();
 
-    case HORIZONTALPOSITION_RIGHT: {
-        magH = 1.0f;
-        break;
-    }
-    }
+    f32 textHeight = rect.GetHeight();
+    f32 dy = mSize.height - textHeight;
+    f32 textWidth = rect.GetWidth();
+    f32 dx = mSize.width - textWidth;
+    f32 offsetY = pos.y + dy * magV;
+    f32 offsetX = pos.x + dx * magH;
 
-    f32 magV;
-    switch ((int)GetTextPositionV()) {
-    default:
-    case VERTICALPOSITION_TOP: {
-        magV = 0.0f;
-        break;
-    }
-
-    case VERTICALPOSITION_CENTER: {
-        magV = 0.5f;
-        break;
-    }
-
-    case VERTICALPOSITION_BOTTOM: {
-        magV = 1.0f;
-        break;
-    }
-    }
-
-    f32 textHeight = rect.bottom - rect.top;
-    f32 textWidth = rect.right - rect.left;
-
-    f32 offsetY = pos.y + (mSize.height - textHeight) * magV;
-    f32 offsetX = pos.x + (mSize.width - textWidth) * magH;
-
-    rect.top = offsetY;
-    rect.bottom = offsetY + textHeight;
     rect.left = offsetX;
     rect.right = offsetX + textWidth;
+    rect.top = offsetY;
+    rect.bottom = offsetY + textHeight;
 
     // Per-line horizontal alignment factor (recomputed same way)
-    f32 lineMagH;
-    switch ((int)GetTextPositionH()) {
-    default:
-    case HORIZONTALPOSITION_LEFT: {
-        lineMagH = 0.0f;
-        break;
-    }
-
-    case HORIZONTALPOSITION_CENTER: {
-        lineMagH = 0.5f;
-        break;
-    }
-
-    case HORIZONTALPOSITION_RIGHT: {
-        lineMagH = 1.0f;
-        break;
-    }
-    }
-
-    f32 totalWidth = rect.right - rect.left;
+    f32 lineMagH = GetTextMagH();
+    f32 totalWidth = rect.GetWidth();
 
     const wchar_t* pStr = mTextBuf;
     writer.SetCursor(rect.left, rect.top);
 
     int remaining = mTextLen;
 
-    while (remaining > 0) {
-        f32 width = mSize.width;
+    if (remaining > 0) {
+        while (remaining > 0) {
+            f32 width = mSize.width;
 
-        ut::Rect lineRect;
-        lineRect.left = 0.0f;
-        lineRect.top = 0.0f;
-        lineRect.right = 0.0f;
-        lineRect.bottom = 0.0f;
+            ut::Rect lineRect;
+            lineRect.left = 0.0f;
+            lineRect.top = 0.0f;
+            lineRect.right = 0.0f;
+            lineRect.bottom = 0.0f;
 
-        bool hasNextLine;
-        int consumed;
-        f32 lineWidth;
-        {
-            ut::WideTextWriter lineWriter = writer;
-            lineWriter.SetCursor(0.0f, 0.0f);
-            consumed = CalcLineRectImpl(&lineRect, &lineWriter, pStr,
-                                        remaining, width, &hasNextLine);
-            lineWidth = lineRect.right - lineRect.left;
+            bool hasNextLine;
+            int consumed;
+            f32 lineWidth;
+            {
+                ut::WideTextWriter lineWriter = writer;
+                lineWriter.SetCursor(0.0f, 0.0f);
+                consumed = CalcLineRectImpl(&lineRect, &lineWriter, pStr,
+                                            remaining, width, &hasNextLine);
+                lineWidth = lineRect.GetWidth();
+            }
+
+            f32 x = rect.left + (totalWidth - lineWidth) * lineMagH;
+            writer.SetCursorX(x);
+
+            writer.Print(pStr, consumed);
+
+            if (hasNextLine) {
+                writer.Print(L"\n");
+            }
+
+            pStr += consumed;
+            remaining -= consumed;
         }
-
-        f32 x = rect.left + (totalWidth - lineWidth) * lineMagH;
-        writer.SetCursorX(x);
-
-        writer.Print(pStr, consumed);
-
-        if (hasNextLine) {
-            writer.Print(L"\n");
-        }
-
-        pStr += consumed;
-        remaining -= consumed;
     }
 }
 

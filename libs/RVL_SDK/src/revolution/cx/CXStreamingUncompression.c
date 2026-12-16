@@ -225,22 +225,19 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
                 } while (1);
             }
 
-            switch ((u8)context->offset_bits) {
-            case 0:
-            case 1:
-                break;
-            default:
-                offset = BitReader_Read(br, (u8)((s8)context->offset_bits - 1));
+            if (context->offset_bits <= 1) {
+                offset = context->offset_bits;
+            } else {
+                offset = BitReader_Read(br, (u8)(context->offset_bits - 1));
                 if ((s32)offset < 0) {
                     context->nodep = nodep;
                     context->length = length;
                     goto exit;
                 }
-                break;
             }
 
-            if ((s8)context->offset_bits >= 2) {
-                offset |= (u32)1 << ((s8)context->offset_bits - 1);
+            if (context->offset_bits >= 2) {
+                offset |= (u32)1 << (context->offset_bits - 1);
             }
 
             offsetPlus1 = (offset + 1) & 0xFFFF;

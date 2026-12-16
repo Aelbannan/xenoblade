@@ -573,15 +573,17 @@ def list_code_functions(path: Path | str) -> list[FunctionBytes]:
     obj = Path(path)
     functions: list[FunctionBytes] = []
     missing: ElfSymbolError | None = None
+    found_section = False
     for section in (".text", ".init"):
         try:
             functions.extend(list_text_functions(obj, section))
+            found_section = True
         except ElfSymbolError as exc:
             if f"missing {section} section" not in str(exc):
                 raise
             if missing is None:
                 missing = exc
-    if missing is not None and not functions:
+    if missing is not None and not found_section:
         raise missing
     return functions
 

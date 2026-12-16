@@ -722,8 +722,10 @@ void GXLoadTexObjPreLoaded(GXTexObj* obj, GXTexRegion* region, GXTexMapID id) {
 
     {
         GXData* gx = gxdt;
-        gx->tImage0[id] = t->image0;
-        gx->tMode0[id] = t->mode0;
+        u32 image0 = t->image0;
+        u32 mode0 = t->mode0;
+        gx->tImage0[id] = image0;
+        gx->tMode0[id] = mode0;
         gx->gxDirtyFlags |= GX_DIRTY_SU_TEX;
         gx->lastWriteWasXF = 0;
     }

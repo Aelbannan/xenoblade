@@ -127,13 +127,13 @@ int TextWriterBase<T>::CalcLineRectImpl(Rect* pRect, const T* pStr, int len) {
 
     PrintContext<T> context = { this, pStr };
 
-    CharStrmReader reader = GetFont()->GetCharStrmReader();
-
-    pRect->left = 0.0f;
-    pRect->right = 0.0f;
-
-    f32 x = 0.0f;
+    const Font* pFont = GetFont();
     bool charSpace = false;
+    f32 x = 0.0f;
+    CharStrmReader reader = pFont->GetCharStrmReader();
+
+    pRect->left = x;
+    pRect->right = x;
 
     pRect->top = Min(0.0f, GetLineHeight());
     pRect->bottom = Max(0.0f, GetLineHeight());

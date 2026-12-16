@@ -235,8 +235,37 @@ void GXSetCPUFifo(GXFifoObj* fifo) {
     }
 
     realFifo = (GXFifoObjImpl*)fifo;
-    CPUFifo = *realFifo;
-    CPUFifoReady = 1;
+    {
+        GXFifoObjImpl* dst = &CPUFifo;
+        u32 count;
+        u8* writePtr;
+        u8* readPtr;
+        u8* loWatermark;
+        u8* hiWatermark;
+        u32 size;
+        u8* end;
+        u8* base;
+
+        *(u32*)&dst->wrap = *(u32*)&realFifo->wrap;
+        base = realFifo->base;
+        end = realFifo->end;
+        size = realFifo->size;
+        hiWatermark = realFifo->hiWatermark;
+        loWatermark = realFifo->loWatermark;
+        readPtr = realFifo->readPtr;
+        writePtr = realFifo->writePtr;
+        count = realFifo->count;
+
+        dst->base = base;
+        dst->end = end;
+        dst->size = size;
+        dst->hiWatermark = hiWatermark;
+        dst->loWatermark = loWatermark;
+        dst->readPtr = readPtr;
+        dst->writePtr = writePtr;
+        dst->count = count;
+        CPUFifoReady = 1;
+    }
     CPUFifo.bind_cpu = GX_TRUE;
 
     if (CPGPLinkCheck()) {
@@ -295,9 +324,38 @@ void GXSetGPFifo(GXFifoObj* fifo) {
     }
 
     realFifo = (GXFifoObjImpl*)fifo;
-    GPFifo = *realFifo;
-    GPFifoReady = 1;
-    GPFifo.bind_gp = GX_TRUE;
+    {
+        GXFifoObjImpl* dst = &GPFifo;
+        u32 count;
+        u8* writePtr;
+        u8* readPtr;
+        u8* loWatermark;
+        u8* hiWatermark;
+        u32 size;
+        u8* end;
+        u8* base;
+
+        *(u32*)&dst->wrap = *(u32*)&realFifo->wrap;
+        end = realFifo->end;
+        size = realFifo->size;
+        hiWatermark = realFifo->hiWatermark;
+        loWatermark = realFifo->loWatermark;
+        readPtr = realFifo->readPtr;
+        writePtr = realFifo->writePtr;
+        count = realFifo->count;
+        base = realFifo->base;
+
+        dst->end = end;
+        dst->size = size;
+        dst->hiWatermark = hiWatermark;
+        dst->loWatermark = loWatermark;
+        dst->readPtr = readPtr;
+        dst->writePtr = writePtr;
+        dst->count = count;
+        GPFifoReady = 1;
+        GPFifo.bind_gp = GX_TRUE;
+        dst->base = base;
+    }
     {
         void* base = GPFifo.base;
         GX_CP_REG_WRITE_U16(CP_FIFO_BASEL, (u16)(u32)base);

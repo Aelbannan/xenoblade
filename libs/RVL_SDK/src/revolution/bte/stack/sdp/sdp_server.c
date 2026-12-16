@@ -138,8 +138,8 @@ extern tSDP_CB sdp_cb;
  * ("unknown PDU" first, then "no buf for search rsp") and referenced by
  * the trace call sites below; MWCC otherwise pools the literals in a
  * different order. */
-__declspec(align(4)) char SDP_str_unknown_pdu[] = "SDP - server got unknown PDU: 0x%x";
-__declspec(align(4)) char SDP_str_no_buf[] = "SDP - no buf for search rsp";
+char SDP_str_unknown_pdu[] = "SDP - server got unknown PDU: 0x%x";
+char SDP_str_no_buf[] = "SDP - no buf for search rsp";
 
 #define BT_TRACE_LEVEL_ERROR 1
 #define BT_TRACE_LEVEL_WARNING 2
@@ -372,18 +372,21 @@ static void process_service_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
     UINT32 rec_handle;
     UINT16 max_list_len;
     tSDP_ATTR_SEQ attr_seq;
-    tSDP_RECORD *p_rec;
     UINT8 *p_rsp;
     UINT16 xx;
+    UINT8 *p_param_len;
     tSDP_ATTR *p_attr;
     UINT16 total_len;
-    BT_HDR *p_buf;
     UINT8 *p_rsp_start;
-    UINT8 *p_param_len;
+    tSDP_RECORD *p_rec;
+    BT_HDR *p_buf;
+
+    UINT16 cont_check;
+    int body_len;
 
     /* The record handle comes first */
-    rec_handle = ((UINT32)(*p_req) << 24) + ((UINT32)*(p_req + 1) << 16);
-    rec_handle += (((UINT32)*(p_req + 2) << 8) + (UINT32)*(p_req + 3));
+    rec_handle = (((UINT32)(*p_req) << 24) + ((UINT32)*(p_req + 1) << 16)) +
+                 ((UINT32)*(p_req + 3) + ((UINT32)*(p_req + 2) << 8));
 
     if ((p_req + 4) > p_req_end) {
         sdpu_build_n_send_error(p_ccb, trans_num, SDP_INVALID_SERV_REC_HDL, 0);
@@ -416,7 +419,8 @@ static void process_service_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
             return;
         }
 
-        if ((UINT16)(((UINT16)p_req[1] << 8) + p_req[2]) != p_ccb->cont_offset) {
+        cont_check = (UINT16)(((UINT16)p_req[1] << 8) + p_req[2]);
+        if (cont_check != p_ccb->cont_offset) {
             sdpu_build_n_send_error(p_ccb, trans_num, SDP_INVALID_CONT_STATE, 0);
             return;
         }
@@ -449,8 +453,10 @@ static void process_service_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
         p_ccb->rsp_len = total_len;
         if (total_len > 0xFF) {
             p_ccb->rsp_buf[0] = 0x36;
-            p_ccb->rsp_buf[1] = (UINT8)((total_len - 3) >> 8);
-            p_ccb->rsp_buf[2] = (UINT8)(total_len - 3);
+            body_len = total_len;
+            body_len -= 3;
+            p_ccb->rsp_buf[1] = (UINT8)(body_len >> 8);
+            p_ccb->rsp_buf[2] = (UINT8)body_len;
         } else {
             p_ccb->cont_offset = 1;
             p_ccb->rsp_buf[1] = 0x35;
@@ -486,8 +492,8 @@ static void process_service_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
     memcpy(p_rsp, p_ccb->rsp_buf + p_ccb->cont_offset, max_list_len);
     p_rsp += max_list_len;
 
-    p_ccb->rsp_len = (UINT16)(p_ccb->rsp_len - max_list_len);
     p_ccb->cont_offset = (UINT16)(p_ccb->cont_offset + max_list_len);
+    p_ccb->rsp_len = (UINT16)(p_ccb->rsp_len - max_list_len);
 
     /* Append the continuation state */
     if (p_ccb->rsp_len != 0) {
@@ -516,21 +522,23 @@ static void process_service_search_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
                                             UINT16 param_len, UINT8 *p_req,
                                             UINT8 *p_req_end)
 {
+    UINT8 *p_param_len;
     UINT16 max_list_len;
+    UINT8 *p_rsp;
+    UINT8 *p_rsp_start;
     UINT16 xx;
-    UINT8 truncated = 0;
     tSDP_UUID_SEQ uid_seq;
     tSDP_ATTR_SEQ attr_seq;
     tSDP_ATTR_SEQ attr_seq_orig;
     tSDP_RECORD *p_rec;
     tSDP_ATTR *p_attr;
-    UINT8 *p_rsp;
+    BT_HDR *p_buf;
+    UINT8 truncated = 0;
     UINT8 *p_rec_start;
     UINT16 total_len;
-    BT_HDR *p_buf;
-    UINT8 *p_rsp_start;
-    UINT8 *p_param_len;
-
+    UINT16 cont_check;
+    UINT16 rec_len;
+    int body_len;
     /* Extract the UUID sequence to search for */
     p_req = sdpu_extract_uid_seq(p_req, param_len, &uid_seq);
     if (p_req == NULL || uid_seq.num_uids == 0) {
@@ -560,7 +568,8 @@ static void process_service_search_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
             return;
         }
 
-        if ((UINT16)(((UINT16)p_req[1] << 8) + p_req[2]) != p_ccb->cont_offset) {
+        cont_check = (UINT16)(((UINT16)p_req[1] << 8) + p_req[2]);
+        if (cont_check != p_ccb->cont_offset) {
             sdpu_build_n_send_error(p_ccb, trans_num, SDP_INVALID_CONT_STATE, 0);
             return;
         }
@@ -600,10 +609,11 @@ static void process_service_search_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
                 break;
 
             /* Prepend the per-record data element sequence header */
-            if ((UINT16)(p_rsp - p_rec_start - 3) != 0) {
+            rec_len = (UINT16)(p_rsp - p_rec_start - 3);
+            if (rec_len != 0) {
                 p_rec_start[0] = 0x36;
-                p_rec_start[1] = (UINT8)((UINT16)(p_rsp - p_rec_start - 3) >> 8);
-                p_rec_start[2] = (UINT8)(p_rsp - p_rec_start - 3);
+                p_rec_start[1] = (UINT8)(rec_len >> 8);
+                p_rec_start[2] = (UINT8)rec_len;
             } else {
                 p_rsp = p_rec_start;
             }
@@ -616,8 +626,10 @@ static void process_service_search_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
         p_ccb->rsp_len = total_len;
         if (total_len > 0xFF) {
             p_ccb->rsp_buf[0] = 0x36;
-            p_ccb->rsp_buf[1] = (UINT8)((total_len - 3) >> 8);
-            p_ccb->rsp_buf[2] = (UINT8)(total_len - 3);
+            body_len = total_len;
+            body_len -= 3;
+            p_ccb->rsp_buf[1] = (UINT8)(body_len >> 8);
+            p_ccb->rsp_buf[2] = (UINT8)body_len;
         } else {
             p_ccb->cont_offset = 1;
             p_ccb->rsp_buf[1] = 0x35;
@@ -653,8 +665,8 @@ static void process_service_search_attr_req(tCONN_CB *p_ccb, UINT16 trans_num,
     memcpy(p_rsp, p_ccb->rsp_buf + p_ccb->cont_offset, max_list_len);
     p_rsp += max_list_len;
 
-    p_ccb->rsp_len = (UINT16)(p_ccb->rsp_len - max_list_len);
     p_ccb->cont_offset = (UINT16)(p_ccb->cont_offset + max_list_len);
+    p_ccb->rsp_len = (UINT16)(p_ccb->rsp_len - max_list_len);
 
     /* Append the continuation state */
     if (p_ccb->rsp_len != 0) {

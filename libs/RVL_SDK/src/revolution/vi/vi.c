@@ -21,7 +21,7 @@ extern void __VISetMacrovision(void);
 extern void __VISetGamma(void);
 extern void __VISetTrapFilter(void);
 extern void __VISetRGBOverDrive(void);
-extern u32 Vdac_Flag_Changed;
+extern volatile u32 Vdac_Flag_Changed;
 extern DVDCommandBlock __DVDStopMotorCommandBlock;
 
 // Defined in this TU (retail .sbss / .sdata).
@@ -110,8 +110,8 @@ u16 shdwRegs[59];
 volatile u32 retraceCount;
 volatile u32 flushFlag;
 volatile u32 flushFlag3in1;
-volatile u32 __VIDimmingFlag_Enable;
-volatile u32 __VIDVDStopFlag_Enable;
+volatile s32 __VIDimmingFlag_Enable;
+volatile s32 __VIDVDStopFlag_Enable;
 volatile s32 g_current_time_to_dim;
 volatile u32 __VIDimmingFlag_RF_IDLE;
 volatile u32 __VIDimmingFlag_SI_IDLE;
@@ -121,19 +121,19 @@ VIRetraceCallback PostCB;
 s32 encoderType;
 timing_s* CurrTiming;
 u32 CurrTvMode;
-volatile u32 NextBufAddr;
+u32 NextBufAddr;
 u32 CurrBufAddr;
 
 static BOOL IsInitialized = FALSE;
 u32 vsync_timing_err_cnt = 0;
 u32 vsync_timing_test_flag = 0;
-volatile u32 __VIDimming_All_Clear = 0;
+volatile s32 __VIDimming_All_Clear = 0;
 volatile u32 THD_TIME_TO_DIMMING = 0;
 volatile u32 NEW_TIME_TO_DIMMING = 0;
 volatile u32 THD_TIME_TO_DVD_STOP = 0;
 volatile u32 _gIdleCount_dimming = 0;
 volatile u32 _gIdleCount_dvd = 0;
-volatile u32 __VIDimmingState = 0;
+volatile s32 __VIDimmingState = 0;
 VIPositionCallback PositionCallback = NULL;
 s16 displayOffsetH = 0;
 s16 displayOffsetV = 0;
@@ -158,7 +158,7 @@ timing_s timing[11] = {
 };
 // taps is 4-aligned in retail (2 pad bytes follow timing); the attribute
 // reproduces the gap without a filler object.
-__attribute__((aligned(4))) u16 taps[26] = {
+u16 taps[26] = {
     0x1F0, 0x1DC, 0x1AE, 0x174, 0x129, 0x0DB, 0x08E, 0x046, 0x00C, 0x0E2,
     0x0CB, 0x0C0, 0x0C4, 0x0CF, 0x0DE, 0x0EC, 0x0FC, 0x008, 0x00F, 0x013,
     0x013, 0x00F, 0x00C, 0x008, 0x001, 0x000,
@@ -304,8 +304,8 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
     u32 bit;
     static u32 old_dtvStatus = 0x3E7;
     static u32 old_tvtype = 0x3E7;
-    static u32 __VIDimmingFlag_Enable_old = 1;
-    static u32 __VIDVDStopFlag_Enable_old = 1;
+    static s32 __VIDimmingFlag_Enable_old = 1;
+    static s32 __VIDVDStopFlag_Enable_old = 1;
     static u32 DimmingON_Pending;
     static u32 DimmingOFF_Pending;
 
@@ -333,6 +333,7 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
         intrMask |= 8;
     }
 
+    (void)VI_HW_REGS[VI_DI3_H];
     if ((intrMask & 4) || (intrMask & 8)) {
         OSClearContext(&exceptionContext);
         OSSetCurrentContext(&exceptionContext);
@@ -388,8 +389,7 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
             nh = CurrTiming->nhlines;
             field = ((nh << __cntlzw(nh ^ halfLine)) >> 31);
             if (field == 0) {
-                flushNow = FALSE;
-                goto flushCheck;
+                goto flushFalse;
             }
         }
 
@@ -404,6 +404,10 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
         CurrTvMode = HorVer.tv;
         CurrBufAddr = NextBufAddr;
         flushNow = TRUE;
+        goto flushCheck;
+
+    flushFalse:
+        flushNow = FALSE;
 
     flushCheck:
         if (flushNow) {
@@ -442,8 +446,6 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
     OSRestoreInterrupts(enabled);
 
     if (tvtype != old_tvtype) {
-        old_tvtype = tvtype;
-
         if (tvtype == 5) {
             __VISetFilter4EURGB60(1);
         } else {
@@ -481,6 +483,7 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
         _gIdleCount_dimming = 0;
         _gIdleCount_dvd = 0;
     }
+    old_tvtype = tvtype;
 
     if (flushFlag3in1) {
         while (Vdac_Flag_Changed != 0) {
@@ -606,16 +609,9 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
 
     __VIDimmingFlag_RF_IDLE = 1;
     __VIDimmingFlag_SI_IDLE = 1;
-    __VIDimmingFlag_DEV_IDLE[0] = 1;
-    __VIDimmingFlag_DEV_IDLE[1] = 1;
-    __VIDimmingFlag_DEV_IDLE[2] = 1;
-    __VIDimmingFlag_DEV_IDLE[3] = 1;
-    __VIDimmingFlag_DEV_IDLE[4] = 1;
-    __VIDimmingFlag_DEV_IDLE[5] = 1;
-    __VIDimmingFlag_DEV_IDLE[6] = 1;
-    __VIDimmingFlag_DEV_IDLE[7] = 1;
-    __VIDimmingFlag_DEV_IDLE[8] = 1;
-    __VIDimmingFlag_DEV_IDLE[9] = 1;
+    for (regIndex = 0; regIndex < 10; regIndex++) {
+        __VIDimmingFlag_DEV_IDLE[regIndex] = 1;
+    }
 
     __VIDimmingFlag_Enable_old = __VIDimmingFlag_Enable;
     __VIDVDStopFlag_Enable_old = __VIDVDStopFlag_Enable;
@@ -1084,7 +1080,9 @@ void VIConfigure(const GXRenderModeObj* rmo) {
     s32 frac;
     u16 hct;
     u16 vct;
-    u32 w;
+    u16 acv;
+    s32 offV;
+    u16 w;
     u32 scale;
     u8 wordPerLine;
     u8 std;
@@ -1140,19 +1138,21 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 
     tm = getTiming((VITVMode)((HorVer.tv << 2) + HorVer.nonInter));
     HorVer.timing = tm;
+    acv = tm->acv;
 
     HorVer.AdjustedDispPosX =
         (u16)CLAMP_VI((s16)HorVer.DispPosX + displayOffsetH, 0, 0x2D0 - HorVer.DispSizeX);
 
     coeff = (HorVer.FBMode == VI_XFBMODE_SF) ? 2 : 1;
     frac = HorVer.DispPosY & 1;
+    offV = displayOffsetV;
 
-    HorVer.AdjustedDispPosY = (u16)MAX((s16)HorVer.DispPosY + displayOffsetV, frac);
+    HorVer.AdjustedDispPosY = (u16)MAX((s16)HorVer.DispPosY + offV, frac);
 
     {
-        s32 t0 = (s16)tm->acv * 2 - frac;
-        s32 adjB = (s16)HorVer.DispPosY + (s16)HorVer.DispSizeY + displayOffsetV - t0;
-        s32 adjA = (s16)HorVer.DispPosY + displayOffsetV - frac;
+        s32 t0 = (s16)acv * 2 - frac;
+        s32 adjB = (s16)HorVer.DispPosY + (s16)HorVer.DispSizeY + offV - t0;
+        s32 adjA = (s16)HorVer.DispPosY + offV - frac;
 
         HorVer.AdjustedDispSizeY = (u16)(HorVer.DispSizeY + MIN(adjA, 0) - MAX(adjB, 0));
         HorVer.AdjustedPanPosY = (u16)(HorVer.PanPosY - MIN(adjA, 0) / coeff);
@@ -1162,9 +1162,10 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 
     {
         u16 odd = (u16)(tm->nhlines % 2);
+        u16 half = (u16)(tm->nhlines / 2);
         hct = odd ? tm->hlw : 0;
+        vct = (u16)(half + 1) | 0x1000;
     }
-    vct = (u16)(tm->nhlines / 2 + 1) | 0x1000;
 
     regs[VI_DI0_L] = (u16)(hct + 1);
     MARK_CHANGED(VI_DI0_L);
@@ -1203,18 +1204,18 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 
     {
         u16 panSizeX = HorVer.PanSizeX;
+        u16 dispSizeX = HorVer.DispSizeX;
         w = (u16)(HorVer.threeD ? panSizeX * 2 : panSizeX);
-    }
-
-    if (w < HorVer.DispSizeX) {
-        scale = (((u32)w << 8) + (u32)HorVer.DispSizeX - 1) / (u32)HorVer.DispSizeX;
-        regs[VI_HSR] = (u16)(scale | 0x1000);
-        MARK_CHANGED(VI_HSR);
-        regs[VI_0x70] = (u16)w;
-        MARK_CHANGED(VI_0x70);
-    } else {
-        regs[VI_HSR] = 0x100;
-        MARK_CHANGED(VI_HSR);
+        if (w < dispSizeX) {
+            scale = (((u32)w << 8) + (u32)dispSizeX - 1) / (u32)dispSizeX;
+            regs[VI_HSR] = (u16)(scale | 0x1000);
+            MARK_CHANGED(VI_HSR);
+            regs[VI_0x70] = (u16)w;
+            MARK_CHANGED(VI_0x70);
+        } else {
+            regs[VI_HSR] = 0x100;
+            MARK_CHANGED(VI_HSR);
+        }
     }
 
     setHorizontalRegs(tm, HorVer.AdjustedDispPosX, HorVer.DispSizeX);
@@ -1229,21 +1230,20 @@ void VIConfigure(const GXRenderModeObj* rmo) {
     MARK_CHANGED(VI_BBOI_H);
 
     wordPerLine = (u8)((HorVer.FBSizeX + 15) / 16);
+    HorVer.wordPerLine = wordPerLine;
     if (HorVer.FBMode == VI_XFBMODE_SF) {
         std = wordPerLine;
     } else {
         std = (u8)(2 * wordPerLine);
     }
     xof = (u8)(HorVer.PanPosX % 16);
-
-    HorVer.wordPerLine = wordPerLine;
     HorVer.std = std;
     HorVer.xof = xof;
 
     wpl = (u8)((xof + HorVer.PanSizeX + 15) / 16);
     HorVer.wpl = wpl;
 
-    regs[VI_HSW] = (u16)((std) | (wpl << 8));
+    regs[VI_HSW] = (u16)((wpl << 8) | (std));
     MARK_CHANGED(VI_HSW);
 
     if (FBSet) {
@@ -1257,8 +1257,8 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 
 
 void VIConfigurePan(u16 x, u16 y, u16 w, u16 h) {
-    timing_s* tm;
     BOOL enabled;
+    timing_s* tm;
     s32 coeff;
     s32 frac;
     u16 acv;
@@ -1268,6 +1268,7 @@ void VIConfigurePan(u16 x, u16 y, u16 w, u16 h) {
     u8 wpl;
     u32 v;
     u32 scale;
+    u16 panSizeX;
 
     enabled = OSDisableInterrupts();
 
@@ -1309,39 +1310,39 @@ void VIConfigurePan(u16 x, u16 y, u16 w, u16 h) {
                   coeff);
 
     {
-        u16 panSizeX = HorVer.PanSizeX;
+        u16 dispSizeX = HorVer.DispSizeX;
+        panSizeX = HorVer.PanSizeX;
         v = panSizeX;
         if (HorVer.threeD) {
             v = panSizeX * 2;
         }
-    }
-
-    if (v < HorVer.DispSizeX) {
-        scale = (((u32)v << 8) + (u32)HorVer.DispSizeX - 1) / (u32)HorVer.DispSizeX;
-        regs[VI_HSR] = (u16)(scale | 0x1000);
-        MARK_CHANGED(VI_HSR);
-        regs[VI_0x70] = (u16)v;
-        MARK_CHANGED(VI_0x70);
-    } else {
-        regs[VI_HSR] = 0x100;
-        MARK_CHANGED(VI_HSR);
+        if ((u16)v < dispSizeX) {
+            scale = (((u32)(u16)v << 8) + (u32)dispSizeX - 1) / (u32)dispSizeX;
+            regs[VI_HSR] = (u16)(scale | 0x1000);
+            MARK_CHANGED(VI_HSR);
+            regs[VI_0x70] = (u16)v;
+            MARK_CHANGED(VI_0x70);
+        } else {
+            regs[VI_HSR] = 0x100;
+            MARK_CHANGED(VI_HSR);
+        }
     }
 
     wordPerLine = (u8)((HorVer.FBSizeX + 15) / 16);
     HorVer.wordPerLine = wordPerLine;
-    if (HorVer.FBMode != VI_XFBMODE_SF) {
-        std = (u8)(2 * wordPerLine);
-    } else {
+    if (HorVer.FBMode == VI_XFBMODE_SF) {
         std = (u8)wordPerLine;
+    } else {
+        std = (u8)(2 * wordPerLine);
     }
     xof = (u8)(HorVer.PanPosX % 16);
 
-    wpl = (u8)((xof + HorVer.PanSizeX + 15) / 16);
+    wpl = (u8)((xof + panSizeX + 15) / 16);
     HorVer.std = std;
     HorVer.xof = xof;
     HorVer.wpl = wpl;
 
-    regs[VI_HSW] = (u16)(std | (wpl << 8));
+    regs[VI_HSW] = (u16)((wpl << 8) | std);
     MARK_CHANGED(VI_HSW);
 
     if (FBSet) {

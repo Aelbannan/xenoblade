@@ -414,8 +414,6 @@ u16 UUSB_Read(u8 channel, void* p_buf, u16 len) {
  * queued for uusb_WriteCtrlDataCB / uusb_WriteBulkDataCB to dispatch.
  * Returns the submit result (0 on queue). */
 s32 UUSB_Write(s32 type, void* data, u16 length) {
-    BT_HDR* buf;
-    u8* p;
     IPCResult rc = 0;
 
     if (usb.state != UUSB_STATE_OPEN) {
@@ -425,7 +423,9 @@ s32 UUSB_Write(s32 type, void* data, u16 length) {
     if (type == 0) goto ctrl;
     if (type == 2) goto bulk;
     goto ret;
-ctrl:
+ctrl: {
+    BT_HDR* buf;
+    u8* p;
     buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
     if (buf == NULL) {
         return 0;
@@ -449,7 +449,10 @@ ctrl:
         GKI_enable();
     }
     goto ret;
-bulk:
+}
+bulk: {
+    BT_HDR* buf;
+    u8* p;
     buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
     if (buf == NULL) {
         return 0;
@@ -472,6 +475,7 @@ bulk:
         usb.bulk_pending += 1;
         GKI_enable();
     }
+}
 ret:
     return (u16)rc;
 }

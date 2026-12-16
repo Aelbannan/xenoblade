@@ -34,6 +34,7 @@ void CXUncompressHuffman(const u8* src, u8* dst) {
     s32 bit;
     u32 node;
     u32 flags;
+    u32 tmp;
 
     size = CXLoadBE32(src) >> 8;
     if (size != 0) {
@@ -65,7 +66,9 @@ void CXUncompressHuffman(const u8* src, u8* dst) {
             node = *tree;
             bit = bits >> 31;
             tree = (const u8*)(bit + ((u32)tree & ~1) + 2 * ((node & 0x3F) + 1));
-            if ((node << bit) & 0x80) {
+            tmp = node;
+            tmp <<= bit;
+            if (tmp & 0x80) {
                 // Leaf reached: emit the byte stored at the leaf offset.
                 u32 out = *tree;
                 bitBuffer = (bitBuffer >> shift) | (out << (32 - shift));

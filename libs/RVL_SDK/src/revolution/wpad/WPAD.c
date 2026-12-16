@@ -15,6 +15,11 @@
 
 RVL_LIB_VERSION(WPAD, "Jun 22 2009", "18:33:21", "0x4302_145");
 
+static char lbl_80560650[] = "WBCReadDummy\n";
+static char lbl_80560660[] = "WBCSetZEROPointDummy\n";
+static char lbl_80560678[] = "WBCGetTGCWeightDummy\n";
+static char lbl_80560690[] = "Wait for %d ms until start reconnect!\n";
+
 void __wpadSendDataSub(s32 chan, WPADCommand command);
 void __wpadReceiveCallback(UINT8 devHandle, UINT8* pReport, UINT16 len);
 void __wpadCalcControllerData(s32 chan);
@@ -24,19 +29,11 @@ void* __wpadNoAlloc(u32 size);
 BOOL __wpadNoFree(void* pBlock);
 
 extern const char lbl_80560608[];
-extern const char lbl_80560690[];
+extern const char lbl_805607C4[0x9C];
+extern const char lbl_80560860[];
 extern const char lbl_80560878[];
 extern const char lbl_805608AC[];
 extern const char lbl_80560900[];
-extern const char lbl_805607C4[0x9C];
-extern const char lbl_80560860[];
-extern const char lbl_805606C8[];
-extern const char lbl_80560770[];
-extern const char lbl_8056077C[0x38];
-extern const char lbl_805607B4[0x10];
-extern const char lbl_80665D50[4];
-extern const char lbl_80665D5C[7];
-extern const char lbl_80665D54[7];
 
 extern s32 WPADWriteExtReg(s32 chan, void* pData, u16 len, u32 addr,
                            WPADCallback pCallback);
@@ -96,6 +93,9 @@ s32 _wpadOnReconnect = -1;
 
 static u16 _wpad_diff_count_threshold[4] = {6, 4, 6, 0};
 static u16 _wpad_hyst_count_threshold[4] = {30, 30, 30, 0};
+static char lbl_80665D50[] = "2.0";
+static char lbl_80665D54[] = "opened";
+static char lbl_80665D5C[] = "closed";
 
 void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open);
 
@@ -187,6 +187,7 @@ static BOOL OnShutdown(BOOL final, u32 event) {
 }
 
 static OSShutdownFunctionInfo ShutdownFunctionInfo = {OnShutdown, 127};
+static char lbl_805606C8[] = "handle = %d, repid = %02x\n";
 
 void __wpadCalcRadioQuality(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -288,7 +289,7 @@ static DECOMP_INLINE u8 CalcExtNoise(WPADCB* p, BOOL analogChanged) {
     if (analogChanged) {
         p->filterDiffExt++;
 
-        if (p->filterDiffExt > _wpad_diff_count_threshold[1]) {
+        if (p->filterDiffExt > _wpad_diff_count_threshold[2]) {
             p->filterDiffExt = 0;
             p->filterSameExt = 0;
             return TRUE;
@@ -296,9 +297,9 @@ static DECOMP_INLINE u8 CalcExtNoise(WPADCB* p, BOOL analogChanged) {
 
     } else {
         p->filterSameExt =
-            (p->filterSameExt + 1) % _wpad_hyst_count_threshold[1];
+            (p->filterSameExt + 1) % _wpad_hyst_count_threshold[2];
 
-        if (p->filterSameExt == _wpad_hyst_count_threshold[1] - 1 &&
+        if (p->filterSameExt == _wpad_hyst_count_threshold[2] - 1 &&
             p->filterDiffExt > 0) {
             p->filterDiffExt--;
         }
@@ -625,7 +626,7 @@ void __wpadManageHandler(void) {
                                     : _wpadExtCnt[chan] + 1;
 
             {
-                BOOL got = FALSE;
+                BOOL got;
                 WPADCB* pStd = __rvl_p_wpadcb[chan];
 
                 if (success) {
@@ -703,15 +704,14 @@ void __wpadManageHandler(void) {
                         if (devHandle == 0) {
                             WPADiPopCommand(&pStd->stdCmdQueue);
                             got = TRUE;
-                        } else {
-                            got = FALSE;
+                            goto got_done;
                         }
-                    } else {
-                        got = FALSE;
                     }
+                    got = FALSE;
+                got_done:;
                 }
 
-                if (success || got ||
+                if ((success | got) == TRUE ||
                     __GetCmdNumber(&__rvl_p_wpadcb[chan]->stdCmdQueue) > 0) {
                     __rvl_p_wpadcb[chan]->motorBusy = FALSE;
                 } else if (_wpadRumbleCnt[chan] == 5) {
@@ -727,15 +727,15 @@ void __wpadManageHandler(void) {
             }
 
             _wpadRumbleCnt[chan] =
-                p->motorBusy ? _wpadRumbleCnt[chan] + 1 : 0;
+                __rvl_p_wpadcb[chan]->motorBusy ? _wpadRumbleCnt[chan] + 1 : 0;
 
             __wpadCalcControllerData(chan);
             __wpadCalcRadioQuality(chan);
         }
 
-        if (p->UNK_0x991) {
-            if (p->UNK_0x992-- < 0) {
-                p->UNK_0x991 = 0;
+        if (__rvl_p_wpadcb[chan]->UNK_0x991) {
+            if (__rvl_p_wpadcb[chan]->UNK_0x992-- < 0) {
+                __rvl_p_wpadcb[chan]->UNK_0x991 = 0;
             }
         }
     }
@@ -873,7 +873,7 @@ void __wpadInitSub(void) {
     }
 
 
-    DEBUGPrint(lbl_80560770);
+    DEBUGPrint("WPADInit()\n");
 
     for (chan = 0; chan < WPAD_MAX_CONTROLLERS; chan++) {
         __rvl_p_wpadcb[chan] = &__rvl_wpadcb[chan];
@@ -1101,8 +1101,8 @@ void __wpadInitConnectionCallback(s32 chan, s32 status) {
     address =
         status == WPAD_ERR_OK ? WM_ADDR_MEM_176C : WM_ADDR_MEM_DEV_CONFIG_0;
 
-    DEBUGPrint(lbl_8056077C,
-               p->configIndex != 0 ? lbl_80665D50 : lbl_805607B4);
+    DEBUGPrint(" ==>this error means that the firmware is for NDEV %s\n",
+               p->configIndex != 0 ? lbl_80665D50 : "2.1 or later");
 
     port = (u8)(p->devType == 3 ? 1 : (1 << chan));
 
@@ -1768,57 +1768,46 @@ void WPADiExcludeButton(s32 chan) {
     BOOL enabled = OSDisableInterrupts();
 
     u8 rxBufIndex = p->rxBufIndex != 0 ? 0 : 1;
+    WPADStatus* pStatus =
+        (WPADStatus*)((u8*)p + rxBufIndex * RX_BUFFER_SIZE + 0xA0);
 
-    WPADCLStatus* pStatusCL;
-
-    if ((((WPADStatus*)p->rxBufs[rxBufIndex])->button &
-         (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) ==
+    if ((pStatus->button & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) ==
         (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {
-
-        ((WPADStatus*)p->rxBufs[rxBufIndex])->button &= ~WPAD_BUTTON_RIGHT;
+        pStatus->button &= ~WPAD_BUTTON_RIGHT;
     }
 
-    if ((((WPADStatus*)p->rxBufs[rxBufIndex])->button &
-         (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN)) ==
+    if ((pStatus->button & (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN)) ==
         (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN)) {
-
-        ((WPADStatus*)p->rxBufs[rxBufIndex])->button &= ~WPAD_BUTTON_DOWN;
+        pStatus->button &= ~WPAD_BUTTON_DOWN;
     }
+
     if (p->dataFormat == WPAD_FMT_CLASSIC_BTN ||
         p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC ||
         p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC_DPD ||
         p->dataFormat == WPAD_FMT_BTN_ACC_DPD_EXTENDED ||
         p->dataFormat == 15) {
-        pStatusCL = (WPADCLStatus*)p->rxBufs[rxBufIndex];
-
+        WPADCLStatus* pStatusCL = (WPADCLStatus*)pStatus;
         if ((pStatusCL->clButton &
              (WPAD_BUTTON_CL_LEFT | WPAD_BUTTON_CL_RIGHT)) ==
             (WPAD_BUTTON_CL_LEFT | WPAD_BUTTON_CL_RIGHT)) {
-
-            pStatusCL->clButton = pStatusCL->clButton & ~WPAD_BUTTON_CL_RIGHT;
+            pStatusCL->clButton &= ~WPAD_BUTTON_CL_RIGHT;
         }
-
         if ((pStatusCL->clButton & (WPAD_BUTTON_CL_UP | WPAD_BUTTON_CL_DOWN)) ==
             (WPAD_BUTTON_CL_UP | WPAD_BUTTON_CL_DOWN)) {
-
-            pStatusCL->clButton = pStatusCL->clButton & ~WPAD_BUTTON_CL_DOWN;
+            pStatusCL->clButton &= ~WPAD_BUTTON_CL_DOWN;
         }
     }
 
     if (p->dataFormat == WPAD_FMT_TR_BTN_ACC) {
-        pStatusCL = (WPADCLStatus*)p->rxBufs[rxBufIndex];
-
+        WPADCLStatus* pStatusCL = (WPADCLStatus*)pStatus;
         if ((pStatusCL->clButton &
              (WPAD_BUTTON_CL_LEFT | WPAD_BUTTON_CL_RIGHT)) ==
             (WPAD_BUTTON_CL_LEFT | WPAD_BUTTON_CL_RIGHT)) {
-
-            pStatusCL->clButton = pStatusCL->clButton & ~WPAD_BUTTON_CL_RIGHT;
+            pStatusCL->clButton &= ~WPAD_BUTTON_CL_RIGHT;
         }
-
         if ((pStatusCL->clButton & (WPAD_BUTTON_CL_UP | WPAD_BUTTON_CL_DOWN)) ==
             (WPAD_BUTTON_CL_UP | WPAD_BUTTON_CL_DOWN)) {
-
-            pStatusCL->clButton = pStatusCL->clButton & ~WPAD_BUTTON_CL_DOWN;
+            pStatusCL->clButton &= ~WPAD_BUTTON_CL_DOWN;
         }
     }
 
@@ -2804,17 +2793,14 @@ int WBCSetupCalibration() { return 0; }
 int WBCGetCalibrationStatus() { return 0; }
 int WBCGetBatteryLevel() { return 0; }
 int WBCReadDummy() {
-    extern const char lbl_80560650[];
     DEBUGPrint(lbl_80560650);
     return -1;
 }
 int WBCSetZEROPointDummy() {
-    extern char lbl_80560660[];
     DEBUGPrint(lbl_80560660);
     return -1;
 }
 int WBCGetTGCWeightDummy(void) {
-    extern char lbl_80560678[];
     DEBUGPrint(lbl_80560678);
     return -1;
 }
@@ -2892,26 +2878,14 @@ void __wpadCalcControllerData(s32 chan) {
             (s32)OS_TICKS_TO_SEC(__OSGetSystemTime() - p->lastControllerDataUpdate);
 
         if (time > *(u8*)&_wpadSleepTime * 60) {
-            BOOL enabled;
-            s32 status;
-
-            p = __rvl_p_wpadcb[chan];
-
-            enabled = OSDisableInterrupts();
-            status = p->status;
-            OSRestoreInterrupts(enabled);
+            s32 status = __wpadGetStatusSafe(chan);
 
             if (status != WPAD_ERR_NO_CONTROLLER) {
-                BOOL enabled;
                 u8 devHandle;
                 BD_ADDR addr;
                 BD_ADDR_PTR pAddr;
 
-                p = __rvl_p_wpadcb[chan];
-
-                enabled = OSDisableInterrupts();
-                devHandle = p->devHandle;
-                OSRestoreInterrupts(enabled);
+                devHandle = __wpadGetDevHandleSafe(chan);
 
                 pAddr = _WUDGetDevAddr(devHandle);
 

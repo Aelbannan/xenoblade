@@ -322,16 +322,13 @@ void read_kpad_button(KPADInternal* kp, u32 mode, u16 delta, u32 buttons, u32 ho
     kp->status.release = diff & old16;
 
     if (mode == 2 || (mode - 0x10) <= 1) {
-        u32 cl_old16;
-        u32 cl_flag;
-        u32 cl_diff;
-
+        u32 cl_old16, cl_new;
+        cl_new = (cl_hold & ~((kp->unk_555 != 0) ? -1 : 0)) & 0xFFFF;
         cl_old16 = kp->status.ex_status.cl.hold & 0xFFFF;
-        cl_flag = (kp->unk_555 != 0) ? -1 : 0;
-        kp->status.ex_status.cl.hold = (cl_hold & ~cl_flag) & 0xFFFF;
-        cl_diff = kp->status.ex_status.cl.hold ^ cl_old16;
-        kp->status.ex_status.cl.trig = cl_diff & kp->status.ex_status.cl.hold;
-        kp->status.ex_status.cl.release = cl_diff & cl_old16;
+        kp->status.ex_status.cl.hold = cl_new;
+        diff = cl_new ^ cl_old16;
+        kp->status.ex_status.cl.trig = diff & kp->status.ex_status.cl.hold;
+        kp->status.ex_status.cl.release = diff & cl_old16;
     }
 
     calc_button_repeat(kp, mode, delta);
@@ -798,7 +795,7 @@ void calc_dpd_variable(KPADInternal* kp, s8 valid_fg) {
             if (f1 >= kp->hor_play_radius) {
                 f1 = 1.0f;
             } else {
-                f1 /= kp->hor_play_radius;
+                f1 = f1 / kp->hor_play_radius;
                 f1 *= f1;
                 f1 *= f1;
             }
@@ -885,15 +882,15 @@ void calc_dpd_variable(KPADInternal* kp, s8 valid_fg) {
         }
     }
 
-    f1 = kp->sec_nrm.x * kp->sec_nrm_hori.x + kp->sec_nrm.y * kp->sec_nrm_hori.y;
-    f2 = -kp->sec_nrm.y * kp->sec_nrm_hori.x + kp->sec_nrm.x * kp->sec_nrm_hori.y;
     pos.x = (kp->kobj_regular[0].center.x + kp->kobj_regular[1].center.x) * 0.5f;
     pos.y = (kp->kobj_regular[0].center.y + kp->kobj_regular[1].center.y) * 0.5f;
-    vec.y = f2 * pos.x + f1 * pos.y;
+    f1 = kp->sec_nrm.x * kp->sec_nrm_hori.x + kp->sec_nrm.y * kp->sec_nrm_hori.y;
+    f2 = -kp->sec_nrm.y * kp->sec_nrm_hori.x + kp->sec_nrm.x * kp->sec_nrm_hori.y;
     vec.x = f1 * pos.x - f2 * pos.y;
+    vec.y = f2 * pos.x + f1 * pos.y;
 
-    vec.y = (kp->unk_e4.y - vec.y) * kp->unk_ec;
     vec.x = (kp->unk_e4.x - vec.x) * kp->unk_ec;
+    vec.y = (kp->unk_e4.y - vec.y) * kp->unk_ec;
     pos.x = -kp->unk_d4.y * vec.x + kp->unk_d4.x * vec.y;
     pos.y = -kp->unk_d4.x * vec.x - kp->unk_d4.y * vec.y;
     if (sp->dpd_valid_fg == 0) {
@@ -909,7 +906,7 @@ void calc_dpd_variable(KPADInternal* kp, s8 valid_fg) {
             if (f1 >= kp->pos_play_radius) {
                 f1 = 1.0f;
             } else {
-                f1 /= kp->pos_play_radius;
+                f1 = f1 / kp->pos_play_radius;
                 f1 *= f1;
                 f1 *= f1;
             }
@@ -917,7 +914,7 @@ void calc_dpd_variable(KPADInternal* kp, s8 valid_fg) {
 
             sp->vec.x = f1 * vec.x;
             sp->vec.y = f1 * vec.y;
-            sp->speed = (f32)sqrt(sp->vec.y * sp->vec.y + sp->vec.x * sp->vec.x);
+            sp->speed = (f32)sqrt(sp->vec.x * sp->vec.x + sp->vec.y * sp->vec.y);
 
             sp->pos.x += sp->vec.x;
             sp->pos.y += sp->vec.y;
@@ -926,7 +923,7 @@ void calc_dpd_variable(KPADInternal* kp, s8 valid_fg) {
                 f1 = (f1 - kp->pos_play_radius) / f1 * kp->pos_sensitivity;
                 sp->vec.x = f1 * vec.x;
                 sp->vec.y = f1 * vec.y;
-                sp->speed = (f32)sqrt(sp->vec.y * sp->vec.y + sp->vec.x * sp->vec.x);
+                sp->speed = (f32)sqrt(sp->vec.x * sp->vec.x + sp->vec.y * sp->vec.y);
 
                 sp->pos.x += sp->vec.x;
                 sp->pos.y += sp->vec.y;
@@ -944,6 +941,7 @@ void read_kpad_dpd(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
     s8 valid_fg;
     KPADObject* op;
     KPADObject* op2;
+    KPADObject* op_pair;
     KPADObject* end;
     f32 f1, f2, f3;
     u8 fmt;
@@ -986,18 +984,18 @@ void read_kpad_dpd(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         }
     } while (--op >= kp->kobj_sample);
 
-    op = kp->kobj_sample;
+    op_pair = kp->kobj_sample;
     do {
-        if (op->error_fg == 0) {
-            op2 = op + 1;
+        if (op_pair->error_fg == 0) {
+            op2 = op_pair + 1;
             do {
-                if (op2->error_fg == 0 && op->center.x == op2->center.x &&
-                    op->center.y == op2->center.y) {
+                if (op2->error_fg == 0 && op_pair->center.x == op2->center.x &&
+                    op_pair->center.y == op2->center.y) {
                     op2->error_fg |= 2;
                 }
             } while (++op2 <= end);
         }
-    } while (++op < end);
+    } while (++op_pair < end);
 
     kp->valid_objs = 0;
     op = &kp->kobj_sample[3];
@@ -1048,17 +1046,17 @@ void read_kpad_dpd(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
 
 select_ok:
     if (valid_fg != 0) {
-        f32 dx, dy, inv;
+        f32 dy, dx, inv, len;
 
         dx = kp->kobj_regular[1].center.x - kp->kobj_regular[0].center.x;
         dy = kp->kobj_regular[1].center.y - kp->kobj_regular[0].center.y;
-        f3 = (f32)sqrt(dx * dx + dy * dy);
-        inv = 1.0f / f3;
+        len = (f32)sqrt(dx * dx + dy * dy);
+        inv = 1.0f / len;
         dx *= inv;
         dy *= inv;
         f1 = kp->unk_544 * inv;
 
-        kp->sec_length = f3;
+        kp->sec_length = len;
         kp->sec_nrm.x = dx;
         kp->sec_dist = f1;
         kp->sec_nrm.y = dy;
@@ -1563,9 +1561,8 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
 
             if (e == 0) {
                 read_kpad_ext(kp, u);
-                read_kpad_acc(kp, u);
-                read_kpad_dpd(kp, u);
-            } else if (e == WPAD_ERR_CORRUPTED) {
+            }
+            if (e == 0 || e == WPAD_ERR_CORRUPTED) {
                 read_kpad_acc(kp, u);
                 read_kpad_dpd(kp, u);
             } else {
@@ -1629,9 +1626,8 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
             kp->status.data_format = u->fmt;
             if (e == 0) {
                 read_kpad_ext(kp, u);
-                read_kpad_acc(kp, u);
-                read_kpad_dpd(kp, u);
-            } else if (e == WPAD_ERR_CORRUPTED) {
+            }
+            if (e == 0 || e == WPAD_ERR_CORRUPTED) {
                 read_kpad_acc(kp, u);
                 read_kpad_dpd(kp, u);
             } else {
@@ -1669,11 +1665,12 @@ out:
 
 void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     s32 i, k;
+    s32 off;
     u8 sens;
     BOOL enabled;
     f32 interval;
     f32 f1, f2, f3;
-    f32 f27, f28;
+    f32 f28, f27;
     KPADInternal* kp;
 
     if (kp_initialized != 0) {
@@ -1686,6 +1683,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     sens = WPADGetDpdSensitivity();
     kp_err_dist_max = 1.0f + (f32)sens;
 
+    off = 0;
     for (i = 0; i < 4; i++) {
         kp = &inside_kpads[i];
         kp->connect_cb = WPADSetConnectCallback(i, KPADiConnectCallback);
@@ -1706,7 +1704,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         kp_wbc_ave_sample[3] = 0.0;
         kp_wbc_weight_ave[3] = 0.0;
         kp->dpd_enabled = 1;
-        kp->unk_559 = WPADGetDpdFormat();
+        kp->unk_559 = WPADGetDpdFormat(i);
         kp->status.dev_type = 0xFD;
         kp->status.data_format = 0;
         kp->dist_init = idist_org;
@@ -1727,9 +1725,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         } else {
             f28 -= kp->unk_e4.y;
         }
-        if (f27 < f28) {
-            f27 = f28;
-        }
+        f27 = (f27 < f28) ? f27 : f28;
         kp->unk_ec = f1 / f27;
 
         kp->acc_play_radius = 0.0f;
@@ -1757,7 +1753,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         kp->unk_55e = 0;
         if (length != 0 && uwStatus != NULL) {
             kp->kp_ex_count = length / 4;
-            kp->kp_ex_ptr = &uwStatus[(length / 4) * i];
+            kp->kp_ex_ptr = (KPADUnifiedWpadStatus*)((u8*)uwStatus + (length / 4) * off);
         } else {
             kp->kp_ex_count = 0;
             kp->kp_ex_ptr = NULL;
@@ -1768,6 +1764,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         for (k = 0; k < kp->kp_ex_count; k++) {
             kp->kp_ex_ptr[k].u.core.err = -1;
         }
+        off += sizeof(KPADUnifiedWpadStatus);
     }
 
     WPADSetCallbackByKPAD(1);

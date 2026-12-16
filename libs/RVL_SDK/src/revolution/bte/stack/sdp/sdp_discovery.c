@@ -164,22 +164,21 @@ extern void btu_start_timer(TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout);
 UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
                 UINT16 attr_id, tSDP_DISC_ATTR *p_parent_attr, UINT8 nest_level)
 {
+    UINT32 size;
     tSDP_DISC_ATTR *p_attr;
     tSDP_DISC_ATTR *p_tail;
-    UINT8 *p_val;
     UINT8 *p_end;
     UINT32 len;
     UINT16 type;
     UINT8 type_byte;
-    UINT8 nest;
     UINT8 flag;
-    UINT32 size;
+    UINT8 nest;
     UINT32 value;
 
     type_byte = *p;
     flag = nest_level & 0x80;
     nest = nest_level & 0x7F;
-    p_val = sdpu_get_len_from_type(p + 1, type_byte, &len);
+    p = sdpu_get_len_from_type(p + 1, type_byte, &len);
     len &= 0xFFF;
     type = (UINT8)((type_byte >> 3) & 0xF);
 
@@ -202,18 +201,18 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         /* Embedded descriptor list: a 2-byte 0x0004 element announces a
            nested sequence; allocate the header here and recurse once. */
         if (flag != 0 && len == 2 &&
-            (UINT16)((p_val[0] << 8) + p_val[1]) == 4) {
+            (UINT16)((p[0] << 8) + p[1]) == 4) {
             p_db->p_free_mem += 12;
             p_db->mem_free -= 12;
             size = 0;
-            p_end = p_val + len + 2;
+            p_end = p + 2 + len;
             if (nest >= 5) {
                 if (sdp_cb[0x4630] >= 1) {
                     LogMsg_0(0xA0000, "SDP - attr nesting too deep");
                 }
                 return p_end;
             }
-            p_val = add_attr(p_val + 2, p_db, p_rec, 4, p_attr,
+            p = add_attr(p + 2, p_db, p_rec, 4, p_attr,
                              (UINT8)(nest + 1));
             break;
         }
@@ -221,26 +220,26 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
     case 2:
         switch (len) {
         case 1:
-            p_attr->attr_value.v.u8 = p_val[0];
-            p_val += 1;
+            p_attr->attr_value.v.u8 = p[0];
+            p += 1;
             break;
         case 2:
             p_attr->attr_value.v.u16 =
-                (UINT16)((p_val[0] << 8) + p_val[1]);
-            p_val += 2;
+                (UINT16)((p[0] << 8) + p[1]);
+            p += 2;
             break;
         case 4:
             p_attr->attr_value.v.u32 =
-                (UINT32)(((UINT32)p_val[0] << 24) + ((UINT32)p_val[1] << 16)) +
-                (p_val[3] + (UINT32)((UINT32)p_val[2] << 8));
-            p_val += 4;
+                (UINT32)(((UINT32)p[0] << 24) + ((UINT32)p[1] << 16)) +
+                (p[3] + (UINT32)((UINT32)p[2] << 8));
+            p += 4;
             break;
         default:
             {
                 UINT8 *p_dst = p_attr->attr_value.v.array;
                 INT32 j;
                 for (j = 0; j < (INT32)len; j++) {
-                    *p_dst++ = *p_val++;
+                    *p_dst++ = *p++;
                 }
             }
             break;
@@ -251,15 +250,15 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         switch (len) {
         case 2:
             p_attr->attr_value.v.u16 =
-                (UINT16)((p_val[0] << 8) + p_val[1]);
-            p_val += 2;
+                (UINT16)((p[0] << 8) + p[1]);
+            p += 2;
             break;
         case 4:
-            value = (UINT32)(((UINT32)p_val[0] << 24) +
-                             ((UINT32)p_val[1] << 16)) +
-                    (p_val[3] + (UINT32)((UINT32)p_val[2] << 8));
+            value = (UINT32)(((UINT32)p[0] << 24) +
+                             ((UINT32)p[1] << 16)) +
+                    (p[3] + (UINT32)((UINT32)p[2] << 8));
             p_attr->attr_value.v.u32 = value;
-            p_val += 4;
+            p += 4;
             if (value < 0x10000) {
                 len = 2;
                 p_attr->attr_len_type = (UINT16)((type << 12) | len);
@@ -268,27 +267,27 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             }
             break;
         case 16:
-            if (sdpu_is_base_uuid(p_val)) {
-                if (p_val[0] == 0 && p_val[1] == 0) {
+            if (sdpu_is_base_uuid(p)) {
+                if (p[0] == 0 && p[1] == 0) {
                     p_attr->attr_len_type =
                         (UINT16)((p_attr->attr_len_type & ~0x0FFF) | 2);
                     p_attr->attr_value.v.u16 =
-                        (UINT16)((p_val[2] << 8) + p_val[3]);
-                    p_val += 16;
+                        (UINT16)((p[2] << 8) + p[3]);
+                    p += 16;
                 } else {
                     p_attr->attr_len_type =
                         (UINT16)((p_attr->attr_len_type & ~0x0FFF) | 4);
                     p_attr->attr_value.v.u32 =
-                        (UINT32)(((UINT32)p_val[0] << 24) +
-                                 ((UINT32)p_val[1] << 16)) +
-                        (p_val[3] + (UINT32)((UINT32)p_val[2] << 8));
-                    p_val += 16;
+                        (UINT32)(((UINT32)p[0] << 24) +
+                                 ((UINT32)p[1] << 16)) +
+                        (p[3] + (UINT32)((UINT32)p[2] << 8));
+                    p += 16;
                 }
             } else {
                 UINT8 *p_dst = p_attr->attr_value.v.array;
                 INT32 j;
                 for (j = 0; j < (INT32)len; j++) {
-                    *p_dst++ = *p_val++;
+                    *p_dst++ = *p++;
                 }
             }
             break;
@@ -296,7 +295,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             if (sdp_cb[0x4630] >= 2) {
                 LogMsg_1(0xA0001, "SDP - bad len in UUID attr: %d", len);
             }
-            return p_val + len;
+            return p + len;
         }
         break;
 
@@ -307,7 +306,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         p_db->p_free_mem += 12;
         p_db->mem_free -= 12;
         size = 0;
-        p_end = p_val + len;
+        p_end = p + len;
         if (nest >= 5) {
             if (sdp_cb[0x4630] >= 1) {
                 LogMsg_0(0xA0000, "SDP - attr nesting too deep");
@@ -317,10 +316,10 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         if (flag != 0 || attr_id == 0x0D) {
             nest |= 0x80;
         }
-        while (p_val < p_end) {
-            p_val = add_attr(p_val, p_db, p_rec, 0, p_attr,
+        while (p < p_end) {
+            p = add_attr(p, p_db, p_rec, 0, p_attr,
                              (UINT8)(nest + 1));
-            if (p_val == NULL) {
+            if (p == NULL) {
                 return NULL;
             }
         }
@@ -332,7 +331,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             UINT8 *p_dst = p_attr->attr_value.v.array;
             INT32 j;
             for (j = 0; j < (INT32)len; j++) {
-                *p_dst++ = *p_val++;
+                *p_dst++ = *p++;
             }
         }
         break;
@@ -340,14 +339,14 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
     case 5:
         switch (len) {
         case 1:
-            p_attr->attr_value.v.u8 = p_val[0];
-            p_val += 1;
+            p_attr->attr_value.v.u8 = p[0];
+            p += 1;
             break;
         default:
             if (sdp_cb[0x4630] >= 2) {
                 LogMsg_1(0xA0001, "SDP - bad len in boolean attr: %d", len);
             }
-            return p_val + len;
+            return p + len;
         }
         break;
     }
@@ -379,7 +378,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         }
     }
 
-    return p_val;
+    return p;
 }
 tSDP_DISC_REC *add_record(tSDP_DISC_DB *p_db, BD_ADDR p_bda)
 {

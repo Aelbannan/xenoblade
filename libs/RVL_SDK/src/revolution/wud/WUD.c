@@ -2961,54 +2961,40 @@ void __wudInitFlushCallback(s32 result) {
     _wcb.initState = 5;
 }
 
-// The retail .bss block is one contiguous object behind __rvl_wudcb: the
-// control block is followed by the SC device arrays at fixed offsets
-// (+0x8B8 / +0x1F60). Retail addresses everything through a single pointer
-// with distinct member offsets, so mirror that layout here.
-typedef struct WUDInitBlock {
-    WUDCB cb;                            // 0x000
-    u8 unk_0x750[0x8B8 - 0x750];         // _wudDiscResp / _wudDiscWork area
-    SCBtDeviceInfoArray scArray;         // 0x8B8
-    u8 unk_0xD19[0x1F60 - 0xD19];
-    SCBtCmpDevInfoArray spArray;         // 0x1F60
-} WUDInitBlock;
-
 int __wudInitDevInfo(void) {
     extern char _wudWiiRemoteDescriptor[];
-    WUDInitBlock* p = (WUDInitBlock*)&_wcb;
+    WUDDevInfo* pDev;
     char* pMsg = _wudWiiRemoteDescriptor;
     BD_ADDR zeroAddr;
-    WUDDevInfo* pDev;
     BOOL enabled;
     BOOL found = FALSE;
-    u8 numStd;
-    int cmpNum;
+    int numStd;
     int i;
     int j;
     u8 count;
 
-    memset(&p->scArray, 0, sizeof(_scArray));
-    memset(&p->spArray, 0, sizeof(_spArray));
+    memset(&_scArray, 0, sizeof(_scArray));
+    memset(&_spArray, 0, sizeof(_spArray));
     memset(zeroAddr, 0, sizeof(BD_ADDR));
 
-    SCGetBtDeviceInfoArray(&p->scArray);
-    SCGetBtCmpDevInfoArray(&p->spArray);
+    SCGetBtDeviceInfoArray(&_scArray);
+    SCGetBtCmpDevInfoArray(&_spArray);
 
-    p->cb.syncType = WUD_SYNC_TYPE_STANDARD;
+    _wcb.syncType = WUD_SYNC_TYPE_STANDARD;
 
-    numStd = p->scArray.numRegist;
+    numStd = _scArray.numRegist;
 
     for (i = 0, count = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
         if (numStd == 0) {
             break;
         }
 
-        if (memcmp(&p->scArray.regist[i].info, pMsg + 0x268,
+        if (memcmp(&_scArray.regist[i].info, pMsg + 0x268,
                    sizeof(LINK_KEY)) != 0) {
-            memset(&p->scArray.regist[i], 0, sizeof(SCBtDeviceInfo));
+            memset(&_scArray.regist[i], 0, sizeof(SCBtDeviceInfo));
         }
 
-        if (memcmp(&p->scArray.regist[i].addr, zeroAddr, sizeof(BD_ADDR)) !=
+        if (memcmp(&_scArray.regist[i].addr, zeroAddr, sizeof(BD_ADDR)) !=
             0) {
             goto process;
         }
@@ -3018,11 +3004,11 @@ int __wudInitDevInfo(void) {
         }
 
         for (j = i + 1; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
-            if (memcmp(&p->scArray.regist[j].info, pMsg + 0x268,
+            if (memcmp(&_scArray.regist[j].info, pMsg + 0x268,
                        sizeof(LINK_KEY)) == 0) {
-                memcpy(&p->scArray.regist[i], &p->scArray.regist[j],
+                memcpy(&_scArray.regist[i], &_scArray.regist[j],
                        sizeof(SCBtDeviceInfo));
-                memset(&p->scArray.regist[j], 0, sizeof(SCBtDeviceInfo));
+                memset(&_scArray.regist[j], 0, sizeof(SCBtDeviceInfo));
                 goto process;
             }
         }
@@ -3030,26 +3016,30 @@ int __wudInitDevInfo(void) {
         continue;
 
     process:
-        enabled = OSDisableInterrupts();
+        {
+            WUDCB* p = &_wcb;
 
-        if (p->cb.syncType == WUD_SYNC_TYPE_STANDARD) {
-            pDev = NULL;
-            for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
-                if (p->cb.stdDevs[j].status == 0) {
-                    DEBUGPrint(pMsg + 0x2CC, j);
-                    pDev = &p->cb.stdDevs[j];
-                    break;
+            enabled = OSDisableInterrupts();
+
+            if (p->syncType == WUD_SYNC_TYPE_STANDARD) {
+                pDev = NULL;
+                for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
+                    if (p->stdDevs[j].status == 0) {
+                        DEBUGPrint(pMsg + 0x2CC, j);
+                        pDev = &p->stdDevs[j];
+                        break;
+                    }
                 }
+            } else {
+                pDev = p->smpListTail->devInfo;
             }
-        } else {
-            pDev = p->cb.smpListTail->devInfo;
+
+            OSRestoreInterrupts(enabled);
         }
 
-        OSRestoreInterrupts(enabled);
-
         if (pDev != NULL) {
-            memcpy(pDev->devAddr, &p->scArray.regist[i].addr, sizeof(BD_ADDR));
-            memcpy(pDev, &p->scArray.regist[i].info, sizeof(SCDevInfo));
+            memcpy(pDev->devAddr, &_scArray.regist[i].addr, sizeof(BD_ADDR));
+            memcpy(pDev, &_scArray.regist[i].info, sizeof(SCDevInfo));
 
             pDev->status = 1;
             pDev->UNK_0x5B = 0;
@@ -3069,84 +3059,87 @@ int __wudInitDevInfo(void) {
     }
 
     if (_linkedWBC != 0) {
-        if (memcmp(&p->scArray.active[4].info, pMsg + 0x27C,
+        if (memcmp(&_scArray.active[4].info, pMsg + 0x27C,
                    sizeof(LINK_KEY)) == 0) {
             WUDCB* pWbc;
+            WUDDevInfo* pDevWbc;
 
             enabled = OSDisableInterrupts();
-            pWbc = &p->cb;
+            pWbc = &_wcb;
 
             if (pWbc->syncType == WUD_SYNC_TYPE_STANDARD) {
-                pDev = NULL;
+                pDevWbc = NULL;
                 for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
                     if (pWbc->stdDevs[j].status == 0) {
                         DEBUGPrint(pMsg + 0x2CC, j);
-                        pDev = &pWbc->stdDevs[j];
+                        pDevWbc = &pWbc->stdDevs[j];
                         break;
                     }
                 }
             } else {
-                pDev = pWbc->smpListTail->devInfo;
+                pDevWbc = pWbc->smpListTail->devInfo;
             }
 
             OSRestoreInterrupts(enabled);
 
-            if (pDev == NULL) {
+            if (pDevWbc == NULL) {
                 enabled = OSDisableInterrupts();
                 OSRestoreInterrupts(enabled);
-                pDev = &p->cb.stdDevs[WUD_MAX_DEV_ENTRY_FOR_STD - 1];
+                pDevWbc = &_wcb.stdDevs[WUD_MAX_DEV_ENTRY_FOR_STD - 1];
                 count--;
             }
 
-            memcpy(pDev->devAddr, &p->scArray.active[4].addr,
+            memcpy(pDevWbc->devAddr, &_scArray.active[4].addr,
                    sizeof(BD_ADDR));
-            memcpy(pDev, &p->scArray.active[4].info, 0x13);
-            memcpy(pDev->linkKey, &p->scArray.active[4].info.at_0x14,
+            memcpy(pDevWbc, &_scArray.active[4].info, 0x13);
+            memcpy(pDevWbc->linkKey, &_scArray.active[4].info.at_0x14,
                    sizeof(LINK_KEY));
 
-            pDev->status = 1;
-            pDev->UNK_0x5B = 0;
-            pDev->subclass = 2;
-            pDev->hhAttrMask = 0x8074;
-            pDev->appID = 3;
-            pDev->UNK_0x5C = 3;
+            pDevWbc->status = 1;
+            pDevWbc->UNK_0x5B = 0;
+            pDevWbc->subclass = 2;
+            pDevWbc->hhAttrMask = 0x8074;
+            pDevWbc->appID = 3;
+            pDevWbc->UNK_0x5C = 3;
 
-            DEBUGPrint(pMsg + 0x378, pDev->devAddr[0], pDev->devAddr[1],
-                       pDev->devAddr[2], pDev->devAddr[3], pDev->devAddr[4],
-                       pDev->devAddr[5]);
-            DEBUGPrint(pMsg + 0x5F0, pDev);
+            DEBUGPrint(pMsg + 0x378, pDevWbc->devAddr[0],
+                       pDevWbc->devAddr[1], pDevWbc->devAddr[2],
+                       pDevWbc->devAddr[3], pDevWbc->devAddr[4],
+                       pDevWbc->devAddr[5]);
+            DEBUGPrint(pMsg + 0x5F0, pDevWbc);
 
-            memset(&p->scArray.regist[count], 0, sizeof(SCBtDeviceInfo));
-            memcpy(&p->scArray.regist[count].addr, &p->scArray.active[4].addr,
+            memset(&_scArray.regist[count], 0, sizeof(SCBtDeviceInfo));
+            memcpy(&_scArray.regist[count].addr, &_scArray.active[4].addr,
                    sizeof(BD_ADDR));
-            memcpy(&p->scArray.regist[count].info,
-                   &p->scArray.active[4].info, 0x13);
+            memcpy(&_scArray.regist[count].info,
+                   &_scArray.active[4].info, 0x13);
 
             count++;
         }
     }
 
-    p->scArray.numRegist = count;
+    _scArray.numRegist = count;
 
     {
-        WUDCB* pSmp = &p->cb;
+        WUDCB* pSmp = &_wcb;
+        int cmpNum;
 
         pSmp->syncType = WUD_SYNC_TYPE_SIMPLE;
 
-        cmpNum = p->spArray.numRegist;
+        cmpNum = _spArray.numRegist;
 
         for (i = WUD_MAX_DEV_ENTRY_FOR_SMP - 1; i >= 0; i--) {
             if (cmpNum == 0) {
                 break;
             }
 
-            if (memcmp(&p->spArray.regist[i].addr, zeroAddr, sizeof(BD_ADDR)) ==
+            if (memcmp(&_spArray.regist[i].addr, zeroAddr, sizeof(BD_ADDR)) ==
                 0) {
                 continue;
             }
 
-            for (j = 0; j < p->scArray.numRegist; j++) {
-                if (memcmp(&p->scArray.regist[j].addr, &p->spArray.regist[i].addr,
+            for (j = 0; j < _scArray.numRegist; j++) {
+                if (memcmp(&_scArray.regist[j].addr, &_spArray.regist[i].addr,
                            sizeof(BD_ADDR)) == 0) {
                     found = TRUE;
                     goto dup_checked;
@@ -3179,9 +3172,9 @@ int __wudInitDevInfo(void) {
         OSRestoreInterrupts(enabled);
 
         if (pDev != NULL) {
-            memcpy(pDev->devAddr, &p->spArray.regist[i].addr, sizeof(BD_ADDR));
-            memcpy(pDev, &p->spArray.regist[i].info, sizeof(SCDevInfo));
-            memcpy(pDev->linkKey, &p->spArray.regist[i].linkKey,
+            memcpy(pDev->devAddr, &_spArray.regist[i].addr, sizeof(BD_ADDR));
+            memcpy(pDev, &_spArray.regist[i].info, sizeof(SCDevInfo));
+            memcpy(pDev->linkKey, &_spArray.regist[i].linkKey,
                    sizeof(LINK_KEY));
 
             pDev->status = 1;
@@ -3206,13 +3199,13 @@ int __wudInitDevInfo(void) {
         }
     }
 
-    p->cb.syncType = WUD_SYNC_TYPE_STANDARD;
-    p->cb.initState = WUD_STATE_INIT_INITIALIZED;
+    _wcb.syncType = WUD_SYNC_TYPE_STANDARD;
+    _wcb.initState = WUD_STATE_INIT_INITIALIZED;
 
-    memset(&p->spArray, 0, sizeof(_spArray));
+    memset(&_spArray, 0, sizeof(_spArray));
 
-    SCSetBtDeviceInfoArray(&p->scArray);
-    SCSetBtCmpDevInfoArray(&p->spArray);
+    SCSetBtDeviceInfoArray(&_scArray);
+    SCSetBtCmpDevInfoArray(&_spArray);
     SCFlushAsync((SCFlushCallback)__wudInitFlushCallback);
     return 5;
 }
@@ -3267,6 +3260,7 @@ u8 __wudGetDevInfoFromWiiFit(void) {
     u8 nextState = WUD_STATE_INIT_GET_DEV_INFO;
     u8 zero[0x10] = {0};
     u32 crc;
+    u32 crc2;
     u32 savedCrc;
     s32 phase;
 
@@ -3323,35 +3317,28 @@ u8 __wudGetDevInfoFromWiiFit(void) {
     }
 
     case 4: {
+        u16 invSum;
+        u32 sum;
+        const u16* pData;
+
         memcpy(&_wudNandWbcInfo[0], _wudNandBufPtr + 0x4AF18, 0x80);
         memcpy(&savedCrc, _wudNandBufPtr + 0x4AF98, sizeof(u32));
 
         DEBUGPrint(pMsg + 0x678, savedCrc, savedCrc);
 
         {
-            const u16* pData = (const u16*)_wudNandBufPtr;
-            u32 sum = 0;
-            u16 invSum = 0;
             int j;
+
+            pData = (const u16*)_wudNandBufPtr;
+            sum = 0;
+            invSum = 0;
 
             // Checksum over the whole image except the trailing
             // record (0x4AF18 bytes): sum -> upper half, ~data -> lower.
-            for (j = 0; j < 0x95E3; j++) {
-                u16 w;
-
-                w = pData[0];
-                sum += w;
-                invSum = (u16)(invSum + ~w);
-                w = pData[1];
-                sum += w;
-                invSum = (u16)(invSum + ~w);
-                w = pData[2];
-                sum += w;
-                invSum = (u16)(invSum + ~w);
-                w = pData[3];
-                sum += w;
-                invSum = (u16)(invSum + ~w);
-                pData += 4;
+            for (j = 0; j < 0x4AF18 / sizeof(u16); j++) {
+                sum += *pData;
+                invSum = (u16)(invSum + ~*pData);
+                pData++;
             }
 
             crc = (sum << 16) | invSum;
@@ -3359,37 +3346,28 @@ u8 __wudGetDevInfoFromWiiFit(void) {
         _wudNandWbcCrc = crc;
 
         {
-            const u16* pData = (const u16*)(_wudNandBufPtr + 0x4AF18);
-            u32 sum = crc >> 16;
-            u16 invSum = crc;
+            u32 sum2;
+            u16 invSum2;
+            const u8* pTmp;
             int j;
 
+            pTmp = _wudNandBufPtr + 0x4AF18;
+            pData = (const u16*)pTmp;
+            sum2 = crc >> 16;
+            invSum2 = crc;
+
             // Same checksum over the 0x80-byte record itself.
-            for (j = 0; j < 8; j++) {
-                sum += pData[0];
-                invSum = (u16)(invSum + ~pData[0]);
-                sum += pData[1];
-                invSum = (u16)(invSum + ~pData[1]);
-                sum += pData[2];
-                invSum = (u16)(invSum + ~pData[2]);
-                sum += pData[3];
-                invSum = (u16)(invSum + ~pData[3]);
-                sum += pData[4];
-                invSum = (u16)(invSum + ~pData[4]);
-                sum += pData[5];
-                invSum = (u16)(invSum + ~pData[5]);
-                sum += pData[6];
-                invSum = (u16)(invSum + ~pData[6]);
-                sum += pData[7];
-                invSum = (u16)(invSum + ~pData[7]);
-                pData += 8;
+            for (j = 0; j < 64; j++) {
+                sum2 += *pData;
+                invSum2 = (u16)(invSum2 + ~*pData);
+                pData++;
             }
 
-            crc = (sum << 16) | invSum;
+            crc2 = (sum2 << 16) | invSum2;
         }
-        DEBUGPrint(pMsg + 0x688, crc, crc);
+        DEBUGPrint(pMsg + 0x688, crc2, crc2);
 
-        if (savedCrc != crc) {
+        if (savedCrc != crc2) {
             _wudNandPhase = 5;
             DEBUGPrint(pMsg + 0x698);
             break;
@@ -3770,23 +3748,25 @@ void __wudModuleRebootCallback(void) {
 void __wudInstallPatchCallback(tBTM_VSC_CMPL* p1) {
     u8 buf[WUD_PATCH_BUFFER_SIZE + 1];
     u8 num;
+    u32 numBytes;
 
     if (_wudPatchNum == _wudInstallNum || p1 == NULL) {
         DEBUGPrint(_wudWiiRemoteDescriptor + 0x8B0);
         BTM_DeviceReset((tBTM_CMPL_CB*)__wudModuleRebootCallback);
     } else {
         num = MIN(_wudPatchNum - _wudInstallNum, WUD_MAX_PATCHES);
+        numBytes = num * sizeof(WUDPatchCmd);
 
         buf[0] = num;
         memcpy(&buf[1],
                &_wudWiiRemoteDescriptor[0x1A4 + 1 + _wudInstallNum * 13],
-               num * sizeof(WUDPatchCmd));
+               numBytes);
 
         _wudInstallNum += num;
         DEBUGPrint(_wudWiiRemoteDescriptor + 0x8C0);
 
         BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH,
-                                  num * sizeof(WUDPatchCmd) + 1, buf,
+                                  numBytes + 1, buf,
                                   __wudInstallPatchCallback);
     }
 }
@@ -3798,6 +3778,7 @@ void __wudWritePatchCallback(tBTM_VSC_CMPL* p1) {
     u32 address;
     u8 length;
     int i;
+    u32 lengthBytes;
 
     if (p1 != NULL) {
         if (_wudPatchSize == _wudPatchOffset) {
@@ -3805,15 +3786,16 @@ void __wudWritePatchCallback(tBTM_VSC_CMPL* p1) {
             _wudInstallNum = 0;
 
             length = MIN((s32)_wudPatchNum, WUD_MAX_PATCHES);
+            lengthBytes = length * sizeof(WUDPatchCmd);
             buf2[0] = length;
             memcpy(&buf2[1], &_wudWiiRemoteDescriptor[0x1A4] + 1,
-                   length * sizeof(WUDPatchCmd));
+                   lengthBytes);
 
             _wudInstallNum += length;
             DEBUGPrint(pMsg + 0x8C0);
 
             BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH,
-                                      sizeof(u8) + length * sizeof(WUDPatchCmd),
+                                      sizeof(u8) + lengthBytes,
                                       buf2, __wudInstallPatchCallback);
         } else {
             length = MIN(_wudPatchSize - _wudPatchOffset,
@@ -4169,14 +4151,16 @@ void __wudSecurityEventStackCallback(tBTA_DM_SEC_EVT event,
 
         if (pInfo == NULL || _WUDGetLinkNumber() == WUD_MAX_CHANNELS) {
             char* pReason;
+            char* pNote;
 
             btm_remove_acl(pLinkUp->bd_addr);
 
+            pNote = pMsg + 0xBFC;
             pReason = pMsg + 0xC30;
             if (pInfo == NULL) {
                 pReason = pMsg + 0xC24;
             }
-            DEBUGPrint(pMsg + 0xBFC, pReason, pLinkUp->bd_addr[0],
+            DEBUGPrint(pNote, pReason, pLinkUp->bd_addr[0],
                        pLinkUp->bd_addr[1], pLinkUp->bd_addr[2],
                        pLinkUp->bd_addr[3], pLinkUp->bd_addr[4],
                        pLinkUp->bd_addr[5]);
@@ -4390,7 +4374,10 @@ void __wudSearchEventStackCallback(tBTA_DM_SEARCH_EVT event,
 
         if (_wcb.syncSkipChecks == TRUE ||
             (_wcb.syncSkipChecks == FALSE &&
-             WUDiGetLinkNum() < WUD_MAX_CHANNELS - 1)) {
+             ((enabled = OSDisableInterrupts()),
+              (linkedNum = _wcb.linkedNum),
+              OSRestoreInterrupts(enabled),
+              linkedNum < WUD_MAX_CHANNELS - 1))) {
 
             timeout = 0x1900;
         } else {

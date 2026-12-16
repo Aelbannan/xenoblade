@@ -268,12 +268,10 @@ struct btm_link_quality_results_t {
 };
 
 struct bta_dm_compress_srvc_t {
-    unsigned char in_use;
-    unsigned char bd_addr[6];
+    bd_addr_t bd_addr;
     unsigned char server_id;
-    // +0x08: unnamed in recovered sources; retail strides elements by 9
-    // (BSS holds 0x2d = 5*9, and the init memset covers 0x2d).
-    unsigned char unk8;
+    unsigned char client_id;
+    unsigned char in_use;
 };
 
 /* tBTA_DM_SEC: union of the security callback payloads (retail size 0x110) */
@@ -315,6 +313,7 @@ struct bta_dm_appl_info_t {
 
 extern struct bta_dm_cfg_t bta_dm_cfg;
 extern unsigned char bta_dm_conn_srvcs[];
+extern unsigned char *p_bta_dm_compress_cfg;
 extern struct bta_dm_compress_srvc_t bta_dm_compress_srvcs[5];
 extern const struct bta_dm_appl_info_t bta_security;
 extern const unsigned int bta_service_id_to_btm_srv_id_lkup_tbl[];
@@ -324,6 +323,7 @@ extern unsigned char bta_sys_cb[];
 extern int bdcmp(unsigned char *, unsigned char *);
 extern void LogMsg_0(unsigned short, char *);
 extern void LogMsg_1(unsigned short, char *, int);
+extern void LogMsg_3(unsigned short, char *, int, int, int);
 extern void *GKI_getpoolbuf(int);
 extern void btsnd_hcic_write_scan_enable(void *, int);
 extern void BTM_SendHciReset(void *);
@@ -400,7 +400,8 @@ extern unsigned char SDP_ServiceSearchAttributeRequest(unsigned char *, void *,
 
 void bta_dm_pinname_cback(struct btm_remote_dev_name_t *p_remote_name);
 void bta_dm_signal_strength_timer_cback(struct bta_dm_timer_t *p_tle);
-void bta_dm_compress_cback(void);
+void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
+                           unsigned char client_id, bd_addr_t bd_addr);
 void bta_dm_rssi_cback(struct btm_rssi_results_t *p_rssi);
 void bta_dm_link_quality_cback(void *p_result);
 
@@ -482,7 +483,8 @@ unsigned char bta_dm_l2cap_server_compress_cback(
         unsigned char *p_data, unsigned int data_len, unsigned char *p_data2,
         unsigned int data_len2, unsigned char **pp_memory,
         unsigned int *p_memory_size);
-void bta_dm_compress_cback(void);
+void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
+                           unsigned char client_id, bd_addr_t bd_addr);
 void bta_dm_rm_cback(int status, unsigned char id, unsigned char app_id,
                      bd_addr_t peer_addr);
 void bta_dm_keep_acl(struct bta_dm_msg *p_data);
@@ -800,9 +802,10 @@ void bta_dm_inq_cmpl(struct bta_dm_msg *p_data) {
    exhausted, finalize with a DISC_RESULT message, then report the result of
    this message's device to the app. */
 void bta_dm_rmt_name(struct bta_dm_msg *p_data) {
+    unsigned char *p_rem_addr;
+    struct bta_dm_buf_t *p_buf;
     unsigned char found = 1;
     struct bta_dm_disc_res_t disc_res;
-    struct bta_dm_buf_t *p_buf;
 
     while ((bta_dm_search_cb.p_cur =
                 (struct btm_inq_info_t *)BTM_InqDbNext(bta_dm_search_cb.p_cur)) != NULL) {
@@ -819,8 +822,6 @@ void bta_dm_rmt_name(struct bta_dm_msg *p_data) {
             if ((unsigned char)BTM_ReadRemoteDeviceName(
                     bta_dm_search_cb.p_cur->results.remote_bd_addr,
                     (void *)bta_dm_remname_cback) != 1) {
-                unsigned char *p_rem_addr;
-
                 bta_sys_stop_timer(&bta_dm_search_cb.svc_timer);
                 p_rem_addr = bta_dm_search_cb.p_cur->results.remote_bd_addr;
                 p_buf = (struct bta_dm_buf_t *)GKI_getbuf(0x110);
@@ -1035,72 +1036,62 @@ void bta_dm_search_cancel_notify(struct bta_dm_msg *p_data) {
     bta_dm_search_cb.p_search_cback(4, NULL);
 }
 
-/* SDP attribute IDs requested for every service (retail .sdata2 pair) */
-const unsigned short bta_dm_sdp_attr_protocol_desc_list = 0x0001;
-const unsigned short bta_dm_sdp_attr_unknown_8001 = 0x8001;
-
 void bta_dm_find_services(unsigned char *bd_addr) {
-    struct bta_dm_disc_msg_t *p_msg;
-    struct bta_dm_uuid_t uuid;
-    unsigned short attr_list[2];
-    unsigned short num_attr;
     unsigned char *p_name;
+    unsigned short attr_list[2] = {0x0001, 0x8001};
+    struct bta_dm_uuid_t uuid;
+    struct bta_dm_disc_msg_t *p_msg;
+    unsigned char num_attrs;
 
-    attr_list[0] = bta_dm_sdp_attr_protocol_desc_list;
-    attr_list[1] = bta_dm_sdp_attr_unknown_8001;
-    num_attr = 1;
+    num_attrs = 1;
 
-    while (bta_dm_search_cb.services_index < 23) {
+    while (bta_dm_search_cb.services_index < 0x17) {
         if ((bta_dm_search_cb.services_cached &
-             (1 << bta_dm_search_cb.services_index)) != 0) {
-            bta_dm_search_cb.p_sdp_db = GKI_getbuf(250);
+             (1u << bta_dm_search_cb.services_index)) != 0) {
+            bta_dm_search_cb.p_sdp_db = GKI_getbuf(0xfa);
             if (bta_dm_search_cb.p_sdp_db != NULL) {
-                uuid.uu.uuid16 =
-                    bta_service_id_to_uuid_lkup_tbl[bta_dm_search_cb.services_index];
                 bta_dm_search_cb.services_cached &=
-                    ~(1 << bta_dm_search_cb.services_index);
-
-                if (uuid.uu.uuid16 == 0x1200) {
-                    num_attr = 2;
-                }
+                    ~(1u << bta_dm_search_cb.services_index);
                 uuid.len = 2;
-
-                SDP_InitDiscoveryDb(bta_dm_search_cb.p_sdp_db, 250, 1, &uuid,
-                                    num_attr, attr_list);
-
-                if (SDP_ServiceSearchAttributeRequest(bd_addr,
-                                                      bta_dm_search_cb.p_sdp_db,
-                                                      bta_dm_sdp_callback) != 0) {
+                uuid.uu.uuid16 = ((unsigned short *)bta_service_id_to_uuid_lkup_tbl)[bta_dm_search_cb.services_index];
+                if (uuid.uu.uuid16 == 0x1200) {
+                    num_attrs = 2;
+                }
+                SDP_InitDiscoveryDb(bta_dm_search_cb.p_sdp_db, 0xfa, 1, &uuid,
+                                    num_attrs, attr_list);
+                if (SDP_ServiceSearchAttributeRequest(
+                        bd_addr, bta_dm_search_cb.p_sdp_db,
+                        (void *)bta_dm_sdp_callback) == 0) {
+                    GKI_freebuf(bta_dm_search_cb.p_sdp_db);
+                    bta_dm_search_cb.p_sdp_db = NULL;
+                    bta_dm_search_cb.services_index = 0x17;
+                } else {
                     bta_dm_search_cb.services_index++;
                     return;
                 }
-
-                GKI_freebuf(bta_dm_search_cb.p_sdp_db);
-                bta_dm_search_cb.p_sdp_db = NULL;
-                bta_dm_search_cb.services_index = 23;
             }
         }
         bta_dm_search_cb.services_index++;
     }
 
-    p_msg = (struct bta_dm_disc_msg_t *)GKI_getbuf(0x110);
-    if (p_msg != NULL) {
-        p_msg->hdr.event = BTA_DM_SEARCH_RESULT_EVT;
+    /* all services done: report a discovery-complete message */
+    if (bta_dm_search_cb.services_index >= 0x17) {
+        p_msg = (struct bta_dm_disc_msg_t *)GKI_getbuf(0x110);
+        if (p_msg != NULL) {
+        ((struct bta_dm_buf_t *)p_msg)->event = BTA_DM_SEARCH_RESULT_EVT;
         p_msg->services = bta_dm_search_cb.services_found;
         bdcpy(p_msg->bd_addr, bta_dm_search_cb.disc_bd_addr);
-
         p_name = (unsigned char *)bta_dm_search_cb.peer_name;
         if (bta_dm_search_cb.peer_name[0] == 0) {
             unsigned char *p_sec_name;
-
-            p_sec_name = (unsigned char *)BTM_SecReadDevName(
-                bta_dm_search_cb.disc_bd_addr);
+            p_sec_name = (unsigned char *)BTM_SecReadDevName(bta_dm_search_cb.disc_bd_addr);
             if (p_sec_name != NULL) {
                 p_name = p_sec_name;
             }
         }
         strncpy((char *)p_msg->bd_name, (const char *)p_name, 0x20);
         bta_sys_sendmsg(p_msg);
+        }
     }
 }
 
@@ -1505,12 +1496,14 @@ unsigned char bta_dm_l2cap_server_compress_cback(
         unsigned char *p_data, unsigned int data_len, unsigned char *p_data2,
         unsigned int data_len2, unsigned char **pp_memory,
         unsigned int *p_memory_size) {
+    struct bta_dm_compress_srvc_t *p_srvc = bta_dm_compress_srvcs;
+    struct bta_dm_compress_srvc_t *q_srvc = bta_dm_compress_srvcs;
     unsigned char result = 0;
     int i;
 
-    for (i = 0; i < 5; i++) {
-        if (bta_dm_compress_srvcs[i].in_use == 1 &&
-            bdcmp(bta_dm_compress_srvcs[i].bd_addr, bd_addr) == 0) {
+    for (i = 0; i < 5; i++, p_srvc++, q_srvc++) {
+        if (p_srvc->in_use == 1 &&
+            bdcmp(q_srvc->bd_addr, bd_addr) == 0) {
             if (appl_trace_level >= 4)
                 LogMsg_1(0x503, "bta_dm_l2cap_server_compress_cback, BTA ID %d",
                          bta_dm_compress_srvcs[i].server_id);
@@ -1521,16 +1514,69 @@ unsigned char bta_dm_l2cap_server_compress_cback(
     }
     return result;
 }
-/* NOTE(unrecovered): retail's 0x238-byte BTA compression state machine (open/
-   close of the L2CAP compression channel per app id) is not reconstructed yet;
-   this stub also accounts for the .data (0x79 bytes of trace strings) and the
-   .sdata2 attribute pair still missing from the unit's data sections. */
-void bta_dm_compress_cback(void) {}
+void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
+                           unsigned char client_id, bd_addr_t bd_addr) {
+    unsigned char *p_cfg;
+    unsigned char i;
+    unsigned char j;
+    unsigned char k;
+    unsigned char found;
+
+    if (action == 0) {
+        unsigned char num;
+
+        p_cfg = p_bta_dm_compress_cfg;
+        num = p_cfg[1];
+        for (i = 1; i <= num; i++) {
+            if (p_cfg[3 * i + 1] == client_id || p_cfg[3 * i + 1] == 0xff) {
+                if (p_cfg[3 * i] == server_id && p_cfg[3 * i + 2] == 1) {
+                    found = 0;
+                    for (j = 1; j <= p_cfg[1]; j++) {
+                        if (p_cfg[3 * j + 2] == 2) {
+                            for (k = 0; k < bta_dm_conn_srvcs[0]; k++) {
+                                if (bta_dm_conn_srvcs[9 * k + 7] == p_cfg[3 * j])
+                                    found = 1;
+                            }
+                        }
+                    }
+                    if (!found) {
+                        bta_dm_compress_srvcs[i - 1].client_id = client_id;
+                        bta_dm_compress_srvcs[i - 1].server_id = server_id;
+                        bdcpy(bta_dm_compress_srvcs[i - 1].bd_addr, bd_addr);
+                        bta_dm_compress_srvcs[i - 1].in_use = 1;
+                        if (appl_trace_level >= 4)
+                            LogMsg_3(0x503,
+                                     "bta_dm_compress_cback open app_id %d, BTA id %d, state %d",
+                                     bta_dm_compress_srvcs[i - 1].client_id,
+                                     bta_dm_compress_srvcs[i - 1].server_id,
+                                     bta_dm_compress_srvcs[i - 1].in_use);
+                    }
+                    break;
+                }
+            }
+        }
+    } else if (action == 1) {
+        p_cfg = p_bta_dm_compress_cfg;
+        for (i = 1; i <= p_cfg[1]; i++) {
+            if (p_cfg[3 * i + 1] == client_id || p_cfg[3 * i + 1] == 0xff) {
+                if (p_cfg[3 * i] == server_id) {
+                    bta_dm_compress_srvcs[i - 1].in_use = 0;
+                    if (appl_trace_level >= 4)
+                        LogMsg_3(0x503,
+                                 "bta_dm_compress_cback close app_id %d, BTA id %d, state %d",
+                                 bta_dm_compress_srvcs[i - 1].client_id,
+                                 bta_dm_compress_srvcs[i - 1].server_id,
+                                 bta_dm_compress_srvcs[i - 1].in_use);
+                    break;
+                }
+            }
+        }
+    }
+}
 // from commit 95ad18ac12e1 needle=bta_dm_rm_cback
 /* Role-management callback: update peer policy from the RM config table. */
 void bta_dm_rm_cback(int status, unsigned char id, unsigned char app_id,
                      bd_addr_t peer_addr) {
-    unsigned char num;
     unsigned char *p_cfg;
     unsigned char i;
     unsigned char j;
@@ -1539,12 +1585,11 @@ void bta_dm_rm_cback(int status, unsigned char id, unsigned char app_id,
             if (bdcmp(bta_dm_cb.peer_dev[i].bd_addr, peer_addr) == 0) {
                 bta_dm_cb.peer_dev[i].in_use = 1;
                 p_cfg = p_bta_dm_rm_cfg;
-                num = p_cfg[1];
                 j = 1;
-                while (j <= num) {
-                    if (p_cfg[3 * j + 1] == app_id || p_cfg[3 * j + 1] == 0xff) {
-                        if (p_cfg[3 * j] == id) {
-                            unsigned char cfg_val = p_cfg[3 * j + 2];
+                while (j <= p_cfg[1]) {
+                    if (*(p_cfg + 3 * j + 1) == app_id || *(p_cfg + 3 * j + 1) == 0xff) {
+                        if (*(p_cfg + 3 * j) == id) {
+                            unsigned char cfg_val = *(p_cfg + 3 * j + 2);
                             if (cfg_val > bta_dm_cb.peer_dev[i].policy) {
                                 bta_dm_cb.peer_dev[i].policy = cfg_val;
                             }

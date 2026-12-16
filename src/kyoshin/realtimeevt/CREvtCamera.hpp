@@ -63,6 +63,15 @@ public:
     virtual int vfunc_0C();   // returns the scene model pointer (mField1C)
     virtual void vfunc_1C();  // per-frame update from the scene model animation
 
+    bool hasRegisteredTask(s16 taskID) const {
+        for (s32 j = 0; j < (s32)mTaskCount434; j++) {
+            if (mTaskArray334[j] == taskID) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // +0x14: unknown (always 0)
     u32 mField14;
     // +0x18: constructor parameter (stores the second arg)

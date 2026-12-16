@@ -441,74 +441,58 @@ u32 Bdat_GetRowBase_B41C(void* p) {
 }
 
 u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
-    const char* col1Arg;
-    s32 rowArg;
-    const char* col2Arg;
-    s32 rowBase;
-    s32 maxRow;
-    s32 rowIdx;
-    s32 ok;
-    BdatColEntry* col1Entry;
-    BdatColEntry* col2Entry;
-    BdatColHdrFlag* flagHdr;
-    char* col1Hdr;
-    u32 val;
-    u32 mask;
-    u8 shift;
-
     if (bdat == 0) {
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
-    rowArg = row;
-    col1Arg = col1;
-    col2Arg = col2;
-    rowBase = hdr->rowBase;
-    maxRow = hdr->maxRow;
-    rowIdx = rowArg - rowBase;
+    s32 rowBase = hdr->rowBase;
+    s32 maxRow = hdr->maxRow;
+    s32 rowIdx = row - rowBase;
+    s32 ok;
     if (maxRow < rowIdx || rowIdx < 0) {
         ok = 0;
     } else {
-        rowArg = rowIdx;
+        row = rowIdx;
         ok = 1;
     }
     if (ok == 0) {
         return 0;
     }
-    col1Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col1Arg));
+    BdatColEntry* col1Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col1));
     if (col1Entry == 0) {
         return 0;
     }
-    col2Arg = col2;
-    col2Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col2Arg));
+    BdatColEntry* col2Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col2));
     if (col2Entry == 0) {
         return 0;
     }
     u16 col2Rel = col2Entry->colHdrRel;
-    flagHdr = reinterpret_cast<BdatColHdrFlag*>(base + col2Rel);
+    BdatColHdrFlag* flagHdr = reinterpret_cast<BdatColHdrFlag*>(base + col2Rel);
     if (flagHdr->type != 3 ||
-        static_cast<u16>(reinterpret_cast<uintptr_t>(col1Entry) -
-                         reinterpret_cast<uintptr_t>(hdr)) !=
-            flagHdr->colEntryRel) {
+        (u16)((char*)col1Entry - base) != flagHdr->colEntryRel) {
         return 0;
     }
-    val = 0;
+    u32 val;
+    char* dataBase;
     u16 col1Rel = col1Entry->colHdrRel;
-    col1Hdr = base + col1Rel;
-    if (col1Hdr[0] == 1) {
+    char* col1Hdr = base + col1Rel;
+    if (static_cast<u8>(col1Hdr[0]) != 1) {
+        val = 0;
+    } else {
         u16 stride = hdr->stride;
         u16 dataOff = hdr->dataOff;
-        s32 rowBytes = rowArg * stride;
+        s32 rowBytes = row * stride;
         u16 colDataOff = *reinterpret_cast<u16*>(col1Hdr + 0x2);
-        u32 elemType = static_cast<u8>(col1Hdr[1]);
-        char* dataPtr = base + dataOff + rowBytes + colDataOff;
+        dataBase = base + dataOff;
+        u8 elemType = static_cast<u8>(col1Hdr[1]);
+        dataBase += rowBytes;
+        char* dataPtr = dataBase + colDataOff;
         val = Bdat_DecodeValue_B6A0(hdr, dataPtr, elemType);
     }
-    mask = flagHdr->mask;
-    shift = flagHdr->shift;
+    u32 mask = flagHdr->mask;
+    u8 shift = flagHdr->shift;
     return (val & mask) >> shift;
-    return 0;
 }
 
 

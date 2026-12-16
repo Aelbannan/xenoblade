@@ -145,51 +145,36 @@ int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
     return 1;
 }
 
-// Header/data word pair popped off the CfResBuffer ring by the inlined
-// CfRes_popPair helper; keeping it a by-value struct return forces MWCC to
-// materialize the pair on the stack (retail spills it to 8(sp)/0xC(sp) on
-// every iteration).
 struct CfResRingPair {
-    u32 header;
+    u32 key : 8;
+    u32 count : 4;
+    u32 rest : 20;
     u32 data;
 };
 
-// Pops a header/data pair off the ring; by-value struct return keeps the pair
-// memory-resident in the inlined callers (retail dead-stores it to the frame).
-static inline CfResRingPair CfRes_popPair(CfResBuffer* buffer) {
-    CfResRingPair pr;
-    pr.header = ((u32*)buffer->buffer)[buffer->field_400];
+static inline void CfRes_popPair(CfResBuffer* buffer, CfResRingPair* pr) {
+    *(u32*)pr = ((u32*)buffer->buffer)[buffer->field_400];
     buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
     buffer->field_404 = buffer->field_404 - 1;
-    pr.data = ((u32*)buffer->buffer)[buffer->field_400];
+    pr->data = ((u32*)buffer->buffer)[buffer->field_400];
     buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
     buffer->field_404 = buffer->field_404 - 1;
-    return pr;
 }
 
-// CfRes_markKey: scan the CfResBuffer ring for records whose header key byte
-// (bits 24-31) matches `mode`; each match marks that record's header word
-// with bit 19 (0x00080000) in place and sets the result. Each visited record
-// pops its header+data word pair, then skips its payload words (count nibble
-// at header bits 16-19, extracted with the (h<<12)>>28 rotate so MWCC emits
-// the extrwi-shaped rlwinm.). Ring indices are saved at entry and restored at
-// exit, so the scan never consumes the ring.
-#pragma push
-#pragma optimization_level 1
 bool CfResBuffer::markKey(u32 mode) {
     bool found = false;
+    u32 count;
     u32 saved400 = field_400;
     u32 saved404 = field_404;
     while (field_404 != 0) {
         u32 oldIdx = field_400;
-        CfResRingPair pr = CfRes_popPair(this);
-        if ((pr.header >> 24) == mode) {
+        CfResRingPair pr;
+        CfRes_popPair(this, &pr);
+        if (pr.key == mode) {
             ((u32*)buffer)[oldIdx] |= 0x00080000;
             found = true;
         }
-        // count nibble lives at header bits 16-19; the (h<<12)>>28 form makes
-        // MWCC emit the same extrwi-shaped rlwinm as retail
-        u32 count = (pr.header << 12) >> 28;
+        count = pr.count;
         for (u32 i = 0; i < count; i++) {
             field_400 = (field_400 + 1) & 0xFF;
             field_404 = field_404 - 1;
@@ -199,29 +184,20 @@ bool CfResBuffer::markKey(u32 mode) {
     field_404 = saved404;
     return found;
 }
-#pragma pop
 
-// CfRes_findKey: scan the CfResBuffer ring for a record whose header key
-// byte (bits 24-31) matches `mode`; return 1 immediately on the first match
-// (the remaining data words of the matched record are not popped). Each
-// visited record consumes its header+data word pair (both advance the read
-// index), then skips its payload words (count nibble at bits 16-19 of the
-// header). Ring indices are saved at entry and restored at exit, so the scan
-// never consumes the ring.
 bool CfResBuffer::findKey(u32 mode) {
     bool found = false;
+    u32 count;
     u32 saved400 = field_400;
     u32 saved404 = field_404;
     while (field_404 != 0) {
-        CfResRingPair pr = CfRes_popPair(this);
-        if ((pr.header >> 24) == mode) {
+        CfResRingPair pr;
+        CfRes_popPair(this, &pr);
+        if (pr.key == mode) {
             found = true;
             break;
         }
-        // count nibble lives at header bits 16-19; the (h<<12)>>28 form
-        // makes MWCC emit the same extrwi-shaped rlwinm (rotl 12, mask 28-31)
-        // as retail
-        u32 count = (pr.header << 12) >> 28;
+        count = pr.count;
         for (u32 i = 0; i < count; i++) {
             field_400 = (field_400 + 1) & 0xFF;
             field_404 = field_404 - 1;

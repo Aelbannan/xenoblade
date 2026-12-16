@@ -2518,7 +2518,7 @@
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 10,
    "ptr_arith": 1,
-   "reinterpret_cast": 38,
+   "reinterpret_cast": 36,
    "void_ptr": 25
   },
   "src/kyoshin/plugin/ocBuiltin.cpp": {
@@ -2539,9 +2539,9 @@
    "extern_c_nonlbl_def": 1,
    "goto_count": 4,
    "ptr_arith": 6,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 1,
    "self_params": 13,
-   "void_ptr": 68
+   "void_ptr": 66
   },
   "src/kyoshin/plugin/pluginBtl.cpp": {
    "deref_arith": 1,
@@ -2610,7 +2610,7 @@
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "extern_c_nonlbl_decl": 7,
    "goto_count": 2,
-   "ptr_arith": 5,
+   "ptr_arith": 4,
    "reinterpret_cast": 10,
    "void_ptr": 25
   },

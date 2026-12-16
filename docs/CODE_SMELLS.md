@@ -15,18 +15,18 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
 | `self`/register-style params | 1085 |
-| `void*` (params + locals) | 3356 |
-| raw pointer offset arithmetic | 824 |
+| `void*` (params + locals) | 3354 |
+| raw pointer offset arithmetic | 823 |
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2200 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4922 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4919 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 380 |
+| #pragma | 377 |
 
 ## Top offenders (by cleanable severity)
 
@@ -100,9 +100,9 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 574 | 156 |
+| `cast_byte_ptr_arith` | 575 | 156 |
 | `ptr_offset_deref` | 369 | 69 |
-| `cast_byte_offset_deref` | 328 | 34 |
+| `cast_byte_offset_deref` | 327 | 34 |
 | `reinterpret_arith` | 187 | 35 |
 | `subscript_on_cast` | 180 | 18 |
 | `cast_int_arith` | 16 | 10 |
@@ -598,12 +598,12 @@ Top TUs by view debt:
 | src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 61 | 0 | 0 | 0 | 5 | 1 |
 | src/kyoshin/menu/code_80272AD8.cpp | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/parts/CModelDispEquip.cpp | 1 | 3 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 1 | 95 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/plugin/ocBdat.cpp | 0 | 1 | 0 | 25 | 1 | 0 | 0 | 0 | 0 | 10 | 38 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/plugin/ocBdat.cpp | 0 | 1 | 0 | 25 | 1 | 0 | 0 | 0 | 0 | 10 | 36 | 0 | 0 | 0 | 3 | 2 |
 | src/kyoshin/plugin/ocBuiltin.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocUnit.cpp | 7 | 1 | 13 | 68 | 6 | 0 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/plugin/ocUnit.cpp | 7 | 1 | 13 | 66 | 6 | 0 | 0 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/plugin/pluginBtl.cpp | 2 | 0 | 0 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/plugin/pluginCfs.cpp | 25 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginEve.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -616,7 +616,7 @@ Top TUs by view debt:
 | src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 7 | 0 | 0 | 25 | 5 | 0 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelMap.cpp | 7 | 0 | 0 | 25 | 4 | 0 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelObj.cpp | 7 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelPc.cpp | 6 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtMovie.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -6670,9 +6670,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 10,
   "ptr_arith": 1,
-  "ptr_sites": 2,
+  "ptr_sites": 3,
   "ptr_sites_accepted": 2,
-  "reinterpret_cast": 38,
+  "reinterpret_cast": 36,
   "schedule_pragma": 0,
   "void_ptr": 25
  },
@@ -6719,10 +6719,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_arith": 6,
   "ptr_sites": 7,
-  "reinterpret_cast": 2,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_params": 13,
-  "void_ptr": 68
+  "void_ptr": 66
  },
  "src/kyoshin/plugin/pluginBtl.cpp": {
   "asm_insn_shim": 0,
@@ -6914,8 +6914,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 5,
-  "ptr_sites": 5,
+  "ptr_arith": 4,
+  "ptr_sites": 4,
   "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "void_ptr": 25

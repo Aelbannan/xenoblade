@@ -2027,6 +2027,8 @@ extern "C" void sinit_8011C418() {
 // name). Sets the scalar head/tail fields, resolves the BDAT table pointer via
 // getFP, then zeroes the u16/u32/byte columns row by row (inner 5-wide loops
 // fully unrolled by MWCC, outer 3-row loop kept as the counted loop).
+static const char sLandmarkList[] = "landmarklist";
+
 MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
     f32 zero = 0.0f;
     table->field_00 = 0;
@@ -2034,7 +2036,7 @@ MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table) {
     table->mScale = zero;
     table->mMarkerParentPane = 0;
     Bdat_GetTable_AA34();
-    table->mBdatTable = (u32)getFP("landmarklist");
+    table->mBdatTable = (u32)getFP(sLandmarkList);
     // Inner 5-wide sweep: the two flat flag columns share one running byte
     // row offset, so MWCC recomputes their address as base+index with the
     // column delta in the displacement, while the u16/pane rows get pointer

@@ -380,9 +380,8 @@ void CREvtModelMap::onEvent(u32 visible)
         goto set_guest_flags;
     }
     if (mIsGuest) {
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-        if (mgr) {
-            reinterpret_cast<cf::CfObject*>(mgr)->setPointEnabled(visible);
+        if (cf::CfGameManager::getGameSubManager()) {
+            reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getGameSubManager())->setPointEnabled(visible);
         }
         if (visible) {
             CTaskLOD::restorePrimaryLOD();
@@ -397,9 +396,10 @@ void CREvtModelMap::onEvent(u32 visible)
             cf::CfGameManager::getMapEffectManager();
             cf::CfMapEffectManager::setPointEnabled(visible);
         }
+        CCreatureNode* it;
         s32 i = 0;
         CCreatureNode* head = (CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr;
-        CCreatureNode* it = head->next;
+        it = head->next;
         while (it != (CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr) {
             if (!visible) {
                 int v = reinterpret_cast<cf::CfObject*>(it->obj)->CfObject_checkSubReady();
@@ -424,8 +424,8 @@ void CREvtModelMap::onEvent(u32 visible)
             }
             if (mFileData3) {
                 mLoadedModelData = scnLgtCreateEnvController(gmScene->mLgtCtrl, mFileData3, 7);
-                cf::CfGameManager* m2 = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-                if (m2 && *(void**)((u8*)m2 + 0x2F3C)) {
+                if (cf::CfGameManager::getGameSubManager() &&
+                    *(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C)) {
                     CScnEnvLgtCtrlListItem* fx = (CScnEnvLgtCtrlListItem*)(*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C));
                     fx->v24(0);
                 }
@@ -439,8 +439,8 @@ void CREvtModelMap::onEvent(u32 visible)
             if (mLoadedModelData) {
                 scnLgtRemoveLgtItem(gmScene->mLgtCtrl, mLoadedModelData);
                 mLoadedModelData = 0;
-                cf::CfGameManager* m2 = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-                if (m2 && *(void**)((u8*)m2 + 0x2F3C)) {
+                if (cf::CfGameManager::getGameSubManager() &&
+                    *(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C)) {
                     CScnEnvLgtCtrlListItem* fx = (CScnEnvLgtCtrlListItem*)(*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C));
                     fx->v24(1);
                 }
@@ -466,11 +466,13 @@ void CREvtModelMap::setVisible(int visible)
 {
     if (mIsGuest) {
         if (cf::CfGameManager::getGameSubManager()) {
-            cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-            reinterpret_cast<cf::CfObject*>(mgr)->setPointEnabled(visible);
+            cf::GameSubManagerCamState* mgr =
+                reinterpret_cast<cf::GameSubManagerCamState*>(cf::CfGameManager::getGameSubManager());
+            mgr->setMapVisible(visible);
         }
         if (getGlobalSda()) {
-            *(u8*)((u8*)getGlobalSda() + 0xA8) = visible;
+            u8* sda = (u8*)getGlobalSda();
+            sda[0xA8] = visible;
         }
         gmScene->mFogMan->field_0x28 = visible;
     } else if (mEmoteModel) {

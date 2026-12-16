@@ -176,7 +176,7 @@ public:
     virtual void _q184(); // +0x184
     virtual void _q188(); // +0x188
     virtual void _q18C(); // +0x18C
-    virtual void _q190(); // +0x190
+    virtual void setMapVisible(int visible); // +0x190
     virtual int getEffectEnableFlag(); // +0x194 effect-enable flag
 };
 

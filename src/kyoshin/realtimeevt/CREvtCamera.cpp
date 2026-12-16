@@ -128,18 +128,9 @@ void REvtCam_ActivateTasks(int taskData) {
         for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2A8; i++) {
             s16 taskID = CREvtCamera::sInstance->mTaskArrayA6[i];
             u8 isActive = CTaskLOD::getLODData(taskID);
-            s32 found = 0;
-            s32 count = (s32)CREvtCamera::sInstance->mTaskCount434;
-            for (s32 j = 0; j < count; j++) {
-                if (CREvtCamera::sInstance->mTaskArray334[j] == taskID) {
-                    found = 1;
-                    break;
-                }
-            }
-            if (!found) {
+            if (!CREvtCamera::sInstance->hasRegisteredTask(taskID)) {
                 CREvtCamera::sInstance->mFlagArray2B4[CREvtCamera::sInstance->mTaskCount434] = isActive;
-                CREvtCamera::sInstance->mTaskArray334[CREvtCamera::sInstance->mTaskCount434] = taskID;
-                CREvtCamera::sInstance->mTaskCount434++;
+                CREvtCamera::sInstance->mTaskArray334[CREvtCamera::sInstance->mTaskCount434++] = taskID;
             }
             if (isActive) CTaskLOD::deactivateLOD(taskID);
         }
@@ -192,20 +183,6 @@ void cf::CREvtCamera::vfunc_04() {
     }
 }
 
-// Reproduces retail's unsigned-int -> double conversion, which references
-// the float-pool constant lbl_eu_806678B8 (0x4330000080000000): store the
-// 0x4330 high word and the sign-toggled value, reload as a double, subtract.
-static f32 ConvU32ToTime(u32 v) {
-    struct {
-        u32 hi;
-        u32 lo;
-    } bits;
-    bits.hi = 0x43300000;
-    bits.lo = v ^ 0x80000000;
-    f64 raw = *(const f64*)&bits;
-    return (f32)(raw - lbl_eu_806678B8);
-}
-
 // ============================================================================
 // REvtCam_UpdateFromAnim (0x801818C8, size 0x154)
 // Updates the camera from the scene model's animation results: samples the
@@ -221,10 +198,10 @@ void cf::CREvtCamera::vfunc_1C() {
 
     CScnItemModel* sceneObj = (CScnItemModel*)mField1C;
     nw4r::g3d::ChrAnmResult* result =
-        scnImN4AnimFn(sceneObj, sCamAnimName, ConvU32ToTime((u32)EvtSeqGetCounter100()));
+        scnImN4AnimFn(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetCounter100());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix58);
     mFieldA4 = 1;
-    result = scnImN4AnimFn(sceneObj, sCamAtrAnimName, ConvU32ToTime((u32)EvtSeqGetCounter100()));
+    result = scnImN4AnimFn(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetCounter100());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix28);
 
     CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
@@ -235,8 +212,9 @@ void cf::CREvtCamera::vfunc_1C() {
     }
     camObj->field_0x1E0 = mMatrix28[2][3];
     ScnCamDepthUp((CScnItemCamera*)camObj);
+    f32 farZ = mMatrix28[1][3];
     camObj->field_0x1EC = mMatrix28[0][3];
-    camObj->field_0x1F0 = mMatrix28[1][3];
+    camObj->field_0x1F0 = farZ;
     ScnCamDepthUp((CScnItemCamera*)camObj);
 ScnCamLoadMtx((CScnItemCamera*)camObj, (const ml::CMat34*)mMatrix58);
     mFieldA4 = 1;

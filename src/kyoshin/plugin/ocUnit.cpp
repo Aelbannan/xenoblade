@@ -1657,29 +1657,24 @@ int bindFollow(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     void* parent = 0;
-    void* child = 0;
+    IEffectAct* child = 0;
     if (targetOC) {
         ctx = ArtsSelect_GetContainer();
         parent = ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
         if (parent) {
             cf::CfObjectMove* follow = (cf::CfObjectMove*)parent;
-            void* followTarget = 0;
+            CScnItemModel* followTarget = 0;
             if (follow->mTarget[1] != NULL) {
                 followTarget = follow->mField6F8[0];
             } else if (follow->mTarget[2] != NULL) {
                 followTarget = follow->mField6F8[1];
             }
             if (followTarget) {
-                // Retail leaves r4 = followTarget into UVF22, then takes the
-                // post-call r3 (still self) as the bindPartner child.
-                cf::CfObject* ft = (cf::CfObject*)followTarget;
-                ft->CfObject_syncMoveTarget(
-                    reinterpret_cast<const ml::CVec3*>(ft));
-                child = ft;
+                child = followTarget->getEffectActOwner();
             }
         }
     }
-    ((cf::CfObjectEff*)obj)->bindPartnerO_((cf::CfObjectModel*)parent, (IEffectAct*)child);
+    ((cf::CfObjectEff*)obj)->bindPartnerO_((cf::CfObjectModel*)parent, child);
     return 0;
 }
 

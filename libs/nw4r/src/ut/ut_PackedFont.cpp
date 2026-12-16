@@ -268,15 +268,19 @@ public:
         detail::ArchiveFontBase::CachedStreamReader* pReader);
 
 private:
-    u8* mBuffer;     // at 0x20
-    u16 mSheetCount; // at 0x24
-    u16 field_0x26;  // at 0x26
-    u16 field_0x28;  // at 0x28
-    u16 field_0x2A;  // at 0x2A
-    u32 field_0x2C;  // at 0x2C
-    u32 field_0x30;  // at 0x30
-    u32 field_0x34;  // at 0x34
-    u32 field_0x38;  // at 0x38
+    struct SheetLink {
+        u16 next;
+        u16 prev;
+    };
+    SheetLink* mBuffer; // at 0x20
+    u16 mSheetCount;    // at 0x24
+    u16 field_0x26;     // at 0x26
+    u16 field_0x28;     // at 0x28
+    u16 field_0x2A;     // at 0x2A
+    u16* field_0x2C;    // at 0x2C
+    u16* field_0x30;    // at 0x30
+    u32* field_0x34;    // at 0x34
+    u8* field_0x38;     // at 0x38
 };
 
 /******************************************************************************
@@ -480,8 +484,7 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
             status = ConstructOpPrepairCopyPackedSheet(pCtx, pReader);
             // Signed compare: retail emits cmpwi here (int-typed check).
             if ((int)pCtx->field_0xC == 9) {
-                reinterpret_cast<u32*>(field_0x34)[field_0x28] =
-                    pCtx->field_0x4C;
+                field_0x34[field_0x28] = pCtx->field_0x4C;
                 field_0x28++;
             }
             break;
@@ -511,10 +514,10 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
         // Base pointers are NOT cached: retail reloads field_0x2C/0x30 every
         // iteration (sthx against a fresh lwz), so index the members directly.
         for (int i = 0; i < field_0x28; i++) {
-            reinterpret_cast<u16*>(field_0x2C)[i] = 0xFFFF;
+            field_0x2C[i] = 0xFFFF;
         }
         for (int i = 0; i < field_0x2A; i++) {
-            reinterpret_cast<u16*>(field_0x30)[i] = 0xFFFF;
+            field_0x30[i] = 0xFFFF;
         }
 
         InitReaderFunc(GetEncoding());
@@ -540,47 +543,41 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
 
     int sheet =
         adjusted / (mFontInfo->pGlyph->sheetRow * mFontInfo->pGlyph->sheetLine);
-    int slot = reinterpret_cast<u16*>(field_0x2C)[sheet];
+    int slot = field_0x2C[sheet];
 
     // The requested sheet is not resident: take the head of the free list,
     // decompress its image into the slot and update both index tables.
     if (slot == 0xFFFF) {
-        slot = reinterpret_cast<u16*>(mBuffer)[mSheetCount * 2];
-        int oldSheet = reinterpret_cast<u16*>(field_0x30)[slot];
-        const u8* pCompressed = reinterpret_cast<const u8*>(
-            reinterpret_cast<const u32*>(field_0x34)[sheet]);
-        u8* pImage = reinterpret_cast<u8*>(
-            field_0x38 + slot * mFontInfo->pGlyph->sheetSize);
+        slot = mBuffer[mSheetCount].next;
+        int oldSheet = field_0x30[slot];
+        const u8* pCompressed = reinterpret_cast<const u8*>(field_0x34[sheet]);
+        u8* pImage = field_0x38 + slot * mFontInfo->pGlyph->sheetSize;
 
         if (oldSheet != 0xFFFF) {
             GXDrawDone();
-            u16 oldSlot = reinterpret_cast<u16*>(field_0x2C)[oldSheet];
-            reinterpret_cast<u16*>(field_0x2C)[oldSheet] = 0xFFFF;
-            reinterpret_cast<u16*>(field_0x30)[oldSlot] = 0xFFFF;
+            u16 oldSlot = field_0x2C[oldSheet];
+            field_0x2C[oldSheet] = 0xFFFF;
+            field_0x30[oldSlot] = 0xFFFF;
         }
 
         CXUncompressHuffman(pCompressed, pImage);
-        reinterpret_cast<u16*>(field_0x2C)[sheet] = slot;
-        reinterpret_cast<u16*>(field_0x30)[slot] = (u16)sheet;
+        field_0x2C[sheet] = slot;
+        field_0x30[slot] = (u16)sheet;
         GXInvalidateTexAll();
         DCFlushRange(pImage, CXGetUncompressedSize(pCompressed));
     }
 
     // Rotate the consumed slot to the tail of the sheet list (round-robin).
-    struct SheetLink {
-        u16 next;
-        u16 prev;
-    };
-    SheetLink* pSlot = &reinterpret_cast<SheetLink*>(mBuffer)[slot];
-    if (reinterpret_cast<SheetLink*>(mBuffer)[slot].next != 0xFFFF) {
-        reinterpret_cast<SheetLink*>(mBuffer)[pSlot->next].prev = pSlot->prev;
-        reinterpret_cast<SheetLink*>(mBuffer)[pSlot->prev].next = pSlot->next;
-        SheetLink* pHead = &reinterpret_cast<SheetLink*>(mBuffer)[mSheetCount];
+    SheetLink* pSlot = &mBuffer[slot];
+    if (mBuffer[slot].next != 0xFFFF) {
+        mBuffer[pSlot->next].prev = pSlot->prev;
+        mBuffer[pSlot->prev].next = pSlot->next;
+        SheetLink* pHead = &mBuffer[mSheetCount];
         u16 tail = pHead->prev;
         pSlot->prev = tail;
-        pSlot->next = reinterpret_cast<SheetLink*>(mBuffer)[tail].next;
+        pSlot->next = mBuffer[tail].next;
         pHead->prev = (u16)slot;
-        reinterpret_cast<SheetLink*>(mBuffer)[tail].next = (u16)slot;
+        mBuffer[tail].next = (u16)slot;
     }
 
     MakeGlyph(pGlyph, index, slot);
@@ -729,7 +726,7 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
     remaining /= imageSize + 6;
     int count = remaining;
     field_0x26 = 0;
-    mBuffer = pBuffer;
+    mBuffer = reinterpret_cast<SheetLink*>(pBuffer);
     mSheetCount = (u16)count;
 
     u32 count2 = count * 2;
@@ -742,27 +739,23 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
 
     // Doubly-linked sheet chain: entry i points to i+1 (last entry terminates
     // with 0) and back to i-1 (first entry wraps to `count`).
-    struct SheetLink {
-        u16 next;
-        u16 prev;
-    };
     int i;
     for (i = 0; i < count; i++) {
-        SheetLink& node = reinterpret_cast<SheetLink*>(mBuffer)[i];
+        SheetLink& node = mBuffer[i];
         node.next = (u16)(i + 1);
         node.prev = (u16)(i <= 0 ? count : i - 1);
     }
 
     // Terminate the chain head/tail and install the layout pointers.
-    u16* pEntry = reinterpret_cast<u16*>(mBuffer) + mSheetCount * 2;
-    pEntry[0] = 0;
-    pEntry[1] = (u16)(count - 1);
+    SheetLink* pEntry = &mBuffer[mSheetCount];
+    pEntry->next = 0;
+    pEntry->prev = (u16)(count - 1);
     field_0x28 = 0;
     field_0x2A = (u16)count;
-    field_0x2C = (u32)(pBuffer + offMap);
-    field_0x30 = (u32)(pBuffer + offGlyphTable);
-    field_0x34 = (u32)(pBuffer + offGlyph);
-    field_0x38 = (u32)(pBuffer + offImage);
+    field_0x2C = reinterpret_cast<u16*>(pBuffer + offMap);
+    field_0x30 = reinterpret_cast<u16*>(pBuffer + offGlyphTable);
+    field_0x34 = reinterpret_cast<u32*>(pBuffer + offGlyph);
+    field_0x38 = pBuffer + offImage;
 
     return pBuffer + offList;
 }
@@ -774,32 +767,26 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
  ******************************************************************************/
 
 void PackedFont::MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const {
-    detail::FontTextureGlyph* pSheet = mFontInfo->pGlyph;
+    const detail::FontTextureGlyph* pSheet = mFontInfo->pGlyph;
 
-    u32 texAddr = field_0x38 + charIndex * pSheet->sheetSize;
-    u32 cw = pSheet->cellWidth + 1;
-    u32 ch = pSheet->cellHeight + 1;
     u32 cellsInSheet = pSheet->sheetRow * pSheet->sheetLine;
-
     u32 cell = charCode % cellsInSheet;
-    u32 row = cell / pSheet->sheetRow;
+
     u32 col = cell % pSheet->sheetRow;
-    u32 cellX = col * cw;
-    u32 cellY = row * ch;
+    u32 row = cell / pSheet->sheetRow;
 
-    pGlyph->pTexture = (void*)texAddr;
+    u32 cellX = col * (pSheet->cellWidth + 1);
+    u32 cellY = row * (pSheet->cellHeight + 1);
 
-    const CharWidths& widths = GetCharWidthsFromIndex(charCode);
-    pGlyph->widths.left = widths.left;
-    pGlyph->widths.glyphWidth = widths.glyphWidth;
-    pGlyph->widths.charWidth = widths.charWidth;
+    pGlyph->pTexture = field_0x38 + charIndex * pSheet->sheetSize;
 
+    pGlyph->widths = GetCharWidthsFromIndex(charCode);
     pGlyph->height = pSheet->cellHeight;
     pGlyph->texFormat = static_cast<GXTexFmt>(pSheet->sheetFormat);
     pGlyph->texWidth = pSheet->sheetWidth;
     pGlyph->texHeight = pSheet->sheetHeight;
-    pGlyph->cellX = (u16)(cellX + 1);
-    pGlyph->cellY = (u16)(cellY + 1);
+    pGlyph->cellX = cellX + 1;
+    pGlyph->cellY = cellY + 1;
 }
 
 /******************************************************************************

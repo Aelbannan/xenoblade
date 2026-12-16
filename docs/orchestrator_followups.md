@@ -4885,3 +4885,32 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     (retail reloads `scene->field_0x0c` in each branch) but drops ComputeInheritDir and
     SetupMatrixPair, so it is not retail's setting. Not adopted. The repeated reloads and the
     `neg/or/srwi.` flag tests stay open.
+
+- code_804B59C8 (collision manager, 2026-12-16)
+  - CColiMgr's vectors (ray origin/direction, reference position, AABB corners, OBB plane
+    normals, sample points, sampled normal) are `ml::CVec3`; the old `nw4r::math::_VEC3`
+    casts are gone. makeObbPlanes builds each axis pair with `axis * -1.0f` and
+    VEC3Scale/VEC3Add/VEC3Dot per plane (11% to 50%).
+  - resolveHitBwd/resolveHitFwd compute the hit position z, x, y, use `VEC3Sub` plus
+    `CVec3::dot` for the edge tests, and pass `&pos` straight to the callback.
+  - ScnResourceEntry is a hit position and a hit normal (`ml::CVec3`), the same layout
+    code_804BD8E8 uses. The four registration callbacks take `const ml::CVec3*` pairs;
+    appendScnEntA was renamed in all regions. regScnHitDist is `VEC3Sub` + `dot` with an
+    early return when the threshold is below the distance.
+  - clipTri6Plane works on `ml::CVec3 poly[9], out[9]` and `f32 dist[9]` (retail's frame
+    has room for 9 vertices, the most a triangle clipped by six planes can have), with
+    VEC3Sub/dot/VEC3Scale/VEC3Add for the intersection (45% to 77%).
+  - segVolumePass: the ray direction is `pos2 - data` (retail ps_sub order); the old C
+    computed `data - pos2` (behaviour fix). The raw u32 copy of the ray origin is now a
+    CVec3 assignment.
+  - Open: retail's 12-byte copy `lwz 0; lwz 4; stw 4; stw 0; lwz 8; stw 8` is MWCC's
+    copy when it thinks source and destination may overlap (reproduced by
+    `m->p = gm[i].q` with a global source and pointer destination). Retail uses it for
+    param-to-global copies too, which our build treats as non-overlapping; no variant
+    (types, unions, inline helpers, `-ipa off`, address-taken tables) reproduced that.
+  - Open, larger: sColiStageConfigTable is a table of pointer-to-member-functions
+    (each entry is MWCC's `{0, -1, fn}` PTMF), and CColiMoverState 0x7C..0xC0 are PTMF
+    slots copied from it. Typing them for real means making the ~35 callbacks members of
+    the collision classes (renames in all regions). Worth doing as one batch; the copies in
+    segVolumePass/obbVolumePass/begin*Pass/updownRay*/scanVertQuery/initColiMover depend
+    on it.

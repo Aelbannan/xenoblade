@@ -82,22 +82,17 @@ struct ScnResData {
 extern ScnResData lbl_eu_8065F32C;
 extern u8 sScnResDtorReg[0xC];
 
-// 12-byte head/info block copied into each scene-resource entry.
-// name-guess: POD block type; no RTTI or type name survives in the retail binary.
-struct ScnEntBlock12 {
-    u32 field_0x00; // 0x00
-    u32 field_0x04; // 0x04
-    u32 field_0x08; // 0x08
-};
-
 // 0x24-byte scene-resource entry (lbl_eu_8065F428 holds 32 of these).
+// Same layout as code_804BD8E8's view: a hit position, the hit normal, then
+// the manager-owned mover hook and counters.
 struct ScnResourceEntry {
-    ScnEntBlock12 head; // 0x00 - copied head block
-    ScnEntBlock12 info; // 0x0C - copied info block
+    ml::CVec3 head;     // 0x00 - hit position
+    ml::CVec3 info;     // 0x0C - hit normal
     void* field_0x18;   // 0x18
     u32 field_0x1C;     // 0x1C
     int field_0x20;     // 0x20
 };
+
 extern ScnResourceEntry lbl_eu_8065F428[32];
 
 // Object owning a 6-byte half-float triple table at +0x1C, plus a float
@@ -145,13 +140,6 @@ struct CColiVolume {
     f32 field_0xD4;                            // 0xD4 - AABB max.x
     f32 field_0xD8;                            // 0xD8 - AABB max.y
     f32 field_0xDC;                            // 0xDC - AABB max.z
-};
-
-// Scene-resource header word: the registration copy stores the raw word
-// while the collision math reads the float view (union type punning).
-union ScnHeadWord {
-    u32 w;
-    f32 f;
 };
 
 // Mover-state object initialised by initColiMover: counters at 0x14..0x44,
@@ -369,10 +357,10 @@ void appendQryIdx4(CColiObj* self, CColiQuery* query);
 extern "C" void appendSlabIdx(CColiObj* self, CColiQuery* query);
 extern "C" void appendBoxIdx(CColiObj* self, CColiQuery* query);
 extern "C" void Coli_Noop_6634(void);
-void appendScnEntA(u32 a, const u32* head, const u32* info);
-extern "C" void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBlock12* info);
-extern "C" void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info);
-extern "C" void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info);
+void appendScnEntA(u32 a, const ml::CVec3* head, const ml::CVec3* info);
+extern "C" void appendScnEntB(u32 a, const ml::CVec3* head, const ml::CVec3* info);
+extern "C" void regScnHitDist(u32 a, const ml::CVec3* head, const ml::CVec3* info);
+extern "C" void regScnHitVert(u32 a, const ml::CVec3* head, const ml::CVec3* info);
 extern "C" void Coli_InvokeMgrCb_6954(void* a, void* b, void* c);
 extern "C" void xformNrmVecCb(CColiRegObj* obj, const Vec* in1, const Vec* in2);
 extern "C" void buildRayTriCb(CColiRegObj* self, const Vec* in1, const Vec* in2);
@@ -554,21 +542,21 @@ void clipTri6Plane(CColiSrc* a, CColiMover* b) {
     mgr->sampledNormal.x = __OSs16tof32(&tri[0]);
     mgr->sampledNormal.y = __OSs16tof32(&tri[1]);
     mgr->sampledNormal.z = __OSs16tof32(&tri[2]);
-    Vec3 poly[8];
-    Vec3 out[8];
-    f32 dist[8];
-    poly[0] = *(Vec3*)(a->field_0x18 + b->field_0x04[0] * 12);
-    poly[1] = *(Vec3*)(a->field_0x18 + b->field_0x04[1] * 12);
-    poly[2] = *(Vec3*)(a->field_0x18 + b->field_0x04[2] * 12);
-    Vec3* cur = poly;
-    Vec3* nxt = out;
+    ml::CVec3 poly[9];
+    ml::CVec3 out[9];
+    f32 dist[9];
+    ml::CVec3 edge;
+    poly[0] = *(const ml::CVec3*)(a->field_0x18 + b->field_0x04[0] * 12);
+    poly[1] = *(const ml::CVec3*)(a->field_0x18 + b->field_0x04[1] * 12);
+    poly[2] = *(const ml::CVec3*)(a->field_0x18 + b->field_0x04[2] * 12);
+    ml::CVec3* cur = poly;
+    ml::CVec3* nxt = out;
     int count = 3;
     for (int i = 0; i < 6; i++) {
-        const nw4r::math::_VEC3* n = &mgr->obbPlaneNormals[i];
-        int all = 0;
-        int below = 0;
+        u32 all = 0;
+        u32 below = 0;
         for (int j = 0; j < count; j++) {
-            f32 d = cur[j].x * n->x + cur[j].y * n->y + cur[j].z * n->z - mgr->obbPlaneOffsets[i];
+            f32 d = ml::CVec3::dot(mgr->obbPlaneNormals[i], cur[j]) - mgr->obbPlaneOffsets[i];
             dist[j] = d;
             all |= 1u << j;
             if (d < 0.0f) below |= 1u << j;
@@ -581,13 +569,11 @@ void clipTri6Plane(CColiSrc* a, CColiMover* b) {
                 if (j2 >= count) j2 = 0;
                 if (below & (1u << j)) {
                     if (!(below & (1u << j2))) {
-                        f32 denom = (cur[j2].x - cur[j].x) * n->x + (cur[j2].y - cur[j].y) * n->y
-                                  + (cur[j2].z - cur[j].z) * n->z;
+                        nw4r::math::VEC3Sub(edge, cur[j2], cur[j]);
+                        f32 denom = ml::CVec3::dot(mgr->obbPlaneNormals[i], edge);
                         if (denom != 0.0f) {
-                            f32 t = -dist[j] / denom;
-                            nxt[k].x = cur[j].x + (cur[j2].x - cur[j].x) * t;
-                            nxt[k].y = cur[j].y + (cur[j2].y - cur[j].y) * t;
-                            nxt[k].z = cur[j].z + (cur[j2].z - cur[j].z) * t;
+                            nw4r::math::VEC3Scale(nxt[k], edge, -dist[j] / denom);
+                            nw4r::math::VEC3Add(nxt[k], nxt[k], cur[j]);
                             k++;
                         }
                     }
@@ -595,26 +581,24 @@ void clipTri6Plane(CColiSrc* a, CColiMover* b) {
                     nxt[k] = cur[j];
                     k++;
                     if (below & (1u << j2)) {
-                        f32 denom = (cur[j2].x - cur[j].x) * n->x + (cur[j2].y - cur[j].y) * n->y
-                                  + (cur[j2].z - cur[j].z) * n->z;
+                        nw4r::math::VEC3Sub(edge, cur[j2], cur[j]);
+                        f32 denom = ml::CVec3::dot(mgr->obbPlaneNormals[i], edge);
                         if (denom != 0.0f) {
-                            f32 t = -dist[j] / denom;
-                            nxt[k].x = cur[j].x + (cur[j2].x - cur[j].x) * t;
-                            nxt[k].y = cur[j].y + (cur[j2].y - cur[j].y) * t;
-                            nxt[k].z = cur[j].z + (cur[j2].z - cur[j].z) * t;
+                            nw4r::math::VEC3Scale(nxt[k], edge, -dist[j] / denom);
+                            nw4r::math::VEC3Add(nxt[k], nxt[k], cur[j]);
                             k++;
                         }
                     }
                 }
             }
             count = k;
-            Vec3* swp = cur;
+            ml::CVec3* swp = cur;
             cur = nxt;
             nxt = swp;
         }
     }
     mgr->vecCount = count;
-    (a->*a->field_0x94)((const ml::CVec3*)cur, (const ml::CVec3*)&mgr->sampledNormal);
+    (a->*a->field_0x94)(cur, &mgr->sampledNormal);
     lbl_eu_80665988++;
 }
 
@@ -731,15 +715,11 @@ void Coli_Noop_6634(void) {}
 // from the arguments and fill the manager-owned fields from sColiQueryState.
 // The leading parameter is unused in the retail body (r3 is immediately
 // reused as scratch for the manager address).
-void appendScnEntA(u32 a, const u32* head, const u32* info) {
+void appendScnEntA(u32 a, const ml::CVec3* head, const ml::CVec3* info) {
     s32 count = lbl_eu_80665988;
     if (count >= 0x20) return;
-    lbl_eu_8065F428[count].head.field_0x00 = head[0];
-    lbl_eu_8065F428[count].head.field_0x04 = head[1];
-    lbl_eu_8065F428[count].head.field_0x08 = head[2];
-    lbl_eu_8065F428[count].info.field_0x00 = info[0];
-    lbl_eu_8065F428[count].info.field_0x04 = info[1];
-    lbl_eu_8065F428[count].info.field_0x08 = info[2];
+    lbl_eu_8065F428[count].head = *head;
+    lbl_eu_8065F428[count].info = *info;
     lbl_eu_8065F428[count].field_0x18 = sColiQueryState.curMover;
     lbl_eu_8065F428[count].field_0x1C = sColiQueryState.secondMtxPtr;
     lbl_eu_8065F428[count].field_0x20 = sColiQueryState.volumeIndexPlus1;
@@ -748,7 +728,7 @@ void appendScnEntA(u32 a, const u32* head, const u32* info) {
 
 // The leading parameter is unused in the retail body (r3 is immediately
 // reused as scratch for the manager address).
-void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBlock12* info) {
+void appendScnEntB(u32 a, const ml::CVec3* head, const ml::CVec3* info) {
     s32 count = lbl_eu_80665988;
     if (count >= 0x20) return;
     lbl_eu_8065F428[count].head = *head;
@@ -764,70 +744,51 @@ void appendScnEntB(u32 a, const ScnEntBlock12* head, const ScnEntBlock12* info) 
 // the threshold (0xD8) and, when an entry already exists, only if the new
 // distance is smaller than the last registered one, overwrite slot 0 with
 // the head/info blocks and the manager's mover hook + counters.
-void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info) {
-    Vec3 d;
-    d.x = sColiQueryState.refPos.x - head[0].f;
-    d.y = sColiQueryState.refPos.y - head[1].f;
-    d.z = sColiQueryState.refPos.z - head[2].f;
-    f32 dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
-    if (sColiQueryState.distThreshold >= dist2) {
-        if (lbl_eu_80665988 != 0) {
-            if (sColiQueryState.lastRegisteredDist > dist2) {
-                ScnResourceEntry* e = &lbl_eu_8065F428[0];
-                e->head.field_0x00 = head[0].w;
-                e->head.field_0x04 = head[1].w;
-                e->head.field_0x08 = head[2].w;
-                e->info.field_0x00 = info[0];
-                e->info.field_0x04 = info[1];
-                e->info.field_0x08 = info[2];
-                e->field_0x18 = sColiQueryState.curMover;
-                e->field_0x1C = sColiQueryState.secondMtxPtr;
-                e->field_0x20 = sColiQueryState.volumeIndexPlus1;
-                sColiQueryState.lastRegisteredDist = dist2;
-            }
-        } else {
-            ScnResourceEntry* e = &lbl_eu_8065F428[0];
-            e->head.field_0x00 = head[0].w;
-            e->head.field_0x04 = head[1].w;
-            e->head.field_0x08 = head[2].w;
-            e->info.field_0x00 = info[0];
-            e->info.field_0x04 = info[1];
-            e->info.field_0x08 = info[2];
-            e->field_0x18 = sColiQueryState.curMover;
-            e->field_0x1C = sColiQueryState.secondMtxPtr;
-            e->field_0x20 = sColiQueryState.volumeIndexPlus1;
+void regScnHitDist(u32 a, const ml::CVec3* head, const ml::CVec3* info) {
+    ml::CVec3 d;
+    nw4r::math::VEC3Sub(d, sColiQueryState.refPos, *head);
+    f32 dist2 = ml::CVec3::dot(d, d);
+    if (sColiQueryState.distThreshold < dist2) {
+        return;
+    }
+    if (lbl_eu_80665988 != 0) {
+        if (sColiQueryState.lastRegisteredDist > dist2) {
+            lbl_eu_8065F428[0].head = *head;
+            lbl_eu_8065F428[0].info = *info;
+            lbl_eu_8065F428[0].field_0x18 = sColiQueryState.curMover;
+            lbl_eu_8065F428[0].field_0x1C = sColiQueryState.secondMtxPtr;
+            lbl_eu_8065F428[0].field_0x20 = sColiQueryState.volumeIndexPlus1;
             sColiQueryState.lastRegisteredDist = dist2;
         }
-        lbl_eu_80665988 = 1;
+    } else {
+        lbl_eu_8065F428[0].head = *head;
+        lbl_eu_8065F428[0].info = *info;
+        lbl_eu_8065F428[0].field_0x18 = sColiQueryState.curMover;
+        lbl_eu_8065F428[0].field_0x1C = sColiQueryState.secondMtxPtr;
+        lbl_eu_8065F428[0].field_0x20 = sColiQueryState.volumeIndexPlus1;
+        sColiQueryState.lastRegisteredDist = dist2;
     }
+    lbl_eu_80665988 = 1;
 }
 
-void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info) {
+void regScnHitVert(u32 a, const ml::CVec3* head, const ml::CVec3* info) {
     if (lbl_eu_80665988 != 0) {
-        f32 dy = __fabs(sColiQueryState.refPos.y - head[1].f);
+        f32 dy = __fabs(sColiQueryState.refPos.y - head->y);
         if (sColiQueryState.lastRegisteredDist > dy) {
-            lbl_eu_8065F428[0].head.field_0x00 = head[0].w;
-            lbl_eu_8065F428[0].head.field_0x04 = head[1].w;
-            lbl_eu_8065F428[0].head.field_0x08 = head[2].w;
-            lbl_eu_8065F428[0].info.field_0x00 = info[0];
-            lbl_eu_8065F428[0].info.field_0x04 = info[1];
-            lbl_eu_8065F428[0].info.field_0x08 = info[2];
+            lbl_eu_8065F428[0].head = *head;
+            lbl_eu_8065F428[0].info = *info;
             lbl_eu_8065F428[0].field_0x18 = sColiQueryState.curMover;
             lbl_eu_8065F428[0].field_0x1C = sColiQueryState.secondMtxPtr;
             lbl_eu_8065F428[0].field_0x20 = sColiQueryState.volumeIndexPlus1;
             sColiQueryState.lastRegisteredDist = dy;
         }
     } else {
-        lbl_eu_8065F428[0].head.field_0x00 = head[0].w;
-        lbl_eu_8065F428[0].head.field_0x04 = head[1].w;
-        lbl_eu_8065F428[0].head.field_0x08 = head[2].w;
-        lbl_eu_8065F428[0].info.field_0x00 = info[0];
-        lbl_eu_8065F428[0].info.field_0x04 = info[1];
-        lbl_eu_8065F428[0].info.field_0x08 = info[2];
+        lbl_eu_8065F428[0].head = *head;
+        lbl_eu_8065F428[0].info = *info;
         lbl_eu_8065F428[0].field_0x18 = sColiQueryState.curMover;
         lbl_eu_8065F428[0].field_0x1C = sColiQueryState.secondMtxPtr;
         lbl_eu_8065F428[0].field_0x20 = sColiQueryState.volumeIndexPlus1;
-        sColiQueryState.lastRegisteredDist = __fabs(sColiQueryState.refPos.y - head[1].f);
+        sColiQueryState.lastRegisteredDist = __fabs(sColiQueryState.refPos.y - head->y);
     }
     lbl_eu_80665988 = 1;
 }
@@ -1003,29 +964,26 @@ u32 Coli_IsUnderCeiling_7074(u8* self, float f) { return f <= ((CColiMoverState*
 // is within the acceptance radius; otherwise hand the hit point and sampled
 // normal to the object's mover callback (ptmf +0x94).
 void resolveHitFwd(CColiSrc* self, CColiMover* b) {
-    Vec3 tmp;
-    Vec3 d;
+    ml::CVec3 pos;
+    ml::CVec3 d;
     // z, x, y evaluation order mirrors the retail load schedule.
-    tmp.z = sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * sColiQueryState.rayT;
-    tmp.x = sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * sColiQueryState.rayT;
-    tmp.y = sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * sColiQueryState.rayT;
+    pos.z = sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * sColiQueryState.rayT;
+    pos.x = sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * sColiQueryState.rayT;
+    pos.y = sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * sColiQueryState.rayT;
     u8* triBase = self->field_0x20 + sColiQueryState.curMover->field_0x0A * 18;
     for (int i = 0; i < 3; i++) {
         // Mover pointer re-read inside the loop: the global may change.
-        Vec3* e = (Vec3*)(self->field_0x18 + sColiQueryState.curMover->field_0x04[i] * 12);
-        d.x = tmp.x - e->x;
-        d.y = tmp.y - e->y;
-        d.z = tmp.z - e->z;
+        const ml::CVec3* e =
+            (const ml::CVec3*)(self->field_0x18 + sColiQueryState.curMover->field_0x04[i] * 12);
+        nw4r::math::VEC3Sub(d, pos, *e);
         s16* tri = (s16*)(triBase + i * 6);
-        sColiQueryState.samplePoints[i].x = __OSs16tof32(&tri[0]);
-        sColiQueryState.samplePoints[i].y = __OSs16tof32(&tri[1]);
-        sColiQueryState.samplePoints[i].z = __OSs16tof32(&tri[2]);
-        f32 dist2 = d.x * sColiQueryState.samplePoints[i].x
-                  + d.y * sColiQueryState.samplePoints[i].y
-                  + d.z * sColiQueryState.samplePoints[i].z;
-        if (dist2 <= -0.0001f) return;
+        ml::CVec3& sp = sColiQueryState.samplePoints[i];
+        sp.x = __OSs16tof32(&tri[0]);
+        sp.y = __OSs16tof32(&tri[1]);
+        sp.z = __OSs16tof32(&tri[2]);
+        if (ml::CVec3::dot(d, sp) <= -0.0001f) return;
     }
-    (self->*self->field_0x94)((const ml::CVec3*)&tmp, (const ml::CVec3*)&sColiQueryState.sampledNormal);
+    (self->*self->field_0x94)(&pos, &sColiQueryState.sampledNormal);
 }
 
 // resolveHitBwd - resolve the hit point (offset - normal * t) and test it
@@ -1039,60 +997,48 @@ void resolveHitFwd(CColiSrc* self, CColiMover* b) {
 // the raw hit point.
 void resolveHitBwd(CColiSrc* a, CColiMover* b) {
     CColiMgr* mgr = &sColiQueryState;
-    Vec3 tmp;
-    tmp.z = mgr->rayOrigin.z - mgr->sampledNormal.z * mgr->rayT;
-    tmp.x = mgr->rayOrigin.x - mgr->sampledNormal.x * mgr->rayT;
-    tmp.y = mgr->rayOrigin.y - mgr->sampledNormal.y * mgr->rayT;
+    ml::CVec3 d[3];
+    ml::CVec3 pos;
+    const ml::CVec3* v[4];
+    pos.z = mgr->rayOrigin.z - mgr->sampledNormal.z * mgr->rayT;
+    pos.x = mgr->rayOrigin.x - mgr->sampledNormal.x * mgr->rayT;
+    pos.y = mgr->rayOrigin.y - mgr->sampledNormal.y * mgr->rayT;
     CColiMover* m = mgr->curMover;
-    Vec3 d[3];
-    Vec3* v[4];
-    v[0] = (Vec3*)(a->field_0x18 + m->field_0x04[0] * 12);
-    d[0].x = tmp.x - v[0]->x;
-    d[0].y = tmp.y - v[0]->y;
-    d[0].z = tmp.z - v[0]->z;
-    v[1] = (Vec3*)(a->field_0x18 + m->field_0x04[1] * 12);
-    d[1].x = tmp.x - v[1]->x;
-    d[1].y = tmp.y - v[1]->y;
-    d[1].z = tmp.z - v[1]->z;
-    v[2] = (Vec3*)(a->field_0x18 + m->field_0x04[2] * 12);
-    d[2].x = tmp.x - v[2]->x;
-    d[2].y = tmp.y - v[2]->y;
-    d[2].z = tmp.z - v[2]->z;
+    v[0] = (const ml::CVec3*)(a->field_0x18 + m->field_0x04[0] * 12);
+    nw4r::math::VEC3Sub(d[0], pos, *v[0]);
+    v[1] = (const ml::CVec3*)(a->field_0x18 + m->field_0x04[1] * 12);
+    nw4r::math::VEC3Sub(d[1], pos, *v[1]);
+    v[2] = (const ml::CVec3*)(a->field_0x18 + m->field_0x04[2] * 12);
+    nw4r::math::VEC3Sub(d[2], pos, *v[2]);
     int i;
     for (i = 0; i < 3; i++) {
-        s16* tri = (s16*)(a->field_0x20 + m->field_0x0A * 18 + i * 6);
+        s16* tri = (s16*)(a->field_0x20 + m->field_0x0A * 18) + i * 3;
         mgr->samplePoints[i].x = __OSs16tof32(&tri[0]);
         mgr->samplePoints[i].y = __OSs16tof32(&tri[1]);
         mgr->samplePoints[i].z = __OSs16tof32(&tri[2]);
-        f32 dot = d[i].x * mgr->samplePoints[i].x + d[i].y * mgr->samplePoints[i].y
-                + d[i].z * mgr->samplePoints[i].z;
-        if (dot <= -1e-05f) break;
+        if (nw4r::math::VEC3Dot(d[i], mgr->samplePoints[i]) <= -1e-05f) break;
     }
-    if (i == 3) {
-        (a->*a->field_0x94)((const ml::CVec3*)&tmp, (const ml::CVec3*)&mgr->sampledNormal);
-        return;
-    }
-    v[3] = v[0];
-    for (int j = 0; j < 3; j++) {
-        Vec3 edge;
-        edge.x = v[j + 1]->x - v[j]->x;
-        edge.y = v[j + 1]->y - v[j]->y;
-        edge.z = v[j + 1]->z - v[j]->z;
-        f32 denom = edge.x * edge.x + edge.y * edge.y + edge.z * edge.z;
-        f32 t = (edge.x * d[j].x + edge.y * d[j].y + edge.z * d[j].z) / denom;
-        if (t < 0.0f) t = 0.0f;
-        if (t > 1.0f) t = 1.0f;
-        tmp.x = v[j]->x + edge.x * t;
-        tmp.y = v[j]->y + edge.y * t;
-        tmp.z = v[j]->z + edge.z * t;
-        f32 dx = mgr->rayOrigin.x - tmp.x;
-        f32 dy = mgr->rayOrigin.y - tmp.y;
-        f32 dz = mgr->rayOrigin.z - tmp.z;
-        if (dx * dx + dy * dy + dz * dz < mgr->acceptanceRadiusSq) {
-            lbl_eu_8066598C |= 1u << lbl_eu_80665988;
-            (a->*a->field_0x94)((const ml::CVec3*)&tmp, (const ml::CVec3*)&mgr->sampledNormal);
-            return;
+    if (i != 3) {
+        // Outside an edge: clamp the hit onto the nearest edge and accept it
+        // when it lies within the acceptance radius of the ray origin.
+        v[3] = v[0];
+        for (int j = 0; j < 3; j++) {
+            nw4r::math::VEC3Sub(pos, *v[j + 1], *v[j]);
+            f32 t = ml::CVec3::dot(pos, d[j]) / ml::CVec3::dot(pos, pos);
+            if (0.0f > t) t = 0.0f;
+            if (1.0f < t) t = 1.0f;
+            nw4r::math::VEC3Scale(pos, pos, t);
+            nw4r::math::VEC3Add(pos, *v[j], pos);
+            ml::CVec3 diff;
+            nw4r::math::VEC3Sub(diff, mgr->rayOrigin, pos);
+            if (ml::CVec3::dot(diff, diff) < mgr->acceptanceRadiusSq) {
+                lbl_eu_8066598C |= 1u << lbl_eu_80665988;
+                (a->*a->field_0x94)(&pos, &mgr->sampledNormal);
+                return;
+            }
         }
+    } else {
+        (a->*a->field_0x94)(&pos, &mgr->sampledNormal);
     }
 }
 
@@ -1462,71 +1408,44 @@ extern "C" int getMoverEntry(CColiMoverState* state, int idx) {
 // ml::CVec3::zero for null axes), then stored as the plane normals at
 // 0x3C/0x48/0x54/0x60/0x6C/0x78 (+/- each axis, flipped by 0x8066AED8) with
 // the plane offsets at 0x84..0x98 computed as (center +/- axis*scale).axis.
-void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scaleV2, f32 scaleV1, f32 scaleV0) {
+void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
+    ml::CVec3 axisY(0.0f, -1.0f, 0.0f);
+    ml::CVec3 axisX(-1.0f, 0.0f, 0.0f);
+    ml::CVec3 axisZ(0.0f, 0.0f, -1.0f);
+    nw4r::math::VEC3TransformNormal(axisZ, (const nw4r::math::MTX34*)mtx, axisZ);
+    nw4r::math::VEC3TransformNormal(axisX, (const nw4r::math::MTX34*)mtx, axisX);
+    nw4r::math::VEC3TransformNormal(axisY, (const nw4r::math::MTX34*)mtx, axisY);
+    axisZ.normalizeSub();
+    axisX.normalizeSub();
+    axisY.normalizeSub();
     CColiMgr* mgr = &sColiQueryState;
-    Vec3 v0;
-    Vec3 v1;
-    Vec3 v2;
-    v2.x = 0.0f;
-    v2.y = -1.0f;
-    v2.z = 0.0f;
-    v1.x = -1.0f;
-    v1.y = 0.0f;
-    v1.z = 0.0f;
-    v0.x = 0.0f;
-    v0.y = 0.0f;
-    v0.z = -1.0f;
-    nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&v0, (const nw4r::math::MTX34*)mtx,
-                                    (const nw4r::math::VEC3*)&v0);
-    nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&v1, (const nw4r::math::MTX34*)mtx,
-                                    (const nw4r::math::VEC3*)&v1);
-    nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&v2, (const nw4r::math::MTX34*)mtx,
-                                    (const nw4r::math::VEC3*)&v2);
-    if (0.0f == (v0.x * v0.x + v0.y * v0.y + v0.z * v0.z)) {
-        v0 = *(const Vec3*)&ml::CVec3::zero;
-    } else {
-        PSVECNormalize((const Vec*)&v0, (Vec*)&v0);
-    }
-    if (0.0f == (v1.x * v1.x + v1.y * v1.y + v1.z * v1.z)) {
-        v1 = *(const Vec3*)&ml::CVec3::zero;
-    } else {
-        PSVECNormalize((const Vec*)&v1, (Vec*)&v1);
-    }
-    if (0.0f == (v2.x * v2.x + v2.y * v2.y + v2.z * v2.z)) {
-        v2 = *(const Vec3*)&ml::CVec3::zero;
-    } else {
-        PSVECNormalize((const Vec*)&v2, (Vec*)&v2);
-    }
-    mgr->obbPlaneNormals[0] = *(const nw4r::math::_VEC3*)&v1;
-    mgr->obbPlaneNormals[1].x = v1.x * -1.0f;
-    mgr->obbPlaneNormals[1].y = v1.y * -1.0f;
-    mgr->obbPlaneNormals[1].z = v1.z * -1.0f;
-    mgr->obbPlaneNormals[2] = *(const nw4r::math::_VEC3*)&v2;
-    mgr->obbPlaneNormals[3].x = v2.x * -1.0f;
-    mgr->obbPlaneNormals[3].y = v2.y * -1.0f;
-    mgr->obbPlaneNormals[3].z = v2.z * -1.0f;
-    mgr->obbPlaneNormals[4] = *(const nw4r::math::_VEC3*)&v0;
-    mgr->obbPlaneNormals[5].x = v0.x * -1.0f;
-    mgr->obbPlaneNormals[5].y = v0.y * -1.0f;
-    mgr->obbPlaneNormals[5].z = v0.z * -1.0f;
-    mgr->obbPlaneOffsets[0] = (center->x + v1.x * -1.0f * scaleV1) * mgr->obbPlaneNormals[0].x
-                        + (center->y + v1.y * -1.0f * scaleV1) * mgr->obbPlaneNormals[0].y
-                        + (center->z + v1.z * -1.0f * scaleV1) * mgr->obbPlaneNormals[0].z;
-    mgr->obbPlaneOffsets[1] = (center->x + v1.x * scaleV1) * mgr->obbPlaneNormals[1].x
-                        + (center->y + v1.y * scaleV1) * mgr->obbPlaneNormals[1].y
-                        + (center->z + v1.z * scaleV1) * mgr->obbPlaneNormals[1].z;
-    mgr->obbPlaneOffsets[2] = (center->x + v2.x * -1.0f * scaleV2) * mgr->obbPlaneNormals[2].x
-                        + (center->y + v2.y * -1.0f * scaleV2) * mgr->obbPlaneNormals[2].y
-                        + (center->z + v2.z * -1.0f * scaleV2) * mgr->obbPlaneNormals[2].z;
-    mgr->obbPlaneOffsets[3] = (center->x + v2.x * scaleV2) * mgr->obbPlaneNormals[3].x
-                        + (center->y + v2.y * scaleV2) * mgr->obbPlaneNormals[3].y
-                        + (center->z + v2.z * scaleV2) * mgr->obbPlaneNormals[3].z;
-    mgr->obbPlaneOffsets[4] = (center->x + v0.x * scaleV0) * mgr->obbPlaneNormals[4].x
-                        + (center->y + v0.y * scaleV0) * mgr->obbPlaneNormals[4].y
-                        + (center->z + v0.z * scaleV0) * mgr->obbPlaneNormals[4].z;
-    mgr->obbPlaneOffsets[5] = (center->x + v0.x * -1.0f * scaleV0) * mgr->obbPlaneNormals[5].x
-                        + (center->y + v0.y * -1.0f * scaleV0) * mgr->obbPlaneNormals[5].y
-                        + (center->z + v0.z * -1.0f * scaleV0) * mgr->obbPlaneNormals[5].z;
+    // Each plane passes through a box face: the centre pushed out along the
+    // opposite normal by the half extent.
+    nw4r::math::VEC3 p;
+    mgr->obbPlaneNormals[0] = axisX;
+    mgr->obbPlaneNormals[1] = axisX * -1.0f;
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[0], scaleX);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[1] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[1]);
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[1], scaleX);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[0] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[0]);
+    mgr->obbPlaneNormals[2] = axisY;
+    mgr->obbPlaneNormals[3] = axisY * -1.0f;
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[2], scaleY);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[3] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[3]);
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[3], scaleY);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[2] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[2]);
+    mgr->obbPlaneNormals[4] = axisZ;
+    mgr->obbPlaneNormals[5] = axisZ * -1.0f;
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[4], scaleZ);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[5] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[5]);
+    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[5], scaleZ);
+    nw4r::math::VEC3Add(&p, &p, (const nw4r::math::VEC3*)center);
+    mgr->obbPlaneOffsets[4] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[4]);
 }
 
 // regColiVolume - register a collision volume: reject when its bit is
@@ -1568,8 +1487,8 @@ u32 regColiVolume(CColiThing* thing, CColiVolume* vol, CColiQuery* query, u32 ar
 // default table.  Same GQR5 fast-cast wall as beginColiPass.
 extern "C" void beginLinkPass(CColiMoverState* state, const Vec* offset, u32 flags, int mode, f32 scale) {
     CColiMgr* mgr = &sColiQueryState;
-    mgr->rayOrigin = *(const nw4r::math::_VEC3*)offset;
-    mgr->refPos = *(const nw4r::math::_VEC3*)offset;
+    mgr->rayOrigin = *(const ml::CVec3*)offset;
+    mgr->refPos = *(const ml::CVec3*)offset;
     mgr->acceptanceRadius = scale;
     mgr->acceptanceRadiusSq = scale * scale;
     state->field_0x7C = sColiStageConfigTable[0x24 / 4];
@@ -1688,23 +1607,10 @@ extern "C" void segVolumePass(CColiMoverState* state, const Vec* data, const Vec
                    u32 flagsA, u32 flagsB, u32 flag) {
     CColiMgr* mgr = &sColiQueryState;
     const u32* tbl = sColiStageConfigTable;
-    {
-        // Raw word copies mirror the retail copy schedule.
-        u32* d = (u32*)&mgr->rayOrigin;
-        const u32* s = (const u32*)data;
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-    }
-    {
-        Vec delta;
-        delta.x = data->x - pos2->x;
-        delta.y = data->y - pos2->y;
-        delta.z = data->z - pos2->z;
-        mgr->rayDir = *(const nw4r::math::_VEC3*)&delta;
-    }
+    mgr->rayOrigin = *(const ml::CVec3*)data;
+    mgr->rayDir = *(const ml::CVec3*)pos2 - *(const ml::CVec3*)data;
     mgr->distThreshold = 1e+08f;
-    mgr->refPos = *(const nw4r::math::_VEC3*)data;
+    mgr->refPos = *(const ml::CVec3*)data;
     state->field_0x7C = tbl[0x9C / 4];
     state->field_0x80 = tbl[0xA0 / 4];
     state->field_0x84 = tbl[0xA4 / 4];
@@ -1802,8 +1708,8 @@ extern "C" void segVolumePass(CColiMoverState* state, const Vec* data, const Vec
                 Vec b;
                 PSMTXMultVec(out->inv.m, data, &a);
                 PSMTXMultVec(out->savedMtx.m, pos2, &b);
-                nw4r::math::VEC3 diff;
-                nw4r::math::VEC3Sub(&diff, (const nw4r::math::VEC3*)&b,
+                ml::CVec3 diff;
+                nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&b,
                                     (const nw4r::math::VEC3*)&a);
                 mgr->rayDir = diff;
                 mgr->srcMtxPtr = (Mtx*)&out->savedMtx;
@@ -2152,8 +2058,8 @@ extern "C" void updownRayFlag(CColiMoverState* state, const Vec* pos, u32 filter
 // mtspr writes, so the prologue/epilogue cannot be byte-matched.
 extern "C" void beginColiPass(CColiMoverState* state, const Vec* offset, u32 flags, int mode, f32 scale) {
     CColiMgr* mgr = &sColiQueryState;
-    mgr->rayOrigin = *(const nw4r::math::_VEC3*)offset;
-    mgr->refPos = *(const nw4r::math::_VEC3*)offset;
+    mgr->rayOrigin = *(const ml::CVec3*)offset;
+    mgr->refPos = *(const ml::CVec3*)offset;
     mgr->acceptanceRadius = scale;
     mgr->acceptanceRadiusSq = scale * scale;
     mgr->distThreshold = -10000.0f;
@@ -2319,8 +2225,8 @@ extern "C" void obbVolumePass(CColiMoverState* state, void* ctx, const Mtx mtx, 
     }
     if (state->field_0x78 != 0) {
         // Query AABB seeds come straight from the default table.
-        mgr->aabbMax = *(const nw4r::math::_VEC3*)((const u8*)tbl + 0x3F0);
-        mgr->aabbMin = *(const nw4r::math::_VEC3*)((const u8*)tbl + 0x3FC);
+        mgr->aabbMax = *(const ml::CVec3*)((const u8*)tbl + 0x3F0);
+        mgr->aabbMin = *(const ml::CVec3*)((const u8*)tbl + 0x3FC);
         for (int i = 0; i < (int)state->field_0x78; i++) {
             CColiOutEntry* out = (CColiOutEntry*)(state->field_0x60 + i * 0xE0);
             CColiInEntry* in = ((CColiInEntry*)state->field_0x44) + i;
@@ -2393,11 +2299,8 @@ extern "C" void obbVolumePass(CColiMoverState* state, void* ctx, const Mtx mtx, 
 // below the shared bit-table (its base is stored in spColiZeroWindow), then
 // delegate to ColiQueryBoxBvh.
 extern "C" void launchRayScan(CColiScan* self, const Vec* a, const Vec* b) {
-    sColiQueryState.rayOrigin = *(const nw4r::math::_VEC3*)a;
-    nw4r::math::VEC3 tmp;
-    nw4r::math::VEC3Sub(&tmp, (const nw4r::math::VEC3*)b, (const nw4r::math::VEC3*)a);
-    nw4r::math::VEC3 out(tmp);
-    sColiQueryState.rayDir = out;
+    sColiQueryState.rayOrigin = *(const ml::CVec3*)a;
+    sColiQueryState.rayDir = *(const ml::CVec3*)b - *(const ml::CVec3*)a;
     s32 v = self->field_0x74;
     u8* ptr = &sColiWorkArea[0x2000 - ((v >> 5) + 1) * 4];
     spColiZeroWindow = ptr;

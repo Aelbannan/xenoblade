@@ -96,12 +96,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1691  |  inside accepted functions: **321**  |  unmatched: 1370
+- expression sites: 1688  |  inside accepted functions: **321**  |  unmatched: 1367
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 582 | 157 |
-| `ptr_offset_deref` | 378 | 69 |
+| `ptr_offset_deref` | 375 | 69 |
 | `cast_byte_offset_deref` | 339 | 33 |
 | `subscript_on_cast` | 189 | 17 |
 | `reinterpret_arith` | 187 | 35 |
@@ -150,7 +150,7 @@ Top TUs by view debt:
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 41 | 8 | 2 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/code_804B2FF0.cpp | 25 | 2 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 7 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 14 | 1 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 30 | 14 | 47 | 11 | 7 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 11 | 1 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
@@ -735,7 +735,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 5,
   "ptr_arith": 7,
-  "ptr_sites": 14,
+  "ptr_sites": 11,
   "ptr_sites_accepted": 1,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,

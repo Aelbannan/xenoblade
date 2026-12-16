@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
+#include "monolib/math/CVec3.hpp"
 
 // Data owned by libs/monolib/src/coli/code_804B59C8.cpp.  The TU defines five
 // adjacent .bss globals: the 0x2000-byte mover workspace sColiWorkArea, the
@@ -13,17 +14,17 @@
 struct CColiMover;
 
 struct CColiMgr {
-    nw4r::math::_VEC3 rayOrigin;          // 0x00 - ray offset / plane offset
-    nw4r::math::_VEC3 rayDir;             // 0x0C - ray direction
-    nw4r::math::_VEC3 refPos;             // 0x18 - reference position
-    nw4r::math::_VEC3 aabbMax;            // 0x24 - AABB max corner
-    nw4r::math::_VEC3 aabbMin;            // 0x30 - AABB min corner
-    nw4r::math::_VEC3 obbPlaneNormals[6]; // 0x3C - six OBB plane normals
+    ml::CVec3 rayOrigin;                  // 0x00 - ray offset / plane offset
+    ml::CVec3 rayDir;                     // 0x0C - ray direction
+    ml::CVec3 refPos;                     // 0x18 - reference position
+    ml::CVec3 aabbMax;                    // 0x24 - AABB max corner
+    ml::CVec3 aabbMin;                    // 0x30 - AABB min corner
+    ml::CVec3 obbPlaneNormals[6];         // 0x3C - six OBB plane normals
     f32 obbPlaneOffsets[6];               // 0x84 - six OBB plane offsets
     int vecCount;                         // 0x9C - vector count for the array walk
     void* callbackFn;                     // 0xA0 - manager callback slot (invoked via Coli_InvokeMgrCb_6954)
-    nw4r::math::_VEC3 samplePoints[3];    // 0xA4 - per-vertex sampled points
-    nw4r::math::_VEC3 sampledNormal;      // 0xC8 - sampled normal
+    ml::CVec3 samplePoints[3];            // 0xA4 - per-vertex sampled points
+    ml::CVec3 sampledNormal;              // 0xC8 - sampled normal
     f32 rayT;                             // 0xD4 - ray t (signed plane diff in the plane variants)
     f32 distThreshold;                    // 0xD8 - distance threshold
     f32 lastRegisteredDist;               // 0xDC - last registered distance

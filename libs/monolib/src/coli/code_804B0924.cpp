@@ -432,25 +432,13 @@ void ColiGrowMoveAabb(CColiObject* self) {
             &out, (const nw4r::math::MTX34*)&self->field_0x3c,
             (const VEC3*)&self->field_0x30);
         f32 mag = PSVECMag((const Vec*)&out);
-        if (self->field_0x00[1].x < mag + self->field_0x00[3].x) {
-            self->field_0x00[1].x = mag + self->field_0x00[3].x;
-        }
-        if (self->field_0x00[2].x > self->field_0x00[3].x - mag) {
-            self->field_0x00[2].x = self->field_0x00[3].x - mag;
-        }
-        if (self->field_0x00[1].y < mag + self->field_0x00[3].y) {
-            self->field_0x00[1].y = mag + self->field_0x00[3].y;
-        }
-        if (self->field_0x00[2].y > self->field_0x00[3].y - mag) {
-            self->field_0x00[2].y = self->field_0x00[3].y - mag;
-        }
-        {
-            _VEC3* box = self->field_0x00;
-            if (box[1].z < mag + box[3].z) {
-                box[1].z = mag + box[3].z;
+        for (int i = 0; i < 3; i++) {
+            f32* base = (f32*)self->field_0x00 + i;
+            if (base[3] < mag + base[9]) {
+                base[3] = mag + base[9];
             }
-            if (box[2].z > box[3].z - mag) {
-                box[2].z = box[3].z - mag;
+            if (base[6] > base[9] - mag) {
+                base[6] = base[9] - mag;
             }
         }
     }

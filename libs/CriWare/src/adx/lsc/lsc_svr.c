@@ -16,7 +16,7 @@ extern void ADXSTM_Start(void *);
 extern int ADXSTM_GetStat(void *);
 extern int ADXSTM_Tell(void *);
 extern void LSC_CallErrFunc_(const char *, ...);
-extern void *LSC_CallStatFunc(void *);
+extern void *LSC_CallStatFunc(void);
 extern int LSC_EntryFileRange(void *, const char *, s32, s32, s32);
 
 /* One stream slot. Only the fields below +0x3C are referenced by this server. */
@@ -120,7 +120,7 @@ void lsc_StatEnd(struct LSC_Hndl *h) {
     h->index = (h->index + 1) % 16;
 
     if (h->count <= 0) {
-        LSC_CallStatFunc(h);
+        LSC_CallStatFunc();
         h->st = 1;
     }
 

@@ -265,6 +265,7 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     playUISound(0xd);
     // (u32) cast pins the extern "C" decl (pluginUi.hpp's C++ int overload
     // would otherwise mangle the reloc to CtrlRemote_TouchBitByArg__Fi).
+    void* tex;
     u16 maxId = (u16)CtrlRemote_TouchBitByArg((u32)0x20);
     int chosen = 1;
     u16 count = (u16)Bdat_GetMaxRow_B1EC(sSysWinScenarioLogBdat);
@@ -288,16 +289,16 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = (u16)BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
-    void* tex = MakeTplNameSysFile(msgId);
+    tex = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
     void* mat = mgr->GetResource(0x74696d67, (const char*)tex, 0);
     if (mat == 0) {
         return;
     }
     PaneSetTexPaletteByName(self->mpLayout, "pic_btn00", (TPLPalette*)mat);
-    CSysWinTexMeta* meta = (CSysWinTexMeta*)mat;
-    u16 w = meta->mpDims->mWidth;
-    u16 h = meta->mpDims->mHeight;
+    TPLPalette* pal = (TPLPalette*)mat;
+    u16 w = pal->descriptorArray->textureHeader->width;
+    u16 h = pal->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =
         self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
     if (pane == 0) {

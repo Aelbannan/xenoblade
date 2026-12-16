@@ -39,9 +39,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
 | src/kyoshin/code_800B06A4.cpp | 381 |
-| libs/monolib/src/coli/code_804B0924.cpp | 374 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
 | src/kyoshin/cf/CfRes.cpp | 368 |
+| libs/monolib/src/coli/code_804B0924.cpp | 366 |
 
 ## Clean tier (accepted + smell-free body)
 

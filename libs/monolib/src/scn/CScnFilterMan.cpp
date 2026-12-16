@@ -638,6 +638,7 @@ s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b);
 // full pass makes no swap. Slot layout follows retail (cur=0x1c ..
 // end2=0x8); declaration order drives MWCC's reverse allocation.
 void CScnFilterMan::sortByState() {
+    u32 stateAdj;
     bool swapped;
     CScnFilterListIter itCur;   // 0x1c
     CScnFilterListIter itAdj;   // 0x18
@@ -657,8 +658,8 @@ void CScnFilterMan::sortByState() {
             if (ScnFilterListIter_equal(&itAdj, &itEnd)) {
                 break;
             }
-            u32 stateAdj = ((CScnFilter*)ScnFilterListIter_getItem(&itAdj))->getState();
-            u32 stateCur = ((CScnFilter*)ScnFilterListIter_getItem(&itCur))->getState();
+            stateAdj = (*(CScnFilter**)ScnFilterListIter_getItem(&itAdj))->getState();
+            u32 stateCur = (*(CScnFilter**)ScnFilterListIter_getItem(&itCur))->getState();
             if (stateCur > stateAdj) {
                 // Swap the item payloads (full-word moves in retail).
                 u32 valAdj = *(u32*)ScnFilterListIter_getItem(&itAdj);

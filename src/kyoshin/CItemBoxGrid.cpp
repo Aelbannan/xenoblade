@@ -945,7 +945,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         sprintf((char*)field_2825, "%s", msg);
     } else if (field_2802 == 3) {
         void* skills = ::cf::CfBdat::spBtlSkillListFileData;
-        u32 skill = CItem_initItemImplInstances(item)->getSkillId(item);
+        u16 skill = CItem_initItemImplInstances(item)->getSkillId(item);
         u8 rank = CItem_initItemImplInstances(item)->getRank(item);
         char tailBuf[0x80];
         char buf[0x20];
@@ -1498,8 +1498,8 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (mode == 3) {
                 // Compare (u16) inst->vf54(item) keys; obj2's chain runs first.
-                u32 key2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
-                u32 key1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
+                u16 key2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
+                u16 key1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
                 if ((u16)key1 > (u16)key2) {
                     CItemBoxGridEntry::Swap(*e1, *e2);
                     swapped = 1;
@@ -1753,8 +1753,8 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
-            u32 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
+            u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
+            u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v1);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v2);
             u32 m1 = c1 == target;
@@ -1781,8 +1781,8 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
-            u32 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
+            u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
+            u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v1);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v2);
             u32 m1 = c1 == target;
@@ -4090,7 +4090,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
         if (type == 3) {
             msgId = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-            u32 st = inst->getSkillId((CItemData*)obj);
+            u16 st = inst->getSkillId((CItemData*)obj);
             u8 c = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
             switch (c) {
             case 4: msgId = (u32)MakeTplNameSysFile(0x144); break;

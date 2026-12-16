@@ -658,7 +658,7 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemInstance* item) {
     u16 id = BdatGetItemId(kind);
     u32 result = 0;
     if (cat == 3) {
-        u32 key = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
+        u16 key = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
         u16 rank = CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
         u32 count = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", (u16)key);
         CEquipItemBoxF32Record rec = equipItemBoxF32Record;
@@ -716,9 +716,9 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(this->cat, b->unk0);
             if (cat == 3) {
                 // Descending vf54 name-key sort.
-                u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
-                u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
-                if ((keyA & 0xFFFF) > (keyB & 0xFFFF)) {
+                u16 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
+                u16 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
+                if ((u32)keyA > (u32)keyB) {
                     CEquipItemData tC;
                     CEquipItemData tB;
                     CEquipItemData tA;
@@ -860,8 +860,8 @@ void CEquipItemGrid::sortEIBBySkillCategory(int param) {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
-            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
+            u16 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
+            u16 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyB);
             u32 eqA = (u32)(valA == param);
@@ -890,8 +890,8 @@ void CEquipItemGrid::sortEIBBySkillAttach(int param) {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
-            u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
+            u16 keyA = CItem_initItemImplInstances((CItemData*)objA)->getSkillId((CItemData*)objA);
+            u16 keyB = CItem_initItemImplInstances((CItemData*)objB)->getSkillId((CItemData*)objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyB);
             u32 eqA = (u32)(valA == param);
@@ -2658,7 +2658,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, void* itemPtr,
     if (obj != 0 && ((((CItemInstance*)obj)->word >> 16) & 0xF) == 3) {
         // Gem items: the attribute type picks a fixed gem texture.
         char* name = 0;
-        u32 id = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
+        u16 id = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
         switch ((u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)id)) {
         case 4: name = MakeTplNameSysFile(0x144); break;
         case 5: name = MakeTplNameSysFile(0x145); break;
@@ -3582,13 +3582,13 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
     BdatGetItemType(kind);
     BdatGetItemId(kind);
     CItemInstance* obj = (CItemInstance*)item;
-    u32 key = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
+    u16 key = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
     // Count text: "xN" scaled by the vf08 slot count.
     u32 id = CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)id - 1));
     LayoutSetTextBoxFmtValue(field_38, "txt_value50", str, 0);
     // Name text from the bdat lookup keyed by the vf54 name key.
-    u32 nameKey = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
+    u16 nameKey = CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
     char* name = BdatGetPtrDirect(
         (const void*)::cf::CfBdat::spBtlSkillListFileData, "name", (u16)nameKey);
     LayoutSetTextBoxFmtValue(field_38, "txt_para51", name, 0);

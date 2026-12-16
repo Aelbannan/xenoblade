@@ -158,6 +158,8 @@ void CMenuBattleCommu::Term() {
 }
 
 void CMenuBattleCommu::Move() {
+    char* name;
+    u8 value;
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
@@ -240,8 +242,9 @@ void CMenuBattleCommu::Move() {
                     battle->mSub374;
                 if (count == 1) {
                     char buf[0x40];
+                    char* name;
                     u8 value = (u8)sub->mId3F28;
-                    char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                    name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x1f);
                     if (value != 0) {
                         u8 lang = CDeviceSC::getLanguage();
@@ -274,8 +277,8 @@ void CMenuBattleCommu::Move() {
                                   "txt_mess", buf, 0);
                 } else {
                     char buf[0x40];
-                    u8 value = (u8)sub->mId3F28;
-                    char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                    value = (u8)sub->mId3F28;
+                    name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x20);
                     if (value != 0) {
                         u8 lang = CDeviceSC::getLanguage();
@@ -512,6 +515,8 @@ bool battleCommuIsActive() {
 // panes, then enable the entry animation and move to state 1.
 // ---------------------------------------------------------------------------
 void showBattleCommu(CMenuBattleCommu* self) {
+    char* name;
+    u8 value;
     CBattleCommuPlayer* player =
         reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
     CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
@@ -590,8 +595,9 @@ void showBattleCommu(CMenuBattleCommu* self) {
         CBattleCommuSub374* sub = battle->mSub374;
         if (count == 1) {
             char buf[0x40];
+            char* name;
             u8 value = (u8)sub->mId3F28;
-            char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+            name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x1f);
             if (value != 0) {
                 u8 lang = CDeviceSC::getLanguage();
@@ -624,8 +630,8 @@ void showBattleCommu(CMenuBattleCommu* self) {
                           "txt_mess", buf, 0);
         } else {
             char buf[0x40];
-            u8 value = (u8)sub->mId3F28;
-            char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+            value = (u8)sub->mId3F28;
+            name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x20);
             if (value != 0) {
                 u8 lang = CDeviceSC::getLanguage();

@@ -40,7 +40,7 @@ public:
     virtual void clearSlotGems(CItemData* item);                   // 0x48
     virtual u32 getSlotSkillId(CItemData* item, u32 idx);          // 0x4C
     virtual void setSlotSkill(CItemData* item, int idx, int id);   // 0x50 (skill id + its rank)
-    virtual u32 getSkillId(CItemData* item);                       // 0x54
+    virtual u16 getSkillId(CItemData* item);                       // 0x54
     virtual void setSkillId(CItemData* item, u32 id);              // 0x58
     virtual u32 getSlotSkillRank(CItemData* item, u32 idx);        // 0x5C
     virtual u32 getSkillRank(CItemData* item);                     // 0x60
@@ -147,7 +147,7 @@ public:
     virtual const char* getName(CItemData* item);
     virtual const char* getQuestName(CItemData* item);
     virtual CItemRec* getSlotGem(CItemData* item, u32 idx);
-    virtual u32 getSkillId(CItemData* item);
+    virtual u16 getSkillId(CItemData* item);
     virtual void setSkillId(CItemData* item, u32 id);
     virtual u32 getSkillRank(CItemData* item);
     virtual int getSkillValue(CItemData* item);

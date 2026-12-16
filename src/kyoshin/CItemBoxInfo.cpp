@@ -1455,7 +1455,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, void* arg3, u32 arg4) {
         mPage.SetPos(0, pos);
     }
 
-    u32 cat;
+    u16 cat;
     if (arg3 != NULL) {
         cat = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
     } else {
@@ -5016,7 +5016,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
     }
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para51", txt, 0);
 
-    u32 cat;
+    u16 cat;
     if (arg3 != NULL) {
         cat = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
     } else {

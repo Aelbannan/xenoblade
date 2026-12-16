@@ -508,7 +508,10 @@ void CFloorMapCursor::RefreshFloorRows() {
     }
 
     // Position the floor cursor and show the floor/map names.
-    UpdateFloorCur();
+    SetCurToFloorPane(mFloorCur);
+    mFloorCur.setFloorName(mEntries[field_09].mName);
+    LayoutSetTextBoxFmtValue(mData, "txt_tit",
+                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 
     // Second position target (cursor-position pane) when the current floor
     // flag is set.

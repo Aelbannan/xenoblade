@@ -1619,6 +1619,10 @@ void CItemBoxLine::RebuildTabList() {
 // named tabs bind the tab name + per-pane animation colors (alpha from the
 // PaneMatGetS16QuadByName animation vector) to the layout panes.
 // ============================================================================
+static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name, int idx) {
+    return PaneMatGetS16QuadByName(lyt, name, idx);
+}
+
 void CItemBoxLine::RefreshTabPanes() {
     CIBLTab* tabs = &unk3A4;
     GXColorS10 normalName0, normalName1, normalValue0, normalValue1;
@@ -1664,10 +1668,8 @@ void CItemBoxLine::RefreshTabPanes() {
             sprintf(nameBuf1, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(field40, nameBuf1,
                           (char*)tabs->formatTabEntryName((u16)(unk38E + i)), 0);
-            GXColorS10 fs0 = PaneMatGetS16QuadByName(field40, nameBuf1, 0);
-            GXColorS10 fs1 = fs0;
-            GXColorS10 fs2 = PaneMatGetS16QuadByName(field40, nameBuf1, 1);
-            GXColorS10 fs3 = fs2;
+            GXColorS10 fs1 = getTabTevColor(field40, nameBuf1, 0);
+            GXColorS10 fs3 = getTabTevColor(field40, nameBuf1, 1);
             name0.a = fs1.a;
             name1.a = fs3.a;
             PaneMatSetTevColorsByName(field40, nameBuf1, &name0, &name1);
@@ -1677,10 +1679,8 @@ void CItemBoxLine::RefreshTabPanes() {
             sprintf(buf3, "%d%s", count, name);
             sprintf(nameBuf1, "txt_buyvalue%02d", i + 1);
             LayoutSetTextBoxText(field40, nameBuf1, buf3, 0);
-            GXColorS10 fs4 = PaneMatGetS16QuadByName(field40, nameBuf1, 0);
-            GXColorS10 fs5 = fs4;
-            GXColorS10 fs6 = PaneMatGetS16QuadByName(field40, nameBuf1, 1);
-            GXColorS10 fs7 = fs6;
+            GXColorS10 fs5 = getTabTevColor(field40, nameBuf1, 0);
+            GXColorS10 fs7 = getTabTevColor(field40, nameBuf1, 1);
             value0.a = fs5.a;
             value1.a = fs7.a;
             PaneMatSetTevColorsByName(field40, nameBuf1, &value0, &value1);

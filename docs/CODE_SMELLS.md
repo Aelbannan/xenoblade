@@ -96,7 +96,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1656  |  inside accepted functions: **322**  |  unmatched: 1334
+- expression sites: 1654  |  inside accepted functions: **322**  |  unmatched: 1332
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -104,7 +104,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 369 | 69 |
 | `cast_byte_offset_deref` | 328 | 34 |
 | `reinterpret_arith` | 187 | 35 |
-| `subscript_on_cast` | 182 | 18 |
+| `subscript_on_cast` | 180 | 18 |
 | `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -549,7 +549,7 @@ Top TUs by view debt:
 | src/kyoshin/help/CHelp_Pg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/main.cpp | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 117 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 117 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -6090,7 +6090,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 7,
-  "ptr_sites": 6,
+  "ptr_sites": 4,
   "reinterpret_cast": 117,
   "schedule_pragma": 0,
   "self_params": 1,

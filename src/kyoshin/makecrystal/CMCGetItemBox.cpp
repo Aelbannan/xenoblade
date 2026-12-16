@@ -233,7 +233,7 @@ char* getMCItemSubText(CMCItemBoxSub* sub, u16 index) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
         void* skills = (void*)::cf::CfBdat::spBtlSkillListFileData;
-        u32 skill = CItem_initItemImplInstances((CItemData*)p)->getSkillId((CItemData*)p);
+        u16 skill = CItem_initItemImplInstances((CItemData*)p)->getSkillId((CItemData*)p);
         u8 rank = CItem_initItemImplInstances((CItemData*)p)->getRank((CItemData*)p);
         CMCSubFixStr128 text;
         char tailBuf[0x80];
@@ -883,7 +883,7 @@ void setMCSlotIconTex(CMCGetItemBox* box, u32 idx, CMCItemBoxEntry* entry, u8 n)
         if (type == 3) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            u32 k = inst->getSkillId((CItemData*)e);
+            u16 k = inst->getSkillId((CItemData*)e);
             u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
                 case 4: name = MakeTplNameSysFile(0x144); break;

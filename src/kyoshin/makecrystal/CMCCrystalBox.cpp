@@ -2922,16 +2922,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                 ((CLytVf3C3*)mLayout->GetRootPane())
                     ->vf_3C(sMakeCrystalStrings + 0x4fd, 1, d);
             if (pane != 0) {
-                f32 fx;
-                f32 fy;
-                // Dead local pair (store-only, so MWCC keeps the two stfs to
-                // +0x10/+0x14 like retail instead of eliminating them).
-                u64 pos;
-                nw4r::lyt::Size& paneSize = const_cast<nw4r::lyt::Size&>(pane->GetSize());
-                paneSize.width = fx = (f32)w2;
-                ((f32*)&pos)[0] = fx;
-                paneSize.height = fy = (f32)w0;
-                ((f32*)&pos)[1] = fy;
+                pane->SetSize(nw4r::lyt::Size((f32)w2, (f32)w0));
             }
         }
 
@@ -2990,10 +2981,10 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         // setVec3 into a temp, then copy to the passed-by-address destination.
         nw4r::math::VEC3 s1;
         nw4r::math::VEC3 v1 = *reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-            (nw4r::math::VEC3*)((float*)&s1), -58.0f, -57.0f, 0.0f));
+            &s1, -58.0f, -57.0f, 0.0f));
         nw4r::math::VEC3 s2;
         nw4r::math::VEC3 v2 = *reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-            (nw4r::math::VEC3*)((float*)&s2), 370.0f, -57.0f, 0.0f));
+            &s2, 370.0f, -57.0f, 0.0f));
         this->mCur09.SetTwoPanes(&v2, &v1);
 
         mCur18A = CCur18(CUICfManager_getArcResourceAccessor());

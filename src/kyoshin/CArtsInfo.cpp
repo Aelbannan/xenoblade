@@ -1226,6 +1226,8 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
 // (same retail schedule as CArtsInfo::FmtRow06: lis 0x4330 hoisted into the
 // prologue, one stack-slot pair per conversion site).
 void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
+    int level;
+    int v2n;
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     GetSkill20C(arg2);
@@ -1237,7 +1239,7 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     int m2 = CalcDmg53();
     if (m1 > m2) m1 = m2;
     int v1 = RoundHalfAway0(0.01f * (float)(g1 * (m1 + stat)));
-    int v2 = RoundHalfAway0(0.01f * (float)(g2 * (m2 + stat)));
+    int v2_0 = RoundHalfAway0(0.01f * (float)(g2 * (m2 + stat)));
     u8 base = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"st_val", field_0x55);
     switch (field_0x55) {
     case 0x68:
@@ -1251,7 +1253,7 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
         break;
     }
     v1 = RoundHalfAway0(0.01f * (float)(v1 * base));
-    v2 = RoundHalfAway0(0.01f * (float)(v2 * base));
+    int v2 = RoundHalfAway0(0.01f * (float)(v2_0 * base));
     u32 k = BdatGetU16ByTableKey((char*)"pc_arts", (char*)"st_type", field_0x55);
     if ((u16)k == 0x66) {
         v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x49)));
@@ -1268,32 +1270,32 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     }
     char* str = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x52);
     sprintf(buf1, (char*)"%d%s%d", v1, str, v2);
-    int level = arg3 + 2;
+    level = arg3 + 2;
     sprintf(buf2, (char*)"txt_value%02d_02", level);
     LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
     if (field_0x56 < 0xA) {
         int g1n = GetGridA(field_0x56 + 1, 0);
         int g2n = GetGridB(field_0x56 + 1, 0);
         v1 = RoundHalfAway0(0.01f * (float)(g1n * (m1 + stat)));
-        v2 = RoundHalfAway0(0.01f * (float)(g2n * (m2 + stat)));
+        int v2n_0 = RoundHalfAway0(0.01f * (float)(g2n * (m2 + stat)));
         v1 = RoundHalfAway0(0.01f * (float)(v1 * base));
-        v2 = RoundHalfAway0(0.01f * (float)(v2 * base));
+        v2n = RoundHalfAway0(0.01f * (float)(v2n_0 * base));
         u32 k2 = BdatGetU16ByTableKey((char*)"pc_arts", (char*)"st_type", field_0x55);
         if ((u16)k2 == 0x66) {
             v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x49)));
-            v2 += RoundHalfAway0(0.01f * (float)(v2 * GetEquipValue(0x49)));
+            v2n += RoundHalfAway0(0.01f * (float)(v2n * GetEquipValue(0x49)));
         } else if ((u16)k2 == 0x67) {
             v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x9)));
-            v2 += RoundHalfAway0(0.01f * (float)(v2 * GetEquipValue(0x9)));
+            v2n += RoundHalfAway0(0.01f * (float)(v2n * GetEquipValue(0x9)));
         } else if ((u16)k2 == 0x68) {
             v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x3a)));
-            v2 += RoundHalfAway0(0.01f * (float)(v2 * GetEquipValue(0x3a)));
+            v2n += RoundHalfAway0(0.01f * (float)(v2n * GetEquipValue(0x3a)));
         } else if ((u16)k2 == 0x69) {
             v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x5c)));
-            v2 += RoundHalfAway0(0.01f * (float)(v2 * GetEquipValue(0x5c)));
+            v2n += RoundHalfAway0(0.01f * (float)(v2n * GetEquipValue(0x5c)));
         }
         char* str2 = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x52);
-        sprintf(buf1, (char*)"%d%s%d", v1, str2, v2);
+        sprintf(buf1, (char*)"%d%s%d", v1, str2, v2n);
         sprintf(buf2, (char*)"txt_value%02d_02", level);
         LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);

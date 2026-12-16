@@ -538,7 +538,7 @@
   "main/monolib/src/scn/CScnEnvLgtCtrl": 33,
   "main/monolib/src/scn/CScnEnvLgtCtrlResList": 9,
   "main/monolib/src/scn/CScnFilterMan": 30,
-  "main/monolib/src/scn/CScnFogMan": 30,
+  "main/monolib/src/scn/CScnFogMan": 26,
   "main/monolib/src/scn/CScnItemAnim": 10,
   "main/monolib/src/scn/CScnItemCamera": 21,
   "main/monolib/src/scn/CScnItemModel": 28,

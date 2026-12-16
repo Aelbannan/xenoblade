@@ -3132,7 +3132,7 @@ int cf::ItemKessyouImpl::getSkillValue(CItemData* item) {
 
 u32 cf::ItemKessyouImpl::getSkillRank(CItemData* item) { return item->mGem.mSlot.rank; }
 
-u32 cf::ItemKessyouImpl::getSkillId(CItemData* item) { return item->mGem.mSlot.hi; }
+u16 cf::ItemKessyouImpl::getSkillId(CItemData* item) { return item->mGem.mSlot.hi; }
 
 CItemRec* cf::ItemKessyouImpl::getSlotGem(CItemData* item, u32 idx) { return &item->mGem; }
 
@@ -3169,7 +3169,7 @@ int cf::ItemImpl::getSkillValue(CItemData* item) { return 0; }
 
 u32 cf::ItemImpl::getSkillRank(CItemData* item) { return 0; }
 
-u32 cf::ItemImpl::getSkillId(CItemData* item) { return 0; }
+u16 cf::ItemImpl::getSkillId(CItemData* item) { return 0; }
 
 void cf::ItemCrystalImpl::setDropRow(CItemData* item, u32 row) { item->mCrystal.mDropRow = row; }
 

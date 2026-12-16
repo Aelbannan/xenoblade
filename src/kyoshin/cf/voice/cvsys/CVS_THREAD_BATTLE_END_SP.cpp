@@ -171,7 +171,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect inactive voice handles from the voice-manager list. The loop
     // condition reloads the sentinel each iteration, as retail does.
     reslist<cf::CfObject*>* list = getListB28();
-    cf::CfObjectActor* active[8];
+    cf::CfObjectActor* active[4];
     cf::CfObjectActor* handle;
     int count = 0;
 

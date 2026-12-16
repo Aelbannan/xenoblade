@@ -372,6 +372,15 @@ extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx) {
     }
 }
 
+static inline GXColor packAmbientColor(const f32* rgb) {
+    GXColor color;
+    color.a = 0xFF;
+    color.r = (u8)(255.0f * rgb[0]);
+    color.g = (u8)(255.0f * rgb[1]);
+    color.b = (u8)(255.0f * rgb[2]);
+    return color;
+}
+
 // applyAmbientAll: apply a colour (built from an RGB float triple scaled by
 // 255.0f) as ambient colour on all four channels of every material.
 extern "C" int applyAmbientAll(CMdlMaterial* ap, const f32* rgb) {
@@ -379,11 +388,7 @@ extern "C" int applyAmbientAll(CMdlMaterial* ap, const f32* rgb) {
         return false;
     }
 
-    GXColor color;
-    color.a = 0xFF;
-    color.r = (u8)(255.0f * rgb[0]);
-    color.g = (u8)(255.0f * rgb[1]);
-    color.b = (u8)(255.0f * rgb[2]);
+    GXColor color = packAmbientColor(rgb);
 
     for (u32 i = 0;
          i < nw4r::g3d::ResMdl(ap->field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
@@ -412,11 +417,7 @@ extern "C" int applyAmbientByLight(CMdlMaterial* ap, const f32* rgb, s32 lightSe
         return false;
     }
 
-    GXColor color;
-    color.a = 0xFF;
-    color.r = (u8)(255.0f * rgb[0]);
-    color.g = (u8)(255.0f * rgb[1]);
-    color.b = (u8)(255.0f * rgb[2]);
+    GXColor color = packAmbientColor(rgb);
 
     for (u32 i = 0;
          i < nw4r::g3d::ResMdl(ap->field_0x04->field_0x146C).GetResMatNumEntries(); i++) {

@@ -60,10 +60,10 @@ CScnFogMan::CScnFogMan(u32 param) {
     this->field_0x34 = 100.0f;
     this->field_0x38 = 1.0f;
     this->field_0x3c = 100.0f;
-    this->field_0x40 = 1.0f;
-    this->field_0x44 = 1.0f;
-    this->field_0x48 = 1.0f;
-    this->field_0x4c = 1.0f;
+    this->mMode1Color.r = 1.0f;
+    this->mMode1Color.g = 1.0f;
+    this->mMode1Color.b = 1.0f;
+    this->mMode1Color.a = 1.0f;
     this->field_0x50 = 2;
     this->field_0x54 = 1.0f;
     this->field_0x58 = 100.0f;
@@ -116,6 +116,28 @@ extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const ml::CCo
 
 
 
+static inline GXColor packFogColor(const ml::CCol4& col) {
+    u8 tmp[4];
+    tmp[0] = (u8)(255.0f * col.r);
+    tmp[1] = (u8)(255.0f * col.g);
+    tmp[2] = (u8)(255.0f * col.b);
+    tmp[3] = (u8)(255.0f * col.a);
+    return *(GXColor*)tmp;
+}
+
+static inline void setFogColor(nw4r::g3d::Fog& fog, GXColor c) {
+    if (fog.ptr() == NULL) {
+        nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+    }
+    if (fog.ptr() != NULL) {
+        nw4r::g3d::FogData* pfd = &fog.ref();
+        pfd->color.r = c.r;
+        pfd->color.g = c.g;
+        pfd->color.b = c.b;
+        pfd->color.a = c.a;
+    }
+}
+
 // Apply the fog-manager state to the scene root's slot-0 fog according to
 // value08, then optionally propagate a grayscaled fog colour to all 32 slots
 // (when field_0x28 is set). Fog mode 4 means "fog disabled".
@@ -150,24 +172,7 @@ bool CScnFogMan::ApplyFog() {
             fog.ref().endz = endz1;
         }
 
-        // Pack the scaled channels through a byte temp so MWCC emits the
-        // retail stb/lwz/stw sequence.
-        u8 tmp1[4];
-        tmp1[0] = (u8)(255.0f * this->field_0x40);
-        tmp1[1] = (u8)(255.0f * this->field_0x44);
-        tmp1[2] = (u8)(255.0f * this->field_0x48);
-        tmp1[3] = (u8)(255.0f * this->field_0x4c);
-        GXColor color1 = *(GXColor*)tmp1;
-
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().color.r = color1.r;
-            fog.ref().color.g = color1.g;
-            fog.ref().color.b = color1.b;
-            fog.ref().color.a = color1.a;
-        }
+        setFogColor(fog, packFogColor(this->mMode1Color));
         return true;
     } else if (this->value08 == 2) {
         scnLgtApplyFogByte(this->rootView->field_0x7c);
@@ -180,24 +185,7 @@ bool CScnFogMan::ApplyFog() {
             fog.ref().type = newType;
         }
 
-        // Pack the scaled channels through a byte temp so MWCC emits the
-        // retail stb/lwz/stw sequence.
-        u8 tmp0[4];
-        tmp0[0] = (u8)(255.0f * this->mColor.r);
-        tmp0[1] = (u8)(255.0f * this->mColor.g);
-        tmp0[2] = (u8)(255.0f * this->mColor.b);
-        tmp0[3] = (u8)(255.0f * this->mColor.a);
-        GXColor color0 = *(GXColor*)tmp0;
-
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().color.r = color0.r;
-            fog.ref().color.g = color0.g;
-            fog.ref().color.b = color0.b;
-            fog.ref().color.a = color0.a;
-        }
+        setFogColor(fog, packFogColor(this->mColor));
 
         f32 startz0;
         f32 endz0;
@@ -227,7 +215,7 @@ bool CScnFogMan::ApplyFog() {
 
             // Luminance-weighted grayscale of the current fog colour,
             // clamped above only (retail has no lower clamp).
-            f32 lum = 0.586611f * color.g + 0.298912f * color.r +
+            f32 lum = 0.298912f * color.r + 0.586611f * color.g +
                       0.114477f * color.b;
             s32 gray = (s32)lum;
             if (gray > 255) {
@@ -236,18 +224,7 @@ bool CScnFogMan::ApplyFog() {
             color.r = (u8)gray;
             color.g = (u8)gray;
             color.b = (u8)gray;
-            GXColor setColor = color;
-
-            if (fogSlot.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
-            }
-            if (fogSlot.ptr() != NULL) {
-                nw4r::g3d::FogData* pfd = &fogSlot.ref();
-                pfd->color.r = setColor.r;
-                pfd->color.g = setColor.g;
-                pfd->color.b = setColor.b;
-                pfd->color.a = setColor.a;
-            }
+            setFogColor(fogSlot, color);
         }
     }
 

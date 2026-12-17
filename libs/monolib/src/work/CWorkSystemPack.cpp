@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------------
 class CPackItem {
 public:
-    CPackItem(const char* name, int partitionId);
+    CPackItem(const char* name, int partitionId, int langOverride);
     virtual ~CPackItem();              // vtable+0
     virtual bool func_0x4();           // vtable+4
     virtual bool func_0x8(int flag);   // vtable+8
@@ -32,6 +32,7 @@ public:
     int mAdxPartitionId;               // 0x64
     u8 pad_0x68[0x78 - 0x68];
     s32 mLoadState;                    // 0x78 - CPackItem::LoadState
+    u8 pad_0x7C[0x8C - 0x7C];          // 0x7C..0x8C (sizeof(CPackItem) == 0x8C)
 };
 
 // CArcItem (monolib/core/CArcItem.hpp): local mirror exposing only the members
@@ -113,11 +114,7 @@ extern "C" {
 // Register one static pkh filename: pick the lowest partition index not yet
 // used by any pack item, construct the CPackItem (CRI partition id from the
 // caller), and push it onto the singleton's pack list (first free slot).
-// Retail calls the 2-param CPackItem ctor with a THIRD (ignored) argument
-// (the function's own arg2 forwarded), keeping r29 live across the allocate
-// calls. Declared under the retail mangled name to reproduce that call.
-extern "C" CPackItem* __ct__9CPackItemFPCci(CPackItem* mem, const char* name, int idx, int partition);
- void registerPackFile(const char* pName, int pPartitionId) {
+void registerPackFile(const char* pName, int pPartitionId) {
     // No local singleton copy: retail reloads sWorkSystemPackInstance (SDA) at each
     // use site, keeping only pName/pPartitionId/i/newItem in callee-saved regs.
     int i = 0;
@@ -136,10 +133,7 @@ extern "C" CPackItem* __ct__9CPackItemFPCci(CPackItem* mem, const char* name, in
         i++;
     }
 
-    CPackItem* newItem = (CPackItem*)mtl::MemManager::allocate(0x8C, CWorkThreadSystem::getWorkMem());
-    if (newItem != 0) {
-        newItem = __ct__9CPackItemFPCci(newItem, pName, i, pPartitionId);
-    }
+    CPackItem* newItem = new (CWorkThreadSystem::getWorkMem()) CPackItem(pName, i, pPartitionId);
 
     sWorkSystemPackInstance->mPackList.push_back(newItem);
 }

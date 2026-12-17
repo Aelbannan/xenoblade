@@ -60,8 +60,7 @@ public:
 // CDeviceFileDvd/CDeviceFileCri ctors are old-MWCC-mangled (no arg suffix),
 // so they must be called through C-linkage declarations with the exact
 // retail names.
-extern "C" void* __ct__CDeviceFileDvd(CWorkThread* pObj, const char* pName, CWorkThread* pParent);
-extern "C" void* __ct__CDeviceFileCri(CWorkThread* pObj, const char* pName, CWorkThread* pParent);
+// CDeviceFileDvd / CDeviceFileCri constructors declared in their headers.
 
 class CFileHandle {
 public:
@@ -95,20 +94,26 @@ public:
     u32 field_0x1A4;
 };
 
-class CDeviceFileCri {
+class CDeviceFileCri : public CWorkThread {
 public:
+    CDeviceFileCri(const char* pName, CWorkThread* pParent);
+    DECL_WORKTHREAD_CREATE(CDeviceFileCri);
     static CDeviceFile* getInstance();
     static void cancelJobsForPath(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static int getFileSize(const char* pPath, int param);
+    u8 pad_0x1C4[0x1F0 - 0x1C4];
 };
 
-class CDeviceFileDvd {
+class CDeviceFileDvd : public CWorkThread {
 public:
+    CDeviceFileDvd(const char* pName, CWorkThread* pParent);
+    DECL_WORKTHREAD_CREATE(CDeviceFileDvd);
     static CDeviceFile* getInstance();
     static void isRequestFile(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static int getFileSize(const char* pPath, int param);
+    u8 pad_0x1C4[0x1D8 - 0x1C4];
 };
 
 class CWorkSystem {
@@ -669,19 +674,8 @@ void CDeviceFile::setHandleFlag2(CFileHandle* pFileHandle) {
 
 bool CDeviceFile::wkStandbyLogin() {
     if (CDevice::isColdStartReady()) {
-        const char* dvdName = "CDeviceFileDvd";
-        CWorkThread* dvd = (CWorkThread*)mtl::MemManager::allocate(0x1D8, CWorkThreadSystem::getWorkMem());
-        if (dvd != NULL) {
-            dvd = (CWorkThread*)__ct__CDeviceFileDvd(dvd, dvdName, this);
-        }
-        CWorkUtil::entryWork(dvd, this, false);
-
-        const char* criName = "CDeviceFileCri";
-        CWorkThread* cri = (CWorkThread*)mtl::MemManager::allocate(0x1F0, CWorkThreadSystem::getWorkMem());
-        if (cri != NULL) {
-            cri = (CWorkThread*)__ct__CDeviceFileCri(cri, criName, this);
-        }
-        CWorkUtil::entryWork(cri, this, false);
+        CDeviceFileDvd::create("CDeviceFileDvd", this);
+        CDeviceFileCri::create("CDeviceFileCri", this);
 
         sStandbyLoginDoneFlag = 1;
         return CWorkThread::wkStandbyLogin();

@@ -40,7 +40,7 @@ extern "C" void sinit_80450B2C() {
     ((u32*)sFileCriState)[0x20] = 0;
 }
 
-CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent, int capacity)
+CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
     mState = 0;
     mActiveWorkID = (WORK_ID)-1;

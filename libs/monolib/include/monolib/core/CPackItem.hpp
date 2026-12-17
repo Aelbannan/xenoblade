@@ -21,7 +21,7 @@ struct PackHeader {
 //size: 0x8C
 class CPackItem : IWorkEvent {
 public:
-    CPackItem(const char* name, int partitionId);
+    CPackItem(const char* name, int partitionId, int langOverride);
     virtual ~CPackItem();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 

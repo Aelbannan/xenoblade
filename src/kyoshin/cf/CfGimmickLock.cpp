@@ -483,9 +483,10 @@ void cf::CfGimmickLock::Activate() {
 // the flags word, then every fight-list player whose id matches a slot is
 // flagged "locked" (or unflagged when the lock is released).
 void cf::CfGimmickLock::MarkSlots(int flag) {
+    u32 id;
     reslist<cf::CfObject*>* list;
     cf::CfObjectActor* base;
-    u32 id;
+    u16 slot;
     u32 mask = 0x20;
 
     // Tag every unused lock slot with its presence bit (retail unrolls this
@@ -503,7 +504,8 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
         base = static_cast<cf::CfObjectActor*>(node->mItem);
         id = (u32)((s32)base->mGroupId >> 4);
         for (int i = 0; i < 4; ++i) {
-            if (lockId[i] != 0 && id == lockId[i]) {
+            slot = lockId[i];
+            if (slot != 0 && id == slot) {
                 if (flag != 0) {
                     base->unk3374 |= 0x800000;
                     field_74 |= mask << i;

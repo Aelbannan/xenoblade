@@ -14,7 +14,7 @@ class IException;
 // IWorkEvent and CWorkThread.
 class CDeviceFileCri : public CWorkThread, IException {
 public:
-    CDeviceFileCri(const char* pName, CWorkThread* pParent, int capacity = 0x100);
+    CDeviceFileCri(const char* pName, CWorkThread* pParent);
     virtual ~CDeviceFileCri();
     static CDeviceFileCri* getInstance();
 

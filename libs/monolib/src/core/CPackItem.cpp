@@ -15,7 +15,7 @@ extern u32 lbl_eu_80663BC8;
 extern const char lbl_eu_806623C0[];
 
 // optimize_for_size on: retail prologue saves r29-r31 via stmw, not stw
-CPackItem::CPackItem(const char* name, int partitionId) :
+CPackItem::CPackItem(const char* name, int partitionId, int langOverride) :
 mBaseName(),
 mPkbFilename(),
 mFileHandle(nullptr),
@@ -26,7 +26,7 @@ mFileHashTable(nullptr),
 mFileIds(nullptr),
 mFileDataOffsets(nullptr),
 mAdxPartitionId(partitionId),
-field_0x68(0),
+field_0x68(langOverride),
 mAhxAdxBuffer(nullptr),
 mLoadState(LOAD_STATE_NOT_LOADED),
 mFileReadFailed(0),

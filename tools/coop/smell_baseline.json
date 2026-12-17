@@ -190,10 +190,10 @@
    "goto_count": 1
   },
   "libs/monolib/src/device/CDeviceFile.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 3,
    "self_params": 1,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -763,7 +763,7 @@
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 3,
    "void_ptr": 1
   },

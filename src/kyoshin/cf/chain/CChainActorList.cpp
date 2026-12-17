@@ -76,28 +76,7 @@ namespace cf {
     CChainActorEne::~CChainActorEne() {}
 
     CChainActorList::~CChainActorList(){
-        // Pass 1: destroy every actor through its manual vtable slot 17
-        // (same body as CChainActorList::ClearAll, inlined by retail).
-        _reslist_node<cf::CChainActor*>* node =
-            mChainActorList.mStartNodePtr->mNext;
-        while (node != mChainActorList.mStartNodePtr) {
-            cf::CChainActor* actor = node->mItem;
-            actor->detach();
-            node = node->mNext;
-        }
-        // Pass 2: unlink every node, marking its slot free (mNext = 0).
-        _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
-        node = head->mNext;
-        while (node != head) {
-            _reslist_node<cf::CChainActor*>* cur = node;
-            node = cur->mNext;
-            _reslist_node<cf::CChainActor*>* prev = cur->mPrev;
-            prev->mNext = node;
-            node->mPrev = prev;
-            cur->mNext = 0;
-        }
-        unk0.resetIndices();
-        unk1DA8[0] = 0;
+        ClearAll();
         // Retail clears the ring once more before releasing the node array.
         mChainActorList.clear();
         // Release the node array through the real reslist API.
@@ -109,22 +88,15 @@ namespace cf {
 
 void cf::CChainActorList::ClearAll() {
     // Pass 1: call the vtable[5] (destroy/remove) hook on every actor.
-    _reslist_node<cf::CChainActor*>* node =
-        mChainActorList.mStartNodePtr->mNext;
-    while (node != mChainActorList.mStartNodePtr) {
-        node->mItem->detach();
-        node = node->mNext;
+    for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
+        (*it)->detach();
     }
     // Pass 2: detach every node (marking each slot free via mNext = 0).
-    _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
-    node = head->mNext;
-    while (node != head) {
-        _reslist_node<cf::CChainActor*>* cur = node;
-        node = cur->mNext;
-        _reslist_node<cf::CChainActor*>* prev = cur->mPrev;
-        prev->mNext = node;
-        node->mPrev = prev;
-        cur->mNext = 0;
+    reslist<cf::CChainActor*>::iterator it = mChainActorList.begin();
+    reslist<cf::CChainActor*>::iterator end = mChainActorList.end();
+    while (it != end) {
+        reslist<cf::CChainActor*>::iterator cur = it++;
+        mChainActorList.erase(cur);
     }
     unk0.resetIndices();
     unk1DA8[0] = 0;

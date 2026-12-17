@@ -324,24 +324,15 @@ void cf::CChainState::Tmr_SetActive(int val) {
             // positions (vtable slot 0xAC of the embedded voice sub-objects).
             // Spelled as VEC3Sub into a local plus a component-wise copy so
             // MWCC keeps both stack vectors and the paired-single square-sum.
-            int actorId = (int)this->field_C;
+            cf::CfObjectActor* voice;
             cf::CfObjectActor* target = this->field_8;
-            cf::CfObjectActor* voice =
-                (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(actorId));
+            voice = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)this->field_C));
             f32 distSq;
             if (voice == 0) {
                 distSq = 99999.0f;
             } else {
-                // Component copy into a second vector keeps both stack
-                // vectors live so MWCC emits the paired-single square-sum.
-                nw4r::math::VEC3 d;
-                nw4r::math::VEC3 delta;
-                nw4r::math::VEC3Sub(&delta, *voice->CfObject_getPosVector(),
-                                    *target->CfObject_getPosVector());
-                d.x = delta.x;
-                d.y = delta.y;
-                d.z = delta.z;
-                distSq = nw4r::math::VEC3LenSq(&d);
+                ml::CVec3 d = *voice->CfObject_getPosVector() - *target->CfObject_getPosVector();
+                distSq = nw4r::math::VEC3LenSq(d);
             }
             if (distSq < 2500.0f)
                 this->field_8->CObjectParam_signalActionEnd(this->field_C);

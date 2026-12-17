@@ -497,10 +497,12 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_para30",
             (char*)BdatTouchStringCell("MNU_item", "name", 0x18), 0);
+        char* strListName = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2c);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_listname00",
-            (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2c), 0);
+            strListName, 0);
+        char* strListVal = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_listvalue00",
-            (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2d), 0);
+            strListVal, 0);
 
         this->ClearSlots();
 

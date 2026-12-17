@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 4059 |
+| extern "C" (total lines) | 4053 |
 | extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
 | `self`/register-style params | 1083 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1648  |  inside accepted functions: **322**  |  unmatched: 1326
+- expression sites: 1649  |  inside accepted functions: **322**  |  unmatched: 1327
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 570 | 156 |
+| `cast_byte_ptr_arith` | 575 | 159 |
 | `ptr_offset_deref` | 369 | 69 |
-| `cast_byte_offset_deref` | 327 | 34 |
+| `cast_byte_offset_deref` | 323 | 31 |
 | `reinterpret_arith` | 187 | 35 |
 | `subscript_on_cast` | 179 | 18 |
 | `cast_int_arith` | 16 | 10 |
@@ -176,7 +176,7 @@ Top TUs by view debt:
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 0 | 0 | 11 | 10 | 7 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 14 | 12 |
 | libs/monolib/src/device/CDeviceFont.cpp | 1 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 3 | 2 | 5 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 2 |
-| libs/monolib/src/device/CDeviceFontLayer.cpp | 1 | 0 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 6 |
+| libs/monolib/src/device/CDeviceFontLayer.cpp | 1 | 0 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 6 |
 | libs/monolib/src/device/CDeviceFontLoader.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceGX.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceSC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1098,7 +1098,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 11,
+  "ptr_sites": 12,
   "ptr_sites_accepted": 6,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,

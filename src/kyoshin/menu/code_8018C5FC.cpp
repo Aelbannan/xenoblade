@@ -6,6 +6,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <monolib/device/CDeviceVI.hpp>
 #include <functions.hpp>
 #include "kyoshin/ObjListAccess.hpp"
@@ -24,50 +25,45 @@ void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b);
 
 namespace cf {
 
-// --- linked-list / battle-object types used by UnkClass_8018C5FC::tickDecay ---
+static inline s32 applyGaugeClamped(UnkClass_8018C5FC* gauge, s32 newVal) {
+    if (PartyGaugeLocked()) return gauge->gaugeValue;
 
-struct CMB_CfObjEnt_8018C5FC; // fwd
+    s32 oldVal = gauge->gaugeValue;
+    gauge->gaugeValue = newVal;
 
-// Intrusive singly-linked node: next @ +0, data @ +8.
-struct CMB_ListNode_8018C5FC {
-    CMB_ListNode_8018C5FC* next;    // +0x00
-    u32 field_04;                   // +0x04
-    CMB_CfObjEnt_8018C5FC* data;    // +0x08
-};
+    if (newVal < 0) {
+        gauge->gaugeValue = 0;
+    } else if (newVal > 0x12c) {
+        gauge->gaugeValue = 0x12c;
+    }
 
-// Party list returned by getListB28__Fv: head node ptr at +0x04.
-struct CMB_PartyList_8018C5FC {
-    u8 pad_00[0x4];
-    CMB_ListNode_8018C5FC* headNode; // +0x04
-};
+    CCharVoiceMan_EnqueuePartyGageVoice(gauge->gaugeValue, oldVal);
 
-// Canonical cf object: vtable with a callable at +0x290.
-struct CMB_CfObj_8018C5FC;
-struct CMB_CfObjVtable_8018C5FC {
-    u8 pad_00[0x290];
-    s32 (*func_290)(CMB_CfObj_8018C5FC*); // +0x290
-};
-struct CMB_CfObj_8018C5FC {
-    CMB_CfObjVtable_8018C5FC* vtable;    // +0x00
-};
+    s32 clamped = gauge->gaugeValue;
+    if ((oldVal < 0x64 && clamped >= 0x64) ||
+        (oldVal < 0xc8 && clamped >= 0xc8))
+    {
+        cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
+    }
 
-// The object referenced at node->data; the low-priority object lives at
-// +0x3e9c within it (so “obj = data - 0x3e9c” is expressed as a member).
-struct CMB_CfObjEnt_8018C5FC {
-    u8 pad_00[0x3e9c];
-    CMB_CfObj_8018C5FC obj;    // +0x3e9c
-};
-
-extern "C" {
-    // C-ABI retail symbol (functions.hpp declares the C++-mangled bool f(int)
-    // which would emit CtrlRemote_TouchBitByArg__Fi; the cf-namespace extern "C" decl
-    // below shadows it so the unmangled CtrlRemote_TouchBitByArg reloc is emitted.
-
-
+    return gauge->gaugeValue;
 }
 
 UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
     tickAccum = lbl_eu_80667A30;
+}
+
+static bool hasPartyGaugeHold() {
+    reslist<CfObject*>* list = getListB28();
+    for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
+        if ((actor->CActorParam_getStatusTable() != 0
+                 ? Counter_TestBit(actor->CActorParam_getStatusTable(), 0x69)
+                 : 0) != 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // Timer-based counter decrement: decreases the party gauge over time.
@@ -78,129 +74,37 @@ void UnkClass_8018C5FC::tickDecay() {
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
 
-    f32 scale = gmScene->getFrameDelta();
-    if ((this->tickAccum += CDeviceVI::getSecPerFrame() * scale) >= lbl_eu_80667A34) {
+    this->tickAccum += CDeviceVI::getSecPerFrame() * gmScene->getFrameDelta();
+    if (this->tickAccum >= lbl_eu_80667A34) {
         this->tickAccum = lbl_eu_80667A30;
 
         // Count active battles by walking the battle manager's actor list.
         s32 adjust = 0;
-        _reslist_node<CfObjectActor*>* head = CBattleManager::getInstance()->mActorList1.mStartNodePtr;
-        s32 battleCount = 0;
-        for (_reslist_node<CfObjectActor*>* node = head->mNext;
-             node != head; node = node->mNext)
-        {
-            battleCount++;
-        }
-        if (battleCount == 0) {
+        if (CBattleManager::getInstance()->mActorList1.size() == 0) {
             // No active battle: scan the party member list for a qualifying
-            // character (virtual call via vtable+0x290 on the low-priority
-            // subobject) to decide whether to drop the gauge by 1 or 2. The
-            // loop reloads list->headNode at its bottom like retail.
-            CMB_PartyList_8018C5FC* list = (CMB_PartyList_8018C5FC*)getListB28();
-            s32 found = 0;
-            for (CMB_ListNode_8018C5FC* node = list->headNode->next;
-                 node != list->headNode; node = node->next)
-            {
-                s32 ret = 0;
-                if (node->data != 0) {
-                    ret = node->data->obj.vtable->func_290(&node->data->obj);
-                }
-
-                ret = ret != 0
-                          ? Counter_TestBit((cf::CActorParamStatusTable*)node->data->obj.vtable->func_290(&node->data->obj),
-                                            0x69)
-                          : 0;
-
-                if (ret == 0) {
-                    continue;
-                }
-                found = 1;
-                break;
-            }
+            // character (virtual call via vtable+0x290 on CfObjectActor) to
+            // decide whether to drop the gauge by 1 or 2.
+            bool found = hasPartyGaugeHold();
             adjust = -2;
-            if (found != 0) {
+            if (found) {
                 adjust = -1;
             }
         }
 
         if (adjust != 0) {
-            // newVal is computed before the re-check guard (retail loads
-            // gaugeValue+adjust into a reg ahead of the call); oldVal is reloaded
-            // only after the guard passes.
-            s32 newVal = this->gaugeValue + adjust;
-            if (PartyGaugeLocked()) return;
-
-            s32 oldVal = this->gaugeValue;
-            this->gaugeValue = newVal;
-
-            if (newVal < 0) {
-                this->gaugeValue = 0;
-            } else if (newVal > 0x12c) {
-                this->gaugeValue = 0x12c;
-            }
-
-            CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
-
-            s32 clamped = this->gaugeValue;
-            if ((oldVal < 0x64 && clamped >= 0x64) ||
-                (oldVal < 0xc8 && clamped >= 0xc8))
-            {
-                cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
-            }
+            addClamped(adjust);
         }
     }
 }
 
 // Add a delta to the party gauge counter, clamp to [0, 300], and return the new value.
 s32 UnkClass_8018C5FC::addClamped(s32 delta) {
-    s32 newVal = this->gaugeValue + delta;
-
-    if (PartyGaugeLocked()) return this->gaugeValue;
-
-    s32 oldVal = this->gaugeValue;
-    this->gaugeValue = newVal;
-
-    if (newVal < 0) {
-        this->gaugeValue = 0;
-    } else if (newVal > 0x12c) {
-        this->gaugeValue = 0x12c;
-    }
-
-    CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
-
-    s32 clamped = this->gaugeValue;
-    if ((oldVal < 0x64 && clamped >= 0x64) ||
-        (oldVal < 0xc8 && clamped >= 0xc8))
-    {
-        cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
-    }
-
-    return this->gaugeValue;
+    return applyGaugeClamped(this, this->gaugeValue + delta);
 }
 
 // Set the party gauge counter
 s32 UnkClass_8018C5FC::setClamped(s32 val) {
-    if (PartyGaugeLocked()) return this->gaugeValue;
-
-    s32 oldVal = this->gaugeValue;
-    this->gaugeValue = val;
-
-    if (val < 0) {
-        this->gaugeValue = 0;
-    } else if (val > 0x12c) {
-        this->gaugeValue = 0x12c;
-    }
-
-    CCharVoiceMan_EnqueuePartyGageVoice(this->gaugeValue, oldVal);
-
-    s32 clamped = this->gaugeValue;
-    if ((oldVal < 0x64 && clamped >= 0x64) ||
-        (oldVal < 0xc8 && clamped >= 0xc8))
-    {
-        cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, lbl_eu_80667A38[0]);
-    }
-
-    return this->gaugeValue;
+    return applyGaugeClamped(this, val);
 }
 
 } // namespace cf

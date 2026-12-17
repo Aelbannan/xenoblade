@@ -190,7 +190,7 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
     if(!(pFrustum->mFlags & CCullFrustum::FLAGS_01)){
         for(int i = 1; i < 6; i++){
             CFrustum* r0 = unk24;
-            CPlane* plane = &r0->unk248[i];
+            CPlane* plane = &r0->unk258[i];
 
             bool b = true;
 
@@ -212,12 +212,7 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
     unk24->unkCC.mul(r1_20, pFrustum->mPos);
     pFrustum->unk124 = -r1_20.z;
 
-    // Retail lowers the diff to a direct VEC3Sub plus a component copy.
-    CVec3 toCenter;
-    CVec3 diff;
-    nw4r::math::VEC3Sub(diff, unk24->unk10C, pFrustum->mPos);
-    toCenter.set(diff);
-    float dot = CVec3::dot(pFrustum->mDir, toCenter);
+    float dot = CVec3::dot(pFrustum->mDir, unk24->unk10C - pFrustum->mPos);
 
     if(dot < 0.0f){
         pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);

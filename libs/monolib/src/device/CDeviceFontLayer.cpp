@@ -249,7 +249,7 @@ void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
     startNode = list->mStartNodePtr;
     capacity = list->mCapacity;
     for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (*(void**)((u8*)list->mList + byteOff) == NULL)
+        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
             break;
         byteOff += sizeof(LayerQueNode);
     }
@@ -311,7 +311,7 @@ void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
     sentinel = list->mStartNodePtr;
     capacity = list->mCapacity;
     for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (*(void**)((u8*)list->mList + byteOff) == NULL)
+        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
             break;
         byteOff += sizeof(LayerQueNode);
     }
@@ -355,7 +355,7 @@ void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
     sentinel = list->mStartNodePtr;
     capacity = list->mCapacity;
     for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (*(void**)((u8*)list->mList + byteOff) == NULL)
+        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
             break;
         byteOff += sizeof(LayerQueNode);
     }
@@ -399,19 +399,12 @@ void CDeviceFontLayer::setFontId(u32 arg) {
     startNode = list->mStartNodePtr;
     capacity = list->mCapacity;
     for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (*(void**)((u8*)list->mList + byteOff) == NULL)
+        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
             break;
         byteOff += sizeof(LayerQueNode);
     }
     LayerQueNode* temp = &list->mList[i];
-    const LAYER_QUE** ptr = &temp->mItem;
-    if (ptr != NULL) {
-        try {
-            *ptr = cmd;
-        } catch (...) {
-            throw;
-        }
-    }
+    temp->setItem(cmd);
     temp->mNext = startNode;
     temp->mPrev = startNode->mPrev;
     startNode->mPrev->mNext = temp;
@@ -441,7 +434,24 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
     cmd->mSize = 8;
     cmd->mArg[0] = arg;
 
-    this->mQueList.push_back(cmd);
+    reslist<const LAYER_QUE*>* list = &this->mQueList;
+    int i;
+    int byteOff;
+    int capacity;
+    LayerQueNode* startNode;
+    startNode = list->mStartNodePtr;
+    capacity = list->mCapacity;
+    for (i = 0, byteOff = 0; i < capacity; i++) {
+        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
+            break;
+        byteOff += sizeof(LayerQueNode);
+    }
+    LayerQueNode* temp = &list->mList[i];
+    temp->setItem(cmd);
+    temp->mNext = startNode;
+    temp->mPrev = startNode->mPrev;
+    startNode->mPrev->mNext = temp;
+    startNode->mPrev = temp;
 }
 
 

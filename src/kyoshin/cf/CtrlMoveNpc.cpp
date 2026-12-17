@@ -56,7 +56,7 @@ extern u32 sNpcMoveInitialStateFunc[3];
 // retail unmangled symbol name is emitted.
 
 u32 Bdat_GetMaxRow_B1EC(void* bdat);
-void ScnData_FwdB7D9C(void*, s8 v);
+void ScnData_FwdB7D9C(void*, u8 v);
 void ScnData_FwdB7DD4(void*, u8 v);
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
@@ -280,12 +280,10 @@ void refreshNpcRowFlags() {
     void* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getGameSubManager();
 
-    u32* bitmap;
-    const char* str;
     s32 base = (s32)Bdat_GetRowBase_B41C(bdat);
     s32 count = (s32)Bdat_GetMaxRow_B1EC(bdat);
-    bitmap = sNpcRowUsableBitmap;
-    str = sNpcRowColumnNames;
+    u32* bitmap = sNpcRowUsableBitmap;
+    const char* str = sNpcRowColumnNames;
     s32 end = base + count;
 
     for (s32 idx = base; idx < end; idx++) {
@@ -299,7 +297,7 @@ void refreshNpcRowFlags() {
             s32 word = idx >> 5;
             u32 w = bitmap[word];
             u32 bit = 1u << (idx & 31);
-            if (w & bit) {
+            if (bit & w) {
                 bitmap[word] = w & ~bit;
                 CTaskLOD::activateLOD(v);
                 ScnData_FwdB7D9C(getScnHandle(), v);
@@ -308,7 +306,7 @@ void refreshNpcRowFlags() {
             s32 word = idx >> 5;
             u32 w = bitmap[word];
             u32 bit = 1u << (idx & 31);
-            if (!(w & bit)) {
+            if (!(bit & w)) {
                 bitmap[word] = w | bit;
                 CTaskLOD::deactivateLOD(v);
                 ScnData_FwdB7DD4(getScnHandle(), v);

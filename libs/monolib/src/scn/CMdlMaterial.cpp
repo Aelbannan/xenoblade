@@ -423,7 +423,8 @@ extern "C" int applyAmbientByLight(CMdlMaterial* ap, const f32* rgb, s32 lightSe
             nw4r::g3d::ResMdl(ap->field_0x04->field_0x146C).GetResMat(i);
 
         if (lightSet != -1) {
-            if (mat.GetResMatMisc().GetLightSetIdx() != lightSet) {
+            nw4r::g3d::ResMatMisc misc = mat.GetResMatMisc();
+            if (misc.GetLightSetIdx() != lightSet) {
                 continue;
             }
         }

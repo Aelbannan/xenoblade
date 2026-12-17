@@ -141,28 +141,7 @@ extern "C" CPackItem* __ct__9CPackItemFPCci(CPackItem* mem, const char* name, in
         newItem = __ct__9CPackItemFPCci(newItem, pName, i, pPartitionId);
     }
 
-    CWorkSystemPack* sys2 = sWorkSystemPackInstance;
-    int j = 0;
-    int cap = sys2->mPackList.mCapacity;
-    PackItemListNode* startNode = sys2->mPackList.mStartNodePtr;
-    PackItemListNode* temp;
-    while (j < cap) {
-        if (sys2->mPackList.mList[j].mNext == 0) break;
-        j++;
-    }
-    temp = &sys2->mPackList.mList[j];
-    CPackItem** pSlot = &temp->mItem;
-    if (pSlot != 0) {
-        try {
-            *pSlot = newItem;
-        } catch (...) {
-            throw;
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    sWorkSystemPackInstance->mPackList.push_back(newItem);
 }
 
 } // extern "C"

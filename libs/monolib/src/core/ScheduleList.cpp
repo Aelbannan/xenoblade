@@ -332,8 +332,6 @@ void __ct__804E4B64(int arg) {
 ScheduleList::~ScheduleList() {
     SLNode* iNode;
     CSchedule* item;
-    SLNode* clNode;
-    SLNode* clCur;
 
     iNode = mRes.mStartNodePtr->mNext;
     while (iNode != mRes.mStartNodePtr) {
@@ -344,14 +342,7 @@ ScheduleList::~ScheduleList() {
         }
         iNode = iNode->mNext;
     }
-    clNode = mRes.mStartNodePtr->mNext;
-    while (clNode != mRes.mStartNodePtr) {
-        clCur = clNode;
-        clNode = clNode->mNext;
-        clCur->mNext = 0;
-    }
-    mRes.mStartNodePtr->mNext = mRes.mStartNodePtr;
-    mRes.mStartNodePtr->mPrev = mRes.mStartNodePtr;
+    mRes.clear();
 }
 
 void SchedList_TeardownAll(u32 x) {

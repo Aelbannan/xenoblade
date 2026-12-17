@@ -311,14 +311,14 @@ void CfGimmickEne::waitDelay() {
 }
 
 void CfGimmickEne::runPhases() {
-    bool done;
+    u8 fade;
     int phase = mPhase;
     f32 duration = mPhaseFrames[phase];
     if (!duration) {
         duration = 1.0f;
     }
     mTimer += gmScene->getFrameDelta();
-    done = false;
+    bool done = false;
     if (mTimer >= duration) {
         mTimer = duration;
         done = true;
@@ -344,16 +344,20 @@ void CfGimmickEne::runPhases() {
         }
     }
 
-    u32 phaseBit = 8 << phase;
     for (int i = 0; i < 2; i++) {
         if (field_74 & (8 << i)) {
             continue;
         }
-        u8 fade = mLodPhase[i];
-        if (!(fade & phaseBit)) {
+        fade = mLodPhase[i];
+        if (!(fade & (8 << phase))) {
             continue;
         }
-        u8* lods = i == 0 ? mLod : mLodB;
+        u8* lods;
+        if (i == 0) {
+            lods = mLod;
+        } else {
+            lods = mLodB;
+        }
         if (!(field_74 & 0x20)) {
             bool settle = true;
             if ((fade & 1) && mTimer < duration) {
@@ -407,8 +411,7 @@ void CfGimmickEne::runPhases() {
             gGimmickMoveRateScale = t * (0.1f * mRateTarget[i]) + mRate * (1.0f - t);
         }
 
-        u32 started = 2 << i;
-        if (!(field_74 & started) && mLodOp[i] != 0) {
+        if (!(field_74 & (2 << i)) && mLodOp[i] != 0) {
             u8 op = mLodOp[i];
             for (int j = 0; j < 4; j++) {
                 u8 lod = lods[j];
@@ -433,7 +436,7 @@ void CfGimmickEne::runPhases() {
                 }
             }
         }
-        field_74 |= started;
+        field_74 |= 2 << i;
     }
 
     if (done) {

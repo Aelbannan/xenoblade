@@ -28,3 +28,10 @@ extern "C" bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s3
 extern "C" bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat);
 extern "C" bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
                                          f32* outFloat);
+
+inline void IdTable_ApplyBonusPercent(cf::CActorParamStatusTable* obj, int index, int& rate) {
+    cf::CActorParamStatusTable* table = obj;
+    if (Counter_TestBit(table, index) != 0) {
+        rate = IdTable_SumValues(table, index) + 100;
+    }
+}

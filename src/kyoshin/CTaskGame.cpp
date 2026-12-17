@@ -894,7 +894,7 @@ void CTaskGame::moveTitleTick() {
     unk68 |= 0x400000;
     if (windowGate() == 0) {
         if (unk86 == 0 && CTaskGame_playTimeGate() == 0 && EvtSeqGetStateBit10() != 0) {
-            CTaskGame_openStream(0, &lbl_eu_804FA890[0x6E], unk74->getBaseHandle(), 0, 1, 0, 1.0f);
+            CTaskGame_openStream(0, &lbl_eu_804FA890[0x6E], 1.0f, unk74->getBaseHandle(), 0, 1, 0);
         }
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
@@ -1886,7 +1886,7 @@ __declspec(noinline) void CTaskGame_setUnkF8(CTaskGame* obj, int val) {
 // unkDC budget, and behind the CfGameManager reset gate forward the stream
 // active state (setStreamPause) / run the MenuSnd_ResetFadeTargetA_9C70 sound reset and
 // store the unk8E ticker. Finally ramp the CRI volume (CTaskGame_setStreamVol).
-void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 a6, float volume) {
+void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6) {
     if (gTaskGameInstance == 0) {
         return;
     }
@@ -2004,7 +2004,7 @@ int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         }
         return 0;
     }
-    CTaskGame_openStream(0, filename.mString, c, d, e, 0, f);
+    CTaskGame_openStream(0, filename.mString, f, c, d, e, 0);
     if (CTaskGame_playTimeGate() != 0) {
         gTaskGameInstance->unkE4 = a;
         return 1;

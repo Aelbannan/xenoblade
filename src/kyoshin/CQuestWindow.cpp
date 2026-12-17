@@ -403,11 +403,8 @@ void closeQuestWindow(QuestWinObj* self) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
             if (cf::CfGameManager::isResourceFlagSet(i) != 0 ||
                 (i == 4 && obj->getCurrentRowKey() != 0)) {
-                cf::CActorParamStatusTable* p = &obj->mStatusTable;
                 int v = 0x64;
-                if (Counter_TestBit(p, 0x89) != 0) {
-                    v = IdTable_SumValues(p, 0x89) + 0x64;
-                }
+                IdTable_ApplyBonusPercent(&obj->mStatusTable, 0x89, v);
                 obj->applyArtsRankUp(ml::math::round((f32)(u32)(self->mRewardExp * v) * 0.01f), 0, 0);
             }
         }
@@ -434,7 +431,7 @@ void closeQuestWindow(QuestWinObj* self) {
         UIWin_CreateSysWin0(msg, 0, 0);
         const s8 data[5] = { 3, 6, 9, 12, 15 };
         s16 s = (s16)CtrlRemote_TouchBitByArg(0x7fc);
-        s += data[self->mQuestId - 0x100];
+        s += data[(s32)self->mQuestId - 0x100];
         CtrlRemote_SetSharedBit(0x7fc, s);
         if (Col6_ScanItemSlots_D310() != 0) {
             Col6_ReserveBoxSlot_D3A0();

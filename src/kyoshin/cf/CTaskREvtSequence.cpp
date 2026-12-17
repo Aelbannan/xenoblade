@@ -1021,7 +1021,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* seq) {
             handle = static_cast<u32>(mtl::MemManager::getHandleMEM2());
         }
         f32 vol = evtCalcStreamVolume() * 0.7f;
-        CTaskGame_openStream(1, buf, handle, 1, 0, 0, vol);
+        CTaskGame_openStream(1, buf, vol, handle, 1, 0, 0);
     }
     // Publish the scene fade value, then the id halfword pair (only when
     // both are non-negative; the second consumer re-reads the buffer).

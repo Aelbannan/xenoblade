@@ -206,7 +206,7 @@ extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 int CTaskGame_openVision(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
 // Vision streaming-open helper (flat retail name; defined in this TU). Retail
 // CTaskGame::moveTitleTick / CTaskGame_openVision call it out of line with the path/handle set.
-extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 a6, float volume);
+extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
 // Play-time gate (flat retail name; defined in this TU).
 int CTaskGame_playTimeGate();
 // CRI volume/seek helper (flat retail name; defined in this TU).

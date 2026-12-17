@@ -772,8 +772,8 @@ void REvtCam_ActivateLodTasks();
 const char* evtGetBaseNameAddr();
 // Scene alloc-handle getter (CTaskGame.cpp).
 // BGM stream starter (CTaskGame.cpp): volume arrives in f1.
-extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 handle, u32 a4,
-                              u32 a5, u32 a6, float volume);
+extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 handle, u32 a4,
+                              u32 a5, u32 a6);
 // Fade-volume scale source (CTaskREvent.cpp): returns a float in f1.
 extern "C" f32 evtCalcStreamVolume();
 // Second/third CfGameManager object-list getters (same scheme as

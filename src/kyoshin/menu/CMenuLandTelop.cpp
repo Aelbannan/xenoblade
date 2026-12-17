@@ -134,11 +134,8 @@ void CMenuLandTelop::Move() {
                         continue;
 
                     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)i);
-                    cf::CActorParamStatusTable* rec = &data->mStatusTable;
-                    u32 weight = 100;
-                    if (Counter_TestBit(rec, 0x8a) != 0) {
-                        weight = IdTable_SumValues(rec, 0x8a) + 100;
-                    }
+                    int weight = 100;
+                    IdTable_ApplyBonusPercent(&data->mStatusTable, 0x8a, weight);
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
@@ -157,24 +154,18 @@ void CMenuLandTelop::Move() {
 
             // Area-entry cue; volume comes from the scene BGM level.
             switch (kind) {
-            case 0: {
-                u32 heap = gmScene->getBaseHandle();
-                CTaskGame_openStream(0, "snd/adx/j04.adx", heap, 2, 1, 0,
-                                     MenuSnd_GetMasterVol_95EC());
+            case 0:
+                CTaskGame_openStream(0, "snd/adx/j04.adx", MenuSnd_GetMasterVol_95EC(),
+                                     gmScene->getBaseHandle(), 2, 1, 0);
                 break;
-            }
-            case 1: {
-                u32 heap = gmScene->getBaseHandle();
-                CTaskGame_openStream(0, "snd/adx/j05.adx", heap, 2, 1, 0x5a,
-                                     MenuSnd_GetMasterVol_95EC());
+            case 1:
+                CTaskGame_openStream(0, "snd/adx/j05.adx", MenuSnd_GetMasterVol_95EC(),
+                                     gmScene->getBaseHandle(), 2, 1, 0x5a);
                 break;
-            }
-            case 2: {
-                u32 heap = gmScene->getBaseHandle();
-                CTaskGame_openStream(0, "snd/adx/j03.adx", heap, 2, 1, 0,
-                                     0.5f * MenuSnd_GetMasterVol_95EC());
+            case 2:
+                CTaskGame_openStream(0, "snd/adx/j03.adx", 0.5f * MenuSnd_GetMasterVol_95EC(),
+                                     gmScene->getBaseHandle(), 2, 1, 0);
                 break;
-            }
             }
             mState = 3;
             break;

@@ -1328,9 +1328,8 @@ void clpEnterDetail(CCollepedia* this_) {
     this_->mSysWin.applyKind(1);
     this_->mSysWin.openPhase1();
 
-    u32 handle = mtl::MemManager::getHandleMEM2();
-    CTaskGame_openStream(0, "snd/adx/j01.adx", handle, 2, 1, 0,
-                         MenuSnd_GetMasterVol_95EC());
+    CTaskGame_openStream(0, "snd/adx/j01.adx", MenuSnd_GetMasterVol_95EC(),
+                         mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 
 // us-80257cf0
@@ -1365,9 +1364,8 @@ void clpOpenComplete(CCollepedia* this_) {
     incrementEventCounter(0x85);
     incrementEventCounter(0x86);
 
-    u32 handle = mtl::MemManager::getHandleMEM2();
-    CTaskGame_openStream(0, "snd/adx/j02.adx", handle, 2, 1, 0,
-                         MenuSnd_GetMasterVol_95EC());
+    CTaskGame_openStream(0, "snd/adx/j02.adx", MenuSnd_GetMasterVol_95EC(),
+                         mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 
 // us-80257e64

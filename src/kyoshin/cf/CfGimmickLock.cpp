@@ -130,27 +130,27 @@ void cf::CfGimmickLock::CfGimmick_Update() {
         // Key-lock presence bookkeeping: clear/set the per-lock bits
         // according to which key ids are still held by the party.
         if ((field_74 & 0x10) != 0) {
+            flag = 0;
             if ((field_66 & 0x10) != 0) {
                 if ((field_74 & 0x200) != 0) {
                     if (lockId[1] != 0) {
                         flag = 1;
                         if ((field_74 & 0x400) != 0) {
-                            if (CfGimmick_CheckFightListPlayerAlive() == 0) {
+                            if (CfGimmick_CheckFightListPlayerAlive(lockId[1]) != 0) {
                                 field_74 &= ~0x600;
                                 flag = 0;
                             }
-                        } else if (CfGimmick_CheckFightListPlayerAlive() == 0) {
+                        } else if (CfGimmick_CheckFightListPlayerAlive(lockId[1]) == 0) {
                             field_74 |= 0x400;
                         }
                     }
-                } else if (lockId[0] != 0 && CfGimmick_CheckFightListPlayerAlive() == 0) {
+                } else if (lockId[0] != 0 && CfGimmick_CheckFightListPlayerAlive(lockId[0]) == 0) {
                     field_74 = (field_74 & ~0x400) | 0x200;
                     flag = 1;
                 }
             } else {
-                flag = 0;
                 for (int i = 0; i < 4; ++i) {
-                    if (lockId[i] != 0 && CfGimmick_CheckFightListPlayerAlive() == 0) {
+                    if (lockId[i] != 0 && CfGimmick_CheckFightListPlayerAlive(lockId[i]) == 0) {
                         flag = 1;
                         break;
                     }
@@ -168,13 +168,13 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 &mCollider, &gGimmickAnchorPoint, &field_04);
             if (hit != 0) {
                 Activate();
-                if ((field_74 & 0xF00) != 0) {
+                if ((field_74 & 0x1E0) != 0) {
                     MarkSlots(0);
                     field_74 &= ~0x1E0;
                 }
             } else {
                 if ((field_74 & 2) != 0) {
-                    field_74 &= ~0x803;
+                    field_74 &= ~0x802;
                     clearManagerBinding();
                     if ((field_74 & 0x1000) != 0) {
                         if (sEneColiProbe != 0) {
@@ -228,8 +228,8 @@ cleanup:
     if ((field_74 & 1) != 0) {
         if (sEneColiProbe != 0) {
             Coli_ListRemoveNode(sEneColiProbe, &subA);
+            field_74 &= ~0x801;
         }
-        field_74 &= ~0x802;
     }
     if ((field_74 & 0x1000) != 0) {
         if (sEneColiProbe != 0) {
@@ -239,7 +239,7 @@ cleanup:
         field_1F4 = 2.0f;
     }
     if ((field_74 & 2) != 0) {
-        field_74 &= ~0x803;
+        field_74 &= ~0x802;
         clearManagerBinding();
         if ((field_74 & 0x1000) != 0) {
             if (sEneColiProbe != 0) {
@@ -249,7 +249,7 @@ cleanup:
             field_1F4 = 2.0f;
         }
     }
-    if ((field_74 & 0xF00) != 0) {
+    if ((field_74 & 0x1E0) != 0) {
         MarkSlots(0);
         field_74 &= ~0x1E0;
     }

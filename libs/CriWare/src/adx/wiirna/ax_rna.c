@@ -780,7 +780,13 @@ void criware_80399F4C(AXRNA_OBJ* _this) {
         SJ_VT(chp->sjPlay[0])->getChunk(chp->sjPlay[0], 0, 0x2000, &out);
         SJ_VT(chp->sjTs[0])->getChunk(chp->sjTs[0], 1, out.size, &chunk1);
         /* signed round-to-multiple-of-32 of the smaller chunk size */
-        m = ((chunk1.size < out.size) ? chunk1.size : out.size) / 0x20 * 0x20;
+        {
+            s32 n = out.size;
+            if (chunk1.size < n) {
+                n = chunk1.size;
+            }
+            m = n / 0x20 * 0x20;
+        }
         SJ_SplitChunk(&out, m, &out, &split1);
         SJ_VT(chp->sjPlay[0])->ungetChunk(chp->sjPlay[0], 0, &split1);
         SJ_SplitChunk(&chunk1, m, &chunk1, &split2);

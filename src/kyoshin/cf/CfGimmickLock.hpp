@@ -62,7 +62,7 @@ extern "C" void ColiSetAxisBlockRotInverse(void* region, const f32* vec, const m
 // cf::CfGameManager::getPlayer(int) is declared in "kyoshin/cf/CfGameManager.hpp".
 
 // CfGimmick-TU helpers (CfGimmick.cpp).
-extern "C" int CfGimmick_CheckFightListPlayerAlive();
+extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
 extern "C" void CfGimmick_PostGimmickName(u16 resourceId);
 extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 void CfGimmick_SetGlobalFlag8008();

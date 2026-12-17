@@ -164,59 +164,66 @@ static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
     return NULL;
 }
 
-int requestOrderConfigVoice() {
-    OrderConfigEntry* cfg;
+static OrderConfigEntry* resolveFromPlayer() {
     cf::CfObjectActor* handle = MapFx_ResolveOwner((void*)cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
-        cfg = NULL;
-    } else {
-        int sel = handle->CObjectParam_getSelfObjectId();
-        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(sel));
-        if (src == NULL) {
-            cfg = NULL;
-        } else {
-            cfg = findOrderConfig(src);
-        }
+        return NULL;
     }
-    if (cfg == NULL) {
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        int count = 0;
-        _reslist_node<cf::CfObjectActor*>* p = bm->mActorList3.mStartNodePtr->mNext;
-        _reslist_node<cf::CfObjectActor*>* list = bm->mActorList3.mStartNodePtr;
-        for (; p != list; p = p->mNext) {
-            count++;
-        }
-        if (count <= 0) {
-            cfg = NULL;
-        } else {
-            cfg = NULL;
-            reslist<cf::CfObject*>* glist = getReslistB48();
-            for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
-                cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
-                u32 val = *(u32*)static_cast<cf::CObjectState*>(gh->cf::CActorState::unk4)->getStateData();
-                if (testActorStatus(gh, &val, 0x803) != 0) {
-                    OrderConfigEntry* e = findOrderConfig(gh);
-                    if (e != NULL) {
-                        cfg = e;
-                        break;
-                    }
-                }
+    int sel = handle->CObjectParam_getSelfObjectId();
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(sel));
+    if (src == NULL) {
+        return NULL;
+    }
+    return findOrderConfig(src);
+}
+
+static OrderConfigEntry* resolveFromGimmickList() {
+    cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+    if ((s32)bm->mActorList3.size() <= 0) {
+        return NULL;
+    }
+    reslist<cf::CfObject*>* glist = getReslistB48();
+    for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
+        cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
+        u32 val = *(u32*)static_cast<cf::CObjectState*>(gh->cf::CActorState::unk4)->getStateData();
+        if (testActorStatus(gh, &val, 0x803) != 0) {
+            OrderConfigEntry* e = findOrderConfig(gh);
+            if (e != NULL) {
+                return e;
             }
         }
     }
-    s16 voiceId;
-    cf::CfObjectActor* playHandle;
-    if (cfg == NULL) {
-        voiceId = -1;
-    } else {
-        cf::CfObjectActor* h = HpVoice_FindBySubState(cfg->subStateIndex);
-        if (h == NULL) {
-            voiceId = -1;
-        } else {
-            playHandle = h;
-            voiceId = cfg->voiceId;
-        }
+    return NULL;
+}
+
+static OrderConfigEntry* resolveOrderConfig() {
+    OrderConfigEntry* cfg = resolveFromPlayer();
+    if (cfg != NULL) {
+        return cfg;
     }
+    cfg = resolveFromGimmickList();
+    if (cfg != NULL) {
+        return cfg;
+    }
+    return NULL;
+}
+
+static s16 resolveOrderVoice(cf::CfObjectActor*& playHandle) {
+    OrderConfigEntry* cfg = resolveOrderConfig();
+    if (cfg == NULL) {
+        return -1;
+    }
+    cf::CfObjectActor* h = HpVoice_FindBySubState(cfg->subStateIndex);
+    if (h == NULL) {
+        return -1;
+    }
+    playHandle = h;
+    return cfg->voiceId;
+}
+
+int requestOrderConfigVoice() {
+    cf::CfObjectActor* playHandle;
+    s16 voiceId = resolveOrderVoice(playHandle);
     if (voiceId <= 0) {
         return 0;
     }

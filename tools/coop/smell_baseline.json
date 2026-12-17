@@ -1960,7 +1960,7 @@
    "extern_c_nonlbl_def": 2,
    "goto_count": 4,
    "pseudo_member": 4,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 1,
    "self_params": 3,
    "void_ptr": 10
   },

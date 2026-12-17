@@ -113,19 +113,16 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
     }
     u32 packed = self->field_0x2F38;
     if (packed != 0) {
-        char buf[0x40];
-        u32 len = 0;
-        buf[0] = 0;
+        ml::FixStr<64> buf;
         int field1 = (packed >> 20) & 0x7F;
         int field2 = (packed >> 10) & 0x3FF;
-        Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), packed, 1, 0);
-        len += strlen(".lod");
-        strcat(buf, ".lod");
-        int size = CDeviceFile::getFileSize(buf, 1);
+        Tok_FormatStr(buf, packed, 1, 0);
+        buf += ".lod";
+        int size = CDeviceFile::getFileSize(buf.c_str(), 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             UnkRes866A0* res = CfRes_getInstPtr134();
-            if (res->field_0x2C->cmpField4Eq((ResInfoEntry*)res, Tok_Pack08(a, b)) != 0 && KyoshinHeap_GetField18() != 0) {
+            if (res->field_0x2C->cmpField4Eq((ResInfoEntry*)res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap_GetField18() != 0) {
                 self->field_0xE4 = KyoshinHeap_GetField18();
                 self->field_0x2F40 = 1;
             } else {

@@ -98,17 +98,8 @@ void sfsee_ExecHeadAnaly(SfdHandle* self) {
                 } else {
                     r3 = avplay->hdrByteRate;
                 }
-            } else if (avplay->hdrImage != 0) {
-                s32 muxVer = SFHDS_GetMuxVerNum(self);
-                if (muxVer < 0x6C) {
-                    /* fixed-point conversion via reciprocal multiply */
-                    u32 m = avplay->mpsHd.picRate << 11;
-                    s32 hi = __mulhw((s32)0x81E722C3, (s32)m);
-                    s32 x = (hi + (s32)m) >> 10;
-                    r3 = x + ((u32)x >> 31);
-                } else {
-                    r3 = avplay->mpsHd.picRate;
-                }
+            } else if (avplay->hdrImage != 0 && SFHDS_GetMuxVerNum(self) < 0x6C) {
+                r3 = (avplay->mpsHd.picRate * 2048) / 2018;
             } else {
                 r3 = avplay->mpsHd.picRate;
             }

@@ -205,7 +205,7 @@
    "deref_arith": 7,
    "ptr_arith": 10,
    "reinterpret_cast": 6,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},

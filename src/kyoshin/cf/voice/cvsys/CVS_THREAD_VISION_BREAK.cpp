@@ -88,27 +88,16 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     }
 
     // Select a voice ID from the appropriate phase table based on mPhase.
-    // h declared once ahead of the branch so its web claims a fresh saved
-    // register (retail r31) rather than reusing the dead iterator register.
-    cf::CfObjectActor* h;
-    cf::CfObjectMove* voicePtr;
-    int voiceId;
     if (self->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
-        h = self->mOwnerActor;
-        voicePtr = h;
-        voiceId = visionBreakLateVoiceIds[ml::math::mtRand(3)];
-        if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
+        if (TryRequestVoice(self, self->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             self->PlayThreadVoice();
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
-        h = self->mOwnerActor;
-        voicePtr = h;
-        voiceId = visionBreakEarlyVoiceIds[ml::math::mtRand(3)];
-        if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
+        if (TryRequestVoice(self, self->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             self->PlayThreadVoice();

@@ -733,14 +733,14 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
         // The singleton global is re-read for every statement (retail never
         // caches it across statements).
         if (id != 0 &&
-            spInstance->mEntries[row].m30 != id) {
+            (s32)spInstance->mEntries[row].m30 != (s32)id) {
             continue;
         }
         if (spInstance->mEntries[row].m2C != 0xFFFF) {
             CfSoundMan_SetSlotVolume(
                 1, spInstance->mEntries[row].m2C,
                 kind,
-                scale * spInstance->mEntries[row].m1C);
+                scale * spInstance->mEntries[row].mVolume);
         }
         if (store != 0) {
             spInstance->mEntries[row].m28 = scale;

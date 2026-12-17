@@ -1203,10 +1203,9 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(const ml::CVec3* vec, float amoun
             // Sum the incoming vector with the shared offset through
             // CVec3::operator+ (nw4r VEC3Add -> paired-single adds); the
             // copy-ctor init reproduces retail's second stack copy.
-            ml::CVec3 off(0.0f, 2.4f,
-                          0.0f);
             ml::CVec3 arg;
-            arg = *vec + off;
+            ml::CVec3 off(0.0f, 2.4f, 0.0f);
+            arg.set(*vec + off);
             CfObject::CfObject_snapMoveTarget(&arg, amount);
         } else {
             CfObject::CfObject_snapMoveTarget(vec, amount);
@@ -1237,10 +1236,9 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
             ((((u32)__cntlzw((u32)__cntlzw(flags & 0x8) >> 5)) >> 5) != 0) &&
             amount > 4.0f && gmGlobalFlag42 == 4u &&
             gmGlobalFlag44 == 1u) {
-            ml::CVec3 off(0.0f, 2.4f,
-                          0.0f);
             ml::CVec3 arg;
-            arg = *vec + off;
+            ml::CVec3 off(0.0f, 2.4f, 0.0f);
+            arg.set(*vec + off);
             CfObject::CfObject_snapMoveTarget(&arg, amount);
         } else {
             CfObject::CfObject_snapMoveTarget(vec, amount);

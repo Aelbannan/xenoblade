@@ -53,70 +53,83 @@ int SFD_Standby(void *handle) {
 int SFD_Pause(SfdPlayer *player, int pause_flag) {
     s32 action;
     s32 ret;
+    s32 cur;
+    int data0;
+    int data1;
+    int data2;
 
     if (SFLIB_CheckHn(player))
         return SFLIB_SetErr(NULL, 0xFF000142);
 
+    cur = player->pause;
     if (pause_flag == 0) {
-        if (player->pause != 0)
-            action = 0;
-        else
+        if (cur == 0)
             return 0;
+        action = 0;
     } else {
         action = 2;
-        if (player->pause == 0)
+        if (cur == 0)
             action = 1;
     }
 
     player->pause = pause_flag;
+    ret = 0;
+    switch (action) {
+    case 2:
+        if (player->state != 4)
+            break;
+        if (player->substate != 3 && player->substate != 4) {
+            ret = 0;
+            break;
+        }
+        SFTIM_Pause(player, 2);
+        {
+            int result;
+            data2 = 2;
+            result = SFTRN_CallTrtTrif(player, 7, 8, &data2, 0);
+            ret = 0;
+            if (result != 0)
+                ret = result;
+        }
+        break;
 
-    if (action == 2) {
-        ret = 0;
-        if (player->state == 4) {
-            if (player->substate == 3 || player->substate == 4) {
-                int data = 2;
-                int trt;
-                SFTIM_Pause(player, 2);
-                trt = SFTRN_CallTrtTrif(player, 7, 8, &data, 0);
-                ret = 0;
-                if (trt != 0)
-                    ret = trt;
-            } else {
-                ret = 0;
-            }
-        }
-    } else if (action == 1) {
+    case 1:
         /* Only enter pause on the first nested pause request. */
-        ret = 0;
-        if (player->pausect++ == 0) {
-            if (player->substate == 3 || player->substate == 4) {
-                int data = 1;
-                int trt;
-                SFTIM_Pause(player, 1);
-                trt = SFTRN_CallTrtTrif(player, 7, 8, &data, 0);
-                ret = 0;
-                if (trt != 0)
-                    ret = trt;
-            } else {
-                ret = 0;
-            }
+        if (player->pausect++ != 0)
+            break;
+        if (player->substate != 3 && player->substate != 4) {
+            ret = 0;
+            break;
         }
-    } else if (action == 0) {
+        SFTIM_Pause(player, 1);
+        {
+            int result;
+            data1 = 1;
+            result = SFTRN_CallTrtTrif(player, 7, 8, &data1, 0);
+            ret = 0;
+            if (result != 0)
+                ret = result;
+        }
+        break;
+
+    case 0:
         /* Only resume when the last nested pause is released. */
-        ret = 0;
-        if (--player->pausect == 0) {
-            if (player->substate == 3 || player->substate == 4) {
-                int data = 0;
-                int trt;
-                SFTIM_Pause(player, 0);
-                trt = SFTRN_CallTrtTrif(player, 7, 8, &data, 0);
-                ret = 0;
-                if (trt != 0)
-                    ret = trt;
-            } else {
-                ret = 0;
-            }
+        if (--player->pausect != 0)
+            break;
+        if (player->substate != 3 && player->substate != 4) {
+            ret = 0;
+            break;
         }
+        SFTIM_Pause(player, 0);
+        {
+            int result;
+            ret = 0;
+            data0 = 0;
+            result = SFTRN_CallTrtTrif(player, 7, 8, &data0, 0);
+            if (result != 0)
+                ret = result;
+        }
+        break;
     }
 
     player->flag = 1;
@@ -141,6 +154,7 @@ int SFPL2_Pause(SfdPlayer *p, int op) {
         {
             int data = 2;
             int result = SFTRN_CallTrtTrif(p, 7, 8, &data, 0);
+            ret = 0;
             if (result != 0)
                 ret = result;
         }
@@ -158,6 +172,7 @@ int SFPL2_Pause(SfdPlayer *p, int op) {
         {
             int data = 1;
             int result = SFTRN_CallTrtTrif(p, 7, 8, &data, 0);
+            ret = 0;
             if (result != 0)
                 ret = result;
         }
@@ -173,8 +188,11 @@ int SFPL2_Pause(SfdPlayer *p, int op) {
         }
         SFTIM_Pause(p, 0);
         {
-            int data = 0;
-            int result = SFTRN_CallTrtTrif(p, 7, 8, &data, 0);
+            int data;
+            int result;
+            ret = 0;
+            data = 0;
+            result = SFTRN_CallTrtTrif(p, 7, 8, &data, 0);
             if (result != 0)
                 ret = result;
         }

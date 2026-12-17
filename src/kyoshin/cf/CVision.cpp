@@ -230,7 +230,7 @@ void cf::CVision::reset() {
 // stripped out-of-line copy sits here, which is where retail pools -1.0f
 // (after the ctor's 0.0f, before driveVisionRingFx's 1/30).
 f32 getVisionFaderRate(CAttackParam* ref) {
-    return ref->unk2C != 0.0f ? ref->unk7C / ref->unk2C : -1.0f;
+    return ref->unk2C ? ref->unk7C / ref->unk2C : -1.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -253,11 +253,10 @@ void CVision::driveVisionRingFx() {
         field_261A4 = 0;
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0 ||
+        cf::CfGameManager::getInstance()->getE24Bit22() != 0) {
         return;
     }
-    switch (cf::CfGameManager::getInstance()->getE24Bit22()) {
-    case 0: {
     for (u32 i = 0; i < unk261C4.size(); i++) {
         CVisionU32F32U32& el = unk261C4[i];
         el.b -= 0.033333335f * gmScene->getFrameDelta();
@@ -291,22 +290,19 @@ void CVision::driveVisionRingFx() {
         if (field_261A0 != field_26194) {
             field_2619C += step;
         }
-    }
 
-    CVisionSub* subEnd = getActiveSub();
-    if (subEnd == 0) {
-        for (int pi = 0; pi < 3; pi++) {
-            cf::CfObjectActor* p =
-                MapFx_ResolveOwner(
-                    cf::CfGameManager::getPlayer(pi));
-            if (p != 0) {
-                p->ring.unk4 &= ~0x8u;
+        CVisionSub* subEnd = getActiveSub();
+        if (subEnd == 0) {
+            for (int pi = 0; pi < 3; pi++) {
+                cf::CfObjectActor* p =
+                    MapFx_ResolveOwner(
+                        cf::CfGameManager::getPlayer(pi));
+                if (p != 0) {
+                    p->ring.unk4 &= ~0x8u;
+                }
             }
+            setState(NULL);
         }
-        setState(NULL);
-    }
-    }
-    break;
     }
 }
 
@@ -1115,15 +1111,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     }
     if (sub == 0) {
         // Claim a free slot. A slot already holding this id cancels instead.
-        // The scans walk a cursor anchored at `this' (id sits at +0x04) while
-        // the hit is materialised from the live index.
-        u32 want = obj->field_0x74;
-        CVisionSub* dup;
-        if (want == 0) {
-            dup = 0;
-        } else {
-            dup = this->findSub(want);
-        }
+        CVisionSub* dup = obj->field_0x74 == 0 ? 0 : this->findSub(obj->field_0x74);
         if (dup != 0) {
             sub = 0;
         } else {
@@ -1702,7 +1690,7 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
                     }
                 }
             }
-            if (p->getRatio() == 0.0f) {
+            if (!p->getRatio()) {
                 // Timer expired: re-arm unless a pair of progress bits is half-set
                 // (started but not finished) or the effect flag is already up.
                 u32 flags = p->field_824;
@@ -1710,12 +1698,14 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
                      ((flags & 4) && !(flags & 0x80)) || ((flags & 8) && !(flags & 0x100)) ||
                      ((flags & 0x10) && !(flags & 0x200)))) {
                     // fall through to the refresh flow below
-                } else if (!(flags & 0x10000)) {
-                    resetVisionSlots(0);
-                    p->field_824 |= 0x10000;
-                    if (p->field_824 & 0x20000) {
-                        CtrlRemote_SetSharedBit(0x30e3, 0);
-                        UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
+                } else {
+                    if (!(flags & 0x10000)) {
+                        resetVisionSlots(0);
+                        p->field_824 |= 0x10000;
+                        if (p->field_824 & 0x20000) {
+                            CtrlRemote_SetSharedBit(0x30e3, 0);
+                            UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
+                        }
                     }
                     continue;
                 }

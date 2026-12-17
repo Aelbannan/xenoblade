@@ -286,22 +286,23 @@ void KizunagramRefreshRows(CPcKizunagram* pKizunagram) {
             if (pane != 0) setPaneVisible(pane, 0);
             if ((u8)n == 5) {
                 u16 touchThreshold = (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5);
-                if (CtrlRemote_TouchBitByArg(0x20) >= touchThreshold) {
-                    for (u32 k = 1; k <= 6; k++) {
-                                sprintf(buf, "on_pain%d", (u8)k);
-                        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
-                        int id = (e8 & 0xff) + 1;
-                        char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-                        nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
-                        if (p != 0) setPaneVisible(p, 0);
-                        char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
-                        nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
-                        if (p2 != 0) setPaneVisible(p2, 0);
-                        char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-                        nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
-                        if (p3 != 0) setPaneVisible(p3, 0);
-                    }
+                if (CtrlRemote_TouchBitByArg(0x20) < touchThreshold) {
+                    continue;
                 }
+            }
+            for (u32 k = 1; k <= 6; k++) {
+                sprintf(buf, "on_pain%d", (u8)k);
+                u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
+                int id = (e8 & 0xff) + 1;
+                char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+                nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
+                if (p != 0) setPaneVisible(p, 0);
+                char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+                nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
+                if (p2 != 0) setPaneVisible(p2, 0);
+                char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+                nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
+                if (p3 != 0) setPaneVisible(p3, 0);
             }
         }
     }

@@ -20,7 +20,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2185 |
+| goto | 2184 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4913 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -530,7 +530,7 @@ Top TUs by view debt:
 | src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplMove.cpp | 0 | 0 | 0 | 15 | 2 | 0 | 0 | 0 | 9 | 0 | 4 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 33 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 32 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 87 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
@@ -5715,7 +5715,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
   "asm_insn_shim": 0,
-  "goto_count": 33,
+  "goto_count": 32,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 1,

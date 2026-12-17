@@ -467,6 +467,11 @@ L_end:
     }
 }
 
+static inline s32 actorHasStatus(cf::CfObjectActor* actor, u32 id) {
+    u32 v = *actor->CActorState::unk4->getStateData();
+    return testActorStatus((u8*)actor, &v, id);
+}
+
 // Battle-start/target-sync dispatcher: after the global scenario gates,
 // resolves the current action target (own sub-object id or the enumerated
 // battle list), notifies it via vtable 0x70 / 0x2C4, then runs the
@@ -507,24 +512,11 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     // Each check keeps its own id local (retail uses a distinct stack slot
     // per store) and re-reads field_18 into a callee-saved local per use.
 L_flags:
-    cf::CfObjectActor* battle;
-    u32 f803;
-    u32 f400;
-    u32 f800;
-    u32 f806a;
-    u32 f806b;
-    u32 f803b;
-    battle = mActor;
-    f803 = *battle->CActorState::unk4->getStateData();
-    if (testActorStatus(battle, &f803, 0x803) == 0) {
+    if (actorHasStatus(mActor, 0x803) == 0) {
         return;
     }
-    battle = mActor;
-    f400 = *battle->CActorState::unk4->getStateData();
-    if (testActorStatus(battle, &f400, 0x400000) == 0) {
-        battle = mActor;
-        f800 = *battle->CActorState::unk4->getStateData();
-        if (testActorStatus(battle, &f800, 0x800000) == 0) {
+    if (actorHasStatus(mActor, 0x400000) == 0) {
+        if (actorHasStatus(mActor, 0x800000) == 0) {
             return;
         }
     }
@@ -548,35 +540,21 @@ L_flags:
         // Empty list: chase the player's current target instead.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* tgt = MapFx_ResolveOwner((u8*)findObjectById((int)player->CObjectParam_getSelfObjectId()));
-        if (tgt != 0 && tgt->CActorParam_isBattleLocked() == 0) {
-            u32 tid = *tgt->CActorState::unk4->getStateData();
-            if (testActorStatus(tgt, &tid, 0x100000) != 0) {
-                rebindHandler(player->CObjectParam_getSelfObjectId());
-                battle = mActor;
-                f806a = *battle->CActorState::unk4->getStateData();
-                if (testActorStatus(battle, &f806a, 0x806) == 0) {
-                    mActor->clearTrailer();
-                }
-            } else {
-                goto L_reset;
+        if (tgt != 0 && tgt->CActorParam_isBattleLocked() == 0 &&
+            actorHasStatus(tgt, 0x100000) != 0) {
+            rebindHandler(player->CObjectParam_getSelfObjectId());
+            if (actorHasStatus(mActor, 0x806) == 0) {
+                mActor->clearTrailer();
             }
         } else {
             // Shared tail: 0x806 picks a full state reset + target bounce,
             // otherwise 0x803 replays the landing dispatch.
-L_reset:
-            battle = mActor;
-            f806b = *battle->CActorState::unk4->getStateData();
-            if (testActorStatus(battle, &f806b, 0x806) != 0) {
-                battle->ring.queue.mSize = 0;
-                battle->ring.queue.mFront = 0;
+            if (actorHasStatus(mActor, 0x806) != 0) {
+                mActor->ring.queue.clear();
                 mActor->clearTrailer();
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
-            } else {
-                battle = mActor;
-                f803b = *battle->CActorState::unk4->getStateData();
-                if (testActorStatus(battle, &f803b, 0x803) != 0) {
-                    mActor->setStateBitMask(0x200);
-                }
+            } else if (actorHasStatus(mActor, 0x803) != 0) {
+                mActor->setStateBitMask(0x200);
             }
         }
     }
@@ -1330,11 +1308,7 @@ void cf::CfObjectImplPc::sweepReposition()
         if (mActor->CObjectParam_getSelfObjectId() == 0) {
             cf::CfObjectActor* pobj = MapFx_ResolveOwner(
                 (u8*)findObjectById((int)getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId()));
-            if (pobj == 0) {
-                return;
-            }
-            u32 id = *pobj->CActorState::unk4->getStateData();
-            if (testActorStatus((u8*)pobj, &id, 0x100000) == 0) {
+            if (pobj == 0 || actorHasStatus(pobj, 0x100000) == 0) {
                 return;
             }
             mActor->CObjectParam_signalActionEnd(pobj->field_0x74);

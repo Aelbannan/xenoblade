@@ -2122,7 +2122,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "goto_count": 33,
+   "goto_count": 32,
    "reinterpret_cast": 1,
    "void_ptr": 3
   },

@@ -2398,11 +2398,11 @@ void refreshPartyStatus() {
     const float threshold = lbl_eu_806669D8;
     for (int i = 0; i < 6; i++) {
         s32 slotVal = ids->arr2[i];
-        if (slotVal <= 0) continue;
-        if (slotVal > 13) continue;
+        if (0 >= slotVal) continue;
+        if (13 < slotVal) continue;
         B83ACCharObj* chr = (B83ACCharObj*)CtrlObjectParam_GetCharEntry((u16)slotVal);
         u32 src = *(u32*)((B83ACSrc180*)chr->field_180)->unk0C();
-        if (testActorStatus(&chr->m17c, &src, 0x1c) == 0 && chr->m17c.unk74() <= threshold) {
+        if (testActorStatus(&chr->m17c, &src, 0x1c) != 0 || chr->m17c.unk74() <= threshold) {
             chr->m17c.unk2D(1);
             chr->m17c.unk2E();
             chr->m17c.unk30();
@@ -4747,12 +4747,11 @@ void gmSpawnAfterAA2(u32 first, u32 second) {
 extern "C" void setMonoFlag(void* value) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x408, 0);
-    for (int i = 0; i < getObjField620(holder.get()); i++) {
+    for (u32 i = 0; i < (u32)getObjField620(holder.get()); i++) {
         void* obj = findObjectById(holder.get()->getObjectIdAt(i));
         cf::CfObjectModel* model = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(obj));
         if (model != 0) {
-            model->CfObjectModel_snapSubTarget((ml::CVec3*)value, 0.0f);
+            model->CfObjectModel_snapSubTarget((ml::CVec3*)value);
         }
     }
-    holder.~CfEnumListHolder();
 }

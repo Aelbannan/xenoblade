@@ -277,10 +277,12 @@ void cf::CPartsChange::notifySlotStates() {
 extern "C" void CPartsChange_SyncSlotState(cf::CPartsChange* rec, u32 idx, int flag) {
     if (rec->mField2C != 0 && rec->mField08 != 0) {
         if (rec->mField04 == 0) {
-            for (u32 i = 0; i < 0x20; i++) {
-                u8 slot = rec->mData[i];
-                if (slot != 0xFF) {
-                    rec->mField08->notifySlot(slot, 0);
+            if (rec->mField2C != 0 && rec->mField08 != 0) {
+                for (u32 i = 0; i < 0x20; i++) {
+                    u8 slot = rec->mData[i];
+                    if (slot != 0xFF) {
+                        rec->mField08->notifySlot(slot, 0);
+                    }
                 }
             }
         }

@@ -137,6 +137,6 @@ namespace cf {
         virtual void CfObject_pushRefreshValue(float f);                //0x88
         virtual void setPointEnabled(int flag);                         //0x158 map visibility
         virtual void* CfObjectModel_checkTargetNode(void* packedId);    //0x18C load map by packed id
-        virtual void CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale); //0x190 map effect flag
+        virtual void CfObjectModel_snapSubTarget(ml::CVec3* enable); //0x190 map effect flag
     };
 } // namespace cf

@@ -373,7 +373,7 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
 
 // Slot 0x190: snap the sub-model, then set or clear the map effect flag (the
 // slot's pointer argument, tested for non-null).
-void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable, float scale) {
+void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable) {
     if (mSubObj98 != 0) {
         mSubObj98->vfuncB4((u32)enable);
     }

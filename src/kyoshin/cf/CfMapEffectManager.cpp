@@ -430,7 +430,7 @@ void CfMapEffectManager::setSlotFlag(int flag) {
     }
 }
 
-void CfMapEffectManager::setPointEnabled(u8 arg) {
+void CfMapEffectManager::setPointEnabled(int arg) {
     if (sInstance == 0) return;
     for (int i = 0; i < 0x24; i++) {
         CfObjectEff* obj = sInstance->field_0x0C[i];

@@ -735,11 +735,9 @@ u32 cf::CfObjectModel::CfObjectModel_getSubFlag04() {
 // CfObject_getPosSample/70/72 below): the vtable's bare-Fv reference
 // resolves to this definition; the widened member decl in the header serves
 // call-site codegen only.
-void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale) {
+void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* enable) {
     if (this->mSubObj98 != 0) {
-        // Sub-object is itself a CfObject; forward r4/f1 untouched.
-        cf::CfObject* sub = reinterpret_cast<cf::CfObject*>(this->mSubObj98);
-        sub->CfObject_snapMoveTarget(pos, scale);
+        this->mSubObj98->vfuncB4((u32)enable);
     }
 }
 

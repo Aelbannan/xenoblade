@@ -1468,10 +1468,6 @@ public:
     virtual void unk26();
     virtual void unk27();
     virtual void unk28();
-    virtual void unk29();
-    virtual void unk2A();
-    virtual void unk2B();
-    virtual void unk2C();
     // slot 0xac: reset with a flag argument
     virtual void unk2D(int flag);
     // slot 0xb0
@@ -1507,46 +1503,6 @@ public:
     virtual void unk49();
     virtual void unk4A();
     virtual void unk4B();
-    virtual void unk4C();
-    virtual void unk4D();
-    virtual void unk4E();
-    virtual void unk4F();
-    virtual void unk50();
-    virtual void unk51();
-    virtual void unk52();
-    virtual void unk53();
-    virtual void unk54();
-    virtual void unk55();
-    virtual void unk56();
-    virtual void unk57();
-    virtual void unk58();
-    virtual void unk59();
-    virtual void unk5A();
-    virtual void unk5B();
-    virtual void unk5C();
-    virtual void unk5D();
-    virtual void unk5E();
-    virtual void unk5F();
-    virtual void unk60();
-    virtual void unk61();
-    virtual void unk62();
-    virtual void unk63();
-    virtual void unk64();
-    virtual void unk65();
-    virtual void unk66();
-    virtual void unk67();
-    virtual void unk68();
-    virtual void unk69();
-    virtual void unk6A();
-    virtual void unk6B();
-    virtual void unk6C();
-    virtual void unk6D();
-    virtual void unk6E();
-    virtual void unk6F();
-    virtual void unk70();
-    virtual void unk71();
-    virtual void unk72();
-    virtual void unk73();
     // slot 0x128: read a progress value compared against a threshold
     virtual float unk74();
 };
@@ -1557,8 +1513,6 @@ public:
     virtual void unk00();
     virtual void unk01();
     virtual void unk02();
-    virtual void unk03();
-    virtual void unk04();
     // slot 0x14: triggered with an id argument
     virtual void unk05(int arg);
 };

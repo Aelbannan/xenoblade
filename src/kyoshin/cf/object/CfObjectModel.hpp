@@ -64,7 +64,7 @@ namespace cf {
         virtual void* CfObjectModel_getAnimState();  //0x184
         virtual u32 CfObjectModel_getAnimFlags();  //0x188
         virtual void* CfObjectModel_checkTargetNode(void* arg);  //0x18C (retail returns a pointer)
-        virtual void CfObjectModel_snapSubTarget(ml::CVec3* pos, float scale);  //0x190 (retail forwards r4/f1 to sub snapMoveTarget)
+        virtual void CfObjectModel_snapSubTarget(ml::CVec3* enable);  //0x190 (retail forwards r4 to sub vfuncB4)
         virtual u32 CfObjectModel_getSubFlag04();   //0x194 (bit 4 of sub +0x7A4)
         virtual float CfObjectModel_getModelFloatA8();  //0x198 (read +0xA8)
         virtual void CfObjectModel_setModelFloatA8(float value); //0x19C (store +0xA8)
@@ -96,7 +96,7 @@ namespace cf {
         void CfObjectModel_UnkVirtualFunc15(cf::CfObject* other, const char* name) { CfObjectModel_snapToBone(other, name); } //0x1B0
         void CfObjectModel_UnkVirtualFunc16(int flag) { CfObjectModel_setBoneRotate(flag); } //0x1B4
         void CfObjectModel_UnkVirtualFunc19(int flag) { CfObjectModel_setModelVisible(flag); } //0x1C0
-        void CfObjectModel_UnkVirtualFunc7(ml::CVec3* pos, float scale) { CfObjectModel_snapSubTarget(pos, scale); } //0x190
+        void CfObjectModel_UnkVirtualFunc7(ml::CVec3* enable) { CfObjectModel_snapSubTarget(enable); } //0x190
         u32 CfObjectModel_UnkVirtualFunc8() { return CfObjectModel_getSubFlag04(); } //0x194
         float CfObjectModel_UnkVirtualFunc9() { return CfObjectModel_getModelFloatA8(); } //0x198
         void CfObjectModel_UnkVirtualFunc10(float value) { CfObjectModel_setModelFloatA8(value); } //0x19C

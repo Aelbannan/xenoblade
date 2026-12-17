@@ -440,6 +440,19 @@ void MenuSndManager::rampMasterVol() {
     }
 }
 
+static inline s32 findSlotByName(const char* path) {
+    SoundSlot* base = gmSubManager60->mSlots;
+    if (base != nullptr) {
+        for (s32 i = 0; i <= 4; i++) {
+            if ((u32)base[i].live.handle == 0xFFFFFFFF) continue;
+            if (base[i].live.name == path) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
 extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index) {
     if (index == 0) {
         // Busy if any SE slot (2..4) still holds a live handle.
@@ -459,19 +472,8 @@ extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index) {
         const char* mid = hasDot ? "" : ".adx";
         const char* fmt = "%s%s%s";
         const char* prefix = hasSlash ? "" : "snd/adx/";
-        str.format(fmt, prefix, mid, name);
-        s32 i;
-        SoundSlot* cur = gmSubManager60->mSlots;
-        if (cur == nullptr) goto notFound;
-        for (i = 0; i <= 4; i++, cur++) {
-            if ((u32)cur->live.handle == 0xFFFFFFFF) continue;
-            bool matched = (strcmp(cur->live.name.mString, str.mString) == 0);
-            if (!matched) continue;
-            goto found;
-        }
-    notFound:
-        i = -1;
-    found:
+        str.format(fmt, prefix, name, mid);
+        s32 i = findSlotByName(str.mString);
         if (i != -1) {
             SoundSlot* s = sptr(i);
             if ((u32)s->live.handle != 0xFFFFFFFF) return 0;
@@ -574,7 +576,7 @@ s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float f1, float f2, s
     const char* mid = hasDot ? "" : ".adx";
     const char* fmt = "%s%s%s";
     const char* prefix = hasSlash ? "" : "snd/adx/";
-    str.format(fmt, prefix, mid, name);
+    str.format(fmt, prefix, name, mid);
 
     // Build the play-request param block for MenuSnd_DispatchPlay_87F14 (retail store order).
     SoundPlayParams params;
@@ -700,7 +702,7 @@ common:
         const char* mid = hasDot ? "" : ".adx";
         const char* fmt = "%s%s%s";
         const char* prefix = hasSlash ? "" : "snd/adx/";
-        str.format(fmt, prefix, mid, curName);
+        str.format(fmt, prefix, curName, mid);
         match = (strcmp(str.mString, slotName) == 0);
     } else {
         match = 0;
@@ -724,6 +726,7 @@ done:
 }
 
 void MenuSnd_SilenceByName_8986C(const char* name, float vol) {
+    s32 i;
     if (name != nullptr) {
         // Build the full sound path from the input name.
         ml::FixStr<64> str;
@@ -732,27 +735,16 @@ void MenuSnd_SilenceByName_8986C(const char* name, float vol) {
         const char* mid = hasDot ? "" : ".adx";
         const char* fmt = "%s%s%s";
         const char* prefix = hasSlash ? "" : "snd/adx/";
-        str.format(fmt, prefix, mid, name);
+        str.format(fmt, prefix, name, mid);
         // Find the slot whose live name matches the formatted path.
-        s32 i;
-        SoundSlot* cur = gmSubManager60->mSlots;
-        if (cur == nullptr) goto notFound;
-        for (i = 0; i <= 4; i++, cur++) {
-            if ((u32)cur->live.handle == 0xFFFFFFFF) continue;
-            bool matched = (strcmp(cur->live.name.mString, str.mString) == 0);
-            if (!matched) continue;
-            goto found;
-        }
-    notFound:
-        i = -1;
-    found:
+        i = findSlotByName(str.mString);
         if (i != -1) {
             SoundSlot* s = sptr(i);
             if (s != nullptr) MenuSnd_StopSlot_882AC(s, vol, 2);
         }
     } else {
         // No name: stop/clear the three SE slots (2..4).
-        for (s32 i = 2; i <= 4; i++) {
+        for (i = 2; i <= 4; i++) {
             SoundSlot* s = sptr(i);
             if (s != nullptr) MenuSnd_StopSlot_882AC(s, vol, 2);
         }

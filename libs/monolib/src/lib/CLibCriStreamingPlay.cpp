@@ -62,13 +62,15 @@ static inline void applyPause(StreamEntry* entry) {
 // Inlined by MWCC into every caller (retail inlines the loop).
 static int lookupVolume(int volDb) {
     const int* table = reinterpret_cast<const int*>(sVolumeDbTable);
-    int lo;
+    int v3;
     int hi;
+    int lo;
     while ((hi = table[0]) >= 0) {
         if (volDb >= hi) return table[1];
         lo = table[2];
         if (volDb > lo) {
-            return table[3] + (int)((float)(table[1] - table[3]) * (float)(volDb - lo) / (float)(hi - lo));
+            v3 = table[3];
+            return v3 + (int)((float)(table[1] - v3) * (float)(volDb - lo) / (float)(hi - lo));
         }
         table += 2;
     }

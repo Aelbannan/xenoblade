@@ -751,7 +751,7 @@ void driveTalkIntro(CTalkWindow* self) {
                     if ((src->mTalkC4->mData.mSubA.mField00 & 0x80) != 0) return;
                     src->mVoice->play(1, 0);
                     int page = src->mTalkC4->getAnimModelId();
-                    if (page < 0x21 || (u32)page > 0x26) {
+                    if (page < 0x21 || 0x26 < page) {
                         startAnimSlot(src->mTalkC4, 0x1f, 0, -1, 0);
                     }
                 }

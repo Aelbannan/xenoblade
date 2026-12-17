@@ -926,14 +926,7 @@ bool CDeviceFont::wkStandbyLogout() {
         }
         node = node->mNext;
     }
-    node = mInfoList.mStartNodePtr->mNext;
-    while (node != mInfoList.mStartNodePtr) {
-        CDeviceFontInfoListNode* prev = node;
-        node = node->mNext;
-        prev->mNext = 0;
-    }
-    mInfoList.mStartNodePtr->mNext = mInfoList.mStartNodePtr;
-    mInfoList.mStartNodePtr->mPrev = mInfoList.mStartNodePtr;
+    mInfoList.clear();
     return CWorkThread::wkStandbyLogout();
 
 logout_fail:

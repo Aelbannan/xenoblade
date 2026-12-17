@@ -869,40 +869,48 @@ done:
 // ---------------------------------------------------------------------------
 // sfmpv_ConcatSub
 // ---------------------------------------------------------------------------
+static s32 sfmpv_CalcConcatSubTc(SfdTc* e00, SfdMpvHdInfo* hd) {
+    if (e00->flag == 0) {
+        return 0;
+    } else {
+        s32 tc[8];
+        s32 t1;
+        s32 t2;
+        sfmpv_NextTc(&e00->field_0x04, tc);
+        tc[6] = 0;
+        SFTIM_Tc2Time(tc, &t1, &t2);
+        return t1 - (s32)hd->w[9];
+    }
+}
+
+static s32 sfmpv_CalcConcatSubSmpl(SfdHandle* sfd) {
+    u32 p = *(u32*)sfd;
+    s32 lastSmpl;
+    s32 val;
+    s32 dlm;
+    /* sample-rate mismatch: synthesize a 44100-based conversion rate */
+    if (*(u32*)(p + 0xc) != (u32)&lbl_eu_8051C4E0) {
+        lastSmpl = 0;
+        val = 0x10000 - 0x53bc;
+    } else if (SFCON_ReadTotSmplQue(sfd, &lastSmpl, &val) == 0) {
+        return -1;
+    }
+    sfd->tim.concat.field_0x90 += lastSmpl;
+    dlm = UTY_MulDiv(sfd->tim.concat.field_0x90, (s32)sfd->tim.hdInfo.w[10], val) - sfd->tim.concat.time;
+    if (dlm < 0) {
+        dlm = 0;
+    }
+    return dlm;
+}
+
 s32 sfmpv_ConcatSub(SfdHandle* self) {
     u8* shc;
     s32 dlm;
     shc = (u8*)self->trn[2].hdr;
     if (SFSET_GetCond(self, 6) == 0) {
-        SfdTc* e00 = &self->tim.tcA;
-        if (e00->flag == 0) {
-            dlm = 0;
-        } else {
-            s32 tc[8];
-            s32 t2;
-            s32 t1;
-            sfmpv_NextTc(&e00->field_0x04, tc);
-            tc[6] = 0;
-            SFTIM_Tc2Time(tc, &t1, &t2);
-            dlm = t1 - (s32)self->tim.hdInfo.w[9];
-        }
+        dlm = sfmpv_CalcConcatSubTc(&self->tim.tcA, &self->tim.hdInfo);
     } else {
-        u32 p = *(u32*)self;
-        s32 lastSmpl;
-        s32 val;
-        /* sample-rate mismatch: synthesize a 44100-based conversion rate */
-        if (*(u32*)(p + 0xc) != (u32)&lbl_eu_8051C4E0) {
-            lastSmpl = 0;
-            val = 0x10000 - 0x53bc;
-        } else if (SFCON_ReadTotSmplQue(self, &lastSmpl, &val) == 0) {
-            dlm = -1;
-            goto check;
-        }
-        self->tim.concat.field_0x90 += lastSmpl;
-        if ((dlm = UTY_MulDiv(self->tim.concat.field_0x90, (s32)self->tim.hdInfo.w[10], val) - self->tim.concat.time) < 0) {
-            dlm = 0;
-        }
-    check:
+        dlm = sfmpv_CalcConcatSubSmpl(self);
         if (dlm < 0) {
             return -1;
         }

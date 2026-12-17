@@ -614,22 +614,21 @@ void ADXB_EvokeDecode(ADXB* adxb) {
     if (maxBlks > decodeEnd) maxBlks = decodeEnd;
 
     if (blkSmpl == 2) {
+        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
+        s16* rbuf = lbuf + adxb->chByte;
         void* pd = adxb->pd;
-        ADXPD_EntrySte(pd, adxb->data, maxBlks << 1,
-            (void*)(adxb->pcmBase + (adxb->pcmOfst << 1)),
-            (void*)(adxb->pcmBase + (adxb->pcmOfst << 1) + (adxb->chByte << 1)));
+        ADXPD_EntrySte(pd, adxb->data, maxBlks << 1, lbuf, rbuf);
         ADXPD_Start(pd);
     } else if ((s32)adxb->field_0xe0 != 0) {
+        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
+        s16* rbuf = lbuf + adxb->chByte;
         void* pd = adxb->pd;
-        ADXPD_EntryPl2(pd, adxb->data, maxBlks,
-            (void*)(adxb->pcmBase + (adxb->pcmOfst << 1)),
-            (void*)(adxb->pcmBase + (adxb->pcmOfst << 1) + (adxb->chByte << 1)));
+        ADXPD_EntryPl2(pd, adxb->data, maxBlks, lbuf, rbuf);
         ADXPD_Start(pd);
     } else {
+        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
         void* pd = adxb->pd;
-        ADXPD_EntryMono(pd, adxb->data, maxBlks,
-            (void*)(adxb->pcmBase + (adxb->pcmOfst << 1)),
-            NULL);
+        ADXPD_EntryMono(pd, adxb->data, maxBlks, lbuf, NULL);
         ADXPD_Start(pd);
     }
 }

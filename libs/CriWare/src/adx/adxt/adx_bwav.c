@@ -220,8 +220,10 @@ void ADXB_ExecOneWav16(struct AdxBwav* self)
 void ADXB_ExecOneWav8(struct AdxBwav* self)
 {
     u8* src;
+    s16* dst1;
+    s16* dst2;
+    s32 i;
     s32 w;
-    s8 ch;
 
     src = (u8*)self->field_0x48;
     if (self->field_0x4 == 1) {
@@ -237,24 +239,20 @@ void ADXB_ExecOneWav8(struct AdxBwav* self)
             if (w > self->field_0x4C)
                 w = self->field_0x4C;
 
-            ch = self->field_0xE;
-            if (ch == 2) {
-                s16* dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
-                s16* dst2 = (s16*)((u8*)self->field_0x5C + ((self->field_0x68 + self->field_0x64) << 1));
-                s32 i;
+            dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
+            if (self->field_0xE == 2) {
+                dst2 = (s16*)((u8*)self->field_0x5C + ((self->field_0x64 + self->field_0x68) << 1));
                 for (i = 0; i < w; i++) {
                     dst1[i] = (u16)(u8)(src[2 * i] - 0x80) << 8;
                     dst2[i] = (u16)(u8)(src[2 * i + 1] - 0x80) << 8;
                 }
             } else {
-                s16* dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
-                s32 i;
                 for (i = 0; i < w; i++)
                     dst1[i] = (u16)(u8)(src[i] - 0x80) << 8;
             }
             self->field_0x90 = (u32)w;
+            self->field_0x94 = (u32)(w * self->field_0xE);
             self->field_0x4 = 2;
-            self->field_0x94 = (u32)(self->field_0xE * w);
         }
     }
 
@@ -271,8 +269,10 @@ void ADXB_ExecOneWav8(struct AdxBwav* self)
 void ADXB_ExecOneWav4(struct AdxBwav* self)
 {
     u8* src;
+    s16* dst1;
+    s16* dst2;
+    s32 i;
     s32 w;
-    s8 ch;
 
     src = (u8*)self->field_0x48;
     if (self->field_0x4 == 1) {
@@ -288,24 +288,20 @@ void ADXB_ExecOneWav4(struct AdxBwav* self)
             if (w > self->field_0x4C)
                 w = self->field_0x4C;
 
-            ch = self->field_0xE;
-            if (ch == 2) {
-                s16* dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
-                s16* dst2 = (s16*)((u8*)self->field_0x5C + ((self->field_0x68 + self->field_0x64) << 1));
-                s32 i;
+            dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
+            if (self->field_0xE == 2) {
+                dst2 = (s16*)((u8*)self->field_0x5C + ((self->field_0x64 + self->field_0x68) << 1));
                 for (i = 0; i < w; i++) {
                     dst1[i] = (u16)(src[4 * i] | (src[4 * i + 2] << 8));
                     dst2[i] = (u16)(src[4 * i + 1] | (src[4 * i + 3] << 8));
                 }
             } else {
-                s16* dst1 = (s16*)((u8*)self->field_0x5C + (self->field_0x68 << 1));
-                s32 i;
                 for (i = 0; i < w; i++)
                     dst1[i] = (u16)(src[2 * i] | (src[2 * i + 1] << 8));
             }
             self->field_0x90 = (u32)w;
-            self->field_0x4 = 2;
             self->field_0x94 = (u32)(self->field_0xE * (w << 1));
+            self->field_0x4 = 2;
         }
     }
 

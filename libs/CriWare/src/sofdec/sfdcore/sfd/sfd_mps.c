@@ -936,11 +936,32 @@ int sfmps_CopyDstBuft(SfdHandle* self, s32 stream_kind, s32 buf, s32 size, s64 p
 
     return 1;
 }
+static s32 sfmps_IsEndcode(SfdHandle* sfd, s32 delim) {
+    if (delim != 0x80000)
+        return 0;
+    if (SFCON_IsEndcodeSkip(sfd) != 0 || SFCON_IsSystemEndcodeSkip(sfd) != 0)
+        return 0;
+    return 1;
+}
+
+static s32 sfmps_ChkTerm(SfdHandle* sfd) {
+    if (SFBUF_GetTermFlg(sfd, sfd->trn[1].bufIdx) == 1) {
+        SFTRN_SetTermFlg(sfd, 1, 1);
+        if (sfd->trn[1].vidIdx != 8)
+            SFBUF_SetTermFlg(sfd, sfd->trn[1].vidIdx, 1);
+        if (sfd->trn[1].termIdx != 8)
+            SFBUF_SetTermFlg(sfd, sfd->trn[1].termIdx, 1);
+        if (sfd->trn[1].usrIdx != 8)
+            SFBUF_SetTermFlg(sfd, sfd->trn[1].usrIdx, 1);
+        return 1;
+    }
+    return 0;
+}
+
 int sfmps_ChkSupply(SfdHandle* self, s32 buf, s32 size, s32 a5) {
     SfdMps* mps_sub;
     s32 stream_idx;
     int delim;
-    int endflg;
 
     mps_sub = self->trn[1].hdr;
     stream_idx = self->trn[1].bufIdx;
@@ -961,19 +982,7 @@ int sfmps_ChkSupply(SfdHandle* self, s32 buf, s32 size, s32 a5) {
         delim = 0;
     }
 
-    /* exact retail shape: negated tests, innermost flag assigned as a
-       negation (MWCC: beq->li 1 / fallthrough li 0) */
-    if (delim == 0x80000) {
-        if (!SFCON_IsEndcodeSkip(self)) {
-            endflg = !SFCON_IsSystemEndcodeSkip(self);
-        } else {
-            endflg = 0;
-        }
-    } else {
-        endflg = 0;
-    }
-
-    if (endflg) {
+    if (sfmps_IsEndcode(self, delim)) {
         SFTRN_SetTermFlg(self, 1, 1);
         if (self->trn[1].vidIdx != 8)
             SFBUF_SetTermFlg(self, self->trn[1].vidIdx, 1);
@@ -985,29 +994,13 @@ int sfmps_ChkSupply(SfdHandle* self, s32 buf, s32 size, s32 a5) {
     }
 
     if (a5 < 4) {
-        if (SFBUF_GetTermFlg(self, stream_idx) == 1) {
-            SFTRN_SetTermFlg(self, 1, 1);
-            if (self->trn[1].vidIdx != 8)
-                SFBUF_SetTermFlg(self, self->trn[1].vidIdx, 1);
-            if (self->trn[1].termIdx != 8)
-                SFBUF_SetTermFlg(self, self->trn[1].termIdx, 1);
-            if (self->trn[1].usrIdx != 8)
-                SFBUF_SetTermFlg(self, self->trn[1].usrIdx, 1);
+        if (sfmps_ChkTerm(self) != 0)
             return 0;
-        }
     }
 
     if (size < 0x40) {
         if (delim == 0x10000 || delim == 0x40000) {
-            if (SFBUF_GetTermFlg(self, stream_idx) == 1) {
-                SFTRN_SetTermFlg(self, 1, 1);
-                if (self->trn[1].vidIdx != 8)
-                    SFBUF_SetTermFlg(self, self->trn[1].vidIdx, 1);
-                if (self->trn[1].termIdx != 8)
-                    SFBUF_SetTermFlg(self, self->trn[1].termIdx, 1);
-                if (self->trn[1].usrIdx != 8)
-                    SFBUF_SetTermFlg(self, self->trn[1].usrIdx, 1);
-            }
+            sfmps_ChkTerm(self);
             return 0;
         }
         return 1;

@@ -819,12 +819,10 @@ void CfSoundMan_PlayFailHook() {}
 // condition test, matching the retail layout.
 static inline CfSoundSlot* findFreeSlot() {
     CfSoundSlot* p = gCfSoundSlots.mSlots;
-    CfSoundSlot* end = p + 64;
-    while (p != end) {
+    for (; p != gCfSoundSlots.mSlots + 64; p++) {
         if (p->mId == 0xFFFF) {
             return p;
         }
-        p++;
     }
     return 0;
 }
@@ -840,8 +838,8 @@ static inline CfSoundSlot* findFreeSlot() {
 u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                              u32 fadeFrames, CfSoundSlot* slotParam) {
     CfSoundRecord* rec = this;
-    u32 slotId = (1 << 16) - 1;
     bool idValid = (id != -1);
+    u32 slotId = (1 << 16) - 1;
     if ((rec->mFlag & 1) == 0) {
         return slotId;
     }
@@ -870,9 +868,7 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                 slot->mId = slotId;
                 slot->field_0x20 = (u32)rec;
                 slot->field_0x24 = (u32)id;
-                if (rec != 0) {
-                    slot->field_0x2E = rec->field_0x1C;
-                }
+                slot->field_0x2E = (rec != 0) ? rec->field_0x1C : -1;
             }
             if (fadeFrames != 0) {
                 slot->mHandle.SetVolume(0.0f, 0);

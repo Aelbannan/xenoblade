@@ -123,22 +123,24 @@ void* adxt_Create(s32 numChan, void* work, s32 workEnd) {
         ADXERR_CallErrFunc1_(adxt_mes);
         return NULL;
     }
-    p = lbl_eu_805E26E8;
-    for (idx = 0; idx < 16; idx++) {
-        if ((s8)*p == 0) {
-            break;
+    {
+        ADXT_OBJ_* tbl = (ADXT_OBJ_*)lbl_eu_805E26E8;
+        for (idx = 0; idx < 16; idx++) {
+            if ((s8)tbl[idx].active == 0) {
+                break;
+            }
         }
-        p += 0xC4;
+        if (idx == 16) {
+            ADXERR_CallErrFunc1_(adxt_mes + 0x27);
+            return NULL;
+        }
+        h = &tbl[idx];
     }
-    if (idx == 16) {
-        ADXERR_CallErrFunc1_(adxt_mes + 0x27);
-        return NULL;
-    }
-    h = (ADXT_OBJ_*)p;
     memset(h, 0, 0xC4);
+    h->numChan = (u8)numChan;
     /* carve the work area: per-channel blocks then the shared region */
-    h->workBase = aligned + numChan * 0x60C0;
-    h->workSize = (u32)(((end - numChan * 0x60C0) - 0x124) / 0x800) << 11;
+    h->workBase = aligned + ((numChan * 0x3060) << 1);
+    h->workSize = (u32)(((end - ((numChan * 0x3060) << 1)) - 0x124) / 0x800) << 11;
     if ((s32)h->workSize < 0) {
         ADXERR_CallErrFunc1_(adxt_mes + 0x50);
         return NULL;
@@ -154,13 +156,13 @@ void* adxt_Create(s32 numChan, void* work, s32 workEnd) {
         adxt_Destroy(h);
         return NULL;
     }
-    h->stm = ADXSTM_Create(NULL, 0);
+    h->stm = ADXSTM_Create(h->mainSj, 0);
     if (h->stm == NULL) {
         adxt_Destroy(h);
         return NULL;
     }
     for (i = 0; i < numChan; i++) {
-        h->chans[i] = SJRBF_Create(h->alignedWork + h->f34 * 2 * i, h->f30 * 2,
+        h->chans[i] = SJRBF_Create(h->alignedWork + (h->f34 * i) * 2, h->f30 * 2,
                                    (h->f34 - h->f30) * 2);
         if (h->chans[i] == NULL) {
             adxt_Destroy(h);

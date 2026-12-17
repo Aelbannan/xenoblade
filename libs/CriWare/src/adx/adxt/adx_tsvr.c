@@ -199,11 +199,12 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
     s16 posA;
     s16 posB;
     s32 oldA;
+    s32 splitB;
     s32 res1;
     s32 res2;
 
-    dec = tsvr->field_0x14;
     sjd = tsvr->sjd;
+    dec = tsvr->field_0x14;
 
     if ((s8)tsvr->field_0x98 == 0) {
         return;
@@ -235,7 +236,7 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
             res2 = ADX_ScanInfoCodeWav((const u8*)info18.data, info18.len, (u16*)&posB);
         }
     } else {
-        res1 = ADX_ScanInfoCode((const u16*)info28.data + oldA, info28.len - oldA, (u16*)&posA);
+        res1 = ADX_ScanInfoCode((const u16*)((const u8*)info28.data + oldA), info28.len - oldA, (u16*)&posA);
         if (res1 == 0) {
             res2 = -1;
         } else {
@@ -243,11 +244,13 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
         }
     }
 
+    oldA += posA;
+    splitB = posB;
     if (res1 != 0 && res2 != 0) {
         // Metadata found in both chunks: unlink playback and release everything.
-        ADXT_SetLnkSw(tsvr, 0);
         dec->vtable->func_0x1C(dec, 1, &info18);
         dec->vtable->func_0x1C(dec, 1, &info28);
+        ADXT_SetLnkSw(tsvr, 0);
         ADXCRS_Unlock();
         return;
     }
@@ -255,13 +258,13 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
     if (res1 == 0) {
         // No metadata in the first chunk: keep chunk 18 whole, trim chunk 28.
         dec->vtable->func_0x1C(dec, 1, &info18);
-        SJ_SplitChunk(&info28, oldA + posA, &info28, &info20);
+        SJ_SplitChunk(&info28, oldA, &info28, &info20);
         dec->vtable->func_0x20(dec, 0, &info28);
         dec->vtable->func_0x1C(dec, 1, &info20);
     } else {
         // Metadata in the first chunk: commit chunk 28 whole, trim chunk 18.
         dec->vtable->func_0x20(dec, 0, &info28);
-        SJ_SplitChunk(&info18, posB, &info18, &info10);
+        SJ_SplitChunk(&info18, splitB, &info18, &info10);
         dec->vtable->func_0x20(dec, 0, &info18);
         dec->vtable->func_0x1C(dec, 1, &info10);
     }

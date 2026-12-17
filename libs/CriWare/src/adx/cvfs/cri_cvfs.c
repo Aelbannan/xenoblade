@@ -445,11 +445,12 @@ s32 cvFsGetFileSize(const char *fname) {
     if (ifn == NULL) {
         CVFS_ERR("cvFsGetFileSize #3:device not found");
     }
-    if (ifn->GetFileSize == NULL) {
+    if (ifn->GetFileSize != NULL) {
+        return ifn->GetFileSize(name);
+    } else {
         CVFS_ERR("cvFsGetFileSize #4:vtbl error");
         return 0;
     }
-    return ifn->GetFileSize(name);
 }
 
 // name-guess: these public cvFs entry points are named by their error

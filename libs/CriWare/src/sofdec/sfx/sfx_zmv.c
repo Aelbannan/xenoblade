@@ -174,11 +174,10 @@ void SFXZ_MakeCnvZTbl(void* self, s32 a, void* buf) {
 #define SFXZ_FILL_Z32_RAMP(dPtr) \
     do { \
         s32 i_; \
-        u32 step_; \
-        if (f0 >= 0x10000U) { \
+        if (f0 == 0x80000000U) { \
             f0 = 0x7FFFFFFFU; \
         } \
-        if (f1 >= 0x10000U) { \
+        if (f1 == 0x80000000U) { \
             f1 = 0x7FFFFFFFU; \
         } \
         for (i_ = 0; i_ < 9; i_++) { \
@@ -188,13 +187,12 @@ void SFXZ_MakeCnvZTbl(void* self, s32 a, void* buf) {
             (dPtr)[i_] = f1; \
         } \
         if (f1 == f0) { \
-            for (i_ = 17; i_ < 223; i_++) { \
+            for (i_ = 17; i_ < 224; i_++) { \
                 (dPtr)[i_] = f1; \
             } \
         } else { \
-            step_ = (f0 - f1) / 207U; \
-            for (i_ = 17; i_ < 223; i_++) { \
-                (dPtr)[i_] = f1 + (u32)(i_ - 17) * step_; \
+            for (i_ = 17; i_ < 224; i_++) { \
+                (dPtr)[i_] = f1 + (u32)(i_ - 17) * ((f0 - f1) / 207U); \
             } \
         } \
         for (i_ = 224; i_ < 240; i_++) { \

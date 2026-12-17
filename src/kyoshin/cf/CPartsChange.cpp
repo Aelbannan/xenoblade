@@ -442,10 +442,10 @@ void cf::CPartsChangeMan::FlushChangeList() {
     }
     mElemCount = 0;
     mNearCount = 0;
-    mPartyList.clearList();
+    mPartyList.clear();
     memset(mWork, 0, sizeof(mWork));
-    mFieldB272 = 5;
     mFieldB270 = 1;
+    mFieldB272 = 5;
     mFieldB274 = 0;
     sPartsChangeLoadState = 0;
 }

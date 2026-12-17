@@ -1282,7 +1282,12 @@ ResInfoTable::ResInfoTable() {
 // vtables this TU owns in retail are compiler-emitted from the ctor.
 // ============================================================
 ResInfoTable::~ResInfoTable() {
-    mResList.destroyList();
+    mResList.clear();
+    if (mResList.unk1C == false && mResList.mList != NULL) {
+        delete[] mResList.mList;
+        mResList.mList = NULL;
+    }
+    mResList.mCapacity = 0;
 }
 
 extern "C" void __dt__80067670(u8* self) {

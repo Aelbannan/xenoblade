@@ -750,14 +750,7 @@ update:
         u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
         u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
         CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
-        u32 c1 = *(u32*)&color->g;
-        u32 c0 = *(u32*)&color->r;
-        e->wid = c0;
-        e->unk8 = c1;
-        u32 c3 = *(u32*)&color->a;
-        u32 c2 = *(u32*)&color->b;
-        e->unkC = c2;
-        e->unk10 = c3;
+        *(ml::CCol4*)&e->wid = *color;
         dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x2);
     }
 end:

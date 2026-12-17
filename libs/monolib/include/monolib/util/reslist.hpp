@@ -364,7 +364,7 @@ public:
     }
 
     void destroyList(){
-        this->clearList();
+        this->clear();
         if (this->unk1C == false && this->mList != nullptr) {
             delete[](this->mList);
             this->mList = nullptr;

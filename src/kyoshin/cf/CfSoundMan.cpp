@@ -1010,13 +1010,7 @@ u32 CfSoundRecord::playSoundSimple(s32 param, u32 soundId,
         slot->field_0x2A |= 1;
         slot->mSoundId = sndId;
         CfSoundActorPos* pos = src->getPosition();
-        // Load/store pair: MWCC loads the +4 word into r0 first, then the
-        // +0 word into r4, storing +0 before +4.
-        u32 v1 = pos->field_0x04;
-        u32 v0 = pos->field_0x00;
-        slot->field_0x08 = v0;
-        slot->field_0x0C = v1;
-        slot->field_0x10 = pos->field_0x08;
+        *(ml::CVec3*)&slot->field_0x08 = *(const ml::CVec3*)pos;
         slot->field_0x18 = gain2;
         slot->field_0x1C = gain1;
         slot->updateSlot();

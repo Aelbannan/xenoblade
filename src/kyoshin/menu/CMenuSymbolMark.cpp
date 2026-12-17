@@ -632,29 +632,26 @@ void SymMark_Place(
 // actors are polled (vtable 0x160 gate for ids 9-10) and their measured
 // values (vtable 0x12C / 0xAC) are forwarded to SymMark_Place.
 void CMenuSymbolMark::SymMark_Refresh() {
-    nw4r::math::MTX34* value12c;
-    u32 zero = 0;
-    u8 i;
-    for (i = 0; i < this->mEntryCount; i++) {
-        SymbolMarkEntry* entry = &this->mEntries[i];
+    SymbolMarkEntry* entry;
+    for (u8 i = 0; i < this->mEntryCount; i++) {
+        entry = &this->mEntries[i];
         if (entry->flag1 != 0) {
             cf::CfObject* actor = (cf::CfObject*)findObjectById(entry->nameId);
             if (actor == 0) {
-                entry->flag0 = zero;
+                entry->flag0 = 0;
                 continue;
             }
             // kindId == 9 or 10: gate on the actor's live flag (vtable 0x160).
             if ((entry->kindId - 9) <= 1 && actor->CfObject_checkSubReady() == 0) {
-                entry->flag0 = zero;
+                entry->flag0 = 0;
                 continue;
             }
-            value12c = actor->CfObject_getPosSample(100);
-            Vec* valueAC = (Vec*)actor->CfObject_getPosVector();
-            SymMark_Place(this, entry, (nw4r::math::VEC3*)valueAC,
-                          value12c, zero);
+            SymMark_Place(this, entry,
+                          (nw4r::math::VEC3*)actor->CfObject_getPosVector(),
+                          actor->CfObject_getPosSample(100), 0);
         } else {
             SymMark_Place(this, entry, (nw4r::math::VEC3*)&entry->worldX,
-                          entry->posSample, zero);
+                          entry->posSample, 0);
         }
     }
 }

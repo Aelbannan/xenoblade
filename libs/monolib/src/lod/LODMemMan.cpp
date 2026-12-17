@@ -2191,9 +2191,11 @@ void LOD::UnkClass_8046D144::unlinkElement(LODElem20* elem) {
         // Mid-list removal: walk from the head via +0x1A indices until the
         // predecessor of `elem` is found.  The sentinel is kept live across
         // the loop; field_0x4 and elem->field_0x16 are re-read per iteration.
+        u32 sentinel;
         s16 elemIdx = elem->field_0x1A;
         int idx = field_0x10->field_0x1A;
-        while (idx != sLodLinkSentinel[0]) {
+        sentinel = sLodLinkSentinel[0];
+        while ((u32)idx != sentinel) {
             LODElem20* p = &field_0x4[idx];
             if (p->field_0x16 == elemIdx) {
                 p->field_0x16 = elem->field_0x16;

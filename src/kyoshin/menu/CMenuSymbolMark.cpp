@@ -63,25 +63,21 @@ extern u8 lbl_eu_80526354[];
 // SymMark_AddTouchMark tail (unused here).
 int SymMark_IsNew(u32 regionBase) {
     (void)regionBase;
-    // Both table bases are hoisted into nonvolatile address registers by MWCC.
-    // Both table bases are hoisted into nonvolatile address registers by MWCC.
-    const char* str = (const char*)&sSymbolMarkStrings[0];
-    u32* tbl = gQuestBdatTables;
+    const char* str;
+    u32* tbl;
+    tbl = gQuestBdatTables;
+    str = (const char*)&sSymbolMarkStrings[0];
     for (u32 rank = 1; rank < 0x1b; rank++) {
-        u32 start = GetU16PairEntry((u16)rank);
-        if ((u16)start == 0) {
+        u16 start = GetU16PairEntry((u16)rank);
+        if (start == 0) {
             continue;
         }
-        u32 end = (u16)GetU16PairEntry((u16)(rank + 1));
-        for (u32 id = start; (u16)id < end; id++) {
-            u32 kind = (u8)CtrlRemote_TouchBitByArg((u16)id + 0x220);
-            u32 check = 0;
-            if (kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) {
-                check = 1;
-            }
-            if (check != 0 &&
-                (u8)BdatGetU8Direct((const void*)tbl[SearchThresholdIdx((u16)id)],
-                                  str + 0x2f, (u16)id) == 1) {
+        u16 end = GetU16PairEntry((u16)(rank + 1));
+        for (u16 id = start; id < end; id++) {
+            u32 kind = (u8)CtrlRemote_TouchBitByArg(id + 0x220);
+            if ((kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) != 0 &&
+                (u8)BdatGetU8Direct((const void*)tbl[SearchThresholdIdx(id)],
+                                  str + 0x2f, id) == 1) {
                 return 1;
             }
         }

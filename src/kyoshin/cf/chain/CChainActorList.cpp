@@ -370,9 +370,8 @@ static cf::CChainActor* findActorByTarget(u32 key, cf::CChainActorList* actorLis
 static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other,
                            cf::CfObjectActor* target) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
-    for (ActorIter it = actorList->mChainActorList.begin(),
-                   end = actorList->mChainActorList.end();
-         it != end; ++it) {
+    for (ActorIter it = actorList->mChainActorList.begin();
+         it != actorList->mChainActorList.end(); ++it) {
         if ((*it)->isChainableWith(target) != 0) {
             if ((*it)->checkReady(
                     target->CObjectParam_getSelfObjectId()) != 0) {

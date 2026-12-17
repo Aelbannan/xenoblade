@@ -854,8 +854,8 @@ void CtrlNpcTurnToTarget(cf::CtrlNpc* npc) {
     ml::CVec3 v = *tgt - *posm;
     f32 f1;
     // Far: aim at the target; close: wander.
-    if (v.x * v.x + v.z * v.z >=
-        0.8f * (npc->field_D4 * npc->field_D4)) {
+    f32 radSq = 0.8f * (npc->field_D4 * npc->field_D4);
+    if (v.x * v.x + v.z * v.z >= radSq) {
         // Jittered aim; the angle stays in a callee-saved float across the
         // rand call, and the rand int promotes straight to double like
         // retail's __cvt_s2d sequence.
@@ -863,18 +863,19 @@ void CtrlNpcTurnToTarget(cf::CtrlNpc* npc) {
         f32 jitA = ml::pi * ml::math::mtRand(-30, 30);
         npc->mTurnTimer = 0x10;
         f32 jitB = 0.01f * jitA;
-        jitB += ang;
-        f1 = jitB;
+        f1 = ang + jitB;
     } else {
         // Continue the current turn while the timer runs.
         if (npc->mWanderTimer != 0) {
-            // Retail evaluates the rand int-to-double conversion before the
+            // Retail evaluates the rand int-to-float conversion before the
             // _vD8() virtual call (the value lives in f31 across the call).
-            double rnd = ml::math::mtRand(60);
+            f32 rnd = ml::math::mtRand(60);
             f32 base = 180.0f + reinterpret_cast<cf::CfObject*>(npc->mField28)->CfObject_getScaledAngle();
-            f1 = (base + rnd) * ml::deg2rad;
+            f1 = base + rnd;
+            f1 *= ml::deg2rad;
         } else {
-            f1 = ml::math::mtRand(360) * ml::deg2rad;
+            f1 = ml::math::mtRand(360);
+            f1 *= ml::deg2rad;
         }
         npc->mTurnTimer = 0;
     }

@@ -1391,28 +1391,31 @@ int spawnParty(VMThread* pThread, int handle, int retType) {
         arg2 = 0;
         idx = 3;
     } else {
-        VMArg* ptr2 = vmArgPtrGet(pThread, 2);
         idx = 3;
+        VMArg* ptr2 = vmArgPtrGet(pThread, 2);
         arg2 = vmArgIntGet(idx, ptr2);
     }
     int arg3;
     if (vmArgOmitChk(pThread, idx)) {
         arg3 = 0;
     } else {
-        VMArg* ptr3 = vmArgPtrGet(pThread, idx);
-        ++idx;
+        VMArg* ptr3 = vmArgPtrGet(pThread, idx++);
         arg3 = vmArgIntGet(idx, ptr3);
     }
-    // Save the spawn-flag bit, toggle the bit around the spawn, then
-    // restore the saved state from the incoming flag word; the ternary
-    // arms read the current global independently.
-    u32 flags = gmGameFlags;
-    u32 savedFlag = (flags >> 14) & 1;
-    gmGameFlags = (arg3 != 0) ? (gmGameFlags | 0x40000u)
-                                  : (gmGameFlags & ~0x40000u);
+    // Save the 0x40000 spawn-flag bit, toggle it around the spawn, then
+    // restore the saved state.
+    u32 savedFlag = (gmGameFlags >> 18) & 1;
+    if (arg3 != 0) {
+        gmGameFlags |= 0x40000u;
+    } else {
+        gmGameFlags &= ~0x40000u;
+    }
     cf::CfObject* obj = (cf::CfObject*)cf::CfGameManager::createPlayerEffectInstance((u16)partyId, (u16)arg2);
-    gmGameFlags = (savedFlag != 0) ? (gmGameFlags | 0x40000u)
-                                       : (gmGameFlags & ~0x40000u);
+    if (savedFlag != 0) {
+        gmGameFlags |= 0x40000u;
+    } else {
+        gmGameFlags &= ~0x40000u;
+    }
     if (!obj) {
         vmOCExceptionThrow(pThread);
         return 0;

@@ -2268,14 +2268,10 @@ void cf::CfCamFollow::syncFollowSnapshot(void* arg, void* srcPos) {
         (s16)unk256 > 0) {
         cfCam_andcUnk04(this, 0x20);
     }
-    // 0x30000020 = follow-reset mask. Held in a local so MWCC hoists the
-    // 0x30000000 high half into a register across both probes (retail
-    // lis/addi pair) instead of rematerializing per use.
-    int resetMask = 0x30000020;
-    if (cfCam_testUnk04M(reinterpret_cast<int>(this), resetMask) != 0) {
+    if (cfCam_testUnk04M(reinterpret_cast<int>(this), 0x30000020) != 0) {
         bit1000 = cfCam_testUnk04M(reinterpret_cast<int>(this), 0x10000000);
         bit2000 = cfCam_testUnk04M(reinterpret_cast<int>(this), 0x20000000);
-        cfCam_andcUnk04(this, resetMask);
+        cfCam_andcUnk04(this, 0x30000020);
         unk248 = 0.0f;
         if (cfCam_getBit9_04(this) == 0 &&
             cfCam_testUnk04M(reinterpret_cast<int>(this), 0x800) == 0) {

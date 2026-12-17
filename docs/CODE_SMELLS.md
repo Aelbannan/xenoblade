@@ -14,13 +14,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4016 |
 | extern "C" declarations (non-lbl_*, imports) | 1257 |
 | extern "C" definitions (forced names) | 850 |
-| `self`/register-style params | 1082 |
-| `void*` (params + locals) | 3324 |
-| raw pointer offset arithmetic | 802 |
-| deref-through-cast arithmetic | 186 |
+| `self`/register-style params | 1079 |
+| `void*` (params + locals) | 3302 |
+| raw pointer offset arithmetic | 787 |
+| deref-through-cast arithmetic | 185 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2151 |
+| goto | 2153 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4907 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1623  |  inside accepted functions: **322**  |  unmatched: 1301
+- expression sites: 1608  |  inside accepted functions: **322**  |  unmatched: 1286
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 572 | 159 |
-| `ptr_offset_deref` | 367 | 69 |
-| `cast_byte_offset_deref` | 305 | 31 |
+| `ptr_offset_deref` | 366 | 69 |
+| `cast_byte_offset_deref` | 291 | 31 |
 | `reinterpret_arith` | 187 | 35 |
 | `subscript_on_cast` | 176 | 18 |
 | `cast_int_arith` | 16 | 10 |
@@ -383,7 +383,7 @@ Top TUs by view debt:
 | src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 12 | 3 | 2 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 25 | 0 | 0 | 0 | 22 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 131 | 48 | 48 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 70 | 0 |
+| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 126 | 48 | 48 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 70 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 10 | 0 | 3 | 12 | 0 | 0 | 0 | 0 | 9 | 1 | 48 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 43 | 0 | 0 | 0 | 0 | 0 |
@@ -431,7 +431,7 @@ Top TUs by view debt:
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 21 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 18 | 2 |
-| src/kyoshin/cf/CBattleManager.cpp | 41 | 1 | 3 | 72 | 58 | 23 | 0 | 0 | 69 | 0 | 2 | 0 | 0 | 0 | 61 | 4 |
+| src/kyoshin/cf/CBattleManager.cpp | 41 | 1 | 0 | 55 | 43 | 22 | 0 | 0 | 71 | 0 | 2 | 0 | 0 | 0 | 46 | 4 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 10 | 1 | 0 | 0 | 0 | 7 | 1 |
@@ -3968,7 +3968,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 131
+  "void_ptr": 126
  },
  "src/kyoshin/CItemBoxLine.cpp": {
   "asm_insn_shim": 0,
@@ -4500,19 +4500,18 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CBattleManager.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 23,
+  "deref_arith": 22,
   "extern_c_nonlbl_decl": 41,
   "extern_c_nonlbl_def": 1,
-  "goto_count": 69,
+  "goto_count": 71,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 58,
-  "ptr_sites": 61,
+  "ptr_arith": 43,
+  "ptr_sites": 46,
   "ptr_sites_accepted": 4,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "self_params": 3,
-  "void_ptr": 72
+  "void_ptr": 55
  },
  "src/kyoshin/cf/CCharEffect.cpp": {
   "asm_insn_shim": 0,

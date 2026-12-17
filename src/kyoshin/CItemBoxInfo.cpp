@@ -122,6 +122,12 @@ __attribute__((used)) GXColorS10 itemBoxInfo_nameValueBottom;
 // comes from kyoshin/cf/CItem.hpp (CItemExt* return).
 // Legacy 1-arg form (category 0) used by not-yet-matched reconstructions.
 static inline void* CItem_kindPtr_1(u32 id) { return CItem_kindPtr(0, (s16)id); }
+// BDAT tables read through inline getters: the pointer arrives as the
+// inline's result temp (numbered after the optimizer's CSE temps), which is
+// what gives it the retail callee-saved register (BuildSlotFlags) and the
+// retail early load slot (CItemBoxInfo::BuildCmpRecord).
+static inline BdatFileData* ItemBoxEquipListBdat() { return ::cf::CfBdat::spItmEquipListFileData; }
+static inline BdatFileData* ItemBoxWpnListBdat() { return static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData); }
 // --- Forward declarations ---
 namespace nw4r { namespace lyt { class Layout; class DrawInfo; class AnimTransform; } }
 void func_80127BD8(void*, float*);
@@ -152,6 +158,14 @@ struct ItemBoxInfoCopy;
 // the category entry text. Both insertions re-splice the tail via the
 // three-sprintf sequence (tail backup, insert, tail restore). Retail uses
 // the stmw frame and keeps the mtctr table-copy loop (size-optimized).
+// SC languages 3 and 2 put a space before the percent sign.
+// Retail reads this through an inline; its result temp is what gives the flag
+// its callee-saved register above the rank-column table base.
+static inline u8 ItemBoxSpacedPercentLang() {
+    u8 spaced = 1;
+    if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) spaced = 0;
+    return spaced;
+}
 char* CItemBoxPage::GetItemName(u8 index) {
     if (index >= 12) return NULL;
     u8 is_jp;
@@ -168,8 +182,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
     u8 fmt = BdatGetU8Direct(skills, "rvs_type", item_id);
     char* name = ((char*(*)(void*, const char*, u32))&BdatGetPtrDirect)(skills, "rvs_caption", item_id);
     sprintf(mText.mName, "%s", name);
-    is_jp = 1;
-    if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
+    is_jp = ItemBoxSpacedPercentLang();
     char* scan = mText.mName;
     while (*scan) {
         if (*scan == '$') {
@@ -576,7 +589,7 @@ void CItemBoxInfo::ClosePhase2() {
 CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(void* arg3) {
     // Scratch doubles for MWCC's int->float magic (2^52 unsigned repair,
     // 2^63 sign-repair); retail materializes both high words up front.
-    void* global = ::cf::CfBdat::spItmWpnListFileData;
+    BdatFileData* global = ItemBoxWpnListBdat();
     CItemBoxCompRecord rec;
     BdatGetItemType((u32)arg3);
     // v2 is a narrow-typed local: MWCC keeps it zero-extended and re-applies
@@ -643,7 +656,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    void* global = ::cf::CfBdat::spItmEquipListFileData;
+    BdatFileData* global = ItemBoxEquipListBdat();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct((const void*)global, "arm_phy", id);
@@ -929,8 +942,7 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 flag = local.flags[0][(u8)i];
-        u32 color = 0x777777FF;
-        if (flag != 0) color = 0xFFFFFFFF;
+        u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
         sprintf(paneName, "pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, paneName, color);
         // Unselected rows keep only the alpha of the highlight colours.
@@ -1045,8 +1057,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, void* record, u32 arg4) {
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)mpLayout, "txt_para23", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 flag = flags.equipable[(u8)i];
-        u32 color = 0x777777FF;
-        if (flag != 0) color = 0xFFFFFFFF;
+        u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
         sprintf(buf, "pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, buf, color);
         CItemBoxQuadColorView dimA;
@@ -1183,7 +1194,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                     if (sub != NULL && (sub->field_04 & 1) != 0) {
                         u32 equip = ((u32)sub->field_04 >> 4) & 0xFFF;
                         void* skillBdat = ::cf::CfBdat::spBtlSkillListFileData;
-                        char* label = BdatTouchStringCell("MNU_item", "name", 0x1e - (((sub->_00 >> 22) & 7) - 1));
+                        char* label = BdatTouchStringCell("MNU_item", "name", 0x1e - (((sub->_00 >> 7) & 7) - 1));
                         u8 st = BdatGetU8Direct((const void*)skillBdat, "atr_type", (u16)equip);
                         switch (st) {
                         case 0:
@@ -1208,27 +1219,27 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                             tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
                             break;
                         }
-                        if ((s16)((sub->_00 >> 11) & 0x7FF) == 0) {
+                        if ((s16)((sub->_00 >> 10) & 0x7FF) == 0) {
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
                         } else {
                             u8 v2 = BdatGetU8Direct((const void*)skillBdat, "rvs_type", equip);
                             if (v2 != 0) {
                                 if (v2 >= 3 && v2 <= 4) {
-                                    text.format("%d%s", (s16)((sub->_00 >> 11) & 0x7FF), BdatTouchStringCell("MNU_item", "name", 0x21));
+                                    text.format("%d%s", (s16)((sub->_00 >> 10) & 0x7FF), BdatTouchStringCell("MNU_item", "name", 0x21));
                                 } else {
-                                    text.format("%d ", (s16)((sub->_00 >> 11) & 0x7FF));
+                                    text.format("%d ", (s16)((sub->_00 >> 10) & 0x7FF));
                                 }
                             } else {
-                                text.format("%d ", (s16)((sub->_00 >> 11) & 0x7FF));
+                                text.format("%d ", (s16)((sub->_00 >> 10) & 0x7FF));
                             }
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, text.c_str(), 0);
                         }
                         char* s = BdatGetPtrDirect((const void*)skillBdat, "name", equip);
                         text.format("%s%s", s, label);
-                        itemCount = (u8)((sub->_00 >> 22) & 7);
-                        value = (s16)((sub->_00 >> 11) & 0x7FF);
+                        itemCount = (u8)((sub->_00 >> 7) & 7);
+                        value = (s16)((sub->_00 >> 10) & 0x7FF);
                     } else {
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
                         text.format("%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
@@ -4033,11 +4044,13 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, void* arg3, void* unused2) {
 // globals. Finally caches the 20 slot panes at +0x40..+0x8C.
 bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
     CFileHandle* fh = file->mFileHandle;
+    u8* data;
+    u8* texData;
     if (mFileHandle1 == fh) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x14000,
                                       "CItemBoxInfo", 1);
         Class_8045F858 host(&mRegion1);
-        u8* data = (u8*)mFileHandle1->getData();
+        data = (u8*)mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -4278,11 +4291,11 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfoTex", 1);
         Class_8045F858 host(&mRegion2);
-        u8* data = (u8*)mFileHandle2->getData();
+        texData = (u8*)mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;
-        acc2->Attach(data, "arc");
+        acc2->Attach(texData, "arc");
         Activate();
         mFileHandle2 = 0;
         mRegion2.validateHeap();
@@ -4551,7 +4564,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    void* global = ::cf::CfBdat::spItmEquipListFileData;
+    BdatFileData* global = ItemBoxEquipListBdat();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct((const void*)global, "arm_phy", id);
@@ -6686,7 +6699,7 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
             void* item = CItem_kindPtr(slotByte, id);
             if (d != NULL && slotByte == equipSlot) {
                 // candidate slot: name-based lookup over the item names
-                u8 count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
+                u8 count = BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
                     sprintf(buf, "jwl_skill%d", (u8)j + 1);
                     u16 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
@@ -6730,13 +6743,12 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
         } else {
             if (d != NULL && bytes[(u8)slot] == equipSlot) {
                 // candidate slot: name-based lookup
-                u8 count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
+                u8 count = BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
                     sprintf(buf, "jwl_skill%d", (u8)j + 1);
                     u16 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
                     if (v != 0) {
-                        u16 cat = (u16)BdatGetItemId(v);
-                        if (c == cat) {
+                        if (c == (u16)BdatGetItemId(v)) {
                             result += (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", v);
                         }
                     }
@@ -6831,7 +6843,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, void* c) {
                 // candidate matches the equipped slot: verify every indexed
                 // item name still resolves.
                 u8 j;
-                count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", nameId);
+                count = BdatGetU8Direct((const void*)nameObj, "jwl_slot", nameId);
                 for (j = 0; j < count; j++) {
                     sprintf(buf, "jwl_skill%d", j + 1);
                     if ((u16)BdatGetU16Direct((void*)nameObj, buf, nameId) != 0) return false;
@@ -6855,7 +6867,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, void* c) {
         } else {
             if (c != NULL && tbl[i] == slotId) {
                 u8 j;
-                count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", nameId);
+                count = BdatGetU8Direct((const void*)nameObj, "jwl_slot", nameId);
                 for (j = 0; j < count; j++) {
                     sprintf(buf, "jwl_skill%d", j + 1);
                     if ((u16)BdatGetU16Direct((void*)nameObj, buf, nameId) != 0) return false;
@@ -6872,11 +6884,13 @@ bool CItemBoxInfo2::TestEquip(u16 b, void* c) {
 // 0x100 scratch region and refreshes via activateItemBox2.
 bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
     CFileHandle* fh = file->mFileHandle;
+    u8* data;
+    u8* texData;
     if (mFileHandle1 == fh) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000,
                                       "CItemBoxInfo2", 1);
         Class_8045F858 host(&mRegion1);
-        u8* data = (u8*)mFileHandle1->getData();
+        data = (u8*)mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -7096,11 +7110,11 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfo2Tex", 1);
         Class_8045F858 host(&mRegion2);
-        u8* data = (u8*)mFileHandle2->getData();
+        texData = (u8*)mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;
-        acc2->Attach(data, "arc");
+        acc2->Attach(texData, "arc");
         Activate();
         mFileHandle2 = 0;
         mRegion2.validateHeap();

@@ -28,6 +28,15 @@ namespace cf {
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);
 
+        // Battle chain types: 1..0x18.
+        int isBattleType() {
+            int ok = 0;
+            if (1 <= mHead.field_2 && mHead.field_2 <= 0x18) {
+                ok = 1;
+            }
+            return ok;
+        }
+
         // Head fields of CChain used by CChain_TickChain's state machine: the
         // 0x18-byte head region with typed fields (s8 index bytes, u8 state/flag
         // bytes, the u32 arts-index word at +0xC and the f32 gauge at +0x14).

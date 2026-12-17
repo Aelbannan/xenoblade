@@ -617,7 +617,7 @@ kyoshin/cf/CBattleManager.cpp:
 	.text       start:0x800D84EC end:0x800F4D94
 
 	.data        start:0x8052B110 end:0x8052BD80
-	.rodata        start:0x804fc828 end:0x804fcc08
+	.rodata        start:0x804fc828 end:0x804fcc98
 	.sbss        start:0x80663f00 end:0x80663f08
 	.sdata      start:0x80661D58 end:0x80661D90
 	.sdata2        start:0x80666dd0 end:0x80666e90
@@ -634,7 +634,7 @@ kyoshin/cf/CfObjectEnumList.cpp:
 
 	.bss        start:0x80573a30 end:0x80573a60
 	.data        start:0x8052BD80 end:0x8052BDD8
-	.rodata        start:0x804fcc08 end:0x804fcd30
+	.rodata        start:0x804fcc98 end:0x804fcd30
 	.sbss        start:0x80663f08 end:0x80663f10
 	.sdata        start:0x80661D90 end:0x80661DB0
 	.sdata2        start:0x80666eb8 end:0x80666ef8

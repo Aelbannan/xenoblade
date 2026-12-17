@@ -388,6 +388,12 @@ public:
     ml::CVec3& vec3E4()  { return *reinterpret_cast<ml::CVec3*>(&field3E4); }
     ml::CVec3& vec3F0()  { return *reinterpret_cast<ml::CVec3*>(&field3F0); }
     ml::CVec3& vec3FC()  { return *reinterpret_cast<ml::CVec3*>(&field3FC); }
+    // Blow-away launch: forward (+0x470) and upward (+0x474) speeds that
+    // fireBlendDflt turns by the +0x478 heading.
+    void setLaunchSpeed(f32 forward, f32 up) {
+        field470 = forward;
+        field474 = up;
+    }
     ml::CQuat& quat414() { return *reinterpret_cast<ml::CQuat*>(&field414); }
     ml::CVec3& vec424()  { return *reinterpret_cast<ml::CVec3*>(&field424); }
 

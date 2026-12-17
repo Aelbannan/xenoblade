@@ -41,6 +41,10 @@ public:
     u32 field_3034;
     u32 field_3038;
     CScn* field_303C;
+    void clear() {
+        mObjList.mCount = 0;
+        mObjInfoCount = 0;
+    }
     void appendEnumEntries(CfObjEnumList* src);
     void appendObjectById(int objectId);
     u32 findFirstCleanObjectId();

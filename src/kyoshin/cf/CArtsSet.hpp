@@ -66,6 +66,10 @@ namespace cf {
         virtual int getArtsFlagByte();       // +0x0C
         virtual void setArtsFlagByte(u8 val); // +0x10
         virtual float getArtsGaugeMax();     // +0x14
+
+        float getLevelRate() { return unk50 + unk6C[2] / 10.0f * (getArtsFlagByte() - 1); }
+        int getLevelValue() { return unk4A + unk6C[3] * (getArtsFlagByte() - 1); }
+        int getRangeValue(int i) { return unk38[i] + unk6C[i] * (getArtsFlagByte() - 1); }
     };
 
     // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.

@@ -4,6 +4,7 @@
 #include <cstring>
 #include "kyoshin/cf/IFactoryEvent.hpp"
 #include "kyoshin/cf/IBattleEvent.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -132,9 +133,19 @@ namespace cf{
         void func_800DCB54(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
         void emitBattleEvents(cf::CfObjectActor* attacker_, cf::CfObjectActor* target_, cf::CActorParam_UnkStruct1* move_);
         void dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
-        void updateBattleAction(cf::CfObjectActor* attackerIn, cf::CfObjectActor* targetIn, cf::CActorParam_UnkStruct1* move);
+        void updateBattleAction(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
         void followUpBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move);
         void evalBattleTarget(cf::CfObjectActor* actor);
+
+        // mActorList2 holds the party-side actors (CfObject::unk64 & 2).
+        u32 getPartyActorCount() const {
+            return mActorList2.size();
+        }
+
+        // True when the actor is registered in mActorList1.
+        bool isBattleActor(CfObjectActor* actor) {
+            return mActorList1.find(actor) != mActorList1.end();
+        }
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {

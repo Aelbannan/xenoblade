@@ -42,7 +42,6 @@ struct BattleTableEntry {
 extern "C" void __dl__FPv(void*);
 extern "C" void __dla__FPv(void*);
 
-extern u32 sAttackSoundIdTable[];       // attack sound-id table (retail .rodata)
 
 // Same-TU / shared battle helpers with retail-unmangled names (declared in
 // CBattleManager.hpp so call sites in this unit emit the retail reloc names

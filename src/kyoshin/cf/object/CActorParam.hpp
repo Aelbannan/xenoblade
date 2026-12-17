@@ -119,6 +119,25 @@ namespace cf {
             return (int)((double)sum + r);
         }
 
+        // Same arts / attack param as another move block.
+        bool isSameMove(CActorParam_UnkStruct1* other) {
+            if ((s32)unk48 == (s32)other->unk48 && unk50 == other->unk50) {
+                return true;
+            }
+            return false;
+        }
+
+        // The block's own id appears among its participant ids.
+        bool hasParticipant() {
+            for (int i = 0; i < 16; i++) {
+                u32 id = unk8[i];
+                if (id == unk4) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         bool isArtsActive() {
             CAttackParam* arts = unk50;
             if (arts != NULL) {
@@ -619,11 +638,13 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
     float CActorParam_getArtsScale() { return CActorParam_UnkVirtualFunc50(); } //0x15C: +0x17FC arts-scale (/100 at call sites)
     void CActorParam_pushBattleStats() { CActorParam_UnkVirtualFunc137(); } //0x2B8: advance slot idx, inherit previous
     u32 CActorParam_getGradeByte() { return CActorParam_UnkVirtualFunc110(); } //0x24C: byte at +0x183B, rank gate
+    bool CActorParam_isGradeBelow(s32 limit) { return (s32)CActorParam_UnkVirtualFunc110() < limit; } // grade gate; compare stays materialized
     void CActorParam_UnkVirtualFunc134() { CActorParam_resetStatsSlot(); } //0x2AC: legacy Unk spelling
     void CActorParam_UnkVirtualFunc148() { CActorParam_resetGaugeEntries(); } //0x2E4: legacy Unk spelling
     float CActorParam_getHitCenter() { return CActorParam_UnkVirtualFunc170(); } //0x33C: pi - hit range, window center
     void CActorParam_addHitCharge(float val) { CActorParam_UnkVirtualFunc42(val); } //0x13C: clamped add to +0x17EC charge
     u32 CActorParam_getRankByte() { return CActorParam_UnkVirtualFunc109(); } //0x248: byte at +0x183A, rank gate
+    bool CActorParam_isRankBelow(s32 limit) { return (s32)CActorParam_UnkVirtualFunc109() < limit; } // rank gate; compare stays materialized
     float CActorParam_getGaugeRateA() { return CActorParam_UnkVirtualFunc66(); } //0x19C: rate at +0x1610, pairs with setGaugeRateA (Func65)
     float CActorParam_getGaugeRateB() { return CActorParam_UnkVirtualFunc69(); } //0x1A8: rate at +0x1618, pairs with setGaugeRateB (Func68)
     void CActorParam_setGauge(int val) { CActorParam_UnkVirtualFunc53(val); } //0x168: store gauge current at +0x160C (base impl in CfObjectEne.cpp)

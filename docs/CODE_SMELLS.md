@@ -14,15 +14,15 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4016 |
 | extern "C" declarations (non-lbl_*, imports) | 1257 |
 | extern "C" definitions (forced names) | 850 |
-| `self`/register-style params | 1079 |
-| `void*` (params + locals) | 3334 |
+| `self`/register-style params | 1081 |
+| `void*` (params + locals) | 3328 |
 | raw pointer offset arithmetic | 807 |
 | deref-through-cast arithmetic | 191 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2185 |
+| goto | 2151 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4913 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4908 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -430,7 +430,7 @@ Top TUs by view debt:
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 21 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 18 | 2 |
-| src/kyoshin/cf/CBattleManager.cpp | 41 | 1 | 1 | 86 | 63 | 28 | 0 | 0 | 103 | 0 | 7 | 0 | 0 | 0 | 67 | 4 |
+| src/kyoshin/cf/CBattleManager.cpp | 41 | 1 | 3 | 80 | 63 | 28 | 0 | 0 | 69 | 0 | 2 | 0 | 0 | 0 | 67 | 4 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 10 | 1 | 0 | 0 | 0 | 7 | 1 |
@@ -4493,16 +4493,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 28,
   "extern_c_nonlbl_decl": 41,
   "extern_c_nonlbl_def": 1,
-  "goto_count": 103,
+  "goto_count": 69,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 63,
   "ptr_sites": 67,
   "ptr_sites_accepted": 4,
-  "reinterpret_cast": 7,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "self_params": 1,
-  "void_ptr": 86
+  "self_params": 3,
+  "void_ptr": 80
  },
  "src/kyoshin/cf/CCharEffect.cpp": {
   "asm_insn_shim": 0,

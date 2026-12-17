@@ -68,8 +68,17 @@ are actively editing other files in the main tree:
   Overlapping edits, meaning the same lines, still give `CONFLICT`. Each config file still has a single owner:
   another lane that needs an edit there lists it in its `.result`, and the orchestrator folds it into the
   harvest patch.
-- Checkpoints (`tools.coop.land.checkpoint`) rebuild `build/us/report.json`. While lanes are running, run them
-  against the ledgered land tree with `XB_CHECKPOINT_ROOT` (see CLAUDE.md).
+- Checkpoints (`tools.coop.land.checkpoint`) rebuild `build/us/report.json`. When the main tree holds
+  unledgered edits (another session's in-flight work), run `checkpoint --isolated` (and `--isolated --accept`).
+  It syncs `.scratch/landtree` to the ledgered state, builds it, and runs every gate there with
+  `XB_REPO_ROOT=<landtree>` and cwd set to the landtree. The landtree's `tools/` files are symlinks to the main tree,
+  so a gate that took its root from its own `__file__` would measure the main tree. Gate scripts read
+  `XB_REPO_ROOT` first (`tools/coop/tests/test_repo_root_env.py` lists them; add any new gate there).
+  The report and sdata2 baselines stay in the main tree's `build/us/checkpoints/`. The rewritten
+  `docs/CODE_SMELLS*.md` and ratchet baselines land in the main tree through the symlinks. Commit only the
+  ledgered files plus those. `CODE_SMELLS_RVL.md`'s excluded `.ctx.c` count reads 0 in isolation
+  (untracked dumps are not synced); keep the HEAD copy if that is its only change.
+  The old `XB_CHECKPOINT_ROOT` variable only moved the build step and is superseded.
 
 ## What one measurement is
 

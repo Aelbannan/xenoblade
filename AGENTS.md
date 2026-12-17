@@ -67,6 +67,8 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   the gate baselines. Commit the files it rewrites along with the ledgered files:
   `docs/CODE_SMELLS*.md`, `tools/coop/smell_baseline.json`, and
   `docs/evidence/{faithful,extab}_baseline.json` when changed.
+- If the main tree has unledgered edits from someone else, use `checkpoint --isolated` /
+  `--isolated --accept` (measures `.scratch/landtree` at the ledgered state; see `docs/land_gate.md`).
 
 ## More commands
 

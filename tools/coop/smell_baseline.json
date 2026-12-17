@@ -1393,7 +1393,7 @@
   },
   "src/kyoshin/CTalkWindow.cpp": {
    "extern_c_nonlbl_def": 1,
-   "goto_count": 6,
+   "goto_count": 4,
    "reinterpret_cast": 31,
    "self_params": 5,
    "void_ptr": 1
@@ -1865,7 +1865,7 @@
   },
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "goto_count": 10,
+   "goto_count": 5,
    "void_ptr": 2
   },
   "src/kyoshin/cf/chain/CChainCombo.cpp": {

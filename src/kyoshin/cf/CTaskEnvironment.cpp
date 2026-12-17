@@ -64,7 +64,6 @@ extern double lbl_eu_80665FB8;
 // entry point taking (self, arg) and returning self (CSysWinSave /
 // CREvtModelMap precedent). noinline keeps the create-site call a real bl.
 CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
-    const CScnFogMan* pFog;
     CScn* scene = static_cast<CScn*>(pArg);
     mScene = scene;
     field_0x58 = (u8)0;
@@ -102,16 +101,7 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     field_0xEA = 0;
 
     spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
-    pFog = scene->mFogMan;
-    const u32* color = (const u32*)&pFog->mBaseColor;
-    u32 c0 = color[0];
-    u32 c1 = color[1];
-    field_0x94 = c1;
-    field_0x90 = c0;
-    u32 c2 = color[2];
-    u32 c3 = color[3];
-    field_0x9C = c3;
-    field_0x98 = c2;
+    *(ml::CCol4*)&field_0x90 = scene->mFogMan->mBaseColor;
     field_0xA0 = scene->mFogMan->field_0x54;
     field_0xA4 = scene->mFogMan->field_0x58;
 }

@@ -20,7 +20,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2200 |
+| goto | 2193 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4914 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -96,11 +96,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1653  |  inside accepted functions: **322**  |  unmatched: 1331
+- expression sites: 1652  |  inside accepted functions: **322**  |  unmatched: 1330
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 575 | 156 |
+| `cast_byte_ptr_arith` | 574 | 156 |
 | `ptr_offset_deref` | 369 | 69 |
 | `cast_byte_offset_deref` | 327 | 34 |
 | `reinterpret_arith` | 187 | 35 |
@@ -412,7 +412,7 @@ Top TUs by view debt:
 | src/kyoshin/CSysWinScenarioLog.cpp | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSystemWindow.cpp | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 9 | 1 |
-| src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 55 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTaskGameEff.cpp | 3 | 2 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 4 |
 | src/kyoshin/CTaskGameEvt.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -425,7 +425,7 @@ Top TUs by view debt:
 | src/kyoshin/CUIBattleManager.cpp | 6 | 1 | 22 | 31 | 3 | 3 | 0 | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 10 | 4 |
 | src/kyoshin/CUICfManager.cpp | 20 | 25 | 0 | 10 | 11 | 0 | 0 | 0 | 199 | 2 | 72 | 0 | 0 | 0 | 49 | 22 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 0 | 33 | 27 |
+| src/kyoshin/CUIWindowManager.cpp | 8 | 16 | 3 | 11 | 0 | 0 | 0 | 0 | 101 | 3 | 0 | 0 | 0 | 0 | 32 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 22 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 31 | 0 | 0 | 0 | 0 | 21 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
@@ -485,7 +485,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/chain/CChain.cpp | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 0 | 5 | 2 | 2 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorList.cpp | 0 | 2 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 14 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainCombo.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/chain/CChainEffect.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainTimer.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -4289,7 +4289,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/CTalkWindow.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 1,
-  "goto_count": 6,
+  "goto_count": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 31,
@@ -4430,7 +4430,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 101,
   "init_side_effect": 0,
   "pseudo_member": 3,
-  "ptr_sites": 33,
+  "ptr_sites": 32,
   "ptr_sites_accepted": 27,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -5200,7 +5200,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/chain/CChainActorPc.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 2,
-  "goto_count": 10,
+  "goto_count": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,

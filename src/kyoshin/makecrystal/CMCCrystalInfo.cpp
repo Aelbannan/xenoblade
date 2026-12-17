@@ -352,22 +352,25 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data,
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item2);
-        u16 n = (u16)inst2->getSlotSkillId((CItemData*)item2, (u8)i);
+        s32 n = (s32)(u16)inst2->getSlotSkillId((CItemData*)item2, (u8)i);
         if (n > 0) {
             buf.names[buf.storedEntryCount] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
-                                                   "name", n);
+                                                   "name", (u16)n);
             CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)item2);
             buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue((CItemData*)item2, (u8)i);
             buf.storedEntryCount++;
         }
     }
-    // Word-pair block copy of the buffer (counted lwzu/stwu loop under -O4,s).
+    // Word-pair block copy of the 36-byte buffer (4 pairs + 1 trailing word).
     u32* dst = (u32*)((char*)out - 4);
     u32* src = (u32*)((char*)&buf - 4);
     for (int j = 4; j != 0; j--) {
-        *++dst = *++src;
+        u32 a = src[1];
+        u32 b = *(src += 2);
+        dst[1] = a;
+        *(dst += 2) = b;
     }
-    *++dst = *++src;
+    dst[1] = src[1];
 }
 
 // Fill the crystal slot texts from the item's crystal entries.

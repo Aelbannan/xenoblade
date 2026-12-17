@@ -126,54 +126,35 @@ namespace cf {
 //   arg != 0    -> check battle-manager flag 0xeb; may trigger chain-end vfunc
 void CChainActorPc::setChainMode(u32 arg) {
     u32 bit = unk6C & 1;
-    if (arg == bit) goto done;
-    if (arg == 0) goto arg0;
-    // arg != 0, arg != bit: check flag and vtable state
-    {
-    if (unk0->CBattleState_isStatusActive(0xeb) != 0) {
-        unk0->CBattleState_clearStatusId(0xeb);
-    }
-    int state = getCharaId();
-    int cond;
-    if (state == 4) goto state4;
-    cond = 0;
-    goto check_cond;
-state4:
-    cond = (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1);
-check_cond:
-    if (cond) {
-        unk0->CActorParam_applyStoredArtsGauge();
-    }
-    }
-    goto done;
-arg0:
-    // arg == 0: healing/damage loop over all battle actors
-    unk0->mColi.field_0xb2 = 100;
-    ColiSetMoveEnableFlag(&unk0->mColi, 1);
-    float f30;
-    {
-    CfObjectActor* obj = unk0;
-    if (obj->CActorParam_getStatusTable() != 0) {
-        f30 = 0.01f * (float)(s16)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x44);
-    } else {
-        f30 = 0.0f;
-    }
-    }
-    if (0.0f < f30) {
-        if (unk0->CActorParam_isBattleLocked() == 0) {
-            reslist<CfObject*>* list = getListB28();
-            for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-                CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
-                if (actor->CActorParam_isBattleLocked() == 0) {
-                    cf::CBattleManager::getInstance();
-                    float f31 = calcBattleDamage(0, actor, 0);
-                    float dmg = f30 * actor->CActorParam_getDamageScale();
-                    actor->CActorParam_addHp(dmg * f31);
+    if (arg != bit) {
+        if (arg != 0) {
+            if (unk0->CBattleState_isStatusActive(0xeb) != 0) {
+                unk0->CBattleState_clearStatusId(0xeb);
+            }
+            if (getCharaId() != 4 ? false : (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1)) {
+                unk0->CActorParam_applyStoredArtsGauge();
+            }
+        } else {
+            // arg == 0: healing/damage loop over all battle actors
+            unk0->mColi.field_0xb2 = 100;
+            ColiSetMoveEnableFlag(&unk0->mColi, 1);
+            float f30 = getActorStatusRate(unk0, 0x44);
+            if (0.0f < f30) {
+                if (unk0->CActorParam_isBattleLocked() == 0) {
+                    reslist<CfObject*>* list = getListB28();
+                    for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
+                        if (actor->CActorParam_isBattleLocked() == 0) {
+                            cf::CBattleManager::getInstance();
+                            float f31 = calcBattleDamage(0, actor, 0);
+                            float dmg = f30 * actor->CActorParam_getDamageScale();
+                            actor->CActorParam_addHp(dmg * f31);
+                        }
+                    }
                 }
             }
         }
     }
-done:
     CChainActor::setChainMode(arg);
 }
 // Sets a chain actor flag and optionally resets chain field via ColiSetMoveEnableFlag

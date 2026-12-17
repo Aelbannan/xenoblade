@@ -487,23 +487,16 @@ void CColiResCall::Update(u32) {
         // 0.0f is this TU's own .sdata2 pool slot (retail 0x8066AEA8),
         // shared with ColiProc_RunCollideScan by TU-wide literal dedup.
         if (this->off.y > 0.0f) {
-            Vec tmp;
-            Vec* pos = (Vec*)&this->pos;
-            PSMTXMultVec(this->src->old.m1.m, pos, (Vec*)&tmp);
+            nw4r::math::VEC3 tmp;
+            PSMTXMultVec(this->src->old.m1.m, (Vec*)&this->pos, (Vec*)&tmp);
             PSMTXMultVec(this->src->cur.m0.m, (Vec*)&tmp, (Vec*)&tmp);
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&tmp,
-                                (nw4r::math::VEC3*)&tmp,
-                                (nw4r::math::VEC3*)&this->pos);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->acc,
-                                (nw4r::math::VEC3*)&this->acc,
-                                (nw4r::math::VEC3*)&tmp);
+            tmp -= *(const nw4r::math::VEC3*)&this->pos;
+            nw4r::math::VEC3Add(&this->acc, &this->acc, &tmp);
             ColiTranslatePoints(this->target);
         }
     }
 
     // Tail: acc += off, then notify the target object.
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->acc,
-                        (nw4r::math::VEC3*)&this->acc,
-                        (nw4r::math::VEC3*)&this->off);
+    nw4r::math::VEC3Add(&this->acc, &this->acc, (const nw4r::math::VEC3*)&this->off);
     ColiTranslatePoints(this->target);
 }

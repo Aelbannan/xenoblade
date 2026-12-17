@@ -469,10 +469,15 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     }
     u16 col2Rel = col2Entry->colHdrRel;
     BdatColHdrFlag* flagHdr = reinterpret_cast<BdatColHdrFlag*>(base + col2Rel);
-    if (flagHdr->type != 3 ||
-        (u16)((char*)col1Entry - base) != flagHdr->colEntryRel) {
+    do {
+        if (flagHdr->type == 3) {
+            u16 off = (u16)((char*)col1Entry - base);
+            if (off == flagHdr->colEntryRel) {
+                break;
+            }
+        }
         return 0;
-    }
+    } while (0);
     u32 val;
     char* dataBase;
     u16 col1Rel = col1Entry->colHdrRel;

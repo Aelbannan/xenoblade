@@ -656,9 +656,9 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
             if ((s8)this->cursorRow < -2) {
                 this->cursorRow = 2;
             }
-            if (*(u8*)&this->mSelTable.mCount > 1) { // per-arm reload
+            if (this->mSelTable.mCount >= 2) {
                 if ((s8)this->cursorRow == -1) this->cursorRow = -2;
-            } else if (this->mSelTable.mCount == 1) {
+            } else if (this->mSelTable.mCount >= 1) {
                 if ((s8)this->cursorRow < 0) this->cursorRow = 2;
             } else {
                 if ((s8)this->cursorRow == -2) this->cursorRow = 2;
@@ -2300,9 +2300,10 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
 // Retail 0x8021A8D8: walk the 8-slot selection table at +0x1480 and feed each
 // entry (id = high 16 bits of the first word) to the two placement handlers.
 void CMCCrystalBox::placeCrystalBoxSlots() {
+    CMCCrystalSelTable* selTable = &this->mSelTable;
     unsigned int i;
     for (i = 0; i < 8; i++) {
-        unsigned int* item = (unsigned int*)this->mSelTable.getItem((unsigned char)i);
+        unsigned int* item = (unsigned int*)selTable->getItem((unsigned char)i);
         unsigned int raw;
         if (item != 0) {
             raw = item[0] >> 20;

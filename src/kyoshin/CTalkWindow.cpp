@@ -751,14 +751,9 @@ void driveTalkIntro(CTalkWindow* self) {
                     if ((src->mTalkC4->mData.mSubA.mField00 & 0x80) != 0) return;
                     src->mVoice->play(1, 0);
                     int page = src->mTalkC4->getAnimModelId();
-                    // Two separate compares branching to a shared call site
-                    // (not a fused range test): retail keeps
-                    // `cmpwi 0x21 / cmpwi 0x26` with blt/ble gates.
-                    if (page < 0x21) goto do_b9d4;
-                    if (page <= 0x26) goto skip_b9d4;
-do_b9d4:
-                    startAnimSlot(src->mTalkC4, 0x1f, 0, -1, 0);
-skip_b9d4:;
+                    if (page < 0x21 || (u32)page > 0x26) {
+                        startAnimSlot(src->mTalkC4, 0x1f, 0, -1, 0);
+                    }
                 }
             }
         } else if (code80135FDC_getByte_64059() != 0) {

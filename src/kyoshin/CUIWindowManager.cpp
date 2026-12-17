@@ -2869,9 +2869,9 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
     // index/cursors before the first block copy.
     CFlagOffsets tmp;
     CFlagOffsets work;
+    u8* entry;
     void** table;
     u32* off;
-    u8* entry;
     int i;
 
     sWindowFlagBuffer.clear();
@@ -2883,28 +2883,25 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
     work = *(const CFlagOffsets*)lbl_804FC1D0;
 
     for (; i < 28; ++i) {
-        // Advance the table cursor as we read so the entry pointer cannot be
-        // re-derived inside the row loop (retail keeps it in a register).
-        entry = (u8*)*table++;
+        entry = (u8*)*table;
         int count = (int)Bdat_GetMaxRow_B1EC(entry);
         for (int j = 0; j < count; ++j) {
             tmp = work;
             int v = j + (int)*off;
-            u16 col = getBdatStringColumnValue(entry, &sBdatColumnNames[0x32],
-                                               v);
-            if (col == target) {
+            union { u32 raw; u16 h[2]; } cell;
+            cell.raw = getBdatStringColumnValue(entry, &sBdatColumnNames[0x32], v);
+            if (cell.h[0] == (int)target) {
                 UIWin_SetTableFlag(&sWindowFlagBuffer, entry, (u32)v);
                 if ((&sWindowFlagBuffer)->mWindowOpenGuard == 0) {
                     int id = -1;
-                    if ((&sWindowFlagBuffer)->mQuestId < 0x3E8) {
-                        id =
-                            (&sWindowFlagBuffer)->mQuestId + 0x220;
+                    if ((int)(&sWindowFlagBuffer)->mQuestId < 0x3E8) {
+                        id = (&sWindowFlagBuffer)->mQuestId + 0x220;
                     }
                     if (id == -1) {
                         return NULL;
                     }
-                    u32 res = CtrlRemote_TouchBitByArg((u32)id);
-                    (&sWindowFlagBuffer)->mFlagMemoryState = res;
+                    int res = (int)CtrlRemote_TouchBitByArg((u32)id);
+                    (&sWindowFlagBuffer)->mFlagMemoryState = (u32)res;
                     if (res == 1) {
                         return &sWindowFlagBuffer;
                     }
@@ -2920,6 +2917,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
                 }
             }
         }
+        ++table;
         ++off;
     }
     return NULL;

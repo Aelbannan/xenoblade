@@ -9,6 +9,7 @@
 #include "kyoshin/cf/chain/CChainActor.hpp"
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/code_8025FB10.hpp"
 
 namespace cf {
     // Chara id of the battle object (CfObjectModel +0x8C).
@@ -20,4 +21,11 @@ namespace cf {
 
     // Party actors chain while CfObject +0x64 bit 1 is set.
     inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->unk64 >> 1) & 1; }
+
+    inline float getActorStatusRate(CfObjectActor* obj, int id) {
+        if (obj->CActorParam_getStatusTable() != 0) {
+            return 0.01f * (float)IdTable_SumValues(obj->CActorParam_getStatusTable(), id);
+        }
+        return 0.0f;
+    }
 }

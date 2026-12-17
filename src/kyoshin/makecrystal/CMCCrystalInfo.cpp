@@ -32,7 +32,6 @@ GXColorS10 sPane2Color1;
 GXColorS10 sPane2Alpha0;
 GXColorS10 sPane2Alpha1;
 
-void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo*, u32, CMCCItemHandle*);
 
 CMCCrystalInfo::CMCCrystalInfo()
     : mFileHandle1(0), mFileHandle2(0), mArcResAccessor(0), mField30(0), mLayout(0),
@@ -333,7 +332,7 @@ void CMCCrystalInfo::RewindAnim3() {
 }
 
 // Build the crystal-slot display buffers.
-void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data, CMCCItemHandle* item)
+CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CMCCItemHandle* item)
 {
     CrystalItemBuf buf;
     CMCCItemHandle* item2;
@@ -345,10 +344,9 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data,
     BdatGetItemType(data);
     BdatGetItemId(data);
     CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item2);
-    u8 count = (u8)inst->getRank((CItemData*)item2);
-    buf.count = count;
+    buf.count = (u8)inst->getRank((CItemData*)item2);
     buf.str = (char*)BdatTouchStringCell("MNU_item", "name",
-                                   0x1e - (count - 1));
+                                   0x1e - (buf.count - 1));
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item2);
@@ -361,37 +359,17 @@ void MCCrystal_BuildItemBuf(CrystalItemBuf* out, CMCCrystalInfo* info, u32 data,
             buf.storedEntryCount++;
         }
     }
-    // Word-pair block copy of the 36-byte buffer (4 pairs + 1 trailing word).
-    u32* dst = (u32*)((char*)out - 4);
-    u32* src = (u32*)((char*)&buf - 4);
-    for (int j = 4; j != 0; j--) {
-        u32 a = src[1];
-        u32 b = *(src += 2);
-        dst[1] = a;
-        *(dst += 2) = b;
-    }
-    dst[1] = src[1];
+    return buf;
 }
 
 // Fill the crystal slot texts from the item's crystal entries.
 void CMCCrystalInfo::ShowSlots(u16 arg2, CMCCItemHandle* item) {
     char buf[0x20];
     ClearTexts();
-    CrystalItemBuf bufB;
-    MCCrystal_BuildItemBuf(&bufB, this, arg2, item);
-    // Word-pair block copy of the filled buffer into a fixed frame slot;
-    // -O4,s keeps this as the retail counted lwzu/stwu loop.
-    CrystalItemBuf slots;
-    u32* dst = (u32*)((char*)&slots - 4);
-    u32* src = (u32*)((char*)&bufB - 4);
-    for (int j = 4; j != 0; j--) {
-        *++dst = *++src;
-    }
-    *++dst = *++src;
+    CrystalItemBuf slots = BuildItemBuf(arg2, item);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_value30",
                   slots.str, 0);
-    u8 count = slots.storedEntryCount;
-    for (u8 i = 0; i < count; i++) {
+    for (u8 i = 0; i < slots.storedEntryCount; i++) {
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, buf, slots.names[i], 0);
         sprintf(buf, "txt_value%02d", i + 0x1f);

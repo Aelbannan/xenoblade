@@ -509,52 +509,42 @@ s32 updateLodFade(u32 arg) {
         }
     }
 
-    u32 flags = LodStateFlags;
-    if (flags & 0x38) {
-        if (!(arg & 0x78)) {
-            return 0;
-        }
-        if ((arg & 0x18) == 0x18) {
-            f32 cur = LodFadeScalars[2];
-            if (1.0f == cur) {
-                return 1;
-            }
-            scaleLodFadeAlpha__Ff(1.0f - cur);
-            return 0;
-        }
-        if ((arg & 0x60) == 0x60) {
-            f32 cur = LodFadeScalars[2];
-            if (1.0f != cur) {
-                scaleLodFadeAlpha__Ff(cur);
-            }
-            return 0;
-        }
-        for (s32 i = 0; i < 2; ++i) {
-            u32 bit = 8u << i;
-            if (flags & bit) {
-                if (arg & bit) {
-                    f32 cur = LodFadeScalars[i];
-                    if (1.0f == cur) {
-                        return 1;
-                    }
-                    scaleLodFadeAlpha__Ff(1.0f - cur);
-                    return 0;
+    if (LodStateFlags & 0x38) {
+        if (arg & 0x78) {
+            if ((arg & 0x18) == 0x18) {
+                if (1.0f == LodFadeScalars[2]) {
+                    return 1;
                 }
-                if (arg & (0x20u << i)) {
-                    f32 cur = LodFadeScalars[i];
-                    if (1.0f != cur) {
-                        scaleLodFadeAlpha__Ff(cur);
-                    }
-                    return 0;
+                scaleLodFadeAlpha__Ff(1.0f - LodFadeScalars[2]);
+                return 0;
+            }
+            if ((arg & 0x60) == 0x60) {
+                if (1.0f != LodFadeScalars[2]) {
+                    scaleLodFadeAlpha__Ff(LodFadeScalars[2]);
                 }
-            } else if (arg & (0x20u << i)) {
-                return 1;
+                return 0;
+            }
+            for (s32 i = 0; i < 2; ++i) {
+                if (LodStateFlags & (8u << i)) {
+                    if (arg & (8u << i)) {
+                        if (1.0f == LodFadeScalars[i]) {
+                            return 1;
+                        }
+                        scaleLodFadeAlpha__Ff(1.0f - LodFadeScalars[i]);
+                        return 0;
+                    }
+                    if (arg & (0x20u << i)) {
+                        if (1.0f != LodFadeScalars[i]) {
+                            scaleLodFadeAlpha__Ff(LodFadeScalars[i]);
+                        }
+                        return 0;
+                    }
+                } else if (arg & (0x20u << i)) {
+                    return 1;
+                }
             }
         }
-        return 0;
-    }
-
-    if (arg & 0x60) {
+    } else if (arg & 0x60) {
         return 1;
     }
     return 0;

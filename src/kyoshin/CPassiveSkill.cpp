@@ -3352,11 +3352,15 @@ void UI::CPassiveSkillLine::refreshGridAlpha() {
                 ->FindPaneByName("nul_all", true)
                 ->GetAlpha();
     // The pane alpha is a byte fraction of 255.
-    f32 f = (f32)v / 255.0f;
+    f32 f = (f32)v;
+    f /= 255.0f;
     if (f > 1.0f) {
         f = 1.0f;
-
-        f = lbl_eu_80668904;
+    } else {
+        f32 zero = lbl_eu_80668904;
+        if (f < zero) {
+            f = zero;
+        }
     }
     UI::CPSkillGridCell* cellRow;
     s32 scaled = (s32)(160.0f * f);

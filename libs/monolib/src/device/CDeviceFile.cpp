@@ -188,9 +188,7 @@ struct CEventFile {
 
 
 CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
-    : CDeviceBase(pName, pParent, 8) {
-    mFlags = 0;                                  //0x1C4
-    field_0x1C8 = NULL;
+    : CDeviceBase(pName, pParent, 8), field_0x1C8(NULL) {
     sDeviceFileInstance = (u32)this;
     sLanguageOverride = -1;
     mFileList.mList = (CFileHandleReslistNode*)mtl::MemManager::allocate_array(

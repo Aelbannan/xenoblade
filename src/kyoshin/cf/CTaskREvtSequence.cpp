@@ -935,9 +935,6 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* seq) {
     flag1 = 0;
     flag2 = 0;
     if (e8 != 0) {
-        // Zero-extended halfword kept as int so the type-6 store matches
-        // retail's clrlwi/ori/sth sequence.
-        int h = gEventWindowFlags;
         for (u32 j = 0;
              j < reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4)->field_0x38;
              j++) {
@@ -945,13 +942,16 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* seq) {
             UnkE8Table* entry = reinterpret_cast<UnkE8Table*>(
                 reinterpret_cast<u8*>(seq->field_0xE8) +
                 seq->field_0xE8->field_0x4 * j);
-            if (entry->field_0xA == 3) {
+            switch (entry->field_0xA) {
+            case 3:
                 if (entry->field_0x8 == 0) {
                     flag2 = 1;
                 }
                 flag1 = 1;
-            } else if (entry->field_0xA == 6) {
-                gEventWindowFlags = static_cast<u16>((h & 0xffff) | 1);
+                break;
+            case 6:
+                gEventWindowFlags |= 1;
+                break;
             }
         }
     }

@@ -10,6 +10,7 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "kyoshin/CPresentWinApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -4872,7 +4873,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
     u8 pass;
     for (pass = 1; pass <= 8; pass++) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(pass);
-        if (kind == 3) {
+        if ((u32)kind == 3) {
             int found = 0;
             u8 cats[6] = {2, 4, 5, 6, 7, 8};
             u8 i;
@@ -4882,20 +4883,20 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                 u16 j;
                 for (j = 0; j < count; j++) {
                     void* item = CItem_kindPtr(cat, j);
-                    if (!item) continue;
-                    if (!*(u32*)item) continue;
-                    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-                    u8 num = (u8)inst->getSlotNum((CItemData*)item);
-                    u8 k;
-                    for (k = 0; k < num; k++) {
-                        int sv = (s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId(
-                            (CItemData*)item, k);
-                        if (sv == -1) continue;
-                        if (sv != id) continue;
-                        CItem_initItemImplInstances((CItemData*)item)->setSlotGemId(
-                            (CItemData*)item, k, -1);
-                        found = 1;
-                        break;
+                    if (item && *(u32*)item) {
+                        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
+                        u8 num = (u8)inst->getSlotNum((CItemData*)item);
+                        u8 k;
+                        for (k = 0; k < num; k++) {
+                            int sv = (s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId(
+                                (CItemData*)item, k);
+                            if (sv == -1) continue;
+                            if (sv != id) continue;
+                            CItem_initItemImplInstances((CItemData*)item)->setSlotGemId(
+                                (CItemData*)item, k, -1);
+                            found = 1;
+                            break;
+                        }
                     }
                     if (found) break;
                 }
@@ -4955,9 +4956,8 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                     list = holder.get();
                     cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
                     if (slot->object) {
-                        cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
-                        cf::CfObjectPc* mv = getCfObjectPc(move);
-                        if ((u8)pass == move->unk8C_3) {
+                        cf::CfObjectPc* mv = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+                        if ((u8)pass == mv->unk8C_3) {
                             CfObjectPc_setupFrame(mv, 0);
                             break;
                         }

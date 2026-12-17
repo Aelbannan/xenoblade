@@ -534,12 +534,10 @@ flagDone:;
         int thr = FIELD(int, trk, 0x13D4) * 80 / 100;
         int over;
 
-        if (result >= thr) {
+        if (result >= thr || result >= SFSET_GetCond(self, 0x46)) {
             over = 1;
-        } else if (result < SFSET_GetCond(self, 0x46)) {
-            over = 0;
         } else {
-            over = 1;
+            over = 0;
         }
         if (over) return 0;
     }

@@ -160,10 +160,24 @@ void cvFsCallUsrErrFn(void) {
     ((void (*)(void *))cvfs_err_fn)(cvfs_work.errarg);
 }
 
+static CVFS_IF *cvfs_regDev(const char *name, CVFS_IF *ifn) {
+    s32 i;
+    if (cvfs_findDev(name) != NULL) {
+        return ifn;
+    }
+    for (i = 0; i < CVFS_MAX_DEV; i++) {
+        if (cvfs_dev[i].name[0] == 0) break;
+    }
+    if (i == CVFS_MAX_DEV) {
+        return NULL;
+    }
+    cvfs_dev[i].ifn = ifn;
+    memcpy(cvfs_dev[i].name, name, strlen(name) + 1);
+    return ifn;
+}
+
 void cvFsAddDev(const char *name, CVFS_IF *(*getifn)(void)) {
     CVFS_IF *ifn;
-    CVFS_IF *old;
-    s32 i;
 
     if (name == NULL) {
         CVFS_ERR("cvFsAddDev #1:illegal device name");
@@ -175,19 +189,7 @@ void cvFsAddDev(const char *name, CVFS_IF *(*getifn)(void)) {
     }
     cvfs_upper((char *)name);
     ifn = getifn();
-    old = cvfs_findDev(name);
-    if (old != NULL) {
-    } else {
-        for (i = 0; i < CVFS_MAX_DEV; i++) {
-            if (cvfs_dev[i].name[0] == 0) break;
-        }
-        if (i == CVFS_MAX_DEV) {
-            ifn = NULL;
-        } else {
-            cvfs_dev[i].ifn = ifn;
-            memcpy(cvfs_dev[i].name, name, strlen(name) + 1);
-        }
-    }
+    ifn = cvfs_regDev(name, ifn);
     if (ifn == NULL) {
         CVFS_ERR("cvFsAddDev #3:can not add device");
         return;

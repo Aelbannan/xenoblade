@@ -259,6 +259,19 @@ int SFMPV_Finish(void) {
     return 0;
 }
 
+static s32 sfmpv_IsEndDec(SfdHandle* sfd, s32 numFrm) {
+    if (SFMPVF_IsTermDec(sfd) != 0) {
+        if (numFrm == 0) {
+            return 1;
+        }
+        if (sfd->field_0x0068 == 1 && numFrm == 1 &&
+            sfd->field_0x0978 > sfd->field_0x097c) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // ---------------------------------------------------------------------------
 // SFMPV_ExecServer
 // ---------------------------------------------------------------------------
@@ -343,20 +356,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
     }
     idx = SFMPVF_GetNumFrm(self);
     if (idx != -1) {
-        s32 ended;
-        if (SFMPVF_IsTermDec(self) != 0) {
-            if (idx == 0) {
-                ended = 1;
-            } else if (self->field_0x0068 == 1 && idx == 1 &&
-                       self->field_0x0978 > self->field_0x097c) {
-                ended = 1;
-            } else {
-                ended = 0;
-            }
-        } else {
-            ended = 0;
-        }
-        if (ended == 0)
+        if (sfmpv_IsEndDec(self, idx) == 0)
             break;
     }
     SFBUF_SetTermFlg(self, self->trn[2].termIdx, 1);

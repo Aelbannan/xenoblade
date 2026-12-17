@@ -525,7 +525,6 @@ s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2) {
         if (v == 0) {
             *out1 = *out2;
         } else {
-            s32 vr;
             if (f_code != 0) {
                 /* Read f_code residual bits. */
                 s32 residual;
@@ -548,18 +547,14 @@ s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2) {
                 }
                 {
                     /* sign-adjusted motion residual */
-                    s32 shifted = v << f_code;
                     s32 t = mv[3] - 1 - residual;
-                    vr = shifted + t;
-                    if (shifted > 0)
-                        vr = shifted - t;
+                    v <<= f_code;
+                    v = (v > 0) ? (v - t) : (v + t);
                 }
-            } else {
-                vr = v;
             }
             {
-                s32 acc = *out2 + vr;
-                s32 res = (s32)((u32)acc << mvscale) >> mvscale;
+                v += *out2;
+                s32 res = (s32)((u32)v << mvscale) >> mvscale;
                 *out1 = res;
                 *out2 = res;
             }

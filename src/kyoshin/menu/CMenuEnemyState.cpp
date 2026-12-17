@@ -2186,7 +2186,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
 // (wrapping at 0x21) the same way.
 void CMenuEnemyState::EneSt_ScanSlotHighlight(Actor2Layout* actor2) {
     this->field7D8 += (sdata2_MESPool.fE8);
-    if (this->field7D8 > (sdata2_MESPool.f38)) {
+    if (this->field7D8 > 60.0f) {
         this->field7D8 = sEnemyPanelAnimMarker;
         u8 idx = (u8)(this->field7DC + 1);
         for (;;) {

@@ -5036,3 +5036,42 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   CfResPcImpl). The 83 @N names in symbols.txt follow the compiler's numbering and need a
   resync when an edit earlier in the TU shifts it (objdiff pairs data by name). JP still
   carries the block as lbl_80572D50; left as is.
+
+## Effect scene unit split and pool order (fx2B8-1/split/2/3, 2026-12-18)
+
+- TU split: retail `.sdata2` for code_804CC2B8 ends with 360.0 plus a 4-byte pad at
+  0x8066B140, and 0.0/0.9/2.0/1.0/255.0 then repeat. Only func_804D401C and the
+  PushPalette/PushPoly passes use the repeats, the `.rodata` palettes belong to them, and
+  TU-wide dedup means a repeat in a later text-ordered group is a second TU. The 13
+  functions from EffFxInitNodeHead (0x804D80D4) to the end moved to the new
+  code_804D3F60.cpp (`split:` allowance, us splits only). eu/jp splits are coarser here
+  (eu has no data sections for this unit) and were not mirrored.
+- No TU-local views (owner, 2026-12-18): EffectInit, EffectStruct, EffectSceneFlags and
+  Vend now live in EffectNode.hpp, and code_804C8718 uses them. ListOwner/EffectInfo and
+  RenderTypeObj/SwapHolder were views of the head's 0x14/0x10 objects and are folded into
+  RenderMat/MtxHolder. EffFxFindLinkSlot takes the RenderObj head
+  (`EffFxFindLinkSlot__FP9RenderObjPC4Vend`).
+- Definition order: under `-ipa file`, text order follows the forward declarations, but
+  the float pool is created in definition order. TU1 defined its functions out of retail
+  order, which drifted every pool offset (◇). Defining the 38 functions in retail text
+  order fixed the pool; ResetPlacerColors' unreferenced 0xFFFFFFFF entry is a local
+  `GXColor white = {0xff, 0xff, 0xff, 0xff}` (the old extern label is gone).
+- TexMtxSrc is one 0x54-byte type in monolib/core/code_804F0258.hpp (texture scroll and
+  repeat as CVec3, the 2x4 texture matrix at 0x24). It replaces core's QuadTexCtx (renamed
+  drawMarkerTrail) and both local copies; the full size gives the node-walk renderers
+  retail's 288-byte frame. EffResParam returns int (retail compares the byte signed), and
+  the additive flag is `EffResFlag(res, ofs)` = `res != NULL ? res[ofs] != 0 : false`.
+- Open in code_804CC2B8:
+  - The extern labels lbl_eu_8066B0D8/B0DC (1.0f/0.0f) are load-bearing. A `0.0f`
+    literal gives `fcmpu f0,f4` where retail has `fcmpu f4,f0` (AccumToneVec,
+    SetupSceneMatrices), on either operand side.
+  - The CanDraw tail is folded to neg/or in every spelling we tried (separate returns,
+    BOOL, ternary, `== 0`, BOOL callee); retail branches.
+  - The GXColor build/copy slots are swapped (we build at 8 and copy to 12; retail
+    builds at 12). The same happens in PushPolyPass and in SegmentRegionTest's CVec3
+    temps. Oracle frame: the higher-numbered (inline-time) temp gets the lower offset.
+  - ApplyNodeSpace still has the case-8 binary-tree pivot.
+- Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
+  its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
+  code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same
+  group rule the land gate's `split:` allowance applies.

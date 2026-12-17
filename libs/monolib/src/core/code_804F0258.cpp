@@ -11,6 +11,7 @@
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/core/code_804F0258.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -49,27 +50,6 @@ struct DrawQuad {
     f32 field_0xc; // 0x0c size-like
 };
 
-// Texture-matrix carrier passed as the last argument of drawTexQuad when a
-// custom second texcoord transform is needed: six source floats followed by
-// an in-place 3x4 output matrix.
-struct QuadTexCtx {
-    u8 pad_0x00[0x0c];
-    f32 field_0x0c; // 0x0c
-    f32 field_0x10; // 0x10
-    f32 field_0x14; // 0x14
-    f32 field_0x18; // 0x18
-    f32 field_0x1c; // 0x1c
-    f32 field_0x20; // 0x20
-    f32 mtx[3][4];  // 0x24
-};
-
-// Draw-context helpers shared with code_804D854C.cpp / code_804EE558.cpp.
-// Size-like draw parameter read by this entry point (float at +0xc).
-struct TexDrawSize {
-    u8 pad_0x00[0x0c];
-    f32 field_0x0c;
-};
-
 extern "C" {
 void snapTexCursor(void* desktop);
 void restoreTexCursor(void* desktop);
@@ -84,7 +64,7 @@ extern void* getSubRectPtr__8CGXCacheFv(void* cache);
 void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32* rgba,
                    s32 boundFlag, const void* mtxSrc, f32 alpha, f32 alphaMax);
 void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
-                   QuadTexCtx* ctx);
+                   TexMtxSrc* ctx);
 void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top);
 void pushProjMtx(s32 update, f32 bottom, f32 top);
 void DbgSetTevSwapMode(s32 mode);
@@ -93,7 +73,7 @@ void DbgSetTevSwapMode(s32 mode);
 struct CDrawCtxLocal;
 void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
                    const f32* gradDir, const f32* uvOrigin, const f32* color,
-                   int boundFlag, int flag, QuadTexCtx* mtxCtx, u8 mode);
+                   int boundFlag, int flag, TexMtxSrc* mtxCtx, u8 mode);
 struct TexScaleParam;
 ml::CMat34* getTexMtx(int update, TexScaleParam* params);
 void DbgSetPerspectiveProj(CScn* src);
@@ -131,20 +111,13 @@ struct CGXCacheView {
     s16 field_0x6;
 };
 
-// Texture-matrix source: bound texture, signed index guard, wrap mode.
-struct TexMtxSrc {
-    void* mTex;     // 0x00
-    s8 mIndex;      // 0x04
-    u8 pad_0x05[3];
-    u32 mField08;   // 0x08
-};
 
 class CMarkerDistProvider;
 
 // Marker trail renderer (see definition below).
 s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
-                  QuadTexCtx* mtxSrc, s32 boundFlag);
+                  TexMtxSrc* mtxSrc, s32 boundFlag);
 
 // Marker/overlay draw entry point: sets up a draw context for `desktop` and
 // blits the view into it, then emits the quad via drawMarkerTrail.
@@ -163,15 +136,15 @@ void drawMarkerEntry(void* desktop, f32 alpha, const ml::CVec3* pos, const TexDr
             blitEffectViewRect(&draw, 0, 0);
             drawMarkerTrail(0, alpha, &draw, pos, reinterpret_cast<const f32*>(size),
                           (s32)1, static_cast<CMarkerDistProvider*>(0),
-                          static_cast<QuadTexCtx*>(0), (s32)-1);
+                          static_cast<TexMtxSrc*>(0), (s32)-1);
         } else {
             blitEffectViewRect(&draw, 0, 0);
             if (mtxSrc->mTex != NULL) {
-                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
+                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mWrap);
             }
             drawMarkerTrail(0, alpha, &draw, pos, reinterpret_cast<const f32*>(size),
                           (s32)1, static_cast<CMarkerDistProvider*>(0),
-                          reinterpret_cast<QuadTexCtx*>(mtxSrc), (s32)1);
+                          mtxSrc, (s32)1);
         }
         releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&draw));
     }
@@ -206,7 +179,7 @@ union FifoWord {
 // in the saved marker coordinates via recordMarkerPos's saveFirst) at the end.
 s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
-                  QuadTexCtx* mtxSrc, s32 boundFlag) {
+                  TexMtxSrc* mtxSrc, s32 boundFlag) {
     f32 scrH = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
 
     // Scale the four size floats and pack them to bytes (marker tint color).
@@ -276,19 +249,19 @@ s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3*
                               0x3c, GX_FALSE, 0x7d);
         } else {
             const f32 zc = 0.0f;
-            mtxSrc->mtx[0][0] = mtxSrc->field_0x18;
-            mtxSrc->mtx[0][1] = zc;
-            mtxSrc->mtx[0][2] = zc;
-            mtxSrc->mtx[1][0] = zc;
-            mtxSrc->mtx[1][1] = mtxSrc->field_0x1c;
-            mtxSrc->mtx[1][2] = zc;
-            mtxSrc->mtx[2][0] = zc;
-            mtxSrc->mtx[2][1] = zc;
-            mtxSrc->mtx[2][2] = mtxSrc->field_0x20;
-            mtxSrc->mtx[0][3] = zc + mtxSrc->field_0x0c;
-            mtxSrc->mtx[1][3] = zc + mtxSrc->field_0x10;
-            mtxSrc->mtx[2][3] = zc + mtxSrc->field_0x14;
-            GXLoadTexMtxImm(mtxSrc->mtx, 0x21, GX_MTX_2x4);
+            mtxSrc->mMtx[0][0] = mtxSrc->mScale.x;
+            mtxSrc->mMtx[0][1] = zc;
+            mtxSrc->mMtx[0][2] = zc;
+            mtxSrc->mMtx[1][0] = zc;
+            mtxSrc->mMtx[1][1] = mtxSrc->mScale.y;
+            mtxSrc->mMtx[1][2] = zc;
+            mtxSrc->mMtx[2][0] = zc;
+            mtxSrc->mMtx[2][1] = zc;
+            mtxSrc->mMtx[2][2] = mtxSrc->mScale.z;
+            mtxSrc->mMtx[0][3] = zc + mtxSrc->mTrans.x;
+            mtxSrc->mMtx[1][3] = zc + mtxSrc->mTrans.y;
+            mtxSrc->mMtx[2][3] = zc + mtxSrc->mTrans.z;
+            GXLoadTexMtxImm(mtxSrc->mMtx, 0x21, GX_MTX_2x4);
             GXSetTexCoordGen2(GX_TEXCOORD1, (GXTexGenType)1, (GXTexGenSrc)5,
                               0x21, GX_FALSE, 0x7d);
         }
@@ -587,7 +560,7 @@ void blitTexQuad(void* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha,
         } else {
             blitEffectViewRect(&draw, 0, 0);
             if (mtxSrc->mTex != NULL) {
-                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
+                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mWrap);
             }
             streamGradStrip(0, &draw, &p, reinterpret_cast<const f32*>(size), 1, mtxSrc,
                           a, fadeMax);
@@ -761,21 +734,21 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     if (mtxSrc == NULL) {
         GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x3c, GX_FALSE, 0x7d);
     } else {
-        QuadTexCtx* ctx = (QuadTexCtx*)mtxSrc;
+        TexMtxSrc* ctx = (TexMtxSrc*)mtxSrc;
         const f32 zc = 0.0f;
-        ctx->mtx[0][0] = ctx->field_0x18;
-        ctx->mtx[0][1] = zc;
-        ctx->mtx[0][2] = zc;
-        ctx->mtx[1][0] = zc;
-        ctx->mtx[1][1] = ctx->field_0x1c;
-        ctx->mtx[1][2] = zc;
-        ctx->mtx[2][0] = zc;
-        ctx->mtx[2][1] = zc;
-        ctx->mtx[2][2] = ctx->field_0x20;
-        ctx->mtx[0][3] = zc + ctx->field_0x0c;
-        ctx->mtx[1][3] = zc + ctx->field_0x10;
-        ctx->mtx[2][3] = zc + ctx->field_0x14;
-        GXLoadTexMtxImm(ctx->mtx, 0x21, GX_MTX_2x4);
+        ctx->mMtx[0][0] = ctx->mScale.x;
+        ctx->mMtx[0][1] = zc;
+        ctx->mMtx[0][2] = zc;
+        ctx->mMtx[1][0] = zc;
+        ctx->mMtx[1][1] = ctx->mScale.y;
+        ctx->mMtx[1][2] = zc;
+        ctx->mMtx[2][0] = zc;
+        ctx->mMtx[2][1] = zc;
+        ctx->mMtx[2][2] = ctx->mScale.z;
+        ctx->mMtx[0][3] = zc + ctx->mTrans.x;
+        ctx->mMtx[1][3] = zc + ctx->mTrans.y;
+        ctx->mMtx[2][3] = zc + ctx->mTrans.z;
+        GXLoadTexMtxImm(ctx->mMtx, 0x21, GX_MTX_2x4);
         GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
     }
     GXSetNumChans(1);
@@ -1067,10 +1040,10 @@ void drawGradQuad(void* desktop, DrawQuad* quad, s32 mode, void* material,
                 }
             }
             if (mtxSrc->mTex != NULL) {
-                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
+                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mWrap);
             }
             drawTexQuad(0, &draw, quad, 1,
-                          reinterpret_cast<QuadTexCtx*>(mtxSrc));
+                          mtxSrc);
             DbgSetTevSwapMode(0);
         }
         releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&draw));
@@ -1085,7 +1058,7 @@ void drawGradQuad(void* desktop, DrawQuad* quad, s32 mode, void* material,
 // textured quad whose second texcoord either uses the shared matrix (ctx ==
 // NULL) or a transform rebuilt in place from ctx's source floats.
 void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
-                   QuadTexCtx* ctx) {
+                   TexMtxSrc* ctx) {
     CDrawCtxLocal* draw = static_cast<CDrawCtxLocal*>(drawCtx);
     // Two distinct zero locals: MWCC keeps both live in f31/f29 across the
     // whole body and uses them for the register-sourced FIFO stores.
@@ -1170,19 +1143,19 @@ void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
             // floats: diagonal from 0x18/0x1c/0x20, translation from
             // 0x0c/0x10/0x14 added to zero.
             const f32 zc = 0.0f;
-            ctx->mtx[0][0] = ctx->field_0x18;
-            ctx->mtx[0][1] = zc;
-            ctx->mtx[0][2] = zc;
-            ctx->mtx[1][0] = zc;
-            ctx->mtx[1][1] = ctx->field_0x1c;
-            ctx->mtx[1][2] = zc;
-            ctx->mtx[2][0] = zc;
-            ctx->mtx[2][1] = zc;
-            ctx->mtx[2][2] = ctx->field_0x20;
-            ctx->mtx[0][3] = zc + ctx->field_0x0c;
-            ctx->mtx[1][3] = zc + ctx->field_0x10;
-            ctx->mtx[2][3] = zc + ctx->field_0x14;
-            GXLoadTexMtxImm(ctx->mtx, 0x21, GX_MTX_2x4);
+            ctx->mMtx[0][0] = ctx->mScale.x;
+            ctx->mMtx[0][1] = zc;
+            ctx->mMtx[0][2] = zc;
+            ctx->mMtx[1][0] = zc;
+            ctx->mMtx[1][1] = ctx->mScale.y;
+            ctx->mMtx[1][2] = zc;
+            ctx->mMtx[2][0] = zc;
+            ctx->mMtx[2][1] = zc;
+            ctx->mMtx[2][2] = ctx->mScale.z;
+            ctx->mMtx[0][3] = zc + ctx->mTrans.x;
+            ctx->mMtx[1][3] = zc + ctx->mTrans.y;
+            ctx->mMtx[2][3] = zc + ctx->mTrans.z;
+            GXLoadTexMtxImm(ctx->mMtx, 0x21, GX_MTX_2x4);
             GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
         }
         GXSetNumChans(1);
@@ -1497,20 +1470,20 @@ void drawGradBands(void* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
                     emitGradQuad(0, &subU, (const ml::CVec3*)&ml::CVec3::zero,
                                   (const f32*)&ml::CVec3::unit, (const f32*)hiU,
                                   (const f32*)&ml::CCol4::white, -1, 0,
-                                  (QuadTexCtx*)NULL, 0);
+                                  (TexMtxSrc*)NULL, 0);
                     blitEffectViewRect(&draw, 0, loU);
                     emitGradQuad(0, &subU, (const ml::CVec3*)&ml::CVec3::zero,
                                   (const f32*)&ml::CVec3::unit,
                                   (const f32*)&ml::CVec3::unit,
                                   (const f32*)&ml::CCol4::white, -1, 0,
-                                  (QuadTexCtx*)NULL, 0);
+                                  (TexMtxSrc*)NULL, 0);
                     releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&subU));
                 }
             }
             emitGradQuad(0, &draw, pos,
                           (const f32*)&ml::CVec3::unit, (const f32*)&v,
                           reinterpret_cast<const f32*>(size), -1, 1,
-                          (QuadTexCtx*)NULL, 1);
+                          (TexMtxSrc*)NULL, 1);
         } else {
             if (1.0f == v.x && 1.0f == v.y) {
                 blitEffectViewRect(&draw, 0, 0);
@@ -1543,23 +1516,23 @@ void drawGradBands(void* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
                     emitGradQuad(0, &subB, (const ml::CVec3*)&ml::CVec3::zero,
                                   (const f32*)&ml::CVec3::unit, (const f32*)hiB,
                                   (const f32*)&ml::CCol4::white, -1, 0,
-                                  (QuadTexCtx*)NULL, 0);
+                                  (TexMtxSrc*)NULL, 0);
                     blitEffectViewRect(&draw, 0, loB);
                     emitGradQuad(0, &subB, (const ml::CVec3*)&ml::CVec3::zero,
                                   (const f32*)&ml::CVec3::unit,
                                   (const f32*)&ml::CVec3::unit,
                                   (const f32*)&ml::CCol4::white, -1, 0,
-                                  (QuadTexCtx*)NULL, 0);
+                                  (TexMtxSrc*)NULL, 0);
                     releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&subB));
                 }
             }
             if (mtxSrc->mTex != NULL) {
-                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
+                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mWrap);
             }
             emitGradQuad(0, &draw, pos,
                           (const f32*)&ml::CVec3::unit, (const f32*)&v,
                           reinterpret_cast<const f32*>(size), 1, 1,
-                          reinterpret_cast<QuadTexCtx*>(mtxSrc), 1);
+                          mtxSrc, 1);
         }
         releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&draw));
     }
@@ -1579,7 +1552,7 @@ void drawGradBands(void* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
 // custom second matrix rebuilt in place inside mtxCtx).
 void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
                    const f32* gradDir, const f32* uvOrigin, const f32* color,
-                   int boundFlag, int flag, QuadTexCtx* mtxCtx, u8 mode) {
+                   int boundFlag, int flag, TexMtxSrc* mtxCtx, u8 mode) {
     // Pack the four RGBA floats into bytes, staged through integer storage
     // (byte assemble -> word copy -> byte extract) as in retail.
     struct ByteColor {
@@ -1711,19 +1684,19 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
         } else {
             // Rebuild the second texture matrix in place from the source
             // floats (diagonal at 0x18/0x1c/0x20, translation at 0x0c/0x10/0x14).
-            mtxCtx->mtx[0][0] = mtxCtx->field_0x18;
-            mtxCtx->mtx[0][1] = 0.0f;
-            mtxCtx->mtx[0][2] = 0.0f;
-            mtxCtx->mtx[0][3] = 0.0f + mtxCtx->field_0x0c;
-            mtxCtx->mtx[1][0] = 0.0f;
-            mtxCtx->mtx[1][1] = mtxCtx->field_0x1c;
-            mtxCtx->mtx[1][2] = 0.0f;
-            mtxCtx->mtx[1][3] = 0.0f + mtxCtx->field_0x10;
-            mtxCtx->mtx[2][0] = 0.0f;
-            mtxCtx->mtx[2][1] = 0.0f;
-            mtxCtx->mtx[2][2] = mtxCtx->field_0x20;
-            mtxCtx->mtx[2][3] = 0.0f + mtxCtx->field_0x14;
-            GXLoadTexMtxImm(mtxCtx->mtx, 0x21, GX_MTX_2x4);
+            mtxCtx->mMtx[0][0] = mtxCtx->mScale.x;
+            mtxCtx->mMtx[0][1] = 0.0f;
+            mtxCtx->mMtx[0][2] = 0.0f;
+            mtxCtx->mMtx[0][3] = 0.0f + mtxCtx->mTrans.x;
+            mtxCtx->mMtx[1][0] = 0.0f;
+            mtxCtx->mMtx[1][1] = mtxCtx->mScale.y;
+            mtxCtx->mMtx[1][2] = 0.0f;
+            mtxCtx->mMtx[1][3] = 0.0f + mtxCtx->mTrans.y;
+            mtxCtx->mMtx[2][0] = 0.0f;
+            mtxCtx->mMtx[2][1] = 0.0f;
+            mtxCtx->mMtx[2][2] = mtxCtx->mScale.z;
+            mtxCtx->mMtx[2][3] = 0.0f + mtxCtx->mTrans.z;
+            GXLoadTexMtxImm(mtxCtx->mMtx, 0x21, GX_MTX_2x4);
             GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
         }
         GXSetNumChans(1);

@@ -2012,6 +2012,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804C8684.cpp", mw_version="GC/3.0a5.2"),  # retail EffCtl_StoreFlagAndParams pair-copy schedule (addi after both pair loads, word load after pair stores) only matches under GC/3.0a5.2
             Object(NonMatching, "monolib/src/effect/code_804C8718.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces 50 never_inline/DECOMP_DONT_INLINE attributes (hexdiff --all byte-identical)
+            Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(NonMatching, "monolib/src/effect/CETrailLight.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),

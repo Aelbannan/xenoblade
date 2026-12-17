@@ -27,30 +27,6 @@ extern "C" void sinit_804CC2B4(void) {}
 // names. Only fields touched by the targets below are declared.
 // ---------------------------------------------------------------------------
 
-// Per-scene effect node-chain head at EffectRoot+0x24 (initialized by
-// EffFxInitNodeHead, advanced by func_804D401C). Layout mirrors the EffectInit
-// view used in code_804CC2B8.cpp.
-struct EffectInit {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    s16 field_0x06;
-    s16 field_0x08;
-    s16 field_0x0a;
-    s16 field_0x0c;
-    u8 pad_0x0e[0x10 - 0x0e];
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    void EffFxInitNodeHead();
-};
-
-// TU-local view of EffectStruct (defined in code_804CC2B8.cpp): only the
-// memberized EffFxStoreNodeParams declaration is needed at the call site.
-struct EffectStruct {
-    void EffFxStoreNodeParams(u32 a, u32 b);
-};
-
 // TU-local view of EffectScene (defined in code_804CC2B8.cpp): only the
 // memberized EffFxSceneTickDispatch declaration is needed at the call site.
 // SrcMtx is the source-packet view (three Vec + two Mtx, 0x84 bytes);

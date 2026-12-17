@@ -6904,10 +6904,13 @@ monolib/src/effect/code_804C8718.cpp:
 	.sdata2     start:0x8066b0a0 end:0x8066b0d8
 monolib/src/effect/code_804CC2B8.cpp:
 	.data	start:0x8056FC10 end:0x8056FC40
-	.rodata	start:0x80524500 end:0x80524530
 	.sbss	start:0x806659A8 end:0x806659BC
-	.text	start:0x804D0414 end:0x804DA0C8
-	.sdata2     start:0x8066B0D8 end:0x8066B158
+	.text	start:0x804D0414 end:0x804D80D4
+	.sdata2     start:0x8066B0D8 end:0x8066B140
+monolib/src/effect/code_804D3F60.cpp:
+	.rodata	start:0x80524500 end:0x80524530
+	.text	start:0x804D80D4 end:0x804DA0C8
+	.sdata2     start:0x8066B140 end:0x8066B158
 monolib/src/effect/CETrail.cpp:
 	.data	start:0x8056FC40 end:0x8056FC70
 	.rodata	start:0x80524530 end:0x80524568

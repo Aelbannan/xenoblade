@@ -180,9 +180,9 @@
   "libs/monolib/src/core/code_804F0258.cpp": {
    "extern_c_nonlbl_decl": 15,
    "extern_c_nonlbl_def": 8,
-   "reinterpret_cast": 73,
+   "reinterpret_cast": 70,
    "self_params": 2,
-   "void_ptr": 25
+   "void_ptr": 24
   },
   "libs/monolib/src/device/CDevice.cpp": {},
   "libs/monolib/src/device/CDeviceClock.cpp": {
@@ -279,7 +279,10 @@
    "extern_c_nonlbl_decl": 22,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 2,
-   "void_ptr": 60
+   "void_ptr": 50
+  },
+  "libs/monolib/src/effect/code_804D3F60.cpp": {
+   "void_ptr": 13
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {
    "extern_c_nonlbl_decl": 6,

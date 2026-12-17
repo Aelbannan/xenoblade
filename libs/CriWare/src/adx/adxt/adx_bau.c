@@ -269,7 +269,10 @@ done:
 void ADXB_ExecOneAu8(void* self) {
     ADXB_AU* p = (ADXB_AU*)self;
     u8* src = (u8*)p->field_0x48;
+    u16* dstL;
+    u16* dstR;
     s32 i;
+    s32 remain;
 
     if (p->field_0x04 == 1) {
         if (ADXPD_GetStat(p->field_0x08) != 0) {
@@ -280,7 +283,7 @@ void ADXB_ExecOneAu8(void* self) {
         p->field_0x78(p->field_0x7C, (u32*)&p->field_0x68, (u32*)&p->field_0x6C,
                       (u32*)&p->field_0x70);
 
-        s32 remain = p->field_0x60 - p->field_0x68;
+        remain = p->field_0x60 - p->field_0x68;
         if (remain > p->field_0x6C) {
             remain = p->field_0x6C;
         }
@@ -288,12 +291,11 @@ void ADXB_ExecOneAu8(void* self) {
             remain = p->field_0x4C;
         }
 
-        s8 chanCount = p->field_0x0E;
-        u16* dstL = (u16*)(p->field_0x5C + p->field_0x68 * 2);
+        dstL = (u16*)(p->field_0x5C + p->field_0x68 * 2);
 
-        if (chanCount == 2) {
+        if ((s8)p->field_0x0E == 2) {
             // Stereo: deinterleave and expand 8-bit to signed 16-bit
-            u16* dstR = (u16*)(p->field_0x5C + (p->field_0x68 + p->field_0x64) * 2);
+            dstR = (u16*)(p->field_0x5C + (p->field_0x64 + p->field_0x68) * 2);
             for (i = 0; i < remain; i++) {
                 dstL[i] = (u16)(src[i * 2] << 8);
                 dstR[i] = (u16)(src[i * 2 + 1] << 8);
@@ -306,8 +308,8 @@ void ADXB_ExecOneAu8(void* self) {
         }
 
         p->field_0x90 = remain;
+        p->field_0x94 = remain * (s8)p->field_0x0E;
         p->field_0x04 = 2;
-        p->field_0x94 = chanCount * remain;
     }
 
 done:

@@ -225,6 +225,14 @@ auto-clear cond conditions. */s32 SFMPS_ExecServer(SfdHandle* self) {
     return ret;
 }
 
+static s32 sfmps_AddRead(SfdHandle* sfd, s32 add_size) {
+    s32 ret = SFBUF_RingAddRead(sfd, sfd->trn[1].bufIdx, add_size);
+    if (ret != 0)
+        return ret;
+    sfd->writeTotal += add_size;
+    return 0;
+}
+
 int sfmps_DecodeSomeUnit(SfdHandle* self) {
     int ret = 0;
     s32 limit = self->field_0x002c;
@@ -251,14 +259,7 @@ int sfmps_DecodeSomeUnit(SfdHandle* self) {
         if (out_size == 0)
             break;
 
-        {
-            add_size = out_size;
-            ret = SFBUF_RingAddRead(self, self->trn[1].bufIdx, add_size);
-            if (ret == 0) {
-                self->writeTotal += add_size;
-                ret = 0;
-            }
-        }
+        ret = sfmps_AddRead(self, out_size);
         if (ret != 0)
             break;
         total += out_size + out_flag;

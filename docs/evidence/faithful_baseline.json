@@ -245,7 +245,7 @@
   "main/CriWare/src/sofdec/sfdcore/mpv/mpv_mcy": 1,
   "main/CriWare/src/sofdec/sfdcore/mpv/mpv_slice": 1,
   "main/CriWare/src/sofdec/sfdcore/sfd/code_803BFD20": 3,
-  "main/CriWare/src/sofdec/sfdcore/sfd/sfd_adxt": 4,
+  "main/CriWare/src/sofdec/sfdcore/sfd/sfd_adxt": 2,
   "main/CriWare/src/sofdec/sfdcore/sfd/sfd_lib": 13,
   "main/CriWare/src/sofdec/sfdcore/sfd/sfd_mps": 8,
   "main/CriWare/src/sofdec/sfdcore/sfd/sfd_mpv": 6,

@@ -6,7 +6,7 @@
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 
 // Large section arrays for data diff - generated
-__attribute__((aligned(8), used)) const unsigned char __large_rodata_for_CriWare_src_sofdec_sfdcore_sfd_[0x70] = {0x80, 0x3B, 0xFC, 0xBC, 0x80, 0x3B, 0xFC, 0xF8, 0x80, 0x3B, 0xFD, 0x2C, 0x80, 0x3C, 0x08, 0x3C, 0x80, 0x3C, 0x0D, 0x18, 0x80, 0x3C, 0x0E, 0x00, 0x80, 0x3C, 0x0E, 0x08, 0x80, 0x3C, 0x0E, 0x68, 0x80, 0x3C, 0x0E, 0x94, 0x80, 0x3C, 0x0F, 0xBC, 0x80, 0x3C, 0x0F, 0xC8, 0x80, 0x3C, 0x0F, 0xD4, 0x80, 0x3C, 0x0F, 0xE0, 0x80, 0x3C, 0x0F, 0xEC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x44, 0xD8, 0x67, 0x7D, 0x3C, 0x23, 0xD7, 0x0A, 0x3F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x43, 0x30, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x28, 0x63, 0x29, 0x43, 0x52, 0x49, 0x00, 0x00}; // .rodata 0x70 at 0x8051C4E0
+__attribute__((aligned(8), used)) const unsigned char __large_rodata_for_CriWare_src_sofdec_sfdcore_sfd_[0x50] = {0x80, 0x3B, 0xFC, 0xBC, 0x80, 0x3B, 0xFC, 0xF8, 0x80, 0x3B, 0xFD, 0x2C, 0x80, 0x3C, 0x08, 0x3C, 0x80, 0x3C, 0x0D, 0x18, 0x80, 0x3C, 0x0E, 0x00, 0x80, 0x3C, 0x0E, 0x08, 0x80, 0x3C, 0x0E, 0x68, 0x80, 0x3C, 0x0E, 0x94, 0x80, 0x3C, 0x0F, 0xBC, 0x80, 0x3C, 0x0F, 0xC8, 0x80, 0x3C, 0x0F, 0xD4, 0x80, 0x3C, 0x0F, 0xE0, 0x80, 0x3C, 0x0F, 0xEC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // .rodata 0x50 table at 0x8051C4E0
 
 /* --- external ADX / SJ / SFD helpers used by this TU --- */
 
@@ -33,7 +33,6 @@ void SFADXT_GetOutVol(SfdHandle* self) {
 /* pitch/speed conversion constants live in the f32/f64 literal pool:
  *   +0x50: log(ratio) scale, +0x54: semitone scale, +0x58: cent scale,
  *   +0x60: hi-magic double used by the int->float conversions */
-extern u8 lbl_eu_8051C4E0[];
 extern double log(double x);
 extern void ADXT_SetTranspose(void *self, s32 transpose, s32 cent);
 
@@ -42,9 +41,7 @@ extern void ADXT_SetTranspose(void *self, s32 transpose, s32 cent);
  *   +0x50: 12/log(2) style scaling, +0x54: semitone scale,
  *   +0x58: cent scale, +0x60: int->float conversion magic (0x4330000080000000). */
 void SFADXT_SetSpeed(SfdHandle* handle, s32 speed, s32 base) {
-    /* literal-pool base kept in a callee-saved register across the log() call */
-    float *tbl = (float *)lbl_eu_8051C4E0;
-    void **w = (void**)&handle->trn[3].hdr;
+    void *w = handle->trn[3].hdr;
     void *adxt = *(void **)w;
     int transpose;
     int cent;
@@ -60,18 +57,18 @@ void SFADXT_SetSpeed(SfdHandle* handle, s32 speed, s32 base) {
         transpose = 0;
         cent = 0;
     } else {
-        float x = tbl[0x14] *
+        float x = 1731.234009f *
                   (float)log((float)speed / (float)base);
-        transpose = tbl[0x15] * x;
+        transpose = 0.01f * x;
         cent = transpose * 100;
         {
             /* floor-style cent rounding: nudge down by one cent when the
              * scaled remainder overshoots its truncated value */
-            int m = tbl[0x16] + (x - cent);
-            if ((double)m > tbl[0x16] + (x - cent)) {
-                cent = tbl[0x16] + (x - m) - 1;
+            int m = 0.5f + (x - cent);
+            if ((float)m > 0.5f + (x - cent)) {
+                cent = (int)(0.5f + (x - cent)) - 1;
             } else {
-                cent = tbl[0x16] + (x - m);
+                cent = (int)(0.5f + (x - cent));
             }
         }
     }
@@ -631,21 +628,20 @@ chk:
     }
     ADXT_EntryFltFunc(adxt, criware_803BD518, handle);
 
-    /* store happens unconditionally; MWCC sinks it below the branch */
-    /* store happens unconditionally; MWCC sinks it below the branch */
-    inf[1] = (u32)(sj = SJRBF_Create((void *)inf[4], inf[2], inf[3]));
+    sj = SJRBF_Create((void *)inf[4], inf[2], inf[3]);
     if (sj == NULL) {
         return SFLIB_SetErr(NULL, 0xFF000C05);
     }
+    inf[1] = (u32)sj;
     inf[0] = (u32)adxt;
 
     handle->trn[7].hdr = &handle->aoapIf;
+    handle->aoapIf.field_0x00 = (u32)((ADXT_OBJ_*)adxt)->rna;
     handle->aoapIf.setOutPan = (void (*)(void*))SFADXT_SetOutPan;
     handle->aoapIf.getOutPan = (void (*)(void*))SFADXT_GetOutPan;
     handle->aoapIf.setOutVol = (void (*)(void*, s32))SFADXT_SetOutVol;
     handle->aoapIf.getOutVol = (s32 (*)(void*))SFADXT_GetOutVol;
     handle->aoapIf.setSpeed = (void (*)(void*, s32, s32))SFADXT_SetSpeed;
-    handle->aoapIf.field_0x00 = (u32)((ADXT_OBJ_*)adxt)->rna;
 
     ADXT_StartSj(adxt);
 

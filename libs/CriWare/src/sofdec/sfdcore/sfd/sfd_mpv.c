@@ -2362,8 +2362,8 @@ typedef struct {
     u8 pad2[0xe58 - 0xe00];  /* 0xe00 */
     u32 tflag;               /* 0xe58 */
     u32 t[8];                /* 0xe5c */
-    u32 t9;                  /* 0xe80 */
-    u8 pad3[0xeb0 - 0xe84];  /* 0xe84 */
+    u32 t9;                  /* 0xe7c */
+    u8 pad3[0xeb0 - 0xe80];  /* 0xe80 */
     u32 dst[11];             /* 0xeb0 */
     u8 pad4[0x2068 - 0xedc]; /* 0xedc */
     void* shc;               /* 0x2068 */
@@ -2373,19 +2373,21 @@ void fn_803C99C8(SfdHandle* self) {
     SFMPV99* o = (SFMPV99*)self;
     SfdTcBlock local;
     s32* base;
+    u32* src;
     u32* dst;
     s32 flg;
     s32 t1;
     s32 t2;
     void* shc;
 
+    src = &o->tflag;
     base = (s32*)&o->tc[0];
     dst = &o->dst[0];
     if (o->dst[0] != 0) {
         return;
     }
     flg = 0;
-    local = *(SfdTcBlock*)&o->t[0];
+    local = *(SfdTcBlock*)&src[1];
     shc = o->shc;
     if (*(s32*)((u8*)shc + 4) == 2) goto case2;
     if (*(s32*)((u8*)shc + 4) == 3) goto case3;
@@ -2400,10 +2402,10 @@ done:
         local.w[6] = 0;
     }
     SFTIM_Tc2Time(local.w, &t1, &t2);
-    *(SfdTcBlock*)&o->dst[1] = local;
-    o->dst[9] = t1 - o->tc[9];
-    o->dst[10] = t2;
-    o->dst[0] = 1;
+    *(SfdTcBlock*)&dst[1] = local;
+    dst[9] = t1 - base[9];
+    dst[10] = t2;
+    dst[0] = 1;
 }
 
 // ---------------------------------------------------------------------------

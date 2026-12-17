@@ -53,7 +53,8 @@ static u32 svm_flags[8];            // 0x3A8 per-server "executing" flags
 static u32 svm_count[8];            // 0x3C8 per-server execution counters
 static u32 svm_lock_work[2];        // 0x3E8
 static u32 svm_unlock_work[2];      // 0x3F0
-static u64 svm_testandset;          // 0x3F8 hardware test-and-set hook + pad
+static s32 (*svm_testandset)(u32*); // 0x3F8 hardware test-and-set hook
+static u32 svm_testandset_pad;      // 0x3FC pad
 
 typedef u32 (*SvmSvrFunc)(void*);
 
@@ -325,8 +326,8 @@ void SVM_Finish(void) {
 s32 SVM_TestAndSet(u32* flag) {
     u32 old;
     s32 result;
-    if ((void*)svm_testandset != 0) {
-        result = ((s32 (*)(u32*))svm_testandset)(flag);
+    if (svm_testandset != 0) {
+        result = svm_testandset(flag);
     } else {
         SVM_Lock();
         old = *flag;

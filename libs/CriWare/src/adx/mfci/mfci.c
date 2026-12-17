@@ -110,9 +110,7 @@ typedef struct MfCiGlobals {
     MfCiFile files[0x28];                  // +0x138
 } MfCiGlobals;
 
-int mfCiGetFileSize(const char* name) {
-    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
-    int size = 0;
+static void mfci_get_adr_size(MfCiGlobals* g, const char* name, void** adr, int* size) {
     const char* p;
     if (strlen(name) >= 0x12) {
         CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", name, 0x12);
@@ -120,16 +118,28 @@ int mfCiGetFileSize(const char* name) {
             g->errfn(g->errarg, g->errbuf, 0);
     }
     p = name;
-    mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
+    {
+        void* a = (void*)mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
+        if (adr != NULL) *adr = a;
+    }
     if (*p != 0) p++;
-    size = (int)strtoul(p, (char**)&p, 0x10);
+    if (size != NULL) {
+        *size = (int)strtoul(p, (char**)&p, 0x10);
+    }
+}
+
+int mfCiGetFileSize(const char* name) {
+    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
+    int size;
+    mfci_get_adr_size(g, name, NULL, &size);
     return size;
 }
 
-void* mfCiOpen(const char* path, int mode) {
+void* mfCiOpen(const char* path, void* dir, int mode) {
     MfCiFile* sct;
     MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
     int i;
+    (void)dir;
 
     if (path == NULL) {
         const char* msg = "E01100301:fname is null.(mfCiOpen)";
@@ -148,7 +158,7 @@ void* mfCiOpen(const char* path, int mode) {
         MfCiFile* p = g->files;
         for (i = 0; i < 0x28; i++) {
             if (p->flag == 0) {
-                sct = &g->files[i];
+                sct = (MfCiFile*)((u8*)g->files + i * sizeof(MfCiFile));
                 break;
             }
             p++;
@@ -162,16 +172,10 @@ void* mfCiOpen(const char* path, int mode) {
     }
     CRICRW_Strcpy(sct->name, 0x12, path);
     sct->sctsize = 0x800;
-    if (strlen(sct->name) >= 0x12) {
-        CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", sct->name, 0x12);
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, g->errbuf, 0);
-    }
     {
-        char* p = sct->name;
-        mfci_str_to_uint_ptr(p, &p, 0x10);
-        if (*p != 0) p++;
-        sct->fileSize = (int)strtoul(p, &p, 0x10);
+        int fsize;
+        mfci_get_adr_size(g, sct->name, NULL, &fsize);
+        sct->fileSize = fsize;
     }
     sct->totalSct = (sct->fileSize + sct->sctsize - 1) / sct->sctsize;
     sct->pos = 0;

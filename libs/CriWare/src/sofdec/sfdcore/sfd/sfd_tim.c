@@ -1193,10 +1193,10 @@ void sftim_IsGrExecTime(void* self, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeUni
         }
 
         {
-            s32 counter = *(s32*)(p + 0x105C);
             s32 threshold = 0;
+            s32 counter = *(s32*)(p + 0x105C);
 
-            if ((u32)*(s32*)(sSfdGlob + 0x1A4) == 60004u) {
+            if (*(s32*)(sSfdGlob + 0x1A4) == 59940) {
                 if (*(s32*)(p + 0x930) <= 2) {
                     if (*(s32*)(p + 0x1048) == *(s32*)(p + 0x104C)) {
                         threshold = 1;
@@ -1207,7 +1207,11 @@ void sftim_IsGrExecTime(void* self, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeUni
             if (counter <= threshold) {
                 *out = *(s32*)(p + 0x1064);
             } else {
-                *out = (UTY_CmpTime(cmpA, cmpB, timeVal, timeUnit) != 0);
+                if (UTY_CmpTime(cmpA, cmpB, timeVal, timeUnit) != 0) {
+                    *out = 1;
+                } else {
+                    *out = 0;
+                }
             }
 
             *(s32*)(p + 0x105C) = 0;

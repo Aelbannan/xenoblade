@@ -381,7 +381,7 @@ public:
 // while IResInfo (also noauto) inlines destroyList.
 template <typename T>
 void reslist<T>::destroy(){
-    this->clearList();
+    this->clear();
     if (this->unk1C == false && this->mList != nullptr) {
         delete[](this->mList);
         this->mList = nullptr;

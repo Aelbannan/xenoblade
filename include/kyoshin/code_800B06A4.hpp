@@ -1342,7 +1342,7 @@ extern "C" void gflag_setBits__FUl(int mask);
 // Split1 .rodata string table; the compared name sits at +0x35.
 extern char lbl_eu_804FC4D8[];
 extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
-extern "C" void __dt__800B18CC(FactoryPoolList* list);
+extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
 extern "C" cf::CfObject* gmInsertObject(void* obj);
 extern "C" void gmNotifyCA0(void* obj);

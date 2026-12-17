@@ -209,21 +209,12 @@ void init_182C(){}
 // identical body to __dt__800B151C over a different list instance.
 // Declaration order (dead before cur, both outer-scope) gives retail's
 // coloring: cur=r4, dead=r5, sentinel reloaded from self each iteration.
-void __dt__800B18CC(FactoryPoolList* list) {
-    CfReslistNode* cur = list->mStartNodePtr->mNext;
-    while (cur != list->mStartNodePtr) {
-        CfReslistNode* dead = cur;
-        cur = dead->mNext;
-        dead->mNext = 0;
-    }
-    CfReslistNode* sentinel = list->mStartNodePtr;
-    sentinel->mNext = sentinel;
-    sentinel = list->mStartNodePtr;
-    sentinel->mPrev = sentinel;
-    if (list->field_0x1C == 0) {
-        if (list->mList != 0) {
+void __dt__800B18CC(reslist<cf::CfObject*>* list) {
+    list->clear();
+    if (list->unk1C == false) {
+        if (list->mList != nullptr) {
             operator delete[](list->mList);
-            list->mList = 0;
+            list->mList = nullptr;
         }
     }
     list->mCapacity = 0;
@@ -801,25 +792,10 @@ void copyTboxFromObj(void* arg) {
 void rebuildReslistC28(UnkClass_805764CC* mgr) {
     // Clears the pool list at field_0xC28, re-links its sentinel, then walks
     // the field_0xBC8 list calling poolInsertThunk for nodes whose payload type
-    // id (+0x94) is 1 or 6. The sentinel values are re-read through the typed
-    // members every pass: the loop store / call keeps MWCC from caching them.
-    CfReslistNode* cur = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    CfReslistNode* p;
-    cur = cur->mNext;
-    goto check;
-loop:
-    p = cur;
-    cur = cur->mNext;
-    p->mNext = 0;
-check:
-    if (cur != (CfReslistNode*)mgr->field_0xC28.mStartNodePtr) goto loop;
+    // id (+0x94) is 1 or 6.
+    mgr->field_0xC28.clear();
 
-    CfReslistNode* s = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    s->mNext = s;
-    s = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    s->mPrev = s;
-
-    cur = ((CfReslistNode*)mgr->field_0xBC8.mStartNodePtr)->mNext;
+    CfReslistNode* cur = ((CfReslistNode*)mgr->field_0xBC8.mStartNodePtr)->mNext;
     goto check2;
 loop2:
     void* data = cur->mItem;                 // node->field_0x08 payload
@@ -2681,7 +2657,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
          it != FactoryEventIter::end(mgr->field_0xC80); ++it) {
         ((IFeEventBase*)*it)->vf06();
     }
-    __dt__800B18CC((FactoryPoolList*)&mgr->field_0xC80);
+    __dt__800B18CC((reslist<cf::CfObject*>*)&mgr->field_0xC80);
 }
 #pragma dont_inline reset
 
@@ -4669,30 +4645,15 @@ u32 getGlobalU32_40F4() {
 
 // Fill the C28 reslist
 void fillReslistC28(UnkClass_805764CC* mgr, int id) {
-    CfReslistNode* cur = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    CfReslistNode* p;
-    cur = cur->mNext;
-    goto check;
-loop:
-    p = cur;
-    cur = cur->mNext;
-    p->mNext = 0;
-check:
-    if (cur != (CfReslistNode*)mgr->field_0xC28.mStartNodePtr) goto loop;
+    mgr->field_0xC28.clear();
 
-    CfReslistNode* s = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    s->mNext = s;
-    s = (CfReslistNode*)mgr->field_0xC28.mStartNodePtr;
-    s->mPrev = s;
-
-    cur = ((CfReslistNode*)mgr->field_0xBC8.mStartNodePtr)->mNext;
+    CfReslistNode* cur = ((CfReslistNode*)mgr->field_0xBC8.mStartNodePtr)->mNext;
     goto check2;
 loop2:
     void* data = cur->mItem;
     cf::CfObjectModel* payload = (cf::CfObjectModel*)data;
-    u32 type = (u32)payload->field_0x94;
-    u16 objId = (u16)payload->field_0x9C;
-    if (type == 5 && objId == (u16)id) {
+    s32 type = payload->field_0x94;
+    if (type == 5 && id == (u16)payload->field_0x9C) {
         poolInsertThunk(&mgr->field_0xC28, data);
     }
     cur = cur->mNext;

@@ -104,7 +104,7 @@ public:
     }
     nw4r::math::VEC3 GetPos(u8 index) {
         if (index < 12) {
-            return mPos[index];
+            return static_cast<const nw4r::math::VEC3&>(mPos[index]);
         }
         return nw4r::math::VEC3();
     }
@@ -180,12 +180,12 @@ public:
     void SetupDetail(u32 arg2, void* arg3, u32 arg4);
     s32 CalcBonus1(u16 b, s32 arg2, void* d);
     s32 CalcBonus2(u16 b, s32 arg2, void* d);
-    u32 GetEffect(u16 lookup_key, u32 category, void* arg3);
-    u32 SumGemBonus(void* member, u32 category, void* candidate, s32 slot);
-    u32 GetCondStat(void* b, u32 arg2);
+    s32 GetEffect(u16 lookup_key, u32 category, void* arg3);
+    s32 SumGemBonus(void* member, u32 category, void* candidate, s32 slot);
+    s32 GetCondStat(void* b, u32 arg2);
     u32 TestBdatFlag(u32 arg1, void* arg2);
     u32 SumTypeCounts(u16 arg2, void* arg3);
-    u32 CheckGemChain(u16 lookup_key, void* arg3, void* unused2);
+    u32 CheckGemChain(u16 lookup_key, void* arg3);
 
     UnkClass_8045F564 mRegion1;                    // 0x04
     UnkClass_8045F564 mRegion2;                    // 0x14
@@ -275,7 +275,7 @@ public:
     s32 CalcBonus1(u16 b, s32 arg2, void* d);
     s32 CalcBonus2(u16 b, s32 arg2, void* d);
     u32 GetCondStat2D(void* arg1);
-    u32 GetEffect(u32 b, u32 c, void* d);
+    s32 GetEffect(u32 b, u32 c, void* d);
     u32 GetCondStatById(u32 arg1, u32 arg2);
     u32 TestBdatFlag(u32 arg1, u32 arg2);
     u32 SumTypeCounts(u16 arg2, void* arg3);

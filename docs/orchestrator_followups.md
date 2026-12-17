@@ -5075,3 +5075,60 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
   code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same
   group rule the land gate's `split:` allowance applies.
+
+## CItemBoxInfo SetupDetail pass (CIB-BDATTY, CIB-SD, 2026-12-18)
+
+- 107/110 matched. SetupDetail__12 went from 92.57% to 99.19%, SetupDetail__13 from 97.10%
+  to 99.31%; RenderTripleRows is at 99.35%.
+- Jump tables: a switch only becomes a jump table here when the global it is keyed on is
+  aligned(8). With 4-byte alignment MWCC emits a compare tree.
+- Semantic fixes, made the retail-faithful way (each verified against retail asm):
+  - In the armor path, the new agility leaves out s0E: `100 + eq2`.
+  - The weapon "before" pair (wa/wb) adds the pre-equip base wpb to both CalcBonus calls.
+  - In path 3 (the second armor copy), retail passes NULL to both "after" CalcBonus calls.
+  - On the gem path, currentEquipBonus feeds only the old strength, physical, HP and
+    agility values. The new values leave it out.
+  - SumGemBonus and GetCondStat return s32. IdTable_SumValues returns s32 too, which
+    confirms it.
+  - CheckGemChain takes `(u16, void*)` (rename `…FUsPvPv` → `…FUsPv`).
+- BDAT getters return `BdatFileData*`, and their locals are typed to match. Typing only the
+  getter changed regalloc in BuildCmpRecord/BuildSlotFlags. Typing the locals too
+  restored the match.
+- s16 locals: `s16 x = floatexpr` with no `(s16)(s32)` cast, and the compound
+  `x -= (s16)y`, both keep retail's lazy extsh.
+- CItemBoxInfo.hpp GetPos: someone else's unledgered edit, carried at the owner's request
+  (2026-12-18). It now uses `static_cast<const nw4r::math::VEC3&>(mPos[index])`
+  (VEC3 derives from _VEC3) instead of reinterpret_cast.
+- Isolated land: the gate's copy-back overwrites main-tree files. Restore a file that holds
+  someone else's edits to its ledgered blob first, otherwise the gate stops with CONFLICT.
+- The dead store to c_cur.v[0] in path 3 comes from an unused old-agility value,
+  `s16 b27 = ... (stA->s1E - c_cur.v[2]) + GetEffect(member, 0x41, NULL)`. Its read of
+  c_cur keeps the earlier struct store alive, MWCC drops the arithmetic and only the call
+  remains. Retail shows this in both SetupDetails.
+- Retail behaviour, verified against the asm (CIB-SD2..SD4):
+  - The list builders put the current gem in listB only when `type != X || arg3 == NULL`.
+    The candidate block is gated on `type == X && arg3 != NULL` and uses its
+    `candidateWeapon` local.
+  - The armor candidate falls through with `arg4 != 0 || arg3 != NULL`.
+  - The slot colours are forced only when `arg3 != NULL && arg4 == 0`.
+  - The compaction loops set `found = 0` before the `accum` test, so entries whose
+    `accum` is 0 are still appended. The old `else if (accum)` dropped them.
+  - The render loop numbers panes with a separate `row` counter that only counts
+    non-empty entries. `u8 idx = 0.5f * row` with `row % 2` (int promotion), and the root
+    pane is read once into `layoutRoot`.
+  - The value arrays and caps are s32, so retail compares them signed.
+  - The type-3 match uses if/else destination arms. Its record compares are
+    `a - b == 0` (retail `subf.`).
+  - In SetupDetail__13: agility uses `100 + eq2` (no s0E), attackDelta is separate from
+    the agility delta, `bool hide = arg5 == 0` drives the displays, and the path-3 HP
+    takes the SetupDetail__12 shape.
+- Still open (regalloc and scheduling only):
+  - In SetupDetail__12/13, the getRank argument is `clrlwi 16` at the producer and
+    `clrlwi 24` at the call. Neither a `(u16)` cast, a u16 return type nor a u16 local
+    reproduced it.
+  - The `clrlwi` at the GetCollectedFlagByte use (0xfc/0xe4), the 0x2be0 spill, and the
+    agility float schedule (0x4b3c in SetupDetail__12, 0x3808 in SetupDetail__13).
+  - The common tail uses r21 for its zero register where we use r14.
+  - The gem-slot record-state extraction is computed late.
+  - RenderTripleRows' r16..r23 permutation. Oracle: idx, count and i are coloured in the
+    opposite order to retail, which points to a different idx live range.

@@ -176,6 +176,13 @@ void cf::CREvtEffect::refreshChrAnim() {
     }
 }
 
+class CREvtNameObj {
+public:
+    virtual ~CREvtNameObj() {}
+    virtual void vfunc_04() = 0;
+    virtual const char* getName() = 0;
+};
+
 // ============================================================================
 // EvtFx_SpawnEffect (0x801863D0)
 // Spawns an effect
@@ -191,14 +198,14 @@ bool cf::CREvtEffect::spawnEffect() {
 
     // Language gating: default to language 1 when the console language is exotic.
     // lang is kept raw (upper bits garbage) and masked per use, like retail.
-    int lang = CDeviceSC::getLanguage();
-    if ((lang & 0xFF) > 5) {
+    u8 lang = CDeviceSC::getLanguage();
+    if (lang > 5) {
         lang = 1;
     }
 
     // The bdat entry may declare a specific language (bits 24-31)
     u32 langByte = mParam1C->mLangInfo >> 24;
-    if (langByte != (lang & 0xFF) && langByte != 0xFF && langByte != 0) {
+    if (langByte != lang && langByte != 0xFF && langByte != 0) {
         return 0;
     }
 
@@ -209,17 +216,15 @@ bool cf::CREvtEffect::spawnEffect() {
         return 0;
     }
 
-    int count = mEffectCount;
-    mEffects[count] = effect;
-    mEffectCount = count + 1;
+    mEffects[mEffectCount++] = effect;
 
     // Bind to the callback sub-object (self+0x14), null-guarded like retail
     schedAttachChildSlot(effect, static_cast<CScheduleChild*>(this));
 
-    // Scale: mAnm1Scale.y clamped below -1.0 to 0.0
+    // Scale: mAnm1Scale.y clamped below 0.5 to 1.0
     f32 scale = mAnm1Scale[1];
     if (scale < 0.5f) {
-        scale = 0.9f;
+        scale = 1.0f;
     }
 
     // Culling mode forces effect state 7
@@ -235,16 +240,10 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Copy the entry's name into a local buffer
-    void* nameObj = EvtSeqFindEventByNameData(((CBdatEntry*)mBdatEntry)->mNameData);
-    char nameBuf[32];
-    u32 nameLen;
-    nameBuf[0] = 0;
-    nameLen = 0;
+    CREvtNameObj* nameObj = (CREvtNameObj*)EvtSeqFindEventByNameData(((CBdatEntry*)mBdatEntry)->mNameData);
+    ml::FixStr<32> nameBuf;
     if (nameObj != 0) {
-        const char* nameStr =
-            ((const char* (*)(void*))((void**)nameObj)[4])(nameObj);
-        nameLen = strlen(nameStr);
-        strcpy(nameBuf, nameStr);
+        nameBuf = nameObj->getName();
     }
 
     // Mark the effect as spawned this frame

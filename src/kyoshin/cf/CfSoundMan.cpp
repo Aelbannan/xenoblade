@@ -841,8 +841,6 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                              u32 fadeFrames, CfSoundSlot* slotParam) {
     CfSoundRecord* rec = this;
     u32 slotId = (1 << 16) - 1;
-    // Materialized as a 0/1 boolean early (retail subfic/addi/or/srwi idiom)
-    // because the retail keeps it in r5 across the free-slot scan.
     bool idValid = (id != -1);
     if ((rec->mFlag & 1) == 0) {
         return slotId;
@@ -859,29 +857,24 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
             if (slotParam != 0) {
                 slotId = slotParam->mId;
             } else {
-                // 16-bit wrap-around id counter (retail reads/writes it as
-                // u16 and bumps again when the incremented value hits
-                // 0xFFFF so the reserved value is never handed out).
-                u16 counter = gSoundSlotIdCounter + 1;
-                gSoundSlotIdCounter = counter;
-                if (counter == 0xFFFF) {
-                    counter = counter + 1;
-                    gSoundSlotIdCounter = counter;
+                gSoundSlotIdCounter++;
+                if (gSoundSlotIdCounter == 0xFFFF) {
+                    gSoundSlotIdCounter++;
                 }
-                slotId = counter;
+                slotId = gSoundSlotIdCounter;
                 slot->field_0x2A = 0;
                 slot->field_0x18 = 30.0f;
                 slot->field_0x2C = 0;
                 slot->mSoundId = 0;
                 slot->field_0x2E = -1;
-                slot->mId = (u16)counter;
+                slot->mId = slotId;
                 slot->field_0x20 = (u32)rec;
                 slot->field_0x24 = (u32)id;
                 if (rec != 0) {
                     slot->field_0x2E = rec->field_0x1C;
                 }
             }
-            if (fadeFrames != 0 && slot->mHandle.IsAttachedSound()) {
+            if (fadeFrames != 0) {
                 slot->mHandle.SetVolume(0.0f, 0);
             }
             slot->mHandle.SetVolume(volume, (int)fadeFrames);

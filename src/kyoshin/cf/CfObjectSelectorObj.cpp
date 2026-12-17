@@ -174,15 +174,20 @@ void cf::CfObjectSelectorObj::runRequest() {
             d.y = deltap->y;
             d.z = deltap->z;
             f32 dist = PSVECMag((const Vec*)dp);
-            f32 ang = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z) - facing;
+            f32 ang = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+            ang -= facing;
             while (pi <= ang) {
                 ang -= twoPi;
             }
             while (ang < -pi) {
                 ang += twoPi;
             }
-            bool hit = range >= dist && -(cone * 0.5f) <= ang &&
-                       ang <= cone * 0.5f;
+            bool hit;
+            if (range >= dist && -(cone * 0.5f) <= ang && ang <= cone * 0.5f) {
+                hit = true;
+            } else {
+                hit = false;
+            }
             if (!hit) {
                 info->field_18 |= 0x70;
             }
@@ -197,20 +202,19 @@ void cf::CfObjectSelectorObj::runRequest() {
         u32 got =
             (u32)mList.findFirstCleanObjectId();
         mResult = got;
-        mFlags &= ~0x30000000u;
+        mFlags &= ~0xCu;
         if (got == 0) {
             mFlags |= 0x10;
         }
     } else {
         mList.sortEntriesByScreenX();
         // Find the current result entry's index in the rebuilt list.
-        u32 idx = 0;
-        do {
+        u32 idx;
+        for (idx = 0; idx < mList.mObjList.mCount; idx++) {
             if (mList.getObjectIdAt(idx) == mResult) {
                 break;
             }
-            idx++;
-        } while (idx < mList.mObjList.mCount);
+        }
         if (idx == mList.mObjList.mCount) {
             mResult = 0;
             mFlags |= 0x10;
@@ -225,7 +229,7 @@ void cf::CfObjectSelectorObj::runRequest() {
                 mResult = mList.findPrevCleanObjectId(idx);
             }
         }
-        mFlags &= ~0x30000000u;
+        mFlags &= ~0xCu;
     }
 }
 

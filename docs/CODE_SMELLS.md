@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
 | `self`/register-style params | 1085 |
-| `void*` (params + locals) | 3353 |
+| `void*` (params + locals) | 3352 |
 | raw pointer offset arithmetic | 823 |
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
@@ -96,7 +96,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1654  |  inside accepted functions: **322**  |  unmatched: 1332
+- expression sites: 1653  |  inside accepted functions: **322**  |  unmatched: 1331
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -104,7 +104,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 369 | 69 |
 | `cast_byte_offset_deref` | 327 | 34 |
 | `reinterpret_arith` | 187 | 35 |
-| `subscript_on_cast` | 180 | 18 |
+| `subscript_on_cast` | 179 | 18 |
 | `cast_int_arith` | 16 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -612,7 +612,7 @@ Top TUs by view debt:
 | src/kyoshin/plugin/pluginUi.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginUnit.cpp | 9 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 5 | 1 |
 | src/kyoshin/realtimeevt/CREvtCamera.cpp | 7 | 0 | 2 | 3 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 |
@@ -6870,10 +6870,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 5,
+  "ptr_sites": 4,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 8
+  "void_ptr": 7
  },
  "src/kyoshin/realtimeevt/CREvtLight.cpp": {
   "asm_insn_shim": 0,

@@ -2590,7 +2590,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
    "extern_c_nonlbl_decl": 1,

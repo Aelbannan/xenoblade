@@ -619,58 +619,50 @@ int setMapPreloadArea2(VMThread* pThread) {
 // y extents, hands it to the manager, tags it with two strings, then fires
 // the preload notifier (vtable slot 0x158) gated by an optional flag.
 int setEventArea(VMThread* pThread) {
-    // Declaration order drives MWCC's callee-saved coloring; retail wants
-    // flag=r31, the five fixed-point values as a block r26-30, tag=r25,
-    // name=r24 - consistent with the originals being an args array.
-    int flag;
-    int args[5];
     const char* tag;
     const char* eventName;
 
     eventName = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    args[0] = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    args[1] = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    args[2] = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    args[3] = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    args[4] = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int x = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    int y = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int z = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int topFixed = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int bottomFixed = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
 
-    // Optional tag string (arg 7): literals only, like retail.
-    // One variable serves as the rolling optional-index (8) and is then
-    // overwritten with the final flag value, matching retail's r31 reuse.
-    if (vmArgOmitChk(pThread, 7)) {
+    // Optional tag string (arg 7) and optional flag (arg 8).
+    int idx = 7;
+    if (vmArgOmitChk(pThread, idx)) {
         tag = 0;
-        flag = 8;
+        idx++;
     } else {
-        flag = 8;
-        VMArg* arg = vmArgPtrGet(pThread, 7);
-        tag = vmArgStringGet(flag, arg);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        tag = vmArgStringGet(idx, arg);
     }
 
-    // Optional flag (arg 8)
-    if (vmArgOmitChk(pThread, flag)) {
+    int flag;
+    if (vmArgOmitChk(pThread, idx)) {
         flag = 0;
     } else {
-        int next = flag + 1;
-        VMArg* arg = vmArgPtrGet(pThread, flag);
-        flag = vmArgIntGet(next, arg);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        flag = vmArgIntGet(idx, arg);
     }
 
     // Fixed-point -> float conversions in retail store order; the three base
     // coordinates stay contiguous so the array can be passed by pointer.
     float box[3];
-    box[0] = (float)(s32)args[0] / 4096.0f;
-    box[1] = (float)(s32)args[1] / 4096.0f;
-    box[2] = (float)(s32)args[2] / 4096.0f;
-    float top = (float)(s32)args[3] / 4096.0f;
-    float bottom = (float)(s32)args[4] / 4096.0f;
+    box[0] = (float)(s32)x / 4096.0f;
+    box[1] = (float)(s32)y / 4096.0f;
+    box[2] = (float)(s32)z / 4096.0f;
+    float top = (float)(s32)topFixed / 4096.0f;
+    float bottom = (float)(s32)bottomFixed / 4096.0f;
 
     cf::CfObjectColl* mgr = (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
         ml::CVec3 pt;
         pt.x = box[0];
-        pt.y = box[1] + bottom;
         pt.z = box[2];
-        CollObjSetupVecsState2(mgr, &pt, (const ml::CVec3*)box, top);
+        pt.y = box[1] + bottom;
+        CollObjSetupVecsState2(mgr, (const ml::CVec3*)box, &pt, top);
         CollObjSetResIdPathName(mgr, eventName, tag);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.

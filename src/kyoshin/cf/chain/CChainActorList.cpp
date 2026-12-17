@@ -388,7 +388,7 @@ static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other
 // when the candidate passes its activation gates AND at least two actors in
 // the list are chainable against it, else 0.
 int cf::CChainActorList::CheckActivatable(u32 key) {
-    cf::CfObjectActor* obj = obj;
+    cf::CfObjectActor* obj = (cf::CfObjectActor*)key;
     // Locate the actor whose unk0 matches key.
     cf::CChainActor* actor = findActorForKey(this, key);
     if (actor == 0) return 0;
@@ -412,12 +412,10 @@ int cf::CChainActorList::CheckActivatable(u32 key) {
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     // Count how many other actors are chainable against the candidate.
-    // The end iterator is cached; MWCC keeps the retail sentinel compare.
     int count = 0;
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
-    for (ActorIter it = mChainActorList.begin(),
-                   end = mChainActorList.end();
-         it != end; ++it) {
+    for (ActorIter it = mChainActorList.begin();
+         it != mChainActorList.end(); ++it) {
         if ((*it)->isChainableWith(obj) != 0) {
             if ((*it)->checkReady(
                     obj->CObjectParam_getSelfObjectId()) != 0) {
@@ -425,10 +423,7 @@ int cf::CChainActorList::CheckActivatable(u32 key) {
             }
         }
     }
-    // Retail's bit-twiddled "count >= 2" test: bit 31 of
-    // ((count^1)>>1) - ((count^1)&count) is set exactly then.
-    int t = count ^ 1;
-    return ((u32)((t >> 1) - (t & count))) >> 31;
+    return count > 1;
 }
 
 // Head-pointer search body (see forward declaration above).

@@ -102,19 +102,15 @@ CfMapItemManager::~CfMapItemManager() {}
 // Clear every loaded map item (releasing each through the hikari-item
 // manager singleton), then reset the manager's bookkeeping and item array.
 void CfMapItemManager::clearMapItems() {
-    CfMapItemManager* self = this;
-    u32 zero = 0;
-    for (u32 i = 1; i < self->mCount; i++) {
-        u32* handle = &self->mItems[i].handle;
-        u32 h = *handle;
-        if (h != 0) {
-            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), reinterpret_cast<CfHikariItemRecord*>(h));
-            *handle = zero;
+    for (u32 i = 1; i < mCount; i++) {
+        if (mItems[i].handle != 0) {
+            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), reinterpret_cast<CfHikariItemRecord*>(mItems[i].handle));
+            mItems[i].handle = 0;
         }
     }
-    self->mCount = 0;
-    self->field_3806 = 0;
-    memset(self->mItems, 0, 0x3800);
+    mCount = 0;
+    field_3806 = 0;
+    memset(mItems, 0, sizeof(mItems));
 }
 
 // Column-name scratch keys and sdata2 constants used by placeMapItemPick.

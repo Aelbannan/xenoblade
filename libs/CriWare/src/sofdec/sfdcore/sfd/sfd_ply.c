@@ -723,6 +723,16 @@ void criware_803CA124(void* self, int fpsArg) {
     SFSET_SetCond(self, 0x36, limit);
 }
 
+static int sfply_FindFreeSlot(void) {
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (SFD_GLOB->field_0x1fc[i] == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 // ---------------------------------------------------------------------------
 // SFD_Create - create a player handle from the given config, register it in
 // the global handle table, tracing entry/exit through the debug context.
@@ -768,15 +778,7 @@ int SFD_Create(void* config, void* extra) {
     if (err != 0) {
         hn = 0;
     } else {
-        /* find a free handle-table slot (unrolled 8-entry scan) */
-        slot = SFD_GLOB->field_0x1fc[0] == 0 ? 0 :
-               SFD_GLOB->field_0x1fc[1] == 0 ? 1 :
-               SFD_GLOB->field_0x1fc[2] == 0 ? 2 :
-               SFD_GLOB->field_0x1fc[3] == 0 ? 3 :
-               SFD_GLOB->field_0x1fc[4] == 0 ? 4 :
-               SFD_GLOB->field_0x1fc[5] == 0 ? 5 :
-               SFD_GLOB->field_0x1fc[6] == 0 ? 6 :
-               SFD_GLOB->field_0x1fc[7] == 0 ? 7 : -1;
+        slot = sfply_FindFreeSlot();
 
         if (slot == -1) {
             SFLIB_SetErr(0, 0xFF000206);
@@ -950,14 +952,24 @@ void SFPLY_AddSkipPic(void* self, int delta, void* param) {
     }
 }
 
+static int sfply_StopTrt(void* self) {
+    if (FIELD(int, self, 0x54) == 4) {
+        int tr = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
+        if (tr != 0) return tr;
+    }
+    FIELD(int, self, 0x54) = 1;
+    FIELD(int, self, 0x58) = 1;
+    return 0;
+}
+
 // ---------------------------------------------------------------------------
 // SFD_Destroy
 // ---------------------------------------------------------------------------
 int SFD_Destroy(void* self) {
-    SfdSys* g;
     int result;
-    void* cs;
     void* ctx;
+    void* cs2;
+    void* cs1;
     if (SFLIB_CheckHn(self)) {
         return SFLIB_SetErr(0, 0xff000131);
     }
@@ -972,45 +984,31 @@ int SFD_Destroy(void* self) {
         /* stopping from idle: cancel the pending buffer term, no reset */
         SFBUF_SetTermFlg(self, FIELD(int, self, 0x1FEC), 0);
     } else {
-        int tr;
-        if (FIELD(int, self, 0x54) == 4) {
-            tr = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
-            if (tr != 0) goto trJoin;
-            goto parkFields;
-        }
-parkFields:
-        /* park in state 1, then run the protected reset */
-        FIELD(int, self, 0x54) = 1;
-        tr = 0;
-        FIELD(int, self, 0x58) = 1;
-trJoin:
-        if (tr == 0) {
-            g = SFD_GLOB;
+        if (sfply_StopTrt(self) == 0) {
             FIELD(int, self, 0x58) = 0;
             FIELD(int, self, 0x54) = 0;
-            g->field_0x1f0 = 1;
+            SFD_GLOB->field_0x1f0 = 1;
             sfply_ResetHn(self);
-            g->field_0x1f0 = 0;
+            SFD_GLOB->field_0x1f0 = 0;
         }
     }
     SFHDS_FinishFhd(&((SfdHandle*)self)->fhd);
     SFBUF_DestroySj(self);
-    cs = NULL;
-    SFLIB_LockCs(&cs);
+    SFLIB_LockCs(&cs1);
     FIELD(int, self, 0x54) = 0;
     FIELD(int, self, 0x58) = 0;
-    SFLIB_UnlockCs(&cs);
+    SFLIB_UnlockCs(&cs1);
     result = SFTRN_CallTrSetup(self, 4);
-    cs = NULL;
-    SFLIB_LockCs(&cs);
+    SFLIB_LockCs(&cs2);
     {
         /* clear any handle-table slot still pointing at us */
         int i;
-        for (i = 0; i < 8; i++) {
-            if ((void*)SFD_GLOB->field_0x1fc[i] == self) SFD_GLOB->field_0x1fc[i] = 0;
+        void** p = (void**)SFD_GLOB->field_0x1fc;
+        for (i = 0; i < 8; i++, p++) {
+            if (*p == self) *p = 0;
         }
     }
-    SFLIB_UnlockCs(&cs);
+    SFLIB_UnlockCs(&cs2);
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {

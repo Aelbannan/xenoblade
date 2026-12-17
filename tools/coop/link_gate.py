@@ -27,13 +27,16 @@ Pure comparison logic lives in module functions so tests never run the link.
 """
 from __future__ import annotations
 
+import os
+
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BASELINE = ROOT / "docs" / "evidence" / "link_undefs_baseline.json"
 COUNT_KEYS = ("multiply_defined", "sda_reloc", "elf_internal")
 
@@ -183,7 +186,7 @@ def run_link(region: str, ninja: str | None = None, root: Path = ROOT) -> tuple[
     return make_result(undefs, parse_link_log(log)), log, proc.returncode
 
 
-def check_sha1(region: str, ninja: str = str(Path(__file__).resolve().parents[2] / "ninja")) -> list[str]:
+def check_sha1(region: str, ninja: str = str(ROOT / "ninja")) -> list[str]:
     """Active only at zero missing: main.elf must exist and build.sha1 match."""
     if not (ROOT / "build" / region / "main.elf").is_file():
         return [f"build/{region}/main.elf missing"]

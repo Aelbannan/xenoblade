@@ -10,7 +10,8 @@ import argparse, json, os, re, sys, time
 from collections import defaultdict
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+REPO_ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parent.parent.parent).resolve()
 
 BYTE_T = r'(?:char|u8|uint8_t|unsigned\s+char|s8|int8_t|byte)'
 INT_T  = r'(?:u32|uint32_t|unsigned\s+int|unsigned|uint|size_t|uintptr_t|s32|int32_t)'

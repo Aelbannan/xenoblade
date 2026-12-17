@@ -43,9 +43,11 @@ import time
 from pathlib import Path
 from typing import Optional
 
-ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+_TOOLS_ROOT = Path(__file__).resolve().parents[2]
+if str(_TOOLS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_ROOT))
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or _TOOLS_ROOT).resolve()
 
 from tools.coop.lib.attempts import AttemptRecord, append_attempt, append_contribution, count_attempts, read_attempts
 from tools.coop.lib.config import CoopConfig, load_config

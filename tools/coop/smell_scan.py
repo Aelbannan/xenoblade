@@ -43,7 +43,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.coop.land import bans as _bans  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 
 RE_EXTERN_C = re.compile(r'extern\s*"C"')
 RE_LBL = re.compile(r'\blbl_eu_\w+|(?:^|\s)lbl_[A-Za-z0-9_]+')

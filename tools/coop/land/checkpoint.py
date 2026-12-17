@@ -3,6 +3,9 @@
 
     .venv/bin/python3 -m tools.coop.land.checkpoint            # build report, compare, run every gate
     .venv/bin/python3 -m tools.coop.land.checkpoint --accept   # after the commit: make this report the baseline
+    .venv/bin/python3 -m tools.coop.land.checkpoint --isolated [--accept]
+        # measure .scratch/landtree synced to the ledgered state, so unledgered (foreign/dirty)
+        # edits in the main tree are invisible; baselines stay in the main tree's build/us/checkpoints
 
 Baseline report: build/us/checkpoints/report_last.json (survives /tmp wipes; build/ is untracked).
 Prints one PASS/FAIL line per step and exits non-zero on any FAIL.  A FAIL listed in
@@ -22,12 +25,28 @@ from pathlib import Path
 
 # XB_CHECKPOINT_ROOT: run against another checkout (e.g. .scratch/landtree, whose tools/coop/land
 # is a symlink back here) so lanes' in-flight edits in the main tree are not measured.
-ROOT = Path(os.environ.get("XB_CHECKPOINT_ROOT") or Path(__file__).resolve().parents[3]).resolve()
+MAIN_ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.environ.get("XB_CHECKPOINT_ROOT") or MAIN_ROOT).resolve()
 PY = str(ROOT / ".venv/bin/python3")
 REPORT = ROOT / "build/us/report.json"
 BASE = ROOT / "build/us/checkpoints/report_last.json"
 SDATA2_BASE = ROOT / "build/us/checkpoints/sdata2_prefix_last.json"
 LOGS = ROOT / "build/us/checkpoints/logs"
+# Steps that should see ROOT via XB_REPO_ROOT (tools/ in the landtree are symlinks back to the
+# main tree, so the scripts' own __file__ would resolve there).  Unit tests build their own
+# fixtures and run against the tools checkout.
+NO_REPO_ROOT_STEPS = ("tests",)
+
+
+def _set_root(root: Path, base_root: Path) -> None:
+    """Point the module paths at *root* (measured tree); baselines live under *base_root*."""
+    global ROOT, REPORT, BASE, SDATA2_BASE, LOGS, LEDGER
+    ROOT = root.resolve()
+    REPORT = ROOT / "build/us/report.json"
+    BASE = base_root / "build/us/checkpoints/report_last.json"
+    SDATA2_BASE = base_root / "build/us/checkpoints/sdata2_prefix_last.json"
+    LOGS = ROOT / "build/us/checkpoints/logs"
+    LEDGER = base_root / "tools/coop/land/state/ledger.jsonl"
 
 # step name -> reason; a FAIL here is expected debt, not a regression
 KNOWN_FAIL: dict[str, str] = {}
@@ -214,10 +233,33 @@ def _measure_sdata2_prefix(root: Path = ROOT) -> tuple[dict[str, int], dict[str,
     return prefix, retail
 
 
+def _rel(p: Path) -> str:
+    for r in (ROOT, MAIN_ROOT):
+        if p.is_relative_to(r):
+            return str(p.relative_to(r))
+    return str(p)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--accept", action="store_true", help="copy the current report to the baseline and exit")
+    ap.add_argument("--isolated", action="store_true",
+                    help="sync and measure .scratch/landtree (ledgered state only); baselines stay in the main tree")
     a = ap.parse_args(argv)
+    if a.isolated:
+        from tools.coop.land import isolated
+        land_root = isolated.DEFAULT_LANDTREE
+        if not a.accept:
+            sync = isolated.sync_landtree(MAIN_ROOT, land_root)
+            print(f"isolated: synced {land_root}: {len(sync.written)} written, {len(sync.removed)} removed, "
+                  f"{len(sync.dirty_synced)} dirty main-tree files held at their ledgered state, "
+                  f"{len(sync.dirty_skipped_new)} unledgered new files left out")
+            if sync.needs_configure:
+                rc = subprocess.run(isolated.configure_cmd(MAIN_ROOT, PY), cwd=land_root).returncode
+                if rc:
+                    print("FAIL  configure.py in landtree")
+                    return 1
+        _set_root(land_root, MAIN_ROOT)
     if a.accept:
         BASE.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPORT, BASE)
@@ -235,7 +277,12 @@ def main(argv: list[str] | None = None) -> int:
         log = LOGS / f"{name}.log"
         t0 = time.monotonic()
         with log.open("w") as fh:
-            rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT).returncode
+            env = dict(os.environ)
+            if name in NO_REPO_ROOT_STEPS:
+                env.pop("XB_REPO_ROOT", None)
+            else:
+                env["XB_REPO_ROOT"] = str(ROOT)
+            rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
         tail = (log.read_text().strip().splitlines() or [""])[-1][:150]
         return name, rc, f"[{time.monotonic() - t0:.0f}s] {tail}", log
 
@@ -268,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     if BASE.is_file() and REPORT.is_file():
         ok, lines = compare(BASE, REPORT)
         bad += not ok
-        print(("PASS" if ok else "FAIL") + "  report-compare   vs " + str(BASE.relative_to(ROOT)))
+        print(("PASS" if ok else "FAIL") + "  report-compare   vs " + _rel(BASE))
         for l in lines:
             print("      " + l)
     else:
@@ -278,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
         prefix_base = json.loads(SDATA2_BASE.read_text(encoding="utf-8"))
         ok_s2, lines_s2 = compare_sdata2_prefix(prefix_base, prefix_cur, retail_sizes=retail_cur)
         bad += not ok_s2
-        print(("PASS" if ok_s2 else "FAIL") + "  sdata2-prefix    vs " + str(SDATA2_BASE.relative_to(ROOT)))
+        print(("PASS" if ok_s2 else "FAIL") + "  sdata2-prefix    vs " + _rel(SDATA2_BASE))
         for l in lines_s2:
             print("      " + l)
     elif prefix_cur:

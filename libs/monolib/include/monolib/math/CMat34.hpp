@@ -87,22 +87,36 @@ namespace ml {
             float sinX, cosX;
             math::sincos(x, sinX, cosX);
 
-            set(
-            1, 0,    0,     0,
-            0, cosX, -sinX, 0,
-            0, sinX, cosX,  0
-            );
+            m[0][0] = 1;
+            m[0][1] = 0;
+            m[0][2] = 0;
+            m[0][3] = 0;
+            m[1][0] = 0;
+            m[1][1] = cosX;
+            m[1][2] = -sinX;
+            m[1][3] = 0;
+            m[2][0] = 0;
+            m[2][1] = sinX;
+            m[2][2] = cosX;
+            m[2][3] = 0;
         }
 
         void setRotY(float y){
             float sinY, cosY;
             math::sincos(y, sinY, cosY);
 
-            set(
-            cosY,  0, sinY, 0,
-            0,     1, 0,    0,
-            -sinY, 0, cosY, 0
-            );
+            m[0][0] = cosY;
+            m[0][1] = 0;
+            m[0][2] = sinY;
+            m[0][3] = 0;
+            m[1][0] = 0;
+            m[1][1] = 1;
+            m[1][2] = 0;
+            m[1][3] = 0;
+            m[2][0] = -sinY;
+            m[2][1] = 0;
+            m[2][2] = cosY;
+            m[2][3] = 0;
         }
 
         void setRotZ(float z){

@@ -31,6 +31,8 @@ Usage:
 
 from __future__ import annotations
 
+import os
+
 import argparse
 import json
 import re
@@ -38,7 +40,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 DEFAULT_ROOTS = ("src/kyoshin", "libs/monolib/src", "libs/nw4r/src")
 VENDORED = ("nw4r/", "revolution/", "RVL_SDK/", "CriWare/", "PowerPC_EABI_Support/")
 OPAQUE_TYPES = {"u8", "s8", "char", "void", "u16", "s16", "u32", "s32", "int", "unsigned", "s64", "u64"}

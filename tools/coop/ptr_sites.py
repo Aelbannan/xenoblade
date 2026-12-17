@@ -18,13 +18,16 @@ work and to report an actionable total; it is not a C++ parser.
 
 from __future__ import annotations
 
+import os
+
 import json
 import re
 from pathlib import Path
 
 from tools.coop.detect_pointer_arithmetic import CATEGORIES, find_source_files, scan_file
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 TARGETS = ROOT / "tools" / "coop" / "targets.json"
 ACCEPTED_STATUSES = ("FULL_MATCH", "EQUIVALENT_MATCH")
 

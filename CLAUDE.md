@@ -38,6 +38,10 @@ path; ignore it unless the user asks for it.
 
 - If the baseline snapshot is stale (`no baseline snapshot`, or tools changed), refresh it on a
   clean tree: `.venv/bin/python3 -m tools.coop.land snapshot --build --out tools/coop/land/state/last_snapshot.json`.
+- If the main tree holds unledgered edits (another session's work), run the checkpoint as
+  `checkpoint --isolated` (and `--isolated --accept`): it syncs `.scratch/landtree` to the ledgered
+  state and measures that (gates read it via `XB_REPO_ROOT`); baselines stay in the main tree.
+  Commit only the ledgered files plus the checkpoint-rewritten docs/baselines.
 - A tool change that alters measurement (`tools/coop/lib/*`, `hexdiff.py`, `postprocess_reloc_names.py`)
   shifts the baseline. Land it on its own: refresh the snapshot, then `land check` the tools change.
 - Decide policy questions the retail-faithful way and note the reasoning in

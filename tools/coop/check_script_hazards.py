@@ -18,12 +18,15 @@ Exit code 0 = clean, 1 = hazards found. Default paths: tools/ and .scratch/.
 """
 from __future__ import annotations
 
+import os
+
 import argparse
 import json
 import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = pathlib.Path(os.environ.get("XB_REPO_ROOT") or pathlib.Path(__file__).resolve().parents[2]).resolve()
 
 # objcopy options that consume the *next* token as their value
 VALUE_FLAGS = {

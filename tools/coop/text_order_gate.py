@@ -25,13 +25,16 @@ Pure comparison logic lives in module functions, so the tests need no build.
 """
 from __future__ import annotations
 
+import os
+
 import json
 import struct
 import sys
 from bisect import bisect_left
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BASELINE = ROOT / "docs" / "evidence" / "text_order_baseline.json"
 
 STT_FUNC = 2

@@ -107,6 +107,8 @@ Structural overlay hits (hard ``view_struct`` definitions and soft
 """
 from __future__ import annotations
 
+import os
+
 import argparse
 import ast
 import collections
@@ -116,7 +118,8 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BASELINE = ROOT / "docs" / "evidence" / "faithful_baseline.json"
 
 MANGLED_C_NAME = re.compile(

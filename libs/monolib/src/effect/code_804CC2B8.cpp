@@ -231,7 +231,7 @@ extern "C" void __dt__804CC2E4(EffectStruct* scene) {
         scene->field_0x328 = 0;
     }
     if (scene->field_0x330) {
-        __dt__804D80F0(scene->field_0x330, 1);
+        __dt__12CETrailLightFv(scene->field_0x330, 1);
         scene->field_0x330 = 0;
     }
     if (scene->field_0x334) {

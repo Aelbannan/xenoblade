@@ -263,8 +263,6 @@
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {
    "extern_c_nonlbl_decl": 7,
-   "extern_c_nonlbl_def": 1,
-   "self_params": 2,
    "void_ptr": 10
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},
@@ -1422,7 +1420,7 @@
   "src/kyoshin/CTimeLightGrp.cpp": {
    "extern_c_nonlbl_def": 5,
    "ptr_arith": 2,
-   "self_params": 3,
+   "self_params": 2,
    "void_ptr": 4
   },
   "src/kyoshin/CTitle.cpp": {

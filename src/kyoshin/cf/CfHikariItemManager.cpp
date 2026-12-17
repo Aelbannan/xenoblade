@@ -123,9 +123,7 @@ extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager,
         rec->field_04 = src[1];
         rec->field_08 = src[2];
 
-        u32 count = manager->field_1198;
-        manager->records[count] = rec;
-        manager->field_1198 = count + 1;
+        manager->records[manager->field_1198++] = rec;
         return rec;
     }
     return NULL;

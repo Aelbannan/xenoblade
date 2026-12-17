@@ -124,40 +124,27 @@ extern "C" void* __dt___reslist_base_CVirtualLightObj(void* self, int mode) {
 // Complete-object destructor of the standalone reslist<CVirtualLightObj>
 // (same teardown as the embedded _reslist_base copy inside CTimeLightGrp,
 // with all fields 8 bytes lower since there is no secondary-base offset).
-extern "C" void* __dt__reslist_CVirtualLightObj(void* self, int mode) {
-    _reslist_base<CVirtualLightObjPtr>* base = (_reslist_base<CVirtualLightObjPtr>*)self;
-    if (base != nullptr) {
+extern "C" void* __dt__reslist_CVirtualLightObj(reslist<CVirtualLightObjPtr>* list, int mode) {
+    if (list != nullptr) {
         // Doubly-nested guard: MWCC CSEs the duplicated test into one
         // cmpwi + two beq's with different targets (retail shows the dead
         // second branch).
-        if (base != nullptr) {
-            _reslist_node<CVirtualLightObjPtr>* cur;
+        if (list != nullptr) {
             // Reinstall the base vtable (restored during destruction).
-            *(void**)base = lbl_eu_80526448;
-
-            // Inlined _reslist_base::clearList(): unlink every chained node.
-            // The sentinel pointer is re-read from the object each iteration.
-            _reslist_node<CVirtualLightObjPtr>* node = base->mStartNodePtr->mNext;
-            while (base->mStartNodePtr != node) {
-                _reslist_node<CVirtualLightObjPtr>* cur = node;
-                node = cur->mNext;
-                // ScnFilterList_freeNode(cur) inlined: clear the forward link.
-                cur->mNext = nullptr;
-            }
-            base->mStartNodePtr->mNext = base->mStartNodePtr;
-            base->mStartNodePtr->mPrev = base->mStartNodePtr;
+            *(void**)list = lbl_eu_80526448;
+            list->clear();
 
             // Free the backing array when this list owns it.
-            if (base->unk1C == false && base->mList != nullptr) {
-                operator delete[](base->mList);
-                base->mList = nullptr;
+            if (list->unk1C == false && list->mList != nullptr) {
+                operator delete[](list->mList);
+                list->mList = nullptr;
             }
         }
 
         // Deleting-dtor tail.
-        if (mode > 0) operator delete(base);
+        if (mode > 0) operator delete(list);
     }
-    return self;
+    return list;
 }
 
 CTimeLightGrp::~CTimeLightGrp() {

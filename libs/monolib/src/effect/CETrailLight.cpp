@@ -56,7 +56,7 @@ extern u8 lbl_eu_80663B3C[4];
 struct CLight; // local layout below; LightCtlSetEnable is a real C++ function
 extern "C" {
 void* scnVlAllocSlot(void* res);
-void scnVlFreeSlot(void* res);
+void scnVlFreeSlot(void* res, void* slot);
 void LightCtlSetAttnMode(void* light, u32 mode);
 void LightCtlSetPos(void* light, void* arg);
 void LightCtlSetColor(void* light, const void* color);
@@ -93,6 +93,7 @@ struct CETrailLightParam;
 struct CETrailLight {
     CResHolder* m_parent; // 0x0
     CLight* m_light;      // 0x4
+    ~CETrailLight();
     void Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2);
     CETrailLight* Init(CResHolder* parent);
 };
@@ -123,25 +124,11 @@ CETrailLight* CETrailLight::Init(CResHolder* parent) {
 // ---------------------------------------------------------------------------
 // __dt__804D80F0: light attachment deleting destructor
 // ---------------------------------------------------------------------------
-struct CETrailLightDtor {
-    CResHolder* m_parent;
-    CLight* m_light;
-};
-
-// __dt__804D80F0: light attachment deleting destructor.
-// Known residual: MWCC colors the m_light temp r0 in every hand-written
-// variant tried; retail reuses the freed arg register r4 (2 pure reg-swaps).
-extern "C" CETrailLightDtor* __dt__804D80F0(CETrailLightDtor* self, int deleting) {
-    if (self != nullptr) {
-        if (self->m_light != nullptr) {
-            scnVlFreeSlot(self->m_parent->m_res);
-            self->m_light = nullptr;
-        }
-        if (deleting > 0) {
-            operator delete(self);
-        }
+CETrailLight::~CETrailLight() {
+    if (m_light != nullptr) {
+        scnVlFreeSlot(m_parent->m_res, m_light);
+        m_light = nullptr;
     }
-    return self;
 }
 
 // ---------------------------------------------------------------------------

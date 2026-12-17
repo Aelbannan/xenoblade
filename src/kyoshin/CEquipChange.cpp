@@ -114,7 +114,10 @@ void CEquipChange::InitScreen() {
         u8 f99 = field_99;
         u32 cur38 = (u32)MapCursorToCat();
         u32 cur3a = (u32)MapCursorToSlot();
-        mItemBoxInfo.SetItem((u16)((cur3a & 0xF) | ((cur38 & 0xF) << 4) | (f99 << 8)), ResolveEquipItem(), 1);
+        u8* item = static_cast<u8*>(ResolveEquipItem());
+        u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
+        packed = (u16)(packed | ((u32)f99 << 8));
+        mItemBoxInfo.SetItem(packed, item, 1);
         playUISound(0x6d);
     }
 }

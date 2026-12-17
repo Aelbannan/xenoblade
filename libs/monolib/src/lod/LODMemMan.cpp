@@ -2376,23 +2376,20 @@ void LOD::UnkClass_8046D144::rebuildElementChains(int count) {
 // billboard/submit helpers.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
-    u32 flags0 = elem->field_0x0;
-    if ((flags0 & 0x1000) && (flags0 & 0x2000)) {
-        s32 next = elem->field_0x1C + 1;
-        if (next >= 0x5A) {
+    if ((elem->field_0x0 & 0x1000) && (elem->field_0x0 & 0x2000)) {
+        u8 cnt = elem->field_0x1C;
+        if (cnt + 1 >= 0x5A) {
             // Expired element: clear the enable bit; unlink when idle.
-            elem->field_0x0 = flags0 & ~0x2000;
+            elem->field_0x0 &= ~0x2000;
             LODElem48* d0 = &field_0x90[elem->field_0x1A];
             if (d0->field_0x42 == 0) {
                 unlinkElement(elem);
             }
         } else {
-            elem->field_0x1C = next;
+            elem->field_0x1C = cnt + 1;
         }
     }
-    // Reload the (possibly rewritten) flag word; kept cached in a register.
-    u32 flags = elem->field_0x0;
-    if ((flags & 0x40) != 0 || (flags & 0x2) != 0) {
+    if ((elem->field_0x0 & 0x40) != 0 || (elem->field_0x0 & 0x2) != 0) {
         return;
     }
     {
@@ -2401,9 +2398,8 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
         f32 hi = elem->field_0x8;   // upper bound (cached value)
         lo = 0.0f;       // lower bound (0.0f)
         f32 orig;
-        u16 d44 = desc->field_0x44;
         f32 step;
-        if (d44 & 2) {
+        if (desc->field_0x44 & 2) {
             // Integer byte parameter -> float via the 0x4330_0000 exponent
             // trick (MWCC expands the direct cast itself).
             f32 base = 0.1f * (f32)desc->field_0x46;
@@ -2419,7 +2415,7 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                 // Optional record clamp threshold (u16 -> float).
                 f32 th = (f32)rec->field_0xA;
                 if (orig >= th) {
-                    u32 bit7 = flags & 0x80;
+                    u32 bit7 = elem->field_0x0 & 0x80;
                     if (bit7) {
                         hi = th;
                     }
@@ -2428,7 +2424,7 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                     }
                 }
             }
-            if (flags & 0x80) {
+            if (elem->field_0x0 & 0x80) {
                 step = -step;
                 elem->field_0x4 += step;
                 if (lo > elem->field_0x4) {
@@ -2490,7 +2486,7 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                 }
             }
         } else {
-            if (flags & 0x80) {
+            if (elem->field_0x0 & 0x80) {
                 step = -step;
                 elem->field_0x4 += step;
                 if (lo > elem->field_0x4) {
@@ -3010,14 +3006,6 @@ struct LODChild188 {
 // (retail keeps the kind test as two compares; the goto chain reproduces it.)
 // ---------------------------------------------------------------------------
 void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, CLight* light, const Mtx mtx, int index) {
-    // Declared high-to-low so MWCC's reverse-order stack allocation puts
-    // the words at 0x8..0x14 like retail.
-    f32 wf3;
-    f32 wf2;
-    f32 wf1;
-    f32 wf0;
-    u32* dst;
-    f32 s;
     LODChildRec* child = (LODChildRec*)((u8*)memMan + index * 0x28c);
     if (child->field_0x408 >= 8) return;
     LODChild188* p = (LODChild188*)child->mSlotData;
@@ -3029,16 +3017,14 @@ kind34:
 otherKind:
     p->field_0x284 |= 1 << p->field_0x280;
 floatsDone:
-    dst = p->mSlotFloats[p->field_0x280];
-    s = light->mIntensity;
-    wf0 = light->mColor.r * s;
-    wf1 = light->mColor.g * s;
-    wf2 = light->mColor.b * s;
-    wf3 = light->mColor.a;
-    dst[0] = *(u32*)&wf0;
-    dst[1] = *(u32*)&wf1;
-    dst[2] = *(u32*)&wf2;
-    dst[3] = *(u32*)&wf3;
+    u32* dst = p->mSlotFloats[p->field_0x280];
+    f32 s = light->mIntensity;
+    ml::CCol4 col;
+    col.r = light->mColor.r * s;
+    col.g = light->mColor.g * s;
+    col.b = light->mColor.b * s;
+    col.a = light->mColor.a;
+    *(ml::CCol4*)dst = col;
     LightCtlInitGXLight(light, &p->mSlotData[p->field_0x280], mtx);
     p->field_0x288 |= 1 << p->field_0x280;
     p->field_0x280++;

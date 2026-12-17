@@ -158,11 +158,7 @@ CWorkThread::~CWorkThread(){
         }
     }
 
-    // Inlined CWorkThreadSystem::freeWID: clear this thread's allocation bit
-    // and registration slot (retail references the sbss statics via sda21).
-    WORK_ID wid = mWorkID;
-    CWorkThreadSystem::sAllocFlags[wid / 32] &= ~(1 << (wid % 32));
-    CWorkThreadSystem::sWorkThreads[0][wid] = nullptr;
+    CWorkThreadSystem::freeWID(mWorkID);
 
     // Member destructors (~CMsgParam<8> then ~reslist) are emitted here.
 }

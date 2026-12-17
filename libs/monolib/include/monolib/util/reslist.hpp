@@ -297,16 +297,7 @@ public:
     // Item taken by value: retail loads the pushed value before the free-slot
     // scan (CProc::pssCreateView lwz 76(view) ahead of the mList walk).
     void push_back(T item){
-        _reslist_node<T>* startNode = this->mStartNodePtr;
-        int i = this->findFirstEmptySlotIndex();
-
-        _reslist_node<T>* temp = &this->mList[i];
-
-        temp->setItem(item);
-        temp->mNext = startNode;
-        temp->mPrev = startNode->mPrev;
-        startNode->mPrev->mNext = temp;
-        startNode->mPrev = temp;
+        insert(end(), item);
     }
 
     void remove(const T& item){

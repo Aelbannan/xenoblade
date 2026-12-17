@@ -235,14 +235,6 @@ found:
     layer->setFontId(id);
 }
 
-// The retail layer ctor is emitted under an unmangled (C-linkage) name, so
-// it cannot be expressed as a C++ member ctor; declare it extern "C" and
-// call it directly after the raw allocation (placement-new style). The
-// parent is the device (a CWorkThread at runtime).
-extern "C" CDeviceFontLayer* __ct__CDeviceFontLayer(CDeviceFontLayer* self,
-                                                    const char* name,
-                                                    CDeviceFont* parent);
-
 // Same lookup as queueText, dispatching to the layer's queueLineMode.
 void CDeviceFont::queueLineMode(CFontLayer* owner, u32 mode) {
     if (spDeviceFont == 0) return;
@@ -449,13 +441,7 @@ u32 CDeviceFont::createLayer(CFontLayer* owner) {
     CDeviceFont* font = spDeviceFont;
     if (font == 0) return 0;
 
-    const char* name = "CDeviceFontLayer";
-    CDeviceFontLayer* layer = (CDeviceFontLayer*)mtl::MemManager::allocate(
-        0x2f8, CWorkThreadSystem::getWorkMem());
-    if (layer != 0) {
-        layer = __ct__CDeviceFontLayer(layer, name, font);
-    }
-    CWorkUtil::entryWork((CWorkThread*)layer, (CWorkThread*)font, false);
+    CDeviceFontLayer* layer = CDeviceFontLayer::create("CDeviceFontLayer", font);
     layer->mOwner = owner;
     return 1;
 }
@@ -516,33 +502,7 @@ u32 CDeviceFont::createFontInfo() {
     if (spDeviceFont == 0) return 0;
 
     CDeviceFontInfoExt* info = CDeviceFontInfoExt::create();
-
-    CDeviceFont* font = spDeviceFont;
-    // Locals in retail allocation order: slot index, sentinel pointer,
-    // capacity (signed: retail emits a signed cmpw).
-    // Locals in retail order: slot index, sentinel pointer, capacity
-    // (signed: retail emits a signed cmpw).
-    int i = 0;
-    CDeviceFontInfoListNode* sentinel = font->mInfoList.mStartNodePtr;
-    int capacity = font->mInfoList.mCapacity;
-    for (; i < capacity; i++) {
-        if (font->mInfoList.mList[i].mNext == 0) break;
-    }
-    CDeviceFontInfoListNode* temp = &font->mInfoList.mList[i];
-    {
-        IDeviceFontInfo** itemPtr = &temp->mItem;
-        if (itemPtr != 0) {
-            try {
-                *itemPtr = (IDeviceFontInfo*)info;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = sentinel;
-    temp->mPrev = sentinel->mPrev;
-    sentinel->mPrev->mNext = temp;
-    sentinel->mPrev = temp;
+    spDeviceFont->mInfoList.push_back((IDeviceFontInfo*)info);
     // retail re-reads the singleton here (fresh sda21 reloc)
     spDeviceFont->field_0x1EC = 2;
     return 1;
@@ -864,28 +824,7 @@ bool CDeviceFont::wkStandbyLogin() {
         // slot (reslist::push_back with the retail setItem try/catch frame).
         if (spDeviceFont != 0) {
             IDeviceFontInfo* info = CDeviceFontInfoRom::create();
-            CDeviceFont* font = spDeviceFont;
-
-            int i = 0;
-            int capacity = font->mInfoList.mCapacity;
-            CDeviceFontInfoListNode* startNode =
-                font->mInfoList.mStartNodePtr;
-            for (; i < capacity; i++) {
-                if (font->mInfoList.mList[i].mNext == 0) break;
-            }
-            CDeviceFontInfoListNode* temp = &font->mInfoList.mList[i];
-            IDeviceFontInfo** itemPtr = &temp->mItem;
-            if (itemPtr != 0) {
-                try {
-                    *itemPtr = (IDeviceFontInfo*)info;
-                } catch (...) {
-                    throw;
-                }
-            }
-            temp->mNext = startNode;
-            temp->mPrev = startNode->mPrev;
-            startNode->mPrev->mNext = temp;
-            startNode->mPrev = temp;
+            spDeviceFont->mInfoList.push_back(info);
         }
 
         // Allocate the 4-byte font layer and register it as the exception

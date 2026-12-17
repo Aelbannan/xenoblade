@@ -4,6 +4,7 @@
 
 #include "monolib/util/reslist.hpp"
 #include "monolib/device/CDeviceFont.hpp"
+#include "monolib/work/CWorkUtil.hpp"
 
 class CDeviceFontLayer;
 class CException;
@@ -78,6 +79,16 @@ public:
     CFontLayer* mOwner;           // 0x1F8 owning CFontLayer (lookup key)
     u8 field_0x1FC[0x2F0 - 0x1FC]; // 0x1FC
     u8 mFlag2F0;                  // 0x2F0 (set by destroyLayer)
+    u8 field_0x2F1[7];            // 0x2F1..0x2F7 (pad to 0x2F8 allocation size)
+
+    CDeviceFontLayer(const char* pName, CWorkThread* pParent, int unk);
+
+    static inline CDeviceFontLayer* create(const char* pName, CWorkThread* pParent) {
+        int unk;
+        CDeviceFontLayer* layer = new (CWorkThreadSystem::getWorkMem()) CDeviceFontLayer(pName, pParent, unk);
+        CWorkUtil::entryWork((CWorkThread*)layer, pParent, false);
+        return layer;
+    }
 
     void queueText(s16 x, s16 y, const char* str);
     u32 getScaledTextHeight();

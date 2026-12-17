@@ -5078,8 +5078,24 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 
 ## CItemBoxInfo SetupDetail pass (CIB-BDATTY, CIB-SD, 2026-12-18)
 
-- 107/110 matched. SetupDetail__12 went from 92.57% to 99.19%, SetupDetail__13 from 97.10%
-  to 99.31%; RenderTripleRows is at 99.35%.
+- 107/110 matched. SetupDetail__12 went from 92.57% to 99.27%, SetupDetail__13 from 97.10%
+  to 99.50%; RenderTripleRows is at 99.31%. Both SetupDetails now have retail size, and extab
+  matches.
+- CIB-SD5: the remaining 8-byte deficit in each function came from source shape:
+  - The gem-record compare uses `int stateDiff`/`int valueDiff` locals, which gives retail's
+    `subf.` then `subf`/`cmpwi`.
+  - The record fields are read through the typed `CItemRec` bitfields (`mSlot.lo/hi`,
+    `mWord.mB`). With these, the record state is extracted before the calls.
+  - A redundant `(u16)` cast on `getSkillId` (which already returns u16) is gone.
+  - In SD13 the unit string is hoisted as `const char* unit = BdatTouchStringCell(...)`
+    ahead of `hide ? ... : ...`. Retail calls Bdat before the select, so the string-base
+    `lis` is not CSE'd.
+- CIB-REC: the TU-local `CItemBoxSubRecord` view is gone; every `getSlotGem` result is the
+  real `CItemRec`. RenderTripleRows lost 0.04 objdiff points (99.35% to 99.31%), a
+  register-colouring shift only, accepted as the faithful type.
+- RenderTripleRows still open: the inner locals are declared `itemVal, itemCount, value, tex`.
+  Retail's `li` order shows that order, so it stays. Declaring `itemCount` last scores 99.50%
+  but contradicts retail's `li` order. Retail colours itemCount r24 and itemId r16.
 - Jump tables: a switch only becomes a jump table here when the global it is keyed on is
   aligned(8). With 4-byte alignment MWCC emits a compare tree.
 - Semantic fixes, made the retail-faithful way (each verified against retail asm):

@@ -1222,12 +1222,12 @@
    "void_ptr": 2
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
-   "deref_arith": 48,
+   "deref_arith": 46,
    "extern_c_nonlbl_decl": 8,
    "goto_count": 2,
-   "ptr_arith": 48,
+   "ptr_arith": 46,
    "reinterpret_cast": 4,
-   "void_ptr": 126
+   "void_ptr": 125
   },
   "src/kyoshin/CItemBoxLine.cpp": {
    "extern_c_nonlbl_decl": 10,

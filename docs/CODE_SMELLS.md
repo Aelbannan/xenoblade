@@ -15,9 +15,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1257 |
 | extern "C" definitions (forced names) | 850 |
 | `self`/register-style params | 1079 |
-| `void*` (params + locals) | 3302 |
-| raw pointer offset arithmetic | 787 |
-| deref-through-cast arithmetic | 185 |
+| `void*` (params + locals) | 3301 |
+| raw pointer offset arithmetic | 785 |
+| deref-through-cast arithmetic | 183 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2153 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1602  |  inside accepted functions: **322**  |  unmatched: 1280
+- expression sites: 1600  |  inside accepted functions: **322**  |  unmatched: 1278
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 572 | 159 |
 | `ptr_offset_deref` | 366 | 69 |
-| `cast_byte_offset_deref` | 291 | 31 |
+| `cast_byte_offset_deref` | 289 | 31 |
 | `reinterpret_arith` | 187 | 35 |
 | `subscript_on_cast` | 170 | 18 |
 | `cast_int_arith` | 16 | 10 |
@@ -383,7 +383,7 @@ Top TUs by view debt:
 | src/kyoshin/CFloorMap.cpp | 4 | 0 | 0 | 12 | 3 | 2 | 0 | 0 | 2 | 0 | 10 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 1 | 0 | 91 | 12 | 5 | 0 | 0 | 45 | 0 | 25 | 0 | 0 | 0 | 22 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 126 | 48 | 48 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 64 | 0 |
+| src/kyoshin/CItemBoxInfo.cpp | 8 | 0 | 0 | 125 | 46 | 46 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 62 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 10 | 0 | 3 | 12 | 0 | 0 | 0 | 0 | 9 | 1 | 48 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 43 | 0 | 0 | 0 | 0 | 0 |
@@ -3958,17 +3958,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CItemBoxInfo.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 48,
+  "deref_arith": 46,
   "extern_c_nonlbl_decl": 8,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 48,
-  "ptr_sites": 64,
+  "ptr_arith": 46,
+  "ptr_sites": 62,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "view_total": 1,
-  "void_ptr": 126
+  "void_ptr": 125
  },
  "src/kyoshin/CItemBoxLine.cpp": {
   "asm_insn_shim": 0,

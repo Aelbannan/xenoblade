@@ -29,14 +29,6 @@ struct CItemBoxItem {
     u8 mState;   // +0x07
 };
 
-// Opaque item sub-record returned by CItemImpl::vf2C: a u32 at +0 and a
-// u16 flag field at +4 whose bits [16..27] select the equip state.
-struct CItemBoxSubRecord {
-    u32 _00;
-    u16 field_04;
-    u8 _06[2];
-};
-
 
 // 8-byte colour quad at 0x9C/0xA4: the delta-colour path stages it as two
 // u32 words, the selected-colour path reads the alpha s16.

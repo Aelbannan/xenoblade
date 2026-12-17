@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
 | `self`/register-style params | 1083 |
-| `void*` (params + locals) | 3352 |
+| `void*` (params + locals) | 3351 |
 | raw pointer offset arithmetic | 823 |
 | deref-through-cast arithmetic | 200 |
 | inline asm / `register` | 116 |
@@ -397,7 +397,7 @@ Top TUs by view debt:
 | src/kyoshin/CPassiveSkill.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 146 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunagram.cpp | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 12 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 11 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQstLogList.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CQuestWindow.cpp | 1 | 0 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CSaveLoad.cpp | 18 | 4 | 0 | 9 | 2 | 0 | 0 | 0 | 42 | 0 | 88 | 0 | 0 | 0 | 2 | 1 |
@@ -4145,7 +4145,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 44,
-  "void_ptr": 12
+  "void_ptr": 11
  },
  "src/kyoshin/CQstLogInfo.cpp": {
   "asm_insn_shim": 0,

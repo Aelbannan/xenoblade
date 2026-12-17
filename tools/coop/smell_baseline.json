@@ -1320,7 +1320,7 @@
    "extern_c_nonlbl_def": 7,
    "goto_count": 1,
    "self_params": 44,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "src/kyoshin/CQstLogInfo.cpp": {},
   "src/kyoshin/CQstLogList.cpp": {

@@ -535,45 +535,39 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     CMenuUpdateEntry keepA[8]; // sp+0xc8..
 
     // Save the trailing active-window entries (types 4/5) into keepA.
-    u8 nA = 0;
     u8 i;
+    u8 nA = 0;
     for (i = 0; i < 8; i++) {
         CMenuUpdateEntry* e = &self->mEntries[i];
-        if (e->mType == 4 || e->mType == 5) {
-            keepA[nA] = *e;
-            nA++;
-        }
+        if (e->mType != 4 && e->mType != 5) break;
+        keepA[nA++] = *e;
     }
 
     CMenuUpdateEntry keepB[8]; // sp+0x48..
 
     // Save the leading non-empty run (starting after the kept tail) keepB.
-    u8 nB = 0;
     u8 idx = nA;
+    u8 nB = 0;
     for (; idx < 8; idx++) {
         if (self->mEntries[idx].mType == 0) break;
-        keepB[nB] = self->mEntries[idx];
-        nB++;
+        keepB[nB++] = self->mEntries[idx];
     }
 
-    // Blank the whole table through a per-slot zeroed temporary.
+    // Blank the whole table.
     for (u8 k = 0; k < 8; k++) {
-        CMenuUpdateEntry clr;
-        self->mEntries[k] = clr;
+        self->mEntries[k] = CMenuUpdateEntry();
     }
 
-    // Re-file: kept tail, the new entry, then the saved prefix run. The
-    // write index reuses nA itself (retail keeps both in one register).
-    u8 j;
-    for (j = 0; j < nA; j++) {
-        self->mEntries[j] = keepA[j];
+    // Re-file: kept tail, the new entry, then the saved prefix run.
+    u8 w = 0;
+    for (u8 j = 0; j < nA; j++) {
+        self->mEntries[w++] = keepA[j];
     }
 
-    self->mEntries[nA] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-    nA++;
+    self->mEntries[w++] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
 
-    for (j = 0; j < nB; j++) {
-        self->mEntries[nA + j] = keepB[j];
+    for (u8 j = 0; j < nB; j++) {
+        self->mEntries[w++] = keepB[j];
     }
 }
 

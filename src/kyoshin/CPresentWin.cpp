@@ -57,23 +57,23 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans0, self->mAccessor, "mf70_cf60_syswin07_in.brlan");
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans1, self->mAccessor, "mf70_cf60_syswin07_ef.brlan");
 
-    void* fontObj = CDeviceFont::getFontInfo(1, self->mpLayout);
-    u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(fontObj)->getFont();
-    // No persistent rootPane local: retail reloads GetRootPane() per use,
-    // keeping callee-saved pressure down to r29-r31.
-    ApplyFontToTxtPanes(self->mpLayout->GetRootPane(), (const nw4r::ut::Font*)fontResult);
+    ApplyFontToTxtPanes(
+        self->mpLayout->GetRootPane(),
+        (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
+            CDeviceFont::getFontInfo(1, self->mpLayout))->getFont());
 
     self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, false);
     self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, true);
     self->mpLayout->Animate(0);
 
-    self->mPane14 = self->mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    self->mPane18 = self->mpLayout->GetRootPane()->FindPaneByName("nul_pcface01", 1);
-    self->mPane1C = self->mpLayout->GetRootPane()->FindPaneByName("nul_pcface02", 1);
-    self->mPane20 = self->mpLayout->GetRootPane()->FindPaneByName("txt_pcname01", 1);
-    self->mPane24 = self->mpLayout->GetRootPane()->FindPaneByName("txt_pcname02", 1);
-    self->mPane28 = self->mpLayout->GetRootPane()->FindPaneByName("pic_pcface01", 1);
-    self->mPane2C = self->mpLayout->GetRootPane()->FindPaneByName("pic_pcface02", 1);
+    nw4r::lyt::Pane* root = self->mpLayout->GetRootPane();
+    self->mPane14 = root->FindPaneByName("nul_proportion", 1);
+    self->mPane18 = root->FindPaneByName("nul_pcface01", 1);
+    self->mPane1C = root->FindPaneByName("nul_pcface02", 1);
+    self->mPane20 = root->FindPaneByName("txt_pcname01", 1);
+    self->mPane24 = root->FindPaneByName("txt_pcname02", 1);
+    self->mPane28 = root->FindPaneByName("pic_pcface01", 1);
+    self->mPane2C = root->FindPaneByName("pic_pcface02", 1);
 
     setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1), 0);
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes00", "", 0);

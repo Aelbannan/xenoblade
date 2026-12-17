@@ -46,6 +46,8 @@ typedef struct {
     DVDFileInfo fi;   // +0x28
 } GciHndl;
 
+typedef struct _cvfs_hn *CVFS_HN;
+
 // cvFs device I/F table (only the entries the GCI driver provides are set).
 typedef struct {
     void (*ExecServer)(void);                              // +0x00
@@ -56,7 +58,7 @@ typedef struct {
     void (*Close)(GciHndl *hndl);                          // +0x14
     s32 (*Seek)(GciHndl *hndl, s32 offset, s32 origin);    // +0x18
     s32 (*Tell)(GciHndl *hndl);                            // +0x1C
-    s32 (*ReqRd)(GciHndl *hndl, s32 size, u8 *buf);        // +0x20
+    s32 (*ReqRd)(CVFS_HN hn, s32 size, u8 *buf);           // +0x20
     void *unk24;                                           // +0x24
     void (*StopTr)(GciHndl *hndl);                         // +0x28
     s32 (*GetStat)(GciHndl *hndl);                         // +0x2C
@@ -130,7 +132,7 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode);
 void gcCiClose(GciHndl *hndl);
 s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin);
 s32 gcCiTell(GciHndl *hndl);
-s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf);
+s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf);
 void gcCiStopTr(GciHndl *hndl);
 s32 gcCiGetStat(GciHndl *hndl);
 s32 gcCiGetSctLen(GciHndl *hndl);
@@ -366,12 +368,22 @@ s32 gcCiTell(GciHndl *hndl) {
     return hndl->pos;
 }
 
-s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf) {
+static s32 gcci_IsAnyBusy(void) {
     s32 i;
-    s32 busy;
+    for (i = 0; i < GCI_MAX_HNDL; i++) {
+        if (gcci_work.hndl[i].use == 1 && gcci_work.hndl[i].state == 2) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf) {
+    GciHndl *hndl = (GciHndl *)hn;
+    s32 nsct;
     s32 offset;
     s32 length;
-    s32 nsct;
+    s32 ret;
 
     if (hndl == NULL) {
         GCCI_ERR(0x118);
@@ -385,16 +397,9 @@ s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf) {
         GCCI_ERR_H(0x14e, hndl);
         return 0;
     }
-    if (!(hndl->state == 1 || hndl->state == 0)) return 0;
-    if (!(hndl->dvdStatus == 0 || hndl->dvdStatus == 10)) return 0;
-    busy = 0;
-    for (i = 0; i < GCI_MAX_HNDL; i++) {
-        if (gcci_work.hndl[i].use == 1 && gcci_work.hndl[i].state == 2) {
-            busy = 1;
-            break;
-        }
-    }
-    if (busy) return 0;
+    if (((hndl->state == 1 || hndl->state == 0) ? 1 : 0) == 0) return 0;
+    if (((hndl->dvdStatus == 0 || hndl->dvdStatus == 10) ? 1 : 0) == 0) return 0;
+    if (gcci_IsAnyBusy()) return 0;
     if (size == 0) {
         hndl->state = 1;
         gcci_status.flag = 1;
@@ -403,9 +408,7 @@ s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf) {
     hndl->transferred = 0;
     hndl->buf = buf;
     hndl->length = size;
-    for (i = 0; i < GCI_MAX_HNDL; i++) {
-        if (gcci_work.hndl[i].use == 1) gcCiExecHndl(&gcci_work.hndl[i]);
-    }
+    gcCiExecServer();
     offset = hndl->pos * hndl->sctLen;
     length = hndl->length * hndl->sctLen;
     if (offset + length > hndl->fileSize) {
@@ -419,12 +422,11 @@ s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf) {
     nsct = (length + 0x1f) & ~0x1f;
     DCInvalidateRange(buf, nsct);
     if (gcci_rdMode == 0) {
-        if (!DVDReadAsyncPrio(&hndl->fi, buf, nsct, offset, gcci_rd_cbfn, 2)) {
-            return 0;
-        }
+        ret = DVDReadAsyncPrio(&hndl->fi, buf, nsct, offset, gcci_rd_cbfn, 2);
     } else {
-        if (!DVDReadPrio(&hndl->fi, buf, nsct, offset, 2)) return 0;
+        ret = DVDReadPrio(&hndl->fi, buf, nsct, offset, 2);
     }
+    if (ret == 0) return 0;
     hndl->state = 2;
     gcci_status.flag = 2;
     return hndl->length;

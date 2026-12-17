@@ -750,6 +750,26 @@ void col6HintInput(CCol6Hint* hint) {
 }
 
 
+static void initCol6VecPair(ml::CVec3& dstA, ml::CVec3& dstB) {
+    dstA = ml::CVec3(0.0f, 0.0f, 0.0f);
+    dstB = ml::CVec3(0.0f, 0.0f, 0.0f);
+}
+
+static void initCol6CamBlock(ml::CVec3& a, ml::CVec3& b, ml::CVec3& c, ml::CVec3& d,
+                             f32& fOut, u8& uOut) {
+    initCol6VecPair(a, b);
+    initCol6VecPair(c, d);
+    fOut = 0.0f;
+    uOut = 0;
+}
+
+static void initCol6CamBlocks(CCol6System* sys) {
+    initCol6CamBlock(sys->mCamPos, sys->mCamLookAt, sys->mVec168, sys->mVec174,
+                     sys->mField180, sys->mField184);
+    initCol6CamBlock(sys->mVec188, sys->mVec194, sys->mVec1A0, sys->mVec1AC,
+                     sys->mField1B8, sys->mField1BC);
+}
+
 // CCol6System::CCol6System - real member ctor; base ctors emit all three vptrs
 // and the PTMF slots. The body initializes only this class's own members.
 CCol6System::CCol6System(CProcess* parent)
@@ -757,30 +777,7 @@ CCol6System::CCol6System(CProcess* parent)
       mAnim94(0), mAnim98(0), mAnim9C(0), mFlagA0(0), mFlagA1(0),
       mFieldA2(0), mFieldA4(0), mCurPlayer(0), mPadA5_1(0), mCur1(0), mCur2(0),
       mSysWin1(0), mSysWin2(0) {
-
-    // Camera/vector block: every CVec3 is built from a stack temp
-    // CVec3(f,f,f) and copied memberwise (MWCC routes the bits through GPRs,
-    // lfs/stfs-to-stack + lwz/stw), while the trailing float/byte pairs are
-    // stored directly.
-    f32 f = 0.0f;
-    // NOTE (open item): retail assigns the eight anon-temp slots non-
-    // monotonically (sp+20,2c,08,14 then +50,5c,38,44 - two passes of
-    // [e2,e3,e0,e1] over one contiguous 0x60 block); every source form tried
-    // (statement reorder, named locals both decl orders, local CVec3[8],
-    // placement-new element ctors, record-pointer loop) yields descending
-    // slots or extra out-of-line/round-trip code instead.
-    mCamPos = ml::CVec3(f, f, f);
-    mCamLookAt = ml::CVec3(f, f, f);
-    mVec168 = ml::CVec3(f, f, f);
-    mVec174 = ml::CVec3(f, f, f);
-    mField180 = f;
-    mField184 = 0;
-    mVec188 = ml::CVec3(f, f, f);
-    mVec194 = ml::CVec3(f, f, f);
-    mVec1A0 = ml::CVec3(f, f, f);
-    mVec1AC = ml::CVec3(f, f, f);
-    mField1B8 = f;
-    mField1BC = 0;
+    initCol6CamBlocks(this);
 }
 
 // CCol6System::~CCol6System() - real member destructor; MWCC emits the member

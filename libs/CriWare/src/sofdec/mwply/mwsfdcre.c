@@ -851,7 +851,7 @@ void* criware_8039FF34(MWSFDPLY* self) {
                 self->prm.height, self->prm.frameCount, self->prm.field_0x14,
                 self->prm.field_0x18, self->prm.field_0x1c,
                 self->prm.field_0x20, self->prm.mode, self->prm.poolCount,
-                self->prm.poolSize, self->prm.pool);
+                self->prm.poolSize);
         TraceCb* cb = gpMwPlyTraceCb;
         if (cb != NULL) {
             sTraceCreateSofdec.self = (u32)buf;

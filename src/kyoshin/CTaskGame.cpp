@@ -215,10 +215,9 @@ void CTaskGame::Init(){
     param.arr[9] = 3;
     param.field22 = 0x100;
 
-    mtl::ALLOC_HANDLE mem1 = mtl::MemManager::getHandleMEM1();
     unk74 = static_cast<CScnNw4r*>(create__8CScnNw4rFv(
-        CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000, mem1,
-        &param));
+        CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000,
+        mtl::MemManager::getHandleMEM1(), &param));
     unk74->swapViewParam(unk70, 0);
     CfRes_setScene(unk74);
     __ct__8009D604();
@@ -258,24 +257,20 @@ void CTaskGame::Init(){
         CLibHbm::setHbmActiveFlag(true);
 
         CTaskGamePic* pic1 = create__12CTaskGamePicFv(this, (int)unk74);
-        unkCC = reinterpret_cast<u32>(pic1);
-        const char* path1;
+        unkCC = (u32)pic1;
         if (CDeviceSC::getLanguage() == 6) {
-            path1 = &lbl_eu_804FA890[5];
+            GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[5]);
         } else {
-            path1 = &lbl_eu_804FA890[0x21];
+            GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[0x21]);
         }
-        GamePicStartFileLoad(reinterpret_cast<CTaskGamePic*>(unkCC), path1);
 
         CTaskGamePic* pic2 = create__12CTaskGamePicFv(this, (int)unk74);
-        unkD0 = reinterpret_cast<u32>(pic2);
-        const char* path2;
+        unkD0 = (u32)pic2;
         if (CDeviceSC::getLanguage() == 6) {
-            path2 = &lbl_eu_804FA890[0x39];
+            GamePicStartFileLoad((CTaskGamePic*)unkD0, &lbl_eu_804FA890[0x39]);
         } else {
-            path2 = &lbl_eu_804FA890[0x55];
+            GamePicStartFileLoad((CTaskGamePic*)unkD0, &lbl_eu_804FA890[0x55]);
         }
-        GamePicStartFileLoad(reinterpret_cast<CTaskGamePic*>(unkD0), path2);
 
         mMoveFunc = &CTaskGame::moveWaitReady;
     }

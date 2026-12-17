@@ -918,7 +918,6 @@ extern "C" void ColiSetMoveEnableFlag(u8* self, int arg) {
 // (ColiSweepBoxContact / ColiBoxSweepClassify) depending on the +0xa8 bit combination,
 // sharing the current-segment global (sColiObjCall) with the callees.
 int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f32 f) {
-    int result = 0;
     int w = 1;
     int t = 1;
     u32 flags = self->field_0xa8;
@@ -937,6 +936,7 @@ int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f
     outVec->x = 0.0f;
     outVec->y = 0.0f;
     outVec->z = 0.0f;
+    int result = 0;
     obj->field_0x314 = (u32)self;
 
     if (self->field_0x04 != 0 && (self->field_0xa8 & 0x8)) {
@@ -952,39 +952,34 @@ int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f
     if (!((fl & 0x50) || ((fl & 0x80) && (obj->field_0x8c & 0x4)))) {
         goto block60F4;
     }
-    // Behaviour 0x50/0x80 gate: seed the partner slot with the current-segment
-    // global (or the embedded proc) and run the sphere-sweep contact. The
-    // global address is kept in a local so it survives the callee call (r27).
-    CColiObjCall* g = &sColiObjCall;
     if (&sColiObjCall != 0) {
         obj->field_0x3c_u = (u32)&sColiObjCall;
     } else {
         obj->field_0x3c_u = (u32)((u8*)obj + 4);
     }
-    g->field_0x3c = f;
-    g->field_0x38 = outVec;
+    sColiObjCall.field_0x3c = f;
+    sColiObjCall.field_0x38 = outVec;
     if (self->field_0xa8 & 0x400) {
         result = (result | ColiSweepSphereBound(obj, (const VEC3*)&self->field_0x00[3],
                                          self->field_0x30.x,
                                          self->field_0x30.y)) != 0;
     } else {
-        g->field_0x40 = 1;
+        sColiObjCall.field_0x40 = 1;
         result = (result | ColiSweepVecToPoint(obj, (const VEC3*)&self->field_0x00[3],
                                          self->field_0x30.x,
                                          self->field_0x30.y)) != 0;
-        g->field_0x40 = 0;
+        sColiObjCall.field_0x40 = 0;
     }
     goto exit;
 block60F4:
     if (fl & 0x20) {
-        CColiObjCall* g2 = &sColiObjCall;
         if (&sColiObjCall != 0) {
             obj->field_0x3c_u = (u32)&sColiObjCall;
         } else {
             obj->field_0x3c_u = (u32)((u8*)obj + 4);
         }
-        g2->field_0x3c = 1.0f;
-        g2->field_0x38 = outVec;
+        sColiObjCall.field_0x3c = 1.0f;
+        sColiObjCall.field_0x38 = outVec;
         if (self->field_0xa8 & 0x400) {
             result = (result | ColiSweepBoxContact(
                           obj, (const VEC3*)&self->field_0x30,

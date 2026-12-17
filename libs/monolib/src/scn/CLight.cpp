@@ -148,13 +148,20 @@ void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
 }
 // Stores the light color, then feeds the LightObj the 8-bit GX color of the
 // RGB scaled by the light intensity (alpha unscaled).
-void LightCtlSetColor(CLight* self, const ml::CCol4* color) {
-    self->mColor = *color;
-    f32 s = self->mIntensity;
-    ml::CCol4 col(self->mColor.r * s, self->mColor.g * s, self->mColor.b * s, self->mColor.a);
-    GXColor gx = {(u8)(255.0f * col.r), (u8)(255.0f * col.g), (u8)(255.0f * col.b),
-                  (u8)(255.0f * col.a)};
-    self->mpLightObj->InitLightColor(gx);
+static void updateLightColor(CLight* light) {
+    f32 s = light->mIntensity;
+    ml::CCol4 col(light->mColor.r * s, light->mColor.g * s, light->mColor.b * s, light->mColor.a);
+    GXColor gx;
+    gx.r = (u8)(255.0f * col.r);
+    gx.g = (u8)(255.0f * col.g);
+    gx.b = (u8)(255.0f * col.b);
+    gx.a = (u8)(255.0f * col.a);
+    light->mpLightObj->InitLightColor(gx);
+}
+
+void LightCtlSetColor(CLight* light, const ml::CCol4* color) {
+    light->mColor = *color;
+    updateLightColor(light);
 }
 
 // Toggles a light-enable flag (bit 16 of unk30) and propagates it
@@ -174,13 +181,9 @@ void LightCtlInitSpot(CLight* light, float cutoff, _GXSpotFn spotFn) {
     light->mpLightObj->InitLightSpot(cutoff, spotFn);
 }
 // Stores a new light intensity and re-feeds the LightObj the scaled color.
-void LightCtlScaleColor(CLight* self, f32 intensity) {
-    self->mIntensity = intensity;
-    f32 s = intensity;
-    ml::CCol4 col(self->mColor.r * s, self->mColor.g * s, self->mColor.b * s, self->mColor.a);
-    GXColor gx = {(u8)(255.0f * col.r), (u8)(255.0f * col.g), (u8)(255.0f * col.b),
-                  (u8)(255.0f * col.a)};
-    self->mpLightObj->InitLightColor(gx);
+void LightCtlScaleColor(CLight* light, f32 intensity) {
+    light->mIntensity = intensity;
+    updateLightColor(light);
 }
 // retail: lwz r3,0x2c(r3); b InitLightDistAttn__... (args pass through)
 void LightCtlInitDistAttn(CLight* light, f32 refDist, f32 refBright, GXDistAttnFn fn) {

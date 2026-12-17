@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 4059 |
 | extern "C" declarations (non-lbl_*, imports) | 1262 |
 | extern "C" definitions (forced names) | 851 |
-| `self`/register-style params | 1085 |
+| `self`/register-style params | 1083 |
 | `void*` (params + locals) | 3352 |
 | raw pointer offset arithmetic | 823 |
 | deref-through-cast arithmetic | 200 |
@@ -22,7 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN-named params | 16 |
 | goto | 2200 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4918 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4914 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -225,7 +225,7 @@ Top TUs by view debt:
 | libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNRequest.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CLight.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CLight.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlAnmUV.cpp | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlDynamics.cpp | 28 | 2 | 0 | 27 | 3 | 3 | 0 | 0 | 2 | 24 | 4 | 0 | 0 | 0 | 17 | 3 |
@@ -413,7 +413,7 @@ Top TUs by view debt:
 | src/kyoshin/CSystemWindow.cpp | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 9 | 1 |
 | src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 59 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 55 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTaskGameEff.cpp | 3 | 2 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 4 |
 | src/kyoshin/CTaskGameEvt.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTaskGamePic.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
@@ -1779,7 +1779,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 3
+  "self_params": 1
  },
  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
   "asm_insn_shim": 0,
@@ -4305,7 +4305,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 3,
   "ptr_sites": 1,
-  "reinterpret_cast": 59,
+  "reinterpret_cast": 55,
   "schedule_pragma": 0
  },
  "src/kyoshin/CTaskGameEff.cpp": {

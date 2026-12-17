@@ -481,7 +481,7 @@
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CLight.cpp": {
-   "self_params": 3
+   "self_params": 1
   },
   "libs/monolib/src/scn/CMdlAnmEye.cpp": {
    "extern_c_nonlbl_def": 2,
@@ -1403,7 +1403,7 @@
    "extern_c_nonlbl_def": 2,
    "goto_count": 14,
    "pseudo_member": 3,
-   "reinterpret_cast": 59
+   "reinterpret_cast": 55
   },
   "src/kyoshin/CTaskGameEff.cpp": {
    "extern_c_nonlbl_decl": 3,

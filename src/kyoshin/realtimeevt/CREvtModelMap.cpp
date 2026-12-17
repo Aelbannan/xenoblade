@@ -242,12 +242,11 @@ void CREvtModelMap::probeSlot()
 
 void CREvtModelMap::loadFiles()
 {
-    u32 flags = mFlags | 0x40;
+    mFlags |= 0x40;
     if (mIsGuest) {
         sLoadingGuest = this;
-        flags |= 0x11;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::update);
-        mFlags = flags;
+        mFlags |= 0x11;
         UnkClass_80083298* mgr = cf::CfGameManager::getGameSubManager();
         Tok_FormatStr(mBasePath, mgr->field_0x70, 1, 0);
         mBasePath += ".lod";
@@ -261,12 +260,14 @@ void CREvtModelMap::loadFiles()
         if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
             u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags;
             if ((innerFlags & 2) && !(innerFlags & 0x40)) {
+                mtl::ALLOC_HANDLE handle = gmScene->getBaseHandle();
                 mFileHandle1 = CDeviceFile::readFile(
-                    gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
+                    handle, filePath.mString, this, 0, 0);
                 CDeviceFile::setHandleParam(mFileHandle1, mtl::MemManager::getHandleMEM2());
             } else {
+                mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
                 mFileHandle1 = CDeviceFile::readFile(
-                    mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
+                    handle, filePath.mString, this, 0, 0);
                 CDeviceFile::setHandleParam(mFileHandle1, gmScene->getBaseHandle());
             }
             if (EvtSeqGetStateBit5()) {
@@ -280,14 +281,15 @@ void CREvtModelMap::loadFiles()
             filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
             filePath += ".lod";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-                u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags;
-                if ((innerFlags & 2) && !(innerFlags & 0x40)) {
+                if (((CREvtModelMapNameInfo*)mPtr1C)->mLoadFlags & 2) {
+                    mtl::ALLOC_HANDLE handle = gmScene->getBaseHandle();
                     mFileHandle2 = CDeviceFile::readFile(
-                        gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
+                        handle, filePath.mString, this, 0, 0);
                     CDeviceFile::setHandleParam(mFileHandle2, mtl::MemManager::getHandleMEM2());
                 } else {
+                    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
                     mFileHandle2 = CDeviceFile::readFile(
-                        mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
+                        handle, filePath.mString, this, 0, 0);
                     CDeviceFile::setHandleParam(mFileHandle2, gmScene->getBaseHandle());
                 }
                 if (EvtSeqGetStateBit5()) {

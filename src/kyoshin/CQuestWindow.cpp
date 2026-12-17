@@ -393,13 +393,12 @@ void handleQuestInput(QuestWinObj* win) {
 // ---------------------------------------------------------------------------
 void closeQuestWindow(QuestWinObj* self) {
     if (AnimRewindFrame(self->mAnimA, lbl_eu_80667140) == 0) return;
-    if (self->mCloseEffectIndex > 0) {
+    if ((s32)self->mCloseEffectIndex > 0) {
         bindIndexedEffect(self->mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
     self->mPendingRemoval = 1;
     if (self->mReportOnly == 0) return;
     if (self->mRewardExp != 0) {
-        f64 two52 = 4503599627370496.0;
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
             if (cf::CfGameManager::isResourceFlagSet(i) != 0 ||
@@ -409,20 +408,7 @@ void closeQuestWindow(QuestWinObj* self) {
                 if (Counter_TestBit(p, 0x89) != 0) {
                     v = IdTable_SumValues(p, 0x89) + 0x64;
                 }
-                // int->double via the 0x4330 magic-high-word idiom: bits
-                // (0x43300000|n) as f64 equal n+2^52; retail preloads the 2^52
-                // correction constant (2^52, f29) before the loop.
-                union {
-                    u32 w[2];
-                    f64 d;
-                } cvt;
-                cvt.w[0] = 0x43300000;
-                cvt.w[1] = (u32)(self->mRewardExp * v);
-                f64 val = (cvt.d - two52) * 0.01f;
-                s32 result =
-                    (s32)(val + ((val > lbl_eu_8066713C) ? 0.5
-                                                          : -0.5));
-                obj->applyArtsRankUp((u16)result, 0, 0);
+                obj->applyArtsRankUp(ml::math::round((f32)(u32)(self->mRewardExp * v) * 0.01f), 0, 0);
             }
         }
     }
@@ -431,7 +417,8 @@ void closeQuestWindow(QuestWinObj* self) {
         UIWin_CreateItemMulti(self->mRewardItemId0, self->mRewardItemId1, self->mRewardItemId2,
                       0, 1, 1, 0, 1, 0);
     }
-    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[SearchThresholdIdx(self->mQuestId)],
+    int qIdx = SearchThresholdIdx(self->mQuestId);
+    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[qIdx],
                          &lbl_eu_804FEC84[0xa2], self->mQuestId);
     if (r == 0 || r == 3) {
         incrementEventCounter(0xb4);
@@ -445,18 +432,9 @@ void closeQuestWindow(QuestWinObj* self) {
         char* msg = BdatTouchStringCell(&lbl_eu_804FEC84[0xac], &lbl_eu_804FEC84[0x88],
                                   0x81);
         UIWin_CreateSysWin0(msg, 0, 0);
-        // 5-byte patch table (f32 bits + trailing byte) indexed by (id-0x100).
-        union {
-            struct {
-                u32 w;
-                u8 b;
-            };
-            u8 bytes[5];
-        } data;
-        data.w = 0x0306090CU;
-        data.b = 0x0F;
+        const s8 data[5] = { 3, 6, 9, 12, 15 };
         s16 s = (s16)CtrlRemote_TouchBitByArg(0x7fc);
-        s = (s16)(s + (s8)data.bytes[self->mQuestId - 0x100]);
+        s += data[self->mQuestId - 0x100];
         CtrlRemote_SetSharedBit(0x7fc, s);
         if (Col6_ScanItemSlots_D310() != 0) {
             Col6_ReserveBoxSlot_D3A0();

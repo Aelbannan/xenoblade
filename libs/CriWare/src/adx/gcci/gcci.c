@@ -430,10 +430,21 @@ s32 gcCiReqRd(GciHndl *hndl, s32 size, u8 *buf) {
     return hndl->length;
 }
 
+static s32 gcci_ChkTimeout(u32 start) {
+    u32 now = GCCI_TICKS_TO_MS(OSGetTick());
+    u32 elapsed;
+    s32 ret;
+    if (now >= start) {
+        elapsed = now - start;
+    } else {
+        elapsed = (0xFFFFFFFFu - start) + now;
+    }
+    ret = (elapsed > GCI_TIMEOUT_MS);
+    return ret;
+}
+
 void gcCiStopTr(GciHndl *hndl) {
     u32 start;
-    u32 now;
-    u32 elapsed;
     s32 rc;
 
     if (hndl == NULL) {
@@ -454,13 +465,7 @@ void gcCiStopTr(GciHndl *hndl) {
     while (((hndl->dvdStatus == 0 || hndl->dvdStatus == 10) ? 1 : 0) == 0) {
         hndl->dvdStatus = DVDGetCommandBlockStatus(&hndl->fi.block);
         gcci_status.status = hndl->dvdStatus;
-        now = GCCI_TICKS_TO_MS(OSGetTick());
-        if (now >= start) {
-            elapsed = now - start;
-        } else {
-            elapsed = (0xFFFFFFFFu - start) + now;
-        }
-        if ((elapsed > GCI_TIMEOUT_MS) == 1) {
+        if (gcci_ChkTimeout(start)) {
             GCCI_ERR_H(0x18a, hndl);
             break;
         }
@@ -500,7 +505,7 @@ void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
         return;
     }
     hndl->sctLen = sctlen;
-    hndl->numSct = (sctlen + hndl->fileSize - 1) / sctlen;
+    hndl->numSct = (hndl->fileSize + sctlen - 1) / sctlen;
     hndl->pos = (hndl->pos * oldSct) / sctlen;
     hndl->transferred = hndl->length * sctlen;
 }

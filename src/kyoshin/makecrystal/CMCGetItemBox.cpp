@@ -1241,10 +1241,9 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         this->subObj_70.initLayout();
 
         // Two anchor vectors on cursor 09: the second pair swaps the x base.
-        nw4r::math::VEC3 s1, s2;
-        nw4r::math::VEC3 v1 = *code80135FDC_setVec3(&s1, -58.0f, -51.0f, 0.0f);
-        nw4r::math::VEC3 v2 = *code80135FDC_setVec3(&s2, 371.0f, -51.0f, 0.0f);
-        this->subObj_70.SetTwoPanes(&v2, &v1);
+        this->subObj_70.SetTwoPanes(
+            &nw4r::math::VEC3(*code80135FDC_setVec3(&nw4r::math::VEC3(), 371.0f, -51.0f, 0.0f)),
+            &nw4r::math::VEC3(*code80135FDC_setVec3(&nw4r::math::VEC3(), -58.0f, -51.0f, 0.0f)));
 
         this->subObj_88 = CCur16(this->arcAcc1);
         this->subObj_88.initLayout();

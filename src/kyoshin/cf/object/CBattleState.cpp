@@ -1660,7 +1660,6 @@ case133_138:
     // No kind check: only the bdat column value match gates the bit test.
     // The id - 0x139 target is hoisted before the loop (retail r29).
     {
-        u32 target = id - 0x139;
         one = 1;
         for (i = 1; i < 0x12f; i++) {
             union {
@@ -1671,7 +1670,7 @@ case133_138:
 
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((u32)target == (u32)(u.b - 4)) {
+            if ((u32)(id - 0x139) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;

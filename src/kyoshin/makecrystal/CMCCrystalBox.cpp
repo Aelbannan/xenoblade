@@ -2980,13 +2980,11 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
 
         // Two direction vectors for the +0x84 cursor's quad: build each with
         // setVec3 into a temp, then copy to the passed-by-address destination.
-        nw4r::math::VEC3 s1;
-        nw4r::math::VEC3 v1 = *reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-            &s1, -58.0f, -57.0f, 0.0f));
-        nw4r::math::VEC3 s2;
-        nw4r::math::VEC3 v2 = *reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-            &s2, 370.0f, -57.0f, 0.0f));
-        this->mCur09.SetTwoPanes(&v2, &v1);
+        this->mCur09.SetTwoPanes(
+            &nw4r::math::VEC3(*reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
+                &nw4r::math::VEC3(), 370.0f, -57.0f, 0.0f))),
+            &nw4r::math::VEC3(*reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
+                &nw4r::math::VEC3(), -58.0f, -57.0f, 0.0f))));
 
         mCur18A = CCur18(CUICfManager_getArcResourceAccessor());
         mCur18A.initLayout();

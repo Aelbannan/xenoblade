@@ -510,34 +510,27 @@ u32 CDeviceFont::createFontInfo() {
 
 // ---- wkUpdate (0x80455AE8) ----
 void CDeviceFont::wkUpdate() {
-    // Locals declared in allocation order: retail keeps the walk node in r29
-    // and the loader name in r30 (this in r31).
+    CDeviceFontLoader* loader;
     const char* name;
     CDeviceFontInfoListNode* node;
 
     // First pass: run the per-frame update hook (vtable 0x2C) on every
     // font-info provider still in the list.
     node = mInfoList.mStartNodePtr->mNext;
-    // Volatile sentinel reads: retail reloads mStartNodePtr every iteration
-    // (the loop bodies call through vtables, so the list may change); MWCC
-    // otherwise keeps the sentinel in a callee-saved register across the
-    // second loop, dropping the reload (one instruction short of retail).
-    while (node != *(CDeviceFontInfoListNode* volatile*)&mInfoList.mStartNodePtr) {
+    while (node != mInfoList.mStartNodePtr) {
         node->mItem->advanceState();
         node = node->mNext;
     }
 
     // Second pass: drop the first provider whose 0x38 slot reports done.
-    // The `if (item != 0) delete item;` guard is what produces retail's
-    // double null-check around the virtual dtor call.
-    node = *(CDeviceFontInfoListNode* volatile*)&mInfoList.mStartNodePtr->mNext;
-    while (node != *(CDeviceFontInfoListNode* volatile*)&mInfoList.mStartNodePtr) {
+    node = mInfoList.mStartNodePtr->mNext;
+    while (node != mInfoList.mStartNodePtr) {
         if (node->mItem->isStateReady() != 0) {
             IDeviceFontInfo* item = (IDeviceFontInfo*)node->mItem;
             if (item != 0) {
                 delete item;
+                node->mItem = 0;
             }
-            node->mItem = 0;
             CDeviceFontInfoListNode* prev = node->mPrev;
             CDeviceFontInfoListNode* next = node->mNext;
             prev->mNext = next;
@@ -555,10 +548,8 @@ void CDeviceFont::wkUpdate() {
         // MenuFont path (JP) or the EU font path, then mark the state 1.
         if (CDeviceFile::getInstance() != 0) {
             if (CDeviceFile::isInitialized()) {
-                // (retail keeps base in r3 and folds the offset into r30
-                // before the getWorkMem call).
                 name = "CDeviceFontLoader";
-                CDeviceFontLoader* loader = new (CWorkThreadSystem::getWorkMem())
+                loader = new (CWorkThreadSystem::getWorkMem())
                     CDeviceFontLoader(name, this);
                 CWorkUtil::entryWork((CWorkThread*)loader, (CWorkThread*)this,
                                      false);

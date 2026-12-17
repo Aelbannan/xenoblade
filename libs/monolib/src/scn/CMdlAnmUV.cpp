@@ -135,23 +135,19 @@ extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
         if (i == 2 && self->field_04->vfunc60() != 0) {
             continue;
         }
-        nw4r::math::VEC3 t;
+        ml::CVec3 t;
         count++;
-        result->GetTranslate(&t);
+        result->GetTranslate(t);
         if (i < 2) {
-            s32 xySmall = 0;
-            s32 allSmall = 0;
-            if ((f32)__fabs(t.x) <= ml::epsilon) {
-                if ((f32)__fabs(t.y) <= ml::epsilon) {
-                    xySmall = 1;
-                }
+            bool allSmall = false;
+            bool temp = false;
+            if (ml::math::abs(t.x) <= ml::epsilon && ml::math::abs(t.y) <= ml::epsilon) {
+                temp = true;
             }
-            if (xySmall != 0) {
-                if ((f32)__fabs(t.z) <= ml::epsilon) {
-                    allSmall = 1;
-                }
+            if (temp && ml::math::abs(t.z) <= ml::epsilon) {
+                allSmall = true;
             }
-            if (allSmall != 0 && self->field_04->vfunc68() != 1) {
+            if (allSmall && self->field_04->vfunc68() != 1) {
                 continue;
             }
         }
@@ -162,27 +158,21 @@ extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
         if (!texSrt.IsValid()) {
             continue;
         }
-        nw4r::math::MTX34 mtx;
+        ml::CMat34 mtx;
         if ((self->field_3c != 0 && i == 0) || self->field_3d != 0) {
-            f32 ty = t.y;
-            f32 tz = t.z;
-            mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
-            mtx._03 = -tz;
-            mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
-            mtx._13 = -ty;
-            mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f; mtx._23 = 0.0f;
+            mtx.set(
+                1.0f, 0.0f, 0.0f, -t.z,
+                0.0f, 1.0f, 0.0f, -t.y,
+                0.0f, 0.0f, 1.0f, 0.0f);
         } else {
-            f32 tz = t.z;
-            f32 tx = t.x;
-            mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
-            mtx._03 = -tx;
-            mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
-            mtx._13 = -tz;
-            mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f; mtx._23 = 0.0f;
+            mtx.set(
+                1.0f, 0.0f, 0.0f, -t.x,
+                0.0f, 1.0f, 0.0f, -t.z,
+                0.0f, 0.0f, 1.0f, 0.0f);
         }
-        texSrt.SetEffectMtx(0, &mtx);
-        texSrt.SetEffectMtx(1, &mtx);
-        texSrt.SetEffectMtx(2, &mtx);
+        texSrt.SetEffectMtx(0, mtx);
+        texSrt.SetEffectMtx(1, mtx);
+        texSrt.SetEffectMtx(2, mtx);
     }
     return count != 0;
 }

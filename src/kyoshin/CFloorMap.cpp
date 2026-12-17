@@ -1201,10 +1201,13 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * 0.1f;
+        f32 scale = (f32)(u8)(u32)region;
+        scale *= 0.1f;
         nw4r::math::_VEC3 result = pos;
-        f32 dz = (result.z / scale) * 1.5f;
-        f32 dx = (result.x / scale) * 1.5f;
+        f32 dz = result.z / scale;
+        f32 dx = result.x / scale;
+        dx *= 1.5f;
+        dz *= 1.5f;
         result.x = coords[0] + dx;
         result.y = coords[1] - dz;
         result.z = 0.0f;
@@ -1291,10 +1294,13 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * 0.1f;
+        f32 scale = (f32)(u8)(u32)region;
+        scale *= 0.1f;
         nw4r::math::_VEC3 result = pos;
-        f32 dz = (result.z / scale) * 1.5f;
-        f32 dx = (result.x / scale) * 1.5f;
+        f32 dz = result.z / scale;
+        f32 dx = result.x / scale;
+        dx *= 1.5f;
+        dz *= 1.5f;
         result.x = coords[0] + dx;
         result.y = coords[1] - dz;
         result.z = 0.0f;
@@ -1381,10 +1387,13 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * 0.1f;
+        f32 scale = (f32)(u8)(u32)region;
+        scale *= 0.1f;
         nw4r::math::_VEC3 result = pos;
-        f32 dz = (result.z / scale) * 1.5f;
-        f32 dx = (result.x / scale) * 1.5f;
+        f32 dz = result.z / scale;
+        f32 dx = result.x / scale;
+        dx *= 1.5f;
+        dz *= 1.5f;
         result.x = coords[0] + dx;
         result.y = coords[1] - dz;
         result.z = 0.0f;
@@ -1473,10 +1482,13 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * 0.1f;
+        f32 scale = (f32)(u8)(u32)region;
+        scale *= 0.1f;
         nw4r::math::_VEC3 result = pos;
-        f32 dz = (result.z / scale) * 1.5f;
-        f32 dx = (result.x / scale) * 1.5f;
+        f32 dz = result.z / scale;
+        f32 dx = result.x / scale;
+        dx *= 1.5f;
+        dz *= 1.5f;
         result.x = coords[0] + dx;
         result.y = coords[1] - dz;
         result.z = 0.0f;

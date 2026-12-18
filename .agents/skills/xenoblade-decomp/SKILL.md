@@ -318,6 +318,7 @@ bake for DOL-split absolutes like `_stack_addr` is the only ok case).
 | `reg_swap` (pure color diff) | `docs/register_mapping.md` + `tools/coop/regalloc_capture.py` / `regalloc_explain.py` (below) |
 | stack-frame (frame size / `r1` offsets) | Compiler oracle `capture.py --analyze` (`frame`, `layout`) below |
 | inlining (size mismatch / missing `bl`) | Compiler oracle `capture.py --analyze` (`inlining` cost/threshold/reason) below |
+| reload / reuse / vanished local (frontend optimizer: CSE, copy propagation, loop transforms) | `tools/coop/wii_iro_dump.py` (below) + `MWCC_PATTERNS` "Wii/1.1 IR optimizer dump" |
 | `structural` (scheduling / loop) | `docs/scheduling.md` (`-O4,p` vs `-O4,s`) + `capture.py --analyze --schedule` below |
 | `mr`/`addi`/`lbzu` / load selection | `docs/instruction_selection.md` |
 | reloc name drift (bytes match, names differ) | `tools/coop/reloc_map.py diff/mine` (detection only — the comparator ignores names; do not chase them) |
@@ -353,10 +354,19 @@ hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB,
   first use, hoist/narrow/widen, assignment in condition) and logs 100% hits to `variants.jsonl`
   (first run 2026-12-10: 4/183 exact rows, 0/220 partial; all edits restored). Rerun on units you
   touched after landing; read each hit for faithfulness before applying.
+- **Frontend optimizer (IRO) dump, Wii/1.1 (since 2026-12-18):**
+  `.venv/bin/python3 tools/coop/wii_iro_dump.py <unit> --list | -f <function> --cse | --phases | --phase <pass> [--nth N]`
+  (`--reuse` skips the ~15 s recompile, `--verify` checks `.text` against the build object). It
+  turns on the compiler's own hidden listing and writes the IR after every IRO pass, plus each
+  propagation / dead-assignment / "Replacing common sub" decision, to `/tmp/xb/irodump/<unit>/`.
+  Use it when retail reloads a value we reuse (or the reverse) or a local disappears; the
+  backend captures above only see code after IRO. First result: Wii/1.1 CSE never merges a
+  const-qualified load with a non-const one (`MWCC_PATTERNS` "Unexplained reload").
 - **Rules:** diagnostic only — always verify real byte matches with `tools/coop/hexdiff.py` (the
   Docker detour skips `sjiswrap.exe` on non-ASCII source). Pass full unit paths to `--unit`. Never
-  modify `build/compilers/`, never run `mwcceppc.exe` on the host, and never attach `lldb`/`gdb` to
-  `wibo` on the host.
+  modify `build/compilers/`, never run `mwcceppc.exe` on the host outside the normal build, and never attach `lldb`/`gdb` to
+  `wibo` on the host. Exception: `wii_iro_dump.py` runs a patched *copy*
+  (`build/tools/mwcceppc_wii11_irodump.exe`) through `wibo` exactly like the ninja build; that is allowed.
 
 ## Key paths
 

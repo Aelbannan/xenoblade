@@ -218,6 +218,23 @@ The most valuable future feature is not a generic chatbot over the file. It is a
 
 > In-progress migration of reusable/cross-target knowledge out of the per-target log. If a pattern is not listed here, search both files via `mwcc_kb.py` — the index covers PATTERNS + CASES.
 
+## Unexplained reload: const-qualified loads never CSE with non-const ones (Wii/1.1 -O4,p)
+
+- Symptom:   retail re-reads a field (`lwz/lhz off(rThis)`) that our build reuses from an earlier read, with no store or call to that field in between. The reload is usually a few instructions, so the function is short by 4-12 bytes. MWCC's IR kills are field-precise, so stores to *other* fields of the same object do not explain it. Rewriting loops or conditions does not move it.
+- Cause:     Wii/1.1 adds `IRO_ExpressionFlagsEqual` to `IRO_ExprsSame` (mwcc-tools `gc2/src/optimizer/IroUtil.c`, `VERSION_WII_1_0RC1`, mask `0xe7ff`). Two loads are only one common subexpression if their ENODE qualifier flags match. A read inside a **const member function** is const-qualified, so it never merges with a non-const read of the same field. (`ENODE_FLAG_PARENS` only marks assignments, so parentheses don't matter.)
+- Fix:       route one of the two reads through a const member: the accessor the original class most plausibly had (it must be multi-use; the land gate bans single-use inlines).
+- Result:    CAIAction ringCompact 95.38% → 98.38%, ringConsume 98.25% → 98.98%, both size-exact with 0 structural (2026-12-18). The fixes were `T& mtl::fixed_ring::operator[](u32) const` (erase re-reads `mFront`/`mCapacity` but keeps `mArrayPtr`, which only a const `operator[]` gives) and `bool CAIActionRing::testFlag(u16) const` at every `ring.unk4` bit test (ringConsume re-reads `unk4` before `&= ~1`).
+- Confidence: repo_proven (confirmed with the Wii/1.1 IR optimizer dump below: the CSE pass's "Replacing common sub at N" list loses exactly those loads)
+- Applies to/a.k.a.: "erase reload", missing reload, extra reload, loads reused across an inlined call.
+
+## Wii/1.1 IR optimizer dump — see what IRO did to a function (`tools/coop/wii_iro_dump.py`)
+
+- When:      the residual comes from the frontend optimizer, not the backend: a load or expression retail recomputes and we reuse (or the reverse), a local that disappears (copy/expression propagation, dead-assignment removal), or a loop that is or is not transformed. The regalloc/schedule oracle (`capture.py`) only sees PCode after IRO, so it cannot explain these.
+- What:      the Wii/1.1 compiler's own debug listing, which ships disabled. The tool patches two gates in a copy (`build/tools/mwcceppc_wii11_irodump.exe`; `build/compilers/` is never touched) and compiles a copy of the unit's source with its real flags. It writes the IR flowgraph after every IRO pass plus the pass logs ("Found propagatable assignment", "Removing dead assignment", "Replacing common sub at N", loop and induction notes) to `/tmp/xb/irodump/<unit>/`, split per function. The patched compiler's code is byte-identical to stock (`--verify` checks `.text` against the build object).
+- Commands:  `.venv/bin/python3 tools/coop/wii_iro_dump.py <unit> --list`, then `-f <name> --cse` (IR right before `IRO_CommonSubs` and its replacements), `--phases`, `--phase <pass> [--nth N]`, `--keep-nops`, and `--reuse` to query the last log without recompiling.
+- Reading:   each IR line is `index: OP operand-indexes <flags>`; operands point at earlier lines. `EINDIRECT n` is a load through node n, so `3: Operand this` / `4: EINDIRECT 3` / `5: Operand 528` / `6: EADD 4 5` / `7: EINDIRECT 6` is the load of `this->field_0x210`. `EASS` is an assignment, `IfNot` a branch. In the CSE view, a node listed in "Replacing common sub at N" was replaced by an earlier temporary, meaning the value was reused instead of recomputed. Compare a reload retail has against that list. To find *why* the optimizer did something, read the matching pass in mwcc-tools `gc2/src/optimizer/` (GC 2.x source; Wii-specific code is under `VERSION_WII_1_0RC1`). The GC 2.7 oracle is not a substitute: its IRO differs here.
+- Confidence: repo_proven (CAIAction, CChildListNode `--verify` identical)
+
 ## Float truthiness (`if (x)`, `return x;` as bool) puts the value first in `fcmpu` (Wii/1.1 -O4,p)
 
 - Symptom:   lone `fcmpu cr0, fK, fV` (decomp: constant first) vs retail `fcmpu cr0, fV, fK` (value first) on a compare against 0.0; everything else identical. Source and operand order do not move it (`x != 0.0f`, `0.0f != x`, named temps all give the constant first).

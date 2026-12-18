@@ -36,6 +36,11 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full unit> --out-trace /tmp/xb/traces/<slug>.trace --analyze --function <sym> [--schedule]`
   (see `wii_detour/README.md`; the trace also loads into `mwcc-tools serve` for `trace.target`/`trace.search`/`trace.realize`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
   Diagnostic only — every result must be verified with hexdiff.
+- **For frontend-optimizer residuals on Wii/1.1** (a reload retail has and we don't, or the reverse; an
+  expression that is or isn't reused; a local that propagation removes; loop transforms), use the
+  compiler's own IR dump: `.venv/bin/python3 tools/coop/wii_iro_dump.py <unit> -f <function> --cse`
+  (also `--list`, `--phases`, `--phase <pass>`). It shows the IR after every IRO pass and each
+  "Replacing common sub". How to read it: `docs/MWCC_PATTERNS.md` "Wii/1.1 IR optimizer dump".
 
 ## Never (full policy: `SKILL.md` / `PLAN.md` §17)
 

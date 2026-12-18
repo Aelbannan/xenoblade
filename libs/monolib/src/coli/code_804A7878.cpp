@@ -1544,13 +1544,9 @@ bool ColiTestSphereOverlap(CColiObject* self) {
 // self's scalar (+0x5c). Mirrors ColiTestSphereOverlap with the clamped point;
 // VEC3Sub/VEC3LenSq lower to the retail paired-single sequence.
 bool ColiTestCappedSphere(CColiObject* self) {
-    CColiObject* other = self->field_0x00_obj;
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)other;
+    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
     VEC3 v;
-    VEC3 diff;
-    v.x = obj->field_0x04.x;
-    v.y = obj->field_0x04.y;
-    v.z = obj->field_0x04.z;
+    v = obj->field_0x04;
     if (v.y + obj->field_0x14 <= self->field_0x44.y) {
         v.y = v.y + obj->field_0x14;
     } else {
@@ -1561,14 +1557,18 @@ bool ColiTestCappedSphere(CColiObject* self) {
             v.y = self->field_0x44.y;
         }
     }
-    VEC3Sub(&diff, &self->field_0x44, &v);
-    f32 pr = ((CColiSphere804ABCA4*)self->field_0x00_obj)->field_0x10;
-    // Different struct view for the radius read: retail does NOT merge this
-    // pointer load with the clamp section's (TBAA barrier -> tail reloads
-    // self->field_0x00 into a fresh register).
-    return (pr + self->field_0x5c) * (pr + self->field_0x5c) >=
+    VEC3 diff = self->field_0x44 - v;
+    CColiSphere804ABCA4* sphere =
+        (CColiSphere804ABCA4*)self->field_0x00_obj;
+    return (sphere->field_0x10 + self->field_0x5c) *
+               (sphere->field_0x10 + self->field_0x5c) >=
            VEC3LenSq(&diff);
 }
+
+// Remaining r4/r5 swap: inlined VEC3Sub materializes &v before &diff in
+// pcode, so Chaitin select colours &diff r4 and &v r5 (retail is the
+// reverse); VEC3::operator- keeps FPRs exact but no honest source shape
+// reorders those two address temps.
 
 // Sphere test against the partner's point pair: squared distance from
 // self's point (+0x44) to the partner's +0x04 point, then to its +0x10

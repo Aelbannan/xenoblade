@@ -5591,6 +5591,39 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     - Forced IRO-off with the Hermite helper reproduces retail's A-edge temp slots
       (0x10–0xa0) exactly, but has no other gain. No IRO-off trigger is known for this
       function.
+  - IRO classification (fx-iro, 2026-12-18). Method: forced on/off compilers per function, scored
+    by diff lines with registers.
+    - Retail IRO-off:
+      - ctor: empty loop shells; stock is already off through `CVec4::zero`.
+      - AppendPoint: kept iterator copies; forced-off is 333 instructions vs on 296, retail 341.
+      - EffFxBuildTrailSegments: the `neg/or/srwi.` null check, which only a bool local or helper
+        gives and only with IRO off; `extsh/slwi` i*16 indexing that IRO-on would
+        strength-reduce.
+    - Retail IRO-on:
+      - Trail_DrawStrip (90 vs 217 diff lines) and the dtor (0 vs 12).
+      - Trail_UpdateGeom, despite 9 vs 58 diff lines under forced-off. Its linear
+        `cmpwi 1/beq; cmpwi 2/beq` dispatch comes only from IRO_OptimizeSwitches, because the
+        IRO-off backend (gc2 Switch.c treecompare) always emits a compare tree. Its gap is source
+        shape in case 2.
+    - Trigger: `CETrail::POINT::m_age ALIGN(4)` flips exactly AppendPoint and BuildTrailSegments.
+      The aligned(1) sweep covered CETrail.hpp, reslist.hpp, CVec3.hpp, CVec4.hpp and the TU's own
+      declarations, with branch operands normalised.
+    - Refuted: the `CVec3 temp` local in `CVec3::sub` flips the same set here, but a whole-tree
+      snapshot loses ✓ on CPlane::set, CSchedule::FeedTargetDist and CtrlMoveBase
+      moveBaseChase/aimMoveTarget.
+    - Result: BuildTrailSegments 3.5% → 6.9%. AppendPoint objdiff 77.3 → 78.9.
+    - BuildTrailSegments under IRO-off: pointer locals for the four strip bases are still
+      propagated (by backend copy propagation), so the retail `addi rX,r3,0xc/0x24/0x3c/0x54`
+      bases come from something else. h1 (a tangent helper) hits exactly 723 instructions but
+      has more diff lines.
+    - AppendPoint lead:
+      - Retail stores each begin()/end() of size() in five slot pairs (0xb8/0xbc, 0x20/0x24,
+        0x40/0x44, 0x60/0x64, 0xb0/0xb4). It loops on 0xb0/0xb4 with a bare `cmplw` (no bool
+        helper materialised).
+      - An SGI-style `distance` that copies first/last into locals (scratch overlay) gives exactly
+        341 instructions, but only three pairs.
+      - A reslist/`<iterator>` reshape needs a whole-tree snapshot check (IRO-off users:
+        CProc::pssCreateView, CScnFilterMan).
   - Renames (us/eu; jp already named): `__ct__7CETrailFllPvPUcPUcbUl`, the reslist node ctor and
     dtors, `__ct__13CETrailVertexFv`, `__vt__`/`__RTTI__` for CETrail and both reslist
     instantiations, `reslist_CETrail_POINT_hierarchy`, `*_typestr`.

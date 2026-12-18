@@ -77,7 +77,11 @@ public:
 
         ml::CVec3 m_posA; // 0x00
         ml::CVec3 m_posB; // 0x0C
-        f32 m_age;        // 0x18
+        // 0x18. Aligned: retail compiles AppendPoint and EffFxBuildTrailSegments without the
+        // IR optimizer (kept iterator copies; neg/or/srwi bool test; unreduced i*16 indexing).
+        // An aligned member read turns it off; this one flips exactly those two functions
+        // (aligned(1) sweep over CETrail/reslist/CVec3/CVec4 and the TU, 2026-12-18).
+        f32 m_age ALIGN(4);
     };
 
     CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, bool flag158, u32 id15C);

@@ -119,7 +119,9 @@ static inline ml::CVec3 Trail_Hermite(const ml::CVec3* ctrl, const ml::CVec3* ta
 
 void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* color, u32 fade,
                              u32 textured, const ml::CVec4* texOfs, const ml::CVec4* texScale) {
-    if (strip->m_buffer != nullptr) {
+    // A bool local: retail tests it as neg/or/srwi. (IRO-off; see POINT::m_age).
+    bool ok = strip->m_buffer != nullptr;
+    if (ok) {
         f32 invSeg = 1.0f / strip->m_segCount;
         f32 frontAge = trail->m_points.front().m_age;
         f32 fadeRate = fade / frontAge;

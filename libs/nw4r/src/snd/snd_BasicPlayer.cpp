@@ -4,10 +4,6 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-BasicPlayer::BasicPlayer() : mId(BasicSound::INVALID_ID) {
-    mParam.Init();
-}
-
 void PlayerParamSet::Init() {
     mVolume = 1.0f;
     mPitch = 1.0f;
@@ -43,6 +39,10 @@ void PlayerParamSet::Init() {
     }
 }
 
+BasicPlayer::BasicPlayer() : mId(BasicSound::INVALID_ID) {
+    mParam.Init();
+}
+
 void BasicPlayer::InitParam() {
     mParam.Init();
 }
@@ -53,6 +53,15 @@ void BasicPlayer::SetFxSend(AuxBus bus, f32 send) {
 
 f32 BasicPlayer::GetFxSend(AuxBus bus) const {
     return mParam.mFxSend[bus];
+}
+
+void BasicPlayer::SetBiquadFilter(int filter, f32 value) {
+    mParam.mBiquadType = filter;
+    mParam.mBiquadFreq = value;
+}
+
+void BasicPlayer::SetRemoteFilter(int filter) {
+    mParam.mRemoteFilter = filter;
 }
 
 void BasicPlayer::SetRemoteOutVolume(int remote, f32 volume) {
@@ -69,15 +78,6 @@ f32 BasicPlayer::GetRemoteSend(int remote) const {
 
 f32 BasicPlayer::GetRemoteFxSend(int remote) const {
     return mParam.mRemoteFxSend[remote];
-}
-
-void BasicPlayer::SetRemoteFilter(int filter) {
-    mParam.mRemoteFilter = filter;
-}
-
-void BasicPlayer::SetBiquadFilter(int filter, f32 value) {
-    mParam.mBiquadType = filter;
-    mParam.mBiquadFreq = value;
 }
 
 } // namespace detail

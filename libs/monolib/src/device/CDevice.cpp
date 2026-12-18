@@ -66,13 +66,12 @@ namespace {
         // static CDeviceException* spInstance; -> extern "C" lbl_eu_80665654 below
     };
 }
-// Retail .sbss run, in address order: CDevice::spInstance,
-// the exception singleton and CDeviceClock::spInstance.
+// Retail .sbss run, in address order: CDevice::spInstance and
+// the exception singleton (CDeviceClock::spInstance lives in CDeviceClock.cpp).
 CDevice* CDevice::spInstance;
 // Defined at file scope with C linkage (was anon-namespace -> MWCC mangled the
 // symbol as lbl_eu_80665654__21@unnamed@CDevice_cpp@, drifting the reloc name).
 extern "C" CDeviceException* lbl_eu_80665654 = nullptr;
-CDeviceClock* CDeviceClock::spInstance;
 
 // Names of the two device heap regions (MEM1 / MEM2). The strings are
 // explicit arrays (retail keeps them out of the string pool, 8-aligned at the

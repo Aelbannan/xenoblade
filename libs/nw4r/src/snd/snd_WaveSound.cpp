@@ -21,6 +21,13 @@ typedef const void WsdData;
 // a member without an in-class declaration, so per MWCC_PATTERNS.md
 // "Explicit retail-name entry points" the retail-named symbol is defined
 // here with C linkage.
+
+WaveSound::WaveSound(SoundInstanceManager<WaveSound>* pManager, int priority, int arg)
+    : BasicSound(priority, arg),
+      mManager(pManager),
+      mTempSpecialHandle(NULL),
+      mPreparedFlag(false) {}
+
 extern"C" bool Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9WsdPlayer15StartOffsetTypelPCQ54nw4r3snd6detail9WsdPlayer11WsdCallbackUl(
     WaveSound* self, WsdData* pWsdData, s32 wsdOffset,
     WsdPlayer::StartOffsetType startType, s32 startOffset,
@@ -36,12 +43,6 @@ extern"C" bool Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9WsdP
     self->mPreparedFlag = true;
     return true;
 }
-
-WaveSound::WaveSound(SoundInstanceManager<WaveSound>* pManager, int priority, int arg)
-    : BasicSound(priority, arg),
-      mManager(pManager),
-      mTempSpecialHandle(NULL),
-      mPreparedFlag(false) {}
 
 void WaveSound::Shutdown() {
     BasicSound::Shutdown();
@@ -68,6 +69,18 @@ bool WaveSound::IsAttachedTempSpecialHandle() {
 
 void WaveSound::DetachTempSpecialHandle() {
     mTempSpecialHandle->DetachSound();
+}
+
+BasicPlayer& WaveSound::GetBasicPlayer() {
+    return mWsdPlayer;
+}
+
+const BasicPlayer& WaveSound::GetBasicPlayer() const {
+    return mWsdPlayer;
+}
+
+bool WaveSound::IsPrepared() const {
+    return mPreparedFlag;
 }
 
 } // namespace detail

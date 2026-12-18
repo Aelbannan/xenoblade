@@ -7,10 +7,6 @@ namespace detail {
 
 NW4R_UT_RTTI_DEF_DERIVED(SeqSound, BasicSound);
 
-const nw4r::ut::detail::RuntimeTypeInfo*
-SeqSound::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
 
 SeqSound::SeqSound(SoundInstanceManager<SeqSound>* pManager, int priority,
                    int ambientPriority)
@@ -175,6 +171,13 @@ void SeqSound::SetPlayerPriority(int priority) {
     mManager->UpdatePriority(this, BasicSound::CalcCurrentPlayerPriority());
 }
 
+// The manager's public UpdatePriority() inlines to exactly the retail body:
+// AutoLock(OSLockMutex/OSUnlockMutex around one Erase + one sorted Insert by
+// CalcCurrentPlayerPriority).
+void SeqSound::OnUpdatePlayerPriority() {
+    mManager->UpdatePriority(this, CalcCurrentPlayerPriority());
+}
+
 bool SeqSound::IsAttachedTempSpecialHandle() {
     return mTempSpecialHandle != NULL;
 }
@@ -253,10 +256,21 @@ void SeqSound::SeqLoadTask::OnCancel() {
 } // namespace snd
 } // namespace nw4r
 
-// The manager's public UpdatePriority() inlines to exactly the retail body:
-// AutoLock(OSLockMutex/OSUnlockMutex around one Erase + one sorted Insert by
-// CalcCurrentPlayerPriority).
-void nw4r::snd::detail::SeqSound::OnUpdatePlayerPriority() {
-    mManager->UpdatePriority(this, CalcCurrentPlayerPriority());
+
+nw4r::snd::detail::BasicPlayer& nw4r::snd::detail::SeqSound::GetBasicPlayer() {
+    return mSeqPlayer;
+}
+
+const nw4r::snd::detail::BasicPlayer& nw4r::snd::detail::SeqSound::GetBasicPlayer() const {
+    return mSeqPlayer;
+}
+
+bool nw4r::snd::detail::SeqSound::IsPrepared() const {
+    return mPreparedFlag;
+}
+
+const nw4r::ut::detail::RuntimeTypeInfo*
+nw4r::snd::detail::SeqSound::GetRuntimeTypeInfo() const {
+    return &typeInfo;
 }
 

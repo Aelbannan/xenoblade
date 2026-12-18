@@ -48,8 +48,8 @@ public:
     }
     virtual ~CScnItemAnim();
 
-    virtual const char* getName() { return mName.c_str(); }   // 0x18
-    virtual void* getResData() { return mResFileCopy.ptr(); } // 0x1C
+    virtual const char* getName();   // 0x18
+    virtual void* getResData();      // 0x1C
 
     ResFileAC mResFile;              // 0x0C
     ml::FixStr<64> mName;            // 0x10

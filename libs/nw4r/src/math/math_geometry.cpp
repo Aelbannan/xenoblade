@@ -5,6 +5,10 @@
 namespace nw4r {
 namespace math {
 
+// Retail TU-local .sdata2 pool starts with 0.5f, 0.0f: an earlier TU
+// helper (dead-stripped at link) registered them before the live literals.
+f32 MathHalfZeroFloats() { f32 a = 0.5f; f32 b = 0.0f; return a + b; }
+
 namespace detail {
 f32 epsilon = 0.0001f;
 }
@@ -230,50 +234,6 @@ bool IntersectionAABB(const AABB* pA, const AABB* pB) {
     return true;
 }
 
-IntersectionResult FRUSTUM::IntersectAABB_Ex(const AABB* pBox) const {
-    if (!IntersectionAABB(pBox, &mBox)) {
-        return INTERSECTION_OUTSIDE;
-    }
-
-    IntersectionResult result = INTERSECTION_INSIDE;
-    VEC3 p, n;
-
-    for (int i = 0; i < PLANE_MAX; i++) {
-        if (mPlanes[i].n.x >= 0.0f) {
-            p.x = pBox->min.x;
-            n.x = pBox->max.x;
-        } else {
-            p.x = pBox->max.x;
-            n.x = pBox->min.x;
-        }
-
-        if (mPlanes[i].n.y >= 0.0f) {
-            p.y = pBox->min.y;
-            n.y = pBox->max.y;
-        } else {
-            p.y = pBox->max.y;
-            n.y = pBox->min.y;
-        }
-
-        if (mPlanes[i].n.z >= 0.0f) {
-            p.z = pBox->min.z;
-            n.z = pBox->max.z;
-        } else {
-            p.z = pBox->max.z;
-            n.z = pBox->min.z;
-        }
-
-        if (mPlanes[i].Test(p) > 0.0f) {
-            return INTERSECTION_NONE;
-        }
-
-        if (mPlanes[i].Test(n) > 0.0f) {
-            result = INTERSECTION_INTERSECT;
-        }
-    }
-
-    return result;
-}
 
 struct SEGMENT3 {
     VEC3 a;
@@ -422,4 +382,49 @@ bool nw4r::math::FRUSTUM::IntersectSphere(
     }
     return !(p.y * mPlaneB.n.y + p.z * mPlaneB.n.z >
              pSphere->radius);
+}
+
+nw4r::math::IntersectionResult nw4r::math::FRUSTUM::IntersectAABB_Ex(const nw4r::math::AABB* pBox) const {
+    if (!nw4r::math::IntersectionAABB(pBox, &mBox)) {
+        return nw4r::math::INTERSECTION_OUTSIDE;
+    }
+
+    nw4r::math::IntersectionResult result = nw4r::math::INTERSECTION_INSIDE;
+    nw4r::math::VEC3 p, n;
+
+    for (int i = 0; i < PLANE_MAX; i++) {
+        if (mPlanes[i].n.x >= 0.0f) {
+            p.x = pBox->min.x;
+            n.x = pBox->max.x;
+        } else {
+            p.x = pBox->max.x;
+            n.x = pBox->min.x;
+        }
+
+        if (mPlanes[i].n.y >= 0.0f) {
+            p.y = pBox->min.y;
+            n.y = pBox->max.y;
+        } else {
+            p.y = pBox->max.y;
+            n.y = pBox->min.y;
+        }
+
+        if (mPlanes[i].n.z >= 0.0f) {
+            p.z = pBox->min.z;
+            n.z = pBox->max.z;
+        } else {
+            p.z = pBox->max.z;
+            n.z = pBox->min.z;
+        }
+
+        if (mPlanes[i].Test(p) > 0.0f) {
+            return nw4r::math::INTERSECTION_NONE;
+        }
+
+        if (mPlanes[i].Test(n) > 0.0f) {
+            result = nw4r::math::INTERSECTION_INTERSECT;
+        }
+    }
+
+    return result;
 }

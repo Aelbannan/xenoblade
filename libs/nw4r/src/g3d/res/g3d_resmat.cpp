@@ -3,6 +3,10 @@
 namespace nw4r {
 namespace g3d {
 
+// Retail TU-local .sdata2 pool starts with 0.0f, 1.0f: an earlier TU
+// helper (dead-stripped at link) registered them before the live literals.
+f32 ResMatZeroOneFloats() { f32 a = 0.0f; f32 b = 1.0f; return a + b; }
+
 
 /******************************************************************************
  *

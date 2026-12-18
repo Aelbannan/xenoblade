@@ -127,11 +127,6 @@ bool ScnMdlExpand::Remove(ScnObj* pObj) {
     return Remove(static_cast<u32>(std::distance(Begin(), ppObj))) != NULL;
 }
 
-ScnMdlExpand::~ScnMdlExpand() {
-    if (mpScnMdl != NULL) {
-        mpScnMdl->G3dProc(0x10003, 0, this);
-    }
-}
 
 void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
     if (IsG3dProcDisabled(task)) {
@@ -198,6 +193,12 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
         }
         DefG3dProcScnGroup(task, param, pInfo);
         break;
+    }
+}
+
+ScnMdlExpand::~ScnMdlExpand() {
+    if (mpScnMdl != NULL) {
+        mpScnMdl->G3dProc(0x10003, 0, this);
     }
 }
 

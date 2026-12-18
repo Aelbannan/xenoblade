@@ -27,15 +27,7 @@ extern "C" void sinit_804CC2B4(void) {}
 // names. Only fields touched by the targets below are declared.
 // ---------------------------------------------------------------------------
 
-// TU-local view of EffectScene (defined in code_804CC2B8.cpp): only the
-// memberized EffFxSceneTickDispatch declaration is needed at the call site.
-// SrcMtx is the source-packet view (three Vec + two Mtx, 0x84 bytes);
-// EmitData below is layout-compatible (va/vb/d + two 48-byte matrices).
-struct SrcMtx;
-struct EffectScene {
-    void EffFxSceneTickDispatch();
-    void EffFxSetupSceneXforms(const SrcMtx* src);
-};
+#include "monolib/effect/EffectScene.hpp"
 
 struct Field08Obj {
     u16 field_0x00;          // 0x00 flags

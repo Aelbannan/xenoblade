@@ -125,6 +125,16 @@ int spawnBankByte(void) {
     return gpPcEffectData->maxEffects;
 }
 
+// Effect-bank byte, zero default (retail func_801B1CB0): 0 when the global
+// bank is absent, else the bank byte at +0x58. Simpler sibling of
+// spawnBankByte (which returns -1 on lookup failure); CArtsParam treats 0
+// as "no bank".
+int getEffectBankByte() {
+    if (gpPcEffectData == 0)
+        return 0;
+    return gpPcEffectData->maxEffects;
+}
+
 // Slot id lookup: negative index scans slots 2..0 for the first active entry;
 // a non-negative index addresses the slot directly. Returns the entry's slot
 // ID byte, or -1 when no bank/no active entry.
@@ -240,6 +250,16 @@ s32 getFirstFreeSlot() {
         if (data->mEntries[i].mActive == 0) return i;
     }
     return -1;
+}
+
+// Slot-active query (retail func_801B1FFC): 1 when the global bank exists
+// and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
+// scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
+int isPcEffectSlotActive(int index) {
+    CPcEffect07* data = gpPcEffectData;
+    if (data == 0)
+        return 0;
+    return data->mEntries[index].mActive == 1;
 }
 
 int hasAnyActiveSlot() {
@@ -410,25 +430,6 @@ extern "C" void dropPendingFx(CPcEffect07* data) {
     }
 }
 
-// Effect-bank byte, zero default (retail func_801B1CB0): 0 when the global
-// bank is absent, else the bank byte at +0x58. Simpler sibling of
-// spawnBankByte (which returns -1 on lookup failure); CArtsParam treats 0
-// as "no bank".
-int getEffectBankByte() {
-    if (gpPcEffectData == 0)
-        return 0;
-    return gpPcEffectData->maxEffects;
-}
-
-// Slot-active query (retail func_801B1FFC): 1 when the global bank exists
-// and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
-// scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
-int isPcEffectSlotActive(int index) {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0)
-        return 0;
-    return data->mEntries[index].mActive == 1;
-}
 
 // name-guess: CPcEffect07 bank pointer; sole retail .sbss object at 0x80664398,
 // assigned by the constructor and cleared by the destructor.

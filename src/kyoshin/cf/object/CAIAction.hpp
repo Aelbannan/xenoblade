@@ -46,7 +46,11 @@ struct CAIActionTable {
 };
 
 
-// Ring header at CAIAction+4 that owns the slot queue (implicit destructor).
+// Sub-object at CAIAction+4: flags, the slot queue and the action entries
+// (implicit destructor). The entries belong here, not to CAIAction: the
+// CAIAction constructor's register colouring only matches when both member
+// arrays are built by this inlined constructor (the entries loop temporary is
+// then created after the queue's).
 struct CAIActionRing {
     CAIActionRing() : unk4(0) {}
     bool testFlag(u16 mask) const { return (unk4 & mask) != 0; }
@@ -54,6 +58,7 @@ struct CAIActionRing {
     u32 unk0;                 // 0x0 
     u16 unk4;                 // 0x4 
     CAIActionSlotQueue queue; // 0x8
+    CAIActionEntry entries[160]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
 };
 
 // CAIAction has the real retail vtable: RTTI, a zero word, then the two
@@ -97,8 +102,7 @@ public:
     void installArts(u32 sel, u32 want);
 
     // 0x0: vtable
-    CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
-    CAIActionEntry entries[160]; // 0x21C .. 0xADC (160 * 0xE)
+    CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
     CAIActionSlot trailer; // 0xADC .. 0xAFC
     u32 unkAFC;        // 0xAFC
     char mArtsName[0x10]; // 0xB00 name of the installed table entry

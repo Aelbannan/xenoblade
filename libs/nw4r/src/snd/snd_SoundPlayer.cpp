@@ -164,6 +164,22 @@ void SoundPlayer::detail_RemoveSound(detail::BasicSound* pSound) {
     }
 }
 
+void SoundPlayer::SetPlayableSoundCount(int count) {
+    detail::SoundThread::AutoLock lock;
+
+    // Retail always clamps to [0, mPlayableLimit] (no mUsePlayerHeap gate).
+    mPlayableCount = ut::Clamp(count, 0, static_cast<int>(mPlayableLimit));
+
+    while (GetPlayingSoundCount() > GetPlayableSoundCount()) {
+        detail::BasicSound* pDropSound = detail_GetLowestPrioritySound();
+        pDropSound->Shutdown();
+    }
+}
+
+void nw4r::snd::SoundPlayer::detail_SetPlayableSoundLimit(int limit) {
+    mPlayableLimit = limit;
+}
+
 bool SoundPlayer::detail_CanPlaySound(int priority) {
     detail::SoundThread::AutoLock lock;
 
@@ -225,21 +241,6 @@ void SoundPlayer::detail_FreePlayerHeap(detail::BasicSound* pSound) {
     mHeapList.PushBack(pHeap);
 }
 
-void SoundPlayer::SetPlayableSoundCount(int count) {
-    detail::SoundThread::AutoLock lock;
-
-    // Retail always clamps to [0, mPlayableLimit] (no mUsePlayerHeap gate).
-    mPlayableCount = ut::Clamp(count, 0, static_cast<int>(mPlayableLimit));
-
-    while (GetPlayingSoundCount() > GetPlayableSoundCount()) {
-        detail::BasicSound* pDropSound = detail_GetLowestPrioritySound();
-        pDropSound->Shutdown();
-    }
-}
-
-void nw4r::snd::SoundPlayer::detail_SetPlayableSoundLimit(int limit) {
-    mPlayableLimit = limit;
-}
 
 } // namespace snd
 } // namespace nw4r

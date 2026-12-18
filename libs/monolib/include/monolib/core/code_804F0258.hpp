@@ -10,6 +10,20 @@
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
 // The node-walk renderers in code_804CC2B8 build one on the stack.
 struct TexMtxSrc {
+    // Default source: no wrap, zero scroll, unit repeat.
+    void init(void* tex, s8 index) {
+        mTex = tex;
+        mIndex = index;
+        mWrap = 0;
+        mTrans.set(0.0f, 0.0f, 0.0f);
+        mScale.set(1.0f, 1.0f, 0.0f);
+    }
+
+    // Texture scroll from a UV pair.
+    void setTrans(const f32* uv) {
+        mTrans.set(uv[0], uv[1], 0.0f);
+    }
+
     void* mTex;       // 0x00
     s8 mIndex;        // 0x04
     u32 mWrap;        // 0x08 SchedTexLoadCached wrap mode

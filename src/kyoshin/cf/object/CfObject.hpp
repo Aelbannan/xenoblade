@@ -315,6 +315,7 @@ namespace cf {
         // them before the slot-0x5C dispatch in every subclass ctor).
         u32 mTarget70;              // 0x70 packed resource/token word (Eff: type in top 5 bits; Map: resolved link handle)
         u32 field_0x74;             // 0x74 actor id / manager counter snapshot
+        u32 getTargetId() const { return field_0x74; }
         char mObjectName[0x10];     // 0x78-0x87 bdat/object name
         u32 mObjectNameLen;         // 0x88 name length
         u16 unk8C_3;                // 0x8C

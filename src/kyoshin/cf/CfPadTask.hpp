@@ -11,12 +11,7 @@ namespace cf {
 
     class CfPadTask : public CTTask<CfPadTask>, public IGameException, public IHBMCallback {
     public:
-        // Inline so create's placement-new inlines ctor; retail has no __ct__Q22cf9CfPadTaskFv.
-        CfPadTask() : CTTask<CfPadTask>(), mFrameCounter(0) {
-            CLibHbm::addCallback(this);
-            sInputDisableTimer = 0.0f;
-            sButtonDisableTimer = 0.0f;
-        }
+        CfPadTask();
         virtual ~CfPadTask();
 
         virtual void Init();

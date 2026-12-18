@@ -253,19 +253,6 @@ void CMenuCollepedia::Colle_MarkClosing() {
     }
 }
 
-// Close the collepedia menu: when the core is not blocking, run the close
-// sequence (save prompt + close sound) and set state 4.
-void CMenuCollepedia::Colle_CloseMenu() {
-    if (clpIsBusy(&this->mCollepedia) == 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
-            playUISound(6);
-        }
-        this->mState = 4;
-        this->mField54 = 1;
-    }
-}
-
 // Navigate the collepedia menu: forward input to the core, or close the
 // detail view and return to the list (state 3).
 void CMenuCollepedia::Colle_NavigateBack() {
@@ -279,4 +266,19 @@ void CMenuCollepedia::Colle_NavigateBack() {
         }
     }
 }
+
+// Close the collepedia menu: when the core is not blocking, run the close
+// sequence (save prompt + close sound) and set state 4.
+void CMenuCollepedia::Colle_CloseMenu() {
+    if (clpIsBusy(&this->mCollepedia) == 0) {
+        if (CMainMenu_GetInstancePtr() != 0) {
+            ArtsInfo_SetReadyFlag();
+            playUISound(6);
+        }
+        this->mState = 4;
+        this->mField54 = 1;
+    }
+}
+
+
 

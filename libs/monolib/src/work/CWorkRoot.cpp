@@ -8,27 +8,6 @@
 #include <revolution/OS.h>
 #include <revolution/VI.h>
 
-// Out-of-line CMsgParam<8>::find -- retail keeps a standalone find body that
-// callers bl to; the header body would inline it under -ipa.
-template <int N>
-int CMsgParam<N>::find(u32 msg) const {
-    for (int i = 0; i < mRing.mSize; i++) {
-        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
-            return i;
-        }
-    }
-    return -1;
-}
-template int CMsgParam<8>::find(u32) const;
-
-// Out-of-line isEvent3: retail calls mMsgQueue.find rather than inlining it;
-// the header body would fold the find loop into callers.
-bool CWorkThread::isEvent3() const {
-    if (mFlags & THREAD_FLAG_EVT3)
-        return true;
-    return mMsgQueue.find(EVT_3) >= 0;
-}
-
 #include "monolib/device/CDevice.hpp"
 #include "monolib/device/CDeviceClock.hpp"
 #include "monolib/device/CDeviceFontLayer.hpp"
@@ -132,10 +111,39 @@ void CWorkRoot::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepen
     }
 }
 
-//Forces isRunning inline to emit here
-bool CWorkRoot::dummy1(CWorkThread* pThread){
-    return pThread->isRunning();
+// Out-of-line definition to match retail bytecode.
+// Calls the standalone CMsgParam<8>::find symbol (like isEvent3) instead of
+// letting -ipa fold the find loop into this body.
+bool CWorkThread::isRunning() const {
+    bool exception;
+    if (mFlags & THREAD_FLAG_EXCEPTION) {
+        exception = true;
+    } else {
+        exception = (mMsgQueue.find(EVT_EXCEPTION) >= 0);
+    }
+
+    bool result = false;
+    if (!exception) {
+        bool stateOK = (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
+        if (stateOK) {
+            result = true;
+        }
+    }
+    return result;
 }
+
+// Out-of-line CMsgParam<8>::find -- retail keeps a standalone find body that
+// callers bl to; the header body would inline it under -ipa.
+template <int N>
+int CMsgParam<N>::find(u32 msg) const {
+    for (int i = 0; i < mRing.mSize; i++) {
+        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
+            return i;
+        }
+    }
+    return -1;
+}
+template int CMsgParam<8>::find(u32) const;
 
 void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     reslist<CWorkThread*>* children = &pThread->mChildren;
@@ -178,6 +186,14 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
             node = node->mNext;
         }
     } while (foundShutdownThread);
+}
+
+// Out-of-line isEvent3: retail calls mMsgQueue.find rather than inlining it;
+// the header body would fold the find loop into callers.
+bool CWorkThread::isEvent3() const {
+    if (mFlags & THREAD_FLAG_EVT3)
+        return true;
+    return mMsgQueue.find(EVT_3) >= 0;
 }
 
 // Uses the out-of-line extern forms of isEvent3/isRunning (like standbyWork):
@@ -351,23 +367,3 @@ CException* CWorkRoot::getException(){
     return lbl_eu_80665610[0];
 }
 
-// Out-of-line definition to match retail bytecode.
-// Calls the standalone CMsgParam<8>::find symbol (like isEvent3) instead of
-// letting -ipa fold the find loop into this body.
-bool CWorkThread::isRunning() const {
-    bool exception;
-    if (mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        exception = (mMsgQueue.find(EVT_EXCEPTION) >= 0);
-    }
-
-    bool result = false;
-    if (!exception) {
-        bool stateOK = (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
-}

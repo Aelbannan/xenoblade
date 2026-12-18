@@ -35,9 +35,7 @@ public:
              int ambientPriority);
 
     virtual void Shutdown(); // at 0x28
-    virtual bool IsPrepared() const {
-        return *(bool*)((u8*)this + 677);
-    } // at 0x2C
+    virtual bool IsPrepared() const; // at 0x2C
 
     virtual void OnUpdatePlayerPriority();
 
@@ -48,12 +46,8 @@ public:
 
     virtual void InitParam(); // at 0x64
 
-    virtual BasicPlayer& GetBasicPlayer() {
-        return mSeqPlayer;
-    } // at 0x68
-    virtual const BasicPlayer& GetBasicPlayer() const {
-        return mSeqPlayer;
-    } // at 0x6C
+    virtual BasicPlayer& GetBasicPlayer(); // at 0x68
+    virtual const BasicPlayer& GetBasicPlayer() const; // at 0x6C
 
     SeqPlayer::SetupResult Setup(SeqTrackAllocator* pAllocator,
                                  u32 allocTrackFlags,

@@ -8,10 +8,6 @@
 
 namespace cf {
 
-// Trivial flag reset; kept before isTriggered to mirror retail TU order.
-void CHelp_LearnArts::reset() {
-    mLearnArtsFlag = 0;
-}
 
 UNKWORD CHelp_LearnArts::isTriggered() {
     int bound;
@@ -67,4 +63,8 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     }
     return false;
 }
+void CHelp_LearnArts::reset() {
+    mLearnArtsFlag = 0;
+}
+
 } // namespace cf

@@ -102,10 +102,25 @@ namespace cf {
             mFlagsArray[1].flags = 0;
         }
 
+        // One bit of the first flag word (Flags_74).
+        bool testFlag(u32 bit) const {
+            return mFlagsArray[0].flags & bit;
+        }
+
+        // Damage-display type of the hit, from its flags.
+        u32 getDamageType() const {
+            u32 type = 0;
+            if (mFlagsArray[0].flags & 0x1000) type = 7;
+            else if (mFlagsArray[0].flags & 0x2) type = 5;
+            else if (mFlagsArray[0].flags & 0x10) type = 6;
+            else if (mFlagsArray[0].flags & 0x800) type = 3;
+            return type;
+        }
+
         // The selected arts is in a state that allows a battle voice line.
         // Rounded damage (unk5C + unk60): 0 when negative or when the 0x80
         // flag suppresses it.
-        int getRoundedDamage() {
+        int getRoundedDamage() const {
             f32 sum = unk5C + unk60;
             if (sum < 0.0f)
                 return 0;

@@ -94,6 +94,8 @@ inline AnmObjTexPatRes::AnmObjTexPatRes(MEMAllocator* pAllocator,
     }
 }
 
+AnmObjTexPat::~AnmObjTexPat() {}
+
 AnmObjTexPatRes* AnmObjTexPatRes::Construct(MEMAllocator* pAllocator,
                                             u32* pSize, ResAnmTexPat pat,
                                             ResMdl mdl, bool cache) {

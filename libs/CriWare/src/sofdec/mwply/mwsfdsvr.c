@@ -339,7 +339,7 @@ s32 MWSFSVR_MainThrdProc(void* self) {
 
 extern u8 sTraceIdleThrd[];
 
-static s32 criware_803A2908(void* self) {
+s32 criware_803A2908(void* self) {
     s32 local;
     if (gpMwPlyTraceCb != NULL) {
         ((void (*)(void*, void*))*(void**)((char*)*(void**)gpMwPlyTraceCb + 0x24))(

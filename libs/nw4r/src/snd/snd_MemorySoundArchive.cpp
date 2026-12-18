@@ -54,8 +54,6 @@ MemorySoundArchive::MemorySoundArchive() : mData(NULL) {}
 
 MemorySoundArchive::~MemorySoundArchive() {}
 
-MemorySoundArchive::MemoryFileStream::~MemoryFileStream() {}
-
 bool MemorySoundArchive::Setup(const void* pBuffer) {
     mFileReader.Init(pBuffer);
     SoundArchive::Setup(&mFileReader);
@@ -194,15 +192,19 @@ void MemorySoundArchive::MemoryFileStream::Seek(s32 offset, u32 origin) {
     }
 }
 
-bool MemorySoundArchive::MemoryFileStream::CanSeek() const {
-    return true;
+const nw4r::ut::detail::RuntimeTypeInfo* nw4r::ut::FileStream::GetRuntimeTypeInfo() const {
+    return &typeInfo;
 }
 
-bool MemorySoundArchive::MemoryFileStream::CanCancel() const {
-    return true;
+u32 MemorySoundArchive::MemoryFileStream::GetSize() const {
+    return mSize;
 }
 
-bool MemorySoundArchive::MemoryFileStream::CanAsync() const {
+u32 MemorySoundArchive::MemoryFileStream::Tell() const {
+    return mOffset;
+}
+
+bool MemorySoundArchive::MemoryFileStream::CanWrite() const {
     return false;
 }
 
@@ -210,17 +212,19 @@ bool MemorySoundArchive::MemoryFileStream::CanRead() const {
     return true;
 }
 
-bool MemorySoundArchive::MemoryFileStream::CanWrite() const {
+bool MemorySoundArchive::MemoryFileStream::CanAsync() const {
     return false;
 }
 
-u32 MemorySoundArchive::MemoryFileStream::Tell() const {
-    return mOffset;
+bool MemorySoundArchive::MemoryFileStream::CanCancel() const {
+    return true;
 }
 
-u32 MemorySoundArchive::MemoryFileStream::GetSize() const {
-    return mSize;
+bool MemorySoundArchive::MemoryFileStream::CanSeek() const {
+    return true;
 }
+
+MemorySoundArchive::MemoryFileStream::~MemoryFileStream() {}
 
 } // namespace snd
 } // namespace nw4r

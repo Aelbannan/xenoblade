@@ -54,18 +54,15 @@ CGame::CGame(const char* pName, CWorkThread* pParent) :
     mLetterboxBorder = 57;
 }
 
+inline void CWorkThread::wkRender() {}
+inline void CWorkThread::wkRenderAfter() {}
+inline bool CWorkThread::wkStandbyExceptionRetry(WORK_ID wid) { return true; }
+
 CGame::~CGame() {
     CWorkSystem::setExitFunc(0);
     CLibHbm::setHbmActiveFlag(0);
     spInstance = 0;
 }
-
-void CWorkThread::wkRender() {}
-void CWorkThread::wkRenderAfter() {}
-// Weak base-slot body: retail keeps the CWorkThread vtable slot 0x9C
-// implementation in this TU (weak .text 0x8003A1DC, `li r3, 1; blr`), next to
-// the empty wkRender/wkRenderAfter base bodies.
-bool CWorkThread::wkStandbyExceptionRetry(WORK_ID wid) { return true; }
 
 CGame* CGame::getInstance() {
     return spInstance;

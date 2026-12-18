@@ -35,23 +35,25 @@ const wchar_t* getErrMesText07();
 // free of .sbss/.bss content; the linker resolves the references to the
 // retail data object.
 
-// --- CTTask<cf::CfPadTask> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw/dtor symbols.
-template<>
-void CTTask<cf::CfPadTask>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CfPadTask*>(this)->*mMoveFunc)();
+// Retail TU-local .sdata2 pool order is 0.0f, 0.3f, 0.5f, 1.0f, 0.7f: an
+// earlier TU helper (dead-stripped at link) registered 0.3f before the
+// live 0.5f/1.0f literals.
+float CfPadTaskPoolHelper() { float a = 0.0f; float b = 0.3f; return a + b; }
+
+namespace cf {
+    CfPadTask::CfPadTask() : CTTask<CfPadTask>(), mFrameCounter(0) {
+        CLibHbm::addCallback(this);
+        sInputDisableTimer = 0.0f;
+        sButtonDisableTimer = 0.0f;
     }
+
 }
 
-template<>
-void CTTask<cf::CfPadTask>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CfPadTask*>(this)->*mDrawFunc)();
-    }
-}
-
+// --- CTTask<cf::CfPadTask> dtor specialization ---
+// The canonical declared-only template emits no body; this explicit
+// specialization produces the retail standalone dtor symbol. Placed before
+// the CfPadTask definitions so the emitted order matches retail (dtors
+// first); the Move/Draw specializations sit at the end of the TU.
 template<>
 CTTask<cf::CfPadTask>::~CTTask() {}
 
@@ -505,4 +507,19 @@ void CfPadTask::wpadGetInfoCallback(s32 chan, s32 result){
     }
 }
 
+}
+
+// --- CTTask<cf::CfPadTask> Move/Draw specializations (retail TU tail) ---
+template<>
+void CTTask<cf::CfPadTask>::Move() {
+    if (mMoveFunc) {
+        (static_cast<cf::CfPadTask*>(this)->*mMoveFunc)();
+    }
+}
+
+template<>
+void CTTask<cf::CfPadTask>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<cf::CfPadTask*>(this)->*mDrawFunc)();
+    }
 }

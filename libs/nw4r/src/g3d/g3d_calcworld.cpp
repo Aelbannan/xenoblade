@@ -142,15 +142,6 @@ void CalcWorld(
 #undef pMtxDupCmd
 }
 
-void ICalcWorldCallback::ExecCallbackA(ChrAnmResult* /* pResult */, ResMdl /* mdl */,
-                                       FuncObjCalcWorld* /* pFuncObj */) {}
-
-void ICalcWorldCallback::ExecCallbackB(WorldMtxManip* /* pManip */, ResMdl /* mdl */,
-                                       FuncObjCalcWorld* /* pFuncObj */) {}
-
-void ICalcWorldCallback::ExecCallbackC(math::MTX34* /* pMtxArray */, ResMdl /* mdl */,
-                                       FuncObjCalcWorld* /* pFuncObj */) {}
-
 /******************************************************************************
  *
  * CalcSkinning

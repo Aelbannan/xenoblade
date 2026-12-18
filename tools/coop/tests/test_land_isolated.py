@@ -997,3 +997,29 @@ class IsolatedBaselineAndExtensionlessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TargetsJsonMergeTests(unittest.TestCase):
+    def test_merge_keeps_ours_format_and_edits(self):
+        import json
+
+        base = {"schema_version": 2, "targets": [{"id": "a", "symbol": "a__Fv"}, {"id": "b", "symbol": "b__Fv"}]}
+        ours = json.loads(json.dumps(base))
+        ours["targets"][1]["symbol"] = "b2__Fv"  # in-flight edit, indented by rename_syms
+        theirs = json.loads(json.dumps(base))
+        theirs["targets"][0]["symbol"] = "a2__Fv"  # landed rename, compact ledger copy
+        ours_b = (json.dumps(ours, indent=2, ensure_ascii=False) + "\n").encode()
+        m = isolated.merge_targets_json(ours_b, json.dumps(base).encode(), json.dumps(theirs).encode())
+        self.assertIsNotNone(m)
+        self.assertTrue(m.endswith(b"\n") and b'\n  "targets"' in m)
+        got = json.loads(m)
+        self.assertEqual([t["symbol"] for t in got["targets"]], ["a2__Fv", "b2__Fv"])
+
+    def test_merge_conflicts_on_same_target(self):
+        import json
+
+        base = {"targets": [{"id": "a", "symbol": "a__Fv"}]}
+        ours = {"targets": [{"id": "a", "symbol": "x__Fv"}]}
+        theirs = {"targets": [{"id": "a", "symbol": "y__Fv"}]}
+        enc = lambda d: (json.dumps(d, indent=2, ensure_ascii=False) + "\n").encode()
+        self.assertIsNone(isolated.merge_targets_json(enc(ours), enc(base), enc(theirs)))

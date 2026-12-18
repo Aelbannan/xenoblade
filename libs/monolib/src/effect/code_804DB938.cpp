@@ -107,144 +107,7 @@ static void CERotTrigIdxFirstX(Mtx m, f32 rad) {
 
 extern "C" {
 
-// Cardinal axis rotation builders: build a 4x4 matrix rotating about the
-// given axis by `rad` radians (table-interpolated sin/cos).
-void CERotXMatrix(Mtx mtx, f32 rad) {
-    f32 deg = 57.29578f * rad;
-    int n = (int)deg;
-    int idx = n % 360;
-    f32 frac = deg - (f32)n;
-    if (idx < 0) {
-        idx += 360;
-    }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
-    PSMTXRotTrig(mtx, frac * sinE->delta + sinE->value,
-                 frac * cosE->delta + cosE->value, 'x');
-}
-
-// Dedicated y-axis helper: MWCC's inliner schedules the body differently
-// than textual source in CERotYMatrix.
-static void CERotTrigY(Mtx m, f32 rad) {
-    f32 deg = 57.29578f * rad;
-    int n = (int)deg;
-    int idx = n % 360;
-    f32 frac = deg - (f32)n;
-    if (idx < 0) {
-        idx += 360;
-    }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
-    PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
-                 frac * cosE->delta + cosE->value, 'y');
-}
-
-void CERotYMatrix(Mtx mtx, f32 rad) {
-    CERotTrigY(mtx, rad);
-}
-
-void CERotZMatrix(Mtx mtx, f32 rad) {
-    // z-axis retail body orders the %360 before the (float)n cast, flipping
-    // the mulhw/xoris scratch coloring vs the x/y builders.
-    CERotTrigIdxFirst(mtx, rad, 'z');
-}
-
-// mtx = RotY(rad) * mtx
-void CERotYConcat(ml::CMat34* mtx, f32 rad) {
-    ml::CMat34 rot;
-    ml::CMat34 result;
-    // idx-first variant: retail colors mulhw->r3 / xoris->r0 here.
-    CERotTrigIdxFirst(rot.mtx, rad, 'y');
-    PSMTXConcat(rot.mtx, mtx->mtx, result.mtx);
-    *mtx = result;
-}
-
-// ---------------------------------------------------------------------------
-// Single-axis rotation from an "axis vector": exactly one non-zero component
-// selects the axis, its value is the angle. Unit-length vectors mean "no
-// rotation" (identity). Returns false when the vector is not single-axis.
-// ---------------------------------------------------------------------------
-
-int CERot_AxisToMatrix(Mtx mtx, const Vec* v) {
-    // NOTE: uses the idx-first trig variant (mulhw r3 / xoris r0 like
-    // retail).
-    // CERotEulerXYZ/DCD94 use it too.
-    f32 mag = PSVECMag(v);
-    bool nearOne = ml::math::abs(mag - 1.0f) <= ml::epsilon;
-    if (nearOne) {
-        PSMTXIdentity(mtx);
-        return 1;
-    }
-    if (v->x != lbl_eu_8066B274 && v->y == lbl_eu_8066B274 &&
-        v->z == lbl_eu_8066B274) {
-        CERotTrigIdxFirst(mtx, v->x, 'x');
-        return 1;
-    }
-    if (v->x == lbl_eu_8066B274 && v->y != lbl_eu_8066B274 &&
-        v->z == lbl_eu_8066B274) {
-        CERotTrigIdxFirst(mtx, v->y, 'y');
-        return 1;
-    }
-    if (v->x == lbl_eu_8066B274 && v->y == lbl_eu_8066B274 &&
-        v->z != lbl_eu_8066B274) {
-        CERotTrigIdxFirst(mtx, v->z, 'z');
-        return 1;
-    }
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
-// Euler angle -> matrix builders. The angle vector is first tried as a
-// single-axis rotation; otherwise three cardinal rotations are accumulated:
-//   mtx = R3(a3) * (R2(a2) * R1(a1))
-// ---------------------------------------------------------------------------
-
-// Order X, Y, Z.
-// NOTE: idx-first trig variant -- this caller's register context needs
-// mulhw r3 / xoris r0 like retail (see CERot_AxisToMatrix).
-void CERotEulerXYZ(ml::CMat34* mtx, Vec* ang) {
-    // Retail frame slots run work(0x98) > rotY(0x68) > work2(0x38) > rotZ(0x8):
-    // first-declared local takes the highest slot.
-    ml::CMat34 work;
-    ml::CMat34 rotY;
-    ml::CMat34 work2;
-    ml::CMat34 rotZ;
-    if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
-        return;
-    }
-    CERotTrigIdxFirst(mtx->mtx, ang->x, 'x');
-    CERotTrigIdxFirst(rotY.mtx, ang->y, 'y');
-    PSMTXConcat(rotY.mtx, mtx->mtx, work.mtx);
-    *mtx = work;
-    f32 az = ang->z;
-    CERotTrigIdxFirstZ(rotZ.mtx, az);
-    PSMTXConcat(rotZ.mtx, mtx->mtx, work2.mtx);
-    *mtx = work2;
-}
-
-// Order Z, X, Y.
-// idx-first trig variant, same reason as CERotEulerXYZ.
-void CERotEulerZXY(ml::CMat34* mtx, Vec* ang) {
-    // Retail frame slots run work(0x98) > rotX(0x68) > work2(0x38) > rotY(0x8):
-    // first-declared local takes the highest slot. Plain Mtx locals: copying
-    // the raw array pairs load/store words in retail's order.
-    ml::CMat34 work;
-    ml::CMat34 rotX;
-    ml::CMat34 work2;
-    ml::CMat34 rotY;
-    if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
-        return;
-    }
-    CERotTrigIdxFirst(mtx->mtx, ang->z, 'z');
-    CERotTrigIdxFirst(rotX.mtx, ang->x, 'x');
-    PSMTXConcat(rotX.mtx, mtx->mtx, work.mtx);
-    *mtx = work;
-    f32 ay = ang->y;
-    // Third (y) rotation uses the idx-first trig variant like blocks 1-2.
-    CERotTrigIdxFirstY(rotY.mtx, ay);
-    PSMTXConcat(rotY.mtx, mtx->mtx, work2.mtx);
-    *mtx = work2;
-}
+int CERot_AxisToMatrix(Mtx mtx, const Vec* v);
 
 // All six euler rotation orders:
 //   0: X,Y,Z   1: X,Z,Y   2: Y,X,Z   3: Y,Z,X   4: Z,X,Y   5: Z,Y-X
@@ -366,6 +229,145 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
 }
 }
 
+// ---------------------------------------------------------------------------
+// Euler angle -> matrix builders. The angle vector is first tried as a
+// single-axis rotation; otherwise three cardinal rotations are accumulated:
+//   mtx = R3(a3) * (R2(a2) * R1(a1))
+// ---------------------------------------------------------------------------
+
+// Order X, Y, Z.
+// NOTE: idx-first trig variant -- this caller's register context needs
+// mulhw r3 / xoris r0 like retail (see CERot_AxisToMatrix).
+void CERotEulerXYZ(ml::CMat34* mtx, Vec* ang) {
+    // Retail frame slots run work(0x98) > rotY(0x68) > work2(0x38) > rotZ(0x8):
+    // first-declared local takes the highest slot.
+    ml::CMat34 work;
+    ml::CMat34 rotY;
+    ml::CMat34 work2;
+    ml::CMat34 rotZ;
+    if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
+        return;
+    }
+    CERotTrigIdxFirst(mtx->mtx, ang->x, 'x');
+    CERotTrigIdxFirst(rotY.mtx, ang->y, 'y');
+    PSMTXConcat(rotY.mtx, mtx->mtx, work.mtx);
+    *mtx = work;
+    f32 az = ang->z;
+    CERotTrigIdxFirstZ(rotZ.mtx, az);
+    PSMTXConcat(rotZ.mtx, mtx->mtx, work2.mtx);
+    *mtx = work2;
+}
+
+// Order Z, X, Y.
+// idx-first trig variant, same reason as CERotEulerXYZ.
+void CERotEulerZXY(ml::CMat34* mtx, Vec* ang) {
+    // Retail frame slots run work(0x98) > rotX(0x68) > work2(0x38) > rotY(0x8):
+    // first-declared local takes the highest slot. Plain Mtx locals: copying
+    // the raw array pairs load/store words in retail's order.
+    ml::CMat34 work;
+    ml::CMat34 rotX;
+    ml::CMat34 work2;
+    ml::CMat34 rotY;
+    if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
+        return;
+    }
+    CERotTrigIdxFirst(mtx->mtx, ang->z, 'z');
+    CERotTrigIdxFirst(rotX.mtx, ang->x, 'x');
+    PSMTXConcat(rotX.mtx, mtx->mtx, work.mtx);
+    *mtx = work;
+    f32 ay = ang->y;
+    // Third (y) rotation uses the idx-first trig variant like blocks 1-2.
+    CERotTrigIdxFirstY(rotY.mtx, ay);
+    PSMTXConcat(rotY.mtx, mtx->mtx, work2.mtx);
+    *mtx = work2;
+}
+
+// ---------------------------------------------------------------------------
+// Single-axis rotation from an "axis vector": exactly one non-zero component
+// selects the axis, its value is the angle. Unit-length vectors mean "no
+// rotation" (identity). Returns false when the vector is not single-axis.
+// ---------------------------------------------------------------------------
+
+int CERot_AxisToMatrix(Mtx mtx, const Vec* v) {
+    // NOTE: uses the idx-first trig variant (mulhw r3 / xoris r0 like
+    // retail).
+    // CERotEulerXYZ/DCD94 use it too.
+    f32 mag = PSVECMag(v);
+    bool nearOne = ml::math::abs(mag - 1.0f) <= ml::epsilon;
+    if (nearOne) {
+        PSMTXIdentity(mtx);
+        return 1;
+    }
+    if (v->x != lbl_eu_8066B274 && v->y == lbl_eu_8066B274 &&
+        v->z == lbl_eu_8066B274) {
+        CERotTrigIdxFirst(mtx, v->x, 'x');
+        return 1;
+    }
+    if (v->x == lbl_eu_8066B274 && v->y != lbl_eu_8066B274 &&
+        v->z == lbl_eu_8066B274) {
+        CERotTrigIdxFirst(mtx, v->y, 'y');
+        return 1;
+    }
+    if (v->x == lbl_eu_8066B274 && v->y == lbl_eu_8066B274 &&
+        v->z != lbl_eu_8066B274) {
+        CERotTrigIdxFirst(mtx, v->z, 'z');
+        return 1;
+    }
+    return 0;
+}
+
+// Cardinal axis rotation builders: build a 4x4 matrix rotating about the
+// given axis by `rad` radians (table-interpolated sin/cos).
+void CERotXMatrix(Mtx mtx, f32 rad) {
+    f32 deg = 57.29578f * rad;
+    int n = (int)deg;
+    int idx = n % 360;
+    f32 frac = deg - (f32)n;
+    if (idx < 0) {
+        idx += 360;
+    }
+    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
+    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    PSMTXRotTrig(mtx, frac * sinE->delta + sinE->value,
+                 frac * cosE->delta + cosE->value, 'x');
+}
+
+// Dedicated y-axis helper: MWCC's inliner schedules the body differently
+// than textual source in CERotYMatrix.
+static void CERotTrigY(Mtx m, f32 rad) {
+    f32 deg = 57.29578f * rad;
+    int n = (int)deg;
+    int idx = n % 360;
+    f32 frac = deg - (f32)n;
+    if (idx < 0) {
+        idx += 360;
+    }
+    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
+    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
+                 frac * cosE->delta + cosE->value, 'y');
+}
+
+void CERotYMatrix(Mtx mtx, f32 rad) {
+    CERotTrigY(mtx, rad);
+}
+
+void CERotZMatrix(Mtx mtx, f32 rad) {
+    // z-axis retail body orders the %360 before the (float)n cast, flipping
+    // the mulhw/xoris scratch coloring vs the x/y builders.
+    CERotTrigIdxFirst(mtx, rad, 'z');
+}
+
+// mtx = RotY(rad) * mtx
+void CERotYConcat(ml::CMat34* mtx, f32 rad) {
+    ml::CMat34 rot;
+    ml::CMat34 result;
+    // idx-first variant: retail colors mulhw->r3 / xoris->r0 here.
+    CERotTrigIdxFirst(rot.mtx, rad, 'y');
+    PSMTXConcat(rot.mtx, mtx->mtx, result.mtx);
+    *mtx = result;
+}
+
 // Axis order remap used by the effect system.
 int CERot_RemapIndex(int val) {
     switch (val) {
@@ -383,6 +385,15 @@ int CERot_RemapIndex(int val) {
 // Sin/cos table initializer: fill value = sin/cos(i degrees) for every
 // integer degree and delta = value[i+1] - value[i] (wrapping 359 -> 0).
 // ---------------------------------------------------------------------------
+
+// Retail TU-local .sdata2 pool slots after 1.0f: 0.0f, 0.017453292f, then a
+// second signed int->float magic copy that CEBuildSinCos's cast binds to.
+// An earlier TU-local helper (dead-stripped at link) registered them first.
+f32 CESinCosPoolHelper(int n) {
+    f32 z = 0.0f;
+    f32 s = 0.017453292f;
+    return z + s + (f32)n;
+}
 
 void CEBuildSinCos(void) {
     f32 prevSin;

@@ -1,4 +1,10 @@
 // monolib/src/scn/CMdlAnmUV - UV-animation helper object.
+// Node / material name prefixes for UVAnm_RegisterPairs. Defined before
+// the nw4r headers so the .sdata pointers precede the __FUNCTION__
+// strings created by the ResNode/ResMat inline asserts (retail order).
+const char* lbl_eu_80663C70 = "JUview";
+const char* lbl_eu_80663C74 = "mtIris";
+
 #include <harness_catalog.h>
 #include "monolib/math/MathConstants.hpp"
 #include <nw4r/g3d/g3d_scnmdl.h>
@@ -12,9 +18,6 @@
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-// Node / material name prefixes for UVAnm_RegisterPairs.
-const char* lbl_eu_80663C70 = "JUview";
-const char* lbl_eu_80663C74 = "mtIris";
 
 
 
@@ -26,6 +29,9 @@ CMdlAnmUV::CMdlAnmUV() {
 }
 
 CMdlAnmUV::~CMdlAnmUV() {}
+
+// retail: lwz r3, lbl_eu_80663C74; blr
+const char* mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }
 
 // Name-driven node/material registration (draft from asm packet; iterate
 // against hexdiff). "pc06"-prefixed models flag name-mode and bail;
@@ -177,5 +183,4 @@ extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
     return count != 0;
 }
 
-// retail: lwz r3, lbl_eu_80663C74; blr
-const char* mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }
+

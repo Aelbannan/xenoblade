@@ -84,6 +84,18 @@ void StrmSound::DetachTempSpecialHandle() {
     mTempSpecialHandle->DetachSound();
 }
 
+BasicPlayer& StrmSound::GetBasicPlayer() {
+    return mStrmPlayer;
+}
+
+const BasicPlayer& StrmSound::GetBasicPlayer() const {
+    return mStrmPlayer;
+}
+
+bool StrmSound::IsPrepared() const {
+    return mStrmPlayer.IsPrepared();
+}
+
 const nw4r::ut::detail::RuntimeTypeInfo* StrmSound::GetRuntimeTypeInfo() const {
     return &typeInfo;
 }

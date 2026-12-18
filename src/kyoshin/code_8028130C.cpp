@@ -111,64 +111,28 @@ struct CBattleListOwner {
 };
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_ResetState (us-80281524)
-// Clears the "scenario log open / state" globals to their closed values.
-// ---------------------------------------------------------------------------
-void SysWinLog_ResetState() {
-    sSysWinLogBattleActive = 0;
-    sSysWinLogSequenceShown = 0;
-    sSysWinLogSequenceGate = 0;
-    sSysWinLogProgressCounter = 0;
+extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount) {
+    u32 v = cf::CfGameManager::getEventValue40(id);
+    if (gNandTeardownFlag != 0) {
+        // Scene frozen by a subwindow: return the un-bumped value.
+        return v;
+    }
+    u32 sum = v + amount;
+    if (sum >= 0xFFFF) {
+        sum = 0xFFFF;
+    }
+    cf::CfGameManager::setEventManagerValue(id, sum);
+    return sum;
 }
 
-
-void SysWinLog_PollBattleStart() {
-    CBattleListNode* p;
-    s32 count;
-    CBattleListNode* head =
-        ((CBattleListOwner*)cf::CBattleManager::getInstance())->list;
-    count = 0;
-    p = head->next;
-    while (p != head) {
-        p = p->next;
-        ++count;
-    }
-    if (count > 0) {
-        if (sSysWinLogSequenceGate != 0) {
-            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
-            if (!booting && isSceneActive()) {
-                cf::CfGameManager::queueEventId(0x3A);
-            }
-        }
-        sSysWinLogBattleActive = 1;
+extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id) {
+    bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+    if (!booting && gNandTeardownFlag == 0) {
+        cf::CfGameManager::queueEventId(id);
     }
 }
 
-
-// Bump sequence counter 0xB once (while not paused), then close it once the
-// counter passes 100. The shared scenarioBump helper is inlined, giving
-// retail's hoisted keep-copy and `beq bump; b after` guard pair.
-void SysWinLog_TickCounter0B(void* flagObj) {
-    cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(flagObj);
-    if ((owner->unk64 & 0x2) != 0) {
-        u32 n = scenarioBump(0xB);
-        if (n >= 0x64) {
-            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
-            if (!booting && gNandTeardownFlag == 0) {
-                cf::CfGameManager::queueEventId(0xB);
-            }
-        }
-    }
-}
-
-
 // ---------------------------------------------------------------------------
-// Remaining unmatched func_8027* stubs in this unit (non-target).
-// ---------------------------------------------------------------------------
-// (the +0x6C/+0x70 offset thunks are compiler-emitted for the IWorkEvent and
-// IScnRender sub-vtables)
-
 void SysWinLog_PollBattleEnd() {
     if (sSysWinLogBattleActive != 0) {
         // Walk the battle-manager ring until we're back at the sentinel and
@@ -215,6 +179,49 @@ void SysWinLog_PollBattleEnd() {
     sSysWinLogBattleActive = 0;
     sSysWinLogSequenceGate = 0;
 }
+
+// SysWinLog_ResetState (us-80281524)
+// Clears the "scenario log open / state" globals to their closed values.
+// ---------------------------------------------------------------------------
+void SysWinLog_ResetState() {
+    sSysWinLogBattleActive = 0;
+    sSysWinLogSequenceShown = 0;
+    sSysWinLogSequenceGate = 0;
+    sSysWinLogProgressCounter = 0;
+}
+
+
+void SysWinLog_PollBattleStart() {
+    CBattleListNode* p;
+    s32 count;
+    CBattleListNode* head =
+        ((CBattleListOwner*)cf::CBattleManager::getInstance())->list;
+    count = 0;
+    p = head->next;
+    while (p != head) {
+        p = p->next;
+        ++count;
+    }
+    if (count > 0) {
+        if (sSysWinLogSequenceGate != 0) {
+            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+            if (!booting && isSceneActive()) {
+                cf::CfGameManager::queueEventId(0x3A);
+            }
+        }
+        sSysWinLogBattleActive = 1;
+    }
+}
+
+
+
+
+// ---------------------------------------------------------------------------
+// Remaining unmatched func_8027* stubs in this unit (non-target).
+// ---------------------------------------------------------------------------
+// (the +0x6C/+0x70 offset thunks are compiler-emitted for the IWorkEvent and
+// IScnRender sub-vtables)
+
 
 
 // ---------------------------------------------------------------------------
@@ -725,6 +732,22 @@ void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
     }
 }
 
+// Bump sequence counter 0xB once (while not paused), then close it once the
+// counter passes 100. The shared scenarioBump helper is inlined, giving
+// retail's hoisted keep-copy and `beq bump; b after` guard pair.
+void SysWinLog_TickCounter0B(void* flagObj) {
+    cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(flagObj);
+    if ((owner->unk64 & 0x2) != 0) {
+        u32 n = scenarioBump(0xB);
+        if (n >= 0x64) {
+            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+            if (!booting && gNandTeardownFlag == 0) {
+                cf::CfGameManager::queueEventId(0xB);
+            }
+        }
+    }
+}
+
 void SysWinLog_TickCounter2C(s32 value) {
     if (value < 4) {
         return;
@@ -1071,24 +1094,4 @@ cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
 // ---------------------------------------------------------------------------
 // Target-only helper definitions (moved below their callers to block inline).
 // ---------------------------------------------------------------------------
-extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id) {
-    bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
-    if (!booting && gNandTeardownFlag == 0) {
-        cf::CfGameManager::queueEventId(id);
-    }
-}
 
-
-extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount) {
-    u32 v = cf::CfGameManager::getEventValue40(id);
-    if (gNandTeardownFlag != 0) {
-        // Scene frozen by a subwindow: return the un-bumped value.
-        return v;
-    }
-    u32 sum = v + amount;
-    if (sum >= 0xFFFF) {
-        sum = 0xFFFF;
-    }
-    cf::CfGameManager::setEventManagerValue(id, sum);
-    return sum;
-}

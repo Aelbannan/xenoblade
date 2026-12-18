@@ -353,6 +353,47 @@ bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
     return true;
 }
 
+
+// Retail shape: bounds-checks against pEnd, then carves the heap off
+// *ppBuffer and advances it.
+// Keep retail's out-of-line call shape: with -inline auto/-ipa file MWCC folds
+// this single-call-site helper into SetupSoundPlayer.
+#pragma push
+#pragma auto_inline off  // noinline-ok: retail keeps bl CreatePlayerHeap in SetupSoundPlayer; -ipa off loses Update/detail_SetupSoundImpl, -inline noauto loses 3 more
+detail::PlayerHeap* SoundArchivePlayer::CreatePlayerHeap(
+    void** ppBuffer, void* pEnd, u32 bufferSize) {
+    void* pHeapBuffer = *ppBuffer;
+
+    void* pHeapEnd = ut::RoundUp(
+        ut::AddOffsetToPtr(pHeapBuffer, sizeof(detail::PlayerHeap)), 4);
+
+    if (ut::ComparePtr(pHeapEnd, pEnd) > 0) {
+        return NULL;
+    }
+
+    *ppBuffer = pHeapEnd;
+
+    detail::PlayerHeap* pHeap = new (pHeapBuffer) detail::PlayerHeap();
+
+    void* pBody = ut::RoundUp(*ppBuffer, 32);
+    *ppBuffer = pBody;
+
+    void* pBodyEnd = ut::RoundUp(ut::AddOffsetToPtr(pBody, bufferSize), 4);
+
+    if (ut::ComparePtr(pBodyEnd, pEnd) > 0) {
+        return NULL;
+    }
+
+    *ppBuffer = pBodyEnd;
+
+    if (!pHeap->Create(pBody, bufferSize)) {
+        return NULL;
+    }
+
+    return pHeap;
+}
+#pragma pop
+
 bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArchive,
                                           void** ppBuffer, void* pEnd) {
     u32 playerCount = pArchive->GetPlayerCount();
@@ -403,46 +444,6 @@ bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArchive,
 
     return true;
 }
-
-// Retail shape: bounds-checks against pEnd, then carves the heap off
-// *ppBuffer and advances it.
-// Keep retail's out-of-line call shape: with -inline auto/-ipa file MWCC folds
-// this single-call-site helper into SetupSoundPlayer.
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail keeps bl CreatePlayerHeap in SetupSoundPlayer; -ipa off loses Update/detail_SetupSoundImpl, -inline noauto loses 3 more
-detail::PlayerHeap* SoundArchivePlayer::CreatePlayerHeap(
-    void** ppBuffer, void* pEnd, u32 bufferSize) {
-    void* pHeapBuffer = *ppBuffer;
-
-    void* pHeapEnd = ut::RoundUp(
-        ut::AddOffsetToPtr(pHeapBuffer, sizeof(detail::PlayerHeap)), 4);
-
-    if (ut::ComparePtr(pHeapEnd, pEnd) > 0) {
-        return NULL;
-    }
-
-    *ppBuffer = pHeapEnd;
-
-    detail::PlayerHeap* pHeap = new (pHeapBuffer) detail::PlayerHeap();
-
-    void* pBody = ut::RoundUp(*ppBuffer, 32);
-    *ppBuffer = pBody;
-
-    void* pBodyEnd = ut::RoundUp(ut::AddOffsetToPtr(pBody, bufferSize), 4);
-
-    if (ut::ComparePtr(pBodyEnd, pEnd) > 0) {
-        return NULL;
-    }
-
-    *ppBuffer = pBodyEnd;
-
-    if (!pHeap->Create(pBody, bufferSize)) {
-        return NULL;
-    }
-
-    return pHeap;
-}
-#pragma pop
 
 bool SoundArchivePlayer::CreateGroupAddressTable(const SoundArchive* pArchive,
                                                  void** ppBuffer, void* pEnd) {

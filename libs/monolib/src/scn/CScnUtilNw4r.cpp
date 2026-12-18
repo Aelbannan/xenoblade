@@ -8,6 +8,10 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
 
+// Retail TU-local .sdata2 pool starts with 0.0f: an earlier TU helper
+// (dead-stripped at link) registered it before the clamp literals.
+float TexManZeroFloat() { return 0.0f; }
+
 // Node-id collection list used by the node-tree walk (array at 0x0, count
 // at 0x4).
 struct CScnTexWorkManNodeIdList {

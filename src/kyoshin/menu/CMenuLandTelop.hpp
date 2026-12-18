@@ -49,7 +49,7 @@ struct CLandTelopEntry {
 class CMenuLandTelop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuLandTelop(CScn* scene, u16 opt, u8 param);
-    virtual ~CMenuLandTelop() {}
+    virtual ~CMenuLandTelop();
     virtual void Init();
     virtual void Term();
     virtual void Move();

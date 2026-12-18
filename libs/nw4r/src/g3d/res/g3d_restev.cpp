@@ -74,6 +74,83 @@ void ResTev::GXSetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan r,
     // clang-format on
 }
 
+void ResTev::GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a,
+                             GXTevAlphaArg b, GXTevAlphaArg c,
+                             GXTevAlphaArg d) {
+    u8* pCmd = ref()
+                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
+                   .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
+
+    // clang-format off
+    detail::ResWriteBPCmd(pCmd,
+        (d << 4) | (c << 7) | (b << 10) | (a << 13) |
+        ((GX_BP_REG_TEVALPHACOMBINER0 + stage * 2)
+            << GX_BP_OPCODE_SHIFT),
+
+        ~(GX_BP_TEVCOLORCOMBINER_DEST_MASK |
+          GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_MASK |
+          GX_BP_TEVCOLORCOMBINER_CLAMP_MASK |
+          GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_MASK |
+          GX_BP_TEVCOLORCOMBINER_BIAS_MASK |
+          0xF));
+    // clang-format on
+}
+
+void ResTev::GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
+                             GXTevScale scale, GXBool clamp, GXTevRegID reg) {
+    u8* pCmd = ref()
+                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
+                   .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
+
+    if (op <= GX_TEV_SUB) {
+        detail::ResWriteBPCmd(
+            pCmd,
+            (bias << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (scale << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
+                ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
+                    << GX_BP_OPCODE_SHIFT),
+            0xFFFF0000);
+    } else {
+        detail::ResWriteBPCmd(
+            pCmd,
+            (3 << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (((op >> 1) & 3) << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
+                ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
+                    << GX_BP_OPCODE_SHIFT),
+            0xFFFF0000);
+    }
+}
+
+void ResTev::GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {
+    u32 n = stage / 2;
+    u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
+    u32 shift = (stage & 1) ? 0xE : 4;
+    u32 mask = 0x1F << shift;
+
+    detail::ResWriteSSMask(pCmd, mask);
+    detail::ResWriteBPCmd(&pCmd[GX_BP_CMD_SZ],
+        ((n + GX_BP_REG_TEVKSEL0) << GX_BP_OPCODE_SHIFT) | (sel << shift),
+        mask | (0xFF << GX_BP_OPCODE_SHIFT));
+}
+
+void ResTev::GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {
+    u32 n = stage / 2;
+    u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
+    u32 shift = (stage & 1) ? 0x13 : 9;
+    u32 mask = 0x1F << shift;
+
+    detail::ResWriteSSMask(pCmd, mask);
+    detail::ResWriteBPCmd(&pCmd[GX_BP_CMD_SZ],
+        ((n + GX_BP_REG_TEVKSEL0) << GX_BP_OPCODE_SHIFT) | (sel << shift),
+        mask | (0xFF << GX_BP_OPCODE_SHIFT));
+}
+
 bool ResTev::GXGetTevOrder(GXTevStageID stage, GXTexCoordID* pCoord,
                            GXTexMapID* pMap, GXChannelID* pChannel) const {
     // Convert RAS channel ID to GX channel ID
@@ -142,188 +219,6 @@ bool ResTev::GXGetTevOrder(GXTevStageID stage, GXTexCoordID* pCoord,
     return true;
 }
 
-void ResTev::GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a,
-                             GXTevColorArg b, GXTevColorArg c,
-                             GXTevColorArg d) {
-    u8* pCmd = ref()
-                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
-                   .dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
-
-    // clang-format off
-    detail::ResWriteBPCmd(pCmd,
-        (d << GX_BP_TEVCOLORCOMBINER_D_SHIFT) |
-        (c << GX_BP_TEVCOLORCOMBINER_C_SHIFT) |
-        (b << GX_BP_TEVCOLORCOMBINER_B_SHIFT) |
-        (a << GX_BP_TEVCOLORCOMBINER_A_SHIFT) |
-        ((GX_BP_REG_TEVCOLORCOMBINER0 + stage * 2)
-            << GX_BP_OPCODE_SHIFT),
-
-        ~(GX_BP_TEVCOLORCOMBINER_DEST_MASK |
-          GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_MASK |
-          GX_BP_TEVCOLORCOMBINER_CLAMP_MASK |
-          GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_MASK |
-          GX_BP_TEVCOLORCOMBINER_BIAS_MASK));
-    // clang-format on
-}
-
-void ResTev::CallDisplayList(bool sync) const {
-    // Variable DL holds data for two GX tev stages
-    static const u32 dlsize[GX_MAX_TEVSTAGE] = {
-        ROUND_UP(sizeof(ResTevCommonDL) + 1 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 1 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 2 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 2 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 3 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 3 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 4 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 4 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 5 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 5 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 6 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 6 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 7 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 7 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 8 * sizeof(ResTevVariableDL), 32),
-        ROUND_UP(sizeof(ResTevCommonDL) + 8 * sizeof(ResTevVariableDL), 32)};
-
-    if (sync) {
-        PPCSync();
-    }
-
-    GXCallDisplayList(const_cast<ResTevDL*>(&ref().dl),
-                      dlsize[GetNumTevStages() - 1]);
-}
-
-ResTev ResTev::CopyTo(void* pDst) {
-    const ResTevData* pSrc = &ref();
-    detail::Copy32ByteBlocks(pDst, pSrc, sizeof(ResTevData));
-
-    ResTev tev(pDst);
-    tev.ref().toResMdlData -= reinterpret_cast<std::uintptr_t>(pDst) -
-                              reinterpret_cast<std::uintptr_t>(pSrc);
-
-    tev.DCStore(false);
-    return tev;
-}
-
-void ResTev::DCStore(bool sync) {
-    ResTevData* pBase = &ref();
-    u32 size = ref().size;
-
-    if (sync) {
-        DC::StoreRange(pBase, size);
-    } else {
-        DC::StoreRangeNoSync(pBase, size);
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void ResTev::GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a,
-                             GXTevAlphaArg b, GXTevAlphaArg c,
-                             GXTevAlphaArg d) {
-    u8* pCmd = ref()
-                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
-                   .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
-
-    // clang-format off
-    detail::ResWriteBPCmd(pCmd,
-        (d << 4) | (c << 7) | (b << 10) | (a << 13) |
-        ((GX_BP_REG_TEVALPHACOMBINER0 + stage * 2)
-            << GX_BP_OPCODE_SHIFT),
-
-        ~(GX_BP_TEVCOLORCOMBINER_DEST_MASK |
-          GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_MASK |
-          GX_BP_TEVCOLORCOMBINER_CLAMP_MASK |
-          GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_MASK |
-          GX_BP_TEVCOLORCOMBINER_BIAS_MASK |
-          0xF));
-    // clang-format on
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void ResTev::GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
-                             GXTevScale scale, GXBool clamp, GXTevRegID reg) {
-    u8* pCmd = ref()
-                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
-                   .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
-
-    if (op <= GX_TEV_SUB) {
-        detail::ResWriteBPCmd(
-            pCmd,
-            (bias << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
-                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
-                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
-                (scale << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
-                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
-                ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
-                    << GX_BP_OPCODE_SHIFT),
-            0xFFFF0000);
-    } else {
-        detail::ResWriteBPCmd(
-            pCmd,
-            (3 << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
-                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
-                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
-                (((op >> 1) & 3) << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
-                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
-                ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
-                    << GX_BP_OPCODE_SHIFT),
-            0xFFFF0000);
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void ResTev::GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {
-    u32 n = stage / 2;
-    u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
-    u32 shift = (stage & 1) ? 0xE : 4;
-    u32 mask = 0x1F << shift;
-
-    detail::ResWriteSSMask(pCmd, mask);
-    detail::ResWriteBPCmd(&pCmd[GX_BP_CMD_SZ],
-        ((n + GX_BP_REG_TEVKSEL0) << GX_BP_OPCODE_SHIFT) | (sel << shift),
-        mask | (0xFF << GX_BP_OPCODE_SHIFT));
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-void ResTev::GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {
-    u32 n = stage / 2;
-    u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
-    u32 shift = (stage & 1) ? 0x13 : 9;
-    u32 mask = 0x1F << shift;
-
-    detail::ResWriteSSMask(pCmd, mask);
-    detail::ResWriteBPCmd(&pCmd[GX_BP_CMD_SZ],
-        ((n + GX_BP_REG_TEVKSEL0) << GX_BP_OPCODE_SHIFT) | (sel << shift),
-        mask | (0xFF << GX_BP_OPCODE_SHIFT));
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 #pragma dont_inline on  // noinline-ok: retail keeps bl GXSetTevOrder in SetNumTevStages (single-call-site fold); -ipa off and -inline noauto both lose other fns
 void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
                            GXTexMapID map, GXChannelID channel) {
@@ -372,6 +267,66 @@ void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
         mask);
 }
 #pragma dont_inline reset  // noinline-ok: closes the block above
+
+void ResTev::GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a,
+                             GXTevColorArg b, GXTevColorArg c,
+                             GXTevColorArg d) {
+    u8* pCmd = ref()
+                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
+                   .dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
+
+    // clang-format off
+    detail::ResWriteBPCmd(pCmd,
+        (d << GX_BP_TEVCOLORCOMBINER_D_SHIFT) |
+        (c << GX_BP_TEVCOLORCOMBINER_C_SHIFT) |
+        (b << GX_BP_TEVCOLORCOMBINER_B_SHIFT) |
+        (a << GX_BP_TEVCOLORCOMBINER_A_SHIFT) |
+        ((GX_BP_REG_TEVCOLORCOMBINER0 + stage * 2)
+            << GX_BP_OPCODE_SHIFT),
+
+        ~(GX_BP_TEVCOLORCOMBINER_DEST_MASK |
+          GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_MASK |
+          GX_BP_TEVCOLORCOMBINER_CLAMP_MASK |
+          GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_MASK |
+          GX_BP_TEVCOLORCOMBINER_BIAS_MASK));
+    // clang-format on
+}
+
+
+} // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace g3d {
+
+
+} // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace g3d {
+
+
+} // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace g3d {
+
+
+} // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace g3d {
+
+
+} // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace g3d {
+
 
 } // namespace g3d
 } // namespace nw4r
@@ -449,6 +404,57 @@ void ResTev::SetNumTevStages(u8 num) {
     }
 
     d.nStages = num;
+}
+
+void ResTev::CallDisplayList(bool sync) const {
+    // Variable DL holds data for two GX tev stages
+    static const u32 dlsize[GX_MAX_TEVSTAGE] = {
+        ROUND_UP(sizeof(ResTevCommonDL) + 1 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 1 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 2 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 2 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 3 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 3 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 4 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 4 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 5 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 5 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 6 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 6 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 7 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 7 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 8 * sizeof(ResTevVariableDL), 32),
+        ROUND_UP(sizeof(ResTevCommonDL) + 8 * sizeof(ResTevVariableDL), 32)};
+
+    if (sync) {
+        PPCSync();
+    }
+
+    GXCallDisplayList(const_cast<ResTevDL*>(&ref().dl),
+                      dlsize[GetNumTevStages() - 1]);
+}
+
+ResTev ResTev::CopyTo(void* pDst) {
+    const ResTevData* pSrc = &ref();
+    detail::Copy32ByteBlocks(pDst, pSrc, sizeof(ResTevData));
+
+    ResTev tev(pDst);
+    tev.ref().toResMdlData -= reinterpret_cast<std::uintptr_t>(pDst) -
+                              reinterpret_cast<std::uintptr_t>(pSrc);
+
+    tev.DCStore(false);
+    return tev;
+}
+
+void ResTev::DCStore(bool sync) {
+    ResTevData* pBase = &ref();
+    u32 size = ref().size;
+
+    if (sync) {
+        DC::StoreRange(pBase, size);
+    } else {
+        DC::StoreRangeNoSync(pBase, size);
+    }
 }
 
 } // namespace g3d

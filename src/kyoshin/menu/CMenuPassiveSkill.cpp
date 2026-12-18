@@ -142,6 +142,7 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
     menu->Regist(parent, false);
     return sInstance;
 }
+unsigned long hasPassiveSkillMenu(void) { return CMenuPassiveSkill::sInstance != nullptr; }
 
 
 // ---------------------------------------------------------------------------
@@ -345,4 +346,4 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
     }
 }
 
-unsigned long hasPassiveSkillMenu(void) { return CMenuPassiveSkill::sInstance != nullptr; }
+

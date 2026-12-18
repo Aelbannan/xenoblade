@@ -17,6 +17,7 @@ matching agents are editing other files in the main working tree:
 """
 from __future__ import annotations
 
+import json
 import contextlib
 import fcntl
 import os
@@ -563,10 +564,82 @@ def find_main_conflicts(
 # that also changes them merges three-way (base = ledgered pre-land bytes, ours = the lane's dirty
 # main-tree file, theirs = landed bytes) instead of reporting CONFLICT.  The owning lane's
 # orig/ copy is advanced to the landed bytes so its harvest diff stays only its own edits.
+TARGETS_JSON = "tools/coop/targets.json"
+
+
 def is_mergeable(rel: str) -> bool:
-    return rel == "configure.py" or (
+    return rel in ("configure.py", TARGETS_JSON) or (
         rel.startswith("config/") and rel.endswith(("/symbols.txt", "/splits.txt"))
     )
+
+
+_JSON_FORMATS = (
+    {"indent": 2, "ensure_ascii": False, "nl": "\n"},
+    {"indent": None, "ensure_ascii": True, "nl": ""},
+    {"indent": None, "ensure_ascii": False, "nl": ""},
+    {"indent": 2, "ensure_ascii": True, "nl": "\n"},
+)
+
+
+def _json_dump(data, fmt: dict) -> bytes:
+    return (json.dumps(data, indent=fmt["indent"], ensure_ascii=fmt["ensure_ascii"]) + fmt["nl"]).encode()
+
+
+def _json_format(raw: bytes, data) -> dict | None:
+    for fmt in _JSON_FORMATS:
+        if _json_dump(data, fmt) == raw:
+            return fmt
+    return None
+
+
+def merge_targets_json(ours: bytes, base: bytes, theirs: bytes) -> bytes | None:
+    """Three-way merge of targets.json keyed by target ``id``; None on any conflict.
+
+    A whole-file text diff3 cannot merge it: rename_syms rewrites the file indented while the
+    ledgered copy is compact.  Each target (and each other top-level key) changed between
+    *base* and *theirs* is applied to *ours* only if *ours* still holds the base value; the
+    result keeps *ours*' byte format.
+    """
+    if ours == base:
+        return theirs
+    try:
+        o, b, t = (json.loads(x) for x in (ours, base, theirs))
+    except ValueError:
+        return None
+    fmt = _json_format(ours, o)
+    if fmt is None:
+        return None
+    for k in set(b) | set(t):
+        if k == "targets" or b.get(k) == t.get(k) or o.get(k) == t.get(k):
+            continue
+        if o.get(k) != b.get(k):
+            return None
+        if k in t:
+            o[k] = t[k]
+        else:
+            o.pop(k, None)
+    bt = {x["id"]: x for x in b.get("targets", [])}
+    tt = {x["id"]: x for x in t.get("targets", [])}
+    ot = {x["id"]: i for i, x in enumerate(o.get("targets", []))}
+    out = list(o.get("targets", []))
+    drop: set[int] = set()
+    for tid in set(bt) | set(tt):
+        if bt.get(tid) == tt.get(tid):
+            continue
+        cur = out[ot[tid]] if tid in ot else None
+        if cur == tt.get(tid):
+            continue  # same change on both sides
+        if cur != bt.get(tid):
+            return None
+        if tid in tt:
+            if tid in ot:
+                out[ot[tid]] = tt[tid]
+            else:
+                out.append(tt[tid])
+        else:
+            drop.add(ot[tid])
+    o["targets"] = [x for i, x in enumerate(out) if i not in drop]
+    return _json_dump(o, fmt)
 
 
 def _blob_bytes(sha: str | None, main_root: Path, blobs_dir: Path | None = None) -> bytes | None:
@@ -647,11 +720,14 @@ def copy_back(
             cur = file_blob_sha(dst)
             if not (is_mergeable(rel) and src.is_file() and cur is not None and (rel, cur) not in ledger_seen):
                 continue
+            if cur == pre_hashes.get(rel):
+                continue  # main matches the tested pre-state: a plain copy is safe
             theirs = src.read_bytes()
             if ledger.blob_sha(theirs) == pre_hashes.get(rel):
                 continue  # landing does not change it; the lane's edit stays as is
             base = _blob_bytes(pre_hashes.get(rel), main_root, blobs_dir)
-            m = merge3(dst.read_bytes(), base, theirs) if base is not None else None
+            merge = merge_targets_json if rel == TARGETS_JSON else merge3
+            m = merge(dst.read_bytes(), base, theirs) if base is not None else None
             if m is None:
                 conflicts.append(rel)
             else:

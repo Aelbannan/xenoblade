@@ -37,6 +37,8 @@ CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
     : mScene(scene), mAnimTransform(0), mLandmarkId(opt), mTelopMode(param), mState(0),
       mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(0) {}
 
+CMenuLandTelop::~CMenuLandTelop() {}
+
 void CMenuLandTelop::Init() {
     buildTelopLayout(this);
     mQstCntActive = QstCnt_HasInstance_6B94();
@@ -364,6 +366,8 @@ void buildTelopLayout(CMenuLandTelop* self) {
     // Scratch-region guard: everything allocated below lives in the embedded
     // region and is released as a block by the destructor at scope exit.
     Class_8045F858 regionGuard(&self->mMemRegion);
+    const char* head;
+    const char* land;
 
     self->mGetItemActive = CMenuGetItem_IsActive();
     self->mState = 0;
@@ -393,37 +397,28 @@ void buildTelopLayout(CMenuLandTelop* self) {
             self->mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
                 ->SetVisible(true);
-            {
-                const char* head = BdatTouchStringCell("MNU_update", "info", 4);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_head00", head, 0);
-                const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_land00", land, 0);
-            }
+            head = BdatTouchStringCell("MNU_update", "info", 4);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head00", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land00", land, 0);
             break;
         case 1:
             self->mLayout->GetRootPane()
                 ->FindPaneByName("nul_land01", true)
                 ->SetVisible(true);
-            {
-                const char* head = BdatTouchStringCell("MNU_update", "info", 7);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_head01", head, 0);
-                const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_land01", land, 0);
-            }
+            head = BdatTouchStringCell("MNU_update", "info", 7);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head01", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land01", land, 0);
             break;
         case 2:
             self->mLayout->GetRootPane()
                 ->FindPaneByName("nul_land02", true)
                 ->SetVisible(true);
-            {
-                const char* head = BdatTouchStringCell("MNU_update", "info", 8);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_head02", head, 0);
-                const char* land =
-                    BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-                LayoutSetTextBoxFmtValue(self->mLayout, "txt_land02", land, 0);
-            }
+            head = BdatTouchStringCell("MNU_update", "info", 8);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head02", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
+            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land02", land, 0);
             break;
         }
         break;

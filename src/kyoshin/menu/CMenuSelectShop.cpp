@@ -25,24 +25,6 @@
 #include "monolib/scn/CScn.hpp"
 
 // ---------------------------------------------------------------------------
-// ShopSel_CreateSingleton  (us-8018bb40)
-// Factory: allocate the CMenuSelectShop singleton from work memory, run its
-// ctor, store it in the .sbss global and register it as a CProcess child of
-// `parent`. Returns 0 when the singleton already exists.
-// ---------------------------------------------------------------------------
-CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id) {
-    if (lbl_eu_806642E8 != 0)
-        return 0;
-
-    CMenuSelectShop* obj =
-        new (CWorkThreadSystem::getWorkMem())
-            CMenuSelectShop(pScene, id);
-    lbl_eu_806642E8 = (u32)obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
-    return (CMenuSelectShop*)lbl_eu_806642E8;
-}
-
-// ---------------------------------------------------------------------------
 // CMenuSelectShop ctor (us-8018b39c)
 // The -O4,s unit gives retail's `stmw r28,16(sp)` and keeps the ctor out of
 // line (retail 0x8018b39c; the factory is a 0x7C `bl __ct__...`).
@@ -301,6 +283,24 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
     mSelShop.drawShopWin(&drawInfo);
     if ((s32)mSelIndex >= 0)
         mCursor.DrawLayout(&drawInfo);
+}
+
+// ---------------------------------------------------------------------------
+// ShopSel_CreateSingleton  (us-8018bb40)
+// Factory: allocate the CMenuSelectShop singleton from work memory, run its
+// ctor, store it in the .sbss global and register it as a CProcess child of
+// `parent`. Returns 0 when the singleton already exists.
+// ---------------------------------------------------------------------------
+CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id) {
+    if (lbl_eu_806642E8 != 0)
+        return 0;
+
+    CMenuSelectShop* obj =
+        new (CWorkThreadSystem::getWorkMem())
+            CMenuSelectShop(pScene, id);
+    lbl_eu_806642E8 = (u32)obj;
+    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
+    return (CMenuSelectShop*)lbl_eu_806642E8;
 }
 
 u32 ShopSel_GetSingleton() { return (u32)lbl_eu_806642E8; }

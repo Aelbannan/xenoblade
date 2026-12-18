@@ -13,6 +13,23 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
+// Retail TU .data starts with the ResFile assert-string pool (weak
+// @STRING@ holes from the nw4r inline asserts, 204 bytes): the
+// "NW4R:Failed assertion !((u32)p & 0x1f)" message sits at +0x8C and its
+// "g3d_resfile_ac.h" file name at +0xB4. Replicated as one retained
+// object so the member-function-pointer blocks keep retail offsets.
+struct CREvtModelPcAssertStrings {
+    u8 pad0[0x8C];
+    char failedAssertion[39];
+    u8 pad1;
+    char resFileName[17];
+    u8 pad2[7];
+};
+static CREvtModelPcAssertStrings sResFileAssertStrings = {
+    {}, "NW4R:Failed assertion !((u32)p & 0x1f)", 0, "g3d_resfile_ac.h", {}
+};
+const CREvtModelPcAssertStrings* CREvtModelPcAssertStringsPtr() { return &sResFileAssertStrings; }
+
 // Per-character body variant used in co-op mode (indexed by character id).
 static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 

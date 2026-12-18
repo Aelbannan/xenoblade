@@ -58,11 +58,6 @@ CSysWin::CSysWin(u8 kind)
 
 CSysWin::~CSysWin() {}
 
-int CSysWin::isReady() { return field_28; }
-
-int CSysWin::isOpened() { return field_34; }
-
-int CSysWin::isActive() { return field_36; }
 
 // us-8022d52c - load the System.arc file (IWorkEvent callback = this)
 // into the window's file-handle slot, mark the handle, and clear the ready flag.
@@ -126,6 +121,12 @@ void CSysWin::termLayout() {
     }
     mMemRegion.deleteRegion();
 }
+
+int CSysWin::isReady() { return field_28; }
+
+int CSysWin::isOpened() { return field_34; }
+
+int CSysWin::isActive() { return field_36; }
 
 // us-8022d6f0 - open the window (only when idle): mark phase 1 and
 // play the opening UI sound.

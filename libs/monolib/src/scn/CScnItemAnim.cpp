@@ -63,3 +63,7 @@ extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data
     CScnItemPool_registerOtherList((u8*)pScn->mItemPool, item, (u32)name);
     return item;
 }
+
+const char* CScnItemAnim::getName() { return mName.c_str(); }
+
+void* CScnItemAnim::getResData() { return mResFileCopy.ptr(); }

@@ -48,21 +48,6 @@ inline CMenuGCItem::CMenuGCItem(CProcess* parent, u32 arg)
     mArg = arg;
 }
 
-/*
- * Factory: refuse if an instance already exists, otherwise construct it in the
- * work memory, record it as the singleton, register it under `registParent`
- * and return the stored instance.
- */
-CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CProcess* parent, u32 arg) {
-    if (sInstance != nullptr) {
-        return nullptr;
-    }
-    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(parent, arg);
-    sInstance = obj;
-    obj->Regist(registParent, false);
-    return sInstance;
-}
-
 /* Destructor: members and bases are destroyed by the compiler. */
 CMenuGCItem::~CMenuGCItem() {}
 
@@ -170,6 +155,21 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
+}
+
+/*
+ * Factory: refuse if an instance already exists, otherwise construct it in the
+ * work memory, record it as the singleton, register it under `registParent`
+ * and return the stored instance.
+ */
+CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CProcess* parent, u32 arg) {
+    if (sInstance != nullptr) {
+        return nullptr;
+    }
+    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(parent, arg);
+    sInstance = obj;
+    obj->Regist(registParent, false);
+    return sInstance;
 }
 
 int CMenuGCItem_IsActive() {

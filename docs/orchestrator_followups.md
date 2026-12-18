@@ -5752,3 +5752,18 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   locals are always numbered before statement temps (gc2 `allocate_local_vregs`). Retail's values
   must come from a later-created register: a different copy/coalescing or inline shape. Still parked
   at 57; next try should target how destination/equipped get their registers, not their order.
+- Follow-up probes (same day): a `trace.search` with graph edits allowed (drop/degree/unlink plus
+  renumbering) still finds no exact colouring; the best leaves 3 wrong and needs 5 edits. Moving the
+  crystal search into an inlined `static inline u8 FindGemDestination(charObj, replacement)` helper
+  (to get later-numbered locals) inlines at the same size but goes 57 -> 179, with diffs spread over
+  the whole function. `(void)&destination` gives no change; writing through a `u8*` breaks structure.
+  Parked at 57: CItemBoxInfo is 109/110, SetupDetail 99.1% with 0 structural.
+- Forced-order proof (mwcc-tools 0fad796, `capture.py --force-why`): making the real compiler select in
+  `trace.why`'s order gives retail's SetupDetail exactly (0 of 6560 instructions differ). So the graph, the
+  scheduling and the frame are right; only the select order differs. Caveat: forcing reorders the whole stack
+  (2556 slots moved), so it proves an order exists, not that a renumbering within the simplify pass reaches it.
+  Model replays that renumber the 11 nodes either way do not fix it (11 -> 11), so a degree/pass difference is
+  likely involved too. Source variants tried (all worse or unchanged): loop counter/destination/count/index
+  types (structural), inline helper (179), inline setter taking &destination (57), arg3 without the ternary
+  (structural), pointer locals for the two arrays (59), const record (57), int candidateState (structural).
+  Parked at 57.

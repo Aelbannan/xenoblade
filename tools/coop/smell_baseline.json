@@ -295,8 +295,8 @@
    "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/effect/code_804DB938.cpp": {
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 3
   },
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
@@ -583,7 +583,8 @@
   },
   "libs/monolib/src/scn/CScnItemAnim.cpp": {
    "extern_c_nonlbl_def": 2,
-   "pseudo_member": 2
+   "pseudo_member": 2,
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemCamera.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -3782,6 +3783,22 @@
    "to": null,
    "date": "2026-12-13",
    "reason": "2026-12-13 re-baseline: ceilings were last written 2026-11-17 and the step was not in the checkpoint; the land gate's per-unit ban ratchet was the enforced guard for every landing since. Totals fell in every metric (extC-def 4989->1366, extC-decl 8155->2461, self 13092->2179, ptr-arith 5545->1165, void* 7760->4590, goto 3446->2322) except asm_code 107->132 (retail-shaped nw4r g3d paired-single asm, plus 2 'register' hits in /* */ comments). Per-TU rises: each row names its raising commit(s) \u2014 TU splits/merges, metric trades (extern-C defs -> members taking void*, u8* self -> typed owner), matching work, and pre-land-gate hy4 waves (2026-11-18..22). Not all were cleanup-neutral; they are queued as cleanup debt, not approved shapes."
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnItemAnim.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-18",
+   "reason": "CScnItemAnim::getResData moved out of line from CScnItemAnim.hpp (retail emits it in this TU); its void* return is fixed by the CScnItem base virtual (0x1C, shared with CScnItemId/CScnItemModel overrides), so no typed return is possible"
+  },
+  {
+   "tu": "libs/monolib/src/effect/code_804DB938.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-18",
+   "reason": "scanner artifact: smell_scan counts header lines of the first function in an extern \"C\" block (it leaves the block at the first lone '}'); moving CERotEulerOrder to the front of the block for retail .text order makes 3 of its lines count instead of 2 of CERotXMatrix's. No extern \"C\" definition was added."
   }
  ]
 }

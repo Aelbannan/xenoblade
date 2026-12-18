@@ -13,125 +13,6 @@
 volatile struct { int value; int _pad; } Prepared;
 BOOL __OSInReboot;
 
-#ifdef __MWERKS__
-/* RVL SDK original: hand-written asm (PLAN §17.6 original-asm row). */
-asm void Run(register void* entryPoint) {
-    // clang-format off
-    fralloc
-    bl ICFlashInvalidate
-    sync
-    isync
-    mtctr entryPoint
-    bctr
-    frfree
-    blr
-    // clang-format on
-}
-#else
-void Run(void* entryPoint) {
-    ICFlashInvalidate();
-    __sync();
-    __isync();
-    ((void (*)(void))entryPoint)();
-}
-#endif
-
-void __OSGetExecParams(OSExecParams* out) {
-    if ((void*)OS_DOL_EXEC_PARAMS >= (void*)0x80000000) {
-        memcpy(out, OS_DOL_EXEC_PARAMS, sizeof(OSExecParams));
-    } else {
-        out->valid = FALSE;
-    }
-}
-
-//unused
-void __OSSetExecParams(){
-}
-
-/**
- * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
- * Returns 1 on success, 0 when src is NULL or contains an invalid digit.
- */
-/**
- * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
- * Returns TRUE on success, FALSE when srcName is NULL or contains an
- * invalid digit.
- */
-BOOL Utf16ToArg(char* dstArg, u16* srcName) {
-    char* srcPtr;
-    char* dstPtr;
-    u8 i;
-    u8 mask;
-    u8 shift;
-
-    if (srcName != 0) {
-        srcPtr = (char*)srcName;
-        dstPtr = dstArg;
-
-        while (*srcPtr || *(srcPtr + 1)) {
-            for (i = 0; i < 4; i++) {
-                mask = (u8)((i & 0x1) ? 0xF : 0xF0);
-                shift = (u8)((i & 0x1) ? 0 : 4);
-
-                if (0 <= ((*srcPtr & mask) >> shift) &&
-                    ((*srcPtr & mask) >> shift) < 0xA) {
-                    *dstPtr = (char)(((*srcPtr & mask) >> shift) + 0x30);
-                } else if (0xA <= ((*srcPtr & mask) >> shift) &&
-                           ((*srcPtr & mask) >> shift) < 0x10) {
-                    *dstPtr = (char)(((*srcPtr & mask) >> shift) + 0x57);
-                } else {
-                    return FALSE;
-                }
-
-                dstPtr++;
-
-                if (i & 1) {
-                    srcPtr++;
-                }
-            }
-        }
-
-        *dstPtr++ = 0;
-        return TRUE;
-    }
-
-    return FALSE;
-}
-
-void __OSLaunchMenu(void) {
-    s32 result;
-    u32 count = 1;
-    void* pviews;
-
-    OSSetArenaLo((void*)0x81280000);
-    OSSetArenaHi((void*)0x812f0000);
-
-    result = ESP_InitLib();
-    if (result != 0) {
-        return;
-    }
-
-    result = ESP_GetTicketViews(MENU_TITLE_ID, NULL, &count);
-    if (count != 1 || result != 0) {
-        return;
-    }
-
-    pviews = OSAllocFromMEM1ArenaLo((count * TICKET_VIEW_SIZE + 0x1F) & ~0x1Fu,
-                                    0x20);
-    result = ESP_GetTicketViews(MENU_TITLE_ID, pviews, &count);
-    if (result != 0) {
-        return;
-    }
-
-    result = ESP_LaunchTitle(MENU_TITLE_ID, pviews);
-    if (result != 0) {
-        return;
-    }
-
-    while (1)
-        ;
-}
-
 /**
  * Packs argc/argv into the 0x2000-byte boot-args area at dst:
  * strings are copied back-to-front from the top of the area, and the
@@ -175,11 +56,47 @@ int PackArgs(void* addr, s32 argc, char* argv[]) {
     return TRUE;
 }
 
+BOOL Utf16ToArg(char* dstArg, u16* srcName) {
+    char* srcPtr;
+    char* dstPtr;
+    u8 i;
+    u8 mask;
+    u8 shift;
 
-/**
- * PackInstallerArgs: like PackArgs, but the odd/even index selects
- * UTF-16 (wcslen + Utf16ToArg) vs UTF-8 (strlen + strcpy) packing.
- */
+    if (srcName != 0) {
+        srcPtr = (char*)srcName;
+        dstPtr = dstArg;
+
+        while (*srcPtr || *(srcPtr + 1)) {
+            for (i = 0; i < 4; i++) {
+                mask = (u8)((i & 0x1) ? 0xF : 0xF0);
+                shift = (u8)((i & 0x1) ? 0 : 4);
+
+                if (0 <= ((*srcPtr & mask) >> shift) &&
+                    ((*srcPtr & mask) >> shift) < 0xA) {
+                    *dstPtr = (char)(((*srcPtr & mask) >> shift) + 0x30);
+                } else if (0xA <= ((*srcPtr & mask) >> shift) &&
+                           ((*srcPtr & mask) >> shift) < 0x10) {
+                    *dstPtr = (char)(((*srcPtr & mask) >> shift) + 0x57);
+                } else {
+                    return FALSE;
+                }
+
+                dstPtr++;
+
+                if (i & 1) {
+                    srcPtr++;
+                }
+            }
+        }
+
+        *dstPtr++ = 0;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
 int PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
     s32 numArgs;
     char* bootInfo2;
@@ -227,6 +144,68 @@ int PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
 
     return TRUE;
 }
+
+#ifdef __MWERKS__
+/* RVL SDK original: hand-written asm (PLAN §17.6 original-asm row). */
+asm void Run(register void* entryPoint) {
+    // clang-format off
+    fralloc
+    bl ICFlashInvalidate
+    sync
+    isync
+    mtctr entryPoint
+    bctr
+    frfree
+    blr
+    // clang-format on
+}
+#else
+void Run(void* entryPoint) {
+    ICFlashInvalidate();
+    __sync();
+    __isync();
+    ((void (*)(void))entryPoint)();
+}
+#endif
+
+static void Callback() {
+    Prepared.value = 1;
+}
+
+void __OSGetExecParams(OSExecParams* out) {
+    if ((void*)OS_DOL_EXEC_PARAMS >= (void*)0x80000000) {
+        memcpy(out, OS_DOL_EXEC_PARAMS, sizeof(OSExecParams));
+    } else {
+        out->valid = FALSE;
+    }
+}
+
+extern volatile unsigned long DVDLowIntType;
+void callback(unsigned long type) {
+    DVDLowIntType = type;
+}
+
+//unused
+void __OSSetExecParams(){
+}
+
+/**
+ * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
+ * Returns 1 on success, 0 when src is NULL or contains an invalid digit.
+ */
+/**
+ * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
+ * Returns TRUE on success, FALSE when srcName is NULL or contains an
+ * invalid digit.
+ */
+
+
+
+
+/**
+ * PackInstallerArgs: like PackArgs, but the odd/even index selects
+ * UTF-16 (wcslen + Utf16ToArg) vs UTF-8 (strlen + strcpy) packing.
+ */
 
 
 
@@ -502,6 +481,40 @@ void __OSLaunchNextFirmware(void) {
 
 /* .sdata:0x80663240 "%016llx" - retail snprintf format, referenced via
  * sda21 from __OSBootDolSimple. */
+void __OSLaunchMenu(void) {
+    s32 result;
+    u32 count = 1;
+    void* pviews;
+
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812f0000);
+
+    result = ESP_InitLib();
+    if (result != 0) {
+        return;
+    }
+
+    result = ESP_GetTicketViews(MENU_TITLE_ID, NULL, &count);
+    if (count != 1 || result != 0) {
+        return;
+    }
+
+    pviews = OSAllocFromMEM1ArenaLo((count * TICKET_VIEW_SIZE + 0x1F) & ~0x1Fu,
+                                    0x20);
+    result = ESP_GetTicketViews(MENU_TITLE_ID, pviews, &count);
+    if (result != 0) {
+        return;
+    }
+
+    result = ESP_LaunchTitle(MENU_TITLE_ID, pviews);
+    if (result != 0) {
+        return;
+    }
+
+    while (1)
+        ;
+}
+
 static char lbl_80665B70[8] = "%016llx";
 
 /* .data:0x8054E8B0 "2004/02/01" - retail apploader date string. */
@@ -739,10 +752,4 @@ void __OSBootDol(u32 doloffset, u32 restartCode, u32* argv) {
 }
 
 
-void Callback() {
-    Prepared.value = 1;
-}
-extern volatile unsigned long DVDLowIntType;
-void callback(unsigned long type) {
-    DVDLowIntType = type;
-}
+

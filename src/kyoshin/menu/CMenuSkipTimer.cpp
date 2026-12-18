@@ -141,6 +141,8 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* registParent, CProcess* parent)
 // owning headers (kyoshin/CBgTexApi.hpp / kyoshin/CSkipTimer.hpp).
 
 
+unsigned long SkipTimer_IsActiveFlag(void) { return CMenuSkipTimer::sInstance != 0; }
+
 // engage the skip timer (start anim, flag phase) and play the open sound.
 void CMenuSkipTimer::Phase0Init() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
@@ -153,7 +155,6 @@ void CMenuSkipTimer::Phase0Init() {
     }
 }
 
-unsigned long SkipTimer_IsActiveFlag(void) { return CMenuSkipTimer::sInstance != 0; }
 
 // When the title/help bar is idle and the timer widget is mid-anim, mark the
 // widget as having reached phase 2 (mFlag3 at 0x150).

@@ -94,6 +94,17 @@ void CMenuFade::Init() {
     mLayoutMem.validateHeap();
 }
 
+void CMenuFade::Term() {
+    CDeviceVI::waitForDrawDone();
+    mScn->removeRenderCB(this);
+    if (mLayout) {
+        delete mLayout;
+        mLayout = 0;
+    }
+    mLayoutMem.deleteRegion();
+    spFadeMenu = 0;
+}
+
 void CMenuFade::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -135,16 +146,6 @@ void CMenuFade::Draw() {
 
 }
 
-void CMenuFade::Term() {
-    CDeviceVI::waitForDrawDone();
-    mScn->removeRenderCB(this);
-    if (mLayout) {
-        delete mLayout;
-        mLayout = 0;
-    }
-    mLayoutMem.deleteRegion();
-    spFadeMenu = 0;
-}
 
 void CMenuFade::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();

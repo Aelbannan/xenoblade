@@ -105,6 +105,13 @@ extern "C" void crystalListDispatch(CMCCrystalList* list)
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
+void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
+{
+    if (mState != 0) {
+        drawLayout(*reinterpret_cast<nw4r::lyt::Layout**>(reinterpret_cast<unsigned char*>(this) + 0x34), drawInfo, 0, 1);
+    }
+}
+
 // Retail 0x80222984: full teardown of the crystal-list UI.
 extern "C" void __dt__80222984(CMCCrystalList* list) {
     closeFileHandle(&list->mFileHandle1);
@@ -129,12 +136,6 @@ extern "C" void __dt__80222984(CMCCrystalList* list) {
     list->mMemRegion2.deleteRegion();
 }
 
-void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
-{
-    if (mState != 0) {
-        drawLayout(*reinterpret_cast<nw4r::lyt::Layout**>(reinterpret_cast<unsigned char*>(this) + 0x34), drawInfo, 0, 1);
-    }
-}
 
 u32 CMCCrystalList::crystalListGetDataFlag() { return mDataFlag; }
 
@@ -448,19 +449,6 @@ void crystalListPollSlots(CMCCrystalList* list)
     }
 }
 
-// crystalListStepSlot (recovered): format the slot icon pane name (fmt @ 0x13E),
-// resolve the pane through the layout root FindPaneByName virtual, and when
-// the StepAnimLinkFrame check passes, clear the slot's state byte.
-// The -O4,s unit merges the r30/r31 saves into the retail stmw r30 prologue.
-void crystalListStepSlot(CMCCrystalList* list, u32 idx) {
-    char buf[0x20];
-    sprintf(buf, "pic_heat%02d", idx + 1);
-    nw4r::lyt::Pane* pane =
-        list->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    if (StepAnimLinkFrame(pane, list->mAnimRes5) != 0) {
-        list->mSlotStates[idx] = 0;
-    }
-}
 
 // Retail 0x80223498: wait for anim trans 2 (via AnimRewindFrame) to finish,
 // then enter state 5 and run crystalListEnableAnim1.
@@ -508,6 +496,20 @@ void crystalListWaitAnim4To3(CMCCrystalList* list)
     if (advanceAnimTransform(list->mAnimTrans4, 1.0f) != 0) {
         list->mStateIdx = 3;
         list->mIsActive = 1;
+    }
+}
+
+// crystalListStepSlot (recovered): format the slot icon pane name (fmt @ 0x13E),
+// resolve the pane through the layout root FindPaneByName virtual, and when
+// the StepAnimLinkFrame check passes, clear the slot's state byte.
+// The -O4,s unit merges the r30/r31 saves into the retail stmw r30 prologue.
+void crystalListStepSlot(CMCCrystalList* list, u32 idx) {
+    char buf[0x20];
+    sprintf(buf, "pic_heat%02d", idx + 1);
+    nw4r::lyt::Pane* pane =
+        list->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    if (StepAnimLinkFrame(pane, list->mAnimRes5) != 0) {
+        list->mSlotStates[idx] = 0;
     }
 }
 

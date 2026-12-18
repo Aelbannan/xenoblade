@@ -21,6 +21,11 @@ bool CMenuArtsSelect_isCreated();
 
 #include "monolib/vm/yvm2.h"
 
+// Retail TU-local .sdata2 pool starts with the signed int->float magic
+// double: an earlier TU helper (dead-stripped at link) registered it
+// before the live casts.
+float pluginBtlPoolHelper(int n) { return (float)n; }
+
 // name-guess: retail .data object 0x80532360, the btl plugin's VM command table.
 int startObserve(VMThread*);
 int endObserve(VMThread*);

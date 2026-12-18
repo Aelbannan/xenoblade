@@ -37,11 +37,11 @@ CSimpleEveTalkWin::~CSimpleEveTalkWin() {}
 void CSimpleEveTalkWin::Init() {
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
-    // Retail only ever touches the first word of the guard, so a 4-byte slot
-    // keeps the SetTranslate VEC3 temp at r1+0xc like retail.
-    u8 regionGuard[4];
-    __ct__14Class_8045F858FP17UnkClass_8045F564(
-        regionGuard, &mMemRegion);
+    // RAII scratch-region guard: constructed over the scratch region and
+    // destroyed at scope exit (the retail extab action for this scope
+    // names its dtor). The object is one word, so the SetTranslate VEC3
+    // temp below keeps its retail stack slot.
+    Class_8045F858 regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
@@ -59,7 +59,6 @@ void CSimpleEveTalkWin::Init() {
         CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         mField64 = 1;
-        __dt__14Class_8045F858Fv(regionGuard, -1);
         return;
     }
 
@@ -141,7 +140,26 @@ void CSimpleEveTalkWin::Init() {
     mLayout->Animate(0);
     mScene->addRenderCB(this, 0xa, 0);
     mMemRegion.validateHeap();
-    __dt__14Class_8045F858Fv(regionGuard, -1);
+}
+
+void CSimpleEveTalkWin::Term() {
+    if (sEveTalkWinTerminated == 0) {
+        CDeviceVI::waitForDrawDone();
+        mScene->removeRenderCB(this);
+        spEveTalkWinInstance = 0;
+    } else {
+        sEveTalkWinTerminated = 0;
+    }
+
+    if (mLayout != 0) {
+        delete mLayout;
+        mLayout = 0;
+    }
+    if (mTagProcessor != 0) {
+        delete mTagProcessor;
+        mTagProcessor = 0;
+    }
+    mMemRegion.deleteRegion();
 }
 
 void CSimpleEveTalkWin::Move() {
@@ -187,25 +205,6 @@ void CSimpleEveTalkWin::Move() {
     mLayout->Animate(0);
 }
 
-void CSimpleEveTalkWin::Term() {
-    if (sEveTalkWinTerminated == 0) {
-        CDeviceVI::waitForDrawDone();
-        mScene->removeRenderCB(this);
-        spEveTalkWinInstance = 0;
-    } else {
-        sEveTalkWinTerminated = 0;
-    }
-
-    if (mLayout != 0) {
-        delete mLayout;
-        mLayout = 0;
-    }
-    if (mTagProcessor != 0) {
-        delete mTagProcessor;
-        mTagProcessor = 0;
-    }
-    mMemRegion.deleteRegion();
-}
 
 void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
@@ -265,11 +264,11 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     // --- rebuild: identical to Init() below this line ---
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
     owner->mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
-    // Retail only ever touches the first word of the guard, so a 4-byte slot
-    // keeps the SetTranslate VEC3 temp at r1+0xc like retail.
-    u8 regionGuard[4];
-    __ct__14Class_8045F858FP17UnkClass_8045F564(
-        regionGuard, &owner->mMemRegion);
+    // RAII scratch-region guard: constructed over the scratch region and
+    // destroyed at scope exit (the retail extab action for this scope
+    // names its dtor). The object is one word, so the SetTranslate VEC3
+    // temp below keeps its retail stack slot.
+    Class_8045F858 regionGuard(&owner->mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     owner->mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
@@ -284,7 +283,6 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         owner->mField64 = 1;
-        __dt__14Class_8045F858Fv(regionGuard, -1);
         return;
     }
 
@@ -373,7 +371,6 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     }
 
     owner->mMemRegion.validateHeap();
-    __dt__14Class_8045F858Fv(regionGuard, -1);
 }
 
 // Message-advance step (window state 2): re-fetch the message text box, ask

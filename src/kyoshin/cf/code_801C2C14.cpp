@@ -50,9 +50,10 @@ public:
 // SDA2 default-FX parameter constants (this TU's .sdata2 pool). Referenced by
 // name so the SDA21 relocations match the stripped retail object.
 
-// Panic() arguments (retail .data string literals, external to this TU).
-extern const char lbl_eu_80533D48[];
-extern const char lbl_eu_80533D80[];
+// Panic() arguments: retail keeps these assert strings in this TU's .data
+// (the AxManager bus-range assertion inlined into applyFxSlotEffect).
+char lbl_eu_80533D48[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
+char lbl_eu_80533D80[] = "AxManager.h";
 
 
 namespace {

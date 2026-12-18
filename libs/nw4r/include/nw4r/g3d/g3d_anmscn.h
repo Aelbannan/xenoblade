@@ -80,7 +80,7 @@ public:
     AnmScnRes(MEMAllocator* pAllocator, ResAnmScn res,
               AmbLightAnmResult* pAmbCache, LightAnmResult* pLightCache,
               FogAnmResult* pFogCache, CameraAnmResult* pCameraCache);
-    virtual ~AnmScnRes() {} // at 0x10
+    virtual ~AnmScnRes(); // at 0x10
 
     virtual void SetFrame(f32 frame);   // at 0x1C
     virtual f32 GetFrame() const;       // at 0x20

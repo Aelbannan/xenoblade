@@ -51,10 +51,6 @@ void QstCnt_TickToOpened_6C5C(QstMenuData* menu);
 
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
-// (sInstance != 0) - retail lwz sda21; subic; subfe
-extern "C" int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
-
-
 // ---------------------------------------------------------------------------
 // CMenuQstCnt (retail 0x802280F8): CProcess base ctor, then the inlined
 // CTTask<IUIWindow>/IUIWindow ctor bodies (base vptr + null ptmf hooks +
@@ -282,6 +278,8 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, uns
     return CMenuQstCnt::sInstance;
 }
 
+// (sInstance != 0) - retail lwz sda21; subic; subfe
+extern "C" int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
 
 void invalidateQstFlag() {
     if (CMenuQstCnt::sInstance != 0) {

@@ -32,6 +32,8 @@ CDeviceClock::~CDeviceClock(){
     // lbl_eu_8056C244 (needs a postprocess exact_rename; no source lever).
 }
 
+CDeviceClock* CDeviceClock::spInstance;
+
 CDeviceClock* CDeviceClock::getInstance(){
     return spInstance;
 }

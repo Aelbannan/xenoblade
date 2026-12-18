@@ -255,11 +255,12 @@ void CTitleAHelp::setActive(u8 arg) {
     unk28 = arg;
 }
 
-// Retail passes the shared name string plus the .sbss color pair directly.
-extern u32 lbl_eu_80664468;
-extern u32 lbl_eu_80664470;
-extern u32 lbl_eu_80664478;
-extern u32 lbl_eu_80664480;
+// Retail passes the shared name string plus the .sbss color pairs directly;
+// the four GXColorS10 scratch colors live in this TU's .sbss.
+GXColorS10 lbl_eu_80664468;
+GXColorS10 lbl_eu_80664470;
+GXColorS10 lbl_eu_80664478;
+GXColorS10 lbl_eu_80664480;
 void CTitleAHelp::applyPaneTevColors() {
     PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&lbl_eu_80664468, (const GXColorS10*)&lbl_eu_80664470);
 }

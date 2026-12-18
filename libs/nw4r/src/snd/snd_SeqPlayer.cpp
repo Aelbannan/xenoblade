@@ -53,6 +53,13 @@ inline void SeqPlayer::FinishPlayer() {
     }
 }
 
+// Eagerly resets the shared global variable array (retail symbol InitSeqPlayer).
+void SeqPlayer::InitSeqPlayer() {
+    for (int i = 0; i < GLOBAL_VARIABLE_NUM; i++) {
+        mGlobalVariable[i] = DEFAULT_VARIABLE_VALUE;
+    }
+}
+
 SeqPlayer::SeqPlayer() {
     mActiveFlag = false;
     mStartedFlag = false;
@@ -84,14 +91,6 @@ SeqPlayer::SeqPlayer() {
     }
 }
 
-// FinishPlayer, fully inlined at every retail call site (no out-of-line
-// symbol exists in main.dol): unregisters the callbacks, then closes every
-// open track under the sound-thread mutex.
-void SeqPlayer::Stop() {
-    SoundThread::AutoLock lock;
-
-    FinishPlayer();
-}
 
 SeqPlayer::~SeqPlayer() {
     {
@@ -212,6 +211,15 @@ bool SeqPlayer::Start() {
     return true;
 }
 
+// FinishPlayer, fully inlined at every retail call site (no out-of-line
+// symbol exists in main.dol): unregisters the callbacks, then closes every
+// open track under the sound-thread mutex.
+void SeqPlayer::Stop() {
+    SoundThread::AutoLock lock;
+
+    FinishPlayer();
+}
+
 void SeqPlayer::Pause(bool flag) {
     SoundThread::AutoLock lock;
 
@@ -298,6 +306,28 @@ void SeqPlayer::SetTrackPitch(u32 trackFlags, f32 pitch) {
             }
         }
     }
+}
+
+void SeqPlayer::SetSeqUserprocCallback(SeqUserprocCallback callback,
+                                       void* arg) {
+    mSeqUserprocCallback = callback;
+    mSeqUserprocCallbackArg = arg;
+}
+
+void SeqPlayer::CallSeqUserprocCallback(u16 usertype, SeqTrack* pTrack) {
+    if (mSeqUserprocCallback == NULL) {
+        return;
+    }
+
+    SeqUserprocCallbackParam param;
+    param.variablePtr = &mLocalVariable[0];
+    param.variablePtr2 = mGlobalVariable;
+    param.variablePtr3 = pTrack->GetVariablePtr(0);
+    param.cmpFlag = pTrack->GetParserTrackParam().mmlParserParam.cmpFlag;
+
+    mSeqUserprocCallback(usertype, &param, mSeqUserprocCallbackArg);
+
+    pTrack->GetParserTrackParam().mmlParserParam.cmpFlag = param.cmpFlag;
 }
 
 void SeqPlayer::InvalidateData(const void* pStart, const void* pEnd) {
@@ -528,38 +558,11 @@ void SeqPlayer::SkipTick() {
     mSkipTimeCounter = 0.0f;
 }
 
-// Eagerly resets the shared global variable array (retail symbol InitSeqPlayer).
-void SeqPlayer::InitSeqPlayer() {
-    for (int i = 0; i < GLOBAL_VARIABLE_NUM; i++) {
-        mGlobalVariable[i] = DEFAULT_VARIABLE_VALUE;
-    }
-}
 
 Channel* SeqPlayer::NoteOn(int bankNo, const NoteOnInfo& rInfo) {
     return mParserParam.callback->NoteOn(this, bankNo, rInfo);
 }
 
-void SeqPlayer::SetSeqUserprocCallback(SeqUserprocCallback callback,
-                                       void* arg) {
-    mSeqUserprocCallback = callback;
-    mSeqUserprocCallbackArg = arg;
-}
-
-void SeqPlayer::CallSeqUserprocCallback(u16 usertype, SeqTrack* pTrack) {
-    if (mSeqUserprocCallback == NULL) {
-        return;
-    }
-
-    SeqUserprocCallbackParam param;
-    param.variablePtr = &mLocalVariable[0];
-    param.variablePtr2 = mGlobalVariable;
-    param.variablePtr3 = pTrack->GetVariablePtr(0);
-    param.cmpFlag = pTrack->GetParserTrackParam().mmlParserParam.cmpFlag;
-
-    mSeqUserprocCallback(usertype, &param, mSeqUserprocCallbackArg);
-
-    pTrack->GetParserTrackParam().mmlParserParam.cmpFlag = param.cmpFlag;
-}
 
 void SeqPlayer::ChannelCallback(Channel* /* pChannel */) {}
 

@@ -32,20 +32,14 @@ public:
     virtual ~StrmSound();
 
     virtual void Shutdown(); // at 0x28
-    virtual bool IsPrepared() const {
-        return mStrmPlayer.IsPrepared();
-    } // at 0x2C
+    virtual bool IsPrepared() const; // at 0x2C
 
     // Non-virtual in retail (no vtable slot; hides BasicSound's).
     virtual bool IsAttachedTempSpecialHandle();   // at 0x5C
     virtual void DetachTempSpecialHandle();       // at 0x60
 
-    virtual BasicPlayer& GetBasicPlayer() {
-        return mStrmPlayer;
-    } // at 0x68
-    virtual const BasicPlayer& GetBasicPlayer() const {
-        return mStrmPlayer;
-    } // at 0x6C
+    virtual BasicPlayer& GetBasicPlayer(); // at 0x68
+    virtual const BasicPlayer& GetBasicPlayer() const; // at 0x6C
 
     int Setup(StrmBufferPool* pPool, int voices, u16 unk);
     bool Prepare(StrmPlayer::StartOffsetType offsetType, s32 offset,

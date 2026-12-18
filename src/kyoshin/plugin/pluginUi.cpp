@@ -31,11 +31,6 @@ void ui_mesGetArts(VMThread* pThread) {
     int num2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 }
 
-// cf::CfObjectImpl's +0x40 slot (the move impls' vtables point here).
-bool cf::CfObjectImpl::hasAnyFlags(u32 mask) {
-    return (mFlags & mask) != 0;
-}
-
 // winTalk: open a talk window. Script args: (window id, text). The window id
 // is passed through to the talk-window factory with mode 1.
 int winTalk(VMThread* pThread) {
@@ -71,14 +66,13 @@ int winTalkWait(VMThread* pThread) {
     }
     return 0;
 }
+// cf::CfObjectImpl's +0x40 slot (the move impls' vtables point here).
+bool cf::CfObjectImpl::hasAnyFlags(u32 mask) {
+    return (mFlags & mask) != 0;
+}
 // Talk window without a name plate: open with mode 0.
 int winTalkNoName(VMThread* pThread) {
     UIWin_CreateEveTalkWin(0, vmArgStringGet(2, vmArgPtrGet(pThread, 1)));
-    return 0;
-}
-// System message window: text argument, no extra args.
-int winSys(VMThread* pThread) {
-    UIWin_CreateSysWin0(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), 0, 0);
     return 0;
 }
 
@@ -202,20 +196,6 @@ int simpleEventEnd(VMThread* pThread) {
     code80135FDC_clearByte_64058();
     return 0;
 }
-// ml::FixStr<64>::format - vsnprintf into a stack buffer, then copy into the
-// fixed string (mString at 0x00, mLength at 0x40 for FixStr<64>).
-template <>
-void ml::FixStr<64>::format(const char* fmt, ...) {
-    char buffer[0x100];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args);
-    va_end(args);
-
-    mLength = (int)std::strlen(buffer);
-    std::strcpy(mString, buffer);
-}
-
 // setTrust: adjust a character's trust value (clamped to [0, 5000]) and spawn
 // the appropriate effect on the two player slots from pluginTrustEffectSlots.
 int setTrust(VMThread* pThread) {
@@ -353,6 +333,11 @@ int setItemMulti(VMThread* pThread) {
 // kizuna-talk handler.
 int setKizunaTalk(VMThread* pThread) {
     UIWin_CreateKizunaTalk(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+    return 0;
+}
+// System message window: text argument, no extra args.
+int winSys(VMThread* pThread) {
+    UIWin_CreateSysWin0(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), 0, 0);
     return 0;
 }
 // System select window: three string args handed to the window factory.
@@ -518,4 +503,18 @@ int uiClearSETalkVoiceWait(VMThread* pThread) {
 void pluginUiRegist() {
     vmPluginRegist("ui",
                    (PluginFuncData*)pluginCommandTable);
+}
+
+// ml::FixStr<64>::format - vsnprintf into a stack buffer, then copy into the
+// fixed string (mString at 0x00, mLength at 0x40 for FixStr<64>).
+template <>
+void ml::FixStr<64>::format(const char* fmt, ...) {
+    char buffer[0x100];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buffer, sizeof(buffer), fmt, args);
+    va_end(args);
+
+    mLength = (int)std::strlen(buffer);
+    std::strcpy(mString, buffer);
 }

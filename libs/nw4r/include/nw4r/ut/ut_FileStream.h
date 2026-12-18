@@ -9,9 +9,7 @@ namespace ut {
 
 class FileStream : public IOStream {
 public:
-    virtual const detail::RuntimeTypeInfo* GetRuntimeTypeInfo() const {
-        return &typeInfo;
-    }
+    virtual const detail::RuntimeTypeInfo* GetRuntimeTypeInfo() const;
 
     static detail::RuntimeTypeInfo typeInfo;
 

@@ -59,12 +59,15 @@ void CtrlObjectParam_ClearItemSlotsBitmap();
 extern "C" u32 CItemBlock_countKindSlots(u16 kind);
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 lbl_eu_80664C10;              // game-clear state word (.sbss)
 extern u32 gmPauseFlags;              // task-state flag word (bit 21 gate)
 
+namespace cf { class CfHikariItemManager; }
 
 // CMenuGameClear singleton storage.
 CMenuGameClear* CMenuGameClear::sInstance;
+// Hikari manager singleton, published by cf::CfHikariItemManager's ctor
+// (retail .sbss storage lives in this TU; extern in CfHikariItemManager.hpp).
+cf::CfHikariItemManager* lbl_eu_80664C10;
 
 /*
  * Complete-object destructor. CCur18 and the region are destroyed by the
@@ -541,6 +544,7 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
     }
 }
 
+
 // The member-initialiser list covers the compiler-built members (scene, region,
 // state bytes, cursor); the CSysWin storage and the 14 CtrlObjectParam entries
 // are built here through the C-ABI ctor / init helpers.
@@ -663,6 +667,6 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
     }
 }
 
-u32 ClearMenu_GetGlobal10() {
+cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
     return lbl_eu_80664C10;
 }

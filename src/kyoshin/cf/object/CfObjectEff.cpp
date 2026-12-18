@@ -65,6 +65,33 @@ void CfObjectEff::detachChildEf() {
 }
 } // namespace cf
 
+namespace cf {
+void CfObjectEff::CfObject_releaseMoveTargets() {
+    if (mFieldB0 != nullptr) {
+        mFieldB0->releaseEffect(this);
+        mFieldB0 = nullptr;
+    }
+    if (mSubObj38 != nullptr) {
+        mSubObj38->resetFull();
+        if (mSubObj38 != nullptr) {
+            delete mSubObj38;
+            mSubObj38 = nullptr;
+        }
+    }
+    if (hasChildEffs_() != 0) {
+        if (mField9C != nullptr) {
+            reinterpret_cast<cf::CfObjectModel*>(mField9C)->CfObjectModel_detachEffectSlot(this);
+        }
+        if (mFieldA0 != nullptr) {
+            reinterpret_cast<cf::CfObjectModel*>(mFieldA0)->CfObjectModel_detachEffectSlot(this);
+        }
+        detachChildEf();
+    }
+    mTarget70 = 0;
+    mFlags68 &= 0x40000000;
+}
+} // namespace cf
+
 void cf::CfObjectModel::CfObjectModel_detachEffectSlot(void*) {}
 
 namespace cf {
@@ -195,6 +222,11 @@ void CfObjectEff::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 
 } // namespace cf
 
+// Slot 0xA8: pure forward to slot 0x9C (r4 stays live -> bctr tail call).
+void cf::CfObjectEff::CfObject_syncMoveTarget(const ml::CVec3* vec) {
+    CfObject_setMoveTargetVec(vec);
+}
+
 // Slot 0xB4: ground-snap through the base implementation, then copy the
 // position into the child.
 void cf::CfObjectEff::CfObject_snapMoveTarget(const ml::CVec3* src, float scale) {
@@ -205,6 +237,11 @@ void cf::CfObjectEff::CfObject_snapMoveTarget(const ml::CVec3* src, float scale)
     if (child == nullptr)
         return;
     child->mPos = *src;
+}
+
+// Slot 0xB8: pure forward to slot 0xB4 (r4/f1 stays live -> bctr tail call).
+void cf::CfObjectEff::CfObject_applyMoveOffset(const ml::CVec3* pos, float scale) {
+    CfObject_snapMoveTarget(pos, scale);
 }
 
 namespace cf {
@@ -598,47 +635,12 @@ bool cf::CfObjectEff::testFlagA4___(u16 flags) {
 
 
 
-// Slot 0xA8: pure forward to slot 0x9C (r4 stays live -> bctr tail call).
-void cf::CfObjectEff::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    CfObject_setMoveTargetVec(vec);
-}
-
-// Slot 0xB8: pure forward to slot 0xB4 (r4/f1 stay live -> bctr tail call).
-void cf::CfObjectEff::CfObject_applyMoveOffset(const ml::CVec3* pos, float scale) {
-    CfObject_snapMoveTarget(pos, scale);
-}
 
 void cf::CfObjectEff::CfObject_applyMoveYaw(float deg) { CfObject_syncMoveHead(deg); }
 
 void cf::CfObjectEff::CfObject_setMoveYaw(float value) { CfObject_setMoveHeadAngle(value); }
 
 
-namespace cf {
-void CfObjectEff::CfObject_releaseMoveTargets() {
-    if (mFieldB0 != nullptr) {
-        mFieldB0->releaseEffect(this);
-        mFieldB0 = nullptr;
-    }
-    if (mSubObj38 != nullptr) {
-        mSubObj38->resetFull();
-        if (mSubObj38 != nullptr) {
-            delete mSubObj38;
-            mSubObj38 = nullptr;
-        }
-    }
-    if (hasChildEffs_() != 0) {
-        if (mField9C != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mField9C)->CfObjectModel_detachEffectSlot(this);
-        }
-        if (mFieldA0 != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mFieldA0)->CfObjectModel_detachEffectSlot(this);
-        }
-        detachChildEf();
-    }
-    mTarget70 = 0;
-    mFlags68 &= 0x40000000;
-}
-} // namespace cf
 
 // absorb: split1 retail data sections
 // generated from retail object bytes (reloc-zeroed)

@@ -256,6 +256,8 @@ AnmScnRes::AnmScnRes(MEMAllocator* pAllocator, ResAnmScn res,
     }
 }
 
+AnmScnRes::~AnmScnRes() {}
+
 void AnmScnRes::SetFrame(f32 frame) {
     SetFrm(frame);
 

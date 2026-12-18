@@ -64,6 +64,12 @@ CMenuPTGaugePtmf sPTGaugeValueDispatch[] = {
     &CMenuPTGauge::PTGaugeIdlAct,
 };
 
+CMenuPTGauge::CMenuPTGauge(CScn* scene)
+    : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
+      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(0),
+      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
+CMenuPTGauge::~CMenuPTGauge() {}
+
 /**
  * Initialises the PT Gauge layout, loads five animations, binds the default
  * animation, registers the IScnRender render-before callback, and configures
@@ -119,6 +125,26 @@ void CMenuPTGauge::Init() {
     mScn->addRenderCB(this, 0xa, 0); // priority 0xa = HUD render layer
 
     mLayoutMem.validateHeap();
+}
+
+/**
+ * Teardown: wait for VI draw done, unregister the render callback, free the
+ * layout (polymorphic delete -> vtable+0x8 deleting-dtor dispatch with flag
+ * 1), release the layout memory region, and clear the global instance.
+ */
+void CMenuPTGauge::Term() {
+    CDeviceVI::waitForDrawDone();
+    mScn->removeRenderCB(this);
+
+    if (mLayout != NULL) {
+        // Retail re-checks the pointer before the deleting-dtor dispatch
+        // (dead doubled beq from D2-inlined-into-D1 shape).
+        delete mLayout;
+        mLayout = NULL;
+    }
+
+    mLayoutMem.deleteRegion();
+    spPTGaugeInstance = NULL;
 }
 
 /**
@@ -184,7 +210,8 @@ void CMenuPTGauge::Move() {
                     nw4r::lyt::Size size;
                     // Collapse the gauge pane using the zeroed gauge value.
                     f32 gaugeZero = 0.0f;
-                    size.width = (gaugeZero / 300.0f) * 128.0f;
+                    f32 ratio = gaugeZero / 300.0f;
+                    size.width = ratio * 128.0f;
                     size.height = pane->GetSize().height;
                     pane->SetSize(size);
                 }
@@ -321,37 +348,6 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-int getPTGaugeWord() {
-    return (int)spPTGaugeInstance;
-}
-CMenuPTGauge::~CMenuPTGauge() {}
-
-/**
- * Teardown: wait for VI draw done, unregister the render callback, free the
- * layout (polymorphic delete -> vtable+0x8 deleting-dtor dispatch with flag
- * 1), release the layout memory region, and clear the global instance.
- */
-void CMenuPTGauge::Term() {
-    CDeviceVI::waitForDrawDone();
-    mScn->removeRenderCB(this);
-
-    if (mLayout != NULL) {
-        // Retail re-checks the pointer before the deleting-dtor dispatch
-        // (dead doubled beq from D2-inlined-into-D1 shape).
-        delete mLayout;
-        mLayout = NULL;
-    }
-
-    mLayoutMem.deleteRegion();
-    spPTGaugeInstance = NULL;
-}
-
-
-CMenuPTGauge::CMenuPTGauge(CScn* scene)
-    : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
-      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(0),
-      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
-
 // Singleton factory: creates the PT Gauge on the work-thread heap, registers
 // it as a child of `parent`, and caches it in the global pointer. Returns
 // NULL when the gauge already exists.
@@ -364,6 +360,13 @@ CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene) {
     gauge->Regist(parent, false);
     return spPTGaugeInstance;
 }
+
+int getPTGaugeWord() {
+    return (int)spPTGaugeInstance;
+}
+
+
+
 void PTGaugeTickSP() {
     // When the gauge is active (phase 2) on the default action and the party
     // value hits 300, switch to the special action with a 300-frame counter.
@@ -378,12 +381,33 @@ void PTGaugeTickSP() {
         }
     }
 }
+// Gauge refresh
+// the gauge pane proportionally to the party value, then always dispatch the
+// per-state handler selected by mGaugeBase.
+void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
+    if (mLayout != NULL && mGaugeInit != partyVal) {
+        mGaugeInit = partyVal;
+        nw4r::lyt::Pane* pane =
+            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
+        if (pane != NULL) {
+            nw4r::lyt::Size size;
+            // 128.0f scaled by partyVal / 300.0f. The int->float cast expands
+            // to MWCC's 0x43300000/xoris magic (see MWCC_PATTERNS 7i).
+            size.width = 128.0f * ((float)partyVal / 300.0f);
+            size.height = pane->GetSize().height;
+            pane->SetSize(size);
+        }
+    }
+    (this->*sPTGaugeValueDispatch[mGaugeBase])(partyVal);
+}
+
 // The int->float conversions in this TU are plain casts; MWCC emits the
 // 0x4330000080000000 correction double as a compiler literal.
 
 // the .sdata2 double path, clamp at zero (resetting action/base state), then
 // when the value changed resize the gauge pane proportionally.
 void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
+    (void)4503601774854144.0; // pool the shared 2^52+2^31 conversion magic first
     s32 v = (s32)((f32)mSpecialGaugeTimer - 30.0f);
     mSpecialGaugeTimer = v;
     if (v < 0) {
@@ -470,31 +494,6 @@ after_five:
         }
     }
 }
-void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
-    // Advance the close animation one frame (result unused).
-    advanceAnimTransform(mAnimClose, 1.0f);
-
-    if ((float)partyVal >= 300.0f) {
-        mGaugeBase = 3;
-        mLayout->Animate(0);
-        mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimIdle);
-        mLayout->SetAnimationEnable(mAnimIdle, true);
-        mAnimIdle->SetFrame(0.0f);
-        mLayout->Animate(0);
-        playUISound(0x66);
-    } else {
-        if (partyVal < 200) {
-            mGaugeBase = 1;
-            mLayout->Animate(0);
-            mLayout->UnbindAllAnimation();
-            mLayout->BindAnimation(mAnimOpen);
-            mLayout->SetAnimationEnable(mAnimOpen, true);
-            mAnimOpen->SetFrame(0.0f);
-            mLayout->Animate(0);
-        }
-    }
-}
 // Close-action dispatch entry
 // reset the gauge base state to 1 and re-bind the open animation from frame 0
 // with SE 0x65.
@@ -536,25 +535,32 @@ void CMenuPTGauge::PTGaugeEntAct(s32 partyVal) {
     }
 }
 
-// Gauge refresh
-// the gauge pane proportionally to the party value, then always dispatch the
-// per-state handler selected by mGaugeBase.
-void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
-    if (mLayout != NULL && mGaugeInit != partyVal) {
-        mGaugeInit = partyVal;
-        nw4r::lyt::Pane* pane =
-            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
-        if (pane != NULL) {
-            nw4r::lyt::Size size;
-            // 128.0f scaled by partyVal / 300.0f. The int->float cast expands
-            // to MWCC's 0x43300000/xoris magic (see MWCC_PATTERNS 7i).
-            size.width = 128.0f * ((float)partyVal / 300.0f);
-            size.height = pane->GetSize().height;
-            pane->SetSize(size);
+void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
+    // Advance the close animation one frame (result unused).
+    advanceAnimTransform(mAnimClose, 1.0f);
+
+    if ((float)partyVal >= 300.0f) {
+        mGaugeBase = 3;
+        mLayout->Animate(0);
+        mLayout->UnbindAllAnimation();
+        mLayout->BindAnimation(mAnimIdle);
+        mLayout->SetAnimationEnable(mAnimIdle, true);
+        mAnimIdle->SetFrame(0.0f);
+        mLayout->Animate(0);
+        playUISound(0x66);
+    } else {
+        if (partyVal < 200) {
+            mGaugeBase = 1;
+            mLayout->Animate(0);
+            mLayout->UnbindAllAnimation();
+            mLayout->BindAnimation(mAnimOpen);
+            mLayout->SetAnimationEnable(mAnimOpen, true);
+            mAnimOpen->SetFrame(0.0f);
+            mLayout->Animate(0);
         }
     }
-    (this->*sPTGaugeValueDispatch[mGaugeBase])(partyVal);
 }
+
 // PTMF dispatch entry: advance the idle animation, then when the party value
 // drops below 300 switch the gauge base state to 2 and re-bind the close
 // animation from frame 0.

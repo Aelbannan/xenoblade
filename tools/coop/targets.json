@@ -35909,8 +35909,8 @@
       "size": "0x64",
       "unit": "kyoshin/cf/IResInfo",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -35920,8 +35920,8 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/IResInfo.cpp",
       "claim": null,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true,
       "notes": "[registry 2026-10-23: demoted REVALIDATION_REQUIRED/COMPILES -> ACTIVE: re-measured COMPILES 0.0% eq=inconclusive_smt_disabled; witness did not certify, not byte-identical]"
     },
@@ -35970,7 +35970,7 @@
       "unit": "kyoshin/cf/IResInfo",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -35980,7 +35980,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/IResInfo.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 95.769,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -65863,8 +65863,8 @@
       "size": "0x74",
       "unit": "kyoshin/code_800A3B24",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -65874,8 +65874,8 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/code_800A3B24.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-800a5974",
@@ -121309,7 +121309,7 @@
       "unit": "kyoshin/CUIWindowManager",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "source": "src/kyoshin/CUIWindowManager.cpp",
       "called_functions": [
@@ -121321,7 +121321,7 @@
       "callgraph_source": "build/us/asm/kyoshin/CUIWindowManager.s",
       "abi_helper_calls": [],
       "source_present": true,
-      "instruction_match": 81.8,
+      "instruction_match": 98.333,
       "equivalence_status": "inconclusive_smt_disabled",
       "legacy_status": "OPEN-ITEM"
     },
@@ -128370,13 +128370,13 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItem_rankVal",
-      "symbol": "CItem_rankVal__FUi",
+      "symbol": "CItem_rankVal__FUs",
       "address": "0x80156320",
       "size": "0x60",
       "unit": "kyoshin/cf/CItem",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -128385,8 +128385,8 @@
       "callgraph_source": "build/us/asm/kyoshin/cf/CItem.s",
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CItem.cpp",
-      "instruction_match": 76.458,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true,
       "notes": "[registry 2026-10-23: demoted REVALIDATION_REQUIRED/STRUCTURAL -> ACTIVE: re-measured STRUCTURAL 54.125% eq=inconclusive_smt_disabled; witness did not certify, not byte-identical]"
     },
@@ -128396,7 +128396,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItemRec_packFromBdat",
-      "symbol": "packFromBdat__8CItemRecFUlUlUlUl",
+      "symbol": "packFromBdat__8CItemRecFUlUsUlUl",
       "address": "0x80156380",
       "size": "0x14C",
       "unit": "kyoshin/cf/CItem",
@@ -129049,7 +129049,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItem_noop0",
-      "symbol": "setSlotSkill__Q22cf8ItemImplFP9CItemDataii",
+      "symbol": "setSlotSkill__Q22cf8ItemImplFP9CItemDataiUs",
       "address": "0x801573F0",
       "size": "0x4",
       "unit": "kyoshin/cf/CItem",
@@ -129262,7 +129262,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItemData_setSlotFamily",
-      "symbol": "setSlotSkill__Q22cf21ItemPurifyCrystalImplFP9CItemDataii",
+      "symbol": "setSlotSkill__Q22cf21ItemPurifyCrystalImplFP9CItemDataiUs",
       "address": "0x801577C4",
       "size": "0xB4",
       "unit": "kyoshin/cf/CItem",
@@ -129374,7 +129374,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItemData_setRowAndPack",
-      "symbol": "setSkillId__Q22cf21ItemPurifyKessyouImplFP9CItemDataUl",
+      "symbol": "setSkillId__Q22cf21ItemPurifyKessyouImplFP9CItemDataUs",
       "address": "0x801579FC",
       "size": "0x24",
       "unit": "kyoshin/cf/CItem",
@@ -130226,7 +130226,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItem_noop4",
-      "symbol": "setSkillId__Q22cf8ItemImplFP9CItemDataUl",
+      "symbol": "setSkillId__Q22cf8ItemImplFP9CItemDataUs",
       "address": "0x80158EA8",
       "size": "0x4",
       "unit": "kyoshin/cf/CItem",
@@ -131872,7 +131872,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItemParam_setIdAndRank",
-      "symbol": "setSkillId__Q22cf15ItemKessyouImplFP9CItemDataUl",
+      "symbol": "setSkillId__Q22cf15ItemKessyouImplFP9CItemDataUs",
       "address": "0x8015C534",
       "size": "0x48",
       "unit": "kyoshin/cf/CItem",
@@ -132409,7 +132409,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CItem_packSlotValRank",
-      "symbol": "setSlotSkill__Q22cf15ItemCrystalImplFP9CItemDataii",
+      "symbol": "setSlotSkill__Q22cf15ItemCrystalImplFP9CItemDataiUs",
       "address": "0x8015C6A0",
       "size": "0x4C",
       "unit": "kyoshin/cf/CItem",
@@ -143339,7 +143339,7 @@
       "unit": "kyoshin/cf/CfMapItemManager",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-80004350",
@@ -143353,7 +143353,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CfMapItemManager.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 92.5,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -188484,7 +188484,7 @@
       "unit": "kyoshin/CPartyStateWin",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-801fb3c8",
@@ -188497,7 +188497,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/CPartyStateWin.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 79.0,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -259698,14 +259698,14 @@
       "region": "us",
       "kind": "function",
       "milestone": "unassigned",
-      "function": "sinit_802930E0",
-      "symbol": "sinit_802930E0",
+      "function": "__sinit_\\CfAward_cpp",
+      "symbol": "__sinit_\\CfAward_cpp",
       "address": "0x802956DC",
       "size": "0x60",
-      "unit": "kyoshin/CSaveLoad",
+      "unit": "kyoshin/cf/CfAward",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8009ddec",
@@ -259716,9 +259716,9 @@
       "callgraph_status": "complete",
       "callgraph_source": "build/us/asm/kyoshin/CSaveLoad.s",
       "abi_helper_calls": [],
-      "source": "src/kyoshin/CSaveLoad.cpp",
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "source": "src/kyoshin/cf/CfAward.cpp",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {
@@ -386872,8 +386872,8 @@
       "size": "0x58",
       "unit": "CriWare/src/adx/wiirna/ax_rna",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-80004350"
@@ -386885,9 +386885,9 @@
       "abi_helper_calls": [],
       "source": "libs/CriWare/src/adx/wiirna/ax_rna.c",
       "declared_return": "i32",
-      "instruction_match": 90.227,
+      "instruction_match": 100.0,
       "source_present": true,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8039c3e0",
@@ -407345,7 +407345,7 @@
       "callgraph_source": "build/us/asm/CriWare/src/sofdec/sfdcore/sfd/sfd_tim.s",
       "abi_helper_calls": [],
       "source": "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c",
-      "instruction_match": 79.091,
+      "instruction_match": 85.152,
       "equivalence_status": "inconclusive_smt_disabled",
       "source_present": true
     },
@@ -474742,8 +474742,8 @@
       "size": "0x74",
       "unit": "monolib/src/work/CWorkControl",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "source": "libs/monolib/src/work/CWorkControl.cpp",
       "called_functions": [
@@ -474758,9 +474758,9 @@
       "callgraph_source": "build/us/asm/monolib/src/work/CWorkControl.s",
       "abi_helper_calls": [],
       "notes": "non-placeholder body present; marked via mark_implemented_bodies.py; decomp object byte-identical to retail; marked via mark_implemented_bodies.py --byte-identical",
-      "instruction_match": 98.966,
+      "instruction_match": 100.0,
       "source_present": true,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-80446364",
@@ -484896,13 +484896,13 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CDeviceFont::createFontInfo()",
-      "symbol": "createFontInfo__11CDeviceFontFv",
+      "symbol": "createFontInfo__11CDeviceFontFUlPv",
       "address": "0x80455A24",
       "size": "0xC4",
       "unit": "monolib/src/device/CDeviceFont",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-804575b0"
@@ -484914,8 +484914,8 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/device/CDeviceFont.cpp",
       "source_present": true,
-      "instruction_match": 97.857,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-80455ae8",
@@ -485122,13 +485122,13 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CDeviceFontInfoExt::CDeviceFontInfoExt()",
-      "symbol": "__ct__18CDeviceFontInfoExtFv",
+      "symbol": "__ct__18CDeviceFontInfoExtFUlPv",
       "address": "0x80457320",
       "size": "0x10C",
       "unit": "monolib/src/device/CDeviceFontInfoExt",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-80430478",
@@ -485145,7 +485145,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/device/CDeviceFontInfoExt.cpp",
       "source_present": false,
-      "instruction_match": 99.851,
+      "instruction_match": 100.0,
       "equivalence_status": "equivalent",
       "legacy_status": "OPEN_ITEM"
     },
@@ -485213,13 +485213,13 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CDeviceFontInfoExt::create()",
-      "symbol": "create__18CDeviceFontInfoExtFv",
+      "symbol": "create__18CDeviceFontInfoExtFUlPv",
       "address": "0x804575B0",
       "size": "0x5C",
       "unit": "monolib/src/device/CDeviceFontInfoExt",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "NOT_STARTED",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-804373f4",
@@ -485233,7 +485233,8 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/device/CDeviceFontInfoExt.cpp",
       "source_present": true,
-      "instruction_match": 100.0
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8045760c",
@@ -519797,7 +519798,7 @@
       "unit": "monolib/src/scn/CScn_80496B0C",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -519807,7 +519808,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/scn/CScn_80496B0C.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 99.667,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -521000,13 +521001,13 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CamMan_FindViewItemB",
-      "symbol": "getViewItem__13CScnCameraManFP5CView",
+      "symbol": "getViewItem__13CScnCameraManCFP5CView",
       "address": "0x8049F3A8",
       "size": "0x84",
       "unit": "monolib/src/scn/CScnCameraMan",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8049070c"
@@ -521018,8 +521019,8 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/scn/CScnCameraMan.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8049f42c",
@@ -548087,8 +548088,8 @@
       "size": "0x68",
       "unit": "monolib/src/core/code_804DEDA8",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -548098,8 +548099,8 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/core/code_804DEDA8.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-804e3ea4",

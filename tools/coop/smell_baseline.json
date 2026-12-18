@@ -1211,7 +1211,6 @@
   "src/kyoshin/CItemBoxGrid.cpp": {
    "deref_arith": 5,
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 1,
    "goto_count": 45,
    "ptr_arith": 12,
    "reinterpret_cast": 25,
@@ -1223,18 +1222,17 @@
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
    "deref_arith": 40,
-   "extern_c_nonlbl_decl": 1,
    "ptr_arith": 40,
    "reinterpret_cast": 4,
    "void_ptr": 20
   },
   "src/kyoshin/CItemBoxLine.cpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 6,
    "goto_count": 9,
    "pseudo_member": 1,
    "reinterpret_cast": 48,
    "self_params": 3,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "src/kyoshin/CKizunaTalkList.cpp": {
    "ptr_arith": 5,
@@ -2369,7 +2367,6 @@
    "void_ptr": 7
   },
   "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "reinterpret_cast": 12,
    "void_ptr": 2
   },

@@ -16,8 +16,8 @@
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-void SplitU32ToS16s(void*, u32);
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
+#include "kyoshin/CItemBoxGrid.hpp"
 
 
 // Small-data symbol (plain C++ extern; lives in another TU).

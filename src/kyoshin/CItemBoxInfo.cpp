@@ -30,10 +30,6 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/code_800B06A4.hpp"
 
-// Defined in CItemBoxGrid.cpp with an s16* parameter; every item-box unit
-// declares this void* form, so it cannot move into CItemBoxGrid.hpp until the
-// callers agree on one signature (followup CIB-CL5).
-extern "C" void SplitU32ToS16s(void*, u32);
 
 
 // 0xA8-byte detail record built by buildItemBoxNameRec for renderItemBoxKind3; only the
@@ -1802,67 +1798,6 @@ void CItemBoxInfo::StampSlotTex() {
         }
     }
 }
-// Local data shapes used by the ItemBox1 comparison renderer.
-struct D8ERenderQuad {
-    f32 values[8];
-};
-union D8EEntry {
-    CItemBoxCompRecord rec;
-    u32 words[13];
-    s16 halfWords[26];
-};
-struct D8EArmorEntry {
-    union {
-        u32 words[7];
-        s16 halfWords[14];
-        struct {
-            u16 _00;
-            u16 _02;
-            s16 etherDefense;
-            s16 physicalDefense;
-            u8 _08[0x14];
-        };
-    };
-};
-union D8EComparisonStorage {
-    D8EEntry weapon[4];
-    D8EArmorEntry armor[4];
-};
-struct D8EPartyData { u32 w[12]; };
-// Distinct type for the high-frame party band.
-// Retail high-frame band (butting 0x4330 temps at sp+2592):
-//   party@2352 (48B) | listB@2400 (96B) | listA@2496 (96B) = 240B -> base@2352.
-static inline void scaleArmorDefense(D8EArmorEntry& entry, s32 effect) {
-    f32 scale = 0.01f * (100.0f + (f32)effect);
-    entry.physicalDefense = (s16)(s32)((f32)entry.physicalDefense * scale);
-    entry.etherDefense = (s16)(s32)((f32)entry.etherDefense * scale);
-}
-
-static inline void applyArmorEffects(CItemBoxInfo* info, u16 member,
-                                     D8EArmorEntry& entry, u8 armorType) {
-    switch (armorType) {
-        case 3: {
-            s32 effect = info->GetCondStat(member, 0x0D);
-            if (effect != 0) scaleArmorDefense(entry, effect);
-            effect = info->GetCondStat(member, 0x24);
-            if (effect != 0) {
-                entry.etherDefense = (s16)(entry.etherDefense + (s16)effect);
-            }
-            break;
-        }
-        case 2: {
-            s32 effect = info->GetCondStat(member, 0x0C);
-            if (effect != 0) scaleArmorDefense(entry, effect);
-            break;
-        }
-        case 1: {
-            s32 effect = info->GetCondStat(member, 0x0B);
-            if (effect != 0) scaleArmorDefense(entry, effect);
-            break;
-        }
-    }
-}
-
 // Tint a stat row's value/label panes by the sign of the stat delta (red down,
 // green up, neutral otherwise). A macro: SetupDetail is past the auto-inline
 // budget, so an inline function is emitted out of line instead of expanded.
@@ -1919,12 +1854,6 @@ void CItemBoxInfo::Activate() {
     mActive = 1;
 }
 
-// Named views keep the item-stat calculations readable while leaving the
-// backing entry as a plain 13-word record, which is how MWCC copies it.
-#define w04 words[1]
-#define _0C words[3]
-#define _10 words[4]
-#define w14 halfWords[10]
 
 // Prefer labeled SDA symbols over float literals / parent+offset member decays
 // so bar formulas emit retail lfs relocs (0.01f/100.0f).
@@ -2169,7 +2098,6 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         case 8: slotId = charObj->equip.items[4]; break;
         }
         CItemData* item = (CItemData*)CItem_kindPtr(type, slotId);
-        D8EComparisonStorage comparisonStorage;
         if (type == 2) {
             // ---- weapon block (0x801E7300) ----
             // Member assign -> li r0,6 + trailing word. Open: retail e_cur@1916 /
@@ -3130,10 +3058,6 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
 }
 
 
-#undef w04
-#undef _0C
-#undef _10
-#undef w14
 
 s32 CItemBoxInfo::CalcBonus1(u16 b, s32 arg2, CItemData* d) {
     // MWCC emits the 0x4330/xoris int->float trick natively for the plain
@@ -4835,21 +4759,6 @@ void CItemBoxInfo2::Activate() {
 // Reconstructed from retail disassembly (build/us/asm/kyoshin/CItemBoxInfo.s).
 // NOTE: arg3 (r5) is dead in retail - clobbered by the prologue (lis r5, 0x4330).
 // ============================================================================
-// TU-local stat-object shapes (retail lha/lfs/lbz offsets from setupItemBox2Detail).
-union E43Entry {          // 0x34-byte item-stat entry (BuildCmpRecord output)
-    CItemBoxCompRecord rec;
-    struct {
-        u16 w00;
-        u16 _02;
-        u32 w04;                       // +0x04 value (u16 pairs read via lhz at +4/+6)
-        u8 _08[4];
-        u32 _0C;
-        u32 _10;
-        s16 w14;                       // +0x14 (delta-compared)
-        s16 _16;
-        u8 _18[0x34 - 0x18];
-    };
-};
 
 // Item-list entry: the out-of-line inline ctor (0x801EAD7C) and operator=
 // (0x801EAD60) follow SetupDetail, their first non-inlining user; an

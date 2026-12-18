@@ -367,7 +367,6 @@ u16 CItemBlock_getFlag120EC(int);
 // Layout text/colour setter used by the sort-menu page rebuild (refreshEIBSortTabs);
 // the 3rd/4th args are .sbss colour-table pairs referenced via sda21.
 // .sbss colour-table initialisers used by sinit_8028DAB0 (retail plain names).
-extern "C" void SplitU32ToS16s(void*, u32);
 
 extern GXColorS10 equipItemBox_sortMenuColorSrcTop;
 extern GXColorS10 equipItemBox_sortMenuColorSrcBottom;

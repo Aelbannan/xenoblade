@@ -5227,3 +5227,22 @@ Follow-ups (not done):
   those residuals.
 - `LayoutRootPaneView` stays: `Layout::GetRootPane()` costs 8 reg-swaps in GetSlotPos
   (measured earlier).
+
+Follow-up pass (CIB-CL7/CL8, 2026-12-18):
+- CL7: `SplitU32ToS16s(GXColorS10* dst, u32 rgba)` is now declared once in CItemBoxGrid.hpp
+  and defined with field stores (`dst->a/b/g/r`). The `void*`/`s16*` declarations in
+  CItemBoxLine.cpp, CArtsInfo.hpp, CEquipItemBox.hpp, CMCCrystalInfo.cpp,
+  CMenuKizunaTalk.cpp and CItemBoxInfo.cpp were dropped, with their `(short*)` casts. All
+  eight units are byte-identical.
+- CL8: the `D8EEntry`/`D8EArmorEntry`/`D8EComparisonStorage`/`D8ERenderQuad`/
+  `D8EPartyData`/`E43Entry` views, the `applyArmorEffects`/`scaleArmorDefense` helpers and
+  the `w04/_0C/_10/w14` alias macros were all dead (the one `comparisonStorage` local was
+  unused). Removing them is byte-identical: 107/110, extab MATCH.
+- The halfword-pair temporaries stay as they are. Two typed forms were tried and both miss:
+  - A `GXColorS10 args[2] = {{…}}` aggregate init: SetupSlotPanes shrinks 0x20.
+  - A 2-byte-aligned `struct { s16 x, y; }` pair copied by value: copies by halfword,
+    +4 bytes.
+  Retail's `sth;sth;lwz;stw` needs a 4-byte-aligned 2×s16 temp copied as a word. The
+  original aggregate is still unknown, possibly a 4-aligned math/ut pair type.
+- Still blocked: the `Layout*`→`Pane*` retype of `LayoutSetTextBoxInt`/`SetLayoutSelfText`.
+  `CMenuBattlePlayerState.cpp` (a caller) still holds another session's unledgered edits.

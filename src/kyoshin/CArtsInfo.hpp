@@ -194,7 +194,6 @@ struct CArtsItemInfo {
 // instead of the canonical u16 form in kyoshin/code_80135FDC_Bdat.hpp.
 // BdatGetU16ByTableKey/8013600C take byte-keyed lookups: retail masks the 3rd arg
 // to 8 bits at the call site, so the param is u8.
-extern "C" void SplitU32ToS16s(void*, u32);
 // setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Shared retail declaration (same signature as CItemBoxGrid.hpp - MWCC

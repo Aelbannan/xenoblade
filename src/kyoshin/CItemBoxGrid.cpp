@@ -5050,11 +5050,11 @@ void CopyVec4s(GXColorS10* dst, const GXColorS10* src) {
 }
 
 // Split a u32 into its four bytes, stored as shorts (big-endian order).
-extern "C" void SplitU32ToS16s(short* dst, unsigned long val) {
-    dst[3] = val & 0xFF;
-    dst[2] = (val >> 8) & 0xFF;
-    dst[1] = (val >> 16) & 0xFF;
-    dst[0] = (val >> 24) & 0xFF;
+void SplitU32ToS16s(GXColorS10* dst, u32 val) {
+    dst->a = val & 0xFF;
+    dst->b = (val >> 8) & 0xFF;
+    dst->g = (val >> 16) & 0xFF;
+    dst->r = (val >> 24) & 0xFF;
 }
 
 
@@ -5275,8 +5275,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
 }
 // Static initialization of color table entries.
 void sinit_801D1E30(void) {
-    SplitU32ToS16s((short*)&itemBoxGrid_slotLabelNeutralTop, 0);
-    SplitU32ToS16s((short*)&itemBoxGrid_slotLabelNeutralBottom, 0);
+    SplitU32ToS16s(&itemBoxGrid_slotLabelNeutralTop, 0);
+    SplitU32ToS16s(&itemBoxGrid_slotLabelNeutralBottom, 0);
     setGXColorS10(&itemBoxGrid_slotLabelUpTop, 0x79, 0x49, 0x07, 0x00);
     setGXColorS10(&itemBoxGrid_slotLabelUpBottom, 0xED, 0xCD, 0x83, 0x00);
     setGXColorS10(&itemBoxGrid_slotLabelDownTop, 0x1A, 0x43, 0x53, 0x00);
@@ -5285,8 +5285,8 @@ void sinit_801D1E30(void) {
     setGXColorS10(&itemBoxGrid_slotValueNeutralBottom, 0xD5, 0xB9, 0x78, 0x00);
     setGXColorS10(&itemBoxGrid_slotValueUpTop, 0x3D, 0x68, 0x78, 0x00);
     setGXColorS10(&itemBoxGrid_slotValueUpBottom, 0xC4, 0xE8, 0xEB, 0x00);
-    SplitU32ToS16s((short*)&itemBoxGrid_shopLabelNeutralTop, 0);
-    SplitU32ToS16s((short*)&itemBoxGrid_shopLabelNeutralBottom, 0);
+    SplitU32ToS16s(&itemBoxGrid_shopLabelNeutralTop, 0);
+    SplitU32ToS16s(&itemBoxGrid_shopLabelNeutralBottom, 0);
     setGXColorS10(&itemBoxGrid_shopLabelSelectedTop, 0x12, 0xA3, 0xE7, 0x00);
     setGXColorS10(&itemBoxGrid_shopLabelSelectedBottom, 0xFF, 0xFF, 0xFF, 0x00);
     setGXColorS10(&itemBoxGrid_shopValueSelectedTop, 0xB3, 0x09, 0xC0, 0x00);

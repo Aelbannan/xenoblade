@@ -33,7 +33,6 @@
 
 #include "kyoshin/cf/CfGameManager.hpp"  // CtrlRemote_SetSharedBit
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-extern "C" void SplitU32ToS16s(short*, unsigned long);
 
 // Defined later in this TU (retail symbol is unmangled).
 void checkKizunaGate(CMenuKizunaTalk* window);

@@ -38,19 +38,13 @@ extern u32 gCurFldMapRow;
 // Plain C-ABI helpers used by this TU.
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" void CItem_thunkAllocRecord(u32, u32);
-void* CItemBlock_getPtr20E8(void);
-extern "C" void CItemBlock_setCount(s32);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/CItemBoxGrid.hpp"
 extern "C" s32 CItemBlock_countEmpty(u32);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
 u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
-char* getErrMesText16(void);
-char* getErrMesText15(void);
 extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
-extern "C" void copyVEC3(void*, const void*);
-extern "C" u16 ArrayGet12(const u16*, u8);
-extern "C" void SplitU32ToS16s(void*, u32);
 
 // Item-box guard words and the fourteen static colour objects defined at the
 // foot of this TU (retail .sbss 0x806645D8..0x80664640).

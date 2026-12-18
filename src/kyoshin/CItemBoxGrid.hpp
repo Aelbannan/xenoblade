@@ -425,6 +425,8 @@ extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 char* getErrMesText16(void);
 char* getErrMesText15(void);
 int IsSkillItem(void*);
+// Unpacks an RGBA8 word into a GXColorS10 (one s16 per channel).
+extern "C" void SplitU32ToS16s(GXColorS10* dst, u32 rgba);
 extern "C" s32 RoundHalfAway0(float);
 u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);

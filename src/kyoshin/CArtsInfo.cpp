@@ -21,6 +21,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CItemBoxGrid.hpp"
 
 // Extern declarations for referenced symbols
 // Counter_TestBit is declared once in the owning header code_8025FB10.hpp.

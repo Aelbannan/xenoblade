@@ -3,6 +3,7 @@
 
 #include <harness_catalog.h>
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/coli/CColiMoverState.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
@@ -18,40 +19,29 @@ using ml::CVec3;
 
 // Cross-TU imports (monolib/coli code_804B59C8). C linkage keeps the retail
 // plain symbol names (MWCC would mangle C++-linkage declarations).
-extern "C" u32 Coli_IsSlotActive_ADA0(const char* self);
-extern "C" s32 launchRayScan(const char* self, const void* a, const void* b);
-extern "C" void obbVolumePass(const char* self, u32 a, u32 b, u32 c, u32 d);
+extern "C" s32 launchRayScan(CColiMoverState* self, const void* a, const void* b);
+extern "C" void obbVolumePass(CColiMoverState* self, u32 a, u32 b, u32 c, u32 d);
 
 // Cross-TU imports (monolib/coli collision manager entry points).
-extern "C" void beginColiPass(char* state, const f32* offset, u32 flags, int mode);
-extern "C" void beginLinkPass(char* state, const f32* offset, u32 flags, int mode);
-// (memberized: initColiMover -> CColiMoverState::initColiMover; declaration moved into class CColiMoverState)
+extern "C" void beginColiPass(CColiMoverState* state, const f32* offset, u32 flags, int mode);
+extern "C" void beginLinkPass(CColiMoverState* state, const f32* offset, u32 flags, int mode);
 
 // Cross-TU imports (monolib/coli ray/query passes; retail plain symbols).
-// Note: MWCC Wii/1.1 rejects extern "C" calls where all six arguments are
-// lvalues (10248); one argument is cast to an rvalue at each callsite.
 extern "C" {
-void segVolumePass(void* state, const void* a1, const void* a2,
+void segVolumePass(CColiMoverState* state, const void* a1, const void* a2,
                    u32 a3, u32 a4, u32 a5);
-void updownRayPass(void* state, const void* pos, u32 filterA,
+void updownRayPass(CColiMoverState* state, const void* pos, u32 filterA,
                    u32 mode, u32 flag, f32 rayLen, f32 yBound);
-void updownRayFlag(char* state, const ml::CVec3* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
+void updownRayFlag(CColiMoverState* state, const ml::CVec3* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
 void ScnEnvLgt_noopF59C(void* obj, void* other);
 
-s32 scanVertQuery(void* state, const void* src, void* dst, f32* angle, u32 flagsA,
+s32 scanVertQuery(CColiMoverState* state, const void* src, void* dst, f32* angle, u32 flagsA,
                   u32 flagsB, f32 yOff, f32 yRange);
 }
 extern u8 ScnResValidateCrossingEnabled;
 
 void operator delete(void* ptr) throw();
 
-extern char lbl_eu_8065F32C[];
-
-// lbl_eu_8065F32C is a CColiMoverState (full layout in coli/code_804B59C8.cpp);
-// this TU only needs its reset member.
-struct CColiMoverState {
-    void initColiMover();
-};
 
 // .sdata2 constants (retail .sdata2 pool; see owning absorb/typed defs in the defining TU).
 extern const f32 lbl_eu_8066AF24;
@@ -73,11 +63,6 @@ extern u32 ScnResMoveThreshold;
 
 // nw4r math/db helpers (retail plain symbols; C linkage keeps them unmangled).
 
-// Object holding a pointer to the per-entry scale/pair table at 0x4C.
-struct ScnTblObj {
-    u8 field_0x00[0x4C];
-    f32* field_0x4C;
-};
 
 struct ScnRmObj {
     u32 field_0x00;
@@ -89,7 +74,7 @@ struct ScnRmObj {
 void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
     if (obj != NULL) {
         obj->field_0x00 = 0;
-        reinterpret_cast<CColiMoverState*>(lbl_eu_8065F32C)->initColiMover();
+        sColiMoverState.initColiMover();
         if (flags > 0) {
             ::operator delete(obj);
         }
@@ -194,7 +179,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         e->mid.y += cur.y;
         e->mid.z += cur.z;
         e->mid.y += moveY;
-        beginColiPass(lbl_eu_8065F32C, &base.x, 0, 1);
+        beginColiPass(&sColiMoverState, &base.x, 0, 1);
         if (sColiHitCount == 0) {
             continue;
         }
@@ -306,9 +291,9 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
 // Begin a registration pass over the scene resources.
 s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select) {
     if (select != 0) {
-        beginColiPass(lbl_eu_8065F32C, offset, flags, mode);
+        beginColiPass(&sColiMoverState, offset, flags, mode);
     } else {
-        beginLinkPass(lbl_eu_8065F32C, offset, flags, mode);
+        beginLinkPass(&sColiMoverState, offset, flags, mode);
     }
     return sColiHitCount;
 }
@@ -317,26 +302,26 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 // shared entry count.
 s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
                   u32 flag) {
-    segVolumePass((void*)lbl_eu_8065F32C, start, end, filterA, filterB, flag);
+    segVolumePass(&sColiMoverState, start, end, filterA, filterB, flag);
     return sColiHitCount;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
 s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound) {
-    updownRayPass((void*)lbl_eu_8065F32C, pos, filterA, mode, flag, rayLen, yBound);
+    updownRayPass(&sColiMoverState, pos, filterA, mode, flag, rayLen, yBound);
     return sColiHitCount;
 }
 
 void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
-    obbVolumePass(lbl_eu_8065F32C, a1, a2, a3, a4);
+    obbVolumePass(&sColiMoverState, a1, a2, a3, a4);
 }
 
 // Run the mover ray pass variant, then project the tracked position when
 // any resource entry is active.
 s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
                             f32 yBound) {
-    updownRayFlag(lbl_eu_8065F32C, pos, filter, mode, rayLen, yBound);
+    updownRayFlag(&sColiMoverState, pos, filter, mode, rayLen, yBound);
     if (sColiHitCount != 0) {
         return ScnRes_ProjectTracked(out);
     }
@@ -348,16 +333,16 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
 
 
 s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
-    return launchRayScan(lbl_eu_8065F32C, from, to);
+    return launchRayScan(&sColiMoverState, from, to);
 }
 
 s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                                       f32 yRange) {
-    return scanVertQuery(lbl_eu_8065F32C, src, dst, angle, flagsA, flagsB, yOff, yRange);
+    return scanVertQuery(&sColiMoverState, src, dst, angle, flagsA, flagsB, yOff, yRange);
 }
 
 u32 ScnRes_IsStateActive_E4A0() {
-    return Coli_IsSlotActive_ADA0(lbl_eu_8065F32C);
+    return sColiMoverState.hasRayTable();
 }
 
 s32 ScnRes_GetEntryCount_E4AC() {
@@ -389,9 +374,9 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
     u8 code = ((ScnResourceEntry*)sColiHitList)[index].tri->field_0x0F;
     if (code != 0) {
         s32 sel = code - 1;
-        dst[0] = ((ScnTblObj*)lbl_eu_8065F32C)->field_0x4C[sel * 2];
+        dst[0] = sColiMoverState.field_0x4C[sel * 2];
         dst[1] = lbl_eu_8066AF24;
-        dst[2] = ((ScnTblObj*)lbl_eu_8065F32C)->field_0x4C[sel * 2 + 1];
+        dst[2] = sColiMoverState.field_0x4C[sel * 2 + 1];
         return 1;
     }
     return 0;
@@ -435,15 +420,6 @@ void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
 
 
 
-// Collision-manager state object (lbl_eu_8065F32C) array pointers.
-struct ScnStateObj2 {
-    u8 field_0x00[0x18];
-    ml::CVec3* vertsA;   // 0x18
-    s16* shortVerts;     // 0x1C
-    u8 field_0x20[0x24 - 0x20];
-    ml::CVec3* vertsB;   // 0x24
-    u32* table;          // 0x28 - mask table read by EDFC/EE54/EEAC
-};
 
 // Project the tracked height position onto the triangle of resource entry 0,
 // resolving the closest point across the three edge pairs. Returns 1 when a
@@ -455,10 +431,10 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 
     ScnResourceEntry* e = (ScnResourceEntry*)sColiHitList;
     ScnTriInfo* info = e->tri;
-    ScnStateObj2* st = (ScnStateObj2*)lbl_eu_8065F32C;
+    CColiMoverState* st = &sColiMoverState;
 
     // Vertex 0 lives in an s16 buffer; convert via double scaling.
-    const s16* sv = (const s16*)((char*)st->shortVerts + info->vtxIdx * 6);
+    const s16* sv = st->field_0x1C[info->vtxIdx];
     ml::CVec3 pos;
     pos.x = (f32)((f64)sv[0] * 6.1035156e-05f);
     pos.y = (f32)((f64)sv[1] * 6.1035156e-05f);
@@ -486,11 +462,11 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
         cb = 1;
     }
 
-    const ml::CVec3* va = &st->vertsA[info->idxA];
-    const ml::CVec3* vb = &st->vertsA[info->idxB];
-    const ml::CVec3* vc = &st->vertsB[info->idxC];
-    const ml::CVec3* vd = &st->vertsB[info->idxD];
-    const ml::CVec3* ve = &st->vertsB[info->idxE];
+    const ml::CVec3* va = &st->field_0x18[info->idxA];
+    const ml::CVec3* vb = &st->field_0x18[info->idxB];
+    const ml::CVec3* vc = &st->field_0x24[info->idxC];
+    const ml::CVec3* vd = &st->field_0x24[info->idxD];
+    const ml::CVec3* ve = &st->field_0x24[info->idxE];
 
     // Component deltas of each triangle corner against q on both axes.
     f32 ax[3] = { va->x, va->y, va->z };
@@ -605,7 +581,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
     ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
-    u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
+    u32* table = sColiMoverState.field_0x28;
     u32 sel = entries[index].tri->field_0x12;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
@@ -622,7 +598,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
         ScnResourceEntry* p = (ScnResourceEntry*)sColiHitList;
-        u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
+        u32* table = sColiMoverState.field_0x28;
         for (; count > 0; --count) {
             u32 sel = p->tri->field_0x12;
             if (flags & table[sel]) {
@@ -640,7 +616,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 // 'flags' (result shifted left by one like retail).
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
-    u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
+    u32* table = sColiMoverState.field_0x28;
     u32 sel = entries[index].tri->field_0x12;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }

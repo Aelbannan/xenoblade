@@ -5897,3 +5897,23 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   statement temps %2190/%2196 (or adds edges to unrelated temps). gc2 numbers all named locals before statements,
   so no source shape gives that. Widening to the whole locals block (%32..%399) is worse (4 wrong). So the 11
   nodes alone can't explain retail's order; the difference is spread wider than the model can search. Stays parked at 57.
+
+## CColiMoverState shared header (2026-12-18)
+
+- The 0xC4 .bss global (was `lbl_eu_8065F32C`, now `sColiMoverState`) had six per-TU views (`ScnResData` x2,
+  `ScnResDataEx`, `ScnTblObj`, `ScnStateObj2`, `ColiObj`, `CColiObj2`, `CColiScan`, two `CColiMoverState` stubs).
+  They are folded into `monolib/coli/CColiMoverState.hpp` with every word typed from the `Coli_ParseChunks`
+  chunk switch, `installRayTables`, `Coli_StoreRange` and the coli walkers. Byte-identical in all four units.
+  Three project-named free functions taking the state first became members (`hasTriTree`, `hasRayTable`,
+  `installRayTables`); the names were invented, so this is the faithful shape.
+- Open: the class probably has a constructor/destructor pair. `sinit_804BADB4` keeps the object address in r31
+  across reset / clear 0x60 / initColiMover, the way an inlined constructor keeps `this`, and `__dt__804B5AD0`'s
+  doubled null test is MWCC's inlined base-dtor guard (`ColiQuery_Reset` reads as the base ctor/dtor body;
+  `__dt__804B5A7C` is the out-of-line base dtor). A plain `obj = &sColiMoverState` rematerializes the address,
+  so the hand sinit keeps a cast local. Doing it properly means a base class + ctor/dtor and a compiler-generated
+  sinit, which also points at the global being defined in coli/code_804B59C8 (the sinit lives there) rather than
+  scn/code_804BC9EC. Needs .bss ownership evidence before moving it.
+- IRO trigger found: an aligned(1) sweep over the shared class across all four units flips exactly
+  {Coli_ParseChunks, resolveHitFwd, resolveHitBwd} for `field_0x20` and no ✓ function. With `u8* field_0x20 ALIGN(4)`,
+  Coli_ParseChunks reaches retail size and goes ✓ once it writes `sColiMoverState.field` directly. resolveHitBwd
+  reaches retail size (objdiff 63.0 -> 67.5) and resolveHitFwd goes 84.2 -> 86.9. Both are left for a later pass.

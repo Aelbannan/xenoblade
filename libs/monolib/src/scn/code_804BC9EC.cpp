@@ -12,43 +12,10 @@ namespace math { f32 FrSqrt(f32 x); }
 namespace db { void Warning(const char*, int, const char*, ...); }
 }
 
-// Extended ScnResData with named fields for offsets 0x00-0x60.
-// Layout-compatible with ScnResData from the header.
-struct ScnResDataEx {
-    u8* field_0x00;  // set by Coli_RebiasIndices (base + src[1])
-    u8* field_0x04;  // set by Coli_RebiasIndices (base + src[2])
-    u8* field_0x08;  // set by Coli_RebiasIndices (base + src[3])
-    u8 field_0x0C[0x14 - 0x0C];
-    u8* field_0x14;  // base pointer to parsed data
-    u8* field_0x18;  // entry type 1
-    u8* field_0x1C;  // entry type 3
-    u8* field_0x20;  // entry type 2
-    u8* field_0x24;  // entry type 5
-    u8* field_0x28;  // entry type 4
-    u8* field_0x2C;  // entry type 0: data + 0x20
-    u8* field_0x30;  // entry type 0: data + 0x20 (same as 0x2C)
-    u8* field_0x34;  // entry type 0: data pointer
-    u8* field_0x38;  // entry type 6
-    u8* field_0x3C;  // entry type 7
-    u8* field_0x40;  // entry type 8
-    u8 field_0x44[0x48 - 0x44];
-    u8* field_0x48;  // entry type 9
-    u8* field_0x4C;  // entry type 12
-    u8 field_0x50[0x60 - 0x50];
-    u8* field_0x60;  // array of 0xE0-byte elements
-    u8 field_0x64[0x6C - 0x64];
-    u32 field_0x6C;    // entry type 0: u16 count
-    u32 field_0x70;    // entry type 7: u16 value
-    u8 field_0x74[0x78 - 0x74];
-    int count;         // 0x78
-};
-
-
 // Additional extern function declarations (retail symbols are plain C
 // names - no C++ mangling suffix on the retail reloc targets).
 void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
-void Coli_InstallDataPtrs_74F0(ScnResData* res, u8* data);
-extern "C" void allocMoverTbl(ScnResData* res, u8* data, u16 param);
+extern "C" void allocMoverTbl(CColiMoverState* res, CColiInEntry* input, int count);
 u32* Coli_GetWorkBase_5A70(void);
 
 // Vertex: 12 bytes (3 floats: x, y, z)
@@ -114,13 +81,12 @@ extern u8 lbl_eu_8065F418[0x10];
 
 void* getScnHandle() { return &lbl_eu_80665968; }
 
-// Retail compiled this function with the IR optimizer off: with IRO forced
-// off (patched Wii 1.1 compiler) this source reproduces retail's instruction
-// sequence exactly (per-case entry address, lhzx switch, i + byte-offset
-// induction pair). The trigger that disables IRO here is not identified yet.
+// Compiled without the IR optimizer (per-case entry address, lhzx switch,
+// i + byte-offset induction pair): the aligned CColiMoverState::field_0x20
+// written below is what turns it off.
 int Coli_ParseChunks(void* outStruct, void* data) {
     *(u32*)outStruct = 0;
-    reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
+    sColiMoverState.initColiMover();
 
     ScnIdFile* file = (ScnIdFile*)data;
     if (file != NULL) {
@@ -131,8 +97,7 @@ int Coli_ParseChunks(void* outStruct, void* data) {
         }
 
         if (file->magic == 'IDDE' && file->version == 0x3EA) {
-            ScnResDataEx* res = (ScnResDataEx*)&lbl_eu_8065F32C;
-            res->field_0x14 = (u8*)file;
+            sColiMoverState.field_0x14 = (u8*)file;
 
             u16 entryCount = file->numEntries;
             ScnResEntry* entries = file->entries;
@@ -140,51 +105,51 @@ int Coli_ParseChunks(void* outStruct, void* data) {
                 switch (entries[i].type) {
                 case 1: {
                     u8* dataPtr = (u8*)file + entries[i].offset;
-                    res->field_0x2C = dataPtr + 0x20;
-                    res->field_0x30 = dataPtr + 0x20;
-                    res->field_0x6C = entries[i].field_0x2;
-                    res->field_0x34 = dataPtr;
+                    sColiMoverState.field_0x2C = (CColiMover*)(dataPtr + 0x20);
+                    sColiMoverState.field_0x30 = (CColiMover*)(dataPtr + 0x20);
+                    sColiMoverState.field_0x6C = entries[i].field_0x2;
+                    sColiMoverState.field_0x34 = (CColiLink*)dataPtr;
                     break;
                 }
                 case 5:
-                    res->field_0x18 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x18 = (ml::CVec3*)((u8*)file + entries[i].offset);
                     break;
                 case 6:
-                    res->field_0x20 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x20 = (u8*)file + entries[i].offset;
                     break;
                 case 7:
-                    res->field_0x1C = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x1C = (s16 (*)[3])((u8*)file + entries[i].offset);
                     break;
                 case 8:
-                    res->field_0x28 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x28 = (u32*)((u8*)file + entries[i].offset);
                     break;
                 case 0x10:
-                    res->field_0x24 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x24 = (ml::CVec3*)((u8*)file + entries[i].offset);
                     break;
                 case 2:
-                    res->field_0x38 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x38 = (CColiEntry12*)((u8*)file + entries[i].offset);
                     break;
                 case 0xB:
-                    res->field_0x3C = (u8*)file + entries[i].offset;
-                    res->field_0x70 = entries[i].field_0x2;
+                    sColiMoverState.field_0x3C = (CColiQuery*)((u8*)file + entries[i].offset);
+                    sColiMoverState.field_0x70 = entries[i].field_0x2;
                     break;
                 case 0xC:
-                    res->field_0x40 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x40 = (CColiVolEntry*)((u8*)file + entries[i].offset);
                     break;
                 case 0xD:
-                    res->field_0x48 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x48 = (u8*)file + entries[i].offset;
                     break;
                 case 0xA:
-                    Coli_RebiasIndices((int*)&lbl_eu_8065F32C, (int)file, (int*)((u8*)file + entries[i].offset));
+                    Coli_RebiasIndices((int*)&sColiMoverState, (int)file, (int*)((u8*)file + entries[i].offset));
                     break;
                 case 0x11:
-                    Coli_InstallDataPtrs_74F0(&lbl_eu_8065F32C, (u8*)file + entries[i].offset);
+                    sColiMoverState.installRayTables((u8*)file + entries[i].offset);
                     break;
                 case 0x12:
-                    res->field_0x4C = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x4C = (f32*)((u8*)file + entries[i].offset);
                     break;
                 case 0x13:
-                    allocMoverTbl(&lbl_eu_8065F32C, (u8*)file + entries[i].offset, entries[i].field_0x2);
+                    allocMoverTbl(&sColiMoverState, (CColiInEntry*)((u8*)file + entries[i].offset), entries[i].field_0x2);
                     break;
                 }
             }
@@ -196,28 +161,27 @@ int Coli_ParseChunks(void* outStruct, void* data) {
     return 0;
 }
 
-// tail calls with &lbl_eu_8065F32C (retail: lis;addi;b callee); callees are
-// extern "C" in monolib/scn/code_804BC9EC.hpp
-void ScnData_FwdBC9A0() { Coli_CheckFlag((u32*)&lbl_eu_8065F32C); }
+// tail calls with &sColiMoverState (retail: lis;addi;b callee)
+void ScnData_FwdBC9A0() { sColiMoverState.hasTriTree(); }
 
 void resetScnData(void* p) {
     *(u32*)p = 0;
-    reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
+    sColiMoverState.initColiMover();
 }
 
-extern "C" void ScnData_FwdB7D9C(void* unused, int a) { clrSeenBitTbl((int)(uintptr_t)&lbl_eu_8065F32C, a); }
+extern "C" void ScnData_FwdB7D9C(void* unused, int a) { clrSeenBitTbl((int)(uintptr_t)&sColiMoverState, a); }
 
-extern "C" void ScnData_FwdB7DD4() { setSeenBitTbl(&lbl_eu_8065F32C); }
+extern "C" void ScnData_FwdB7DD4() { setSeenBitTbl(&sColiMoverState); }
 
-extern "C" void updateMoverSt(ScnResData* res);
-extern "C" void ScnData_FwdB7E0C() { updateMoverSt(&lbl_eu_8065F32C); }
+extern "C" void updateMoverSt(CColiMoverState* res);
+extern "C" void ScnData_FwdB7E0C() { updateMoverSt(&sColiMoverState); }
 
-void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&lbl_eu_8065F32C, a); }
+void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&sColiMoverState, a); }
 
-void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&lbl_eu_8065F32C, a); }
+void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&sColiMoverState, a); }
 
 extern "C" void ScnData_FwdB80CC() {
-    getMoverEntry(&lbl_eu_8065F32C);
+    getMoverEntry(&sColiMoverState);
 }
 
 // Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while
@@ -228,7 +192,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
     // attempts.jsonl "Coli_RenderChunks ANALYZED"):
     //  - viewData (r4): view matrix, 12 f32 (cam pos at [3],[7],[11])
     //  - renderParams (r5): Mtx44 projection, 16 f32
-    ScnResDataEx* res = (ScnResDataEx*)&lbl_eu_8065F32C;
+    CColiMoverState* res = &sColiMoverState;
     u8* base = res->field_0x14;
     if (base == NULL) {
         return;
@@ -510,7 +474,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 void sinit_804BD8A0() {
     lbl_eu_80665968[0] = 0;
-    reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
+    sColiMoverState.initColiMover();
     u32* const obj = lbl_eu_80665968;
     void* (*const dtor)(ScnRmObj*, s32) = &__dt__804BD8E8;
     u8* const reg = lbl_eu_8065F418;
@@ -520,12 +484,12 @@ void sinit_804BD8A0() {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x8065F32C-0x8065F418 (0xEC, align 4): the scene-resource data
 // block and its two tail objects (retail spans 0xC4 / 0xC / 0x1C). The 0xC4
-// block (incl. its anonymous tail) is modeled entirely by ScnResData.
+// block is the collision mover state (monolib/coli/CColiMoverState.hpp).
 // NOTE: retail .bss section align is 4 but MWCC emits 8 here even with
 // explicit align(4) on all three objects (probed 2026-10-03: still 2**3),
 // so the align half of this section is currently unreachable from source;
 // cf. kyoshin/cf/CfCam.o, whose retail .bss is likewise align 4.
-ScnResData lbl_eu_8065F32C;
+CColiMoverState sColiMoverState;
 ColiQueryVec lbl_eu_8065F3F0;
 ColiQueryBounds sColiQueryBounds;
 

@@ -59,19 +59,19 @@
    "void_ptr": 4
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
-   "extern_c_nonlbl_decl": 10,
-   "extern_c_nonlbl_def": 14,
+   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_def": 13,
    "pseudo_member": 2,
    "reinterpret_cast": 2,
-   "self_params": 23,
-   "void_ptr": 8
+   "self_params": 19,
+   "void_ptr": 7
   },
   "libs/monolib/src/coli/code_804BAE10.cpp": {
    "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 6,
+   "extern_c_nonlbl_def": 5,
    "pseudo_member": 2,
    "reinterpret_cast": 21,
-   "self_params": 74,
+   "self_params": 55,
    "void_ptr": 2
   },
   "libs/monolib/src/core/CArcItem.cpp": {},
@@ -709,18 +709,16 @@
   },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 5,
    "pseudo_member": 1,
    "ptr_arith": 7,
-   "reinterpret_cast": 3,
    "void_ptr": 6
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "pseudo_member": 4,
    "ptr_arith": 1,
-   "reinterpret_cast": 1,
-   "self_params": 3,
+   "self_params": 2,
    "void_ptr": 11
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
@@ -3815,6 +3813,14 @@
    "to": 1,
    "date": "2026-12-18",
    "reason": "CScnItemId data retyped u32 -> void* (2026-12-18): the value is the map's chunked collision/id file (optionally \"WPOI\"-wrapped \"IDDE\" chunk file, parsed by Coli_ParseChunks; loaded untyped by CfRes), stored as CScnItemId::mResData and returned by getResData. The u32 typing and the Ul mangled names were this project's guesses; the pointer is opaque resource data with no nw4r type, so void* is the faithful pass-through type."
+  },
+  {
+   "tu": "libs/monolib/src/scn/code_804BC9EC.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 2,
+   "to": 5,
+   "date": "2026-12-18",
+   "reason": "Reclassification, not a new extern \"C\": the 0xC4 collision mover-state global lbl_eu_8065F32C was named sColiMoverState and typed (CColiMoverState.hpp). The three existing extern \"C\" forwarders ScnData_FwdB7D9C/B7DD4/B7E0C pass &sColiMoverState, so the scanner moves them from the lbl bucket (3 -> 0) to the non-lbl def bucket (2 -> 5); the file's extern \"C\" total stays 12. Their C linkage is shared with ~10 caller TUs whose prototypes disagree (u8/int/s32 args), so converting them to C++ linkage is a separate cross-TU cleanup."
   }
  ]
 }

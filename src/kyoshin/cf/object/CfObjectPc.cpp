@@ -250,8 +250,12 @@ void cf::CfObjectPc::dispatchPlayerBranch() {
 // 7 and 0xE, gauge 100).
 void cf::CfObjectPc::resetActionTable() {
     resetEntries();
-    storeEntry(0, 1, 0, 6, 0, 0, 7, 0, 0, 0, 2, 100, 0);
-    storeEntry(1, 1, 0, 6, 0, 0, 0xE, 0, 0, 0, 2, 100, 0);
+    storeEntry(0, 1, cf::CAIActionEntry::AI_ACTION_QUERY_0, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
+               cf::CAIActionEntry::AI_ACTION_FILTER_0, cf::CAIActionEntry::AI_ACTION_CANDIDATE_0,
+               7, 0, 0, 0, cf::CAIActionEntry::AI_ACTION_TYPE_2, 100, 0);
+    storeEntry(1, 1, cf::CAIActionEntry::AI_ACTION_QUERY_0, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
+               cf::CAIActionEntry::AI_ACTION_FILTER_0, cf::CAIActionEntry::AI_ACTION_CANDIDATE_0,
+               0xE, 0, 0, 0, cf::CAIActionEntry::AI_ACTION_TYPE_2, 100, 0);
 }
 
 void cf::CfObjectPc::setupActionTable() {

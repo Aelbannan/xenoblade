@@ -775,7 +775,7 @@ static void initCol6CamBlocks(CCol6System* sys) {
 CCol6System::CCol6System(CProcess* parent)
     : mScn(reinterpret_cast<CScn*>(parent)), mFileHandle(0), mAnim90(0),
       mAnim94(0), mAnim98(0), mAnim9C(0), mFlagA0(0), mFlagA1(0),
-      mFieldA2(0), mFieldA4(0), mCurPlayer(0), mPadA5_1(0), mCur1(0), mCur2(0),
+      mFieldA2(0), mFieldA4(CCol6System::COL6_SYS_STATE_0), mCurPlayer(0), mPadA5_1(0), mCur1(0), mCur2(0),
       mSysWin1(0), mSysWin2(0) {
     initCol6CamBlocks(this);
 }
@@ -841,7 +841,7 @@ void CCol6System::Term() {
     sCol6InviteInstance = 0;
 }
 
-// CCol6System::Move() - main state machine (mFieldA4 switch, states 0..0x27):
+// CCol6System::Move() - main state machine (mFieldA4 switch, states 0..0x28):
 // anim-wait states drive the four layout anims and reposition the cursors,
 // input states dispatch to the item-box handlers, and the camera/fade states
 // post the camera moves through the CfGameManager API. All states fall
@@ -853,25 +853,25 @@ void CCol6System::Move() {
     }
 
     switch (mFieldA4) {
-    case 0:
-        mFieldA4 = 1;
+    case CCol6System::COL6_SYS_STATE_0:
+        mFieldA4 = CCol6System::COL6_SYS_STATE_1;
         playUISound(0x6d);
         break;
 
-    case 1:
+    case CCol6System::COL6_SYS_STATE_1:
         // Out anim finished: swap the pair and open the box.
         if (advanceAnimTransform(mAnim90, 1.0f) == 0) break;
-        mFieldA4 = 2;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_2;
         mLayout->SetAnimationEnable(mAnim98, 0);
         mLayout->SetAnimationEnable(mAnim9C, 0);
         mLayout->SetAnimationEnable(mAnim90, 0);
         mLayout->SetAnimationEnable(mAnim94, 1);
         break;
 
-    case 2:
+    case CCol6System::COL6_SYS_STATE_2:
         // In anim finished: position the player-selection cursor.
         if (advanceAnimTransform(mAnim94, 1.0f) == 0) break;
-        mFieldA4 = 3;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_3;
         mCur1.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos;
@@ -879,7 +879,7 @@ void CCol6System::Move() {
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
-            if (mFieldA4 >= 6) {
+            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
             } else {
                 sprintf(buf, "txt_%02d", mCurPlayer + 1);
@@ -892,21 +892,21 @@ void CCol6System::Move() {
         }
         break;
 
-    case 3:
+    case CCol6System::COL6_SYS_STATE_3:
         col6PadHandle(this);
         break;
 
-    case 4:
+    case CCol6System::COL6_SYS_STATE_4:
         // In anim done: swap back and close.
         if (AnimRewindFrame(mAnim94, 1.0f) == 0) break;
-        mFieldA4 = 5;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_5;
         mLayout->SetAnimationEnable(mAnim94, 0);
         mLayout->SetAnimationEnable(mAnim98, 0);
         mLayout->SetAnimationEnable(mAnim9C, 0);
         mLayout->SetAnimationEnable(mAnim90, 1);
         break;
 
-    case 5:
+    case CCol6System::COL6_SYS_STATE_5:
         // Out anim done: resolve the target index from the player slot.
         if (AnimRewindFrame(mAnim90, 1.0f) == 0) break;
         mField60 = 0xff;
@@ -916,10 +916,10 @@ void CCol6System::Move() {
         mField64 = 1;
         break;
 
-    case 6:
+    case CCol6System::COL6_SYS_STATE_6:
         // Second-layer out anim: switch to the box anim and reset the cursor.
         if (advanceAnimTransform(mAnim98, 1.0f) == 0) break;
-        mFieldA4 = 7;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_7;
         mLayout->SetAnimationEnable(mAnim90, 0);
         mLayout->SetAnimationEnable(mAnim94, 0);
         mLayout->SetAnimationEnable(mAnim98, 0);
@@ -932,7 +932,7 @@ void CCol6System::Move() {
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
-            if (mFieldA4 >= 6) {
+            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
             } else {
                 sprintf(buf, "txt_%02d", mCurPlayer + 1);
@@ -945,21 +945,21 @@ void CCol6System::Move() {
         }
         break;
 
-    case 7:
+    case CCol6System::COL6_SYS_STATE_7:
         col6SwitchBox(this);
         break;
 
-    case 8:
+    case CCol6System::COL6_SYS_STATE_8:
         // Box anim done: resolve target.
         if (advanceAnimTransform(mAnim9C, 1.0f) == 0) break;
         mField60 = 0xff;
         mField64 = 1;
         break;
 
-    case 9:
+    case CCol6System::COL6_SYS_STATE_9:
         // Close the box: reset the player and position the cursor.
         if (AnimRewindFrame(mAnim98, 1.0f) == 0) break;
-        mFieldA4 = 3;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_3;
         mCurPlayer = 0;
         mCur1.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
@@ -968,7 +968,7 @@ void CCol6System::Move() {
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
-            if (mFieldA4 >= 6) {
+            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
             } else {
                 sprintf(buf, "txt_%02d", mCurPlayer + 1);
@@ -981,10 +981,10 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0xa:
+    case CCol6System::COL6_SYS_STATE_10:
         // Window 1 active: switch to the slot-selection state.
         if (mSysWin1.isActive() == 0) break;
-        mFieldA4 = 0xb;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_11;
         mPadA5_1 = 0;
         mCur2.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
@@ -993,7 +993,7 @@ void CCol6System::Move() {
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
-            if (mFieldA4 >= 6) {
+            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
             } else {
                 sprintf(buf, "txt_%02d", mCurPlayer + 1);
@@ -1006,20 +1006,20 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0xb:
+    case CCol6System::COL6_SYS_STATE_11:
         col6WinScroll(this);
         break;
 
-    case 0xc:
+    case CCol6System::COL6_SYS_STATE_12:
         // Window 1 active: confirm posts the item-box sync, up re-opens.
         if (mSysWin1.isActive() == 0) break;
         if ((s8)mPadA5_1 == 0) {
-            mFieldA4 = 0xd;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_13;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
             SyncBoxSlot_0EE4(mCurPlayer);
         } else {
-            mFieldA4 = 7;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_7;
             mCur1.SetVisible(1);
             if (mSysWin1.isOpened() != 0) {
                 nw4r::math::VEC3 pos;
@@ -1027,7 +1027,7 @@ void CCol6System::Move() {
                 mCur2.setRootPaneTranslate(&pos);
             } else {
                 char buf[0x20];
-                if (mFieldA4 >= 6) {
+                if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                     sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
                 } else {
                     sprintf(buf, "txt_%02d", mCurPlayer + 1);
@@ -1041,21 +1041,21 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0xd:
+    case CCol6System::COL6_SYS_STATE_13:
         col6DoOpenBox(this);
         break;
 
-    case 0xe:
+    case CCol6System::COL6_SYS_STATE_14:
         // Fade idle: resolve target and flag.
         if (getFadeMenu() != 0) break;
         mField60 = 0xff;
         mField64 = 1;
         break;
 
-    case 0xf:
+    case CCol6System::COL6_SYS_STATE_15:
         // Sound done: fade out and move the camera to the stored position.
         if (CfSoundMan_TouchSlotById(mFieldA2) != 0) break;
-        mFieldA4 = 0x10;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_16;
         CUICfManager_queueFadeMenu(2, 0, -1.0f, -1.0f,
                       -1.0f);
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
@@ -1064,8 +1064,8 @@ void CCol6System::Move() {
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x10:
-        mFieldA4 = 0x11;
+    case CCol6System::COL6_SYS_STATE_16:
+        mFieldA4 = CCol6System::COL6_SYS_STATE_17;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField180, mField184, 0);
         cf::CfGameManager::isEffectReady(
@@ -1074,23 +1074,23 @@ void CCol6System::Move() {
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x11:
+    case CCol6System::COL6_SYS_STATE_17:
         if (getFadeMenu() != 0) break;
-        mFieldA4 = 0x12;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_18;
         break;
 
-    case 0x12:
+    case CCol6System::COL6_SYS_STATE_18:
         if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = 0x13;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_19;
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
         cf::CfGameManager::isEffectReady(
             0, &mVec188, &mVec194, 0, 0.0f);
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x13:
+    case CCol6System::COL6_SYS_STATE_19:
         if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = 0x14;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_20;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField1B8, mField1BC, 0);
         cf::CfGameManager::isEffectReady(
@@ -1099,29 +1099,29 @@ void CCol6System::Move() {
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x14:
+    case CCol6System::COL6_SYS_STATE_20:
         Col6Win2_2C40(this);
         break;
 
-    case 0x15:
+    case CCol6System::COL6_SYS_STATE_21:
         // Fade idle: fade out and clear the block flags.
         {
             CCol6Fade* fade = getFadeMenu();
             if (fade == 0) break;
             if (isFadeActive(fade) != 0) break;
         }
-        mFieldA4 = 0xe;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_14;
         CUICfManager_queueFadeMenu(2, 0, -1.0f, -1.0f,
                       -1.0f);
         cf::CfGameManager::lookupEffectForResource(0, 0, 0);
         break;
 
-    case 0x16:
+    case CCol6System::COL6_SYS_STATE_22:
         OpenBox_2DB4();
         break;
 
-    case 0x17:
-        mFieldA4 = 0x18;
+    case CCol6System::COL6_SYS_STATE_23:
+        mFieldA4 = CCol6System::COL6_SYS_STATE_24;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField180, mField184, 0);
         cf::CfGameManager::isEffectReady(
@@ -1130,23 +1130,23 @@ void CCol6System::Move() {
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x18:
+    case CCol6System::COL6_SYS_STATE_24:
         if (getFadeMenu() != 0) break;
-        mFieldA4 = 0x19;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_25;
         break;
 
-    case 0x19:
+    case CCol6System::COL6_SYS_STATE_25:
         if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = 0x1a;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_26;
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
         cf::CfGameManager::isEffectReady(
             0, &mVec188, &mVec194, 0, 0.0f);
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x1a:
+    case CCol6System::COL6_SYS_STATE_26:
         if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = 0x1b;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_27;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField1B8, mField1BC, 0);
         cf::CfGameManager::isEffectReady(
@@ -1155,10 +1155,10 @@ void CCol6System::Move() {
         cf::CfGameManager::notifyCameraManager();
         break;
 
-    case 0x1b:
+    case CCol6System::COL6_SYS_STATE_27:
         // Window-2 join banner for the current player count.
         if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = 0x20;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_32;
         {
             u8 cnt = (u8)CtrlRemote_TouchBitByArg(0x802);
             char* s1 = BdatTouchStringCell("MNU_col6", "name",
@@ -1173,11 +1173,11 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0x1c:
+    case CCol6System::COL6_SYS_STATE_28:
         col6Win2Count(this);
         break;
 
-    case 0x1d:
+    case CCol6System::COL6_SYS_STATE_29:
         // Window 2 active: pad-confirm closes it; otherwise reopen.
         if (mSysWin2.isOpened() != 0) {
             if (mSysWin2.isActive() != 0) {
@@ -1191,23 +1191,23 @@ void CCol6System::Move() {
                 if (cond != 0) mSysWin2.advancePhase3();
             }
         } else {
-            mFieldA4 = 7;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_7;
         }
         break;
 
-    case 0x20:
+    case CCol6System::COL6_SYS_STATE_32:
         Win2CountLadder_3614();
         break;
 
-    case 0x21:
+    case CCol6System::COL6_SYS_STATE_33:
         Win2Interact_378C();
         break;
 
-    case 0x22:
+    case CCol6System::COL6_SYS_STATE_34:
         col6Win2PerPl(this);
         break;
 
-    case 0x23:
+    case CCol6System::COL6_SYS_STATE_35:
         if (mSysWin2.isOpened() != 0) {
             if (mSysWin2.isActive() != 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -1220,7 +1220,7 @@ void CCol6System::Move() {
                 if (cond != 0) mSysWin2.advancePhase3();
             }
         } else {
-            mFieldA4 = 0x24;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_36;
             char* s = BdatTouchStringCell("MNU_col6", "name",
                                      0x7c);
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist",
@@ -1230,11 +1230,11 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0x24:
+    case CCol6System::COL6_SYS_STATE_36:
         col6JoinCheck(this);
         break;
 
-    case 0x25:
+    case CCol6System::COL6_SYS_STATE_37:
         if (mSysWin2.isOpened() != 0) {
             if (mSysWin2.isActive() != 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -1247,7 +1247,7 @@ void CCol6System::Move() {
                 if (cond != 0) mSysWin2.advancePhase3();
             }
         } else {
-            mFieldA4 = 0x26;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_38;
             char* s = BdatTouchStringCell("MNU_col6", "name",
                                      0x7c);
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist",
@@ -1256,19 +1256,19 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0x26:
+    case CCol6System::COL6_SYS_STATE_38:
         if (GetItemMulti_IsActiveFlag() != 0) break;
         if (Col6_ScanItemSlots_D310()) {
             Col6_ReserveBoxSlot_D3A0();
-            mFieldA4 = 0x15;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_21;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
             break;
         }
-        mFieldA4 = 0x15;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_21;
         CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         break;
 
-    case 0x27:
+    case CCol6System::COL6_SYS_STATE_39:
         if (mSysWin2.isOpened() != 0) {
             if (mSysWin2.isActive() != 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -1281,7 +1281,7 @@ void CCol6System::Move() {
                 if (cond != 0) mSysWin2.advancePhase3();
             }
         } else {
-            mFieldA4 = 0x28;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_40;
             char* s = BdatTouchStringCell("MNU_col6", "name",
                                      0x80);
             mSysWin2.setKindContent(s, 0);
@@ -1289,7 +1289,7 @@ void CCol6System::Move() {
         }
         break;
 
-    case 0x28:
+    case CCol6System::COL6_SYS_STATE_40:
         // Window 2 active: pad-confirm closes it; otherwise fade out.
         if (mSysWin2.isOpened() != 0) {
             if (mSysWin2.isActive() != 0) {
@@ -1303,7 +1303,7 @@ void CCol6System::Move() {
                 if (cond != 0) mSysWin2.advancePhase3();
             }
         } else {
-            mFieldA4 = 0x15;
+            mFieldA4 = CCol6System::COL6_SYS_STATE_21;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
         }
@@ -1762,7 +1762,7 @@ void col6PadHandle(CCol6System* sys) {
     if (up) {
         if (sys->mCurPlayer == 0) {
             // Player 1: open the box (all four anims on) and refresh it.
-            sys->mFieldA4 = 6;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_6;
             sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
@@ -1771,7 +1771,7 @@ void col6PadHandle(CCol6System* sys) {
             playUISound(0x6d);
         } else {
             // Other players: switch the anim pair.
-            sys->mFieldA4 = 4;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_4;
             sys->mLayout->SetAnimationEnable(sys->mAnim98, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
@@ -1781,7 +1781,7 @@ void col6PadHandle(CCol6System* sys) {
         if (sys->mCurPlayer == 2) sys->mCurPlayer = 3;
         playUISound(3);
     } else if (down) {
-        sys->mFieldA4 = 4;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_4;
         sys->mLayout->SetAnimationEnable(sys->mAnim98, 0);
         sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
         sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
@@ -1801,7 +1801,7 @@ void col6PadHandle(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -1827,7 +1827,7 @@ void col6PadHandle(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -1866,7 +1866,7 @@ void col6SwitchBox(CCol6System* sys) {
     if (up) {
         if (sys->mCurPlayer == 4) {
             // Player 5: open the box (all four anims on).
-            sys->mFieldA4 = 9;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_9;
             sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
@@ -1888,7 +1888,7 @@ void col6SwitchBox(CCol6System* sys) {
                 sys->mSysWin1.applyKind(0);
                 sys->mSysWin1.openPhase1();
                 sys->mCur1.SetVisible(1);
-                sys->mFieldA4 = 0xa;
+                sys->mFieldA4 = CCol6System::COL6_SYS_STATE_10;
                 playUISound(3);
             } else {
                 playUISound(5);
@@ -1900,11 +1900,11 @@ void col6SwitchBox(CCol6System* sys) {
             sys->mSysWin2.setKindContent(str, 0);
             sys->mSysWin2.applyKind(1);
             sys->mSysWin2.openPhase1();
-            sys->mFieldA4 = 0x1d;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_29;
             playUISound(5);
         }
     } else if (down) {
-        sys->mFieldA4 = 9;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_9;
         sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
         sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
         sys->mLayout->SetAnimationEnable(sys->mAnim9C, 0);
@@ -1924,7 +1924,7 @@ void col6SwitchBox(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -1951,7 +1951,7 @@ void col6SwitchBox(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -1998,7 +1998,7 @@ void col6WinScroll(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -2024,7 +2024,7 @@ void col6WinScroll(CCol6System* sys) {
                 &pos);
         } else {
             char buf[0x20];
-            if (sys->mFieldA4 >= 6) {
+            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
                 sprintf(buf, "nul_sel%02d",
                         sys->mCurPlayer + 1);
             } else {
@@ -2040,12 +2040,12 @@ void col6WinScroll(CCol6System* sys) {
         playUISound(1);
     } else if (up) {
         // Open the box for the current player (reset cursor 2).
-        sys->mFieldA4 = 0xc;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_12;
         sys->mCur2.SetVisible(0);
         sys->mSysWin1.advancePhase3();
         playUISound(3);
     } else if (down) {
-        sys->mFieldA4 = 0xc;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_12;
         sys->mPadA5_1 = 1;
         sys->mCur2.SetVisible(0);
         sys->mSysWin1.advancePhase3();
@@ -2339,7 +2339,7 @@ void col6DoOpenBox(CCol6System* sys) {
 
     col6FillSlots(sys, sys->mCurPlayer);
     sys->mFlagA1 = 1;
-    sys->mFieldA4 = 0xf;
+    sys->mFieldA4 = CCol6System::COL6_SYS_STATE_15;
 }
 
 // Col6Win2_2C40 - fill and open window 2 for the current player: resolve the
@@ -2350,7 +2350,7 @@ void Col6Win2_2C40(CCol6System* sys) {
         return;
     }
 
-    sys->mFieldA4 = 0x1c;
+    sys->mFieldA4 = CCol6System::COL6_SYS_STATE_28;
     u32 playerCount = CtrlRemote_TouchBitByArg((u32)(sys->mCurPlayer + 0x7fe));
     u32 countKey = sys->mCurPlayer * 5;
     u32 n = countKey + playerCount;
@@ -2385,7 +2385,7 @@ void CCol6System::OpenBox_2DB4() {
         return;
     }
 
-    mFieldA4 = 0x17;
+    mFieldA4 = CCol6System::COL6_SYS_STATE_23;
     f32 vol = -1.0f;
     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
     cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
@@ -2512,12 +2512,12 @@ void col6Win2Count(CCol6System* sys) {
         if (f >= 5) big = 1;
 
         if (ok != 0) {
-            sys->mFieldA4 = 0x16;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_22;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
         } else if (big != 0) {
             // "player N joined" banner in window 2.
-            sys->mFieldA4 = 0x23;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_35;
             char* s1 = BdatTouchStringCell("MNU_col6", "name",
                                      sys->mCurPlayer + 0x72);
             char* s2 = BdatTouchStringCell("MNU_col6", "name",
@@ -2530,11 +2530,11 @@ void col6Win2Count(CCol6System* sys) {
         } else {
             if (Col6_ScanItemSlots_D310()) {
                 Col6_ReserveBoxSlot_D3A0();
-                sys->mFieldA4 = 0x15;
+                sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
                 CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
                 return;
             }
-            sys->mFieldA4 = 0x15;
+            sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
             CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         }
     }
@@ -2559,7 +2559,7 @@ void CCol6System::Win2CountLadder_3614() {
             }
         }
     } else {
-        mFieldA4 = 0x21;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_33;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;
@@ -2611,7 +2611,7 @@ void CCol6System::Win2Interact_378C() {
             }
         }
     } else {
-        mFieldA4 = 0x22;
+        mFieldA4 = CCol6System::COL6_SYS_STATE_34;
         // Find the highest bucket i in 5..1 whose four player slots
         // (0x7fe + 0..3) are all populated; default 0 (none).
         u32 sel = 0;
@@ -2654,7 +2654,7 @@ void col6Win2PerPl(CCol6System* sys) {
 
     if (big != 0) {
         // Banner: "player N joined" (char 0x72+N is the player name).
-        sys->mFieldA4 = 0x23;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_35;
         char* s1 = BdatTouchStringCell("MNU_col6", "name",
                                  sys->mCurPlayer + 0x72);
         char* s2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
@@ -2668,11 +2668,11 @@ void col6Win2PerPl(CCol6System* sys) {
 
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
-        sys->mFieldA4 = 0x15;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
         CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
-    sys->mFieldA4 = 0x15;
+    sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
     CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 
@@ -2687,7 +2687,7 @@ void col6JoinCheck(CCol6System* sys) {
 
     if ((s32)CtrlRemote_TouchBitByArg(0x802) >= 5) {
         // Banner: "player N joined" (chars 0x76/0x77 are the slot names).
-        sys->mFieldA4 = 0x25;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_37;
         char* s76 = BdatTouchStringCell("MNU_col6", "name", 0x76);
         char* s77 = BdatTouchStringCell("MNU_col6", "name", 0x77);
         ml::FixStr<128> buf;
@@ -2700,11 +2700,11 @@ void col6JoinCheck(CCol6System* sys) {
 
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
-        sys->mFieldA4 = 0x15;
+        sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
         CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
-    sys->mFieldA4 = 0x15;
+    sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
     CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 

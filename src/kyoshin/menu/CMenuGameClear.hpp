@@ -53,6 +53,50 @@ public:
     /* 0xC8 */ u8 mItemBlock[0x12120];       // copy of the item block (spItemBlock)
     /* 0x121E8 */ u8 mCharHeads[14][0x18];    // per-character entry header (+0x02)
     /* 0x12338 */ cf::CtrlObjectParamEquipStats mParams[14];
+
+    enum State {
+        GAME_CLEAR_STATE_0 = 0,
+        GAME_CLEAR_STATE_1 = 1,
+        GAME_CLEAR_STATE_2 = 2,
+        GAME_CLEAR_STATE_3 = 3,
+        GAME_CLEAR_STATE_4 = 4,
+        GAME_CLEAR_STATE_5 = 5,
+        GAME_CLEAR_STATE_6 = 6,
+        GAME_CLEAR_STATE_7 = 7,
+        GAME_CLEAR_STATE_8 = 8,
+        GAME_CLEAR_STATE_9 = 9,
+        GAME_CLEAR_STATE_10 = 10,
+        GAME_CLEAR_STATE_11 = 11,
+        GAME_CLEAR_STATE_12 = 12,
+        GAME_CLEAR_STATE_13 = 13,
+        GAME_CLEAR_STATE_14 = 14,
+        GAME_CLEAR_STATE_15 = 15,
+        GAME_CLEAR_STATE_16 = 16,
+        GAME_CLEAR_STATE_17 = 17,
+        GAME_CLEAR_STATE_18 = 18,
+        GAME_CLEAR_STATE_19 = 19,
+        GAME_CLEAR_STATE_20 = 20,
+        GAME_CLEAR_STATE_21 = 21,
+        GAME_CLEAR_STATE_22 = 22,
+        GAME_CLEAR_STATE_23 = 23,
+        GAME_CLEAR_STATE_24 = 24,
+        GAME_CLEAR_STATE_25 = 25,
+        GAME_CLEAR_STATE_26 = 26,
+        GAME_CLEAR_STATE_27 = 27,
+        GAME_CLEAR_STATE_28 = 28,
+        GAME_CLEAR_STATE_29 = 29,
+        GAME_CLEAR_STATE_30 = 30,
+        GAME_CLEAR_STATE_31 = 31,
+        GAME_CLEAR_STATE_32 = 32,
+        GAME_CLEAR_STATE_33 = 33,
+        GAME_CLEAR_STATE_34 = 34,
+        GAME_CLEAR_STATE_35 = 35,
+        GAME_CLEAR_STATE_36 = 36,
+        GAME_CLEAR_STATE_37 = 37,
+        GAME_CLEAR_STATE_38 = 38,
+        GAME_CLEAR_STATE_39 = 39,
+        GAME_CLEAR_STATE_40 = 40
+    };
 }; // size: 0x12E60
 
 // Cursor input handlers for the two confirm windows (states 3 and 7).

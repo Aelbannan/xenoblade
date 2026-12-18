@@ -717,12 +717,12 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u32 itemId, CItemData* arg3) {
     rec.e1 = (u8)BdatGetU8Direct((const void*)gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.e1) {
-        case 4: rec.color = 0xFF0000FF; break;
-        case 5: rec.color = 0x0000FFFF; break;
-        case 6: rec.color = 0xFFFF00FF; break;
-        case 7: rec.color = 0x00FFFFFF; break;
-        case 8: rec.color = 0x00FF00FF; break;
-        case 9: rec.color = 0x775544FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_4: rec.color = 0xFF0000FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_5: rec.color = 0x0000FFFF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_6: rec.color = 0xFFFF00FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_7: rec.color = 0x00FFFFFF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_8: rec.color = 0x00FF00FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_9: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s",
             BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
@@ -828,9 +828,9 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     rec.flag2 = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {
-        case 1: if (entry->mLevel != 0) rec.flag2 = 1; break;
-        case 2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
-        case 3: if ((entry->mFlags >> 6) & 1) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_1: if (entry->mLevel != 0) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_3: if ((entry->mFlags >> 6) & 1) rec.flag2 = 1; break;
     }
     return rec;
 }
@@ -1107,25 +1107,25 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     u32 cat = rec->mWord.mId;
                     CItemBoxNameRecord rec2 = BuildNameRec(cat, rec);
                     switch (rec2.e1) {
-                    case 0:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_0:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
                         break;
-                    case 4:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_4:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
                         break;
-                    case 5:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_5:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
                         break;
-                    case 6:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_6:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
                         break;
-                    case 7:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_7:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
                         break;
-                    case 8:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_8:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
                         break;
-                    case 9:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_9:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
                         break;
                     }
@@ -1256,25 +1256,25 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                 if (nameId != 0) {
                     CItemBoxNameRecord rec3 = BuildNameRec(nameId, NULL);
                     switch (rec3.e1) {
-                    case 0:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_0:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
                         break;
-                    case 4:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_4:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
                         break;
-                    case 5:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_5:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
                         break;
-                    case 6:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_6:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
                         break;
-                    case 7:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_7:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
                         break;
-                    case 8:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_8:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
                         break;
-                    case 9:
+                    case CItemBoxNameRecord::ITEM_ATR_TYPE_9:
                         tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
                         break;
                     }
@@ -4008,12 +4008,12 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u32 itemId, CItemData* arg3) {
     rec.e1 = (u8)BdatGetU8Direct((const void*)gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.e1) {
-        case 4: rec.color = 0xFF0000FF; break;
-        case 5: rec.color = 0x0000FFFF; break;
-        case 6: rec.color = 0xFFFF00FF; break;
-        case 7: rec.color = 0x00FFFFFF; break;
-        case 8: rec.color = 0x00FF00FF; break;
-        case 9: rec.color = 0x775544FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_4: rec.color = 0xFF0000FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_5: rec.color = 0x0000FFFF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_6: rec.color = 0xFFFF00FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_7: rec.color = 0x00FFFFFF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_8: rec.color = 0x00FF00FF; break;
+        case CItemBoxNameRecord::ITEM_ATR_TYPE_9: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s", BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
     wide = 1;
@@ -4123,9 +4123,9 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     rec.flag2 = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
     switch (rec.category) {
-        case 1: if (entry->mLevel != 0) rec.flag2 = 1; break;
-        case 2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
-        case 3: if ((entry->mFlags >> 6) & 1) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_1: if (entry->mLevel != 0) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
+        case CItemBoxSelRec::ITEM_SEL_CATEGORY_3: if ((entry->mFlags >> 6) & 1) rec.flag2 = 1; break;
     }
     return rec;
 }

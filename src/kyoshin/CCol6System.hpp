@@ -95,7 +95,7 @@ public:
     /* 0xA0 */ u8 mFlagA0;                      // layout-2 ready flag (cleared in Term)
     /* 0xA1 */ u8 mFlagA1;                      // draw-gate flag (cbRenderBefore)
     /* 0xA2 */ u16 mFieldA2;                    // halfword (retail ctor: sth 0)
-    /* 0xA4 */ u8 mFieldA4;                      // byte flag, set 0x22 by Win2Interact_378C
+    /* 0xA4 */ u8 mFieldA4;                      // state machine (0..0x28), state 0x22 set by Win2Interact_378C
     /* 0xA5 */ s8 mCurPlayer;                      // init 0
     /* 0xA6 */ u8 mPadA5_1;                      // init 0
     /* 0xA7 */ u8 mPadA5_2;
@@ -116,6 +116,48 @@ public:
     /* 0x1B8 */ f32 mField1B8;                  // ctor init 0.0f
     /* 0x1BC */ u8 mField1BC;                   // ctor init 0
     /* 0x1C0 */ u8 unk1C0[0x80];                // not touched by this TU; col6SysCreate allocates 0x240
+
+    enum State {
+        COL6_SYS_STATE_0 = 0,
+        COL6_SYS_STATE_1 = 1,
+        COL6_SYS_STATE_2 = 2,
+        COL6_SYS_STATE_3 = 3,
+        COL6_SYS_STATE_4 = 4,
+        COL6_SYS_STATE_5 = 5,
+        COL6_SYS_STATE_6 = 6,
+        COL6_SYS_STATE_7 = 7,
+        COL6_SYS_STATE_8 = 8,
+        COL6_SYS_STATE_9 = 9,
+        COL6_SYS_STATE_10 = 10,
+        COL6_SYS_STATE_11 = 11,
+        COL6_SYS_STATE_12 = 12,
+        COL6_SYS_STATE_13 = 13,
+        COL6_SYS_STATE_14 = 14,
+        COL6_SYS_STATE_15 = 15,
+        COL6_SYS_STATE_16 = 16,
+        COL6_SYS_STATE_17 = 17,
+        COL6_SYS_STATE_18 = 18,
+        COL6_SYS_STATE_19 = 19,
+        COL6_SYS_STATE_20 = 20,
+        COL6_SYS_STATE_21 = 21,
+        COL6_SYS_STATE_22 = 22,
+        COL6_SYS_STATE_23 = 23,
+        COL6_SYS_STATE_24 = 24,
+        COL6_SYS_STATE_25 = 25,
+        COL6_SYS_STATE_26 = 26,
+        COL6_SYS_STATE_27 = 27,
+        COL6_SYS_STATE_28 = 28,
+        COL6_SYS_STATE_29 = 29,
+        COL6_SYS_STATE_32 = 32,
+        COL6_SYS_STATE_33 = 33,
+        COL6_SYS_STATE_34 = 34,
+        COL6_SYS_STATE_35 = 35,
+        COL6_SYS_STATE_36 = 36,
+        COL6_SYS_STATE_37 = 37,
+        COL6_SYS_STATE_38 = 38,
+        COL6_SYS_STATE_39 = 39,
+        COL6_SYS_STATE_40 = 40
+    };
 };
 
 // CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).

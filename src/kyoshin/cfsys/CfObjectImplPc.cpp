@@ -142,7 +142,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 if (testActorStatus(mActor, &id, 6) != 0) {
                     cf::CAIActionSlot rec;
                     rec.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-                    rec.entry.b9 = 6;
+                    rec.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_6;
                     rec.entry.flags = 0;
                     rec.unk12 = 0;
                     rec.unk14 = 0.0f;

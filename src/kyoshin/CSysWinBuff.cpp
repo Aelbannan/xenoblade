@@ -99,10 +99,10 @@ void CSysWinBuff::Move() {
     }
 
     switch (mFlagB8) {
-    case 0:
+    case SYS_WIN_BUFF_STATE_WAIT_READY:
         if (mSysWin.isReady()) {
             if (sBuffMenuBdat == 0) break;
-            mFlagB8 = 1;
+            mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
             u16 index = BdatGetU16Direct((void*)::cf::CfBdat::spBtlBuffListFileData, "help", mArgBA);
             char* text = BdatGetPtrDirect((void*)sBuffMenuBdat, "help", index);
             mSysWin.setKindContent(text, 0);
@@ -110,23 +110,23 @@ void CSysWinBuff::Move() {
             mSysWin.openPhase1();
         }
         break;
-    case 1:
+    case SYS_WIN_BUFF_STATE_WAIT_ACTIVE:
         if (mSysWin.isActive()) {
-            mFlagB8 = 2;
+            mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_CONFIRM;
         }
         break;
-    case 2: {
+    case SYS_WIN_BUFF_STATE_WAIT_CONFIRM: {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         bool pressed = cf::CfGameManager::isClassicController(-1)
             ? (pad->mPressedButtonFlags & 0x200000) != 0
             : (pad->mPressedButtonFlags & 0x10) != 0;
         if (pressed) {
-            mFlagB8 = 3;
+            mFlagB8 = SYS_WIN_BUFF_STATE_CLOSING;
             mSysWin.advancePhase3();
         }
         break;
     }
-    case 3:
+    case SYS_WIN_BUFF_STATE_CLOSING:
         if (mSysWin.isActive()) {
             mField67 = 0;
             mField64 = 1;

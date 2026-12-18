@@ -28,7 +28,7 @@
 CSystemWindow* spSystemWindow;
 
 CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2)
-    : mScene(scene), mSysWin(0), mState(0), mSysWinKind(opt), mFlag2B6(0) {
+    : mScene(scene), mSysWin(0), mState(SYS_WIN_STATE_WAIT_READY), mSysWinKind(opt), mFlag2B6(0) {
     if (str1)
         strcpy(mStr1, str1);
     else
@@ -107,23 +107,23 @@ void CSystemWindow::Move() {
     if (IsMenuState621F0() == 0) return;
 
     switch (mState) {
-    case 0: {
+    case SYS_WIN_STATE_WAIT_READY: {
         // Window just became ready: load strings and start animation.
         if (mSysWin.isReady()) {
-            mState = 1;
+            mState = SYS_WIN_STATE_WAIT_ACTIVE;
             mSysWin.setKindContent(reinterpret_cast<char*>(&mStr1[0]), reinterpret_cast<char*>(&mStr2[0]));
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
         }
         break;
     }
-    case 1:
+    case SYS_WIN_STATE_WAIT_ACTIVE:
         // Wait for the system window to become active.
         if (mSysWin.isActive()) {
-            mState = 2;
+            mState = SYS_WIN_STATE_WAIT_CONFIRM;
         }
         break;
-    case 2: {
+    case SYS_WIN_STATE_WAIT_CONFIRM: {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirmBtn;
         // In co-op, the player-specific button (Classic A); otherwise Wiimote A.
@@ -132,13 +132,13 @@ void CSystemWindow::Move() {
         else
             confirmBtn = (pad->mPressedButtonFlags >> 4) & 1;
         if (confirmBtn != 0) {
-            mState = 3;
+            mState = SYS_WIN_STATE_CLOSING;
             mSysWin.advancePhase3();
             playUISound(3);
         }
         break;
     }
-    case 3:
+    case SYS_WIN_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
             mField67 = 0;

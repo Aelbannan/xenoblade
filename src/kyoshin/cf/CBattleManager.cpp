@@ -3380,7 +3380,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
                     if ((targetPtr->unk78 & 0x40000000) && (int)targetPtr->unk48 == 9) {
                         cf::CAIActionSlot slot;
                         slot.unk00 = actor->field_0x74;
-                        slot.entry.b9 = 1;
+                        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_1;
                         slot.entry.b10 = 0x64;
                         slot.unk12 = 0;
                         slot.unk14 = 5.0f;
@@ -3839,7 +3839,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                 // used later at 0x5B50.
                 if (isSelfTarget && (localMove.mFlagsArray[1].flags & 0x200)) {
                     if ((slotInstalled = target->CActorParam_isGradeBelow(localMove.unk84[6]))) {
-                        installSlot(target, attacker, 0x54);
+                        installSlot(target, attacker, cf::CAIActionEntry::AI_ACTION_TYPE_84);
                     }
                 }
 
@@ -4147,7 +4147,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
             }
             if (idMatch && (localMove.mFlagsArray[1].flags & 0x200)) {
                 if (target->CActorParam_isGradeBelow(localMove.unk84[6])) {
-                    installSlot(target, attacker, 0x54);
+                    installSlot(target, attacker, cf::CAIActionEntry::AI_ACTION_TYPE_84);
                 }
             }
 
@@ -4213,7 +4213,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                 if (attacker->CActorParam_isRankBelow(localMove.unk84[7])) {
                     // note: retail uses *target*->field_3F10 here, installed
                     // on *attacker*+0x3380
-                    installSlot(attacker, target, 0x55);
+                    installSlot(attacker, target, cf::CAIActionEntry::AI_ACTION_TYPE_85);
                 }
             }
         }

@@ -58,6 +58,11 @@ struct CtrlActFlags {
     u32 mBit13 : 1;       // 13 (0x2000, latched by testFacingGap)
     u32 : 13;             // 0-12
 
+    enum Phase {
+        CTRL_ACT_PHASE_SETUP = 0,
+        CTRL_ACT_PHASE_UPDATE = 1
+    };
+
     enum ActionKind {
         CTRL_ACT_KIND_SETUP_TIMER = 0,
         CTRL_ACT_KIND_PROGRESS_PHASE = 1,

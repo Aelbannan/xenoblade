@@ -152,7 +152,7 @@ void cf::CtrlAct::updateActMain() {
                     cf::CAIActionSlot* e = &this->mPlayer->ring.queue.mArrayPtr[(this->mPlayer->ring.queue.mFront + srcFlag) %
                                                              this->mPlayer->ring.queue.mCapacity];
                     if (e->unk18 != 0) {
-                        if (e->entry.b9 == 3) {
+                        if (e->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
                             float* h = this->mPlayer->CActorParam_UnkVirtualFunc75();
                             if (f30 > h[0]) {
                                 f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
@@ -166,7 +166,7 @@ void cf::CtrlAct::updateActMain() {
                         }
                     } else {
                         u8 kind = e->entry.b9;
-                        if ((u8)(kind + 0xcb) <= 2 || kind == 0x3b) {
+                        if ((u8)(kind + 0xcb) <= 2 || kind == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
                             f32 h = CfCmd_GetThreshold();
                             if (f30 > h) {
                                 f30 = CfCmd_GetThreshold();
@@ -568,7 +568,8 @@ void cf::CtrlAct::parseActEntry() {
 
         cf::CAttackParam* ap = sub->unk50;
         if (this->mPlayer->unk64 & 2) {
-            if (entry.entry.b9 >= 5 && entry.entry.b9 <= 0xc) {
+            if (entry.entry.b9 >= cf::CAIActionEntry::AI_ACTION_TYPE_5 &&
+                entry.entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
                 sub->unk48 = ap->unk76 + 7;
                 sub->mFlagsArray[1].flags |= 0x40000800;
             } else {
@@ -600,61 +601,61 @@ void cf::CtrlAct::parseActEntry() {
         return;
     }
 
-    if (entry.entry.b9 > 0x58) {
+    if (entry.entry.b9 > cf::CAIActionEntry::AI_ACTION_TYPE_88) {
         return;
     }
     switch (entry.entry.b9) {
-    case 0:
-    case 1:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_0:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_1:
         this->dispatchEntry(&entry);
         break;
-    case 2:
-    case 3:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_2:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_3:
         this->runArtsAttack(&entry);
         break;
-    case 4:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_4:
         MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 4, 1);
         break;
-    case 5: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_5: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 1, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
         break;
     }
-    case 6: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_6: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 0, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
         break;
     }
-    case 7: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_7: {
         void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 2, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
         break;
     }
-    case 8:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_8:
         dispatchItemLoad(this->mPlayer, 0x80);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE, 0);
         break;
-    case 9:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_9:
         dispatchItemLoad(this->mPlayer, 0xc0);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, entry.entry.b9);
         break;
-    case 10:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_10:
         dispatchItemLoad(this->mPlayer, 0x100);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0);
         break;
-    case 11:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_11:
         dispatchItemLoad(this->mPlayer, 0x140);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 5);
         break;
-    case 12:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_12:
         dispatchItemLoad(this->mPlayer, 0x180);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0xa);
         break;
-    case 13:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_13:
         dispatchItemLoad(this->mPlayer, 0x1c0);
         if (this->mPlayer->CBattleState_isStatusActive(0xb) != 0) {
             ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B, 0);
@@ -662,34 +663,34 @@ void cf::CtrlAct::parseActEntry() {
             ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4, 0);
         }
         break;
-    case 14:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_14:
         dispatchItemLoad(this->mPlayer, 0x200);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE, 0);
         break;
-    case 15:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_15:
         dispatchItemLoad(this->mPlayer, 0x240);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION, 0);
         break;
-    case 16:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_16:
         dispatchItemLoad(this->mPlayer, 0x280);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC, 0);
         break;
-    case 17:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_17:
         dispatchItemLoad(this->mPlayer, 0x2c0);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE, 0);
         break;
-    case 18:
+    case cf::CAIActionEntry::AI_ACTION_TYPE_18:
         dispatchItemLoad(this->mPlayer, 0x300);
         ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_A, 0);
         break;
-    case 19: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_19: {
         void* t = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         if (t != NULL) {
             ((cf::CfObjectActor*)t)->ring.unk4 |= 8;
         }
         break;
     }
-    case 20: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_20: {
         cf::CBattleStateEntry req;
         memset(&req, 0, sizeof(req));
         req.unk20 = 60.0f;
@@ -698,7 +699,7 @@ void cf::CtrlAct::parseActEntry() {
         bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
-    case 21: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_21: {
         cf::CBattleStateEntry req;
         memset(&req, 0, sizeof(req));
         req.unk20 = 60.0f;
@@ -707,13 +708,13 @@ void cf::CtrlAct::parseActEntry() {
         bm->runBattleEvent(this->mPlayer, &req, 0);
         break;
     }
-    case 22: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_22: {
         cf::CArtsSet* base = this->mPlayer->CActorParam_getArtsSet();
         cf::CAttackParam* p = base->getArtsParamByIdx(entry.unk12);
         p->unk80 = p->getArtsGaugeMax();
         break;
     }
-    case 23: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_23: {
         if ((this->mPlayer->unk64 & 4) == 0) {
             break;
         }
@@ -724,7 +725,7 @@ void cf::CtrlAct::parseActEntry() {
         }
         break;
     }
-    case 24: {
+    case cf::CAIActionEntry::AI_ACTION_TYPE_24: {
         if ((this->mPlayer->unk64 & 4) == 0) {
             break;
         }
@@ -762,7 +763,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     cf::CfObjectActor* p;
     u8 b = entry->entry.b9;
     s16 atkIndex = entry->unk12;
-    if (b == 2 || b == 3 || (u8)(b + 0xac) <= 1) {
+    if (b == cf::CAIActionEntry::AI_ACTION_TYPE_2 ||
+        b == cf::CAIActionEntry::AI_ACTION_TYPE_3 || (u8)(b + 0xac) <= 1) {
         kind = b;
     }
     int ok = 1;
@@ -822,9 +824,9 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         // kind selects extra bits in the 0x78 flag word: base 0x40000200,
         // 0x54 -> |0x42000000, 0x55 -> |0x41000000 (retail constants).
         state->mFlagsArray[1].flags |= 0x40000200;
-        if (kind == 0x54) {
+        if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_84) {
             state->mFlagsArray[1].flags |= 0x42000000;
-        } else if (kind == 0x55) {
+        } else if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_85) {
             state->mFlagsArray[1].flags |= 0x41000000;
         }
     } else {
@@ -872,8 +874,9 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     sub->unk50 = entry->unk18;
     sub->unk4 = entry->unk00;
-    if ((this->mPlayer->unk64 & 2) && 5 <= entry->entry.b9
-        && entry->entry.b9 <= 0xc) {
+    if ((this->mPlayer->unk64 & 2) &&
+        cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry->entry.b9 &&
+        entry->entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
         int count = atk->unk76 + 7;
         this->mField18 = count;
         sub->unk48 = count;
@@ -1102,7 +1105,7 @@ void setupActTimer(cf::CtrlAct* self) {
         return;
     }
     switch (s->mFlags58.mPhase) {
-    case 0: {
+    case CtrlActFlags::CTRL_ACT_PHASE_SETUP: {
         // Random-duration action setup: pick the aim/fx state from the
         // player's 0x3F00 bit 1, roll a timer in [D60/D44, 2*D60/D44) and a
         // facing magnitude, then snapshot the source position/facing.
@@ -1135,7 +1138,7 @@ void setupActTimer(cf::CtrlAct* self) {
         s->mFlags58.mPhase = s->mFlags58.mPhase + 1;
         break;
     }
-    case 1: {
+    case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         // Decay the action timer; while live, re-aim at the source and bail
         // out when the heading delta exceeds the facing magnitude.
         f32 dt = gmScene->getFrameDelta();
@@ -1198,7 +1201,7 @@ void progressPhase(cf::CtrlAct* self) {
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->mPlayer), 0x40);
         return;
     }
-    if (self->mFlags58.mPhase == 0) {
+    if (self->mFlags58.mPhase == CtrlActFlags::CTRL_ACT_PHASE_SETUP) {
         u32 flags = self->mPlayer->unk64;
         if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
             self->mField14 = 0.25f;
@@ -1231,7 +1234,7 @@ void progressPhase(cf::CtrlAct* self) {
         self->mField4C = 0.024543693f * ang;
         self->mFlags58.mAngleState = 3;
         self->mFlags58.mPhase = self->mFlags58.mPhase + 1;
-    } else if (self->mFlags58.mPhase == 1) {
+    } else if (self->mFlags58.mPhase == CtrlActFlags::CTRL_ACT_PHASE_UPDATE) {
         f32 dt = gmScene->getFrameDelta();
         self->mField54 -= 0.033333335f * dt;
         if (self->mField54 <= 0.0f) {
@@ -1273,7 +1276,7 @@ void rotateActPose(cf::CtrlAct* self) {
         return;
     }
     switch (self->mFlags58.mPhase) {
-    case 0: {
+    case CtrlActFlags::CTRL_ACT_PHASE_SETUP: {
         // Placement: walk from the source toward the player, scale by the
         // action parameter, rotate by a random angle and store as mPos30.
         ml::CVec3* sPos = ((cf::CfObjectActor*)src)->CfObject_getPosVector();
@@ -1331,7 +1334,7 @@ void rotateActPose(cf::CtrlAct* self) {
         self->mField10 = v;
         break;
     }
-    case 1: {
+    case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         if (self->mFlags58.mParam == 0) {
             // Proximity abort: once the source closes on the player or the
             // stored anchor inside the probe radius, end the action.
@@ -1500,7 +1503,7 @@ void testAimWobble(cf::CtrlAct* act) {
         return;
     }
     switch (act->mFlags58.mPhase) {
-    case 0:
+    case CtrlActFlags::CTRL_ACT_PHASE_SETUP:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
@@ -1530,7 +1533,7 @@ void testAimWobble(cf::CtrlAct* act) {
             act->mFlags58.mPhase = act->mFlags58.mPhase + 1;
             // fallthrough
         }
-    case 1: {
+    case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
         act->mField54 -= 0.033333335f * dt;
         if (act->mField54 <= 0.0f) {
@@ -1634,7 +1637,7 @@ void stepActMotion(cf::CtrlAct* act) {
         return;
     }
     switch (act->mFlags58.mPhase) {
-    case 0:
+    case CtrlActFlags::CTRL_ACT_PHASE_SETUP:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
@@ -1664,7 +1667,7 @@ void stepActMotion(cf::CtrlAct* act) {
             act->mFlags58.mPhase = act->mFlags58.mPhase + 1;
             // fallthrough
         }
-    case 1: {
+    case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
         act->mField54 -= 0.033333335f * dt;
         if (act->mField54 <= 0.0f) {

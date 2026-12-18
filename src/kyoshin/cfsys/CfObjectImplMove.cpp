@@ -312,13 +312,13 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         cf::CAIActionSlot req;
         if (src != nullptr) {
             u8 id = src->unk77;
-            req.entry.b9 = 0x5a;
+            req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
             req.unk12 = id;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
             req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         } else {
-            req.entry.b9 = 4;
+            req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
             req.unk12 = -1;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
@@ -359,13 +359,13 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             cf::CAIActionSlot req;
             if (src != nullptr) {
                 u8 id = src->unk77;
-                req.entry.b9 = 0x5a;
+                req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
                 req.unk12 = id;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;
                 req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             } else {
-                req.entry.b9 = 4;
+                req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
                 req.unk12 = -1;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;

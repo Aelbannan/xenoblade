@@ -66,7 +66,7 @@ public:
     // IUIWindow state, composite + sub-vptrs, embedded CSysWin) is inlined into
     // the create() factory, so the body lives here.
     CSysWinBuff(CScn* scene, u16 arg)
-        : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(0), mArgBA(arg) {
+        : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(SYS_WIN_BUFF_STATE_WAIT_READY), mArgBA(arg) {
         cf::CfGameManager::setPresentationFlag(true);
         code80135FDC_postIncByte_64080();
     }
@@ -85,6 +85,13 @@ public:
     CSysWin mSysWin;           // 0x7C CSysWin storage (0x3C)
     u8 mFlagB8;                // 0xB8 state flag byte
     u16 mArgBA;                // 0xBA window-kind argument (u16)
+
+    enum BuffState {
+        SYS_WIN_BUFF_STATE_WAIT_READY = 0,
+        SYS_WIN_BUFF_STATE_WAIT_ACTIVE = 1,
+        SYS_WIN_BUFF_STATE_WAIT_CONFIRM = 2,
+        SYS_WIN_BUFF_STATE_CLOSING = 3
+    };
 };
 
 // Abstract view into the embedded CSysWin vtable: MWCC adds 2 implicit entries

@@ -865,13 +865,13 @@ void CVision::driveSubVisionFx() {
         cf::CAttackParam* src = sub->field_0C;
         if (src != 0) {
             u8 id = src->unk77;
-            p.entry.b9 = 0x5a;
+            p.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
             p.unk12 = id;
             p.unk14 = 0.0f;
             p.entry.flags = 0;
             p.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         } else {
-            p.entry.b9 = 0xd;
+            p.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_13;
             p.unk12 = -1;
             p.unk14 = 0.0f;
             p.entry.flags = 0;

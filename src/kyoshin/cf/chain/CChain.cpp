@@ -623,7 +623,7 @@ void cf::CChain::TickChain() {
         cf::CAIActionSlot slot;
         // Retail loads 0xe / -1 / 0 / 6 then stores b9, unk12, unk14, flags,
         // b2 (the float is hoisted); assignment order follows that.
-        slot.entry.b9 = 0xe;
+        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_14;
         slot.unk12 = -1;
         slot.unk14 = 0.0f;
         slot.entry.flags = 0;

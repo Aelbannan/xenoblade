@@ -417,6 +417,16 @@ struct CItemBoxNameRecord {
         ITEM_RVS_TYPE_3 = 3,
         ITEM_RVS_TYPE_4 = 4
     };
+
+    enum AttrType {
+        ITEM_ATR_TYPE_0 = 0,
+        ITEM_ATR_TYPE_4 = 4,
+        ITEM_ATR_TYPE_5 = 5,
+        ITEM_ATR_TYPE_6 = 6,
+        ITEM_ATR_TYPE_7 = 7,
+        ITEM_ATR_TYPE_8 = 8,
+        ITEM_ATR_TYPE_9 = 9
+    };
 };
 
 // 9-byte selection record returned by buildItemBoxSelRec: sel[0] is the
@@ -426,6 +436,12 @@ struct CItemBoxSelRec {
     u8 category;       // 0x00
     bool selected[7];  // 0x01 per-slot "selected" flags
     bool flag2;        // 0x08
+
+    enum Category {
+        ITEM_SEL_CATEGORY_1 = 1,
+        ITEM_SEL_CATEGORY_2 = 2,
+        ITEM_SEL_CATEGORY_3 = 3
+    };
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

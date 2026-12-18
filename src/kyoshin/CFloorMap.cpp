@@ -2483,15 +2483,15 @@ void CFloorMap::UpdateFrame() {
 
         if (p->mCursor.mFloorCur.mpLayout != 0 && p->mCursor.mFloorCur.mVisible != 0) {
             switch (p->mCursor.mFloorCur.mActive) {
-            case 0:
+            case CFloorCur::FLOOR_CUR_ANIM_PRIMARY:
                 advanceAnimTransform(p->mCursor.mFloorCur.mpAnimTrans0, 1.0f);
                 break;
-            case 1:
+            case CFloorCur::FLOOR_CUR_ANIM_TRANSITION:
                 if (advanceAnimTransform(p->mCursor.mFloorCur.mpAnimTrans1, 1.0f)) {
                     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans1, false);
                     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans0, true);
                     p->mCursor.mFloorCur.mpAnimTrans0->SetFrame(0.0f);
-                    p->mCursor.mFloorCur.mActive = 0;
+                    p->mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_PRIMARY;
                 }
                 break;
             }
@@ -2500,15 +2500,15 @@ void CFloorMap::UpdateFrame() {
 
         if (p->mCursor.field_08 != 0 && p->mCursor.mFloorMarker.mpLayout != 0 && p->mCursor.mFloorMarker.mVisible != 0) {
             switch (p->mCursor.mFloorMarker.mActive) {
-            case 0:
+            case CFloorCur::FLOOR_CUR_ANIM_PRIMARY:
                 advanceAnimTransform(p->mCursor.mFloorMarker.mpAnimTrans0, 1.0f);
                 break;
-            case 1:
+            case CFloorCur::FLOOR_CUR_ANIM_TRANSITION:
                 if (advanceAnimTransform(p->mCursor.mFloorMarker.mpAnimTrans1, 1.0f)) {
                     p->mCursor.mFloorMarker.mpLayout->SetAnimationEnable(p->mCursor.mFloorMarker.mpAnimTrans1, false);
                     p->mCursor.mFloorMarker.mpLayout->SetAnimationEnable(p->mCursor.mFloorMarker.mpAnimTrans0, true);
                     p->mCursor.mFloorMarker.mpAnimTrans0->SetFrame(0.0f);
-                    p->mCursor.mFloorMarker.mActive = 0;
+                    p->mCursor.mFloorMarker.mActive = CFloorCur::FLOOR_CUR_ANIM_PRIMARY;
                 }
                 break;
             }
@@ -2519,15 +2519,15 @@ void CFloorMap::UpdateFrame() {
         CFloorMapFloorBlock* floor = (CFloorMapFloorBlock*)((u8*)p + fi * 0x30C);
         if (floor->field_514 != 0 && p->mCursor.mLandCur.mpLayout != 0 && p->mCursor.mLandCur.mVisible != 0) {
             switch (p->mCursor.mLandCur.mActive) {
-            case 0:
+            case CFloorCur::FLOOR_CUR_ANIM_PRIMARY:
                 advanceAnimTransform(p->mCursor.mLandCur.mpAnimTrans0, 1.0f);
                 break;
-            case 1:
+            case CFloorCur::FLOOR_CUR_ANIM_TRANSITION:
                 if (advanceAnimTransform(p->mCursor.mLandCur.mpAnimTrans1, 1.0f)) {
                     p->mCursor.mLandCur.mpLayout->SetAnimationEnable(p->mCursor.mLandCur.mpAnimTrans1, false);
                     p->mCursor.mLandCur.mpLayout->SetAnimationEnable(p->mCursor.mLandCur.mpAnimTrans0, true);
                     p->mCursor.mLandCur.mpAnimTrans0->SetFrame(0.0f);
-                    p->mCursor.mLandCur.mActive = 0;
+                    p->mCursor.mLandCur.mActive = CFloorCur::FLOOR_CUR_ANIM_PRIMARY;
                 }
                 break;
             }
@@ -2536,15 +2536,15 @@ void CFloorMap::UpdateFrame() {
 
         if (p->mCursor.mTargetCur.mpLayout != 0 && p->mCursor.mTargetCur.mVisible != 0) {
             switch (p->mCursor.mTargetCur.mActive) {
-            case 0:
+            case CFloorCur::FLOOR_CUR_ANIM_PRIMARY:
                 advanceAnimTransform(p->mCursor.mTargetCur.mpAnimTrans0, 1.0f);
                 break;
-            case 1:
+            case CFloorCur::FLOOR_CUR_ANIM_TRANSITION:
                 if (advanceAnimTransform(p->mCursor.mTargetCur.mpAnimTrans1, 1.0f)) {
                     p->mCursor.mTargetCur.mpLayout->SetAnimationEnable(p->mCursor.mTargetCur.mpAnimTrans1, false);
                     p->mCursor.mTargetCur.mpLayout->SetAnimationEnable(p->mCursor.mTargetCur.mpAnimTrans0, true);
                     p->mCursor.mTargetCur.mpAnimTrans0->SetFrame(0.0f);
-                    p->mCursor.mTargetCur.mActive = 0;
+                    p->mCursor.mTargetCur.mActive = CFloorCur::FLOOR_CUR_ANIM_PRIMARY;
                 }
                 break;
             }
@@ -2735,7 +2735,7 @@ void CFloorMap::UpdateRowPanePos() {
 
     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans0, false);
     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans1, true);
-    p->mCursor.mFloorCur.mActive = 1;
+    p->mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
     closeFileHandle(&p->field_2C);
 
     u8 row = p->mCursor.GetCurFloorId();
@@ -2779,7 +2779,7 @@ void CFloorMap::CursorNextFloor() {
 
     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans0, false);
     p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mpAnimTrans1, true);
-    p->mCursor.mFloorCur.mActive = 1;
+    p->mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
     closeFileHandle(&p->field_2C);
 
     u8 row = p->mCursor.GetCurFloorId();

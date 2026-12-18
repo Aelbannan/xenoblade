@@ -90,6 +90,18 @@ public:
         CHAIN_MENU_STATE_FINISHED = 8
     };
 
+    enum ChainType {
+        CHAIN_MENU_TYPE_0 = 0,
+        CHAIN_MENU_TYPE_1 = 1,
+        CHAIN_MENU_TYPE_2 = 2,
+        CHAIN_MENU_TYPE_3 = 3,
+        CHAIN_MENU_TYPE_4 = 4,
+        CHAIN_MENU_TYPE_5 = 5,
+        CHAIN_MENU_TYPE_6 = 6,
+        CHAIN_MENU_TYPE_7 = 7,
+        CHAIN_MENU_TYPE_8 = 8
+    };
+
     void switchChainType(u8 arg);
 
     static CMenuBattleChain* sInstance;

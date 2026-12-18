@@ -49,9 +49,14 @@ struct CFloorMapFloorEntry {
 // name-guess: initLayout and the member names (retail only names the classes).
 class CFloorCur {
 public:
+    enum ActiveState {
+        FLOOR_CUR_ANIM_PRIMARY = 0,
+        FLOOR_CUR_ANIM_TRANSITION = 1
+    };
+
     CFloorCur(nw4r::lyt::ArcResourceAccessor* acc = NULL)
         : mpLayout(NULL), mArcResAcc(acc), mpAnimTrans0(NULL), mpAnimTrans1(NULL),
-          mActive(0), mVisible(1) {}
+          mActive(FLOOR_CUR_ANIM_PRIMARY), mVisible(1) {}
     virtual void initLayout();
     // Empty dtor: it is what keeps retail's dead stack temporaries in
     // CFloorMapCursor::Init's derived-cursor assignments.

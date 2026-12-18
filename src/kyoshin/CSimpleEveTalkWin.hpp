@@ -53,6 +53,13 @@ public:
     u8    mDefaultAnimSetFlag;             // 0xAC default-animation-set flag (ctor arg; 0 = intro set)
     u8    mWindowState;                    // 0xAD window state (1 intro / 2 advance / 3 close; init 1)
     u8    mPageAnimState;                  // 0xAE page-animation state (4..7; init 4)
+
+    enum PageAnimState {
+        EVE_TALK_PAGE_ANIM_START = 4,
+        EVE_TALK_PAGE_ANIM_CURSOR_IN = 5,
+        EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT = 6,
+        EVE_TALK_PAGE_ANIM_REWIND = 7
+    };
 };
 
 // --- Local opaque views used by Init / Move / eveTalkWinAdvancePage / eveTalkWinSetReuseText.

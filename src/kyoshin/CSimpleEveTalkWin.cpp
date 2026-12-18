@@ -28,7 +28,7 @@ u8 sEveTalkWinTerminated = 0;
 
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, u8* msgBuf, u8 flag)
     : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
-      mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(4) {
+      mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
     mField68 = text;
 }
 
@@ -309,7 +309,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
     owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
     owner->mCursorInAnim->SetFrame(0.0f);
-    owner->mPageAnimState = 4;
+    owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START;
 
     // Co-op mode uses the 2P button texture.
     const char* texName;
@@ -408,32 +408,32 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
         switch (owner->mPageAnimState) {
-        case 4:
+        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START:
             owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
             owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
             owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
             owner->mCursorInAnim->SetFrame(0.0f);
-            owner->mPageAnimState = 5;
+            owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_IN;
             break;
-        case 5:
+        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_IN:
             if (advanceAnimTransform(owner->mCursorInAnim, 1.0f) != 0) {
                 owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
                 owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);
                 owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 1);
                 owner->mCursorDefAnim->SetFrame(0.0f);
-                owner->mPageAnimState = 6;
+                owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT;
             }
             break;
-        case 6:
+        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT:
             advanceAnimTransform(owner->mCursorDefAnim, 1.0f);
             break;
-        case 7:
+        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_REWIND:
             if (AnimRewindFrame(owner->mCursorInAnim, 1.0f) != 0) {
                 owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
                 owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
                 owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
                 owner->mCursorInAnim->SetFrame(0.0f);
-                owner->mPageAnimState = 4;
+                owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START;
             }
             break;
         }

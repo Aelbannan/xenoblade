@@ -44,6 +44,13 @@ public:
     char  mStr1[0x100];      // 0xB6
     char  mStr2[0x100];      // 0x1B6
     u8    mFlag2B6;          // 0x2B6
+
+    enum State {
+        SYS_WIN_STATE_WAIT_READY = 0,
+        SYS_WIN_STATE_WAIT_ACTIVE = 1,
+        SYS_WIN_STATE_WAIT_CONFIRM = 2,
+        SYS_WIN_STATE_CLOSING = 3
+    };
 };
 
 #include "monolib/scn/CScn.hpp"

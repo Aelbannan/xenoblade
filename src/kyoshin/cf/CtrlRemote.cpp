@@ -1351,7 +1351,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     switch (mode) {
     case 1:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.b9 = 0x35;
+        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_53;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
@@ -1364,7 +1364,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 2:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.b9 = 0x36;
+        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_54;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
@@ -1377,7 +1377,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 3:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.b9 = 0x37;
+        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_55;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
@@ -1390,7 +1390,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 7:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.b9 = 0x3B;
+        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_59;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
@@ -1403,7 +1403,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 8:
         prm.unk00 = obj374->mField3F10;
-        prm.entry.b9 = 0x3C;
+        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_60;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
@@ -1437,7 +1437,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     // Common tail: re-arm the 0x800 flag range, install the command block
     // when a voice id was selected, then notify the voice owner.
     player()->mSubObj38->toggleObjectMask8(0x800, 1);
-    if (prm.entry.b9 != 0) {
+    if (prm.entry.b9 != cf::CAIActionEntry::AI_ACTION_TYPE_0) {
         player()->ringPrepend(&prm);
     }
     player()->setStateBitMask(0x800);

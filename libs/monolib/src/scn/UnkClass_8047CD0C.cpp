@@ -16,6 +16,7 @@
 #include <monolib/util/MemManager.hpp>
 #include <monolib/scn/UnkClass_8047E110.hpp>
 #include <monolib/scn/UnkClass_8047CD0C.hpp>
+#include <monolib/scn/ScnIdFile.hpp>
 
 // ------------------------------------------------------------------
 // Node object type (0x28-byte elements in the pool's node array).  The
@@ -48,14 +49,6 @@ struct UnkClass_8047E064 {
     u16 mField24;  // 0x24
 };
 
-// Header of the scene-config blob: a magic word then the node array
-// proper begins at offset 0x0C (after the magic + 8 pad bytes).
-struct UnkCfgHead {
-    u32 magic;   // 0x00
-    u32 field4;  // 0x04
-    u32 field8;  // 0x08
-    u8 nodes[];  // 0x0C - node array follows the header (sizeof == 0x0C)
-};
 // ------------------------------------------------------------------
 // Node-pool layout
 // ------------------------------------------------------------------
@@ -91,10 +84,10 @@ void UnkClass_8047CD0C::initFromConfig(u8* config) {
     s32 i;
     s32 off;
     mData = 0;
-    if (((UnkCfgHead*)config)->magic != 0x57504F49) {
+    if (((ScnWpoiHeader*)config)->magic != 'WPOI') {
         return;
     }
-    config += 0xC;
+    config += sizeof(ScnWpoiHeader);
     mData = config;
     ((UnkClass_8047E110*)lbl_eu_80658560)->init((WalkSpawnDesc*)config);
     sWalkTableLocator.configurePoolLayout((UnkClass_8047D02C*)mData);

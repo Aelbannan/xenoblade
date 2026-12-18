@@ -2873,6 +2873,8 @@ post_dispatch:;
         cf::CActorParam_UnkStruct3* atkP =
             attacker->CActorParam_getBattleParams();
         s32 val = (s32)entry->unk10;
+        // Unused in retail too: its int->float conversion still takes a conversion slot (slot parity of the formulas below).
+        f32 baseVal = val;
         f32 f27 = 1.0f;
         s32 sv;
         if (target->CActorParam_getStatusTable() != nullptr) {
@@ -3933,6 +3935,8 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
 
                         cf::CActorParam_UnkStruct3* bs = attacker->CActorParam_getBattleParams();
                         s32 val = st->unk10;
+                        // Unused in retail too: its int->float conversion still takes a conversion slot (slot parity of the formulas below).
+                        f32 baseVal = val;
                         f32 rate = 1.0f;
                         s32 v;
                         if (target->CActorParam_getStatusTable() != 0 &&
@@ -4341,6 +4345,8 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
 
                     cf::CActorParam_UnkStruct3* bs = actor->CActorParam_getBattleParams();
                     s32 val = st->unk10;
+                    // Unused in retail too: its int->float conversion still takes a conversion slot (slot parity of the formulas below).
+                    f32 baseVal = val;
                     f32 rate = 1.0f;
                     s32 v;
                     if (victim->CActorParam_getStatusTable() != 0 &&

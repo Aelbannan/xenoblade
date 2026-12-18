@@ -711,7 +711,7 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 1,
-   "ptr_arith": 26,
+   "ptr_arith": 7,
    "reinterpret_cast": 3,
    "void_ptr": 6
   },

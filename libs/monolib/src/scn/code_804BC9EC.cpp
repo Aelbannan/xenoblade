@@ -3,6 +3,7 @@
 
 #include <harness_catalog.h>
 #include <monolib/scn/code_804BC9EC.hpp>
+#include <monolib/scn/ScnIdFile.hpp>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_arithmetic.h>
@@ -10,13 +11,6 @@ namespace nw4r {
 namespace math { f32 FrSqrt(f32 x); }
 namespace db { void Warning(const char*, int, const char*, ...); }
 }
-
-// Entry in the top-level chunk list (8 bytes each)
-struct ScnResEntry {
-    u16 type;
-    u16 field_0x2;
-    u32 offset;  // relative to data base
-};
 
 // Extended ScnResData with named fields for offsets 0x00-0x60.
 // Layout-compatible with ScnResData from the header.
@@ -120,85 +114,77 @@ extern u8 lbl_eu_8065F418[0x10];
 
 void* getScnHandle() { return &lbl_eu_80665968; }
 
+// Retail compiled this function with the IR optimizer off: with IRO forced
+// off (patched Wii 1.1 compiler) this source reproduces retail's instruction
+// sequence exactly (per-case entry address, lhzx switch, i + byte-offset
+// induction pair). The trigger that disables IRO here is not identified yet.
 int Coli_ParseChunks(void* outStruct, void* data) {
     *(u32*)outStruct = 0;
     reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
 
-    u8* base = (u8*)data;
-    if (base != NULL) {
-        // Optional "WP" wrapper chunk (single 32-bit tag compare, split hi/lo by MWCC):
-        // skip its 12-byte header to reach the inner "ID" chunk.
-        u32 tag = *(u32*)base;
-        if (tag - 0x57500000 == 0x4F49) {
-            base += *(u32*)(base + 8);
+    ScnIdFile* file = (ScnIdFile*)data;
+    if (file != NULL) {
+        // Optional "WPOI" wrapper: its header gives the offset of the inner
+        // "IDDE" file.
+        if (((ScnWpoiHeader*)file)->magic == 'WPOI') {
+            file = (ScnIdFile*)((u8*)file + ((ScnWpoiHeader*)file)->idFileOffset);
         }
 
-        tag = *(u32*)base;
-        // "ID" chunk tag and format version 0x3EA
-        if (tag - 0x49440000 == 0x4445 && *(u16*)(base + 4) == 0x3EA) {
+        if (file->magic == 'IDDE' && file->version == 0x3EA) {
             ScnResDataEx* res = (ScnResDataEx*)&lbl_eu_8065F32C;
-            res->field_0x14 = base;
+            res->field_0x14 = (u8*)file;
 
-            u16 entryCount = *(u16*)(base + 6);
-            u8* entryList = base + 8;
-
-            // Two induction variables (entry index + byte offset), matching
-            // retail's addi/addi loop-bottom advance. Entry pointers are
-            // re-derived inside each case body (retail emits one add per
-            // body rather than hoisting a shared entry pointer).
-            int i;
-            u32 off;
-            for (i = 0, off = 0; i < entryCount; i++, off += 8) {
-                // Dispatch over chunk types 0x00-0x13 (retail jumptable is a
-                // dense 20-entry table with holes falling to the loop bottom).
-                switch (*(u16*)(entryList + off)) {
+            u16 entryCount = file->numEntries;
+            ScnResEntry* entries = file->entries;
+            for (int i = 0; i < entryCount; i++) {
+                switch (entries[i].type) {
                 case 1: {
-                    u8* dataPtr = base + *(u32*)(entryList + off + 4);
+                    u8* dataPtr = (u8*)file + entries[i].offset;
                     res->field_0x2C = dataPtr + 0x20;
                     res->field_0x30 = dataPtr + 0x20;
-                    res->field_0x6C = *(u16*)(entryList + off + 2);
+                    res->field_0x6C = entries[i].field_0x2;
                     res->field_0x34 = dataPtr;
                     break;
                 }
                 case 5:
-                    res->field_0x18 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x18 = (u8*)file + entries[i].offset;
                     break;
                 case 6:
-                    res->field_0x20 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x20 = (u8*)file + entries[i].offset;
                     break;
                 case 7:
-                    res->field_0x1C = base + *(u32*)(entryList + off + 4);
+                    res->field_0x1C = (u8*)file + entries[i].offset;
                     break;
                 case 8:
-                    res->field_0x28 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x28 = (u8*)file + entries[i].offset;
                     break;
                 case 0x10:
-                    res->field_0x24 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x24 = (u8*)file + entries[i].offset;
                     break;
                 case 2:
-                    res->field_0x38 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x38 = (u8*)file + entries[i].offset;
                     break;
                 case 0xB:
-                    res->field_0x3C = base + *(u32*)(entryList + off + 4);
-                    res->field_0x70 = *(u16*)(entryList + off + 2);
+                    res->field_0x3C = (u8*)file + entries[i].offset;
+                    res->field_0x70 = entries[i].field_0x2;
                     break;
                 case 0xC:
-                    res->field_0x40 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x40 = (u8*)file + entries[i].offset;
                     break;
                 case 0xD:
-                    res->field_0x48 = base + *(u32*)(entryList + off + 4);
+                    res->field_0x48 = (u8*)file + entries[i].offset;
                     break;
                 case 0xA:
-                    Coli_RebiasIndices((int*)&lbl_eu_8065F32C, (int)base, (int*)(base + *(u32*)(entryList + off + 4)));
+                    Coli_RebiasIndices((int*)&lbl_eu_8065F32C, (int)file, (int*)((u8*)file + entries[i].offset));
                     break;
                 case 0x11:
-                    Coli_InstallDataPtrs_74F0(&lbl_eu_8065F32C, base + *(u32*)(entryList + off + 4));
+                    Coli_InstallDataPtrs_74F0(&lbl_eu_8065F32C, (u8*)file + entries[i].offset);
                     break;
                 case 0x12:
-                    res->field_0x4C = base + *(u32*)(entryList + off + 4);
+                    res->field_0x4C = (u8*)file + entries[i].offset;
                     break;
                 case 0x13:
-                    allocMoverTbl(&lbl_eu_8065F32C, base + *(u32*)(entryList + off + 4), *(u16*)(entryList + off + 2));
+                    allocMoverTbl(&lbl_eu_8065F32C, (u8*)file + entries[i].offset, entries[i].field_0x2);
                     break;
                 }
             }

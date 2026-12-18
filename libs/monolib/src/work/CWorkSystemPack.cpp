@@ -359,29 +359,21 @@ int hasPackFile(const char* pName) {
 // Remove the pack item whose base name matches pName from the pack list,
 // destroying the item (vtable+8 call) and unlinking its node.
 extern "C" void removePackFile(const char* pName) {
-    // Don't cache the singleton in a local: retail only keeps 3 values live
-    // (pName, sentinel, node) and saves r29-r31.
-    PackItemListNode* sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
-    PackItemListNode* node = sentinel->mNext;
-    while (node != sentinel) {
-        // Named bool with == 0 reproduces retail's addic.-1/subfe. setnz tail.
-        bool match = strcmp(node->mItem->mBaseName, pName) == 0;
-        if (match) {
-            // Retail reloads node->mItem after the strcmp call (fresh load into
-            // r3) and tests it with the nested double-if, so don't keep a local
-            // across the call.
-            if (node->mItem != 0) {
-                if (node->mItem != 0) {
-                    ((CPackItemDestroyHook*)node->mItem)->destroy(1);
+    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
+    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    while (it != end) {
+        bool neq = strcmp((*it)->mBaseName, pName) != 0;
+        if (!neq) {
+            if ((*it) != 0) {
+                if ((*it) != 0) {
+                    ((CPackItemDestroyHook*)(*it))->destroy(1);
                 }
-                node->mItem = 0;
+                (*it) = 0;
             }
-            node->mPrev->mNext = node->mNext;
-            node->mNext->mPrev = node->mPrev;
-            node->mNext = 0;
+            sWorkSystemPackInstance->mPackList.erase(it);
             break;
         }
-        node = node->mNext;
+        ++it;
     }
 }
 

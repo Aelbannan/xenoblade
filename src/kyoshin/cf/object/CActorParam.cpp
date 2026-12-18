@@ -3010,7 +3010,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc143(u32 id) {
 // us-8017f1d0: retail symbol is Fv; the real ABI passes (self, id).
 // Returns a pointer to the CActorParam_UnkStruct5 entry at +0x1928 whose
 // unk14 matches id, or NULL. Retail is a fully unrolled scan.
-void* cf::CActorParam::CActorParam_findGaugeEntry(unsigned int id) {
+cf::CActorParam_UnkStruct5* cf::CActorParam::CActorParam_findGaugeEntry(unsigned int id) {
     for (int i = 0; i < 8; i++) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 == id) {

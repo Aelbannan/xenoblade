@@ -567,7 +567,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_resetGaugeEntry(void* arg); //0x2C8
         virtual void CActorParam_resetAllGaugeEntries(); //0x2CC
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
-        virtual void* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
+        virtual CActorParam_UnkStruct5* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
         virtual void* CActorParam_UnkVirtualFunc145(unsigned long idx); //0x2D8
         virtual void CActorParam_UnkVirtualFunc146(const CActorParam* src); //0x2DC
         virtual void* CActorParam_UnkVirtualFunc147(); //0x2E0
@@ -586,9 +586,9 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_initStatusCounter(); //0x314
         virtual void CActorParam_UnkVirtualFunc161(u32 val); //0x318
         virtual u32 CActorParam_UnkVirtualFunc162(); //0x31C
-        virtual void* CActorParam_UnkVirtualFunc163(); //0x320
-        virtual void* CActorParam_getActorModeFlags(); //0x324
-        virtual void* CActorParam_getBattleHitFlags(); //0x328
+        virtual u16* CActorParam_UnkVirtualFunc163(); //0x320
+        virtual u16* CActorParam_getActorModeFlags(); //0x324
+        virtual u16* CActorParam_getBattleHitFlags(); //0x328
         virtual void CActorParam_UnkVirtualFunc166(); //0x32C
         virtual void CActorParam_UnkVirtualFunc167() {} //0x330
         virtual void CActorParam_setHitRange(float val); //0x334 (was UnkVirtualFunc168)
@@ -634,7 +634,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     void* CActorParam_UnkVirtualFunc124() { return CActorParam_getAtkSetBlock(); } //0x284
     float CActorParam_getHitRate() { return CActorParam_UnkVirtualFunc39(); } //0x130: ratio at +0x17E8/+0x17F4, hit-chance gate
     float CActorParam_getHitRange() { return CActorParam_UnkVirtualFunc171(); } //0x340: range at +0x1630, position tolerance
-    void* CActorParam_getStateFlags() { return CActorParam_UnkVirtualFunc163(); } //0x320: flags at +0x1648, u16 bit test
+    u16* CActorParam_getStateFlags() { return CActorParam_UnkVirtualFunc163(); } //0x320: flags at +0x1648, u16 bit test
     float CActorParam_getArtsScale() { return CActorParam_UnkVirtualFunc50(); } //0x15C: +0x17FC arts-scale (/100 at call sites)
     void CActorParam_pushBattleStats() { CActorParam_UnkVirtualFunc137(); } //0x2B8: advance slot idx, inherit previous
     u32 CActorParam_getGradeByte() { return CActorParam_UnkVirtualFunc110(); } //0x24C: byte at +0x183B, rank gate

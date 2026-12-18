@@ -1045,8 +1045,8 @@ void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
 }
 // Slot 0x38: int-indexed reader for the base status array at +0x8.
 // Primitive behind slot 0x54 (getEntryByIndex), which tail-calls here.
-void* cf::CBattleState::CBattleState_getStatusSlot(int index) {
-    return (char*)&((cf::CBattleStateEntryArray*)this)->entries[index];
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusSlot(int index) {
+    return &((cf::CBattleStateEntryArray*)this)->entries[index];
 }
 extern "C" void* CBattleState_fetchStatusSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
     return (char*)&((cf::CBattleStateEntryArray*)btlState)->entries[idx];

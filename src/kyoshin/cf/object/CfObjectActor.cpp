@@ -172,7 +172,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0x33);
             if (ep != 0) {
                 if ((c & (0x80000000 | 0x8000)) != 0) {
-                    BtlDmg_FilterNotifyDamage((void*)field_0x74, 3, 0x10);
+                    BtlDmg_FilterNotifyDamage(field_0x74, 3, 0x10);
                     if (f > 0.0f) {
                         ep->field_0x14 = (s16)(s32)f;
                         releaseVisionSlot(this, 0);
@@ -183,7 +183,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                 } else {
                     if (f <= 0.0f) {
                         ep->field_0x14 -= -f;
-                        BtlDmg_FilterNotifyDamage((void*)field_0x74, 3, 0x10);
+                        BtlDmg_FilterNotifyDamage(field_0x74, 3, 0x10);
                         if ((s16)ep->field_0x14 <= 0) {
                             f = (float)(s16)ep->field_0x14;
                             CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
@@ -214,10 +214,10 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     BtlDmg_SetDamageType((u8)a);
     BtlDmg_SetDamageDir((u8)b);
     if (f <= 0.0f) {
-        BtlDmg_NotifyDamage((void*)field_0x74, (u32)(s32)-f);
+        BtlDmg_NotifyDamage(field_0x74, (u32)(s32)-f);
         (*(&cf::CBattleManager::getInstance()->mChain)).AccumGaugeDelta((cf::CChainFlag*)this, -f);
     } else {
-        BtlDmg_NotifyDamage((void*)field_0x74, (u32)(s32)f);
+        BtlDmg_NotifyDamage(field_0x74, (u32)(s32)f);
     }
     if (f <= 0.0f) {
         // Status 0xC3: scale a ratio from the entry value.

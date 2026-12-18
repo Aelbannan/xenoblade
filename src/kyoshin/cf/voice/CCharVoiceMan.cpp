@@ -815,7 +815,7 @@ extern "C" void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObje
     if (player != 0)
         BmVoice_PlayGated(player, 0x899, 0x118);
 }
-extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, int other, int value) {
+extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other, int value) {
     if (gmGameFlags & 0x00400000)
         return;
     if (actor->unk64 & 0x2) {
@@ -832,7 +832,7 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, int o
             m->mNodeTail = node;
         }
     } else {
-        cf::CVS_THREAD* node = cf::CVS_THREAD_EHP::create(actor, (cf::CfObjectActor*)other, value);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_EHP::create(actor, other, value);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
             cf::CVS_THREAD* tail = m->mNodeTail;
@@ -1208,7 +1208,7 @@ void CCharVoiceMan_EnqueuePcActionVoice(void* actor) {
         m->mNodeTail = node;
     }
 }
-extern "C" void CCharVoiceMan_EnqueueArtsVoice() {
+extern "C" void CCharVoiceMan_EnqueueArtsVoice(cf::CfObjectActor* actor, s32 artsSlot) {
     if (gmGameFlags & 0x00400000)
         return;
     cf::CVS_THREAD* node = ReviveVxInitVoice6E();
@@ -1224,7 +1224,7 @@ extern "C" void CCharVoiceMan_EnqueueArtsVoice() {
         m->mNodeTail = node;
     }
 }
-extern "C" void CCharVoiceMan_EnqueueItemVoice() {
+extern "C" void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
     cf::CVS_THREAD* node = ReviveVxInitVoice3C();

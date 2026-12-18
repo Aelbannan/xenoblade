@@ -776,7 +776,7 @@ extern "C" void CBattleState_fetchStatusEntry__Q22cf12CBattleStateFi(cf::CBattle
 
 
 // UVF13 is Fi; keep r4 live into the callee (0x10-byte bctr).
-void* cf::CBattleState::CBattleState_getEntryByIndex(int index) {
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEntryByIndex(int index) {
     return this->CBattleState_getStatusSlot(index);
 }
 
@@ -813,11 +813,11 @@ float cf::CActorParam::CActorParam_UnkVirtualFunc169() { return this->unk1630; }
 
 
 
-void* cf::CActorParam::CActorParam_getActorModeFlags() { return &this->unk164A; }
+u16* cf::CActorParam::CActorParam_getActorModeFlags() { return &this->unk164A; }
 
 
 
-void* cf::CActorParam::CActorParam_UnkVirtualFunc163() { return &this->unk1648; }
+u16* cf::CActorParam::CActorParam_UnkVirtualFunc163() { return &this->unk1648; }
 
 
 

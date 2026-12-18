@@ -19,6 +19,17 @@ struct CActParamDataRef {
     s16 mShort0C;       // 0x0C: returned by getParamSelS16
 };
 
+// Hit-effect record held at sub-object +0x78 (selected by getLiveParamPtr):
+// the battle manager attaches effect unk0A in mode unk08, on the target when
+// (unk0C & 0x7F) is set, else on the attacker.
+struct CActParamHitEffect {
+    u8 unk00[8];
+    u8 unk08;
+    u8 unk09;
+    u16 unk0A;
+    u8 unk0C;
+};
+
 // Parameter sub-object (0x80 bytes); CActParamData embeds two at +0x260 / +0x2E0.
 struct CActParamDataSub {
     u32    mField00;           // 0x00
@@ -54,7 +65,7 @@ struct CActParamDataSub {
     u32    mField6C;           // 0x6C
     float  mFloat70;         // 0x70
     u32    mField74;           // 0x74
-    void*  mPtr78;           // 0x78
+    CActParamHitEffect* mPtr78; // 0x78
     s16    mShort7C;           // 0x7C
 };
 
@@ -611,3 +622,4 @@ struct ActParamT1Host {
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
 extern "C" void unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream);
 void pushParamNode(CActParamData* data, CScnItemAnim* anim, ActParamStackNode* node);
+extern "C" CActParamHitEffect* getLiveParamPtr(CActParamData* data);

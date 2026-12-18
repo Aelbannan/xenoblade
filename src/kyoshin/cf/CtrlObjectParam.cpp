@@ -970,7 +970,7 @@ void cf::CActorParam::CActorParam_setStatByte(u8 val) {
     unk15F4[0] = val;
 }
 
-void* cf::CActorParam::CActorParam_getBattleHitFlags() {
+u16* cf::CActorParam::CActorParam_getBattleHitFlags() {
     return &this->unk164C;
 }
 

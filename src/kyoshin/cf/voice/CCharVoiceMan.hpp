@@ -71,7 +71,8 @@ extern "C" long __ptmf_test(void* ptmf);
 // __ptmf_cmpr/__ptmf_test, never dispatched here.
 typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
-extern "C" void unlinkFactoryById(void* owner, cf::IFactoryEvent* event);
+class UnkClass_805764CC;
+extern "C" void unlinkFactoryById(UnkClass_805764CC* owner, cf::IFactoryEvent* event);
 extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
 cf::CfObjectActor* HpVoice_FindBySubState(int a);
 extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
@@ -87,3 +88,25 @@ extern "C" cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice6E();
 extern "C" cf::CVS_THREAD* PartyGage_InitVoiceId_8628(void* actor);
+
+// Battle-voice enqueue API (defined in CCharVoiceMan.cpp; called from CBattleManager).
+void CCharVoiceMan_ResetAndAppend();
+void CCharVoiceMan_FlagBattleActiveVoice();
+void CCharVoiceMan_EnqueueFreqAndLevelVoice(void* actor);
+extern "C" {
+void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor);
+void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* b);
+void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectActor* actor);
+void CCharVoiceMan_EnqueueBreakAndGaugeVoice(cf::CfObjectActor* target, cf::CfObjectActor* attacker, int flag);
+void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_HookPendingBattleVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_TickPlayerVoiceCount(cf::CfObjectActor* actor);
+void CCharVoiceMan_ClearPlayerVoiceCount(cf::CfObjectActor* actor);
+void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other);
+void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other, int value);
+void CCharVoiceMan_EnqueueHurtVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg);
+void CCharVoiceMan_EnqueueBattleEventVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg);
+void CCharVoiceMan_EnqueueDownedActorVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_EnqueueArtsVoice(cf::CfObjectActor* actor, s32 artsSlot);
+void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor);
+}

@@ -375,15 +375,15 @@ int actAnimSlot31(CActParamAnim* anim, u32 a);
 
 // getLiveParamPtr: sub-object selector: prefers the A-side pointer when the A
 // gate byte and pointer are both live, otherwise falls back to the B side.
-extern "C" void* getLiveParamPtr(CActParamData* data) {
+extern "C" CActParamHitEffect* getLiveParamPtr(CActParamData* data) {
     if (data->mSubA.mPtr14 != 0) {
-        void* p = data->mSubA.mPtr78;
+        CActParamHitEffect* p = data->mSubA.mPtr78;
         if (p != 0) {
             return p;
         }
     }
     if (data->mSubB.mPtr14 != 0) {
-        void* p = data->mSubB.mPtr78;
+        CActParamHitEffect* p = data->mSubB.mPtr78;
         if (p != 0) {
             return p;
         }

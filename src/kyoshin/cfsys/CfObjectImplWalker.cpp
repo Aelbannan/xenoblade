@@ -1103,7 +1103,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             }
         }
         if (found != 0) {
-            BtlDmg_FilterNotifyDamage((void*)mActor->field_0x74, 0x8f, 9);
+            BtlDmg_FilterNotifyDamage(mActor->field_0x74, 0x8f, 9);
         }
     }
     mField388 = 0;

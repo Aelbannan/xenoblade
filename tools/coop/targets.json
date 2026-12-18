@@ -483998,7 +483998,7 @@
       "unit": "monolib/src/device/CDeviceFileDvd",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8043c3c8",
@@ -484012,7 +484012,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/device/CDeviceFileDvd.cpp",
       "source_present": false,
-      "instruction_match": 0.0,
+      "instruction_match": 93.512,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

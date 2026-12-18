@@ -180,7 +180,7 @@ public:
 };
 
 struct CFileHandle {
-    u32 field_0x00;          //0x00 (device state)
+    s32 field_0x00;          //0x00 (device state)
     u32 field_0x04;          //0x04 (loaded buffer)
     u32 field_0x08;          //0x08 (result data ptr)
     u32 field_0x0C;          //0x0C (result size)
@@ -544,19 +544,18 @@ CFileHandle* CFileHandle::setup2(const char* pPath, u32 size, IWorkEvent* pEvent
 }
 
 bool CFileHandle::checkExistRsrc(CBM cbm) {
-    if (field_0x00 != 2) return false;
-    if (CRsrc::getRsrc(field_0x14) == NULL) return false;
-    void* pData;
-    unsigned int length;
-    if (!CRsrc::getRsrc(field_0x14)->isExistFile(mName, &pData, &length)) {
-        return false;
+    if (field_0x00 == 2 && CRsrc::getRsrc(field_0x14) != NULL) {
+        void* pData;
+        unsigned int length;
+        if (CRsrc::getRsrc(field_0x14)->isExistFile(mName, &pData, &length)) {
+            field_0x08 = (u32)pData;
+            field_0x0C = field_0x3C = length;
+            field_0x04 = 0;
+            call(cbm);
+            return true;
+        }
     }
-    field_0x08 = (u32)pData;
-    field_0x3C = length;
-    field_0x0C = length;
-    field_0x04 = 0;
-    call(cbm);
-    return true;
+    return false;
 }
 
 CFileHandle::~CFileHandle() {

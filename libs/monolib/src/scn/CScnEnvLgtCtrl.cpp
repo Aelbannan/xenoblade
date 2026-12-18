@@ -1270,41 +1270,41 @@ void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* ctrl, void* entry) {
 
 bool CScnEnvLgtCtrl::scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) {
     if (this->field_0x04 & 0x200) {
-        const CScnEnvLgtCtrlLgtData* src = (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords54;
-        const u32* s = &src->field_0x00;
+        const CScnEnvLgtCtrlLgtData* src =
+            (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords54;
+        u32 vC;
         u32 v8;
         u32 v4;
         u32 v0;
-        u32 vC;
-        v0 = s[0];
-        v4 = s[1];
-        v8 = s[2];
-        vC = s[3];
-        out->field_0x00 = v0;
+        v0 = src->field_0x00;
+        v4 = src->field_0x04;
+        v8 = src->field_0x08;
+        vC = src->field_0x0C;
+        out->field_0x0C = vC;
         out->field_0x04 = v4;
         out->field_0x08 = v8;
-        out->field_0x0C = vC;
+        out->field_0x00 = v0;
         return true;
     }
     return false;
 }
 
 bool CScnEnvLgtCtrl::scnLgtReadLightDataRaw(void* out) {
-    CScnEnvLgtCtrl* src = this;
     CScnEnvLgtCtrlLgtData* dst = (CScnEnvLgtCtrlLgtData*)out;
-    if (src->field_0x04 & 0x400) {
-        unsigned int t2;
-        unsigned int t1;
-        unsigned int t0;
-        unsigned int t3;
-        t0 = src->lgtRows.lgtWords64[0];
-        t1 = src->lgtRows.lgtWords64[1];
-        t2 = src->lgtRows.lgtWords64[2];
-        t3 = src->lgtRows.lgtWords64[3];
-        dst->field_0x00 = t0;
-        dst->field_0x04 = t1;
-        dst->field_0x08 = t2;
-        dst->field_0x0C = t3;
+    if (this->field_0x04 & 0x400) {
+        const CScnEnvLgtCtrlLgtData* src = (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords64;
+        u32 vC;
+        u32 v8;
+        u32 v4;
+        u32 v0;
+        v0 = src->field_0x00;
+        v4 = src->field_0x04;
+        v8 = src->field_0x08;
+        vC = src->field_0x0C;
+        dst->field_0x0C = vC;
+        dst->field_0x04 = v4;
+        dst->field_0x08 = v8;
+        dst->field_0x00 = v0;
         return true;
     }
     return false;

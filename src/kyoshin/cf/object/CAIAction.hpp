@@ -5,15 +5,13 @@
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
-struct CAIActionQuery;
-
 namespace cf {
 
 class CAttackParam;
 
-// 0xC-byte AI action sub-entry (installed via aiActionStoreIndexedBytes).
+// 0xC-byte AI action sub-entry (installed via CAIAction::storeEntry).
 struct CAIActionSubEntry {
-    u8 b0;   // 0x00 -> aiActionStoreIndexedBytes a2
+    u8 b0;   // 0x00 -> CAIAction::storeEntry a2
     u8 b1;   // 0x01 (unused)
     u8 b2;   // 0x02 -> a3
     u8 b3;   // 0x03 -> a4
@@ -33,8 +31,8 @@ struct CAIActionSubEntry {
 struct CAIActionTableEntry {
     u8 id;                   // 0x00 - selection id
     u8 field_01;             // 0x01
-    u16 artsId;              // 0x02 - stored byte-swapped; matched vs party
-                             //        unkB14->unk8C_3 (or 0)
+    u16 artsId;              // 0x02 - stored byte-swapped; matched vs owner
+                             //        mOwner->unk8C_3 (or 0)
     char name[0x10];         // 0x04 - art name
     u8 actionCount;          // 0x14
     u8 field_15;             // 0x15
@@ -77,11 +75,11 @@ public:
 
     // AI action evaluation / dispatch (CAIAction.cpp).
     void ringConsume(u32 index);
-    int judgeAction(const u8* e, CAIActionSlot* out);
-    int tagDispatch(CAIActionQuery* in);
-    u32 targetQuery(CAIActionQuery* in);
-    u32 queryHandle(CAIActionQuery* q);
-    u32 dispatchAct(const void* cmd);
+    int judgeAction(const CAIActionEntry* e, CAIActionSlot* out);
+    int tagDispatch(CAIActionSlot* in);
+    u32 targetQuery(CAIActionSlot* in);
+    u32 queryHandle(CAIActionSlot* q);
+    u32 dispatchAct(const CAIActionSlot* cmd);
     void clearTrailer();
     void updateEntriesDelta(f32 delta);
     u32 ringPrepend(const CAIActionSlot* in);
@@ -93,18 +91,18 @@ public:
     void resetEntries();
     int fetchAction(CAIActionSlot* out);
     void rebootAction();
-    // Every retail caller passes a second word (0 or 0xD); the body never reads it.
-    void installArts(u32 sel, u32 unused);
+    // sel picks the table set (0: derive it from the owner's faction); want is
+    // the arts id the entry must carry when sel is given explicitly.
+    void installArts(u32 sel, u32 want);
 
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0x21C (slot queue at 0xC)
     CAIActionEntry entries[160]; // 0x21C .. 0xADC (160 * 0xE)
     CAIActionSlot trailer; // 0xADC .. 0xAFC
     u32 unkAFC;        // 0xAFC
-    u8 unkB00;         // 0xB00
-    u8 padB01[0xF];    // 0xB01
-    u32 unkB10;        // 0xB10
-    CfObjectActor* unkB14; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
+    char mArtsName[0x10]; // 0xB00 name of the installed table entry
+    u32 mArtsNameLen;  // 0xB10
+    CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
     u32 unkB18;        // 0xB18
 };
 
@@ -121,22 +119,13 @@ extern void clearAIActionTable();
 
 // .sbss object at 0x806641B0 - pointer to the AI action config table
 // (u16 entry count at +0, variable-length entries at +2). Walked by
-// aiInstallArts; cleared by clearAIActionTable.
+// CAIAction::installArts; cleared by clearAIActionTable.
 extern cf::CAIActionTable* gAIActionTable;
 extern void* findObjectById(int);        // C++ linkage -> findObjectById__Fi
 
-// Forward decl for real state sub-object (owner: CObjectState, slot 0x30).
 namespace cf { class CObjectState; struct CBattleStateEntry; }
 
-// Iterator object handed out by the get__16CfEnumListHolderFv family; limit word at +0x620.
-// Element row
-struct CAIElemA4View {
-    u8 pad00[0xA2];
-    s16 fieldA2;
-};
-
-
-// Imports used by CAIAction::judgeAction
+// Imports used by CAIAction.cpp
 long testActorStatus(void* p, void* out, u32 arg);
 extern "C" int canAIUseArts(void* param, void* actor, int flags);
 extern "C" void* lookupArtsParamById(void* artsSet, int idx);
@@ -153,45 +142,10 @@ int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp defin
 cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
 bool isBattleStatusKind1(int value);
 int ArtsGateClear(void* param, void* actor, int flags);
-// (getArtsSlotRC / getArtsParamRC2 moved to their single owner decl on
-// kyoshin/cf/chain/CChainActorList.hpp - int/const void* forms matching the
-// CActorParam.cpp definitions; this header's u16/void* copies are gone.)
 extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
 extern "C" cf::CAttackParam* getAtkParam(void* artsSet, int idx);
 // BDAT select table + global bdat root (data imports).
 extern u8 lbl_eu_80501968[];
-
-// Sub-object referenced by CAIActionQuery::unk18.
-struct CAIQueryTarget {
-    u8 pad00[0x3C];
-    u16 unk3C;                // 0x3C action-class tag (3/4 special-cased)
-    u8 pad3E[0x5C - 0x3E];
-    u16 unk5C;                // 0x5C dispatch selector (1/2/3)
-};
-
-// 0x20-byte query struct passed to CAIAction::queryHandle / CAIAction::targetQuery.
-struct CAIActionQuery {
-    u32 unk00;                // 0x00
-    u8 unk04;                 // 0x04
-    u8 unk05;                 // 0x05 (2nd dispatch key 0..178)
-    u8 unk06;                 // 0x06 (1st dispatch key; 0x25 short-circuit)
-    u8 unk07;                 // 0x07
-    u32 unk08;                // 0x08
-    u8 unk0C;                 // 0x0C
-    u8 unk0D;                 // 0x0D (mapped via (b+0xCB)&0xFF / ==0x3B)
-    u8 unk0E;                 // 0x0E
-    u8 unk0F;                 // 0x0F
-    u16 unk10;                // 0x10 flag bits (0x400 set pre-dispatch)
-    s16 unk12;                // 0x12
-    f32 unk14;                // 0x14
-    CAIQueryTarget* unk18;    // 0x18 dispatch target
-    u32 unk1C;                // 0x1C set to 6 when result is null
-};
-
-// Canonical (void*, int*, int) form - MUST match code_802B8A3C.hpp and the
-// other ~30 TU-local declarations (divergent extern "C" type lists for one
-// symbol break every TU whose include chain pulls two of them together with
-// "illegal function overloading" 10197).
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }

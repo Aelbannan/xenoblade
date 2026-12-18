@@ -18,7 +18,7 @@ struct CAIActionEntry {
         memset(this, 0, sizeof(CAIActionEntry));
     }
 
-    // Action bytes written by aiActionStoreIndexedBytes (+0x0..+0xA; retail
+    // Action bytes written by CAIAction::storeEntry (+0x0..+0xA; retail
     // copies them one at a time, +0xB is padding).
     u8 b0;   // 0x00
     u8 b1;   // 0x01

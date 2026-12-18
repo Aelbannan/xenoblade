@@ -962,10 +962,19 @@ struct MenuBpsModeEntry {
     u32 mPaletteMode01;
 };
 
+enum BpsSlotAnimMode {
+    BPS_SLOT_ANIM_MODE_PALETTE01 = 0,
+    BPS_SLOT_ANIM_MODE_PALETTE01_ALT = 1,
+    BPS_SLOT_ANIM_MODE_PALETTE2 = 2,
+    BPS_SLOT_ANIM_MODE_PALETTE34 = 3,
+    BPS_SLOT_ANIM_MODE_PALETTE34_ALT = 4
+};
+
 // Default mode: the BpsStateRefreshSlot caller passes no third argument (retail
 // leaves r5 stale from an earlier callee), so the parameter defaults.
 void BpsStateSelectSlotAnim(CMenuBattlePlayerState* state,
-                              CMenuBattlePlayerStateSlot* slot, s32 mode = 0) {
+                              CMenuBattlePlayerStateSlot* slot,
+                              s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01) {
     MenuBpsModeEntry* table =
         reinterpret_cast<MenuBpsModeEntry*>(UIBattleGetTableB8());
     if (table != NULL) {
@@ -973,15 +982,15 @@ void BpsStateSelectSlotAnim(CMenuBattlePlayerState* state,
         // with deferred case bodies in source order, equality test 2 last.
         u32 sel = 0;
         switch (mode) {
-        case 0:
-        case 1:
+        case BPS_SLOT_ANIM_MODE_PALETTE01:
+        case BPS_SLOT_ANIM_MODE_PALETTE01_ALT:
             sel = table[slot->mSlotIndex].mPaletteMode01;
             break;
-        case 2:
+        case BPS_SLOT_ANIM_MODE_PALETTE2:
             sel = table[slot->mSlotIndex].mPaletteMode2;
             break;
-        case 3:
-        case 4:
+        case BPS_SLOT_ANIM_MODE_PALETTE34:
+        case BPS_SLOT_ANIM_MODE_PALETTE34_ALT:
             sel = table[slot->mSlotIndex].mPaletteMode34;
             break;
         }

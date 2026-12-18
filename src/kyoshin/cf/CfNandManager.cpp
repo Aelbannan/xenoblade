@@ -35,6 +35,12 @@ cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
 unsigned char gNandTeardownByte;
 unsigned short gNandEventStatus; // name-guess: u16 NAND file-event status bitset; no retail name at 0x8066476E
+enum CfNandCaptureState {
+    NAND_CAPTURE_IDLE = 0,
+    NAND_CAPTURE_ARMED = 1,
+    NAND_CAPTURE_COPIED = 2,
+    NAND_CAPTURE_READY = 3
+};
 unsigned short gCfNandCaptureState;
 unsigned short gNandTeardownFlag;
 // name-guess: loaded from save image slot[0x66] in NandRestore, mirrored into gmPauseFlags 0x8000 and cleared by CfGameManager after load; no retail name found (map/KB searched).
@@ -585,7 +591,7 @@ extern "C" int __dt__8023E448() {
 // While the counter is armed (1), copy the EFB into the shared texture
 // buffer and flush it, then disarm. Body recovered from CfNandManager.ctx.c.
 void cf::CfNandManager::cbRenderBefore(CScn*) {
-    if (gCfNandCaptureState == 1) {
+    if (gCfNandCaptureState == NAND_CAPTURE_ARMED) {
         u16 h1;
         u16 h2;
         h1 = CDeviceVI::getRenderModeObj()->efbHeight;
@@ -599,7 +605,7 @@ void cf::CfNandManager::cbRenderBefore(CScn*) {
         h1 = CDeviceVI::getRenderModeObj()->efbHeight;
         u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, h1, 6, 0, 0);
         DCFlushRange(gpCfNandCaptureBuf, size1 + size2);
-        gCfNandCaptureState = 2;
+        gCfNandCaptureState = NAND_CAPTURE_COPIED;
     }
 }
 
@@ -1254,7 +1260,7 @@ void NandFlushEvts(void* manager) {
                 gpCfNandManager->mImageBuf = (u8*)mtl::MemManager::allocate_ex(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
-            if (gCfNandCaptureState == 2) {
+            if (gCfNandCaptureState == NAND_CAPTURE_COPIED) {
                 NandDownsample(manager);
             }
             NandImageMake(buf, ev.mFlag != 0);
@@ -1533,7 +1539,7 @@ void NandDownsample(void* manager) {
             ((u16*)gpCfNandCaptureBuf)[dst] =                ((c >> 8) & 0xF800) | ((c >> 5) & 0x7E0) | ((c >> 3) & 0x1F);
         }
     }
-    gCfNandCaptureState = 3;
+    gCfNandCaptureState = NAND_CAPTURE_READY;
     DCFlushRange(gpCfNandCaptureBuf, size);
 }
 // LLM-HARNESS-END: us-8024223c
@@ -1549,7 +1555,7 @@ void NandAllocBufs() {
         gpCfNandCaptureBuf = (u8*)mtl::MemManager::allocate_tail(handle, size1 + size2, 0x20);
         gpCfNandCaptureBufTail = gpCfNandCaptureBuf + size1;
     }
-    gCfNandCaptureState = 1;
+    gCfNandCaptureState = NAND_CAPTURE_ARMED;
     ::CScn* scn = CfRes_getScene();
     scn->addRenderCB(gpCfNandManager, 4, 0);
 }
@@ -1565,7 +1571,7 @@ void NandTeardown() {
         mtl::MemManager::deallocate(gpCfNandCaptureBuf);
         gpCfNandCaptureBuf = 0;
     }
-    gCfNandCaptureState = 0;
+    gCfNandCaptureState = NAND_CAPTURE_IDLE;
 }
 
 // LLM-HARNESS-BEGIN: us-802427a8
@@ -1599,7 +1605,7 @@ cf::CfNandManager::CfNandManager(void* arg)
     gpCfNandManager = this;
     gCfNandFileEventPending = 0;
     gNandTeardownByte = 0;
-    gCfNandCaptureState = 0;
+    gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gCfNandRestoredEventFlag = 0;
     gpCfNandCaptureBuf = 0;
@@ -1629,7 +1635,7 @@ cf::CfNandManager::~CfNandManager() {
     gpCfNandManager = 0;
     gCfNandFileEventPending = 0;
     gNandTeardownByte = 0;
-    gCfNandCaptureState = 0;
+    gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gCfNandRestoredEventFlag = 0;
 }

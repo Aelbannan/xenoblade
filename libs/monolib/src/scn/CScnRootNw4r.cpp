@@ -606,16 +606,16 @@ CScnBloomView* CScnRootNw4r::getBloom() { return mBloom; }
 // getBaseHandle (vtable+0x2C) when it is still invalid (-1).
 u32 CScnRootNw4r::getAllocHandle() {
     u32 handle = mGroup[1].mHandle;
-    // Invalid-handle test: (handle + 0x10000) == 0xFFFF holds only when both
-    // halves of the packed alloc handle are 0xFFFF (i.e. all ones); this is
-    // the addis/cmplwi lowering seen in retail.
-    // OPEN ITEM: retail emits the gate as [cmp; beq body; b epi] (body
-    // out-of-line); every reachable source shape collapses it to the single
-    // inverted [bne epi]. See MWCC_CASES 10378 / sjrbf_PutChunk.
-    if ((u32)(handle + 0x10000) == 0xFFFF) {
-        handle = getBaseHandle();
+    u32 result;
+    // Negated invalid-handle test + cheap-arm-first reproduces retail's
+    // beq-forward/b-over layout (MWCC_PATTERNS 7f), as in getGroupHandle.
+    // (handle + 0x10000) == 0xFFFF iff handle is -1 (addis/cmplwi).
+    if ((u32)(handle + 0x10000) != 0xFFFF) {
+        result = handle;
+    } else {
+        result = getBaseHandle();
     }
-    return handle;
+    return result;
 }
 
 extern "C" u32 getScnCounter__Fv(void) {

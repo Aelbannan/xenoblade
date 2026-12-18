@@ -23,7 +23,7 @@ extern char lbl_eu_80510CC8[];
 
 CLoad::CLoad(u8 arg)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-      mAnimTrans1(nullptr), mIsLoaded(0), field_29(1), mAnimStep(0), field_2B(0), field_2C(1),
+      mAnimTrans1(nullptr), mIsLoaded(0), field_29(1), mAnimStep(CLoad::ANIM_STEP_IDLE), field_2B(0), field_2C(1),
       field_2D(arg) {}
 
 
@@ -52,15 +52,15 @@ void CLoadBeginFileRequest(CLoad* pLoad) {
 // Per-frame state-driven layout update: advances the animation state
 // machine, then ticks the layout once.
 void CLoadUpdateLayout(CLoad* pLoad) {
-    if (pLoad->mIsLoaded != 0 && pLoad->mAnimStep != 0) {
+    if (pLoad->mIsLoaded != 0 && pLoad->mAnimStep != CLoad::ANIM_STEP_IDLE) {
         switch (pLoad->mAnimStep) {
-        case 1:
+        case CLoad::ANIM_STEP_FADE_IN:
             CLoadAdvanceFadeHold(pLoad);
             break;
-        case 2:
+        case CLoad::ANIM_STEP_FADE_HOLD:
             advanceAnimTransform(pLoad->mAnimTrans1, 1.0f);
             break;
-        case 3:
+        case CLoad::ANIM_STEP_RETRY:
             CLoadFinishRetryIdle(pLoad);
             break;
         }
@@ -75,7 +75,7 @@ void CLoadDrawIfVisible(CLoad* pLoad, nw4r::lyt::DrawInfo* drawInfo) {
     // short-circuit || lowers as test-return + branch-over-return (retail shape)
     if (pLoad->mIsLoaded == 0 || pLoad->field_29 == 0)
         return;
-    if (pLoad->mAnimStep != 0)
+    if (pLoad->mAnimStep != CLoad::ANIM_STEP_IDLE)
         drawLayout(pLoad->mLayout, drawInfo, 0, 1);
 }
 
@@ -112,8 +112,8 @@ int CLoadIsAnimSettled(CLoad* pLoad) { return pLoad->field_2C; }
 
 // Begin the fade-in animation (step 1).
 void CLoadStartFadeInStep(CLoad* pLoad) {
-    if (pLoad->mAnimStep == 0) {
-        pLoad->mAnimStep = 1;
+    if (pLoad->mAnimStep == CLoad::ANIM_STEP_IDLE) {
+        pLoad->mAnimStep = CLoad::ANIM_STEP_FADE_IN;
         pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 0);
         pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 1);
         pLoad->mLayout->Animate(0);
@@ -125,8 +125,8 @@ void CLoadStartFadeInStep(CLoad* pLoad) {
 
 // Restart as the retry animation (step 3).
 void CLoadStartRetryStep(CLoad* pLoad) {
-    if (pLoad->mAnimStep == 2) {
-        pLoad->mAnimStep = 3;
+    if (pLoad->mAnimStep == CLoad::ANIM_STEP_FADE_HOLD) {
+        pLoad->mAnimStep = CLoad::ANIM_STEP_RETRY;
         pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 0);
         pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 1);
         pLoad->mLayout->Animate(0);
@@ -141,7 +141,7 @@ void CLoadAdvanceFadeHold(CLoad* pLoad) {
     if (advanceAnimTransform(pLoad->mAnimTrans0, 1.0f) == 0) {
         return;
     }
-    pLoad->mAnimStep = 2;
+    pLoad->mAnimStep = CLoad::ANIM_STEP_FADE_HOLD;
     pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans0, 0);
     pLoad->mLayout->SetAnimationEnable(pLoad->mAnimTrans1, 1);
     pLoad->mAnimTrans1->SetFrame(0.0f);
@@ -154,7 +154,7 @@ void CLoadAdvanceFadeHold(CLoad* pLoad) {
 // Step 3 -> idle: retry animation finished.
 void CLoadFinishRetryIdle(CLoad* pLoad) {
     if (AnimRewindFrame(pLoad->mAnimTrans0, 1.0f) != 0) {
-        pLoad->mAnimStep = 0;
+        pLoad->mAnimStep = CLoad::ANIM_STEP_IDLE;
         pLoad->field_2C = 1;
     }
 }

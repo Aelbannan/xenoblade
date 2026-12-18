@@ -1987,11 +1987,19 @@ bool CKizunaLine::revealKizEntries() {
         char* rowName = BdatGetPtrDirect(fp, "pain1", id);
         nw4r::lyt::Pane* pane =
             this->field0C->GetRootPane()->FindPaneByName(rowName, true);
+        enum RevealState {
+            REVEAL_STATE_LOCKED = 0,
+            REVEAL_STATE_LEVEL_E = 1,
+            REVEAL_STATE_LEVEL_D = 2,
+            REVEAL_STATE_LEVEL_C = 3,
+            REVEAL_STATE_LEVEL_B = 4,
+            REVEAL_STATE_LEVEL_A = 5
+        };
         u32 state = CtrlRemote_TouchBitByArg(id + 0x608) & 0xff;
         if (pane != NULL) {
-            setPaneVisible(pane, state != 0);
+            setPaneVisible(pane, state != REVEAL_STATE_LOCKED);
         }
-        if (state == 0) {
+        if (state == REVEAL_STATE_LOCKED) {
             // still locked: just advance the cursor
             sKizRevealCursor = sKizRevealCursor + 1;
             continue;
@@ -2000,7 +2008,7 @@ bool CKizunaLine::revealKizEntries() {
         // Per-state tag: pick the formatted texture name from this row's tag.
         char* tag = BdatGetPtrDirect(fp, "pain_txt1", id);
         switch (state) {
-        case 1:
+        case REVEAL_STATE_LEVEL_E:
             if (strcmp(tag, "txt_relate07") == 0) {
                 sprintf(buf, "mf40_kiz_000line_e00.tpl");
             } else if (strcmp(tag, "txt_relate13") == 0) {
@@ -2023,7 +2031,7 @@ bool CKizunaLine::revealKizEntries() {
                 sprintf(buf, "none");
             }
             break;
-        case 2:
+        case REVEAL_STATE_LEVEL_D:
             if (strcmp(tag, "txt_relate07") == 0) {
                 sprintf(buf, "mf40_kiz_000line_d00.tpl");
             } else if (strcmp(tag, "txt_relate13") == 0) {
@@ -2046,7 +2054,7 @@ bool CKizunaLine::revealKizEntries() {
                 sprintf(buf, "none");
             }
             break;
-        case 3:
+        case REVEAL_STATE_LEVEL_C:
             if (strcmp(tag, "txt_relate07") == 0) {
                 sprintf(buf, "mf40_kiz_000line_c00.tpl");
             } else if (strcmp(tag, "txt_relate13") == 0) {
@@ -2069,7 +2077,7 @@ bool CKizunaLine::revealKizEntries() {
                 sprintf(buf, "none");
             }
             break;
-        case 4:
+        case REVEAL_STATE_LEVEL_B:
             if (strcmp(tag, "txt_relate07") == 0) {
                 sprintf(buf, "mf40_kiz_000line_b00.tpl");
             } else if (strcmp(tag, "txt_relate13") == 0) {
@@ -2092,7 +2100,7 @@ bool CKizunaLine::revealKizEntries() {
                 sprintf(buf, "none");
             }
             break;
-        case 5:
+        case REVEAL_STATE_LEVEL_A:
             if (strcmp(tag, "txt_relate07") == 0) {
                 sprintf(buf, "mf40_kiz_000line_a00.tpl");
             } else if (strcmp(tag, "txt_relate13") == 0) {

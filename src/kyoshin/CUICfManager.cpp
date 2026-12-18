@@ -278,6 +278,11 @@ static inline int CUICfManager_isSlotBusy(CUICfSlotList* list) {
     return 0;
 }
 
+// Out-of-line empty destructor: auto-inlined at every use, but emitted as a
+// real function because the manager's exception-cleanup record destroys
+// mSlotList through it.
+CUICfSlotList::~CUICfSlotList() {}
+
 // CUICfManager_dispatchFreeSlot (us-80130a88)
 //
 // Per-slot state machine for the free-menu system. Runs only when the task /

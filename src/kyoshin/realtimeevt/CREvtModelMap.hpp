@@ -20,6 +20,12 @@ struct CREvtModelMapNameInfo {
     s32 mHasExtMapFlags;   // +0x30: nonzero selects extended map flags
     u8 field_0x34[0x58 - 0x34];
     u32 mLoadFlags;   // +0x58: load flags
+
+    enum LoadFlags {
+        LOAD_FLAG_KEEP_HANDLE = 1,
+        LOAD_FLAG_ARCHIVE_READ = 2,
+        LOAD_FLAG_EXTERNAL_PACK = 0x40
+    };
 };
 
 // Fake single-inheritance views of foreign vtables called by this TU.

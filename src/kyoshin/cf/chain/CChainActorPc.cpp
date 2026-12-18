@@ -201,12 +201,18 @@ void CChainActorPc::clearStock() const {
 // Battle-member slot (0..2) of this actor's character id in the party
 // table; 3 when it is not a battle member.
 int CChainActorPc::getSlotType() {
+    enum SlotType {
+        SLOT_TYPE_PARTY_0 = 0,
+        SLOT_TYPE_PARTY_1 = 1,
+        SLOT_TYPE_PARTY_2 = 2,
+        SLOT_TYPE_NOT_MEMBER = 3
+    };
     cf::CtrlObjectParamSlots* config = CtrlObjectParam_GetSlotTableBase();
     u16 value = unk0->unk8C_3;
-    if (value == config->ids.arr1[0]) return 0;
-    if (value == config->ids.arr1[1]) return 1;
-    if (value == config->ids.arr1[2]) return 2;
-    return 3;
+    if (value == config->ids.arr1[0]) return SLOT_TYPE_PARTY_0;
+    if (value == config->ids.arr1[1]) return SLOT_TYPE_PARTY_1;
+    if (value == config->ids.arr1[2]) return SLOT_TYPE_PARTY_2;
+    return SLOT_TYPE_NOT_MEMBER;
 }
 int CChainActorPc::getCharaId() {
     int value = unk0->unk8C_3;

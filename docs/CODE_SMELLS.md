@@ -7,22 +7,22 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 694 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 693 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3922 |
-| extern "C" declarations (non-lbl_*, imports) | 1195 |
+| extern "C" (total lines) | 3920 |
+| extern "C" declarations (non-lbl_*, imports) | 1194 |
 | extern "C" definitions (forced names) | 846 |
 | `self`/register-style params | 1054 |
-| `void*` (params + locals) | 3050 |
+| `void*` (params + locals) | 3059 |
 | raw pointer offset arithmetic | 690 |
 | deref-through-cast arithmetic | 138 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2120 |
 | member functions written as free `Owner_name(Owner*)` functions | 365 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4895 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4887 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,25 +49,25 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13069 | 2045052 |
-| **clean** | 5461 | 896344 |
-| accepted but dirty | 2096 | 440788 |
-| accepted, body unlocated | 5512 | 707920 |
+| accepted | 13074 | 2045392 |
+| **clean** | 5454 | 894064 |
+| accepted but dirty | 2087 | 440468 |
+| accepted, body unlocated | 5533 | 710860 |
 
-- Clean TUs (every target clean): **73** / 671
+- Clean TUs (every target clean): **72** / 671
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 854 |
+| void* | 855 |
 | extC-def | 594 |
-| reint-cast | 509 |
-| self | 214 |
+| reint-cast | 501 |
+| self | 215 |
 | pseudo-member | 178 |
 | goto | 140 |
-| extC-decl | 133 |
-| ptr-arith | 93 |
+| extC-decl | 132 |
+| ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
 | rN | 16 |
@@ -149,7 +149,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/coli/code_804B59C8.cpp | 9 | 13 | 19 | 7 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 5 | 55 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/core/CException.cpp | 12 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/core/CException.cpp | 11 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CFontLayer.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPackItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -206,8 +206,9 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/lod/code_80468434.cpp | 7 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
 | libs/monolib/src/lod/code_8046A530.cpp | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 7 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 3 | 4 | 0 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
+| libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 2 | 0 | 1 | 12 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
 | libs/monolib/src/mpfsys/code_8047BB54.cpp | 2 | 1 | 5 | 17 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
 | libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
@@ -368,8 +369,7 @@ No view debt detected in the scanned roots.
 | libs/nw4r/src/ut/ut_list.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CArtsInfo.cpp | 0 | 0 | 0 | 3 | 38 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CBattery.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CCol6Invite.cpp | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CCol6System.cpp | 6 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CCol6System.cpp | 6 | 2 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CCollepedia.cpp | 6 | 2 | 1 | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 3 | 2 |
 | src/kyoshin/CCur.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 24 | 12 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 13 | 0 |
@@ -779,14 +779,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CException.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 12,
+  "extern_c_nonlbl_decl": 11,
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "void_ptr": 3
+  "void_ptr": 2
  },
  "libs/monolib/src/core/CFontLayer.cpp": {
   "asm_insn_shim": 0,
@@ -1603,7 +1603,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "void_ptr": 1
+  "void_ptr": 7
  },
  "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {
   "asm_insn_shim": 0,
@@ -1638,7 +1638,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
-  "schedule_pragma": 0
+  "schedule_pragma": 0,
+  "void_ptr": 4
  },
  "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {
   "asm_insn_shim": 0,
@@ -3824,21 +3825,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
- "src/kyoshin/CCol6Invite.cpp": {
-  "asm_insn_shim": 0,
-  "extern_c_nonlbl_def": 1,
-  "init_side_effect": 0,
-  "pseudo_member": 0,
-  "ptr_arith": 1,
-  "reinterpret_cast": 8,
-  "schedule_pragma": 0
- },
  "src/kyoshin/CCol6System.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 6,
-  "extern_c_nonlbl_def": 1,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
+  "ptr_arith": 1,
   "reinterpret_cast": 31,
   "schedule_pragma": 0,
   "self_params": 2,

@@ -415,10 +415,11 @@ int SFHDS_GetMuxVerNum(SfdHandle* self) {
 }
 
 int SFHDS_GetColType(SfdHandle* self) {
-    s32* video = self->fhd.info.video;
-    if (self->fhd.info.active == 0) return -1;
-    if (video[5] == 0) return -1;
-    return video[6];
+    SfdHdrInfo* info = &self->fhd.info;
+    s32* video = info->video;
+    if (info->active == 0) return -1;
+    if (video[5] != 0) return video[6];
+    return -1;
 }
 
 extern char sSfdGlob[];

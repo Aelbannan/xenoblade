@@ -169,6 +169,7 @@ struct CUICfSwapSlot {
 // The manager's request list (+0x14C): eight slots, then the byte that
 // suppresses the re-sort after a claim (+0xB40, manager +0xC8C).
 struct CUICfSlotList {
+    ~CUICfSlotList();
     CUICfSwapSlot mSlots[8];     // +0x000
     u8 mNoSort;                  // +0xB40
 }; // size 0xB44

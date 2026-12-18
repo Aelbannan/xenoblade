@@ -37,7 +37,7 @@ CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
     mAnimTransform = 0;
     mReady = 0;
     mVisible = 0;
-    mState = 0;
+    mState = STATE_HIDDEN;
     mActive = 1;
     mAnimOffset = 0.0f;
     mScrollPosY = 0.0f;
@@ -61,10 +61,10 @@ animations and always call the layout's Animate. */
 void CScrollBar::UpdateDispatch() {
     if (mReady == 0) return;
     switch (mState) {
-    case 1:
+    case STATE_ENTERING:
         StepScrollIn();
         break;
-    case 3:
+    case STATE_LEAVING:
         StepScrollOut();
         break;
     }
@@ -73,7 +73,7 @@ void CScrollBar::UpdateDispatch() {
 
 /* Draw the layout once it is ready and the scroll bar is active. */
 void CScrollBar::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mReady != 0 && mState != 0) {
+    if (mReady != 0 && mState != STATE_HIDDEN) {
         drawLayout(mLayout, drawInfo, 0, 1);
     }
 }
@@ -104,16 +104,16 @@ void CScrollBar::InitRootPane(const nw4r::math::VEC3* pos) {
 
 /* Request scroll-in: if hidden, transition to entering and mark inactive. */
 void CScrollBar::requestScrollIn() {
-    if (mState == 0) {
-        mState = 1;
+    if (mState == STATE_HIDDEN) {
+        mState = STATE_ENTERING;
         mActive = 0;
     }
 }
 
 /* Request scroll-out: if visible, transition to leaving and mark inactive. */
 void CScrollBar::requestScrollOut() {
-    if (mState == 2) {
-        mState = 3;
+    if (mState == STATE_VISIBLE) {
+        mState = STATE_LEAVING;
         mActive = 0;
     }
 }
@@ -175,7 +175,7 @@ void CScrollBar::StepScrollIn() {
     mAnimOffset += step;
     if (mAnimOffset < 5.0f) return;
     if (advanceAnimTransform(mAnimTransform, step)) {
-        mState = 2;
+        mState = STATE_VISIBLE;
         mActive = 1;
     }
 }
@@ -184,7 +184,7 @@ void CScrollBar::StepScrollIn() {
 void CScrollBar::StepScrollOut() {
     float frame = 1.0f;
     if (AnimRewindFrame(mAnimTransform, frame)) {
-        mState = 0;
+        mState = STATE_HIDDEN;
         mActive = 1;
         mAnimOffset = 0.0f;
     }

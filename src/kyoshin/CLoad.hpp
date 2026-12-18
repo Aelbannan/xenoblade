@@ -30,6 +30,13 @@ public:
     /* 0x2B */ u8 field_2B;
     /* 0x2C */ u8 field_2C;    // clear while an animation runs, set when done
     /* 0x2D */ u8 field_2D;    // selects the language-specific resource names
+
+    enum AnimStep {
+        ANIM_STEP_IDLE = 0,
+        ANIM_STEP_FADE_IN = 1,
+        ANIM_STEP_FADE_HOLD = 2,
+        ANIM_STEP_RETRY = 3
+    };
 };
 
 extern "C" void CLoadBeginFileRequest(CLoad* self);

@@ -31,4 +31,11 @@ public:
     /* 0x78 */ nw4r::lyt::AnimTransform* mAnimDefault; // default animation (label text, enabled at init)
     /* 0x7C */ nw4r::lyt::AnimTransform* mAnimLabel;   // label animation (disabled at init)
     /* 0x80 */ u8 mState;                      // battle-mode phase/state machine index
+
+    enum ModeState {
+        BATTLE_MODE_STATE_IDLE = 0,
+        BATTLE_MODE_STATE_DEFAULT_ANIM = 1,
+        BATTLE_MODE_STATE_LABEL_ANIM = 2,
+        BATTLE_MODE_STATE_HIDE = 3
+    };
 }; // size: 0x84

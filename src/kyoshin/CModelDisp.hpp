@@ -43,6 +43,13 @@ public:
     f32 mDisplayAlpha;           // 0x2FDC - display alpha (fade-out 1.0 -> 0.0, fade-in back to 1.0)
     f32 mFadeOutTimer;           // 0x2FE0 - fade-out delay accumulator (+1.0 per DriveFadeOut call; alpha drops once it reaches 5.0)
     u8 mDoneFlag;                // 0x2FE4 - transition done flag (ModelDispGetDoneFlag; 1 idle/complete, 0 while fading)
+
+    enum FadeState {
+        FADE_STATE_IDLE = 0,
+        FADE_STATE_OUT = 1,
+        FADE_STATE_ACTIVE = 2,
+        FADE_STATE_IN = 3
+    };
 };
 
 // --- retail data symbols (imports; global scope keeps names unmangled) ---

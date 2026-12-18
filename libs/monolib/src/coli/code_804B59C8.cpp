@@ -1064,16 +1064,14 @@ void clrSeenBitTbl(int, int bit_index) {
 }
 
 // setSeenBitTbl - reserve a bit in the shared seen-bit table for the given
-// absolute index, clamping the index up to the first free word boundary
-// (320), and always report success.
-extern "C" bool setSeenBitTbl(u32* self, int idx) {
+// absolute index, clamping the index up to the first word boundary (320).
+// Setter twin of clrSeenBitTbl.
+extern "C" void setSeenBitTbl(u32* self, int idx) {
     if (idx > 320) {
         idx = 320;
     }
-    u32* bits = (u32*)sColiSeenBitTable;
-    // Word fetched before the mask so the scheduler matches retail.
-    bits[idx >> 5] = bits[idx >> 5] | (1u << (idx & 0x1F));
-    return true;
+    u32* bits = sColiSeenBitTable;
+    bits[idx >> 5] |= 1u << (idx & 0x1F);
 }
 
 // updateMoverSt - update one mover-state entry: save the current matrix and

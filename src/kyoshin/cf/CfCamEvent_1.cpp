@@ -2207,15 +2207,13 @@ void CamEvtDeadStp(f32 step, CfCamEventShakeElem* e) {
 // Retail keeps the three checks branchy with separate return blocks and
 // materializes base+0x1F4 via `addi r3,r3,500` before the 2nd/3rd byte tests.
 bool CfCamEventManager::isShakeActive() {
-    // The constant-bounds loop unrolls to the branchy chain. Residual: MWCC
-    // folds the shake base into 854/1230 displacements instead of emitting the
-    // addi. Tried raw u8* indexing, &shake[0] unit pointer, tab0-first ordering,
-    // `p += 0x1F4`, and pointer-walk variants; all fold or unroll to a runtime loop.
-    if (tab0.flag_active != 0) return true;
-    CfCamEventShakeUnit* sub = shake;
-    for (int i = 0; i < 2; i++) {
-        if (sub->field_0x162 != 0) return true;
-        sub++;
+    // The manager's three shake states are contiguous 0x178-byte blocks from
+    // tab0. A walking-pointer 3-state loop unrolls to the branchy checks and
+    // materializes tab0+1 (0x1F4) after the first folded flag read.
+    CfCamEventShakeTable* p = &tab0;
+    for (int i = 0; i < 3; i++) {
+        if (p->flag_active != 0) return true;
+        p++;
     }
     return false;
 }

@@ -622,28 +622,36 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
 // Region value -> rank 0..5 (shared by MapValueToRank6 and the inlined copy in
 // BdatGetRankByName).
 static inline u8 MapRank6(int value) {
+    enum MapRank {
+        MAP_RANK_NONE = 0,
+        MAP_RANK_1 = 1,
+        MAP_RANK_2 = 2,
+        MAP_RANK_3 = 3,
+        MAP_RANK_4 = 4,
+        MAP_RANK_5 = 5
+    };
     switch (value) {
     case 2:
     case 3:
-        return 1;
+        return MAP_RANK_1;
     case 4:
     case 5:
     case 6:
     case 17:
     case 18:
-        return 2;
+        return MAP_RANK_2;
     case 7:
     case 8:
     case 9:
     case 10:
-        return 3;
+        return MAP_RANK_3;
     case 11:
     case 12:
     case 13:
     case 14:
     case 15:
     case 16:
-        return 4;
+        return MAP_RANK_4;
     case 19:
     case 20:
     case 21:
@@ -654,9 +662,9 @@ static inline u8 MapRank6(int value) {
     case 26:
     case 27:
     case 28:
-        return 5;
+        return MAP_RANK_5;
     }
-    return 0;
+    return MAP_RANK_NONE;
 }
 
 u8 MapValueToRank6(int value) {

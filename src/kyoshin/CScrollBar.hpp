@@ -62,4 +62,11 @@ public:
     void MarkLayoutReady();
 
     virtual bool OnFileEvent(CEventFile* pEventFile);
+
+    enum ScrollState {
+        STATE_HIDDEN = 0,
+        STATE_ENTERING = 1,
+        STATE_VISIBLE = 2,
+        STATE_LEAVING = 3
+    };
 };

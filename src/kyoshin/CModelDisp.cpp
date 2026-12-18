@@ -59,7 +59,7 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 
     // Both .sdata2 floats are loaded into registers up front, then stored
     // after the flag-byte initialisation (retail load/store grouping).
-    mFadeState = 0;
+    mFadeState = FADE_STATE_IDLE;
     mDisplayAlpha = lbl_eu_806681E8;
     mFadeOutTimer = lbl_eu_806681EC;
     mDoneFlag = 1;
@@ -132,8 +132,8 @@ int ModelDispGetDoneFlag(void* disp) { return ((CModelDisp*)disp)->mDoneFlag; }
 
 // retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
 void ModelDispStartFadeIn(CModelDisp* disp) {
-    if (disp->mFadeState == 2) {
-        disp->mFadeState = 3;
+    if (disp->mFadeState == CModelDisp::FADE_STATE_ACTIVE) {
+        disp->mFadeState = CModelDisp::FADE_STATE_IN;
         disp->mDoneFlag = 0;
     }
 }
@@ -159,7 +159,7 @@ __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
         self->mDisplayAlpha = a;
         if (a < floorV) {
             self->mDisplayAlpha = floorV;
-            self->mFadeState = 2;
+            self->mFadeState = CModelDisp::FADE_STATE_ACTIVE;
             self->mDoneFlag = 1;
         }
 
@@ -191,7 +191,7 @@ __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
     // lhs/right order matters for MWCC's fcmpo operand allocation
     if (self->mDisplayAlpha > lbl_eu_806681E8) {
         self->mDisplayAlpha = lbl_eu_806681E8;
-        self->mFadeState = 0;
+        self->mFadeState = CModelDisp::FADE_STATE_IDLE;
         self->mDoneFlag = 1;
     }
 
@@ -562,8 +562,8 @@ void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
 #pragma pop
 
 void ModelDispStartFadeOut(void* disp) {
-    if (((CModelDisp*)disp)->mFadeState != 0) return;
-    ((CModelDisp*)disp)->mFadeState = 1;
+    if (((CModelDisp*)disp)->mFadeState != CModelDisp::FADE_STATE_IDLE) return;
+    ((CModelDisp*)disp)->mFadeState = CModelDisp::FADE_STATE_OUT;
     ((CModelDisp*)disp)->mDoneFlag = 0;
 }
 
@@ -572,14 +572,14 @@ void ModelDispStartFadeOut(void* disp) {
 // Per-frame state dispatch on mFadeState.
 void ModelDispTickState(CModelDisp* disp) {
     switch (disp->mFadeState) {
-    case 1:
+    case CModelDisp::FADE_STATE_OUT:
         ModelDispDriveFadeOut(disp);
         break;
-    case 2:
+    case CModelDisp::FADE_STATE_ACTIVE:
         ModelDispUpdateSlots(disp);
         ModelDispFlushSlotAnims(disp);
         break;
-    case 3:
+    case CModelDisp::FADE_STATE_IN:
         ModelDispDriveFadeIn(disp);
         break;
     }

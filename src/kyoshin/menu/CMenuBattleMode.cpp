@@ -121,7 +121,7 @@ void CMenuBattleMode::Move() {
     }
 
     switch (mState) {
-    case 0: {
+    case BATTLE_MODE_STATE_IDLE: {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) {
             break;
@@ -132,20 +132,20 @@ void CMenuBattleMode::Move() {
         }
         mLayout->SetAnimationEnable(mAnimLabel, false);
         mLayout->SetAnimationEnable(mAnimDefault, true);
-        mState = 1;
+        mState = BATTLE_MODE_STATE_DEFAULT_ANIM;
         break;
     }
 
-    case 1:
+    case BATTLE_MODE_STATE_DEFAULT_ANIM:
         if (advanceAnimTransform(mAnimDefault, lbl_eu_80667C84)) {
             mLayout->SetAnimationEnable(mAnimDefault, false);
             mLayout->SetAnimationEnable(mAnimLabel, true);
             mAnimLabel->SetFrame(lbl_eu_80667C80);
-            mState = 2;
+            mState = BATTLE_MODE_STATE_LABEL_ANIM;
         }
         break;
 
-    case 2: {
+    case BATTLE_MODE_STATE_LABEL_ANIM: {
         advanceAnimTransform(mAnimLabel, lbl_eu_80667C84);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) {
@@ -157,13 +157,13 @@ void CMenuBattleMode::Move() {
         }
         mLayout->SetAnimationEnable(mAnimLabel, false);
         mLayout->SetAnimationEnable(mAnimDefault, true);
-        mState = 3;
+        mState = BATTLE_MODE_STATE_HIDE;
         break;
     }
 
-    case 3:
+    case BATTLE_MODE_STATE_HIDE:
         if (AnimRewindFrame(mAnimDefault, lbl_eu_80667C84)) {
-            mState = 0;
+            mState = BATTLE_MODE_STATE_IDLE;
         }
         break;
 
@@ -171,7 +171,7 @@ void CMenuBattleMode::Move() {
         break;
     }
 
-    if (mState != 0) {
+    if (mState != BATTLE_MODE_STATE_IDLE) {
         mLayout->Animate(0);
     }
 }
@@ -187,7 +187,7 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
         return;
     }
-    if (mState == 0) {
+    if (mState == BATTLE_MODE_STATE_IDLE) {
         return;
     }
 
@@ -202,7 +202,8 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
 CMenuBattleMode* CMenuBattleMode::sInstance;
 
 inline CMenuBattleMode::CMenuBattleMode(CScn* scene)
-    : mScn(scene), mLayout(nullptr), mAnimDefault(nullptr), mAnimLabel(nullptr), mState(0) {}
+    : mScn(scene), mLayout(nullptr), mAnimDefault(nullptr), mAnimLabel(nullptr),
+      mState(BATTLE_MODE_STATE_IDLE) {}
 
 CMenuBattleMode* CMenuBattleMode::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {

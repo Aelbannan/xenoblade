@@ -125,7 +125,7 @@ void cf::CAIAction::clearTrailer() {
     memset(&trailer, 0, sizeof(trailer));
 }
 void cf::CAIAction::updateEntriesDelta(f32 delta) {
-    if ((ring.unk4 & 2) != 0)
+    if (ring.testFlag(2))
         return;
     u32 i = 0;
     while (i < ring.queue.mSize) {
@@ -162,7 +162,7 @@ void cf::CAIAction::ringConsume(u32 index) {
 
     // If bit0 of ring.unk4 was pending and the entry's payload byte matches the
     // cached unkAFC value, drop the pending flag.
-    if ((this->ring.unk4 & 1) && (int)this->unkAFC == trailer->entry.b0)
+    if (this->ring.testFlag(1) && (int)this->unkAFC == trailer->entry.b0)
         this->ring.unk4 &= ~1;
 
     this->ring.queue.erase(index);
@@ -258,7 +258,7 @@ void cf::CAIAction::rebootAction() {
 // Loop form, erase shape, unused-result binding and function size do not change
 // this; an asm barrier keeps the stores but unscalarized.
 int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
-    if (ring.unk4 & 2)
+    if (ring.testFlag(2))
         return 0;
 
     cf::CfObjectActor* actor = mOwner;
@@ -362,7 +362,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         }
     }
 
-    if (ring.unk4 & 4)
+    if (ring.testFlag(4))
         return 0;
     if (mOwner->CBattleState_isStatusActive(0xF0))
         return 0;
@@ -442,7 +442,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             break;
         case 9:
-            if ((ring.unk4 & 1) == 0)
+            if (!ring.testFlag(1))
                 return 0;
             break;
         case 1: case 2: case 3: {
@@ -492,11 +492,11 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             break;
         }
         case 0xF:
-            if ((mOwner->ring.unk4 & 0x8) == 0)
+            if (!mOwner->ring.testFlag(0x8))
                 return 0;
             break;
         case 0x10:
-            if ((mOwner->ring.unk4 & 0x8) != 0)
+            if (mOwner->ring.testFlag(0x8))
                 return 0;
             break;
         case 0x1C: case 0x1D: case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22: case 0x23:
@@ -571,7 +571,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             }
             break;
         case 0x42:
-            if (mOwner->unkB18 != 0 || (mOwner->ring.unk4 & 0x10) != 0)
+            if (mOwner->unkB18 != 0 || mOwner->ring.testFlag(0x10))
                 return 0;
             break;
         case 0x43:
@@ -579,7 +579,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             break;
         case 0x44:
-            if ((mOwner->ring.unk4 & 0x10) == 0)
+            if (!mOwner->ring.testFlag(0x10))
                 return 0;
             break;
         case 0x45: case 0x46: case 0x47: {

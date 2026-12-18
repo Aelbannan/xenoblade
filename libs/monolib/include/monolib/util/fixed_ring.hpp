@@ -74,7 +74,9 @@ namespace mtl {
             return value;
         }
 
-        T& operator[](u32 index){
+        // const member: its loads are const-qualified, so Wii 1.1 never CSEs them with
+        // erase()'s loads (retail ringCompact re-reads mFront/mCapacity in erase).
+        T& operator[](u32 index) const {
             return mArrayPtr[(mFront + index) % mCapacity];
         }
 

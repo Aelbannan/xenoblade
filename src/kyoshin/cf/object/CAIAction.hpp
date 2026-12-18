@@ -49,6 +49,7 @@ struct CAIActionTable {
 // Ring header at CAIAction+4 that owns the slot queue (implicit destructor).
 struct CAIActionRing {
     CAIActionRing() : unk4(0) {}
+    bool testFlag(u16 mask) const { return (unk4 & mask) != 0; }
 
     u32 unk0;                 // 0x0 
     u16 unk4;                 // 0x4 

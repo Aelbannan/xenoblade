@@ -36,7 +36,7 @@ void clpDoFrameUpd(CCollepedia* self);
 
 
 CMenuCollepedia::CMenuCollepedia(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(0), mTimer(0.0f) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(COLLEPEDIA_STATE_BEGIN_OPEN), mTimer(0.0f) {}
 
 CMenuCollepedia::~CMenuCollepedia() {}
 
@@ -86,16 +86,16 @@ void CMenuCollepedia::Term() {
 
 void CMenuCollepedia::Move() {
     switch (mState) {
-    case 0:
+    case COLLEPEDIA_STATE_BEGIN_OPEN:
         this->Colle_BeginOpen();
         break;
-    case 1:
+    case COLLEPEDIA_STATE_OPEN_MENU:
         this->Colle_OpenMenu();
         break;
-    case 2:
+    case COLLEPEDIA_STATE_HANDLE_INPUT:
         this->Colle_HandleInput();
         break;
-    case 3:
+    case COLLEPEDIA_STATE_MARK_CLOSING:
         this->Colle_MarkClosing();
         break;
     default:
@@ -151,7 +151,7 @@ void CMenuCollepedia::Colle_BeginOpen() {
         }
         this->mTitleAHelp.func_801C412C();
         clpBeginOpenS((u8*)&this->mCollepedia);
-        this->mState = 1;
+        this->mState = COLLEPEDIA_STATE_OPEN_MENU;
         playUISound(0x6d);
     }
 }
@@ -161,7 +161,7 @@ void CMenuCollepedia::Colle_BeginOpen() {
 void CMenuCollepedia::Colle_OpenMenu() {
     if (this->mTitleAHelp.func_801C4124() != 0) {
         if (clpGetInputOk(&this->mCollepedia) != 0) {
-            this->mState = 2;
+            this->mState = COLLEPEDIA_STATE_HANDLE_INPUT;
         }
     }
 }
@@ -262,7 +262,7 @@ void CMenuCollepedia::Colle_NavigateBack() {
         if (clpIsBusy(&this->mCollepedia) == 0) {
             this->mTitleAHelp.beginClose();
             clpReqCloseVw(&this->mCollepedia);
-            this->mState = 3;
+            this->mState = COLLEPEDIA_STATE_MARK_CLOSING;
         }
     }
 }
@@ -275,7 +275,7 @@ void CMenuCollepedia::Colle_CloseMenu() {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        this->mState = 4;
+        this->mState = COLLEPEDIA_STATE_CLOSED;
         this->mField54 = 1;
     }
 }

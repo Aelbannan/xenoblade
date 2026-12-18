@@ -20,9 +20,17 @@ class CScn;
  */
 class CMenuItem : public IUICf, public IScnRender {
 public:
+    enum State {
+        MENU_ITEM_STATE_INIT = 0,
+        MENU_ITEM_STATE_OPENING = 1,
+        MENU_ITEM_STATE_INPUT = 2,
+        MENU_ITEM_STATE_CLOSING = 3,
+        MENU_ITEM_STATE_CLOSED = 4
+    };
+
     CMenuItem(CScn* scene, u8 category, u8 loadBdatFiles)
         : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
-        mState = 0;
+        mState = MENU_ITEM_STATE_INIT;
         mItemCategory = category;
         mLoadBdatFiles = loadBdatFiles;
     }

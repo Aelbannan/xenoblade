@@ -44,6 +44,14 @@ public:
     /* 0x209 */ u8 mField209;
     /* 0x20A */ u8 mField20A;
     /* 0x20B */ u8 mState;
+
+    enum State {
+        MENU_SAVE_STATE_OPEN = 0,
+        MENU_SAVE_STATE_ADVANCE = 1,
+        MENU_SAVE_STATE_INPUT = 2,
+        MENU_SAVE_STATE_FLAG_READY = 3,
+        MENU_SAVE_STATE_CLOSED = 4
+    };
 }; // size: 0x20C
 
 // True while the save menu singleton exists (CMenuSave.cpp).

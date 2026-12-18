@@ -28,7 +28,7 @@
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
-    mState = 0;
+    mState = SHOP_BUY_STATE_OPEN_PHASE;
     mFloat6FC = 0.0f;
 }
 
@@ -97,16 +97,16 @@ void CMenuShopBuy::Move() {
         return;
 
     switch (mState) {
-    case 0:
+    case SHOP_BUY_STATE_OPEN_PHASE:
         ShopBuy_OpenPhase();
         break;
-    case 1:
+    case SHOP_BUY_STATE_ADVANCE_PHASE:
         ShopBuy_AdvancePhase();
         break;
-    case 2:
+    case SHOP_BUY_STATE_HANDLE_INPUT:
         ShopBuy_HandleInput();
         break;
-    case 3:
+    case SHOP_BUY_STATE_MARK_CLOSING:
         ShopBuy_MarkClosing();
         break;
     default:
@@ -158,7 +158,7 @@ void CMenuShopBuy::ShopBuy_OpenPhase() {
             if (mItemBoxLine.GetSelectReady() != 0) {
                 mTitleAHelp.func_801C412C();
                 mItemBoxLine.OpenLine();
-                mState = 1;
+                mState = SHOP_BUY_STATE_ADVANCE_PHASE;
                 playUISound(0x6d);
             }
         }
@@ -170,7 +170,7 @@ void CMenuShopBuy::ShopBuy_OpenPhase() {
 void CMenuShopBuy::ShopBuy_AdvancePhase() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mItemBoxLine.IsReadyFlag() != 0) {
-            mState = 2;
+            mState = SHOP_BUY_STATE_HANDLE_INPUT;
         }
     }
 }
@@ -207,7 +207,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mState = 3;
+                mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
             mItemBoxLine.CursorPageBack();
@@ -245,7 +245,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mState = 3;
+                mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
             mItemBoxLine.CursorPageBack();

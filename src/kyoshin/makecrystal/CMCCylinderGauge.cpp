@@ -23,7 +23,7 @@ CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
     mAnimTrans14 = nullptr;
     mAnimTrans18 = nullptr;
     unk1c = false;
-    unk20 = 0;
+    unk20 = CYLINDER_GAUGE_STATE_IDLE;
     unk24 = true;
     unk25 = 1;
     unk28 = 0.0f;
@@ -53,16 +53,16 @@ void CMCCylinderGauge::update() {
         return;
     }
     switch((s32)unk20) {
-        case 1:
+        case CYLINDER_GAUGE_STATE_IN:
             updateIn();
             break;
-        case 2:
+        case CYLINDER_GAUGE_STATE_FILL:
             updateFill();
             break;
-        case 3:
+        case CYLINDER_GAUGE_STATE_OUT:
             updateOut();
             break;
-        case 4:
+        case CYLINDER_GAUGE_STATE_FULL:
             updateFull();
             break;
     }
@@ -88,14 +88,14 @@ bool CMCCylinderGauge::isReady() {
 }
 
 void CMCCylinderGauge::start() {
-    if(unk20 == 0) {
-        unk20 = 1;
+    if(unk20 == CYLINDER_GAUGE_STATE_IDLE) {
+        unk20 = CYLINDER_GAUGE_STATE_IN;
         unk24 = false;
     }
 }
 
 void CMCCylinderGauge::startOut() {
-    unk20 = 3;
+    unk20 = CYLINDER_GAUGE_STATE_OUT;
     unk24 = false;
     if(unk28 > 0.0f) {
         unk25 = (u8)((float)unk25 + unk28);
@@ -147,7 +147,7 @@ void CMCCylinderGauge::updateIn() {
         return;
     }
     unk24 = true;
-    unk20 = 2;
+    unk20 = CYLINDER_GAUGE_STATE_FILL;
     bindUpAnim();
 }
 
@@ -174,7 +174,7 @@ void CMCCylinderGauge::updateFill() {
                 if(unk28 < 0.0f) {
                     unk28 = 0.0f;
                 }
-                unk20 = 4;
+                unk20 = CYLINDER_GAUGE_STATE_FULL;
                 bindFullAnim();
                 mAnimTrans14->SetFrame(0.0f);
                 playUISound(0xb1);
@@ -199,7 +199,7 @@ void CMCCylinderGauge::updateFull() {
     if(advanceAnimTransform(mAnimTrans14, 1.0f) == 0) {
         return;
     }
-    unk20 = 2;
+    unk20 = CYLINDER_GAUGE_STATE_FILL;
     bindUpAnim();
     mAnimTrans10->SetFrame(0.0f);
     mLayout->Animate(0);

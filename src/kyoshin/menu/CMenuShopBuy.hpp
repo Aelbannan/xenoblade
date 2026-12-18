@@ -88,6 +88,13 @@ public:
     CItemBoxLine mItemBoxLine;  // 0xBC
     u8 mState;                  // 0x6F8
     f32 mFloat6FC;              // 0x6FC: float init
+
+    enum State {
+        SHOP_BUY_STATE_OPEN_PHASE = 0,
+        SHOP_BUY_STATE_ADVANCE_PHASE = 1,
+        SHOP_BUY_STATE_HANDLE_INPUT = 2,
+        SHOP_BUY_STATE_MARK_CLOSING = 3
+    };
 };
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).

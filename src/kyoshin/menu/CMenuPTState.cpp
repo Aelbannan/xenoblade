@@ -1067,27 +1067,27 @@ void CMenuPTState::Move() {
                         ArtsInfo_SetReadyFlag();
                         playUISound(6);
                     }
-                    mPhase = 3;
+                    mPhase = MENU_PT_PHASE_DONE;
                 }
             }
         }
         switch (mPhase) {
-        case 0:
+        case MENU_PT_PHASE_OPEN:
             // Background layout finished loading -> start the window open-in.
             if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
                 mPartyStateWin.OpenWindow();
-                mPhase = 1;
+                mPhase = MENU_PT_PHASE_ADVANCE;
             }
             break;
-        case 1:
-            mPhase = 2;
+        case MENU_PT_PHASE_ADVANCE:
+            mPhase = MENU_PT_PHASE_WAIT_LATCH;
             break;
-        case 2:
+        case MENU_PT_PHASE_WAIT_LATCH:
             if (mPartyStateWin.GetLatchFlag() != 0) {
-                mPhase = 3;
+                mPhase = MENU_PT_PHASE_DONE;
             }
             break;
-        case 3:
+        case MENU_PT_PHASE_DONE:
             // System window opened over us: flag completion on the owner.
             if (UIBattleGetFlagE8() != 0) {
                 mField54 = 1;
@@ -1095,7 +1095,7 @@ void CMenuPTState::Move() {
             break;
         }
         mBgTex.BgTex_Tick_3D54();
-        if (mPhase != 3) {
+        if (mPhase != MENU_PT_PHASE_DONE) {
             mPartyStateWin.FrameStep();
         }
     }
@@ -1119,7 +1119,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
 // Constructor: builds the IUICf base, the IScnRender subobject, and the members.
 // Retail has no separate constructor function: the allocating factory inlines it.
 inline CMenuPTState::CMenuPTState(CProcess* storedParent)
-    : mStoredParent(storedParent), mBgTex(0), mPartyStateWin(0, 0), mPhase(0) {}
+    : mStoredParent(storedParent), mBgTex(0), mPartyStateWin(0, 0), mPhase(MENU_PT_PHASE_OPEN) {}
 
 // create: singleton factory (retail `__ct__CMenuPTState`). Fails if the singleton
 // already exists; otherwise allocates + constructs, publishes it, and registers it

@@ -19,7 +19,7 @@
 
 CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
     : mScnRef(scene), mBgTex(0), mTitleAHelp(nullptr, 0) {
-    mState = 0;
+    mState = PASSIVE_SKILL_MENU_STATE_POLL_READY;
     mIdleTimer = 0.0f;
 }
 
@@ -89,16 +89,16 @@ void CMenuPassiveSkill::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     int state = mState;
     switch (state) {
-    case 0:
+    case PASSIVE_SKILL_MENU_STATE_POLL_READY:
         pollPassiveSkillReady(this);
         break;
-    case 1:
+    case PASSIVE_SKILL_MENU_STATE_UPDATE:
         updatePassiveSkillMenu(this);
         break;
-    case 2:
+    case PASSIVE_SKILL_MENU_STATE_INPUT:
         dispatchPassiveSkillInput(this);
         break;
-    case 3:
+    case PASSIVE_SKILL_MENU_STATE_SET_READY:
         setPassiveSkillReady(this);
         break;
     }
@@ -157,7 +157,7 @@ void pollPassiveSkillReady(CMenuPassiveSkill* menu) {
         menu->mPassiveSkill.getVisibleIfReady() != 0) {
         menu->mTitleAHelp.func_801C412C();
         menu->mPassiveSkill.open();
-        menu->mState = 1;
+        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_UPDATE;
 
         playUISound(0x6d);
 
@@ -175,7 +175,7 @@ void stub_us_80265db4() {}
 // passive-skill sub-object report ready, mark the screen state as 2.
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.getActiveIfBusy() != 0) {
-        menu->mState = 2;
+        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
 
@@ -315,7 +315,7 @@ void advancePassiveSkillState(CMenuPassiveSkill* menu) {
     } else {
         menu->mTitleAHelp.beginClose();
         menu->mPassiveSkill.close();
-        menu->mState = 3;
+        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_SET_READY;
     }
 }
 
@@ -341,7 +341,7 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        menu->mState = 4;
+        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_CLOSED;
         menu->mField54 = 1;
     }
 }

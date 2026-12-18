@@ -79,7 +79,7 @@ struct CMenuOptionPadData {
  * subobject sits at +0x58; the widgets are built by the initialiser list. */
 CMenuOption::CMenuOption(CProcess* parent, u32 arg)
     : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
-    mState = 0;
+    mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
     mArg = arg;
 }
 
@@ -124,10 +124,10 @@ void CMenuOption::Move() {
         return;
 
     switch (mState) {
-    case 0: advanceOptionPhase1(); break;
-    case 1: advanceOptionPhase2(); break;
-    case 2: handleOptionInput(); break;
-    case 3: flagOptionPhase1(); break;
+    case MENU_OPTION_STATE_ADVANCE_PHASE1: advanceOptionPhase1(); break;
+    case MENU_OPTION_STATE_ADVANCE_PHASE2: advanceOptionPhase2(); break;
+    case MENU_OPTION_STATE_INPUT: handleOptionInput(); break;
+    case MENU_OPTION_STATE_FLAG_PHASE1: flagOptionPhase1(); break;
     }
 
     mBgTex.BgTex_Tick_3D54();
@@ -171,7 +171,7 @@ void CMenuOption::advanceOptionPhase1() {
         mOption.isWindowReady() != 0) {
         mTitleAHelp.func_801C412C();
         mOption.beginScrollSetup();
-        mState = 1;
+        mState = MENU_OPTION_STATE_ADVANCE_PHASE2;
         playUISound(0x6d);
     }
 }
@@ -180,7 +180,7 @@ void CMenuOption::advanceOptionPhase1() {
  * option panel has finished its intro (writes the state byte at 0x1BC). */
 void CMenuOption::advanceOptionPhase2() {
     if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
-        mState = 2;
+        mState = MENU_OPTION_STATE_INPUT;
     }
 }
 
@@ -257,12 +257,12 @@ void CMenuOption::handleOptionInput() {
             if (CMainMenu_GetInstancePtr() != 0) {
                 ArtsInfo_SetReadyFlag();
             }
-            mState = 4;
+            mState = MENU_OPTION_STATE_CLOSED;
             mField54 = 1;
         } else {
             mTitleAHelp.beginClose();
             mOption.confirmSelection();
-            mState = 3;
+            mState = MENU_OPTION_STATE_FLAG_PHASE1;
         }
     }
 }

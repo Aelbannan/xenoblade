@@ -75,7 +75,7 @@ void CMenuLandTelop::Move() {
     if (gmGameFlags & 0xBFE40000u) return;
 
     switch (mTelopMode) {
-    case 0: {
+    case TELOP_MODE_SYSWIN: {
         // Any blocking screen active: park the banner timer and leave.
         int blocked;
         if (cf::CfGameManager::isSceneLoading()) {
@@ -182,7 +182,7 @@ void CMenuLandTelop::Move() {
         }
         break;
     }
-    case 1: {
+    case TELOP_MODE_SIDEINFO: {
         if (cf::CfGameManager::isSceneLoading()) return;
         switch (mState) {
         case 0:
@@ -260,7 +260,7 @@ CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt,
 // of the global object is 1.
 int isLandTelopActive() {
     CMenuLandTelop* p = landTelopInstance;
-    if (p != 0 && p->mTelopMode == 1) {
+    if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
         return 1;
     }
     return 0;
@@ -270,7 +270,7 @@ int isLandTelopActive() {
 // of the global object is 0.
 int isLandTelopIdle() {
     CMenuLandTelop* p = landTelopInstance;
-    if (p != 0 && p->mTelopMode == 0) {
+    if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
         return 1;
     }
     return 0;
@@ -373,7 +373,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
     self->mState = 0;
 
     switch (self->mTelopMode) {
-    case 0:
+    case CMenuLandTelop::TELOP_MODE_SYSWIN:
         buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf60_syswin11.brlyt");
         bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),
@@ -422,7 +422,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
             break;
         }
         break;
-    case 1: // mTelopMode == 1
+    case CMenuLandTelop::TELOP_MODE_SIDEINFO:
         buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf51_sideinfo.brlyt");
         bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),

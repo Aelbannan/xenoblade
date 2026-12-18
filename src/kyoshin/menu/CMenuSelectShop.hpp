@@ -60,6 +60,14 @@ public:
     u8  mPadC9[3];                  // 0xC9-0xCB
     u32 mSelIndex;                  // 0xCC
     u32 mShopListId;              // 0xD0 shop-list id (ctor arg 3; passed to CUICfManager_queueShopBuyMenu)
+
+    enum State {
+        SHOP_SELECT_STATE_SHOW = 0,
+        SHOP_SELECT_STATE_CURSOR = 1,
+        SHOP_SELECT_STATE_INPUT = 2,
+        SHOP_SELECT_STATE_CLOSING = 3,
+        SHOP_SELECT_STATE_CLOSED = 4
+    };
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).

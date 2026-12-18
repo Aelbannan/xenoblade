@@ -158,6 +158,30 @@ public:
     u8 field_6BE5;                         // 0x6BE5 (CPartyStateWin::GetLatchFlag getter)
     f32 field_6BE8;                        // 0x6BE8 (ctor init)
 
+    enum State {
+        PARTY_STATE_OPEN = 0,
+        PARTY_STATE_GATE_OPEN = 1,
+        PARTY_STATE_PARTY_INPUT = 2,
+        PARTY_STATE_SETTLE = 3,
+        PARTY_STATE_REFRESH = 4,
+        PARTY_STATE_EQUIP_INIT = 5,
+        PARTY_STATE_GATE_EQUIP = 6,
+        PARTY_STATE_EQUIP_INPUT = 7,
+        PARTY_STATE_REBUILD = 8,
+        PARTY_STATE_GATE_REOPEN = 9,
+        PARTY_STATE_EQUIP_NEXT = 10,
+        PARTY_STATE_EQUIP_PREV = 11,
+        PARTY_STATE_EQUIP_REFRESH = 12,
+        PARTY_STATE_WAIT_SYSWIN = 13,
+        PARTY_STATE_SHORTCUT_OPEN = 14,
+        PARTY_STATE_WAIT_SHORTCUT = 15,
+        PARTY_STATE_EQUIP_EXIT = 16,
+        PARTY_STATE_EQUIP_DISPLAY_WAIT = 17,
+        PARTY_STATE_EQUIP_DISPLAY = 18,
+        PARTY_STATE_EQUIP_MENU_OPEN = 19,
+        PARTY_STATE_MARK_EQUIP_ACTIVE = 20
+    };
+
     void OpenWindow();
     void TeardownWindow();
     void FrameStep();

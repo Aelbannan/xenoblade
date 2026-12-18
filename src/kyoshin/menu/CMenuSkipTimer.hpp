@@ -35,6 +35,14 @@ public:
     CTitleAHelp mTitleAHelp;       // 0x80
     CSkipTimer mTimerData;         // 0xB8
     u8 mFlag3;                     // 0x150
+
+    enum State {
+        SKIP_TIMER_STATE_PHASE0_INIT = 0,
+        SKIP_TIMER_STATE_PHASE1_MARK2 = 1,
+        SKIP_TIMER_STATE_PHASE2_POLL_PAD = 2,
+        SKIP_TIMER_STATE_PHASE3_HANDLE = 3,
+        SKIP_TIMER_STATE_CLOSED = 4
+    };
 };
 
 // Global mode bitfield defined in kyoshin/CUICfManager.cpp (.sbss).

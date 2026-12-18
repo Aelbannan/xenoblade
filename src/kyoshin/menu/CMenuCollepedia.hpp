@@ -50,6 +50,14 @@ public:
     CCollepedia mCollepedia;      // 0xB8 (0x28FC bytes -> 0x29B4)
     u8 mState;                    // 0x29B4
     f32 mTimer;                   // 0x29B8
+
+    enum State {
+        COLLEPEDIA_STATE_BEGIN_OPEN = 0,
+        COLLEPEDIA_STATE_OPEN_MENU = 1,
+        COLLEPEDIA_STATE_HANDLE_INPUT = 2,
+        COLLEPEDIA_STATE_MARK_CLOSING = 3,
+        COLLEPEDIA_STATE_CLOSED = 4
+    };
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).

@@ -1230,7 +1230,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     }
     case 27:
         // Reset the per-battle action bookkeeping words.
-        mField36C = 0;
+        mField36C = PC_BATTLE_STATE_NONE;
         mField370 = 0;
         mField374 = 0;
         mField368 = 0;

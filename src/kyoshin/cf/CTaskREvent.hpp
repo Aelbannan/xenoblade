@@ -312,5 +312,13 @@ namespace cf{
         u16 field_0x1EE;            //0x1EE
         u32 field_0x1F0;            //0x1F0
         u32 field_0x1F4;            //0x1F4
+
+        enum FileState {
+            EVENT_FILE_STATE_IDLE = 0,
+            EVENT_FILE_STATE_DELAY = 1,
+            EVENT_FILE_STATE_LOADING = 2,
+            EVENT_FILE_STATE_LOADED = 3,
+            EVENT_FILE_STATE_START_SEQ = 4
+        };
     }; //size = 0x1F8
 } //namespace cf

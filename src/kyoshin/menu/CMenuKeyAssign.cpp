@@ -3,6 +3,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/menu/CMenuKeyAssign.hpp"
@@ -242,19 +243,19 @@ void CMenuKeyAssign::Move() {
                         }
                     }
                     switch (player->mSub38->mState36C) {
-                    case 1:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
                         self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
                         handled = 1;
                         break;
-                    case 2:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
                         self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
                         handled = 1;
                         break;
-                    case 3:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
                         self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
                         handled = 1;
                         break;
-                    case 4:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
                         if (player->mSub38->mCount370 == 1) {
                             self->openKeyAssignColumns(0x1e, 0, 0);
                         } else {
@@ -262,11 +263,11 @@ void CMenuKeyAssign::Move() {
                         }
                         handled = 1;
                         break;
-                    case 7:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
                         self->openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
                         handled = 1;
                         break;
-                    case 8:
+                    case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
                         self->openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
                         handled = 1;
                         break;
@@ -451,19 +452,19 @@ void CMenuKeyAssign::Move() {
             u32 id = *arts->mSub04->getActorId();
             if (testActorStatus(arts, &id, 0x803) != 0) {
                 switch (player->mSub38->mState36C) {
-                case 1:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
                     self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
                     handled = 1;
                     break;
-                case 2:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
                     self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
                     handled = 1;
                     break;
-                case 3:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
                     self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
                     handled = 1;
                     break;
-                case 4:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
                     if (player->mSub38->mCount370 == 1) {
                         self->openKeyAssignColumns(0x1e, 0, 0);
                     } else {
@@ -471,11 +472,11 @@ void CMenuKeyAssign::Move() {
                     }
                     handled = 1;
                     break;
-                case 7:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
                     self->openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
                     handled = 1;
                     break;
-                case 8:
+                case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
                     self->openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
                     handled = 1;
                     break;

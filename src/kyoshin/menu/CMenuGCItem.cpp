@@ -44,7 +44,7 @@ CMenuGCItem* CMenuGCItem::sInstance;
  */
 inline CMenuGCItem::CMenuGCItem(CProcess* parent, u32 arg)
     : mParentRef(parent), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
-    mState = 0;
+    mState = MENU_GC_ITEM_STATE_INIT;
     mArg = arg;
 }
 
@@ -107,27 +107,27 @@ void CMenuGCItem::Move() {
         return;
 
     switch (mState) {
-    case 0:
+    case MENU_GC_ITEM_STATE_INIT:
         // Once the bg texture, title bar and item grid are all ready, start
         // the panel intro animations and play the open cue (sound 0x6d).
         if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
             mTitleAHelp.func_801C412C();
             mItemBoxGrid.InitItemDisplay();
-            mState = 1;
+            mState = MENU_GC_ITEM_STATE_OPENING;
             playUISound(0x6d);
         }
         break;
-    case 1:
+    case MENU_GC_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid is ready.
         if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
-            mState = 2;
+            mState = MENU_GC_ITEM_STATE_INPUT;
         }
         break;
-    case 2:
+    case MENU_GC_ITEM_STATE_INPUT:
         this->HandlePhase2();
         break;
-    case 3:
+    case MENU_GC_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
         if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
             mField54 = 1;
@@ -209,7 +209,7 @@ void CMenuGCItem::HandlePhase2() {
         if (mItemBoxGrid.GetField549() != 0) {
             mTitleAHelp.beginClose();
             mItemBoxGrid.AdvanceBoxState();
-            mState = 3;
+            mState = MENU_GC_ITEM_STATE_CLOSING;
         }
     } else if (cancel != 0) {
         mItemBoxGrid.HandleCancelBtn(0);

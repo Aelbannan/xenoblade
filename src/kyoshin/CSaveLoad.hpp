@@ -180,6 +180,22 @@ public:
     u8 mMsgKind;                                   // 0x12F - onFile msgKind
     void* mSlotTex[3];                             // 0x130 - per-slot thumbnail buffers
     CSLData mData;                                 // 0x13C
+
+    enum State {
+        SAVE_LOAD_STATE_0 = 0,
+        SAVE_LOAD_STATE_1 = 1,
+        SAVE_LOAD_STATE_2 = 2,
+        SAVE_LOAD_STATE_3 = 3,
+        SAVE_LOAD_STATE_4 = 4,
+        SAVE_LOAD_STATE_5 = 5,
+        SAVE_LOAD_STATE_6 = 6,
+        SAVE_LOAD_STATE_7 = 7,
+        SAVE_LOAD_STATE_8 = 8,
+        SAVE_LOAD_STATE_9 = 9,
+        SAVE_LOAD_STATE_10 = 10,
+        SAVE_LOAD_STATE_11 = 11,
+        SAVE_LOAD_STATE_12 = 12
+    };
 };
 
 #include "kyoshin/cf/IFlagEvent.hpp"

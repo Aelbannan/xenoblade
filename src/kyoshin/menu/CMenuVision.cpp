@@ -88,6 +88,17 @@ VisionQuad visionTevColorMode3C23First;
 VisionQuad visionTevColorDefaultSecond;
 VisionQuad visionTevColorDefaultFirst;
 
+enum MenuVisionActorMode42 {
+    MENU_VISION_MODE42_1 = 1,
+    MENU_VISION_MODE42_10 = 10
+};
+
+enum MenuVisionActorMode3C {
+    MENU_VISION_MODE3C_1 = 1,
+    MENU_VISION_MODE3C_2 = 2,
+    MENU_VISION_MODE3C_3 = 3
+};
+
 struct MenuVisionActorInfo {
     u8 _pad00[0x3C];
     u16 mode3C;
@@ -578,25 +589,25 @@ void driveVisionUpdate(int flags) {
             return;
         }
         switch ((int)info->mode42) {
-        case 1:
+        case MENU_VISION_MODE42_1:
             color1 = visionTextColorMode42One;
             color2 = visionPaneColorMode42OneFirst;
             color3 = visionPaneColorMode42OneSecond;
             break;
-        case 10:
+        case MENU_VISION_MODE42_10:
             color1 = visionTextColorMode42Ten;
             color2 = visionPaneColorMode42TenFirst;
             color3 = visionPaneColorMode42TenSecond;
             break;
         default:
             switch ((int)info->mode3C) {
-            case 1:
+            case MENU_VISION_MODE3C_1:
                 color1 = visionTextColorMode3COne;
                 color2 = visionPaneColorMode3COneFirst;
                 color3 = visionPaneColorMode3COneSecond;
                 break;
-            case 2:
-            case 3:
+            case MENU_VISION_MODE3C_2:
+            case MENU_VISION_MODE3C_3:
                 color1 = visionTextColorMode42Ten;
                 color2 = visionPaneColorMode42TenFirst;
                 color3 = visionPaneColorMode42TenSecond;
@@ -781,13 +792,13 @@ void driveVisionUpdate(int flags) {
                 return;
             }
             switch ((int)info->mode42) {
-            case 1:
+            case MENU_VISION_MODE42_1:
                 menuVisionCopyQuad(first, visionTevColorMode42OneFirst);
                 menuVisionCopyQuad(second, visionTevColorMode42OneSecond);
                 color1 = visionPaneColorMode42OneFirst;
                 color2 = visionPaneColorMode42OneSecond;
                 break;
-            case 10:
+            case MENU_VISION_MODE42_10:
                 menuVisionCopyQuad(first, visionTevColorMode42TenFirst);
                 menuVisionCopyQuad(second, visionTevColorMode42TenSecond);
                 color1 = visionPaneColorMode42TenAltFirst;
@@ -795,13 +806,13 @@ void driveVisionUpdate(int flags) {
                 break;
             default:
                 switch ((int)info->mode3C) {
-                case 1:
+                case MENU_VISION_MODE3C_1:
                     menuVisionCopyQuad(first, visionTevColorMode3C1First);
                     menuVisionCopyQuad(second, visionTevColorMode3C1Second);
                     color1 = visionPaneColorMode3COneFirst;
                     color2 = visionPaneColorMode3COneSecond;
                     break;
-                case 2:
+                case MENU_VISION_MODE3C_2:
                     menuVisionCopyQuad(first, visionTevColorMode3C23First);
                     menuVisionCopyQuad(second, visionTevColorMode3C23Second);
                     color1 = visionPaneColorMode42TenFirst;

@@ -140,6 +140,14 @@ struct QuestWinObj {
     u32 mRewardMoney;                      // 0xE0 bdat 'reward_money' * 10 (txt_gold00 pane; name-guess)
     u8 mRewardMesKind;                     // 0xE4 bdat 'reward_mes' kind (1=message-only, 3=no item reward; name-guess)
     u32 mSavedPadFlags;                      // 0xE8 saved pad flags
+
+    enum State {
+        QUEST_WINDOW_STATE_INIT = 0,
+        QUEST_WINDOW_STATE_OPEN_ANIM = 1,
+        QUEST_WINDOW_STATE_RUNNING = 2,
+        QUEST_WINDOW_STATE_CLOSING = 3
+    };
+
     void enableAnimB();
 };
 

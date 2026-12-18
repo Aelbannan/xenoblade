@@ -41,7 +41,7 @@ void cf::CfObjectImplWalker::initFields() {
     cf::CBattleManager::getInstance()->setPartyMaskFlag(1, 1);
     CfObjectImplPc::initFields();
     mField384 = 0;
-    mField388 = 0;
+    mField388 = BATTLE_ARTS_STEP_0;
     mField38C = 0;
     mField390 = 0;
     mField394 = 0;
@@ -886,10 +886,10 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
     }
     void* probe = Bdat_GetTable_AA34();
     if (battleId == 0) goto reset;
-    if (mField388 == 3) goto reset;
+    if (mField388 == BATTLE_ARTS_STEP_3) goto reset;
     if (hasAnyFlags(0x8000) == 0) {
         toggleObjectMask8(0x8000, true);
-        mField388 = 0;
+        mField388 = BATTLE_ARTS_STEP_0;
         mField384 = battleId;
     }
     Bdat_GetTable_AA34();
@@ -898,7 +898,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
     if (probe == 0) goto reset;
     int rowCount = Bdat_GetMaxRow_B1EC(fp);
     switch (mField388) {
-    case 0: {
+    case BATTLE_ARTS_STEP_0: {
         mField398 = slot;
         cf::CfWalkTalkSrc* obj =
             (cf::CfWalkTalkSrc*)findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
@@ -928,7 +928,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
         }
         goto reset;
     }
-    case 1: {
+    case BATTLE_ARTS_STEP_1: {
         if (mField398 == 0) {
             // Random flag mask: 86% chance of picking one of two enum-filter
             // bits, otherwise unfiltered.
@@ -1000,7 +1000,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
         }
         goto reset;
     }
-    case 2: {
+    case BATTLE_ARTS_STEP_2: {
         if (mField390 == 0) goto reset;
         char* col = (char*)getBdatStringColumnValue(
             fp, "high_server", mField38C);
@@ -1031,7 +1031,7 @@ reset:
             mActor->CfObjectModel_bindModelTo((cf::CfObject*)talk2, "JUhead");
         }
         mField384 = 0;
-        mField388 = 0;
+        mField388 = BATTLE_ARTS_STEP_0;
         mField38C = 0;
         mField390 = 0;
         mField398 = 0;
@@ -1106,7 +1106,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             BtlDmg_FilterNotifyDamage(mActor->field_0x74, 0x8f, 9);
         }
     }
-    mField388 = 0;
+    mField388 = BATTLE_ARTS_STEP_0;
 }
 
 // Enemy-side battle arts state machine: scans the fight-capable actor list
@@ -1143,12 +1143,12 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             mActor->CfObjectModel_bindModelTo(0, "JUhead");
             dispatchItemLoad(mActor, 3);
             gmGameFlags &= ~0x1000000;
-            mField388 = 5;
+            mField388 = BATTLE_ARTS_STEP_5;
         }
     }
 
     switch ((int)mField388) {
-    case 0:
+    case BATTLE_ARTS_STEP_0:
         if (mgr->t1C(1) != 0) {
             // First contact: pick the intro line for the actor kind.
             char* strbase = "JUhead";
@@ -1169,14 +1169,14 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             mField388++;
         }
         break;
-    case 1: {
+    case BATTLE_ARTS_STEP_1: {
         UIWin_CreateTalkWin(mField394, "<ex>", 1);
         u32 st = mField388;
         mField388 = st + 1;
         CfObjectMove_relaySubB0Slot58(mgr, 0x65, 0, st);
         break;
     }
-    case 2:
+    case BATTLE_ARTS_STEP_2:
         if (ItemEx_GetFlagByte() != 0) {
             UIWin_CreateTalkWin(mField394,
                           (char*)getBdatStringColumnValue(
@@ -1193,10 +1193,10 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
                               ::cf::CfBdat::spCurExTalkListFileData, "exc_talk3",
                               mField38C),
                           1);
-            mField388 = 5;
+            mField388 = BATTLE_ARTS_STEP_5;
         }
         break;
-    case 3: {
+    case BATTLE_ARTS_STEP_3: {
         // Queue the follow-up event with fixed flags (last arg on stack).
         char* ev = (char*)getBdatStringColumnValue(
             tbl98, "present", (int)mgr->objectId);
@@ -1204,7 +1204,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
         mField388++;
         break;
     }
-    case 4:
+    case BATTLE_ARTS_STEP_4:
         UIWin_CreateTalkWin(mField394,
                       (char*)getBdatStringColumnValue(
                           ::cf::CfBdat::spCurExTalkListFileData, "exc_talk3",
@@ -1212,10 +1212,10 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
                       1);
         mField388++;
         break;
-    case 5:
+    case BATTLE_ARTS_STEP_5:
         // Reset every battle-step field and drop the local flag bit.
         mField384 = 0;
-        mField388 = 0;
+        mField388 = BATTLE_ARTS_STEP_0;
         mField38C = 0;
         mField390 = 0;
         mField394 = 0;

@@ -72,6 +72,13 @@ public:
     nw4r::lyt::AnimTransform* mAnim94;          // 0x94
     u8 mState;                                  // 0x98
     u8 mOpenPTMenu;                             // 0x99
+
+    enum State {
+        PT_NOTICE_STATE_START = 0,
+        PT_NOTICE_STATE_OPENING = 1,
+        PT_NOTICE_STATE_WAITING = 2,
+        PT_NOTICE_STATE_CLOSING = 3
+    };
 }; // size: 0x9C
 
 extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);

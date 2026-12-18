@@ -36,12 +36,19 @@
  */
 class CSysWinSave : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
+    enum State {
+        SYS_WIN_SAVE_STATE_INIT = 0,
+        SYS_WIN_SAVE_STATE_WAIT_ACTIVE = 1,
+        SYS_WIN_SAVE_STATE_INPUT = 2,
+        SYS_WIN_SAVE_STATE_CLOSING = 3
+    };
+
     // Single-use ctor: retail has no out-of-line __ct__11CSysWinSave symbol - the
     // whole body (CProcess ctor, CTTask<IUIWindow> vptr + null ptmf hooks,
     // IUIWindow state, composite + sub-vptrs, the embedded region/CSysWin/CCur18)
     // is inlined into the SysWinSave_Create factory.
     CSysWinSave(CScn* scene)
-        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mFlagDC(0), mFlagDD(0) {}
+        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mFlagDC(SYS_WIN_SAVE_STATE_INIT), mFlagDD(0) {}
     virtual ~CSysWinSave();
     virtual void Init();
     virtual void Term();

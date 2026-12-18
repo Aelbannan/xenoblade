@@ -35,9 +35,17 @@ public:
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ UI::CPassiveSkill mPassiveSkill;
-    u8 mState;                  // 0x2AC - screen state machine dispatched by Move (0=poll ready, 1=update, 2=input dispatch)
+    u8 mState;                  // 0x2AC - screen state machine dispatched by Move (0=poll ready, 1=update, 2=input dispatch, 3=set ready, 4=closed)
     u8 _pad2AD[3];            // 0x2AD..0x2AF
     f32 mIdleTimer;             // 0x2B0 - idle timer, seeded with 0.0f, ticked +1.0f/frame clamped at 10.0f
+
+    enum State {
+        PASSIVE_SKILL_MENU_STATE_POLL_READY = 0,
+        PASSIVE_SKILL_MENU_STATE_UPDATE = 1,
+        PASSIVE_SKILL_MENU_STATE_INPUT = 2,
+        PASSIVE_SKILL_MENU_STATE_SET_READY = 3,
+        PASSIVE_SKILL_MENU_STATE_CLOSED = 4
+    };
 };
 
 // Canonical TU-private imports and layout views for CMenuPassiveSkill.cpp.

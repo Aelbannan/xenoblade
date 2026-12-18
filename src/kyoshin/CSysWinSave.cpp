@@ -124,11 +124,11 @@ void CSysWinSave::Move() {
     if (IsMenuState621F0() == 0) return;
 
     switch (mFlagDC) {
-    case 0: {
+    case SYS_WIN_SAVE_STATE_INIT: {
         // Window just became ready: load the three save-panel messages and
         // start the open animation.
         if (mSysWin.isReady()) {
-            mFlagDC = 1;
+            mFlagDC = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
             const char* base = "CSysWinSave\0MNU_sysmes\0name";
             // s2 declared before s1 (assignments stay in retail's call order)
             // so MWCC's saved-register coloring lands s1 in r29 / s2 in r30.
@@ -144,21 +144,21 @@ void CSysWinSave::Move() {
         }
         break;
     }
-    case 1:
+    case SYS_WIN_SAVE_STATE_WAIT_ACTIVE:
         // Window active: update the cursor from the stored slot flag.
         if (mSysWin.isActive()) {
-            mFlagDC = 2;
+            mFlagDC = SYS_WIN_SAVE_STATE_INPUT;
             mCur18.SetVisible(1);
             u8 tmp[0x18]; // retail frame keeps a 0x18-byte position buffer
             CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, mFlagDD);
             mCur18.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
         }
         break;
-    case 2:
+    case SYS_WIN_SAVE_STATE_INPUT:
         // Input handling for the open dialog.
         this->HandleInput();
         break;
-    case 3:
+    case SYS_WIN_SAVE_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
             if (mFlagDD == 0)
@@ -248,13 +248,13 @@ void CSysWinSave::HandleInput() {
 
     if (cancel) {
         // Close the dialog without advancing the save slot.
-        mFlagDC = 3;
+        mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (select) {
         // Close the dialog, marking the save slot as re-selected.
-        mFlagDC = 3;
+        mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
         mFlagDD = 1;

@@ -32,7 +32,7 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
     // _savegpr_27 vs _savegpr_28.
     weaponId = 0;
     this->equipSlot = equipSlot;
-    state = 0;
+    state = MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY;
     alpha = 1.0f;
     alphaTimer = 0.0f;
     state20 = 1;
@@ -115,18 +115,18 @@ void CModelDispEquip::SyncScalePose() {
 // ============================================================
 void CModelDispEquip::StepStateDispatch() {
     switch (state) {
-    case 0:
+    case MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY:
         if (state21 != 0)
             return;
         BuildDisplay();
         break;
-    case 1:
+    case MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT:
         StepFadeOut();
         break;
-    case 2:
+    case MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK:
         StepIdleBuildOrTick();
         break;
-    case 3:
+    case MODEL_DISP_EQUIP_STATE_STEP_FADE_IN:
         StepFadeIn();
         break;
     }
@@ -184,8 +184,8 @@ int CModelDispEquip::GetState21() {
 // us-8020165c | CModelDispEquip::StartFadeOut (setState14)
 // ============================================================
 void CModelDispEquip::StartFadeOut() {
-    if (state != 0) return;
-    state = 1;
+    if (state != MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY) return;
+    state = MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT;
     state20 = 0;
 }
 
@@ -193,7 +193,7 @@ void CModelDispEquip::StartFadeOut() {
 // us-8020167c | CModelDispEquip::StartFadeIn (setState14_3)
 // ============================================================
 void CModelDispEquip::StartFadeIn() {
-    state = 3;
+    state = MODEL_DISP_EQUIP_STATE_STEP_FADE_IN;
     state20 = 0;
 }
 
@@ -217,7 +217,7 @@ void CModelDispEquip::StepFadeOut() {
         alpha -= 0.2f;
         if (alpha < 0.0f) {
             alpha = 0.0f;
-            state = 2;
+            state = MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK;
             state20 = 1;
         }
         CActParamHolder* holder = &actParamHolder;
@@ -263,7 +263,7 @@ void CModelDispEquip::StepFadeIn() {
     alpha += 0.2f;
     if (alpha > 1.0f) {
         alpha = 1.0f;
-        state = 0;
+        state = MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY;
         state20 = 1;
     }
     CActParamHolder* holder = &actParamHolder;

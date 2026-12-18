@@ -186,7 +186,7 @@ void CMenuBattleCommu::Move() {
                 count = 1;
             }
             switch (state) {
-            case 1: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
                 char buf[0x40];
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1b);
@@ -203,7 +203,7 @@ void CMenuBattleCommu::Move() {
                               "txt_mess", buf, 0);
                 break;
             }
-            case 2: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
                 char buf[0x40];
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1c);
@@ -220,7 +220,7 @@ void CMenuBattleCommu::Move() {
                               "txt_mess", buf, 0);
                 break;
             }
-            case 3: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
                 char buf[0x40];
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1d);
@@ -237,7 +237,7 @@ void CMenuBattleCommu::Move() {
                               "txt_mess", buf, 0);
                 break;
             }
-            case 4: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
                 CBattleCommuSub374* sub =
                     battle->mSub374;
                 if (count == 1) {
@@ -312,7 +312,7 @@ void CMenuBattleCommu::Move() {
                 }
                 break;
             }
-            case 7: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
                 char buf[0x40];
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x25);
@@ -329,7 +329,7 @@ void CMenuBattleCommu::Move() {
                               "txt_mess", buf, 0);
                 break;
             }
-            case 8: {
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
                 char buf[0x40];
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x26);
@@ -439,7 +439,7 @@ draw:
         u32 id = *actor2->mSub04->getActorId();
         if (testActorStatus(actor2, &id, 0x803) != 0) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
-            if (battle->mField36C == 0) {
+            if (battle->mField36C == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
                 return;
             }
         }
@@ -537,7 +537,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         count = 1;
     }
     switch (state) {
-    case 1: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1b);
@@ -555,7 +555,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         handled = 1;
         break;
     }
-    case 2: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1c);
@@ -573,7 +573,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         handled = 1;
         break;
     }
-    case 3: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1d);
@@ -591,7 +591,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         handled = 1;
         break;
     }
-    case 4: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
         CBattleCommuSub374* sub = battle->mSub374;
         if (count == 1) {
             char buf[0x40];
@@ -666,7 +666,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         handled = 1;
         break;
     }
-    case 7: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x25);
@@ -684,7 +684,7 @@ void showBattleCommu(CMenuBattleCommu* self) {
         handled = 1;
         break;
     }
-    case 8: {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
         char buf[0x40];
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x26);
@@ -741,12 +741,12 @@ void battleCommuAdvanceAnim80(CMenuBattleCommu* menu) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
             s32 state = battle->mField36C;
             switch (state) {
-            case 1: isSpecial = 1; break;
-            case 2: isSpecial = 1; break;
-            case 3: isSpecial = 1; break;
-            case 4: isSpecial = 1; break;
-            case 7: isSpecial = 1; break;
-            case 8: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_1: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_2: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_3: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_4: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_7: isSpecial = 1; break;
+            case cf::CfObjectImplPc::PC_BATTLE_STATE_8: isSpecial = 1; break;
             default: break;
             }
             if (isSpecial != 0) {

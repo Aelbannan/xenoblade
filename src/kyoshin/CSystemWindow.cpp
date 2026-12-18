@@ -198,7 +198,7 @@ CSysWinSelect::~CSysWinSelect() {}
 // CProcess ctor, inlined CTTask<IUIWindow>/IUIWindow state + vptrs, the embedded
 // CSysWin / CCur18, the three scalar fields, then the three optional strings.
 CSysWinSelect::CSysWinSelect(void* a2, void* a3, void* a4, void* a5)
-    : mScene((CScn*)a2), mSysWin(0), mCur18(NULL), mState(0), mCursorSel(1), field_24E(0) {
+    : mScene((CScn*)a2), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
     if (a3 != 0) {
         strcpy(mStrA, (char*)a3);
     } else {
@@ -244,11 +244,11 @@ void CSysWinSelect::Move() {
     if (IsMenuState621F0() == 0) return;
 
     switch (mState) {
-    case 0:
+    case SYS_WIN_SELECT_STATE_WAIT_READY:
         // Window just became ready: fill in the question and both choices,
         // then start the open animation.
         if (mSysWin.isReady()) {
-            mState = 1;
+            mState = SYS_WIN_SELECT_STATE_WAIT_ACTIVE;
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
             mSysWin.setKindContent(mStrA, NULL);
             mSysWin.setTwoTextValues(mStrB, mStrC);
@@ -256,20 +256,20 @@ void CSysWinSelect::Move() {
             mSysWin.openPhase1();
         }
         break;
-    case 1:
+    case SYS_WIN_SELECT_STATE_WAIT_ACTIVE:
         // Window open: put the cursor on the current choice and show it.
         if (mSysWin.isActive()) {
-            mState = 2;
+            mState = SYS_WIN_SELECT_STATE_INPUT;
             nw4r::math::VEC3 pos;
             CSysWin::getPaneScreenPos(&pos, &mSysWin, mCursorSel);
             mCur18.setRootPaneTranslate(&pos);
             mCur18.SetVisible(1);
         }
         break;
-    case 2:
+    case SYS_WIN_SELECT_STATE_INPUT:
         SysWinSelectHandleInput(this);
         break;
-    case 3:
+    case SYS_WIN_SELECT_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
             mField67 = 0;
@@ -335,7 +335,7 @@ void SysWinSelectHandleInput(CSysWinSelect* window) {
 
     if (confirm != 0) {
         // Confirm: close the window and record the chosen row index.
-        window->mState = 3;
+        window->mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
         window->mSysWin.advancePhase3();
         window->mField60 = (s8)window->mCursorSel + 1;
         window->mCur18.SetVisible(0);

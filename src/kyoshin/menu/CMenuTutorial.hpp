@@ -50,5 +50,12 @@ public:
     u8 _padEF;                       // 0xEF
     u32 mSavedInputFlags;            // 0xF0: input flags snapshot at construction
 
+    enum State {
+        MENU_TUTORIAL_STATE_PHASE0 = 0,
+        MENU_TUTORIAL_STATE_PHASE1 = 1,
+        MENU_TUTORIAL_STATE_PHASE2 = 2,
+        MENU_TUTORIAL_STATE_PHASE3 = 3
+    };
+
     static CMenuTutorial* sInstance; // singleton instance
 };

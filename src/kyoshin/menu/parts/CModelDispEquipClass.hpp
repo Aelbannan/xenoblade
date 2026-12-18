@@ -122,4 +122,11 @@ public:
     f32 scale1[3];  // 0x10A8
     f32 scale2[3];  // 0x10B4
     int LoadModelArc(u32 param);
+
+    enum State {
+        MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY = 0,
+        MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT = 1,
+        MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK = 2,
+        MODEL_DISP_EQUIP_STATE_STEP_FADE_IN = 3
+    };
 };

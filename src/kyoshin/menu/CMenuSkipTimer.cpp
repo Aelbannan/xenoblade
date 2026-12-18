@@ -22,7 +22,7 @@
 
 
 CMenuSkipTimer::CMenuSkipTimer(CProcess* parent)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mFlag3(0) {}
+    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mFlag3(SKIP_TIMER_STATE_PHASE0_INIT) {}
 
 CMenuSkipTimer::~CMenuSkipTimer() {}
 
@@ -83,16 +83,16 @@ void CMenuSkipTimer::Move() {
                 ArtsInfo_SetReadyFlag();
                 playUISound(6);
             }
-            mFlag3 = 4;
+            mFlag3 = SKIP_TIMER_STATE_CLOSED;
             mField54 = 1;
         }
     }
 
     switch (mFlag3) {
-    case 0: Phase0Init(); break;
-    case 1: Phase1Mark2(); break;
-    case 2: Phase2PollPad(); break;
-    case 3: Phase3Handle(); break;
+    case SKIP_TIMER_STATE_PHASE0_INIT: Phase0Init(); break;
+    case SKIP_TIMER_STATE_PHASE1_MARK2: Phase1Mark2(); break;
+    case SKIP_TIMER_STATE_PHASE2_POLL_PAD: Phase2PollPad(); break;
+    case SKIP_TIMER_STATE_PHASE3_HANDLE: Phase3Handle(); break;
     }
 
     mBgTex.BgTex_Tick_3D54();
@@ -150,7 +150,7 @@ void CMenuSkipTimer::Phase0Init() {
         CSkipTimerIsReady(&mTimerData) != 0) {
         mTitleAHelp.func_801C412C();
         CSkipTimerFlagButton(&mTimerData);
-        mFlag3 = 1;
+        mFlag3 = SKIP_TIMER_STATE_PHASE1_MARK2;
         playUISound(0x6d);
     }
 }
@@ -161,7 +161,7 @@ void CMenuSkipTimer::Phase0Init() {
 void CMenuSkipTimer::Phase1Mark2() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         CSkipTimerGetSkipButton(&mTimerData) != 0) {
-        mFlag3 = 2;
+        mFlag3 = SKIP_TIMER_STATE_PHASE2_POLL_PAD;
     }
 }
 
@@ -204,7 +204,7 @@ void CMenuSkipTimer::Phase2PollPad() {
     if (isSkipActive(&mTimerData) != 0) {
         mTitleAHelp.beginClose();
         CSkipTimerLeaveSkip(&mTimerData);
-        mFlag3 = 3;
+        mFlag3 = SKIP_TIMER_STATE_PHASE3_HANDLE;
     }
 }
 

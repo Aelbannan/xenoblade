@@ -31,4 +31,11 @@ public:
     CBgTex mBgTex;                 // 0x60
     CPartyStateWin mPartyStateWin; // 0x80
     u8 mPhase;                // 0x6C6C
+
+    enum Phase {
+        MENU_PT_PHASE_OPEN = 0,
+        MENU_PT_PHASE_ADVANCE = 1,
+        MENU_PT_PHASE_WAIT_LATCH = 2,
+        MENU_PT_PHASE_DONE = 3
+    };
 };

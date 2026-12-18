@@ -54,7 +54,7 @@ CMenuSave::CMenuSave(CProcess* parent, u32 arg208, u32 arg209, u32 arg20A)
     mField208 = arg208;
     mField209 = arg209;
     mField20A = arg20A;
-    mState = 0;
+    mState = MENU_SAVE_STATE_OPEN;
     if ((u8)arg20A != 0) {
         cf::CfGameManager::setPresentationFlag(1);
     }
@@ -131,16 +131,16 @@ void CMenuSave::Move() {
         return;
 
     switch (mState) {
-    case 0:
+    case MENU_SAVE_STATE_OPEN:
         openSaveMenu();
         break;
-    case 1:
+    case MENU_SAVE_STATE_ADVANCE:
         advanceSaveMenuPhase();
         break;
-    case 2:
+    case MENU_SAVE_STATE_INPUT:
         handleSaveMenuInput();
         break;
-    case 3:
+    case MENU_SAVE_STATE_FLAG_READY:
         flagSaveMenuReady();
         break;
     }
@@ -202,7 +202,7 @@ void CMenuSave::openSaveMenu() {
         mTitleAHelp.layoutHelpRow(slot);
         mTitleAHelp.func_801C412C();
         mSaveLoad.open();
-        mState = 1;
+        mState = MENU_SAVE_STATE_ADVANCE;
         playUISound(0x6d);
     }
 }
@@ -212,7 +212,7 @@ void CMenuSave::openSaveMenu() {
 void CMenuSave::advanceSaveMenuPhase() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mSaveLoad.getIdle() != 0) {
-        mState = 2;
+        mState = MENU_SAVE_STATE_INPUT;
     }
 }
 
@@ -232,7 +232,7 @@ void CMenuSave::handleSaveMenuInput() {
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
         }
-        mState = 4;
+        mState = MENU_SAVE_STATE_CLOSED;
         mField54 = 1;
     }
 
@@ -275,7 +275,7 @@ void CMenuSave::handleSaveMenuInput() {
         } else {
             mTitleAHelp.beginClose();
             mSaveLoad.close();
-            mState = 3;
+            mState = MENU_SAVE_STATE_FLAG_READY;
         }
     } else if (erase) {
         mSaveLoad.openDel();
@@ -293,7 +293,7 @@ void CMenuSave::handleSaveMenuInput() {
                 ArtsInfo_SetReadyFlag();
             }
             playUISound(6);
-            mState = 4;
+            mState = MENU_SAVE_STATE_CLOSED;
             mField54 = 1;
         }
     }

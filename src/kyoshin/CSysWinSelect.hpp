@@ -57,6 +57,13 @@ public:
     char mStrB[0x80];  // 0x14E second string (a4)
     char mStrC[0x80];  // 0x1CE third string (a5)
     u8  field_24E;     // 0x24E
+
+    enum State {
+        SYS_WIN_SELECT_STATE_WAIT_READY = 0,
+        SYS_WIN_SELECT_STATE_WAIT_ACTIVE = 1,
+        SYS_WIN_SELECT_STATE_INPUT = 2,
+        SYS_WIN_SELECT_STATE_CLOSING = 3
+    };
 };
 
 #include "monolib/scn/CScn.hpp"

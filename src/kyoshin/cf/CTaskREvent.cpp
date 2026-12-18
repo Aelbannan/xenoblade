@@ -52,7 +52,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     field_0x1C4 = NULL;
     mBuf = NULL;
     mIdx = 0;
-    field_0x1D0 = 0;
+    field_0x1D0 = EVENT_FILE_STATE_IDLE;
     field_0x1D4 = -1;
     field_0x1D8 = 0;
     field_0x1DC = 0;
@@ -469,7 +469,7 @@ void evtTeardownActive() {
     if (p != 0) {
         p->field_0x39 = 1;
         gEventMgr->field_0xB0 = 0;
-        gEventMgr->field_0x1D0 = 0;
+        gEventMgr->field_0x1D0 = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     }
     gEventMgr->field_0x6C &= ~1;
     if (cf::CfGameManager::getGameSubManager() != 0) {
@@ -494,7 +494,7 @@ void evtUpdateSequenceKick() {
     if ((gmPauseFlags & 0x01000000) == 0) {
         CTaskGame_resetStream();
     }
-    gEventMgr->field_0x1D0 = 0;
+    gEventMgr->field_0x1D0 = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     gEventMgr->field_0x6C &= ~0x10;
 }
 
@@ -592,7 +592,7 @@ void cf::CTaskREvent::Term() {
             if (gate != 0) {
                 gate->field_0x39 = 1;
                 gEventMgr->field_0xB0 = 0;
-                gEventMgr->field_0x1D0 = 0;
+                gEventMgr->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             }
             gEventMgr->field_0x6C &= ~1;
             if (cf::CfGameManager::getGameSubManager() != 0) {
@@ -767,29 +767,29 @@ void cf::CTaskREvent::Move() {
         }
     } else {
         switch (this->field_0x1D0) {
-        case 0:
-            this->field_0x1D0 = 1;
+        case EVENT_FILE_STATE_IDLE:
+            this->field_0x1D0 = EVENT_FILE_STATE_DELAY;
             this->field_0x1DC = 1;
             break;
-        case 1:
+        case EVENT_FILE_STATE_DELAY:
             this->field_0x1DC--;
             if (this->field_0x1DC <= 0) {
                 if (this->field_0x1C4 != 0) {
                     CDeviceFile::cancel(this->field_0x1C4);
                 }
-                this->field_0x1D0 = 2;
+                this->field_0x1D0 = EVENT_FILE_STATE_LOADING;
                 this->field_0x1C4 = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), this->mNameBuf, this, 0,
                     0x18000);
             }
             break;
-        case 3:
+        case EVENT_FILE_STATE_LOADED:
             if ((gmGameFlags & 0x04000000) != 0) break;
             gmGameFlags |= 0x02000000;
             if ((gmGameFlags & 0x00800000) == 0) break;
-            this->field_0x1D0 = 4;
+            this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
             // fallthrough
-        case 4:
+        case EVENT_FILE_STATE_START_SEQ:
             if ((gmPauseFlags & 0x01000000) != 0) {
                 evtStartSeqFromPath(this->mNameBuf, 1, (this->field_0x6C >> 1) & 1);
                 this->field_0x6C = this->field_0x6C & 7;
@@ -806,7 +806,7 @@ void cf::CTaskREvent::Move() {
                 strcpy(this->mNameBuf, idle);
                 this->field_0x6C = this->field_0x6C & ~0x10;
                 gmGameFlags |= 0x02000000;
-                this->field_0x1D0 = 0;
+                this->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             }
             break;
         }
@@ -1212,7 +1212,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                     if (out0 == 1) {
                         if (out1 == gmGlobalFlag42 && out2 == gmGlobalFlag44) {
                             gmGameFlags |= 0x02000000;
-                            this->field_0x1D0 = 4;
+                            this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
                         } else {
                             gmGameFlags &= ~0x02000000;
                             f32 f = 0.0f;
@@ -1224,7 +1224,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                                 reinterpret_cast<u32>(v),
                                 reinterpret_cast<u32>(&lbl_eu_80503008[0xe]), f);
                             gmPauseFlags &= ~0x00100000;
-                            this->field_0x1D0 = 3;
+                            this->field_0x1D0 = EVENT_FILE_STATE_LOADED;
                         }
                         return true;
                     }
@@ -1233,18 +1233,18 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                 found = reinterpret_cast<CTaskREventDataEntry*>(
                     reinterpret_cast<u8*>(found) + found->field_0x4);
                 }
-                this->field_0x1D0 = 4;
+                this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
                 return true;
             } else {
                 gmGameFlags |= 0x02000000;
-                this->field_0x1D0 = 4;
+                this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
                 return true;
             }
         } else {
             s = lbl_eu_80503008 + 0xd;
             this->field_0x1B4 = strlen(s);
             strcpy(this->mNameBuf, s);
-            this->field_0x1D0 = 0;
+            this->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             return true;
         }
     }

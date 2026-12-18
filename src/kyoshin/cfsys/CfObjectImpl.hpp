@@ -178,7 +178,17 @@ public:
 
 class CfObjectImplPc : public CfObjectImplMove {
 public:
-    CfObjectImplPc() : mField36C(0), mField370(0), mField374(0) {
+    enum BattleState {
+        PC_BATTLE_STATE_NONE = 0,
+        PC_BATTLE_STATE_1 = 1,
+        PC_BATTLE_STATE_2 = 2,
+        PC_BATTLE_STATE_3 = 3,
+        PC_BATTLE_STATE_4 = 4,
+        PC_BATTLE_STATE_7 = 7,
+        PC_BATTLE_STATE_8 = 8
+    };
+
+    CfObjectImplPc() : mField36C(PC_BATTLE_STATE_NONE), mField370(0), mField374(0) {
         mField368 = 0;
         mField378 = 0;
         mField37C = 0;
@@ -270,6 +280,15 @@ public:
     u32 mField398;  // 0x398
     u8 mField39C;   // 0x39C
     f32 mField3A0;  // 0x3A0
+
+    enum BattleArtsStep {
+        BATTLE_ARTS_STEP_0 = 0,
+        BATTLE_ARTS_STEP_1 = 1,
+        BATTLE_ARTS_STEP_2 = 2,
+        BATTLE_ARTS_STEP_3 = 3,
+        BATTLE_ARTS_STEP_4 = 4,
+        BATTLE_ARTS_STEP_5 = 5
+    };
 };
 
 class CfObjectImplNpc : public CfObjectImplMove {

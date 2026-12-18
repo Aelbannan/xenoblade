@@ -67,6 +67,11 @@ public:
     u8  mBannerBlocked;                        // 0xDA set while a blocking screen parks the banner (mode 0)
     f32 mBannerBlockTimer;                     // 0xDC frames since unblock; clears mBannerBlocked after >3
     u8  mQstCntActive;                         // 0xE0 cached QstCnt_HasInstance_6B94()
+
+    enum TelopMode {
+        TELOP_MODE_SYSWIN = 0,
+        TELOP_MODE_SIDEINFO = 1
+    };
 };
 
 #include "monolib/scn/CScn.hpp"

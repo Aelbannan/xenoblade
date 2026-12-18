@@ -30,4 +30,11 @@ public:
     /* 0xB8 */ CItemBoxGrid mItemBoxGrid;
     /* 0x4AC4 */ u8 mState;                    // phase/state indicator (0..3)
     /* 0x4AC5 */ u8 mArg;
+
+    enum State {
+        MENU_GC_ITEM_STATE_INIT = 0,
+        MENU_GC_ITEM_STATE_OPENING = 1,
+        MENU_GC_ITEM_STATE_INPUT = 2,
+        MENU_GC_ITEM_STATE_CLOSING = 3
+    };
 }; // size: 0x4AC6

@@ -52,6 +52,14 @@ public:
     COption mOption;              // 0xB8
     u8 mState;                    // 0x1BC
     u8 mArg;                      // 0x1BD
+
+    enum State {
+        MENU_OPTION_STATE_ADVANCE_PHASE1 = 0,
+        MENU_OPTION_STATE_ADVANCE_PHASE2 = 1,
+        MENU_OPTION_STATE_INPUT = 2,
+        MENU_OPTION_STATE_FLAG_PHASE1 = 3,
+        MENU_OPTION_STATE_CLOSED = 4
+    };
 };
 
 // Singleton factory (retail unmangled symbol; called from CUICfManager).

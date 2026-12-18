@@ -31,6 +31,13 @@ public:
     /* 0x80 */ CMakeCrystalWin mCrystalWin;
     /* 0x43E4 */ u8 mField43E4;
     /* 0x43E5 */ u8 mField43E5;
+
+    enum State {
+        MAKE_CRYSTAL_STATE_0 = 0,
+        MAKE_CRYSTAL_STATE_1 = 1,
+        MAKE_CRYSTAL_STATE_2 = 2,
+        MAKE_CRYSTAL_STATE_3 = 3
+    };
 }; // size: 0x43E8
 
 // C++-linkage helpers owned by kyoshin/makecrystal/CMenuMakeCrystal.

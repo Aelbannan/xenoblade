@@ -89,7 +89,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 
 CMenuKizunaTalkList::CMenuKizunaTalkList(CProcess* parent)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(0) {}
+    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
@@ -160,21 +160,21 @@ void CMenuKizunaTalkList::Move() {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        mState = 4;
+        mState = KIZUNA_TALK_LIST_STATE_CLOSED;
         mField54 = 1;
     }
 
     switch (mState) {
-    case 0:
+    case KIZUNA_TALK_LIST_STATE_SHOW:
         KizunaList_Phase0Show(this);
         break;
-    case 1:
+    case KIZUNA_TALK_LIST_STATE_READY:
         KizunaList_Phase1Ready(this);
         break;
-    case 2:
+    case KIZUNA_TALK_LIST_STATE_INPUT:
         KizunaList_Phase2Input(this);
         break;
-    case 3:
+    case KIZUNA_TALK_LIST_STATE_PHASE3_FLAG:
         KizunaList_Phase3Flag(this);
         break;
     }
@@ -230,7 +230,7 @@ void KizunaList_Phase0Show(CMenuKizunaTalkList* menu) {
         (&menu->mKizunaTalkList)->hasVisibleTalks() != 0) {
         menu->mTitleAHelp.func_801C412C();
         (&menu->mKizunaTalkList)->showTalkList();
-        menu->mState = 1;
+        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_READY;
         playUISound(0x6d);
     }
 }
@@ -240,7 +240,7 @@ void KizunaList_Phase0Show(CMenuKizunaTalkList* menu) {
 void KizunaList_Phase1Ready(CMenuKizunaTalkList* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 &&
         (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
-        menu->mState = 2;
+        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_INPUT;
     }
 }
 
@@ -280,7 +280,7 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
     if (trig) {
         menu->mTitleAHelp.beginClose();
         (&menu->mKizunaTalkList)->hideTalkList();
-        menu->mState = 3;
+        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_PHASE3_FLAG;
     } else if (up) {
         (&menu->mKizunaTalkList)->scrollTalkListUp();
     } else if (down) {

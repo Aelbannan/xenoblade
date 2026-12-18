@@ -36,6 +36,12 @@ public:
 
     // Gauge change threshold level (0=low, 1=mid, 2=high) (offset 0x28).
     u32 thresholdLevel;
+
+    enum ThresholdLevel {
+        PARTY_GAGE_THRESHOLD_LOW = 0,
+        PARTY_GAGE_THRESHOLD_MID = 1,
+        PARTY_GAGE_THRESHOLD_HIGH = 2
+    };
 };
 
 } // namespace cf

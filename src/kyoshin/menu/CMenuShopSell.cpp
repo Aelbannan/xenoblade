@@ -47,7 +47,7 @@ extern u32 gmPauseFlags;
  * byte is cleared. */
 CMenuShopSell::CMenuShopSell(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
-    mState = 0;
+    mState = SHOP_SELL_STATE_HANDLE_PHASE0;
 }
 
 /* Destructor: members and bases are destroyed by the compiler. */
@@ -107,16 +107,16 @@ void CMenuShopSell::Move() {
         return;
 
     switch (mState) {
-    case 0:
+    case SHOP_SELL_STATE_HANDLE_PHASE0:
         HandlePhase0();
         break;
-    case 1:
+    case SHOP_SELL_STATE_HANDLE_PHASE1:
         HandlePhase1();
         break;
-    case 2:
+    case SHOP_SELL_STATE_HANDLE_PHASE2:
         HandlePhase2();
         break;
-    case 3:
+    case SHOP_SELL_STATE_HANDLE_PHASE3:
         HandlePhase3();
         break;
     default:
@@ -174,7 +174,7 @@ void CMenuShopSell::HandlePhase0() {
         mItemBoxGrid.IsItemBoxReady() != 0) {
         mTitleAHelp.func_801C412C();
         mItemBoxGrid.InitItemDisplay();
-        mState = 1;
+        mState = SHOP_SELL_STATE_HANDLE_PHASE1;
         playUISound(0x6d);
     }
 }
@@ -187,7 +187,7 @@ void CMenuShopSell::HandlePhase1() {
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        mState = 2;
+        mState = SHOP_SELL_STATE_HANDLE_PHASE2;
     }
 }
 
@@ -243,7 +243,7 @@ void CMenuShopSell::HandlePhase2() {
         } else {
             mTitleAHelp.beginClose();
             mItemBoxGrid.AdvanceBoxState();
-            mState = 3;
+            mState = SHOP_SELL_STATE_HANDLE_PHASE3;
         }
     } else if (left) {
         mItemBoxGrid.GridMoveCursorLeft();

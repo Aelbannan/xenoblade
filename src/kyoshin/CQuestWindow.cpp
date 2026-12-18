@@ -70,19 +70,19 @@ void installMoveHook(QuestWinObj* win) {
 void updateWindow(QuestWinObj* win) {
     if (IsMenuState621F0() == 0) return;
     switch (win->mWindowState) {
-    case 0:
+    case QuestWinObj::QUEST_WINDOW_STATE_INIT:
         cf::CfGameManager::setPresentationFlag(true);
-        win->mWindowState = 1;
+        win->mWindowState = QuestWinObj::QUEST_WINDOW_STATE_OPEN_ANIM;
         win->mCursor.SetVisible(0);
         placeQuestCursor(win);
         break;
-    case 1:
+    case QuestWinObj::QUEST_WINDOW_STATE_OPEN_ANIM:
         completeWindowOpen(win);
         break;
-    case 2:
+    case QuestWinObj::QUEST_WINDOW_STATE_RUNNING:
         handleQuestInput(win);
         break;
-    case 3:
+    case QuestWinObj::QUEST_WINDOW_STATE_CLOSING:
         closeQuestWindow(win);
         break;
     }
@@ -217,7 +217,7 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     s32 isClassic;
 
     mQuestId = id;
-    mWindowState = 0;
+    mWindowState = QuestWinObj::QUEST_WINDOW_STATE_INIT;
     mCursorIndex = 0;
     mForce = 0;
     mReportOnly = (u8)flag;
@@ -272,7 +272,7 @@ void completeWindowOpen(QuestWinObj* win) {
     if (advanceAnimTransform(win->mAnimA, lbl_eu_80667140) != 0) {
         win->enableAnimB();
         win->mCursor.SetVisible(1);
-        win->mWindowState = 2;
+        win->mWindowState = QuestWinObj::QUEST_WINDOW_STATE_RUNNING;
     }
 }
 
@@ -298,7 +298,7 @@ void handleQuestInput(QuestWinObj* win) {
         if (back) {
             enableAnimA(win);
             playUISound(3);
-            win->mWindowState = 3;
+            win->mWindowState = QuestWinObj::QUEST_WINDOW_STATE_CLOSING;
             win->mCursor.SetVisible(0);
         }
     } else if (win->mForce == 0) {
@@ -323,7 +323,7 @@ void handleQuestInput(QuestWinObj* win) {
                     code80135FDC_setByte_6405B();
                 }
                 playUISound(3);
-                win->mWindowState = 3;
+                win->mWindowState = QuestWinObj::QUEST_WINDOW_STATE_CLOSING;
                 win->mCursor.SetVisible(0);
                 enableAnimA(win);
             }
@@ -362,7 +362,7 @@ void handleQuestInput(QuestWinObj* win) {
                 win->mCursorIndex = 0;
                 win->mChoiceResult = 1;
                 playUISound(3);
-                win->mWindowState = 3;
+                win->mWindowState = QuestWinObj::QUEST_WINDOW_STATE_CLOSING;
                 win->mCursor.SetVisible(0);
                 enableAnimA(win);
             }

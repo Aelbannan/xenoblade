@@ -64,7 +64,7 @@ CMenuTutorial* CMenuTutorial::sInstance;
 // input-flag snapshot.
 CMenuTutorial::CMenuTutorial(CProcess* parent, u32 arg2)
     : mParentRef(parent), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
-    mIsInitialised = 0;
+    mIsInitialised = MENU_TUTORIAL_STATE_PHASE0;
     mType = arg2;
     mSomething = 0;
     mSavedInputFlags = 0;
@@ -140,16 +140,16 @@ void CMenuTutorial::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     switch (mIsInitialised) {
-    case 0:
+    case MENU_TUTORIAL_STATE_PHASE0:
         MenuTutorialHandlePhase0(this);
         break;
-    case 1:
+    case MENU_TUTORIAL_STATE_PHASE1:
         MenuTutorialHandlePhase1(this);
         break;
-    case 2:
+    case MENU_TUTORIAL_STATE_PHASE2:
         MenuTutorialHandlePhase2(this);
         break;
-    case 3:
+    case MENU_TUTORIAL_STATE_PHASE3:
         MenuTutorialHandlePhase3(this);
         break;
     }
@@ -226,7 +226,7 @@ void MenuTutorialHandlePhase0(CMenuTutorial* menu) {
         }
         menu->mTitleAHelp.func_801C412C();
         menu->mTutorial.Tutorial_StartIfIdle();
-        menu->mIsInitialised = 1;
+        menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
         playUISound(0x6d);
     }
 }
@@ -238,7 +238,7 @@ void MenuTutorialHandlePhase0(CMenuTutorial* menu) {
 void MenuTutorialHandlePhase1(CMenuTutorial* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 &&
         menu->mTutorial.Tutorial_GetField47Mark() != 0) {
-        menu->mIsInitialised = 2;
+        menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
     }
 }
 
@@ -264,7 +264,7 @@ void MenuTutorialHandlePhase2(CMenuTutorial* menu) {
             if (menu->mTutorial.Tutorial_GetField52Mark() != 0) {
                 menu->mTitleAHelp.beginClose();
                 menu->mTutorial.Tutorial_AdvanceState3To4();
-                menu->mIsInitialised = 3;
+                menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
             }
         } else if (second) {
             menu->mTutorial.Tutorial_PrevPage();

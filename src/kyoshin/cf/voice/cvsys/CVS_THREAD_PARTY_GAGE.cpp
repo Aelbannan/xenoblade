@@ -32,11 +32,11 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
 
     int level;
     if (owner1 >= 0x12c) {
-        level = 2;
+        level = CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH;
     } else if (owner2 < 0xc8 && owner1 >= 0xc8) {
-        level = 1;
+        level = CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID;
     } else if (owner2 < 0x64 && owner1 >= 0x64) {
-        level = 0;
+        level = CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW;
     } else {
         return NULL;
     }
@@ -70,13 +70,13 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
         // Choose the voice ID based on the gauge-change threshold level.
         int voiceId = -1;
         switch ((s32)self->thresholdLevel) {
-        case 0:
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
             voiceId = 0x641;
             break;
-        case 1:
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
             voiceId = 0x641 + (HpVoice_CheckHpBase((cf::CfObjectActor*)self->partyMember) == 0);
             break;
-        case 2:
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
             voiceId = sPartyGageVoiceIds[ml::math::mtRand(2)];
             break;
         }
@@ -120,13 +120,13 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
     iter = HpVoice_MapSubState((cf::CfObjectActor*)self->partyMember);
     voiceId = -1;
     switch ((s32)self->thresholdLevel) {
-    case 0:
+    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
         if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x643;
         break;
-    case 1:
+    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
         if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x64a;
         break;
-    case 2:
+    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
         voiceId = ml::math::mtRand(3) + 0x65b;
         break;
     }

@@ -43,5 +43,14 @@ public:
     bool unk24;
     u8 unk25;
     float unk28;
+
+    enum State {
+        CYLINDER_GAUGE_STATE_IDLE = 0,
+        CYLINDER_GAUGE_STATE_IN = 1,
+        CYLINDER_GAUGE_STATE_FILL = 2,
+        CYLINDER_GAUGE_STATE_OUT = 3,
+        CYLINDER_GAUGE_STATE_FULL = 4
+    };
+
     CMCCylinderGauge();
 };

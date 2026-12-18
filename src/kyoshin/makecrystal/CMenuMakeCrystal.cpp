@@ -109,7 +109,7 @@ struct MCRecTail {
 // are done by the compiler), stores the owning scene, constructs CBgTex and the
 // raw CMakeCrystalWin block, then arms the state bytes.
 CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(0, 0) {
-    mField43E4 = 0;
+    mField43E4 = MAKE_CRYSTAL_STATE_0;
     mField43E5 = 1;
 }
 
@@ -204,23 +204,23 @@ void CMenuMakeCrystal::Move() {
                 ArtsInfo_SetReadyFlag();
                 playUISound(6);
             }
-            st->state = 3;
+            st->state = MAKE_CRYSTAL_STATE_3;
         }
     }
 
     switch (st->state) {
-    case 0:
+    case MAKE_CRYSTAL_STATE_0:
         MakeCrystalInitWin(this);
         break;
-    case 1:
-        st->state = 2;
+    case MAKE_CRYSTAL_STATE_1:
+        st->state = MAKE_CRYSTAL_STATE_2;
         break;
-    case 2:
+    case MAKE_CRYSTAL_STATE_2:
         if (mkCrystalGetFlag4361(&mCrystalWin) != 0) {
-            st->state = 3;
+            st->state = MAKE_CRYSTAL_STATE_3;
         }
         break;
-    case 3:
+    case MAKE_CRYSTAL_STATE_3:
         done->done = 1;
         break;
     }
@@ -273,6 +273,6 @@ extern "C" void mkCrystalBuildWin(void*);
 void MakeCrystalInitWin(CMenuMakeCrystal* self) {
     if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
         mkCrystalBuildWin(&self->mCrystalWin);
-        self->mField43E4 = 1;
+        self->mField43E4 = CMenuMakeCrystal::MAKE_CRYSTAL_STATE_1;
     }
 }

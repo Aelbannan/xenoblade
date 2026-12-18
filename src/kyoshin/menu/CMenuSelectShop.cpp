@@ -31,7 +31,7 @@
 // ---------------------------------------------------------------------------
 CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
     : mScene(scene), mMemRegion(), mSelShop(), mCursor(0) {
-    mState = 0;
+    mState = SHOP_SELECT_STATE_SHOW;
     mSelIndex = 0;
     mShopListId = id;
 }
@@ -128,16 +128,16 @@ void CMenuSelectShop::Move() {
 
     // Compare-chain switch (retail groups all tests, then the case bodies).
     switch (mState) {
-    case 0:
+    case SHOP_SELECT_STATE_SHOW:
         State0Show();
         break;
-    case 1:
+    case SHOP_SELECT_STATE_CURSOR:
         State1Cursor();
         break;
-    case 2:
+    case SHOP_SELECT_STATE_INPUT:
         State2Input();
         break;
-    case 3:
+    case SHOP_SELECT_STATE_CLOSING:
         State3Done();
         break;
     }
@@ -154,7 +154,7 @@ void CMenuSelectShop::Move() {
 void CMenuSelectShop::State0Show() {
     if (mSelShop.isShopWinLoaded() != 0) {
         mSelShop.showShopWin();
-        mState = 1;
+        mState = SHOP_SELECT_STATE_CURSOR;
     }
 }
 
@@ -170,7 +170,7 @@ void CMenuSelectShop::State1Cursor() {
         nw4r::math::VEC3 out;
         getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
-        mState = 2;
+        mState = SHOP_SELECT_STATE_INPUT;
     }
 }
 
@@ -240,14 +240,14 @@ void CMenuSelectShop::State2Input() {
             playUISound(3);
             break;
         case 2:
-            mState = 3;
+            mState = SHOP_SELECT_STATE_CLOSING;
             mSelShop.hideShopWin();
             mCursor.SetVisible(0);
             break;
         }
     } else if (closeButton != 0) {
         // Other dpad direction: close the shop window and leave this state.
-        mState = 3;
+        mState = SHOP_SELECT_STATE_CLOSING;
         mSelShop.hideShopWin();
         mCursor.SetVisible(0);
     }
@@ -260,7 +260,7 @@ void CMenuSelectShop::State2Input() {
 // ---------------------------------------------------------------------------
 void CMenuSelectShop::State3Done() {
     if (mSelShop.isShopWinAnimActive() != 0) {
-        mState = 4;
+        mState = SHOP_SELECT_STATE_CLOSED;
         mField64 = 1;
     }
 }

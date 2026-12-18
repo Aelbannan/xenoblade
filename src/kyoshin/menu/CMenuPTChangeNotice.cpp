@@ -49,7 +49,7 @@ static inline bool isPartyMenuLocked() { return CtrlRemote_TouchBitByArg(0x334b)
  */
 CMenuPTChangeNotice::CMenuPTChangeNotice(CScn* scene)
     : mMemRegion(), mScene(scene), mFileHandle(0), mAccessor(0), mLayout90(0),
-      mAnim94(0), mState(0), mOpenPTMenu(0) {}
+      mAnim94(0), mState(PT_NOTICE_STATE_START), mOpenPTMenu(0) {}
 
 // Leaving the notice keeps the pad quiet for a moment so the closing press
 // does not leak into the field.
@@ -86,17 +86,17 @@ void CMenuPTChangeNotice::Term() {
 void CMenuPTChangeNotice::Move() {
     if (IsMenuState621F0() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
         switch (mState) {
-        case 0:
-            mState = 1;
+        case PT_NOTICE_STATE_START:
+            mState = PT_NOTICE_STATE_OPENING;
             playUISound(13);
             break;
-        case 1:
+        case PT_NOTICE_STATE_OPENING:
             moveOpen();
             break;
-        case 2:
+        case PT_NOTICE_STATE_WAITING:
             moveWait();
             break;
-        case 3:
+        case PT_NOTICE_STATE_CLOSING:
             moveClose();
             break;
         }
@@ -267,7 +267,7 @@ u32 PTNotice_IsActive_3C10() { return CMenuPTChangeNotice::sInstance != 0; }
 // Play the in animation; once it has run, wait for input.
 void CMenuPTChangeNotice::moveOpen() {
     if (advanceAnimTransform(mAnim94, 1.0f) != 0) {
-        mState = 2;
+        mState = PT_NOTICE_STATE_WAITING;
     }
 }
 
@@ -288,12 +288,12 @@ void CMenuPTChangeNotice::moveWait() {
         openPT = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close) {
-        mState = 3;
+        mState = PT_NOTICE_STATE_CLOSING;
         playUISound(3);
         playUISound(14);
     } else if (openPT) {
         if (!isPartyMenuLocked()) {
-            mState = 3;
+            mState = PT_NOTICE_STATE_CLOSING;
             playUISound(14);
             mOpenPTMenu = 1;
             mField64 = 1;

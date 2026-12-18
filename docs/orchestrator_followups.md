@@ -5404,6 +5404,34 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         - AccumSubObjDir reads 93.2% → 91.2% in hexdiff, but the stock-compiled text is
           byte-identical before and after (13 lines, r29 vs r30 for `d`). This is a measurement
           shift, not a code change.
+      - Landed (fx2B8-asm1): EffFxApplySceneMatrix → ✓ (0x5cc).
+        - It is IRO-off in retail. The trigger is `nw4r::math::VEC3 col ALIGN(4)` in the column
+          normalise loop. Under the forced IRO-off compiler the same source is byte-identical.
+          IRO-off keeps the inline `ml::CMat34& m` parameter as a pointer variable, which
+          explains retail's `&m` saved register and its base+offset lfsx/stfsx loop.
+        - Frame layout shows two inline helpers below the named locals:
+          `EffFxNormalizeColumns(m)` and `EffFxMtxToRot(a, rot)`. That is the copy, the
+          identity test, the normalise, the ±1 clamp and getRotXYZ. They land under
+          `single_use_inline +2` (FQ-060).
+        - `setFlag(c[3])` uses an implicit float→bool, which gives retail's fcmpu operand order
+          (`!= 0.0f` reverses it). `trans = a->getTranslation()` needs
+          `CMat34::getTranslation() const`.
+        - EffFxMtxIsIdentity conflict: the 11-flag chain's register map follows declaration
+          order, and the two callers need opposite orders.
+          - IRO-off ApplySceneMatrix matches only with `t11 … t1` declared and initialised in
+            that order.
+          - IRO-on SetupMatrixPair's two identity blocks match exactly (all but one saved
+            register, r26/r27, assigned elsewhere) with **forward** declaration
+            `bool t1, …, t11;` and **reverse** initialisation `t11 = false; … t1 = false;`.
+            SetupMatrixPair goes 224 → 188 difflines, against 364 with the landed helper.
+          - Other forms all fail in both modes: plain `&&` chain, `?:`, early-return,
+            per-element inline `near()`, a 3×4 loop, sequential `bool tk = tk-1 && …`, s32 flags
+            and the code_804C8718 c11-first layout.
+          - Kept one shared helper in the IRO-off form: it gains ✓, and two helpers that differ
+            only in declaration order have no evidence of two retail helpers. SetupMatrixPair
+            drops 86.2% → 78.0% (still ✗).
+          - Open: find one source whose IRO-on and IRO-off lowerings give these two maps. Next
+            step is the IRO dump of the flag variables.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

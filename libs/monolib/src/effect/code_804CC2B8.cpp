@@ -483,17 +483,17 @@ static inline bool EffFxTypeKeepsLocal(s32 type) {
 }
 
 static inline bool EffFxMtxIsIdentity(const Mtx m) {
-    bool t1 = false;
-    bool t2 = false;
-    bool t3 = false;
-    bool t4 = false;
-    bool t5 = false;
-    bool t6 = false;
-    bool t7 = false;
-    bool t8 = false;
-    bool t9 = false;
-    bool t10 = false;
     bool t11 = false;
+    bool t10 = false;
+    bool t9 = false;
+    bool t8 = false;
+    bool t7 = false;
+    bool t6 = false;
+    bool t5 = false;
+    bool t4 = false;
+    bool t3 = false;
+    bool t2 = false;
+    bool t1 = false;
     if (ml::math::abs(m[0][0] - ml::CMat34::identity.m[0][0]) <= ml::epsilon && ml::math::abs(m[0][1] - ml::CMat34::identity.m[0][1]) <= ml::epsilon) t1 = true;
     if (t1 && ml::math::abs(m[0][2] - ml::CMat34::identity.m[0][2]) <= ml::epsilon) t2 = true;
     if (t2 && ml::math::abs(m[0][3] - ml::CMat34::identity.m[0][3]) <= ml::epsilon) t3 = true;
@@ -1797,34 +1797,42 @@ void EffFxUpdateLightColor(EffectScene* scene, f32* out, Vec* p1) {
 // Applies the scene matrix `a` to the target: pushes color/alpha/flag state,
 // decomposes the matrix (translation + normalized columns + euler rotation)
 // and feeds each piece to the target through its virtual interface.
-void EffectScene::EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, Vec* d, const f32* c, bool flag) {
-    obj->setFlag(c[3] != 0.0f);
-    obj->setAlpha(1.0f - c[3]);
-    obj->unk1C(flag);
-
-    ml::CVec3 rot;
-    ml::CVec3 trans(a->m[0][3], a->m[1][3], a->m[2][3]);
-    obj->getXform()->pos = trans;
-
-    // Strip scale from a non-identity matrix: normalize each basis column.
-    ml::CMat34 m = *a;
-    if (!EffFxMtxIsIdentity(m.mtx)) {
-        for (s32 i = 0; i < 3; i++) {
-            nw4r::math::VEC3 col(m.m[0][i], m.m[1][i], m.m[2][i]);
-            f32 sq = nw4r::math::VEC3LenSq(&col);
-            if (sq) {
-                nw4r::math::VEC3Scale(&col, &col, 1.0f / nw4r::math::FSqrt(sq));
-                m.m[0][i] = col.x;
-                m.m[1][i] = col.y;
-                m.m[2][i] = col.z;
-            }
+// Rotation of a placement matrix: strip scale from a non-identity matrix by
+// normalizing each basis column, clamp the asin input of the decomposition into
+// [-1, 1] and read the XYZ euler angles.
+static inline void EffFxNormalizeColumns(ml::CMat34& m) {
+    for (s32 i = 0; i < 3; i++) {
+        nw4r::math::VEC3 col ALIGN(4)(m.m[0][i], m.m[1][i], m.m[2][i]);
+        f32 sq = nw4r::math::VEC3LenSq(&col);
+        if (sq) {
+            nw4r::math::VEC3Scale(&col, &col, 1.0f / nw4r::math::FSqrt(sq));
+            m.m[0][i] = col.x;
+            m.m[1][i] = col.y;
+            m.m[2][i] = col.z;
         }
     }
-    // Keep the asin input of the rotation decomposition inside [-1, 1].
+}
+
+static inline void EffFxMtxToRot(const ml::CMat34* a, ml::CVec3& rot) {
+    ml::CMat34 m = *a;
+    if (!EffFxMtxIsIdentity(m.mtx)) {
+        EffFxNormalizeColumns(m);
+    }
     if (m.m[2][0] > 1.0f || m.m[2][0] < -1.0f) {
         m.m[2][0] = (1.0f - ml::epsilon) * (f32)(s32)m.m[2][0];
     }
     m.getRotXYZ(rot);
+}
+
+void EffectScene::EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, Vec* d, const f32* c, bool flag) {
+    obj->setFlag(c[3]);
+    obj->setAlpha(1.0f - c[3]);
+    obj->unk1C(flag);
+
+    ml::CVec3 rot;
+    ml::CVec3 trans = a->getTranslation();
+    obj->getXform()->pos = trans;
+    EffFxMtxToRot(a, rot);
     obj->getXform()->rot = rot;
     obj->applyDir(d);
     obj->finish();

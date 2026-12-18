@@ -172,7 +172,7 @@ namespace ml {
             PSMTXInverse(mtx, outMat->mtx);
         }
 
-        CVec3 getTranslation(){
+        CVec3 getTranslation() const {
             return CVec3(m[0][3], m[1][3], m[2][3]);
         }
 

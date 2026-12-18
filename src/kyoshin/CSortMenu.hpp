@@ -73,5 +73,14 @@ public:
     void Refresh();
 
     virtual bool OnFileEvent(CEventFile* pEventFile);
+
+    enum SortMenuState {
+        SORT_MENU_STATE_CLOSED = 0,
+        SORT_MENU_STATE_OPENING = 1,
+        SORT_MENU_STATE_OPENING_INFO = 2,
+        SORT_MENU_STATE_OPEN = 3,
+        SORT_MENU_STATE_CLOSING_INFO = 4,
+        SORT_MENU_STATE_CLOSING = 5
+    };
 };
 

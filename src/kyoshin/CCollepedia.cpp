@@ -154,7 +154,7 @@ void clpInitPgInfo(CLPPageInfo* obj, nw4r::lyt::ArcResourceAccessor* pAccessor) 
     obj->mpAccessor = pAccessor;
     obj->mpLayout = 0;
     obj->mpAnimTrans = 0;
-    obj->mState = 0;
+    obj->mState = CLPPageInfo::CLP_PAGE_STATE_CLOSED;
     obj->mAnimDone = 1;
     obj->mDetailShown = 0;
 }
@@ -254,10 +254,10 @@ void clpUpdPgState(CLPPageInfo* this_) {
         return;
     }
     switch ((int)this_->mState) {
-    case 1:
+    case CLPPageInfo::CLP_PAGE_STATE_OPENING:
         clpPgOpenDone(this_);
         break;
-    case 3:
+    case CLPPageInfo::CLP_PAGE_STATE_CLOSING:
         clpPgCloseEnd(this_);
         break;
     }
@@ -265,8 +265,8 @@ void clpUpdPgState(CLPPageInfo* this_) {
 }
 
 void clpOpenDetail(CLPPageInfo* this_) {
-    if (this_->mState != 0) return;
-    this_->mState = 1;
+    if (this_->mState != CLPPageInfo::CLP_PAGE_STATE_CLOSED) return;
+    this_->mState = CLPPageInfo::CLP_PAGE_STATE_OPENING;
     this_->mAnimDone = 0;
     this_->mDetailShown = 1;
     playUISound(0xD);
@@ -286,8 +286,8 @@ u8 clpGetRowSubc(CLPCatalog* obj, u32 index) {
 
 // If the page is open (2), start closing (3) and play SE 0xE
 void clpCloseDetPg(CLPPageInfo* this_) {
-    if (this_->mState != 2) return;
-    this_->mState = 3;
+    if (this_->mState != CLPPageInfo::CLP_PAGE_STATE_OPEN) return;
+    this_->mState = CLPPageInfo::CLP_PAGE_STATE_CLOSING;
     this_->mAnimDone = 0;
     playUISound(0xE);
 }
@@ -328,7 +328,7 @@ void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
 // Check if the open animation is finished; if so, set state to 2
 void clpPgOpenDone(CLPPageInfo* pg) {
     if (advanceAnimTransform(pg->mpAnimTrans, lbl_eu_80668800) != 0) {
-        pg->mState = 2;
+        pg->mState = CLPPageInfo::CLP_PAGE_STATE_OPEN;
         pg->mAnimDone = 1;
     }
 }
@@ -337,7 +337,7 @@ void clpPgOpenDone(CLPPageInfo* pg) {
 // Once the open animation has rewound, reset the state flags
 void clpPgCloseEnd(CLPPageInfo* this_) {
     if (AnimRewindFrame(this_->mpAnimTrans, lbl_eu_80668800) != 0) {
-        this_->mState = 0;
+        this_->mState = CLPPageInfo::CLP_PAGE_STATE_CLOSED;
         this_->mAnimDone = 1;
         this_->mDetailShown = 0;
     }

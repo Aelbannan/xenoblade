@@ -221,7 +221,7 @@ CSkipTimer::CSkipTimer()
       mAnimTransform20(nullptr),
       mAnimTransform24(nullptr),
       mField28(0),
-      mField29(0),
+      mField29(CSkipTimer::SKIP_STATE_IDLE),
       mField2A(0),
       mField2B(1),
       mField2C(0),
@@ -244,27 +244,27 @@ void CSkipTimer_BeginLoad(CSkipTimer* timer) {
 void CSkipTimerTick(CSkipTimer* timer) {
     if (timer->mField28 == 0) return;
     switch (timer->mField29) {
-    case 1:
+    case CSkipTimer::SKIP_STATE_FWD_GATE:
         timer->OnFwdGate();
         break;
-    case 2:
+    case CSkipTimer::SKIP_STATE_REENGAGE:
         timer->ReengageInput();
         break;
-    case 3: {
+    case CSkipTimer::SKIP_STATE_HOLD: {
         int action = CSkipTimerMapKeyToAction(timer);
         CSkipTimer2HoldRelease(&timer->mSkipTimer2, static_cast<u8>(action));
         break;
     }
-    case 4:
+    case CSkipTimer::SKIP_STATE_LEAVE_SKIP:
         timer->EndSkip();
         break;
-    case 5:
+    case CSkipTimer::SKIP_STATE_REVERSE_DONE:
         timer->OnReverseDone();
         break;
-    case 6:
+    case CSkipTimer::SKIP_STATE_ACTIVATE_UI:
         timer->ActivateSkipUI();
         break;
-    case 7:
+    case CSkipTimer::SKIP_STATE_LOCK_SKIP:
         timer->LockSkipButton();
         break;
     }
@@ -319,7 +319,7 @@ int isSkipActive(CSkipTimer* timer) {
 }
 
 void CSkipTimerNextKey(CSkipTimer* timer) {
-    if (timer->mField29 != 3) return;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
     if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) return;
     s16 t = timer->mField2C + 1;
     timer->mField2C = t;
@@ -329,7 +329,7 @@ void CSkipTimerNextKey(CSkipTimer* timer) {
 }
 
 void CSkipTimerPrevKey(CSkipTimer* timer) {
-    if (timer->mField29 != 3) return;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
     if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) return;
     s16 t = timer->mField2C - 1;
     timer->mField2C = t;
@@ -339,15 +339,15 @@ void CSkipTimerPrevKey(CSkipTimer* timer) {
 }
 
 void CSkipTimerFlagButton(CSkipTimer* timer) {
-    if (timer->mField29 != 0) return;
-    timer->mField29 = 1;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_IDLE) return;
+    timer->mField29 = CSkipTimer::SKIP_STATE_FWD_GATE;
     timer->mField2B = 0;
 }
 
 void CSkipTimerLeaveSkip(CSkipTimer* timer) {
-    if (timer->mField29 != 3) return;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
     CSkipTimer2* sub = &timer->mSkipTimer2;
-    timer->mField29 = 4;
+    timer->mField29 = CSkipTimer::SKIP_STATE_LEAVE_SKIP;
     timer->mField2B = 0;
     sub->mField21 = 3;
     sub->mField23 = 0;
@@ -355,10 +355,10 @@ void CSkipTimerLeaveSkip(CSkipTimer* timer) {
 }
 
 void CSkipTimerConfirmSkip(CSkipTimer* timer) {
-    if (timer->mField29 != 3) return;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
     if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isActive() == 0) return;
-        timer->mField29 = 7;
+        timer->mField29 = CSkipTimer::SKIP_STATE_LOCK_SKIP;
         timer->mField2B = 0;
         reinterpret_cast<CSysWin*>(&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
@@ -368,7 +368,7 @@ void CSkipTimerConfirmSkip(CSkipTimer* timer) {
         }
         playUISound(3);
     } else {
-        timer->mField29 = 6;
+        timer->mField29 = CSkipTimer::SKIP_STATE_ACTIVATE_UI;
         timer->mField2B = 0;
         char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
         reinterpret_cast<CSysWin*>(&timer->mSysWin)->setKindContent(reinterpret_cast<char*>(msg), 0);
@@ -379,10 +379,10 @@ void CSkipTimerConfirmSkip(CSkipTimer* timer) {
 }
 
 void CSkipTimerEngageSkip(CSkipTimer* timer) {
-    if (timer->mField29 != 3) return;
+    if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
     if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isActive() == 0) return;
-        timer->mField29 = 7;
+        timer->mField29 = CSkipTimer::SKIP_STATE_LOCK_SKIP;
         timer->mField2B = 0;
         reinterpret_cast<CSysWin*>(&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
@@ -406,7 +406,7 @@ int CSkipTimerIsEngaged(CSkipTimer* timer) {
 
 void CSkipTimer::OnFwdGate() {
     if (advanceAnimTransform(this->mAnimTransform20, 1.0f) != 0) {
-        this->mField29 = 2;
+        this->mField29 = CSkipTimer::SKIP_STATE_REENGAGE;
         CSkipTimerBindAnim24(this);
         int action = CSkipTimerMapKeyToAction(this);
         CSkipTimer2Start(&this->mSkipTimer2, static_cast<u8>(action));
@@ -416,27 +416,27 @@ void CSkipTimer::OnFwdGate() {
 void CSkipTimer::ReengageInput() {
     CSkipTimer2* sub = &this->mSkipTimer2;
     if (sub->mField23 == 0) return;
-    this->mField29 = 3;
+    this->mField29 = CSkipTimer::SKIP_STATE_HOLD;
     this->mField2B = 1;
 }
 
 void CSkipTimer::EndSkip() {
     CSkipTimer2* sub = &this->mSkipTimer2;
     if (sub->mField23 == 0) return;
-    this->mField29 = 5;
+    this->mField29 = CSkipTimer::SKIP_STATE_REVERSE_DONE;
     CSkipTimerBindAnim20(this);
 }
 
 void CSkipTimer::OnReverseDone() {
     if (AnimRewindFrame(this->mAnimTransform20, 1.0f) != 0) {
-        this->mField29 = 0;
+        this->mField29 = CSkipTimer::SKIP_STATE_IDLE;
         this->mField2B = 1;
     }
 }
 
 void CSkipTimer::ActivateSkipUI() {
     if (reinterpret_cast<CSysWin*>(&this->mSysWin)->isActive() == 0) return;
-    this->mField29 = 3;
+    this->mField29 = CSkipTimer::SKIP_STATE_HOLD;
     this->mField2B = 1;
 }
 

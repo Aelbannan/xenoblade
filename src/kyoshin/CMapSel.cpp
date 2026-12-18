@@ -31,7 +31,7 @@
 CMapSel::CMapSel()
     : mFileHandle(nullptr), mFileHandle2(nullptr), mArcAccessor(nullptr),
       mAllocatedMem(nullptr), mLayout(nullptr), mAnimTransform1(nullptr),
-      mAnimTransform2(nullptr), mActive(0), mState(0), mVisible(0),
+      mAnimTransform2(nullptr), mActive(0), mState(MAP_SEL_STATE_UNINITIALIZED), mVisible(0),
       mInitFlag(1), mScrollBar(0), mCursor(nullptr) {
     float timer = 0.0f;
     mSelY = 0;
@@ -138,22 +138,22 @@ void CMapSel::startLoad() {
    mState (not uninitialized); the state dispatch mirrors retail (1: loading,
    2: visible, 3: transitioning out, 4: closing, 5: post-close cleanup). */
 void CMapSel::update() {
-    if (mActive != 0 && mState != 0) {
+    if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
         switch (mState) {
-        case 1:
+        case MAP_SEL_STATE_LOADING:
             tickOpen();
             break;
-        case 2:
+        case MAP_SEL_STATE_VISIBLE:
             tickOpenIn();
             break;
-        case 3:
+        case MAP_SEL_STATE_TRANSITION_OUT:
             loadSelectedMapResource();
             refreshImage();
             break;
-        case 4:
+        case MAP_SEL_STATE_CLOSING:
             tickClose();
             break;
-        case 5:
+        case MAP_SEL_STATE_POST_CLOSE:
             tickCloseEnd();
             break;
         }
@@ -169,7 +169,7 @@ void CMapSel::update() {
 /* Retail uses an stmw/lmw r30 frame; the scoped size-optimization pragma is
    what selects that shape under -O4,p (also fixes the param copy order). */
 void CMapSel::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mActive != 0 && mState != 0) {
+    if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
         drawLayout(mLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mCursor.DrawLayout(drawInfo);
@@ -219,8 +219,8 @@ int CMapSel::getInitFlag() {
 // One-shot init: when the +0x31 byte is clear, set it and +0x33, then run
 // the two init hooks.
 void CMapSel::init() {
-    if (mState == 0) {
-        mState = 1;
+    if (mState == MAP_SEL_STATE_UNINITIALIZED) {
+        mState = MAP_SEL_STATE_LOADING;
         mInitFlag = 0;
         refreshGridText();
         updateCursor();
@@ -230,8 +230,8 @@ void CMapSel::init() {
 // When the +0x31 state is 3, advance to 4, clear +0x33, run the scrollbar
 // cleanup at +0x74 and play sound 6.
 void CMapSel::beginClose() {
-    if (mState == 3) {
-        mState = 4;
+    if (mState == MAP_SEL_STATE_TRANSITION_OUT) {
+        mState = MAP_SEL_STATE_CLOSING;
         mInitFlag = 0;
         mCursor.SetVisible(0);
         playUISound(6);
@@ -371,7 +371,7 @@ void CMapSel::tickOpen() {
     if (advanceAnimTransform(mAnimTransform1, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTransform1, false);
         mLayout->SetAnimationEnable(mAnimTransform2, true);
-        mState = 2;
+        mState = MAP_SEL_STATE_VISIBLE;
         nw4r::math::VEC3 pos(-56.0f, 123.0f, 0.0f);
         mScrollBar.InitRootPane(&pos);
         mScrollBar.UpdateThumb(10, mCount);
@@ -386,7 +386,7 @@ void CMapSel::tickOpen() {
    reset the cursor and refresh its grid position. */
 void CMapSel::tickOpenIn() {
     if (advanceAnimTransform(mAnimTransform2, 1.0f) != 0) {
-        mState = 3;
+        mState = MAP_SEL_STATE_TRANSITION_OUT;
         mInitFlag = 1;
         mCursor.SetVisible(1);
         updateCursor();
@@ -399,7 +399,7 @@ void CMapSel::tickClose() {
     if (AnimRewindFrame(mAnimTransform2, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTransform2, false);
         mLayout->SetAnimationEnable(mAnimTransform1, true);
-        mState = 5;
+        mState = MAP_SEL_STATE_POST_CLOSE;
         mScrollBar.requestScrollOut();
     }
 }
@@ -407,7 +407,7 @@ void CMapSel::tickClose() {
 void CMapSel::tickCloseEnd() {
     if (AnimRewindFrame(mAnimTransform1, 1.0f) != 0) {
         mInitFlag = 1;
-        mState = 0;
+        mState = MAP_SEL_STATE_UNINITIALIZED;
     }
 }
 

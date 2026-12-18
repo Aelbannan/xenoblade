@@ -171,7 +171,8 @@ u8* PlayAward_FindEntry(CPlayAwardEntryArray* array, int param) {
 
 CPlayAwardList::CPlayAwardList(int)
     : mFileHandle(0), mFileHandle2(0), mArcAccessor1C(0), mLayout20(0), mAnimTrans24(0),
-      mAnimTrans28(0), field_0x2C(0), mCursor(0), mScrollBar(0), field_0x88(0), field_0x89(0),
+      mAnimTrans28(0), field_0x2C(0), mCursor(0), mScrollBar(0), field_0x88(0),
+      field_0x89(PLAY_AWARD_STATE_CLOSED),
       field_0x8A(0), field_0x8B(1), field_0x8C(0), field_0x8E(0), field_0x90(0), mEntryArray() {
     mScrollBar = CScrollBar(5);
 }
@@ -196,16 +197,16 @@ void CPlayAwardList::LoadLayouts() {
 void CPlayAwardList::UpdateList() {
     if (field_0x88 != 0) {
         switch (field_0x89) {
-        case 1:
+        case PLAY_AWARD_STATE_OPENING_A:
             FinishOpenAnimA();
             break;
-        case 2:
+        case PLAY_AWARD_STATE_OPENING_B:
             FinishOpenAnimB();
             break;
-        case 4:
+        case PLAY_AWARD_STATE_CLOSING_A:
             FinishCloseAnimA();
             break;
-        case 5:
+        case PLAY_AWARD_STATE_CLOSING_B:
             FinishCloseAnimB();
             break;
         }
@@ -260,8 +261,8 @@ int CPlayAwardList::IsListReady() {
 int CPlayAwardList::IsReadyFlag() { return field_0x8B; }
 
 void CPlayAwardList::RequestOpen() {
-    if (field_0x89 != 0) return;
-    field_0x89 = 1;
+    if (field_0x89 != PLAY_AWARD_STATE_CLOSED) return;
+    field_0x89 = PLAY_AWARD_STATE_OPENING_A;
     field_0x8B = 0;
     BindCloseAnims();
 
@@ -296,8 +297,8 @@ void CPlayAwardList::RequestOpen() {
 // "open" state (3), mark it closing (4), reset the ready flag, stop the open
 // animations, hide the cursor, scroll the bar out and play the close sound.
 void CPlayAwardList::RequestClose() {
-    if (field_0x89 == 3) {
-        field_0x89 = 4;
+    if (field_0x89 == PLAY_AWARD_STATE_OPEN) {
+        field_0x89 = PLAY_AWARD_STATE_CLOSING_A;
         field_0x8B = 0;
         BindOpenAnims();
         mCursor.SetVisible(0);
@@ -449,7 +450,7 @@ s32 CPlayAwardList::GetPageCue() { return (field_0x90 != 0) + 0x66; }
 // request the scroll bar scroll-in.
 void CPlayAwardList::FinishOpenAnimA() {
     if (advanceAnimTransform(mAnimTrans24, 1.0f) != 0) {
-        field_0x89 = 2;
+        field_0x89 = PLAY_AWARD_STATE_OPENING_B;
         BindOpenAnims();
         mScrollBar.requestScrollIn();
     }
@@ -460,7 +461,7 @@ void CPlayAwardList::FinishOpenAnimA() {
 // the ready flag.
 void CPlayAwardList::FinishOpenAnimB() {
     if (advanceAnimTransform(mAnimTrans28, 1.0f) != 0) {
-        field_0x89 = 3;
+        field_0x89 = PLAY_AWARD_STATE_OPEN;
         RefreshCursor();
         field_0x8B = 1;
     }
@@ -470,7 +471,7 @@ void CPlayAwardList::FinishOpenAnimB() {
 // start, mark the list state as closed (5) and run the close sequence.
 void CPlayAwardList::FinishCloseAnimA() {
     if (AnimRewindFrame(mAnimTrans28, 1.0f) != 0) {
-        field_0x89 = 5;
+        field_0x89 = PLAY_AWARD_STATE_CLOSING_B;
         BindCloseAnims();
     }
 }
@@ -479,7 +480,7 @@ void CPlayAwardList::FinishCloseAnimA() {
 // reaches its start, reset the state (0) and set the ready flag (1).
 void CPlayAwardList::FinishCloseAnimB() {
     if (AnimRewindFrame(mAnimTrans24, 1.0f) != 0) {
-        field_0x89 = 0;
+        field_0x89 = PLAY_AWARD_STATE_CLOSED;
         field_0x8B = 1;
     }
 }

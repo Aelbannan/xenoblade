@@ -78,6 +78,17 @@ public:
     void ActivateSkipUI();
     void LockSkipButton();
     void UpdateSlotFrame();
+
+    enum SkipState {
+        SKIP_STATE_IDLE = 0,
+        SKIP_STATE_FWD_GATE = 1,
+        SKIP_STATE_REENGAGE = 2,
+        SKIP_STATE_HOLD = 3,
+        SKIP_STATE_LEAVE_SKIP = 4,
+        SKIP_STATE_REVERSE_DONE = 5,
+        SKIP_STATE_ACTIVATE_UI = 6,
+        SKIP_STATE_LOCK_SKIP = 7
+    };
 };
 // Total size: 0x98 bytes (verified via CMenuSkipTimer mTimerData[0x98])
 

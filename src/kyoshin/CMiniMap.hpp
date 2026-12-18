@@ -229,6 +229,17 @@ public:
     // of being auto-constructed at ctor entry.
     UnkClass_8045F564 m824;                // 0x824..0x834 (destroyed last)
     UnkClass_8045F564 m834;                // 0x834..0x844 (destroyed first)
+
+    enum MiniMapState {
+        MINIMAP_STATE_IDLE = 0,
+        MINIMAP_STATE_FADE_IN = 1,
+        MINIMAP_STATE_VISIBLE = 2,
+        MINIMAP_STATE_FADE_OUT = 3,
+        MINIMAP_STATE_REFRESH_IN = 4,
+        MINIMAP_STATE_REFRESH_OUT = 5,
+        MINIMAP_STATE_LOAD_IMAGE = 6,
+        MINIMAP_STATE_WAIT_IMAGE = 7
+    };
 };
 
 class CMenuMiniMap2 : public IUICf, public IWorkEvent, public IScnRender {

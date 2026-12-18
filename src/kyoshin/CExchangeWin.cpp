@@ -28,7 +28,7 @@ CExchangeWin::CExchangeWin() {
     mAnimTransform = nullptr;
     field_24 = 0;
     field_25 = 1;
-    _26 = 0;
+    _26 = EXCHANGE_WIN_STATE_CLOSED;
     field_27 = 1;
 }
 
@@ -58,10 +58,10 @@ void CExchangeWin::ExWin_TickUpdate() {
         return;
     }
     switch (_26) {
-    case 1:
+    case EXCHANGE_WIN_STATE_ENTERING:
         ExWin_AdvanceEnter();
         break;
-    case 3:
+    case EXCHANGE_WIN_STATE_EXITING:
         ExWin_AdvanceExit();
         break;
     }
@@ -72,7 +72,7 @@ void CExchangeWin::ExWin_DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (field_24 == 0) {
         return;
     }
-    if (_26 == 0) {
+    if (_26 == EXCHANGE_WIN_STATE_CLOSED) {
         return;
     }
     drawLayout(mLayout, drawInfo, 0, 1);
@@ -99,20 +99,20 @@ int CExchangeWin::getField27() { return field_27; }
 
 // If _26 is already non-zero, do nothing; otherwise initialize state and fire event 0xd
 void CExchangeWin::ExWin_RequestOpen() {
-    if (_26 != 0) {
+    if (_26 != EXCHANGE_WIN_STATE_CLOSED) {
         return;
     }
-    _26 = 1;
+    _26 = EXCHANGE_WIN_STATE_ENTERING;
     field_27 = 0;
     field_24 = 1;
     playUISound(0xd);
 }
 
 void CExchangeWin::ExWin_RequestClose() {
-    if (_26 != 2) {
+    if (_26 != EXCHANGE_WIN_STATE_OPEN) {
         return;
     }
-    _26 = 3;
+    _26 = EXCHANGE_WIN_STATE_EXITING;
     field_27 = 0;
     playUISound(0xe);
 }
@@ -141,7 +141,7 @@ void CExchangeWin::ExWin_SetTwoTexts(char* text1, char* text2) {
 __attribute__((noinline)) void CExchangeWin::ExWin_AdvanceEnter() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f)) {
-        _26 = 2;
+        _26 = EXCHANGE_WIN_STATE_OPEN;
         field_27 = 1;
     }
 }
@@ -149,7 +149,7 @@ __attribute__((noinline)) void CExchangeWin::ExWin_AdvanceEnter() {
 void CExchangeWin::ExWin_AdvanceExit() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f)) {
-        _26 = 0;
+        _26 = EXCHANGE_WIN_STATE_CLOSED;
         field_27 = 1;
         field_24 = 0;
     }

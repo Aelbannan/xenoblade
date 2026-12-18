@@ -50,4 +50,15 @@ public:
     /* 0x394 */ f32 mTimer;
     /* 0x398 */ u8 mFlag;   // phase state machine byte (Move)
     /* 0x39A */ u16 mChoice;
+
+    enum TutorialListPhase {
+        TUTORIAL_LIST_PHASE_OPEN_LIST = 0,
+        TUTORIAL_LIST_PHASE_ADVANCE = 1,
+        TUTORIAL_LIST_PHASE_CONFIRM = 2,
+        TUTORIAL_LIST_PHASE_CLOSE = 3,
+        TUTORIAL_LIST_PHASE_OPEN_SEQ = 4,
+        TUTORIAL_LIST_PHASE_TURN_PAGE = 5,
+        TUTORIAL_LIST_PHASE_HANDLE_INPUT = 6,
+        TUTORIAL_LIST_PHASE_INTRO_DONE = 7
+    };
 }; // size: 0x39C

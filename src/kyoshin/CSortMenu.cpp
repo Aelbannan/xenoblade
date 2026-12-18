@@ -27,7 +27,7 @@ static const char* sRowPaneNames[] = {
 
 CSortMenu::CSortMenu()
     : mMemRegion(), mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mpAnimTrans0(NULL),
-      mpAnimTrans1(NULL), mOpen(0), mLoaded(0), mState(0), mIdle(1), mScrollBar(0), mCount(0),
+      mpAnimTrans1(NULL), mOpen(0), mLoaded(0), mState(SORT_MENU_STATE_CLOSED), mIdle(1), mScrollBar(0), mCount(0),
       mCursor(0), mTop(0) {}
 
 CSortMenu::~CSortMenu() {}
@@ -44,16 +44,16 @@ void CSortMenu::Move() {
     if (mOpen == 0) return;
 
     switch (mState) {
-    case 1:
+    case SORT_MENU_STATE_OPENING:
         StateOpen();
         break;
-    case 2:
+    case SORT_MENU_STATE_OPENING_INFO:
         StateOpenInfo();
         break;
-    case 4:
+    case SORT_MENU_STATE_CLOSING_INFO:
         StateCloseInfo();
         break;
-    case 5:
+    case SORT_MENU_STATE_CLOSING:
         StateClose();
         break;
     }
@@ -101,9 +101,9 @@ int CSortMenu::IsIdle() {
 // Each GetRootPane() is spelled out fresh - retail reloads mpLayout before
 // every use instead of caching the root pane.
 void CSortMenu::Open() {
-    if (mState != 0) return;
+    if (mState != SORT_MENU_STATE_CLOSED) return;
 
-    mState = 1;
+    mState = SORT_MENU_STATE_OPENING;
     mIdle = 0;
     mOpen = 1;
 
@@ -120,8 +120,8 @@ void CSortMenu::Open() {
 }
 
 void CSortMenu::Close() {
-    if (mState != 3) return;
-    mState = 4;
+    if (mState != SORT_MENU_STATE_OPEN) return;
+    mState = SORT_MENU_STATE_CLOSING_INFO;
     mIdle = 0;
     mScrollBar.requestScrollOut();
 }
@@ -285,7 +285,7 @@ void CSortMenu::CalcSelect(int category, u8* outCursor, u8* outTop) {
 
 void CSortMenu::StateOpen() {
     if (advanceAnimTransform(mpAnimTrans0, 1.0f) != 0) {
-        mState = 2;
+        mState = SORT_MENU_STATE_OPENING_INFO;
         mpLayout->SetAnimationEnable(mpAnimTrans0, false);
         mpLayout->SetAnimationEnable(mpAnimTrans1, true);
         mpLayout->Animate(0);
@@ -294,14 +294,14 @@ void CSortMenu::StateOpen() {
 
 void CSortMenu::StateOpenInfo() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
-        mState = 3;
+        mState = SORT_MENU_STATE_OPEN;
         mIdle = 1;
     }
 }
 
 void CSortMenu::StateCloseInfo() {
     if (AnimRewindFrame(mpAnimTrans1, 1.0f) != 0) {
-        mState = 5;
+        mState = SORT_MENU_STATE_CLOSING;
         mpLayout->SetAnimationEnable(mpAnimTrans1, false);
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);
         mpLayout->Animate(0);
@@ -310,7 +310,7 @@ void CSortMenu::StateCloseInfo() {
 
 void CSortMenu::StateClose() {
     if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
-        mState = 0;
+        mState = SORT_MENU_STATE_CLOSED;
         mIdle = 1;
         mOpen = 0;
     }

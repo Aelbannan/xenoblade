@@ -47,6 +47,13 @@ public:
     u8 field_25;                                    // 0x25
     u8 _26;                                         // 0x26
     u8 field_27;                                    // 0x27
+
+    enum WinState {
+        EXCHANGE_WIN_STATE_CLOSED = 0,
+        EXCHANGE_WIN_STATE_ENTERING = 1,
+        EXCHANGE_WIN_STATE_OPEN = 2,
+        EXCHANGE_WIN_STATE_EXITING = 3
+    };
 };
 
 

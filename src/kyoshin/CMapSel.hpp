@@ -66,6 +66,15 @@ public:
     u8 mCount;                                     // 0xAE
     u8 mImagePending;                              // 0xAF
     float mTimer;                                  // 0xB0 - image load delay
+
+    enum MapSelState {
+        MAP_SEL_STATE_UNINITIALIZED = 0,
+        MAP_SEL_STATE_LOADING = 1,
+        MAP_SEL_STATE_VISIBLE = 2,
+        MAP_SEL_STATE_TRANSITION_OUT = 3,
+        MAP_SEL_STATE_CLOSING = 4,
+        MAP_SEL_STATE_POST_CLOSE = 5
+    };
 };
 
 // ---- imports folded from the former CMapSelImports.hpp ----

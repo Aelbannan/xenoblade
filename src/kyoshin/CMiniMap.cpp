@@ -162,7 +162,7 @@ void* findObjectById(int id);
 // from the current BDAT row.
 CMiniMap::CMiniMap()
   : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
-    mAnimTrans1(0), mState(0), mTransDone(1), mReady(0), mFlag1B(0),
+    mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mFlag1B(0),
     mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0),
     mMarkerTable("minimaplist%04d") {
     CMiniMap* self = this;
@@ -1677,7 +1677,9 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
     if (map->mLayout0C == NULL) return;
 
     u8 state = map->mState;
-    if (state == 2 || state == 5 || state == 7) {
+    if (state == CMiniMap::MINIMAP_STATE_VISIBLE ||
+        state == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
+        state == CMiniMap::MINIMAP_STATE_WAIT_IMAGE) {
         // Player's height band = first BDAT floor-threshold row above player y.
         u8 band = 0;
         cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
@@ -1698,7 +1700,7 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
         u8 curBand = map->mSub.mRow;
         if (band != curBand) {
             // Band changed -> re-run the fade-in to rebuild markers.
-            map->mState = 4;
+            map->mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
         } else {
             // Unlock-gated display flags for the current band; any change vs
             // the cached flag also kicks a fade-in.
@@ -1725,33 +1727,33 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
                 newFlag = 0;
             }
             if (newFlag != map->mSub.mMode) {
-                map->mState = 4;
+                map->mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
             }
         }
     }
 
     switch (map->mState) {
-    case 1:
+    case CMiniMap::MINIMAP_STATE_FADE_IN:
         // Fade-in done -> switch to the loop animation.
         if (advanceAnimTransform(map->mAnimTrans0, 1.0f) != 0) {
-            map->mState = 2;
+            map->mState = CMiniMap::MINIMAP_STATE_VISIBLE;
             map->mTransDone = 1;
             map->mLayout0C->SetAnimationEnable(map->mAnimTrans0, false);
             map->mLayout0C->SetAnimationEnable(map->mAnimTrans1, true);
             map->mLayout0C->Animate(0);
         }
         break;
-    case 3:
+    case CMiniMap::MINIMAP_STATE_FADE_OUT:
         // Fade-out done -> idle.
         if (AnimRewindFrame(map->mAnimTrans0, 1.0f) != 0) {
-            map->mState = 0;
+            map->mState = CMiniMap::MINIMAP_STATE_IDLE;
             map->mTransDone = 1;
         }
         break;
-    case 4:
+    case CMiniMap::MINIMAP_STATE_REFRESH_IN:
         // Fade-in finished: bind the shared 'timg' picture onto 'panemapmark'.
         if (advanceAnimTransform(map->mAnimTrans1, 1.0f) != 0) {
-            map->mState = 6;
+            map->mState = CMiniMap::MINIMAP_STATE_LOAD_IMAGE;
             void* res =
                 map->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
             if (res != NULL) {
@@ -1759,20 +1761,20 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
             }
         }
         break;
-    case 5:
+    case CMiniMap::MINIMAP_STATE_REFRESH_OUT:
         if (AnimRewindFrame(map->mAnimTrans1, 1.0f) != 0) {
-            map->mState = 2;
+            map->mState = CMiniMap::MINIMAP_STATE_VISIBLE;
         }
         break;
-    case 6:
+    case CMiniMap::MINIMAP_STATE_LOAD_IMAGE:
         // Kick off the map-image load request for the current row.
-        map->mState = 7;
+        map->mState = CMiniMap::MINIMAP_STATE_WAIT_IMAGE;
         ((CMMMapImg*)&map->mSub)->MiniMapRequestMapImage();
         break;
-    case 7:
+    case CMiniMap::MINIMAP_STATE_WAIT_IMAGE:
         // Map image ready -> show it (uses the cached timg when present).
         if (map->mSub.mReady == 0) break;
-        map->mState = 5;
+        map->mState = CMiniMap::MINIMAP_STATE_REFRESH_OUT;
         {
             void* res = map->mSub.mData;
             if (res == NULL) {
@@ -1826,7 +1828,7 @@ void CMenuMiniMap2::Move() {
         mDisplayState = 1;
         mClock.mState = 1;
         mClock.mTransDone = 0;
-        mMiniMap.mState = 1;
+        mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_IN;
         mMiniMap.mTransDone = 0;
         if (res == 0) {
             u8* fetched = (u8*)mMiniMap.mAccessor->GetResource(0x74696D67,
@@ -1855,7 +1857,7 @@ void CMenuMiniMap2::Move() {
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 1);
                 mClock.mLayout->Animate(0);
             }
-            mMiniMap.mState = 3;
+            mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
             mMiniMap.mTransDone = 0;
             if (mMiniMap.mLayout0C != 0) {
                 mMiniMap.mLayout0C->SetAnimationEnable(mMiniMap.mAnimTrans1, 0);
@@ -1992,7 +1994,7 @@ void MiniMapResetLayoutAnims(void) {
                     g->mClock.mAnimTrans0, true);
             g->mClock.mLayout->Animate(0);
         }
-        g->mMiniMap.mState = 3;
+        g->mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
         g->mMiniMap.mTransDone = 0;
         nw4r::lyt::Layout* lay2 = g->mMiniMap.mLayout0C;
         if (lay2 != 0) {

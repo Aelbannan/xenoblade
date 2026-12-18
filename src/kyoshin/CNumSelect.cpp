@@ -41,7 +41,7 @@ struct CNumSelectTimg {
 CNumSelect::CNumSelect(u8 region)
     : mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mAnimIn(NULL),
       mAnimLoop(NULL), mAnimOn(NULL), mOpen(0), mLoaded(0), mIdle(1),
-      mState(0), mRegion(region) {}
+      mState(NUM_SELECT_STATE_CLOSED), mRegion(region) {}
 
 CNumSelect::~CNumSelect() {}
 #pragma pop
@@ -56,19 +56,19 @@ void CNumSelect::UpdateStates() {
         return;
     }
     switch (mState) {
-    case 1:
+    case NUM_SELECT_STATE_OPENING:
         UpdateOpen();
         break;
-    case 2:
+    case NUM_SELECT_STATE_OPEN:
         advanceAnimTransform(mAnimLoop, 1.0f);
         break;
-    case 3:
+    case NUM_SELECT_STATE_CLOSING:
         UpdateClose();
         break;
-    case 4:
+    case NUM_SELECT_STATE_COUNT_UP:
         UpdateCountUp();
         break;
-    case 5:
+    case NUM_SELECT_STATE_COUNT_DOWN:
         UpdateCountDown();
         break;
     }
@@ -119,10 +119,10 @@ void CNumSelect::SetTotal(int value) {
 
 void CNumSelect::Open() {
     u8 state = mState;
-    if (state == 1 || state == 3) {
+    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
         return;
     }
-    mState = 1;
+    mState = NUM_SELECT_STATE_OPENING;
     mIdle = 0;
     mOpen = 1;
     mpLayout->UnbindAllAnimation();
@@ -134,10 +134,10 @@ void CNumSelect::Open() {
 
 void CNumSelect::Close() {
     u8 state = mState;
-    if (state == 1 || state == 3) {
+    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
         return;
     }
-    mState = 3;
+    mState = NUM_SELECT_STATE_CLOSING;
     mIdle = 0;
     mpLayout->UnbindAllAnimation();
     mpLayout->BindAnimation(mAnimIn);
@@ -147,7 +147,7 @@ void CNumSelect::Close() {
 
 void CNumSelect::CountUp() {
     u8 state = mState;
-    if (state == 1 || state == 3) {
+    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mpLayout->UnbindAllAnimation();
@@ -156,12 +156,12 @@ void CNumSelect::CountUp() {
     mAnimOn->SetFrame(0.0f);
     setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true), 1);
     setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true), 0);
-    mState = 4;
+    mState = NUM_SELECT_STATE_COUNT_UP;
 }
 
 void CNumSelect::CountDown() {
     u8 state = mState;
-    if (state == 1 || state == 3) {
+    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mpLayout->UnbindAllAnimation();
@@ -170,7 +170,7 @@ void CNumSelect::CountDown() {
     mAnimOn->SetFrame(0.0f);
     setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true), 0);
     setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true), 1);
-    mState = 5;
+    mState = NUM_SELECT_STATE_COUNT_DOWN;
 }
 
 #pragma push
@@ -185,7 +185,7 @@ void CNumSelect::SetArrowVisible(bool visible) {
 
 void CNumSelect::UpdateOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
-        mState = 2;
+        mState = NUM_SELECT_STATE_OPEN;
         mIdle = 1;
         mpLayout->UnbindAllAnimation();
         mpLayout->BindAnimation(mAnimLoop);
@@ -195,7 +195,7 @@ void CNumSelect::UpdateOpen() {
 
 void CNumSelect::UpdateClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
-        mState = 0;
+        mState = NUM_SELECT_STATE_CLOSED;
         mIdle = 1;
         mOpen = 0;
     }
@@ -211,7 +211,7 @@ void CNumSelect::UpdateCountUp() {
     mpLayout->BindAnimation(mAnimLoop);
     mpLayout->SetAnimationEnable(mAnimLoop, true);
     mAnimLoop->SetFrame(0.0f);
-    mState = 2;
+    mState = NUM_SELECT_STATE_OPEN;
     mIdle = 1;
 }
 
@@ -225,7 +225,7 @@ void CNumSelect::UpdateCountDown() {
     mpLayout->BindAnimation(mAnimLoop);
     mpLayout->SetAnimationEnable(mAnimLoop, true);
     mAnimLoop->SetFrame(0.0f);
-    mState = 2;
+    mState = NUM_SELECT_STATE_OPEN;
     mIdle = 1;
 }
 

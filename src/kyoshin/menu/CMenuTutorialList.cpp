@@ -52,7 +52,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
  * timer/flag/choice fields are set. Kept out of line so the factory calls it. */
 CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
     : mScene(scene), mBgTex(0), mTitleAHelp((char*)0, 0), mTutorialList(0), mTutorial(0, 0),
-      mTimer(0.0f), mFlag(0), mChoice(choice) {}
+      mTimer(0.0f), mFlag(CMenuTutorialList::TUTORIAL_LIST_PHASE_OPEN_LIST), mChoice(choice) {}
 
 /* Destructor: members (CTutorial, the TutorialList storage, CTitleAHelp,
  * CBgTex) and the IUICf base are torn down by the compiler. */
@@ -115,34 +115,34 @@ void CMenuTutorialList::Move() {
             ArtsInfo_SetReadyFlag();
         }
         playUISound(6);
-        mFlag = 4;
+        mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
         mField54 = 1;
     }
 
     // Phase state machine (jumptable dispatch on the phase byte).
     switch (mFlag) {
-    case 0:
+    case TUTORIAL_LIST_PHASE_OPEN_LIST:
         PhaseOpenList();
         break;
-    case 1:
+    case TUTORIAL_LIST_PHASE_ADVANCE:
         PhaseAdvance();
         break;
-    case 2:
+    case TUTORIAL_LIST_PHASE_CONFIRM:
         PhaseConfirm();
         break;
-    case 3:
+    case TUTORIAL_LIST_PHASE_CLOSE:
         PhaseClose();
         break;
-    case 4:
+    case TUTORIAL_LIST_PHASE_OPEN_SEQ:
         PhaseOpenSeq();
         break;
-    case 5:
+    case TUTORIAL_LIST_PHASE_TURN_PAGE:
         PhaseTurnPage();
         break;
-    case 6:
+    case TUTORIAL_LIST_PHASE_HANDLE_INPUT:
         PhaseHandleInput();
         break;
-    case 7:
+    case TUTORIAL_LIST_PHASE_INTRO_DONE:
         PhaseIntroDone();
         break;
     }
@@ -191,7 +191,7 @@ void CMenuTutorialList::PhaseOpenList() {
             if (mTutorialList.TutorialList_IsListVisible() != 0) {
                 mTitleAHelp.func_801C412C();
                 mTutorialList.TutorialList_OpenListInit();
-                mFlag = 1;
+                mFlag = TUTORIAL_LIST_PHASE_ADVANCE;
                 playUISound(0x6d);
             }
         }
@@ -203,7 +203,7 @@ void CMenuTutorialList::PhaseOpenList() {
 void CMenuTutorialList::PhaseAdvance() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mTutorialList.TutorialList_IsInitialized() != 0) {
-            mFlag = 2;
+            mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         }
     }
 }
@@ -247,7 +247,7 @@ void CMenuTutorialList::PhaseConfirm() {
         if (mTutorialList.TutorialList_IsSortMenuActive() != 0) {
             mTutorialList.TutorialList_RebuildAfterLoad();
         } else {
-            mFlag = 4;
+            mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
             mTutorial = CTutorial(mTutorialList.TutorialList_GetSelectedEntryId(), 0);
             mTutorial.Tutorial_LoadTutorialFiles();
         }
@@ -257,7 +257,7 @@ void CMenuTutorialList::PhaseConfirm() {
         } else {
             mTitleAHelp.beginClose();
             mTutorialList.TutorialList_BeginClose();
-            mFlag = 3;
+            mFlag = TUTORIAL_LIST_PHASE_CLOSE;
         }
     } else if (left) {
         mTutorialList.TutorialList_PageUpIdle();
@@ -291,7 +291,7 @@ void CMenuTutorialList::PhaseClose() {
 // list's page counter, then run the tutorial open sequence.
 void CMenuTutorialList::PhaseOpenSeq() {
     if (mTutorial.Tutorial_GetField46Mark() != 0) {
-        mFlag = 5;
+        mFlag = TUTORIAL_LIST_PHASE_TURN_PAGE;
         mTitleAHelp.applyPaneTevColorsAlt();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title",
                 mTutorialList.TutorialList_GetSelectedEntryId()));
@@ -304,7 +304,7 @@ void CMenuTutorialList::PhaseOpenSeq() {
 // sound and advance the list page counter.
 void CMenuTutorialList::PhaseTurnPage() {
     if (mTutorial.Tutorial_GetField47Mark() != 0) {
-        mFlag = 6;
+        mFlag = TUTORIAL_LIST_PHASE_HANDLE_INPUT;
         u8 phase = mTutorial.Tutorial_GetPageState();
         switch (phase) {
         default:
@@ -345,7 +345,7 @@ void CMenuTutorialList::PhaseHandleInput() {
             mTutorial.Tutorial_NextPage();
             if (mTutorial.Tutorial_GetField52Mark() != 0) {
                 mTutorial.Tutorial_AdvanceState3To4();
-                mFlag = 7;
+                mFlag = TUTORIAL_LIST_PHASE_INTRO_DONE;
             }
         } else if (second) {
             mTutorial.Tutorial_PrevPage();
@@ -376,7 +376,7 @@ void CMenuTutorialList::PhaseHandleInput() {
 // and set the help-bar display mode.
 void CMenuTutorialList::PhaseIntroDone() {
     if (mTutorial.Tutorial_GetField47Mark() != 0) {
-        mFlag = 2;
+        mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         mTitleAHelp.applyPaneTevColors();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_main", "name", 0x23));
         mTutorial.Tutorial_TeardownTutorial();

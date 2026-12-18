@@ -54,4 +54,15 @@ public:
     CFloorMap mFloorMap;       // 0xC0
     u8 mState;                 // 0x3408
     f32 mTimer;                // 0x340C
+
+    enum MapSelectSCState {
+        MAP_SELECT_SC_STATE_WAIT_READY = 0,
+        MAP_SELECT_SC_STATE_PREP_FLOOR_MAP = 1,
+        MAP_SELECT_SC_STATE_SHOW_MAP_TEXT = 2,
+        MAP_SELECT_SC_STATE_FADE_OUT = 3,
+        MAP_SELECT_SC_STATE_HANDLE_INPUT = 4,
+        MAP_SELECT_SC_STATE_RESET_IDLE = 5,
+        MAP_SELECT_SC_STATE_COMMIT_IDLE = 6,
+        MAP_SELECT_SC_STATE_DONE = 7
+    };
 }; // size: 0x3410

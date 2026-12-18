@@ -57,4 +57,13 @@ public:
     /* 0x2E */ u8 mIdle;
     /* 0x2F */ u8 mState;
     /* 0x30 */ u8 mRegion;
+
+    enum NumSelectState {
+        NUM_SELECT_STATE_CLOSED = 0,
+        NUM_SELECT_STATE_OPENING = 1,
+        NUM_SELECT_STATE_OPEN = 2,
+        NUM_SELECT_STATE_CLOSING = 3,
+        NUM_SELECT_STATE_COUNT_UP = 4,
+        NUM_SELECT_STATE_COUNT_DOWN = 5
+    };
 };

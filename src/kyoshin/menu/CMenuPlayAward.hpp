@@ -162,6 +162,15 @@ public:
     s16 field_0x8E;                         // 0x8E: scroll offset (halfword)
     s8 field_0x90;                          // 0x90: page byte used by CPlayAwardList::GetPageCue
     CPlayAwardEntryArray mEntryArray;       // 0x94: 512-entry array + state fields
+
+    enum PlayAwardState {
+        PLAY_AWARD_STATE_CLOSED = 0,
+        PLAY_AWARD_STATE_OPENING_A = 1,
+        PLAY_AWARD_STATE_OPENING_B = 2,
+        PLAY_AWARD_STATE_OPEN = 3,
+        PLAY_AWARD_STATE_CLOSING_A = 4,
+        PLAY_AWARD_STATE_CLOSING_B = 5
+    };
 };
 
 class CMenuPlayAward : public IUICf, public IScnRender {

@@ -301,8 +301,7 @@ void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
             ScnRes_CopyEntryMid(&normal, 0);
             // ...then re-probe from a lifted copy of the hit point.
             ml::CVec3 offset(0.0f, 0.19f, 0.0f);
-            ml::CVec3 sum = probe + offset;
-            lifted.set(sum);
+            ml::CVec3::add(lifted, probe, offset);
             if (ScnRes_VertRayForward_E398(&lifted, 0x44a05, 0, 0, -1.3900001f,
                               0.7071f)) {
                 found = 0;

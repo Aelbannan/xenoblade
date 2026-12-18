@@ -20,7 +20,9 @@ namespace ml {
         }
 
         CVec3(const CVec3& vec){
-            set(vec.x, vec.y, vec.z);
+            x = vec.x;
+            y = vec.y;
+            z = vec.z;
         }
 
         //Conversion functions for converting to the SDK/NW4R vector types.
@@ -62,8 +64,7 @@ namespace ml {
 
         CVec3 operator+(const CVec3& rhs) const {
             CVec3 out;
-            //add(out, *this, rhs);
-            nw4r::math::VEC3Add(out, *this, rhs);
+            add(out, *this, rhs);
             return out;
         }
         CVec3 operator-(const CVec3& rhs) const {

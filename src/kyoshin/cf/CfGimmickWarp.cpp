@@ -418,6 +418,7 @@ void CfGimmickWarp::doWarp() {
             CfObjectMove* leader = CfGameManager::getPlayer(0);
             ml::CVec3 pos;
             f32 yaw;
+            ml::CVec3 dest;
             if (mSide != 0) {
                 pos = field_04;
                 yaw = mRotYA * ml::deg2rad;
@@ -426,8 +427,7 @@ void CfGimmickWarp::doWarp() {
                 yaw = mRotYB * ml::deg2rad;
             }
 
-            ml::CVec3 top = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            ml::CVec3 probe(top);
+            ml::CVec3 probe = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
             if (ScnRes_VertRayForward_E398(&probe, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
                 ScnRes_CopyEntryHead(&pos, 0);
             }
@@ -438,7 +438,6 @@ void CfGimmickWarp::doWarp() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CfPartyInfo record;
-                    ml::CVec3 dest;
                     // Retail hands InitRecord a fresh copy of pos (copy-ctor temporary).
                     record.InitRecord(&ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
                     if (CPartsChange_ProcessPartyInfo(&record, &dest) != 0) {
@@ -462,8 +461,7 @@ void CfGimmickWarp::doWarp() {
     } else {
         mTimer = 20.0f;
         field_74 |= 2;
-        ml::CCol4 fade(0.0f, 0.0f, 0.0f, 1.0f);
-        CfGameManager::func_8008566C(0x14, &fade, 1);
+        CfGameManager::func_8008566C(0x14, &ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     }
 }
 

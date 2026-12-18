@@ -5367,6 +5367,16 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
             `add()` plus `ml::CVec3::add(lifted, probe, offset)`.
         - Next: find doWarp's IRO trigger with the aligned(1) member sweep, then land the
           operator+ change with both call-site fixes.
+        - Correction, landed as cv3-opadd2: doWarp is IRO-on. The 16.8% figure came from an
+          alignment shift; the stock compiler with `add()` gives 42 diff lines. It reaches ✓ with:
+          - `ml::CVec3::operator+` through `add()`;
+          - a member-wise CVec3 copy constructor (`x = vec.x; ...` instead of `set(...)`), which
+            makes retail load x before z in the `&ml::CVec3(pos)` temp;
+          - `dest` declared up front, `probe = pos + CVec3(0,2,0)` with no `top` local, and the
+            fade colour as a `&ml::CCol4(...)` temp (temps sit below the named locals in
+            creation order).
+          CfObject_snapMoveTarget uses `ml::CVec3::add(lifted, probe, offset)`. No losses across
+          the 454 units that include CVec3. UpdateSceneAim goes 18.3% → 27.7%.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

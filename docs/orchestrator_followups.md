@@ -5543,6 +5543,28 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     - Next idea: the bottom three levels look like non-member template helpers (an MSL-style
       list algorithm layer). Find another retail reslist::size() user whose frame shows the same
       5-pair pattern before changing the hub header.
+  - UpdateGeom (fx-ugeom): 23.9% → 80.4% (objdiff 91.4%), retail size. The changes came from
+    retail's stack layout:
+    - Named locals sit high and inline temporaries low. Case 2's `pos ± off` results and the
+      default case's matrix products are bound temporaries copied into their own slots. Hence the
+      inline `CETrail::AppendPoint(const CVec3&, const CVec3&, const CVec4&, const CVec4&)`
+      overload and `Trail_MulVec`, which returns a copy of its PSMTXMultVec target; plain RVO
+      forms drop the copy.
+    - `CETrailLink` now has a real `Mtx m_mtx` at 0x18 and `getTrans()`; the z, y, x load order
+      comes from the CVec3 ctor's arguments.
+    - `m_mode` is s32 (cmpwi).
+    - `0.5f` appears inline per use (retail reloads it); `-1.0f` is an `f32 c` local.
+    - Left: case 2 address-register choice (r6/r7 vs r4/r8) and one store/mr swap.
+  - DrawStrip (fx-dstrip): 5.9% → 16.5% (objdiff 83.4%).
+    - The gate is per-branch `draw = false` plus `!((f32)color[3] <= 0.0f)`, which matches
+      exactly.
+    - Vertices go through GXPosition3f32/GXColor4u8/GXTexCoord2f32, with the shade passed as
+      f32.
+    - The BuildTrailSegments flag is `m_mode != 2` (subfic/subi/or/srwi).
+    - Blocker: the empty EffFxBuildTrailSegments stub is auto-inlined, so the `bl` and its
+      argument setup are missing (0x378 vs 0x3b0). With the stub kept out-of-line (scratch only)
+      DrawStrip is at retail size with 90 difflines (position loads: retail `lfsx` x first;
+      texcoord f0/f1 swap). Reconstructing BuildTrailSegments (723 instructions) unblocks it.
   - Renames (us/eu; jp already named): `__ct__7CETrailFllPvPUcPUcbUl`, the reslist node ctor and
     dtors, `__ct__13CETrailVertexFv`, `__vt__`/`__RTTI__` for CETrail and both reslist
     instantiations, `reslist_CETrail_POINT_hierarchy`, `*_typestr`.

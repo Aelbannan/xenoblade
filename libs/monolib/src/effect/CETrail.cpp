@@ -100,7 +100,7 @@ CETrailVertex::CETrailVertex() {}
 
 // us-804da1e8 - trail segment builder (called from Trail_DrawStrip).
 // Signature recovered from the Trail_DrawStrip call site:
-//   EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode == 2, mode != 0,
+//   EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode != 2, mode != 0,
 //                 &t->m_color, &t->m_scale);
 // Body (retail asm 0x9dd4-0xa91c, NOT yet reconstructed): walks the trail's
 // linked list of nodes; per node reads s16 type at +0, copies two 16-word
@@ -227,78 +227,52 @@ void Trail_ReleaseLinks(CETrail* t) {
 // Trail_DrawStrip: draw the trail strip
 // ---------------------------------------------------------------------------
 void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
-
-    // Gate: valid vertex buffer, at least two counted nodes (the rotated
-    // while counts the head sentinel once), and non-zero alpha.
+    // Gate: retail materializes the flag per branch and negates a  test
+    // (cror + cntlzw), with the alpha converted to f32 (fsubs).
     bool draw;
-    if (t->m_strip.m_verts != nullptr) {
-        if (t->m_points.size() >= 2) {
-            // Alpha through the integer->double round-trip, compared > 0.
-            f64 gate = (f64)(u32)color[3];
-            draw = gate > 0.0f;
-        } else {
-            draw = false;
-        }
-    } else {
+    if (t->m_strip.m_verts == nullptr) {
         draw = false;
+    } else if (t->m_points.size() < 2) {
+        draw = false;
+    } else {
+        draw = !((f32)color[3] <= 0.0f);
     }
     if (!draw) {
         return;
     }
 
-    EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode == 2, mode != 0, &t->m_color, &t->m_scale);
+    EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode != 2, mode != 0, &t->m_color, &t->m_scale);
 
     mtl::MemManager::setMemInitFlag(false);
 
     switch (mode) {
-    default: {
+    default:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
         for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            CETrailVertex* v = &t->m_strip.m_verts[i];
-            WGPIPE.f = v->m_pos.x;
-            WGPIPE.f = v->m_pos.y;
-            WGPIPE.f = v->m_pos.z;
-            WGPIPE.uc = color[0];
-            WGPIPE.uc = color[1];
-            WGPIPE.uc = color[2];
-            WGPIPE.uc = (u8)(s32)(f64)(u32)v->m_shade;
+            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
         }
         break;
-    }
-    case 1: {
+    case 1:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
         for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            CETrailVertex* v = &t->m_strip.m_verts[i];
-            WGPIPE.f = v->m_pos.x;
-            WGPIPE.f = v->m_pos.y;
-            WGPIPE.f = v->m_pos.z;
-            WGPIPE.uc = color[0];
-            WGPIPE.uc = color[1];
-            WGPIPE.uc = color[2];
-            WGPIPE.uc = (u8)(s32)(f64)(u32)v->m_shade;
-            WGPIPE.f = t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + v->m_u);
-            WGPIPE.f = t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + v->m_v);
+            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
+            GXTexCoord2f32(t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + t->m_strip.m_verts[i].m_v));
         }
         break;
-    }
-    case 2: {
+    case 2:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
         for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            CETrailVertex* v = &t->m_strip.m_verts[i];
-            WGPIPE.f = v->m_pos.x;
-            WGPIPE.f = v->m_pos.y;
-            WGPIPE.f = v->m_pos.z;
-            WGPIPE.uc = color[0];
-            WGPIPE.uc = color[1];
-            WGPIPE.uc = color[2];
-            WGPIPE.uc = (u8)(s32)(f64)(u32)v->m_shade;
-            WGPIPE.f = t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + v->m_u);
-            WGPIPE.f = t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + v->m_v);
-            WGPIPE.f = t->m_strip.m_texU1Scale * (t->m_strip.m_texU1 + v->m_u);
-            WGPIPE.f = t->m_strip.m_texV1Scale * (t->m_strip.m_texV1 + v->m_v);
+            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
+            GXTexCoord2f32(t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + t->m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(t->m_strip.m_texU1Scale * (t->m_strip.m_texU1 + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texV1Scale * (t->m_strip.m_texV1 + t->m_strip.m_verts[i].m_v));
         }
         break;
-    }
     }
 
     mtl::MemManager::setMemInitFlag(true);
@@ -307,6 +281,16 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
 // ---------------------------------------------------------------------------
 // Trail_UpdateGeom: update trail geometry from link matrices
 // ---------------------------------------------------------------------------
+// M * v by value. The result is copied out of the PSMTXMultVec target (retail
+// keeps both slots: the target among the inline temporaries, the copy with the
+// caller's bound temporaries).
+static inline ml::CVec3 Trail_MulVec(const Mtx* m, const ml::CVec3& v) {
+    ml::CVec3 r;
+    PSMTXMultVec(*m, v, r);
+    ml::CVec3 out(r);
+    return out;
+}
+
 extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f) {
     if (lytBindCanResolveTarget(&t->m_link0) == 0) {
         return;
@@ -315,36 +299,21 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         return;
     }
 
-    f32 k = 0.5f;
-
     switch (t->m_mode) {
     default: {
         ml::CVec3 off;
         off.x = 0.0f;
-        off.y = k * f;
+        off.y = 0.5f * f;
         off.z = 0.0f;
         f32 c = -1.0f;
-        ml::CVec3 offc = off * c;
-        ml::CVec3 raw1;
-        PSMTXMultVec(*M, offc, raw1);
-        ml::CVec3 v1 = raw1;
-        ml::CVec3 raw2;
-        PSMTXMultVec(*M, off, raw2);
-        ml::CVec3 v2 = raw2;
-        t->AppendPoint(&v2, &v1, color, scale);
+        t->AppendPoint(Trail_MulVec(M, off), Trail_MulVec(M, off * c), *color, *scale);
         break;
     }
     case 1: {
         lytBindRefreshTrans(&t->m_link0, t->m_15C);
-        ml::CVec3 pos0;
-        pos0.x = t->m_link0.m_mtx00;
-        pos0.y = t->m_link0.m_mtx10;
-        pos0.z = t->m_link0.m_mtx20;
+        ml::CVec3 pos0 = t->m_link0.getTrans();
         lytBindRefreshTrans(&t->m_link1, t->m_15C);
-        ml::CVec3 pos1;
-        pos1.x = t->m_link1.m_mtx00;
-        pos1.y = t->m_link1.m_mtx10;
-        pos1.z = t->m_link1.m_mtx20;
+        ml::CVec3 pos1 = t->m_link1.getTrans();
         t->AppendPoint(&pos0, &pos1, color, scale);
         break;
     }
@@ -352,33 +321,20 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         ml::CVec3 off;
         if (t->m_158 == 0) {
             off.x = 0.0f;
-            off.y = k * f;
+            off.y = 0.5f * f;
             off.z = 0.0f;
         } else {
-            off.x = k * f;
+            off.x = 0.5f * f;
             off.y = 0.0f;
             off.z = 0.0f;
         }
         lytBindRefreshTrans(&t->m_link0, t->m_15C);
-        ml::CVec3 pos0;
-        pos0.x = t->m_link0.m_mtx00;
-        pos0.y = t->m_link0.m_mtx10;
-        pos0.z = t->m_link0.m_mtx20;
+        ml::CVec3 pos0 = t->m_link0.getTrans();
         lytBindRefreshTrans(&t->m_link1, t->m_15C);
-        ml::CVec3 pos1;
-        pos1.x = t->m_link1.m_mtx00;
-        pos1.y = t->m_link1.m_mtx10;
-        pos1.z = t->m_link1.m_mtx20;
+        ml::CVec3 pos1 = t->m_link1.getTrans();
 
-        // Retail computes each sum/diff through the nw4r paired-single
-        // VEC3Add/VEC3Sub kernels, then copies the temp into the named local.
-        ml::CVec3 sum0 = pos0 + off;
-        ml::CVec3 diff0 = pos0 - off;
-        t->AppendPoint(&sum0, &diff0, color, scale);
-
-        ml::CVec3 sum1 = pos1 + off;
-        ml::CVec3 diff1 = pos1 - off;
-        t->AppendPoint(&sum1, &diff1, color, scale);
+        t->AppendPoint(pos0 + off, pos0 - off, *color, *scale);
+        t->AppendPoint(pos1 + off, pos1 - off, *color, *scale);
         break;
     }
     }

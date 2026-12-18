@@ -34,14 +34,13 @@ struct CETrailVertex {
 struct CETrailLink {
     CETrailLink() { DbgZeroTriple(m_0C); }
 
+    // Translation column of the bound matrix. Trail_UpdateGeom loads it z, y, x
+    // (CVec3 ctor arguments, evaluated right to left) into one by-value result.
+    ml::CVec3 getTrans() const { return ml::CVec3(m_mtx[0][3], m_mtx[1][3], m_mtx[2][3]); }
+
     u8 m_pad00[0xC];
     u32 m_0C[3];     // 0x0C
-    u8 m_pad18[0xC];
-    f32 m_mtx00;     // 0x24
-    u8 m_pad28[0xC];
-    f32 m_mtx10;     // 0x34
-    u8 m_pad38[0xC];
-    f32 m_mtx20;     // 0x44
+    Mtx m_mtx;       // 0x18, refreshed by lytBindRefreshTrans
 };
 
 // Strip geometry (0x90, CETrail+0x38). Its ctor runs after the member
@@ -91,6 +90,12 @@ public:
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* color, const ml::CVec4* scale);
+    // By-reference convenience overload: Trail_UpdateGeom passes CVec3 results
+    // straight in, and retail copies each bound temporary into its own slot.
+    void AppendPoint(const ml::CVec3& posA, const ml::CVec3& posB, const ml::CVec4& color,
+                     const ml::CVec4& scale) {
+        AppendPoint(&posA, &posB, &color, &scale);
+    }
 
     reslist<POINT> m_points;  // 0x000
     CETrailStrip m_strip;     // 0x038
@@ -98,7 +103,7 @@ public:
     CETrailLink m_link1;      // 0x110
     u8 m_158;                 // 0x158
     u32 m_15C;                // 0x15C
-    u32 m_mode;               // 0x160
+    s32 m_mode;               // 0x160 (signed: UpdateGeom's switch uses cmpwi)
     ml::CVec4 m_color;        // 0x164
     ml::CVec4 m_scale;        // 0x174
 

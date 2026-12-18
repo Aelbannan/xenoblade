@@ -5553,3 +5553,18 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   is what retail numbers next to getRank's; SD1 117 -> 62. d3/d4 declaration swap 62 -> 57.
 - Remaining SD1 (57, all GPR numbering in the type-3 candidate search): the search's best solution needs temps
   renumbered among locals; no source shape found yet.
+
+## 2026-12-18 CItemBoxInfo::SetupDetail parked at 57 (GPR colouring, type-3 gem search)
+
+- All 57 diffs sit in the type-3 crystal-replacement search (0x59bc-0x5c1c). Structure is identical.
+  Retail and ours use the same nonvolatile set (r14, r18-r24, r28, r29), only permuted
+  (retail replacement r29 / destination r14; ours r20 / r21).
+- Tried, no gain: C-style block-top decls (67), destination after the arrays (67), arrays swapped (78),
+  if/else instead of `?:` for replacement (57), getSkillId/getSkillValue wrappers (57), impl locals
+  inlined (57), inline helper for the whole search (179), ternary destination (structural break),
+  dropping stateDiff/valueDiff (structural break).
+- Renumbering-only Trace.search (20000 iterations, 6 restarts, 2 seeds) finds no exact solution.
+  The best leaves 10 wrong and needs temp moves. So the residual is a graph/coalescing difference,
+  not declaration order. Retail-faithful call: leave the shape as is; don't force it with numbering
+  hacks. Colouring reference: gc2 `Coloring.c` (`simplifygraph` ascending-index push,
+  `colorgraph` lowest free reg).

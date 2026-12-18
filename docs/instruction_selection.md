@@ -9,8 +9,13 @@ peephole transforms it applies on top. This is the layer behind the `mr` vs
 `docs/WII_1_1_PEEPHOLE.md`, `docs/WII_1_1_LOADSTORE.md`, and the static opcode
 catalog via `ninja pcode-opcodes` → `build/WII_1_1/pcode-opcodes.json`
 (local path `~/projects/mwcc-wii-1.1`). Rules below were also checked with
-probes (`.scratch/isel_probe.c`). Prefer those Wii findings over GC/1.2.5
-`mwcc-decomp` `Operands.c` / `PCodeUtilities.c` transfers when they conflict.
+probes (`.scratch/isel_probe.c`).
+
+**Operand lowering source:** `~/projects/mwcc-tools/gc2/src/backend/Operands.c`
+(the gc2 compiler decomp, which builds the Wii 1.0RC1 compiler from source; Wii
+behaviour sits behind `#if VERSION == VERSION_WII_1_0RC1`). Use it instead of the
+older GC/1.2.5 `mwcc-decomp` `Operands.c` / `PCodeUtilities.c`. Read the Wii
+branches first and verify any rule against a Wii/1.1 probe plus hexdiff.
 
 ## When to read this
 
@@ -46,8 +51,9 @@ probes (`.scratch/isel_probe.c`). Prefer those Wii findings over GC/1.2.5
 
 Instruction selection happens in two places:
 
-1. **Frontend lowering** (`Operands.c`, `PCodeUtilities.c` in GC-era sources) —
-   the first pass chooses the basic instruction from the operand's type.
+1. **Frontend lowering** (`mwcc-tools/gc2/src/backend/Operands.c`, Wii 1.0RC1
+   branches; `PCodeUtilities.c` alongside) — the first pass chooses the basic
+   instruction from the operand's type.
    Wii-side load/store and form selection notes live in
    `mwcc-wii-1.1` `docs/WII_1_1_LOADSTORE.md` (operand-format builder still
    undecompiled; many `operand_schema` exports are null).
@@ -57,9 +63,10 @@ Instruction selection happens in two places:
    (many handler bodies still follow-up). Gated by the `peephole` /
    `globaloptimizer` flags.
 
-## Frontend lowering (Operands.c)
+## Frontend lowering (gc2 `Operands.c`)
 
-`Operands_SelectGPRLoad` maps a type to its load:
+`Coerce_to_register` (gc2 `Operands.c`; `Operands_SelectGPRLoad` in the old
+GC/1.2.5 naming) maps a type to its load:
 
 | type | instruction |
 |---|---|
@@ -70,9 +77,31 @@ Instruction selection happens in two places:
 | indexed variants | `lbzx`/`lhzx`/`lhax`/`lwzx` |
 
 Verified empirically (`isel_loads`): `signed char` → `lbz`+`extsb`, `u16` →
-`lhz`, `s16` → `lha`. `Operands_ForceGPR`/`Operands_ForceFPR` materialise a value
-in a GPR/FPR (`lfs`/`lfd` for float/double). Float constants load from the
-`.sdata2`/`.rodata` constant pool via `lfs` (reloc `@42`), not `li`.
+`lhz`, `s16` → `lha`. `Coerce_to_register`/`Coerce_to_fp_register`
+(`Operands_ForceGPR`/`ForceFPR` in the old naming) materialise a value in a
+GPR/FPR (`lfs`/`lfd` for float/double). Float constants load from the
+`.sdata2`/`.rodata` constant pool via `load_floating_constant` (`lfs`, reloc
+`@42`), not `li`.
+
+### Int→float conversion slots (`convert_integer_to_floating`)
+
+`(f32)`/`(f64)` of an int lowers through `convert_integer_to_floating` /
+`convert_unsigned_to_floating`: `xoris` (signed only) → `stw` low word → `lfd` →
+`fsub(s)` of the 2^52 magic. On Wii 1.0RC1+, `setup_floating_conversion`
+(called from `CodeGen.c` with `num_int_to_float_converts` counted in `TOC.c`)
+switches a function with **≥ 4 conversions** to two shared stack slots. Their
+`0x4330` high words are stored once in the prologue, and each conversion takes
+the next slot (`next_floating_conversion_slot`, `next ^= 1`) in codegen
+statement order. With fewer than 4, each conversion gets its own temporary and
+stores `lis 0x4330` itself.
+
+- Slot-parity swaps (only `stw/lfd N(r1)` offsets differ, structure equal) mean
+  retail lowered an odd number of extra (or fewer) conversions between two points.
+- Conversions inside **dead expressions** still flip the slot; the backend
+  dead-code pass removes the instructions afterwards. A bare surviving call
+  (`GetEffect(...);`) where siblings compute `s16 p = (0.01f*((100+(f32)a+(f32)b)*(f32)(c+GetEffect(...))))`
+  is usually that dead expression with the conversions stripped out. Restore it.
+  CItemBoxInfo2::SetupDetail went from 88 to 0 this way (`docs/orchestrator_followups.md`, 2026-12-18).
 
 ## The copy/move lowering — `mr` vs `addi rD,rS,0`
 
@@ -151,10 +180,12 @@ specific `-ipa`/version combinations).
 
 - **Wii peephole / load-store**: `mwcc-wii-1.1` `docs/WII_1_1_PEEPHOLE.md` +
   `docs/WII_1_1_LOADSTORE.md` (+ opcode table `build/WII_1_1/pcode-opcodes.json`).
-- **Lowering (historical GC/1.2.5 reference):** `Operands_SelectGPRLoad`
-  (size 1/2 + signedness → LBZ/LHZ/LHA/LWZ) from `Operands.c`;
-  `Operands_ForceGPR`/`ForceFPR`, `PCodeUtilities_BuildInstructionV` — keep as
-  vocabulary; re-check against Wii docs before citing as a Wii fact.
+- **Lowering:** `~/projects/mwcc-tools/gc2/src/backend/Operands.c` (Wii
+  1.0RC1 branches: `Coerce_to_register`, `coerce_to_addressable`, `combine`,
+  `load_floating_constant`, `setup_floating_conversion` /
+  `convert_integer_to_floating`). The GC/1.2.5 `mwcc-decomp` names
+  (`Operands_SelectGPRLoad`, `Operands_ForceGPR`/`ForceFPR`,
+  `PCodeUtilities_BuildInstructionV`) are historical vocabulary only.
 - **Copy lowering**: `isel_copy` compiled at Wii/1.1 vs GC/1.2.5 (prologue save
   `mr` vs `addi +0`).
 - **Retail confirmation**: `WPADHIDParser.s` uses `mr` for copies, `addi` only

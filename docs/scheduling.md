@@ -12,6 +12,9 @@ pass order in `docs/WII_1_1_INVENTORY.md` (local path
 (`.scratch/sched_probe.c`). Prefer those Wii docs over GC/1.2.5 `mwcc-decomp`
 pipeline notes when addresses or models disagree (there is no Broadway machine
 model; default width-2 scheduling unless proven otherwise).
+Compiler source: `~/projects/mwcc-tools/gc2/src/backend/Scheduler.c` and
+`MachineSimulation750.c` (gc2 decomp that builds Wii 1.0RC1; Wii behaviour behind
+`#if VERSION == VERSION_WII_1_0RC1`), in place of the GC/1.2.5 `mwcc-decomp` copies.
 
 ## When to read this
 

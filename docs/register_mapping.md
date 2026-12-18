@@ -14,6 +14,11 @@ Direction rules and pool boundaries below were also checked with Wii/1.1 vs
 GC/1.2.5 probes (`.scratch/regmap_*.c`). Prefer Wii-confirmed findings over
 any GC/1.2.5 `mwcc-decomp` transfer when they conflict (notably: Wii frame
 slots are at object `+0x48`, not `+0x2A`).
+Compiler source: `~/projects/mwcc-tools/gc2/src/backend/Coloring.c`,
+`InterferenceGraph.c` and `SpillCode.c` (gc2 decomp that builds Wii 1.0RC1). Once
+every nonvolatile is claimed, `colorgraph` gives each popped node the lowest free
+register. Nodes are pushed by an ascending vreg-index scan, so vreg numbering
+(locals in reverse declaration order, temps in codegen order) sets the colours.
 
 ## When to read this
 

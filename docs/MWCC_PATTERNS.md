@@ -21,6 +21,7 @@ attempts + contributions).
 | `docs/KNOWN_WALLS.md` | fixed-codegen walls (FULL_MATCH-only vs dead-end) |
 | `docs/mwcc/contributions.jsonl` + `build/mwcc_knowledge.sqlite` | machine layer the index reads |
 | sibling [`mwcc-wii-1.1`](../../mwcc-wii-1.1) (`~/projects/mwcc-wii-1.1`) | Wii/1.1 compiler mechanism findings — start at `docs/WII_1_1_AGENT_GUIDE.md`; prefer over GC/1.2.5 `mwcc-decomp` transfers when they conflict |
+| sibling `mwcc-tools/gc2` (`~/projects/mwcc-tools/gc2/src`) | compiler decomp that builds Wii 1.0RC1 from source (`VERSION_WII_1_0RC1` branches); operand lowering, int→float conversion slots and loads/stores in `src/backend/Operands.c` (see `instruction_selection.md`); replaces GC/1.2.5 `mwcc-decomp` `Operands.c` |
 
 ## Record templates (apply to both files)
 

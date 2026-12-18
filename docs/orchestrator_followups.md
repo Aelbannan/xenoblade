@@ -5530,3 +5530,26 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   calls numbered early (retail evaluates the ctor args right-to-left: rank, value, id — same as ours);
   named locals/field stores change size. Operand flips: retail flips the `GetEffect + c_new` adds, ours
   flips `eq1 + GetEffect` — opposite sets, suggesting a function-wide condition; needs compiler RE.
+
+## 2026-12-18 CItemBoxInfo: int->float conversion slot ring, dead "previous value" halves, SD1 semantic fixes
+
+- **Mechanism (compiler RE, gc2 `Operands.c` `setup_floating_conversion` / `next_floating_conversion_slot`)**:
+  on Wii 1.0RC1+ a function with >= 4 int->float conversions gets two shared stack slots (0x4330 high words
+  stored once in the prologue); every `convert_integer_to_floating` lowering flips `next ^= 1` in codegen
+  statement order. Conversions in expressions whose result is dead still flip the ring (the backend's dead-code
+  pass removes the instructions later), so retail's "invisible" conversions show up only as slot-parity swaps.
+- **Applied**: the bare `GetEffect(member, K, NULL);` / `RoundHalfAway0(...)` statements were the surviving calls of
+  dead previous-value expressions. Restored them as the sibling blocks show them
+  (`s16 pA = (0.01f*((100+(f32)field+(f32)eq1)*(f32)(base+GetEffect(..NULL))))`, `s16 pb = stA->field_10 + (f32)RoundHalfAway0(..eq1..)`,
+  `barHp = ...` in the eq gate, and the embedded weapon block's `wpb`/`wnb` pair). CItemBoxInfo2::SetupDetail -> 100%.
+- **Operand order**: commutative add order is fixed pre-RA by IRO reassociation (`(x+y)+call` -> `x+(call+y)`); the
+  source regrouping was landed as CIB-OPORD.
+- **SD1 real source errors fixed** (were counted as reg diffs, not structural): natural `items[0..4]` sum order,
+  percent/agility delta panes (16/17, 6/7), HP tint = three value panes + one label pane (`ITEMBOX_DELTA_COLOR3`),
+  ether -> panes 14/15 and defense -> 12/13, `rvs_type` 3/4 (not 0xFE/0xFF) and blank-on-preview inside the
+  `val != 0` branch, armor `u8 cnt` slot count, `listB[slot-1] = candidate` unconditional after the type-3 search,
+  `if (equipped ...) {}` wrapper instead of `continue`.
+- **CItemData::getSkillId()/getSkillValue()** inline wrappers (shape of `getRank()`): the inlined wrapper's return local
+  is what retail numbers next to getRank's; SD1 117 -> 62. d3/d4 declaration swap 62 -> 57.
+- Remaining SD1 (57, all GPR numbering in the type-3 candidate search): the search's best solution needs temps
+  renumbered among locals; no source shape found yet.

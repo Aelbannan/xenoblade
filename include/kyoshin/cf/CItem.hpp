@@ -246,6 +246,9 @@ struct CItemData {
     // Retail callers narrow the virtual's u32 to u16 right after the call
     // (clrlwi 16) and only then to u8, which is this inline's return type.
     u16 getRank();
+    // Skill id/value through the item's impl (same shape as getRank).
+    u16 getSkillId();
+    int getSkillValue();
 
     // Packs the item id, category and per-category row into the item word.
     void SetIdent(u32 id, u32 kind, u32 row) {
@@ -449,6 +452,14 @@ CItemImpl* CItem_initItemImplInstances(CItemData* rec);
 
 inline u16 CItemData::getRank() {
     return CItem_initItemImplInstances(this)->getRank(this);
+}
+
+inline u16 CItemData::getSkillId() {
+    return CItem_initItemImplInstances(this)->getSkillId(this);
+}
+
+inline int CItemData::getSkillValue() {
+    return CItem_initItemImplInstances(this)->getSkillValue(this);
 }
 
 // Item-slot initializer defined in kyoshin/cf/CItem.cpp.

@@ -1108,8 +1108,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             }
         }
         ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
-        PSVECMag(d);
-        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        // The SDK-vector view is read again for the angle, so it stays a
+        // pointer of its own (retail addi r0 / mr r3,r0 into PSVECMag).
+        const Vec* pd = d;
+        PSVECMag(pd);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(pd->x, pd->z);
         f32 angle = dir - mOwner->CfObject_getMoveHeadAngle();
         while (ml::pi <= angle)
             angle -= ml::tau;
@@ -1172,8 +1175,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             }
         }
         ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
-        f32 dist = PSVECMag(d);
-        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+        const Vec* pd = d;
+        f32 dist = PSVECMag(pd);
+        f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(pd->x, pd->z);
         f32 angle = dir - mOwner->CfObject_getMoveHeadAngle();
         while (ml::pi <= angle)
             angle -= ml::tau;
@@ -1399,7 +1403,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     ml::CVec3 hitMid;
                     ScnRes_CopyEntryMid(&hitMid, 0);
                     ml::CVec3 h = hit - *mOwner->CfObject_getPosVector();
-                    if (dist > PSVECMag(h) - 0.0f) {
+                    f32 len = PSVECMag(h);
+                    f32 margin = 0.0f;
+                    if (dist > len - margin) {
                         in->unk1C = 5;
                         return 0;
                     }

@@ -197,28 +197,22 @@ static inline u8 CItem_rankTypeOf(u32 id) {
 }
 
 extern "C" void CItem_reCount(CItemExt* rec) {
-    u32 word = rec->field_00;
     rec->mCount = 0;
-    if ((word >> 20) != 0) {
-        u32 cat = (word >> 16) & 0xF;
+    if (rec->mWord.mId != 0) {
+        u32 cat = rec->mWord.mKind;
         BdatFileData* h = 0;
         if (cat == 2) {
             h = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
         } else {
-            u32 b = 4 <= cat && cat <= 8;
+            bool b = 4 <= cat && cat <= 8;
             if (b) {
                 h = (BdatFileData*)::cf::CfBdat::spItmEquipListFileData;
             }
         }
         if (h != 0) {
-            u32 w2 = rec->field_00;
-            union {
-                u32 v;
-                u8 b[4];
-            } tmp;
-            tmp.v = getBdatStringColumnValue(h, "jwl_slot",
-                                             (w2 >> 5) & 0x7FF);
-            rec->mCount = tmp.b[0];
+            u32 val = getBdatStringColumnValue(h, "jwl_slot",
+                                               rec->mWord.mRow);
+            rec->mCount = BdatValue::toU8(val);
         }
     }
 }

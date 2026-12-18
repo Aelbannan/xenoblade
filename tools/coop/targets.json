@@ -128433,8 +128433,8 @@
       "size": "0xA0",
       "unit": "kyoshin/cf/CItem",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8003b148"
@@ -128446,8 +128446,8 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CItem.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8015656c",
@@ -532459,11 +532459,11 @@
       "region": "us",
       "kind": "function",
       "milestone": "unassigned",
-      "function": "gateMoverMove",
+      "function": "Update",
       "symbol": "Update__12CColiManCallFUl",
       "address": "0x804B9B24",
       "size": "0xA0",
-      "unit": "monolib/src/coli/code_804B59C8",
+      "unit": "monolib/src/coli/CTaskColiManager",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
       "status": "COMPILES",
@@ -532472,9 +532472,9 @@
       "unresolved_called_functions": [],
       "has_indirect_calls": false,
       "callgraph_status": "complete",
-      "callgraph_source": "build/us/asm/monolib/src/coli/code_804B59C8.s",
+      "callgraph_source": "build/us/asm/monolib/src/coli/CTaskColiManager.s",
       "abi_helper_calls": [],
-      "source": "libs/monolib/src/coli/code_804B59C8.cpp",
+      "source": "libs/monolib/src/coli/CTaskColiManager.cpp",
       "source_present": true,
       "instruction_match": 0.0,
       "equivalence_status": "inconclusive_smt_disabled"

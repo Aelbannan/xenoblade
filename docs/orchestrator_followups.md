@@ -5246,3 +5246,12 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   original aggregate is still unknown, possibly a 4-aligned math/ut pair type.
 - Still blocked: the `Layout*`→`Pane*` retype of `LayoutSetTextBoxInt`/`SetLayoutSelfText`.
   `CMenuBattlePlayerState.cpp` (a caller) still holds another session's unledgered edits.
+- CL9 (supersedes the "halfword-pair temporaries stay" item above): the temporaries are
+  two 8-byte `GXColorS10` locals filled field by field in the order **b, a, g, r**, then
+  `GXColorS10 args[2] = {c0, c1}`. The retail stack slots sp+0x08..0x17 are the two
+  colours, not four pairs.
+  - Field order decides it: aggregate init gives 12 diffs, `a,b,g,r` 5, `a,r,g,b` 9,
+    `b,a,g,r` ✓.
+  - With that, the `CItemBoxQuadColorView` union went away: `mColorA`/`mColorB` are
+    plain `GXColorS10`, and the `dimA/dimB` builders use `.r = .g = .b = 0`.
+  - No `*(u32*)` reads remain. Byte-identical: 107/110, extab MATCH.

@@ -31,13 +31,6 @@ struct CItemBoxItem {
 };
 
 
-// 8-byte colour quad at 0x9C/0xA4: the delta-colour path stages it as two
-// u32 words, the selected-colour path reads the alpha s16.
-union CItemBoxQuadColorView {
-    s16 s[4];
-    u32 w[2];
-    GXColorS10 color;  // set from PaneMatGetS16Quad (pic_pcbs01 TEV colours)
-};
 
 /* The page's 0x80-byte text block at +0x0D9, copied as ONE 0x80-byte block by
  * the implicit page copy (retail __as__12CItemBoxInfoFRC12CItemBoxInfo copies
@@ -214,8 +207,8 @@ public:
     u8 mCurrent;                                   // 0x98
     u8 mVisible;                                   // 0x99
     u8 mKind;                                      // 0x9A
-    CItemBoxQuadColorView mColorA;                 // 0x9C
-    CItemBoxQuadColorView mColorB;                 // 0xA4
+    GXColorS10 mColorA;                    // 0x9C
+    GXColorS10 mColorB;                    // 0xA4
     u16 mMode;                                     // 0xAC
     u8 mFlagAE;                                    // 0xAE
     CItemBoxPage mPage;                            // 0xB0
@@ -308,8 +301,8 @@ public:
     u8 mCurrent;                                   // 0x98
     u8 mVisible;                                   // 0x99
     u8 mKind;                                      // 0x9A
-    CItemBoxQuadColorView mColorA;                 // 0x9C
-    CItemBoxQuadColorView mColorB;                 // 0xA4
+    GXColorS10 mColorA;                    // 0x9C
+    GXColorS10 mColorB;                    // 0xA4
     u16 mMode;                                     // 0xAC
     CItemBoxPage mPage;                            // 0xB0
 };

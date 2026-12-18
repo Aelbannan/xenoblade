@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 3925 |
 | extern "C" declarations (non-lbl_*, imports) | 1203 |
 | extern "C" definitions (forced names) | 841 |
-| `self`/register-style params | 1045 |
+| `self`/register-style params | 1044 |
 | `void*` (params + locals) | 3055 |
 | raw pointer offset arithmetic | 683 |
 | deref-through-cast arithmetic | 137 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13117 | 2049840 |
-| **clean** | 5460 | 889872 |
+| accepted | 13123 | 2050900 |
+| **clean** | 5466 | 890932 |
 | accepted but dirty | 2099 | 441840 |
 | accepted, body unlocated | 5558 | 718128 |
 
@@ -82,7 +82,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/CEquipItemBox.cpp | 11 | 8408 | 76 | 21812 |
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
-| src/kyoshin/code_800B06A4.cpp | 95 | 8320 | 51 | 6532 |
+| src/kyoshin/code_800B06A4.cpp | 95 | 8320 | 52 | 6668 |
 | src/kyoshin/CUICfManager.cpp | 43 | 8192 | 17 | 4392 |
 | src/kyoshin/CCol6System.cpp | 21 | 8052 | 19 | 12520 |
 | src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 8 | 496 |
@@ -249,7 +249,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnItemLight.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemLightNw4r.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemModel.cpp | 3 | 8 | 0 | 1 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 4 | 15 | 15 | 5 | 0 | 0 | 0 | 6 | 0 | 8 | 0 | 0 | 0 | 10 | 2 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 4 | 14 | 15 | 5 | 0 | 0 | 0 | 6 | 0 | 8 | 0 | 0 | 0 | 10 | 2 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 3 | 5 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/CScnLightMan.cpp | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 0 | 3 | 0 | 6 | 8 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 19 | 0 |
@@ -2073,7 +2073,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 8,
   "schedule_pragma": 0,
-  "self_params": 15,
+  "self_params": 14,
   "view_total": 1,
   "void_ptr": 15
  },

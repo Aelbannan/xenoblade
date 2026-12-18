@@ -1874,7 +1874,7 @@ s32 CView::checkSplitActive() {
 }
 
 // us-8043CAFC: like CEAC -- returns whether BOTH split-frame views exist.
-s32 CView::hasSplitViews() {
+s32 CView::hasSplitViews() const {
     s32 flag2 = 0, flag1 = 0;
     if (this->unk45C != nullptr && this->unk45C->getView1() != nullptr) {
         flag1 = 1;

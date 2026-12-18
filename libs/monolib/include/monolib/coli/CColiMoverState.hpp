@@ -36,7 +36,7 @@ class CColiMoverState {
 public:
     typedef void (CColiMoverState::*TriCb)(CColiMover* tri);
     typedef void (CColiMoverState::*QueryCb)(CColiQuery* query);
-    typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, const ml::CVec3* nrm);
+    typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, ml::CVec3* nrm);
     typedef void (CColiMoverState::*ListCb)(u16* list, int count);
     typedef u32 (CColiMoverState::*GateCb)(f32 y);
 
@@ -110,17 +110,17 @@ public:
     void appendSlabIdx(CColiQuery* query);
     void appendBoxIdx(CColiQuery* query);
 
-    void Coli_Noop_6634(ml::CVec3* pos, const ml::CVec3* nrm);
-    void appendScnEntA(ml::CVec3* head, const ml::CVec3* info);
-    void appendScnEntB(ml::CVec3* head, const ml::CVec3* info);
-    void regScnHitDist(ml::CVec3* head, const ml::CVec3* info);
-    void regScnHitVert(ml::CVec3* head, const ml::CVec3* info);
-    void Coli_InvokeMgrCb_6954(ml::CVec3* pos, const ml::CVec3* nrm);
-    void xformNrmVecCb(ml::CVec3* in1, const ml::CVec3* in2);
-    void buildRayTriCb(ml::CVec3* in1, const ml::CVec3* in2);
-    void Coli_XformNotifyA_6C48(ml::CVec3* a, const ml::CVec3* in);
-    void buildRayTriC2(ml::CVec3* in1, const ml::CVec3* in2);
-    void Coli_XformNotifyB_6F58(ml::CVec3* vecs, const ml::CVec3* in);
+    void Coli_Noop_6634(ml::CVec3* pos, ml::CVec3* nrm);
+    void appendScnEntA(ml::CVec3* head, ml::CVec3* info);
+    void appendScnEntB(ml::CVec3* head, ml::CVec3* info);
+    void regScnHitDist(ml::CVec3* head, ml::CVec3* info);
+    void regScnHitVert(ml::CVec3* head, ml::CVec3* info);
+    void Coli_InvokeMgrCb_6954(ml::CVec3* pos, ml::CVec3* nrm);
+    void xformNrmVecCb(ml::CVec3* in1, ml::CVec3* in2);
+    void buildRayTriCb(ml::CVec3* in1, ml::CVec3* in2);
+    void Coli_XformNotifyA_6C48(ml::CVec3* a, ml::CVec3* in);
+    void buildRayTriC2(ml::CVec3* in1, ml::CVec3* in2);
+    void Coli_XformNotifyB_6F58(ml::CVec3* vecs, ml::CVec3* in);
 
     void regSeenListCb(u16* list, int count);
     void regSeenListC2(u16* list, int count);

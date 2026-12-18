@@ -500,14 +500,14 @@ void CColiMoverState::appendBoxIdx(CColiQuery* query) {
     }
 }
 
-void CColiMoverState::Coli_Noop_6634(ml::CVec3* pos, const ml::CVec3* nrm) {}
+void CColiMoverState::Coli_Noop_6634(ml::CVec3* pos, ml::CVec3* nrm) {}
 
 // appendScnEntA / appendScnEntB - append a new scene-resource entry to the
 // 32-slot table (sColiHitList): copy the 12-byte header and info block
 // from the arguments and fill the manager-owned fields from sColiQueryState.
 // The leading parameter is unused in the retail body (r3 is immediately
 // reused as scratch for the manager address).
-void CColiMoverState::appendScnEntA(ml::CVec3* head, const ml::CVec3* info) {
+void CColiMoverState::appendScnEntA(ml::CVec3* head, ml::CVec3* info) {
     s32 count = sColiHitCount;
     if (count >= 0x20) return;
     sColiHitList[count].head = *head;
@@ -520,7 +520,7 @@ void CColiMoverState::appendScnEntA(ml::CVec3* head, const ml::CVec3* info) {
 
 // The leading parameter is unused in the retail body (r3 is immediately
 // reused as scratch for the manager address).
-void CColiMoverState::appendScnEntB(ml::CVec3* head, const ml::CVec3* info) {
+void CColiMoverState::appendScnEntB(ml::CVec3* head, ml::CVec3* info) {
     s32 count = sColiHitCount;
     if (count >= 0x20) return;
     sColiHitList[count].head = *head;
@@ -536,7 +536,7 @@ void CColiMoverState::appendScnEntB(ml::CVec3* head, const ml::CVec3* info) {
 // the threshold (0xD8) and, when an entry already exists, only if the new
 // distance is smaller than the last registered one, overwrite slot 0 with
 // the head/info blocks and the manager's mover hook + counters.
-void CColiMoverState::regScnHitDist(ml::CVec3* head, const ml::CVec3* info) {
+void CColiMoverState::regScnHitDist(ml::CVec3* head, ml::CVec3* info) {
     ml::CVec3 d;
     nw4r::math::VEC3Sub(d, sColiQueryState.refPos, *head);
     f32 dist2 = ml::CVec3::dot(d, d);
@@ -563,7 +563,7 @@ void CColiMoverState::regScnHitDist(ml::CVec3* head, const ml::CVec3* info) {
     sColiHitCount = 1;
 }
 
-void CColiMoverState::regScnHitVert(ml::CVec3* head, const ml::CVec3* info) {
+void CColiMoverState::regScnHitVert(ml::CVec3* head, ml::CVec3* info) {
     if (sColiHitCount != 0) {
         f32 dy = __fabs(sColiQueryState.refPos.y - head->y);
         if (sColiQueryState.lastRegisteredDist > dy) {
@@ -586,7 +586,7 @@ void CColiMoverState::regScnHitVert(ml::CVec3* head, const ml::CVec3* info) {
 }
 
 // Invoke the manager's callback slot with the stored context pointer.
-void CColiMoverState::Coli_InvokeMgrCb_6954(ml::CVec3* pos, const ml::CVec3* nrm) {
+void CColiMoverState::Coli_InvokeMgrCb_6954(ml::CVec3* pos, ml::CVec3* nrm) {
     void (*fn)(ml::CVec3*, const ml::CVec3*, void*) = (void (*)(ml::CVec3*, const ml::CVec3*, void*))sColiQueryState.callbackFn;
     void* p = (void*)sColiQueryState.vecCount;
     fn(pos, nrm, p);
@@ -596,7 +596,7 @@ void CColiMoverState::Coli_InvokeMgrCb_6954(ml::CVec3* pos, const ml::CVec3* nrm
 // source (0xE8) and embedded matrix (0xF0), then normalise the second result
 // (falling back to ml::CVec3::zero for a null vector) and hand both to the
 // mover callback (member-function pointer at +0xA0).
-void CColiMoverState::xformNrmVecCb(ml::CVec3* in1, const ml::CVec3* in2) {
+void CColiMoverState::xformNrmVecCb(ml::CVec3* in1, ml::CVec3* in2) {
     ml::CVec3 out1;
     ml::CVec3 out2;
     PSMTXMultVec(*sColiQueryState.srcMtxPtr, *in1, out1);
@@ -619,7 +619,7 @@ void CColiMoverState::xformNrmVecCb(ml::CVec3* in1, const ml::CVec3* in2) {
 // point transformed by the embedded matrix (0xF0), normalised (falling back
 // to ml::CVec3::zero), and both vectors go to the mover callback (ptmf
 // +0xA0).
-void CColiMoverState::buildRayTriCb(ml::CVec3* in1, const ml::CVec3* in2) {
+void CColiMoverState::buildRayTriCb(ml::CVec3* in1, ml::CVec3* in2) {
     ml::CVec3 out1;
     ml::CVec3 out2;
     ml::CVec3 p0;
@@ -660,7 +660,7 @@ void CColiMoverState::buildRayTriCb(ml::CVec3* in1, const ml::CVec3* in2) {
 // height gate (ptmf +0xB8) whether the Y component is acceptable. When it is,
 // transform `a` by the matrix source and hand both vectors to the mover
 // callback (ptmf +0xA0).
-void CColiMoverState::Coli_XformNotifyA_6C48(ml::CVec3* a, const ml::CVec3* in) {
+void CColiMoverState::Coli_XformNotifyA_6C48(ml::CVec3* a, ml::CVec3* in) {
     ml::CVec3 out;
     PSMTXMultVec(sColiQueryState.embeddedMtx, *in, out);
     f32 len2 = out.y * out.y;
@@ -682,7 +682,7 @@ void CColiMoverState::Coli_XformNotifyA_6C48(ml::CVec3* a, const ml::CVec3* in) 
 // buildRayTriC2 - like buildRayTriCb, but the oriented normal is first
 // passed to the object's height gate (ptmf +0xB8); the mover callback
 // (ptmf +0xA0) only fires when the gate accepts out2.y.
-void CColiMoverState::buildRayTriC2(ml::CVec3* in1, const ml::CVec3* in2) {
+void CColiMoverState::buildRayTriC2(ml::CVec3* in1, ml::CVec3* in2) {
     ml::CVec3 out1;
     ml::CVec3 out2;
     ml::CVec3 p0;
@@ -724,7 +724,7 @@ void CColiMoverState::buildRayTriC2(ml::CVec3* in1, const ml::CVec3* in2) {
 // transform every vector of the `vecs` array by the matrix source in place,
 // then hand the array and the normalised vector to the mover callback
 // (ptmf +0xA0).
-void CColiMoverState::Coli_XformNotifyB_6F58(ml::CVec3* vecs, const ml::CVec3* in) {
+void CColiMoverState::Coli_XformNotifyB_6F58(ml::CVec3* vecs, ml::CVec3* in) {
     ml::CVec3 out;
     PSMTXMultVec(sColiQueryState.embeddedMtx, *in, out);
     f32 len2 = out.y * out.y;

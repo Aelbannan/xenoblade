@@ -73,7 +73,7 @@ public:
     void sortChildViews();
     u8 getSplitFrameFlag();
     s32 checkSplitActive();
-    s32 hasSplitViews();
+    s32 hasSplitViews() const;
     CView* updateViewState();
 
     static ml::CCol4 sFrameColor;

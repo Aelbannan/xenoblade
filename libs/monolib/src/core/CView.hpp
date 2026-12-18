@@ -27,7 +27,7 @@ public:
 
     // TODO: add fields
     void setDefaultFrameColor(const ml::CCol4& color);
-    s32 hasSplitViews();
+    s32 hasSplitViews() const;
     void setDisp(bool r4, bool r5);
     u8 getSplitFrameFlag();
     s16 getSplitLine();

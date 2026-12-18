@@ -456,8 +456,8 @@ static inline BOOL EffFxAlignToGround(const SceneSubObj* sub, Vec* pos, Mtx* out
     ang.y = yaw;
     f32 len = sqrt(lenSq);
     f32 pitch = atan2f(hit.y, len);
-    ang.z = lbl_eu_8066B0DC;
     ang.x = 1.57f + -pitch;
+    ang.z = lbl_eu_8066B0DC;
     CERotEulerXYZ(out, &ang);
     return TRUE;
 }
@@ -1655,27 +1655,10 @@ void EffFxComputeInheritDir(EffectScene* scene, Vec* out, u32 type) {
     }
 }
 
-void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
-                   Mtx* spA, Vec* spB) {
-    // Builds the node's local matrix `a` (basis * scale, parent, ground tilt,
-    // camera basis, scene-local inverse, offset) and the parent-combined `b`.
-    s32 tp = type;
-    SceneFlagBits fb = *(SceneFlagBits*)&scene->field_0x0c->field_0x1c;
-    if (fb.b11) {
-        tp = fb.b10 ? 8 : 2;
-    }
-    Mtx ground;
-    BOOL grounded = EffFxAlignToGround(scene->field_0x0c, p1, &ground);
-    Mtx camBasis;
-    BOOL faceCamera = EffFxCameraBasis(scene, tp, camBasis);
-    BOOL local = TRUE;
-    bool oriented = false;
-    if (grounded || faceCamera) oriented = true;
-    bool keep = oriented || EffFxTypeKeepsLocal(tp);
-    if (!keep && EffFxSubClass(scene->field_0x0c) != 1) {
-        local = FALSE;
-    }
-    switch (tp) {
+// Base orientation of the node matrix: identity for the camera/ground
+// types, a 90-degree X turn for the lying types.
+static inline void EffFxInitBasis(Mtx* a, s32 type) {
+    switch (type) {
     case 0:
     case 1:
     case 2:
@@ -1692,6 +1675,33 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
         cerandRotateX90Wrapper(*a);
         break;
     }
+}
+
+// The node is oriented by the ground tilt or the camera basis. Inline: retail
+// materialises this result before the keep-local || (its `li 1` sits in the
+// first block of the test).
+static inline bool EffFxIsOriented(BOOL grounded, BOOL faceCamera) {
+    return grounded || faceCamera;
+}
+
+void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
+                   Mtx* spA, Vec* spB) {
+    // Builds the node's local matrix `a` (basis * scale, parent, ground tilt,
+    // camera basis, scene-local inverse, offset) and the parent-combined `b`.
+    SceneFlagBits fb = *(SceneFlagBits*)&scene->field_0x0c->field_0x1c;
+    if (fb.b11) {
+        type = fb.b10 ? 8 : 2;
+    }
+    Mtx ground;
+    BOOL grounded = EffFxAlignToGround(scene->field_0x0c, p1, &ground);
+    Mtx camBasis;
+    BOOL faceCamera = EffFxCameraBasis(scene, type, camBasis);
+    BOOL local = TRUE;
+    bool keep = EffFxIsOriented(grounded, faceCamera) || EffFxTypeKeepsLocal(type);
+    if (!keep && EffFxSubClass(scene->field_0x0c) != 1) {
+        local = FALSE;
+    }
+    EffFxInitBasis(a, type);
     PSMTXScaleApply(*a, *a, spB->x, spB->y, spB->z);
     if (scene->field_0x314.mode != 0) {
         Vec ofs;
@@ -1732,11 +1742,11 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
     }
     if (local) {
         // Rotate into the scene-local frame (inverse of field_0x130's basis).
+        Mtx tmp;
         Mtx rot;
         *(MtxCopy*)&rot = *(MtxCopy*)&scene->field_0x130;
         rot[0][3] = rot[1][3] = rot[2][3] = 0.0f;
         PSMTXInverse(rot, rot);
-        Mtx tmp;
         PSMTXConcat(rot, *a, tmp);
         *(MtxCopy*)a = *(MtxCopy*)&tmp;
     }
@@ -1749,7 +1759,9 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
     (*a)[0][3] += scene->field_0xb8.x;
     (*a)[1][3] += scene->field_0xb8.y;
     (*a)[2][3] += scene->field_0xb8.z;
-    if (local) {
+    // A scene-local node already carries the scene basis in `a`, so the parent
+    // matrix is taken as is; otherwise it is moved into the scene frame.
+    if (!local) {
         Mtx parent;
         PSMTXConcat(scene->field_0x130.mtx, *spA, parent);
         *(MtxCopy*)b = *(MtxCopy*)&parent;

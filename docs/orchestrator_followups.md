@@ -5447,6 +5447,29 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         helper. With that helper the slots match, but the r3/r5 address colouring flips
         (110 vs 113 equal instructions), so it was not landed. The FP colouring of the abs
         block is also unresolved after six variants.
+      - Landed (fx2B8-smp2): SetupMatrixPair 78.0% → 89.0%. Its only remaining difference
+        is the identity-flag order.
+        - **Semantic fix:** retail's parent matrix is `b = spA` when `local` is set and
+          `b = field_0x130 * spA` otherwise. Our source had the two swapped. Same size, so
+          only the branch sense (bne vs beq) showed it.
+        - No `tp` copy: retail reassigns `type` itself (type sits in r26, the lowest saved
+          register). The switch is a signed compare ladder. `switch ((s32)type)` is propagated
+          away under IRO, so the basis switch is an inline `EffFxInitBasis(Mtx*, s32)`.
+          Also exact is an `s32 type` parameter plus renaming the symbol to `…_flP3Vec…`
+          (the `Ul` is our guess, not evidence). That rename was blocked: the main-tree
+          targets.json holds the other session's unledgered edits, so isolated copy-back
+          CONFLICTs. Revisit once they land.
+        - `EffFxIsOriented(grounded, faceCamera)` inline: retail's keep-local `||` puts its
+          `li r3,1` in the first block.
+        - The scene-local block declares `Mtx tmp` before `Mtx rot`; retail has rot at 0xb0
+          and tmp at 0xe0.
+        - EffFxAlignToGround stores `ang.x` before `ang.z`; this fixes the FP colouring.
+        - Identity flags: SetupMatrixPair is byte-exact (sd.sh 0) with `bool t1..t11;`
+          plus `t11 = false … t1 = false` (s32 too). ApplySceneMatrix is byte-exact only with
+          the landed `t11 … t1` declarations. Wrapping SetupMatrixPair's tests in an extra
+          inline layer (depth probe) is worse (248/302), so the order follows the IRO mode,
+          not inline depth. Kept the single landed helper. Both exact forms are recorded
+          here for whoever finds the unifying source.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

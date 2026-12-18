@@ -1427,7 +1427,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             continue;
         }
         switch (static_cast<cf::CfObjectColl*>(actorV)->mFlag91) {
-        case 0xE: {
+        case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK: {
             // Claim an entry slot unless this actor already owns one.
             u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
@@ -1462,7 +1462,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->SymMark_Store(0x17, apos, speed, 0, 0);
             break;
         }
-        case 0xA: {
+        case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10: {
             u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
@@ -1496,7 +1496,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->SymMark_Store(0x15, apos, speed, 0, 0);
             break;
         }
-        case 0xB: {
+        case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11: {
             u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;
@@ -1530,7 +1530,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->SymMark_Store(0x16, apos, speed, 0, 0);
             break;
         }
-        case 0xF: {
+        case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_15: {
             u32 name = actorV->field_0x74;
             u8 count = this->mEntryCount;
             bool isNew = true;

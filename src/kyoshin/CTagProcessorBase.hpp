@@ -20,6 +20,18 @@ struct TagParam {
     u8 field_07;   // +0x07 (unused/padding)
     f32 field_08;  // +0x08
 
+    enum ParamCode {
+        TAG_PARAM_CODE_CLEAR = 0,
+        TAG_PARAM_CODE_FADE = 1,
+        TAG_PARAM_CODE_QUEST = 2,
+        TAG_PARAM_CODE_INVISIBLE = 3,
+        TAG_PARAM_CODE_PRESENT = 4,
+        TAG_PARAM_CODE_EXCHANGE = 5,
+        TAG_PARAM_CODE_SHOP = 6,
+        TAG_PARAM_CODE_MAKE_CRYSTAL = 7,
+        TAG_PARAM_CODE_SELECTOR = 8
+    };
+
     ~TagParam();
 };
 

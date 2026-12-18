@@ -587,6 +587,16 @@ struct UnkE8Table {
     s16 field_0xC;    // 0x0C: signed duration (frames when negative)
     u16 field_0xE;    // 0x0E: gate halfword (type-2 entries)
     s8 field_0x10;    // 0x10: signed value (type-5 entries)
+
+    enum EntryType {
+        EVT_SEQ_ENTRY_TYPE_BGM_SET = 1,
+        EVT_SEQ_ENTRY_TYPE_BGM_RESTART = 2,
+        EVT_SEQ_ENTRY_TYPE_BGM_STOP = 3,
+        EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET = 4,
+        EVT_SEQ_ENTRY_TYPE_SLOT_VOLUME = 5,
+        EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6 = 6,
+        EVT_SEQ_ENTRY_TYPE_RESTRICT = 7
+    };
 };
 
 // CFileHandle word at +0x8 read by EvtSeqOnFileEvent (CX stream size/state).

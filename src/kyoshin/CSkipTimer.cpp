@@ -236,7 +236,7 @@ void CSkipTimer_BeginLoad(CSkipTimer* timer) {
     timer->mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/SkipTimer.arc",
         reinterpret_cast<IWorkEvent*>(timer), 0, 0);
-    timer->mSysWin = CSysWin(0);
+    timer->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     timer->mSysWin.loadSystemArc();
     timer->mField2A = 0;
 }

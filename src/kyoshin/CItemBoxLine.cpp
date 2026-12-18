@@ -121,7 +121,7 @@ int CItemBoxLine::IsReadyFlag() { return unk59; }
 // count, selectors and name buffers, then resets each entry again through a
 // fresh temporary (retail's ctor + Set pair per slot).
 // ============================================================================
-CIBLTab::CIBLTab() : count(0), field92(0), field93(0) {
+CIBLTab::CIBLTab() : count(0), field92(CIBLTab::ITEM_TAB_KIND_NONE), field93(0) {
     for (u16 i = 0; i < 12; i++) {
         entries[i].Set(CIBLTabEntry(0, 0, false, false));
     }
@@ -180,7 +180,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             entry->f4 = ItemBoxLine_CalcCountKey(self, item);
             if (entry->f4 > money) entry->f8 = true;
             if (pc != 0) {
-                if (self->field92 == 0xd) {
+                if (self->field92 == CIBLTab::ITEM_TAB_KIND_ARTS) {
                     arts = ::cf::CfBdat::spItmArtsListFileData;
                     if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
@@ -188,14 +188,14 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                 } else {
                     table = NULL;
                     switch (self->field92) {
-                    case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
-                    case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
-                    if (self->field92 == 2) {
+                    if (self->field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -203,7 +203,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
                     }
-                    if (self->field92 != 2) {
+                    if (self->field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         arts = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
@@ -261,19 +261,19 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             BdatGetItemId(item);
             entry->f4 = ItemBoxLine_CalcCountKey(self, item);
             if (pc != 0) {
-                if (self->field92 == 3) {
+                if (self->field92 == CIBLTab::ITEM_TAB_KIND_CRYSTAL) {
                     entry->f9 = true;
-                } else if (self->field92 <= 8) {
+                } else if (self->field92 <= CIBLTab::ITEM_TAB_KIND_LEGG) {
                     table = NULL;
                     switch (self->field92) {
-                    case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
-                    case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
-                    if (self->field92 == 2) {
+                    if (self->field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -281,7 +281,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
                     }
-                    if (self->field92 != 2) {
+                    if (self->field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         void* equip = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
@@ -348,7 +348,7 @@ u8 CIBLTab::probePageSlot(u32 index) {
                 break;
             }
         }
-        if (tab->field92 != 0xd) {
+        if (tab->field92 != CIBLTab::ITEM_TAB_KIND_ARTS) {
             int v = CItemBlock_countEmpty(tab->field92);
             if (v < result) result = v;
         } else {
@@ -522,7 +522,7 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
     LookupItemTypeTable(entry->f0);
     BdatGetItemType(entry->f0);
     BdatGetItemId(entry->f0);
-    if (tab->field92 != 0xd) {
+    if (tab->field92 != CIBLTab::ITEM_TAB_KIND_ARTS) {
         for (u8 i = 0; i < count; i++) {
             CItem_thunkAllocRecord(entry->f0, 1);
         }
@@ -658,7 +658,7 @@ CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
     mInfo2 = CItemBoxInfo2(kind, field394);
     mNumSel = CNumSelect(0);
     mScrollBar = CScrollBar(0);
-    mSysWin = CSysWin(0);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     unk3A4 = CIBLTab();
     gItemBoxLineMnuSkillTable = gItemBoxLineMnuItemMesBTable = gItemBoxLineMnuItemMesATable = 0;
 }
@@ -1291,7 +1291,7 @@ void CItemBoxLine::ResolveEntry() {
                            : BdatTouchStringCell("MNU_shop", "name", 0x11);
                 break;
             }
-            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
             reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
             reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
@@ -1307,7 +1307,7 @@ void CItemBoxLine::ResolveEntry() {
             char* shopText = BdatTouchStringCell("MNU_shop", "name", 24);
             char* partyLow = BdatTouchStringCell("MNU_party", "name", 13);
             char* partyHigh = BdatTouchStringCell("MNU_party", "name", 14);
-            mSysWin.switchKindPane(2);
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
             mSysWin.setKindContent(shopText, 0);
             mSysWin.setTwoTextValues(partyLow, partyHigh);
             mSysWin.applyKind(0);
@@ -1355,7 +1355,7 @@ void CItemBoxLine::ResolveEntry() {
         }
         }
         if (!full) {
-            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
             reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
             reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
@@ -1398,7 +1398,7 @@ void CItemBoxLine::ShowDetailWin() {
             } else {
                 obj = BdatTouchStringCell("MNU_skill", "help", (u16)v);
             }
-            mSysWin.switchKindPane(0);
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             mSysWin.setKindContent(obj, 0);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();

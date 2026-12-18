@@ -409,6 +409,14 @@ struct CItemBoxNameRecord {
     u32 color;       // 0x1C
     char text[0x20]; // 0x20
     u8 _40[0x60];    // 0x40..0x9F
+
+    enum RvsType {
+        ITEM_RVS_TYPE_NONE = 0,
+        ITEM_RVS_TYPE_1 = 1,
+        ITEM_RVS_TYPE_2 = 2,
+        ITEM_RVS_TYPE_3 = 3,
+        ITEM_RVS_TYPE_4 = 4
+    };
 };
 
 // 9-byte selection record returned by buildItemBoxSelRec: sel[0] is the

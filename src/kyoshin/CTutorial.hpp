@@ -91,6 +91,15 @@ public:
     s8 field_51;                              // 0x51: page counter bound
     bool field_52;                              // 0x52
     u8 field_53;                              // 0x53: region/flags byte
+
+    enum State {
+        TUTORIAL_STATE_IDLE = 0,
+        TUTORIAL_STATE_ARMED = 1,
+        TUTORIAL_STATE_ADVANCING = 2,
+        TUTORIAL_STATE_ADVANCED = 3,
+        TUTORIAL_STATE_REWIND_PENDING = 4,
+        TUTORIAL_STATE_REWINDING = 5
+    };
 };
 
 // ---- imports folded from the former CTutorialImports.hpp ----

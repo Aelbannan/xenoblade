@@ -334,7 +334,7 @@ L34E4:
             goto L35D8;
         }
         u8 b = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
-        bool ok = (1 <= b && b <= 0x18);
+        bool ok = (cf::CHAIN_STATE_LINK_SCAN <= b && b <= cf::CHAIN_STATE_RELINK_18);
         if (ok) {
             if (mActor->CActorParam_getBattleStats()->unk4 != 0) goto L35D8;
         }

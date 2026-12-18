@@ -43,7 +43,7 @@ CTutorial::CTutorial(u8 param_1, u8 param_2) {
     mpAnimTrans0 = nullptr;
     mpAnimTrans1 = nullptr;
     field_44 = 0;
-    field_45 = 0;
+    field_45 = CTutorial::TUTORIAL_STATE_IDLE;
     field_46 = 0;
     field_47 = 1;
     field_48 = param_1;
@@ -90,16 +90,16 @@ void CTutorial::Tutorial_Move() {
         return;
     }
     switch (field_45) {
-    case 1:
+    case CTutorial::TUTORIAL_STATE_ARMED:
         Tutorial_StartAdvanceAnim();
         break;
-    case 2:
+    case CTutorial::TUTORIAL_STATE_ADVANCING:
         Tutorial_FinishAdvanceAnim();
         break;
-    case 4:
+    case CTutorial::TUTORIAL_STATE_REWIND_PENDING:
         Tutorial_StartRewindAnim();
         break;
-    case 5:
+    case CTutorial::TUTORIAL_STATE_REWINDING:
         Tutorial_FinishRewindAnim();
         break;
     default:
@@ -154,8 +154,8 @@ bool CTutorial::Tutorial_GetField52Mark() { return this->field_52; }
 /* Idempotent start: if not already running, mark state 1 and fire the 0x8
  * UI sound/effect event. */
 void CTutorial::Tutorial_StartIfIdle() {
-    if (field_45 == 0) {
-        field_45 = 1;
+    if (field_45 == CTutorial::TUTORIAL_STATE_IDLE) {
+        field_45 = CTutorial::TUTORIAL_STATE_ARMED;
         field_47 = 0;
         playUISound(8);
     }
@@ -164,8 +164,8 @@ void CTutorial::Tutorial_StartIfIdle() {
 /* Advance-anim fully finished: state 4, hide, swap back to anim0 (rewind
  * transform) and re-tick the layout, then play the completion sound. */
 void CTutorial::Tutorial_AdvanceState3To4() {
-    if (field_45 == 3) {
-        field_45 = 4;
+    if (field_45 == CTutorial::TUTORIAL_STATE_ADVANCED) {
+        field_45 = CTutorial::TUTORIAL_STATE_REWIND_PENDING;
         field_47 = 0;
         mpLayout->SetAnimationEnable(mpAnimTrans1, false);
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);
@@ -218,7 +218,7 @@ u8 CTutorial::Tutorial_GetPageState() {
 // both transforms onto the layout before kicking an animation tick.
 void CTutorial::Tutorial_StartAdvanceAnim() {
     if (advanceAnimTransform(mpAnimTrans0, 1.0f) != 0) {
-        field_45 = 2;
+        field_45 = CTutorial::TUTORIAL_STATE_ADVANCING;
         mpLayout->SetAnimationEnable(mpAnimTrans0, false);
         mpLayout->SetAnimationEnable(mpAnimTrans1, true);
         mpLayout->Animate(0);
@@ -228,7 +228,7 @@ void CTutorial::Tutorial_StartAdvanceAnim() {
 /* Advance-animation (0x40) reached the end frame: state 3, visible. */
 __declspec(noinline) void CTutorial::Tutorial_FinishAdvanceAnim() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
-        field_45 = 3;
+        field_45 = CTutorial::TUTORIAL_STATE_ADVANCED;
         field_47 = 1;
     }
 }
@@ -236,7 +236,7 @@ __declspec(noinline) void CTutorial::Tutorial_FinishAdvanceAnim() {
 // Rewind-anim start: mirror of Tutorial_StartAdvanceAnim with the transforms swapped.
 void CTutorial::Tutorial_StartRewindAnim() {
     if (AnimRewindFrame(mpAnimTrans1, 1.0f) != 0) {
-        field_45 = 5;
+        field_45 = CTutorial::TUTORIAL_STATE_REWINDING;
         mpLayout->SetAnimationEnable(mpAnimTrans1, false);
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);
         mpLayout->Animate(0);
@@ -246,7 +246,7 @@ void CTutorial::Tutorial_StartRewindAnim() {
 /* Rewind-animation (0x3C) reached the start frame: state 0, visible. */
 __declspec(noinline) void CTutorial::Tutorial_FinishRewindAnim() {
     if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
-        field_45 = 0;
+        field_45 = CTutorial::TUTORIAL_STATE_IDLE;
         field_47 = 1;
     }
 }

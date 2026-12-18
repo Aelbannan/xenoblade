@@ -174,6 +174,17 @@ public:
     u8 unk34;
     u16 unk36;
     u8 unk38;
+
+    enum CrystalState {
+        CRYSTAL_STATE_CLOSED = 0,
+        CRYSTAL_STATE_OPENING = 1,
+        CRYSTAL_STATE_OPENING_WAIT = 2,
+        CRYSTAL_STATE_READY = 3,
+        CRYSTAL_STATE_CLOSING = 4,
+        CRYSTAL_STATE_CHANGING = 5,
+        CRYSTAL_STATE_SPECIAL = 6
+    };
+
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();

@@ -305,7 +305,7 @@ void CArtsBookItem::Rebuild() {
 // the three id-pool lists follow in declaration order, then a blank cell
 // temporary is assigned over every cell.
 CItemBoxGridFull::CItemBoxGridFull()
-    : field_2800(0), field_2802(0), field_2803(0), field_2804(0) {
+    : field_2800(0), field_2802(CItemBoxGridFull::ITEM_BOX_CATEGORY_NONE), field_2803(0), field_2804(0) {
     itemBoxGridCurrentOwner = (u32)this;
     for (u16 i = 0; i < 0x400; i++) {
         entries[i] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
@@ -707,12 +707,12 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
     // Category dispatch: the equipment scan is shared by cats 2 and 4-8;
     // cats 9 and default share the plain-fail value.
     switch (this->field_2802) {
-    case 2:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
         // Equipment categories: count slots; if none are visible report the
         // cell state flag, otherwise scan for empty-but-equipped slots.
         {
@@ -732,15 +732,15 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
             // marked cell: -1, otherwise 0.
             return (s8)(entry->mFlag0 ? -1 : 0);
         }
-    case 3:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
         // marked cell: -1, otherwise 0.
         return (s8)(entry->mFlag0 ? -1 : 0);
-    case 9:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
         return 0;
-    case 10:
-    case 11:
-    case 12:
-    case 13:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_10:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
         return (s8)((CItemBoxItem*)obj)->mTier;
     default:
         goto fail;
@@ -910,7 +910,7 @@ u32 CItemBoxGridFull::FormatCellName(u32 idx) {
 
     sprintf((char*)field_2805, "%s", name);
 
-    if (field_2802 == 3) {
+    if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)obj);
         u32 count = inst2->getRank((CItemData*)obj);
         u8 b = (u8)count;
@@ -944,7 +944,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     } else if (item->IsKind9State3()) {
         char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
         sprintf((char*)field_2825, "%s", msg);
-    } else if (field_2802 == 3) {
+    } else if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
         void* skills = ::cf::CfBdat::spBtlSkillListFileData;
         u16 skill = CItem_initItemImplInstances(item)->getSkillId(item);
         u8 rank = CItem_initItemImplInstances(item)->getRank(item);
@@ -1013,7 +1013,8 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         // retail loads 0C first, then overrides with 08 when the category is
         // in range or exactly 2.
         u32 table = itemBoxGrid_shopSkillTable;
-        if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 || field_2802 == 2) table = itemBoxGrid_shopItemTypeTable;
+        if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 ||
+            field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON) table = itemBoxGrid_shopItemTypeTable;
         u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
                               item->field_00 >> 20);
         char* s = BdatGetPtrDirect((const void*)table, "comment", v);
@@ -1050,7 +1051,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
     this->SortGridEntries(this->field_2802);
     u8 v = (u8)CItemBlock_getFlag120EC(this->field_2802);
     switch (this->field_2802) {
-    case 2:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1090,11 +1091,11 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
         this->SortByItemU16();
         switch (v) {
         case 0:
@@ -1168,7 +1169,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 3:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -1261,7 +1262,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 9:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -1279,7 +1280,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 10:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_10:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1296,7 +1297,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 11:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1310,12 +1311,12 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 12:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
         if (v == 0) {
             this->SortByItemU16();
         }
         break;
-    case 13:
+    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -2259,8 +2260,8 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 unk5, u32 unk6, u8 unk7)
         mExchangeWin = CExchangeWin();
     }
 
-    mSysWin4AC = CSysWin(2);
-    mSysWin4E8 = CSysWin(0);
+    mSysWin4AC = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+    mSysWin4E8 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
 
     itemBoxGrid_shopItemTypeTable = 0;
     itemBoxGrid_shopSkillTable = 0;
@@ -3407,7 +3408,7 @@ void CItemBoxGrid::func_801CCAF0() {
             if (!(((CItemBoxGridFull*)(sub))->GetCellKind((u16)entry) & 0xFFFF)) return;
             field_58 = 0x12;
             u32 msg = (u32)BdatTouchStringCell((const char*)"MNU_item", "name", 0xa1);
-            mSysWin4E8.switchKindPane(0);
+            mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
             mSysWin4E8.applyKind(1);
             mSysWin4E8.openPhase1();
@@ -3474,7 +3475,7 @@ void CItemBoxGrid::func_801CCAF0() {
             if (sub->GetCellFlag1(entry)) {
                 field_58 = 0x12;
                 u32 msg2 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x17);
-                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                 mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg2), 0);
                 mSysWin4E8.applyKind(1);
                 mSysWin4E8.openPhase1();
@@ -3484,7 +3485,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 if (((*(u32*)item2 >> 16) & 0xF) == 2) {
                     field_58 = 0x12;
                     u32 msg3 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x16);
-                    mSysWin4E8.switchKindPane(0);
+                    mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                     mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg3), 0);
                     mSysWin4E8.applyKind(1);
                     mSysWin4E8.openPhase1();
@@ -3679,7 +3680,7 @@ void CItemBoxGrid::TickItemBoxGrid() {
         } else {
             obj = (void*)BdatGetPtrDirect((const void*)itemBoxGrid_shopItemIdTable, "help", val);
         }
-        mSysWin4E8.switchKindPane(0);
+        mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
         mSysWin4E8.setKindContent(reinterpret_cast<char*>((u32)obj), 0);
         mSysWin4E8.applyKind(1);
         mSysWin4E8.openPhase1();
@@ -3775,7 +3776,7 @@ void CItemBoxGrid::FinishOpenAnim() {
             this->field_58 = 0x12;
             {
                 u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x27);
-                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                 mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
                 mSysWin4E8.applyKind(1);
                 mSysWin4E8.openPhase1();
@@ -3827,7 +3828,7 @@ void CItemBoxGrid::FinishNumSelect() {
             this->field_58 = 0x12;
             {
                 u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x10);
-                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                 mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
                 mSysWin4E8.applyKind(1);
                 mSysWin4E8.openPhase1();
@@ -3963,7 +3964,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         field_541 = 0;
         field_58 = 0x12;
         void* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
-        mSysWin4E8.switchKindPane(0);
+        mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
         mSysWin4E8.setKindContent(reinterpret_cast<char*>((u32)msg), 0);
         mSysWin4E8.applyKind(1);
         mSysWin4E8.openPhase1();

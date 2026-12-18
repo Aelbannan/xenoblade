@@ -76,6 +76,21 @@ public:
     u8 mByte777;                  // 0x777 (BtlDmg_SetByte777 setter)
     u8 mByte778;                  // 0x778 (BtlDmg_SetByte778 setter)
     u8 mSelectAnim2Flag;              // 0x779 (BtlDmg_SetField779 setter) // name-guess: selects mAnim2 in BtlDmg_SpawnPopup
+
+    enum DamageType {
+        BATTLE_DAMAGE_TYPE_HIT = 0,
+        BATTLE_DAMAGE_TYPE_DOT = 1,
+        BATTLE_DAMAGE_TYPE_SPIKE = 2,
+        BATTLE_DAMAGE_TYPE_RECOVERY = 3,
+        BATTLE_DAMAGE_TYPE_4 = 4,
+        BATTLE_DAMAGE_TYPE_5 = 5,
+        BATTLE_DAMAGE_TYPE_6 = 6,
+        BATTLE_DAMAGE_TYPE_7 = 7,
+        BATTLE_DAMAGE_TYPE_8 = 8,
+        BATTLE_DAMAGE_TYPE_9 = 9,
+        BATTLE_DAMAGE_TYPE_ADD = 10
+    };
+
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
 };
 
@@ -235,7 +250,7 @@ const char* getErrMesText13();
 const char* getErrMesText14();
 
 // C++-linkage imports (retail symbols are the Itanium-mangled forms).
-CMenuBattleDamageActor* findObjectById(int id);  // findObjectById__Fi
+void* findObjectById(int id);  // findObjectById__Fi
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
 extern char lbl_eu_804FD524[];

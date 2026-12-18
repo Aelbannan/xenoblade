@@ -50,16 +50,16 @@ namespace cf {
         // combo ctors). The body mirrors the retail reset block.
         trackChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
         unk1F0C[0x11] = 0;
-        mHead.field_2 = 0;
+        mHead.field_2 = cf::CHAIN_STATE_IDLE;
         // Retail keeps this branch: the condition is forwarded to the constant
         // 0 just stored, but MWCC does not fold the branch itself.
-        if (mHead.field_2 != 0) {
+        if (mHead.field_2 != cf::CHAIN_STATE_IDLE) {
             mChainTime.mTimer = 1.0f;
             mChainTime.mEnabled = 0;
             mChainTime.mPaused = 1;
             visionSharedStateFlags &= 0xFE;
         }
-        mHead.field_2 = 0;
+        mHead.field_2 = cf::CHAIN_STATE_IDLE;
         mHead.field_0 = 0;
         mHead.field_1 = -1;
         mChainTime.resetChainTime();
@@ -77,7 +77,8 @@ namespace cf {
 // two standalone cmplwi compares (`type >= 1` folds to (u8)(type-1)<=23).
 static inline int chainIsBattleType(cf::CChain* chain) {
     int ok = 0;
-    if (1 <= chain->mHead.field_2 && chain->mHead.field_2 <= 0x18) {
+    if (cf::CHAIN_STATE_LINK_SCAN <= chain->mHead.field_2 &&
+        chain->mHead.field_2 <= cf::CHAIN_STATE_RELINK_18) {
         ok = 1;
     }
     return ok;
@@ -100,12 +101,14 @@ int CChain_QueryVoiceNode() {
 static inline int chainIsComboType(cf::CChain* chain) {
     int flag = 1;
     int ok = 0;
-    if (0xA <= chain->mHead.field_2 && chain->mHead.field_2 <= 0xC) {
+    if (cf::CHAIN_STATE_DRIVE_EXTEND <= chain->mHead.field_2 &&
+        chain->mHead.field_2 <= cf::CHAIN_STATE_MEMBER_ADVANCE) {
         ok = 1;
     }
     if (ok == 0) {
         ok = 0;
-        if (0x14 <= chain->mHead.field_2 && chain->mHead.field_2 <= 0x15) {
+        if (cf::CHAIN_STATE_ARTS_CHECK <= chain->mHead.field_2 &&
+            chain->mHead.field_2 <= cf::CHAIN_STATE_COUNTER_DRAIN) {
             ok = 1;
         }
         if (ok == 0) {
@@ -272,13 +275,13 @@ void CChain_DiscardVoiceId(void* unused) {
 // clear the type/actor bytes, then reset every sub-object (time, actor list,
 // member list, combo, chain-menu state, error-message record, voice).
 void cf::CChain::CChain_ResetChainState() {
-    if (mHead.field_2 != 0) {
+    if (mHead.field_2 != cf::CHAIN_STATE_IDLE) {
         mChainTime.mTimer = 1.0f;
         mChainTime.mEnabled = 0;
         mChainTime.mPaused = 1;
         visionSharedStateFlags &= 0xFE;
     }
-    mHead.field_2 = 0;
+    mHead.field_2 = cf::CHAIN_STATE_IDLE;
     mHead.field_0 = 0;
     mHead.field_1 = -1;
     mChainTime.resetChainTime();
@@ -299,7 +302,7 @@ void cf::CChain::UpdatePerFrame() {
     this->mChainActorList.SweepDeadActors();
     ((cf::CChainList*)&this->mChainMember)->SweepDead();
     this->mChainActorList.RebuildLinks();
-    if (mHead.field_2 != 0) {
+    if (mHead.field_2 != cf::CHAIN_STATE_IDLE) {
         ((cf::CChainList*)&this->mChainMember)->UpdateAll();
         if (this->mChainTimer1.unk0 > 0) this->mChainTimer1.unk0--;
         if (this->mChainTimer2.unk0 > 0) this->mChainTimer2.unk0--;
@@ -463,7 +466,7 @@ void cf::CChain::TickChain() {
         // Chain start: reset the chain voice while the chain type is still in
         // the early range, then re-arm the member list, chain time, actor
         // reslist and the menu / err-mes / combo records before state 0x1a.
-        if (mHead.field_2 < 3 &&
+        if (mHead.field_2 < cf::CHAIN_STATE_ADVANCE_LINK &&
             mHead.field_8 != 0)
             fillChainStock();
         ((cf::CChainList*)&mChainMember)->LinkList(0, -1);
@@ -486,10 +489,10 @@ void cf::CChain::TickChain() {
         }
         mChainCombo.func1();
         updateChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
-        mHead.field_2 = 0x1a;
+        mHead.field_2 = cf::CHAIN_STATE_END;
     }
     switch (mHead.field_2) {
-    case 0: {
+    case cf::CHAIN_STATE_IDLE: {
         // Chain-link start: re-run the actor's run key across every member,
         // register the chain-voice source on the actor list, set the
         // chain-voice flag, arm the chain time and reset the chain records.
@@ -553,7 +556,7 @@ void cf::CChain::TickChain() {
         mHead.field_2++;
         break;
     }
-    case 1: {
+    case cf::CHAIN_STATE_LINK_SCAN: {
         // Chain-link candidate scan: the menu must be up and the actor must
         // not report an active chain; then the member / actor-list gates and
         // a voice sweep over every member move to state 3.
@@ -579,24 +582,24 @@ void cf::CChain::TickChain() {
                 actor2->unk0->CBattleState_clearStatusId(0x11);
             }
         }
-        mHead.field_2 = 3;
+        mHead.field_2 = cf::CHAIN_STATE_ADVANCE_LINK;
         break;
     }
-    case 2: {
+    case cf::CHAIN_STATE_LINK_CHECK: {
         if (mHead.field_8 != 0) {
-            mHead.field_2 = 4;
+            mHead.field_2 = cf::CHAIN_STATE_TRY_EXTEND;
         } else {
-            mHead.field_2 = 6;
+            mHead.field_2 = cf::CHAIN_STATE_LINK_ACCEPT;
         }
         break;
     }
-    case 3:
+    case cf::CHAIN_STATE_ADVANCE_LINK:
         AdvanceChainLink();
         break;
-    case 4:
+    case cf::CHAIN_STATE_TRY_EXTEND:
         TryExtend();
         break;
-    case 5: {
+    case cf::CHAIN_STATE_EXTEND: {
         // Chain-extend: clear the per-chain state bytes, re-run the actor's
         // run key, arm the chain-voice scratch records and the chain timer.
         s8 idx = (s8)mHead.field_0;
@@ -624,7 +627,7 @@ void cf::CChain::TickChain() {
         slot.unk12 = -1;
         slot.unk14 = 0.0f;
         slot.entry.flags = 0;
-        slot.entry.b2 = 6;
+        slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         actor->unk0->ringAppend(&slot);
         {
             u8 state = mHead.field_2;
@@ -637,7 +640,7 @@ void cf::CChain::TickChain() {
         }
         break;
     }
-    case 6: {
+    case cf::CHAIN_STATE_LINK_ACCEPT: {
         // Chain-link accept/reject: the arts-select actor-id check decides
         // whether the link is accepted (err-mes register + timer re-arm) or
         // rejected (move-flag cleanup, then state 0xd once the timer runs out).
@@ -667,7 +670,7 @@ void cf::CChain::TickChain() {
                 cleared->ring.queue.mSize = 0;
                 cleared->ring.queue.mFront = 0;
             }
-            mHead.field_2 = 0xd;
+            mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
         } else {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
                           (cf::CfObjectActor*)actor->unk0);
@@ -676,7 +679,7 @@ void cf::CChain::TickChain() {
         }
         break;
     }
-    case 7: {
+    case cf::CHAIN_STATE_LINK_TIMER_A: {
         if (mChainTimer1.unk0 > 0) break;
         mChainTime.mTimer = 0.3f;
         mChainTime.mEnabled = 1;
@@ -685,24 +688,24 @@ void cf::CChain::TickChain() {
         mHead.field_2++;
         break;
     }
-    case 8: {
+    case cf::CHAIN_STATE_LINK_TIMER_B: {
         if (mChainTimer1.unk0 > 0) break;
         mChainTime.mTimer = 1.0f;
         mChainTime.mEnabled = 0;
         mChainTime.mPaused = 1;
-        mHead.field_2 = 0xa;
+        mHead.field_2 = cf::CHAIN_STATE_DRIVE_EXTEND;
         break;
     }
-    case 9: {
+    case cf::CHAIN_STATE_SET_TIMERS: {
         mChainTimer1.unk0 = 0x1e;
         mChainTimer2.unk0 = 0x96;
         mHead.field_2++;
         break;
     }
-    case 0xa:
+    case cf::CHAIN_STATE_DRIVE_EXTEND:
         DriveChainExtend();
         break;
-    case 0xb: {
+    case cf::CHAIN_STATE_WAIT_VOICE: {
         if (mChainTimer1.unk0 > 0) break;
         cf::CChainActor* actor;
         s8 idx = (s8)mHead.field_0;
@@ -714,10 +717,10 @@ void cf::CChain::TickChain() {
             actor = 0;
         }
         if (actor->queryVoice() != 0) break;
-        mHead.field_2 = 0xd;
+        mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
         break;
     }
-    case 0xc: {
+    case cf::CHAIN_STATE_MEMBER_ADVANCE: {
         // Member advance: re-register the last member on the list, then move
         // the current index (direction from field_5) and gate on the new
         // actor's chainable probe / the chain-voice flags.
@@ -728,7 +731,7 @@ void cf::CChain::TickChain() {
         u8 idx = (u8)mHead.field_0;
         mHead.field_1 = idx;
         if (mHead.field_7 != 0) {
-            mHead.field_2 = 0xe;
+            mHead.field_2 = cf::CHAIN_STATE_MEMBER_SWITCH;
             break;
         }
         if (mHead.field_5 == 0) {
@@ -752,18 +755,18 @@ void cf::CChain::TickChain() {
             newActor = 0;
         }
         if (newActor->checkArtsUsable(0) == 0) {
-            mHead.field_2 = 0x16;
+            mHead.field_2 = cf::CHAIN_STATE_CANCEL;
             break;
         }
         if (mHead.field_A == 0 &&
             mHead.field_8 != 0) {
-            mHead.field_2 = 0x10;
+            mHead.field_2 = cf::CHAIN_STATE_ACTION_SELECT;
             break;
         }
-        mHead.field_2 = 0x16;
+        mHead.field_2 = cf::CHAIN_STATE_CANCEL;
         break;
     }
-    case 0xd: {
+    case cf::CHAIN_STATE_MEMBER_RELINK: {
         // Member advance + chain re-link: re-register the current member,
         // arm the chain time, then fan the advance out through the actor's
         // manual vtable (1/3 flag pair, second actor as the move target).
@@ -809,7 +812,7 @@ void cf::CChain::TickChain() {
         mHead.field_2++;
         break;
     }
-    case 0xe: {
+    case cf::CHAIN_STATE_MEMBER_SWITCH: {
         cf::CChainActor* actor;
         s8 idx = (s8)mHead.field_0;
         if ((int)idx <
@@ -838,10 +841,10 @@ void cf::CChain::TickChain() {
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount - 1) {
             mHead.field_7 = 0;
         }
-        mHead.field_2 = 3;
+        mHead.field_2 = cf::CHAIN_STATE_ADVANCE_LINK;
         break;
     }
-    case 0xf: {
+    case cf::CHAIN_STATE_CHANCE_ROLL: {
         // Chain-message gate: the chance check (current + next battle object)
         // decides whether the link continues or drops to state 0x16.
         s8 idx = (s8)mHead.field_0;
@@ -883,30 +886,30 @@ void cf::CChain::TickChain() {
             mChainTime.mPaused = 1;
             mHead.field_2 = newState;
         } else {
-            mHead.field_2 = 0x16;
+            mHead.field_2 = cf::CHAIN_STATE_CANCEL;
         }
         break;
     }
-    case 0x10: {
+    case cf::CHAIN_STATE_ACTION_SELECT: {
         // Chain action select: the pad-action helper writes the chosen action;
         // 0xe when a real action came back, 0x16 otherwise.
         u8 actionOut;
         if (Chain_ReadPadAction((cf::CChainAction*)&mChainChance, &actionOut) != 0) {
             if (actionOut != 0) {
-                mHead.field_2 = 0xe;
+                mHead.field_2 = cf::CHAIN_STATE_MEMBER_SWITCH;
             } else {
-                mHead.field_2 = 0x16;
+                mHead.field_2 = cf::CHAIN_STATE_CANCEL;
             }
         }
         break;
     }
-    case 0x11: {
+    case cf::CHAIN_STATE_TIMER_11: {
         mChainTimer1.unk0 = 0x1e;
         mHead.field_10 = 1;
         mHead.field_2++;
         break;
     }
-    case 0x12: {
+    case cf::CHAIN_STATE_TARGET_STATUS: {
         if (mChainTimer1.unk0 > 0) break;
         cf::CChainActor* actor;
         s8 idx = (s8)mHead.field_0;
@@ -920,11 +923,11 @@ void cf::CChain::TickChain() {
         cf::CfObjectActor* battleObj = (cf::CfObjectActor*)actor->unk0;
         int local10 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(battleObj, &local10, 6) != 0) {
-            mHead.field_2 = 5;
+            mHead.field_2 = cf::CHAIN_STATE_EXTEND;
         }
         break;
     }
-    case 0x13: {
+    case cf::CHAIN_STATE_ACTION_CHECK: {
         mChainTimer1.unk0 = 0x1e;
         cf::CChainActor* actor;
         s8 idx = (s8)mHead.field_0;
@@ -941,7 +944,7 @@ void cf::CChain::TickChain() {
         mHead.field_2++;
         break;
     }
-    case 0x14: {
+    case cf::CHAIN_STATE_ARTS_CHECK: {
         // Arts-index check: when the embedded sub-object's arts index still
         // matches the stored one, wait for the timer then re-check the actor
         // id; otherwise refresh the voice-act marker. Both paths drop to
@@ -981,10 +984,10 @@ void cf::CChain::TickChain() {
                 (actor != 0) ? (cf::CfObjectActor*)actor->unk0 : 0;
             b2->rebootAction();
         }
-        mHead.field_2 = 0xd;
+        mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
         break;
     }
-    case 0x15: {
+    case cf::CHAIN_STATE_COUNTER_DRAIN: {
         if (mHead.field_8 != 0) {
             ChainCounter_Drain((cf::CChainCounter*)&mChainChance.field_14);
         }
@@ -995,7 +998,7 @@ void cf::CChain::TickChain() {
         mHead.field_2 = newState;
         break;
     }
-    case 0x16: {
+    case cf::CHAIN_STATE_CANCEL: {
         // Chain-cancel sweep: when the chain-voice flag is set, roll the next
         // move direction and re-link (randomized); otherwise reset the whole
         // chain state (member list, time, actor reslist, records) and drop to
@@ -1064,11 +1067,11 @@ void cf::CChain::TickChain() {
             }
             mChainCombo.func1();
             updateChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
-            mHead.field_2 = 0x1a;
+            mHead.field_2 = cf::CHAIN_STATE_END;
         }
         break;
     }
-    case 0x17: {
+    case cf::CHAIN_STATE_RELINK_17: {
         // Chain re-link while the member changed: re-register the old member,
         // then run the shared chain-reset block and bump the state.
         if (mHead.field_0 !=
@@ -1131,7 +1134,7 @@ void cf::CChain::TickChain() {
         mHead.field_2++;
         break;
     }
-    case 0x18: {
+    case cf::CHAIN_STATE_RELINK_18: {
         // Chain re-link (member changed): same advance as 0x17, then re-check
         // the actor's chain-state query before ending the chain (0x1a).
         if (mHead.field_0 !=
@@ -1179,20 +1182,20 @@ void cf::CChain::TickChain() {
             actor = 0;
         }
         if (actor->queryVoice() != 0) break;
-        mHead.field_2 = 0x1a;
+        mHead.field_2 = cf::CHAIN_STATE_END;
         return;
     }
-    case 0x19: {
+    case cf::CHAIN_STATE_TEARDOWN: {
         // Chain teardown: clear the member indices, rebuild the actor list
         // from the member list, reset the chain voice and the state byte.
         mHead.field_0 = 0;
         mHead.field_1 = -1;
         mChainActorList.MergeList((cf::CChainList*)&mChainMember);
         CChain_DiscardVoiceId(this);
-        mHead.field_2 = 0;
+        mHead.field_2 = cf::CHAIN_STATE_IDLE;
         break;
     }
-    case 0x1a:
+    case cf::CHAIN_STATE_END:
         return;
     }
 }
@@ -1288,7 +1291,7 @@ void cf::CChain::TryExtend() {
         // chain and the second timer expired, switch straight to state 0xd.
         if (actor->checkArtsUsable(1) == 0) {
             if (mChainTimer2.unk0 <= 0) {
-                mHead.field_2 = 0xd;
+                mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
                 mHead.field_A = 1;
                 return;
             }
@@ -1324,7 +1327,7 @@ void cf::CChain::TryExtend() {
         if (cond != 0) {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS2(
                           (cf::CfObjectActor*)actor->unk0);
-            mHead.field_2 = 0x12;
+            mHead.field_2 = cf::CHAIN_STATE_TARGET_STATUS;
             return;
         }
     }
@@ -1332,13 +1335,13 @@ void cf::CChain::TryExtend() {
         if (actor->getCharaId() == 4) {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
                           (cf::CfObjectActor*)actor->unk0);
-            mHead.field_2 = 0x14;
+            mHead.field_2 = cf::CHAIN_STATE_ARTS_CHECK;
             return;
         }
     }
     ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
                   (cf::CfObjectActor*)actor->unk0);
-    mHead.field_2 = 0xa;
+    mHead.field_2 = cf::CHAIN_STATE_DRIVE_EXTEND;
 }
 // Chain-extension driver: resolve the member actor and its battle object,
 // then gate on the arts-table entry (indexed by field_3590 % field_3598):
@@ -1426,7 +1429,7 @@ int cf::CChain::TryActivateChain(u32 param) {
         } else {
             if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
                 result = 0;
-            } else if (mHead.field_2 != 0) {
+            } else if (mHead.field_2 != cf::CHAIN_STATE_IDLE) {
                 result = 0;
             } else {
                 result = mChainActorList.CheckActivatable(target);
@@ -1468,7 +1471,7 @@ int cf::CChain::TryActivateChain(u32 param) {
     trackChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
     func_802B48A0((CErrMesEntry*)&unk1F0C[8]);
     Chain_EmitThresholdEvents((cf::CChainFlag*)param);
-    mHead.field_2 = 1;
+    mHead.field_2 = cf::CHAIN_STATE_LINK_SCAN;
     return 1;
 }
 // Chain-start validation: resolves the target battle object (explicit key, or
@@ -1484,7 +1487,7 @@ int cf::CChain::CheckActivateReady(u32 param) {
     if (param == 0) return 0;
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return 0;
-    if (mHead.field_2 != 0) return 0;
+    if (mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
     return mChainActorList.CheckActivatable(param);
 }
 
@@ -1560,9 +1563,9 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
     // Gauge-range chain types report ready. Each unsigned constant compare
     // lowers to MWCC's (v|~C)-((v-C)>>1) sign-bit idiom (logical shifts).
     int ret;
-    int cond = ((u32)mHead.field_2 >= 0xA);
+    int cond = ((u32)mHead.field_2 >= cf::CHAIN_STATE_DRIVE_EXTEND);
     if (cond != 0) {
-        cond = ((u32)mHead.field_2 <= 0xC);
+        cond = ((u32)mHead.field_2 <= cf::CHAIN_STATE_MEMBER_ADVANCE);
     }
     ret = cond;
     if (ret == 0) {
@@ -1927,7 +1930,7 @@ int cf::CChainActor::checkFacing() {
             cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
             void* arts = getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i);
             if (checkArtsFull(arts, battleObj, -2) == 0)
-                skip = (((cf::CAttackParam*)arts)->unk5E == 2);
+                skip = (((cf::CAttackParam*)arts)->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
         }
         if (skip == 0) {
             int cond = 0;

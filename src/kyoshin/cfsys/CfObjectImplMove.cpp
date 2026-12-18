@@ -316,13 +316,13 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
             req.unk12 = id;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
-            req.entry.b2 = 6;
+            req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         } else {
             req.entry.b9 = 4;
             req.unk12 = -1;
             req.unk14 = 0.0f;
             req.entry.flags = 0;
-            req.entry.b2 = 6;
+            req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         }
         mActor->ringPrepend(&req);
         break;
@@ -363,13 +363,13 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
                 req.unk12 = id;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;
-                req.entry.b2 = 6;
+                req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             } else {
                 req.entry.b9 = 4;
                 req.unk12 = -1;
                 req.unk14 = 0.0f;
                 req.entry.flags = 0;
-                req.entry.b2 = 6;
+                req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             }
             mActor->ringPrepend(&req);
         }
@@ -777,14 +777,14 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
     // (+0x6f8/+0x6fc) before the following call; the check expression is
     // not the call receiver (case 7 calls through the entry load).
     switch (param->field_A) {
-    case 0:
-    case 0x13:
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A:
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT:
         groundProbeA((CfMoveContact*)param);
         break;
-    case 1:
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_B:
         groundProbeB((CfMoveContact*)param);
         break;
-    case 0x17: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_PLAY_JINGLE: {
         // Only the first player's own driver plays the jingle.
         if (mDriver != cf::CfGameManager::getPlayer(0)) {
             return;
@@ -802,7 +802,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
             1.0f - vol, 30.0f);
         break;
     }
-    case 2: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -815,7 +815,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 3: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A: {
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
@@ -835,7 +835,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 4: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_B: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -848,7 +848,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 5: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_B: {
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
@@ -860,7 +860,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 6: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_C: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -884,7 +884,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 7: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_AND_ATTACH: {
         f32 val = param->field_C_f;
         if (mDriver->mField6F8[0] != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xe);
@@ -900,7 +900,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         }
         break;
     }
-    case 8: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_15: {
         u32 aid = (u32)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4);
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
@@ -909,7 +909,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x15, aid, digit, 0, param->field_B);
         break;
     }
-    case 9: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_16: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -917,7 +917,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x16, 0, digit, 0, param->field_B);
         break;
     }
-    case 0xa: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_17: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -925,7 +925,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x17, 0, digit, 0, param->field_B);
         break;
     }
-    case 0xb: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_18: {
         u32 aid = (u32)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4);
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
@@ -934,7 +934,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x18, aid, digit, 0, param->field_B);
         break;
     }
-    case 0xc: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_19: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -942,10 +942,10 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x19, 0, digit, 0, param->field_B);
         break;
     }
-    case 0xf:
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_SET_EFFECT_BIT:
         mDriver->CfObjectMove_setEffectSlotBit(0x19);
         break;
-    case 0xd: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1A: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -953,7 +953,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x1a, 0, digit, 0, param->field_B);
         break;
     }
-    case 0xe: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1B: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -961,7 +961,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x1b, 0, digit, 0, param->field_B);
         break;
     }
-    case 0x15: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_26: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
@@ -969,7 +969,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x26, 0, digit, 0, param->field_B);
         break;
     }
-    case 0x16: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
         // Skipped while the battle chain timer runs.
         if (cf::CBattleManager::getInstance() != nullptr &&
             cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
@@ -982,7 +982,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
         mDriver->CfObjectMove_attachEffectSlot(0x27, 0, digit, 0, param->field_B);
         break;
     }
-    case 0x18: {
+    case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_2B: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);

@@ -954,7 +954,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         void* pane = self->m0C->GetRootPane()->FindPaneByName(buf3, true);
                         if (pane) {
                             reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                        } else if (static_cast<cf::CfObjectColl*>(o)->mFlag91 == 6) {
+                        } else if (static_cast<cf::CfObjectColl*>(o)->mFlag91 == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
                             nw4r::lyt::Pane* pic = 0;
                             void* texName = MakeIconTplName(15);
                             TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
@@ -1149,7 +1149,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 if (!o) continue;
                 if (!o->CfObject_checkSubReady()) continue;
                 if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
-                if (static_cast<cf::CfObjectColl*>(o)->mFlag91 != 12) continue;
+                if (static_cast<cf::CfObjectColl*>(o)->mFlag91 != cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) continue;
                 f32 objY = o->CfObject_getPosVector()->y;
                 u8 rowA = 0;
                 if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {

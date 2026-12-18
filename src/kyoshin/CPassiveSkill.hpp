@@ -113,6 +113,17 @@ public:
     u8 field_1B;                                // +0x1B - draw gate flag
     f32 field_1C;                               // +0x1C - frame float
     UI_PassiveSkillInit mInit;                  // +0x20 - second layout block
+
+    enum State {
+        PASSIVE_INFO_STATE_IDLE = 0,
+        PASSIVE_INFO_STATE_OPEN_START = 1,
+        PASSIVE_INFO_STATE_OPEN_ANIM = 2,
+        PASSIVE_INFO_STATE_OPENED = 3,
+        PASSIVE_INFO_STATE_CLOSE_START = 4,
+        PASSIVE_INFO_STATE_CLOSE_ANIM = 5,
+        PASSIVE_INFO_STATE_ADVANCE = 6,
+        PASSIVE_INFO_STATE_REWIND = 7
+    };
 };
 
 class CPassiveSkillLine {
@@ -209,6 +220,26 @@ public:
     CPassiveSkillCur mSlotCur;           // +0x15C - slot cursor
     CSysWin* mpSysWin;                   // +0x174 - lazily-set pointer to the owner's CSysWin
     CCur18 mCur;                         // +0x178 - embedded CCur18 cursor
+
+    enum State {
+        PASSIVE_SKILL_STATE_IDLE = 0,
+        PASSIVE_SKILL_STATE_OPEN = 1,
+        PASSIVE_SKILL_STATE_OPEN_PENDING = 2,
+        PASSIVE_SKILL_STATE_ENTER_3 = 3,
+        PASSIVE_SKILL_STATE_ENTER_4 = 4,
+        PASSIVE_SKILL_STATE_OPENED = 5,
+        PASSIVE_SKILL_STATE_CLOSING = 6,
+        PASSIVE_SKILL_STATE_CLOSE_PENDING = 7,
+        PASSIVE_SKILL_STATE_ENTER_8 = 8,
+        PASSIVE_SKILL_STATE_ENTER_9 = 9,
+        PASSIVE_SKILL_STATE_ENTER_A = 10,
+        PASSIVE_SKILL_STATE_ENTER_B = 11,
+        PASSIVE_SKILL_STATE_ENTER_C = 12,
+        PASSIVE_SKILL_STATE_ENTER_D = 13,
+        PASSIVE_SKILL_STATE_ENTER_E = 14,
+        PASSIVE_SKILL_STATE_LEARNED = 15,
+        PASSIVE_SKILL_STATE_CLOSE_REQUEST = 16
+    };
 };
 
 class CPassiveSkill : public IWorkEvent {

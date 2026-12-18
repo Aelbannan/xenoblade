@@ -46,7 +46,7 @@ namespace cf{
                 cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(
                     getValidObject(findObjectById(objPc->CObjectParam_getSelfObjectId())));
                 if(object == nullptr) return false;
-                if((s8)object->mFlag91 == 0xC) break;
+                if((s8)object->mFlag91 == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) break;
                 else return false;
             }
             break;

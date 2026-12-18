@@ -711,7 +711,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
     bool flag = true;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0 == 0) {
         u8 b = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2;
-        bool ok = (b >= 1 && b <= 0x18);
+        bool ok = (b >= cf::CHAIN_STATE_LINK_SCAN && b <= cf::CHAIN_STATE_RELINK_18);
         if (!ok) flag = false;
     }
     SysWinLog_LatchOneShot(this);
@@ -2256,7 +2256,7 @@ void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
 void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
     u8 ch = bm->mChain.mHead.field_2;
-    if (ch >= 1 && ch <= 0x18) return;
+    if (ch >= cf::CHAIN_STATE_LINK_SCAN && ch <= cf::CHAIN_STATE_RELINK_18) return;
     int sum4 = 0;
     int sum5 = 0;
     cf::CBattleStateEntry* es = static_cast<cf::CBattleState&>(*this).mStatus.entries;

@@ -46,6 +46,17 @@ public:
 
     u8 mFlag90; // 0x90
     u8 mFlag91; // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
+
+    enum Kind {
+        CF_OBJECT_POINT_KIND_NONE = 0,
+        CF_OBJECT_POINT_KIND_MAP_ICON = 6,
+        CF_OBJECT_POINT_KIND_9 = 9,
+        CF_OBJECT_POINT_KIND_10 = 10,
+        CF_OBJECT_POINT_KIND_11 = 11,
+        CF_OBJECT_POINT_KIND_TARGET = 12,
+        CF_OBJECT_POINT_KIND_SYMBOL_MARK = 14,
+        CF_OBJECT_POINT_KIND_15 = 15
+    };
 };
 
 } // namespace cf

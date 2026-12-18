@@ -869,13 +869,13 @@ void CVision::driveSubVisionFx() {
             p.unk12 = id;
             p.unk14 = 0.0f;
             p.entry.flags = 0;
-            p.entry.b2 = 6;
+            p.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         } else {
             p.entry.b9 = 0xd;
             p.unk12 = -1;
             p.unk14 = 0.0f;
             p.entry.flags = 0;
-            p.entry.b2 = 6;
+            p.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         }
         fu->ringPrepend(&p);
         fu->setAnimModeArgs(1, 0, -1, 1);

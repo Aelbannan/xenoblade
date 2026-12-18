@@ -742,13 +742,13 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u32 itemId, CItemData* arg3) {
             case '1':
                 cur++;
                 switch (rec.e0) {
-                    case 1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
-                    case 2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
-                    case 3:
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_3:
                         if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
                         else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
-                    case 4:
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_4:
                         if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
                         else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
@@ -1133,8 +1133,9 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                         sprintf(buf, "txt_ethvalue%02d", idx);
                         LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
                     } else {
-                        if (rec2.e0 != 0) {
-                            if (rec2.e0 >= 3 && rec2.e0 <= 4) {
+                        if (rec2.e0 != CItemBoxNameRecord::ITEM_RVS_TYPE_NONE) {
+                            if (rec2.e0 >= CItemBoxNameRecord::ITEM_RVS_TYPE_3 &&
+                                rec2.e0 <= CItemBoxNameRecord::ITEM_RVS_TYPE_4) {
                                 text.format("%s%s", rec2.name, BdatTouchStringCell("MNU_item", "name", 0x21));
                             } else {
                                 text.format("%s ", rec2.name);
@@ -1281,8 +1282,9 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                         sprintf(buf2, "txt_ethvalue%02d", idx);
                         LayoutSetTextBoxFmtValue(mpLayout, buf2, "", 0);
                     } else {
-                        if (rec3.e0 != 0) {
-                            if (rec3.e0 >= 3 && rec3.e0 <= 4) {
+                        if (rec3.e0 != CItemBoxNameRecord::ITEM_RVS_TYPE_NONE) {
+                            if (rec3.e0 >= CItemBoxNameRecord::ITEM_RVS_TYPE_3 &&
+                                rec3.e0 <= CItemBoxNameRecord::ITEM_RVS_TYPE_4) {
                                 text.format("%s%s", rec3.name, BdatTouchStringCell("MNU_item", "name", 0x21));
                             } else {
                                 text.format("%s ", rec3.name);
@@ -1389,8 +1391,9 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
     if ((s8)rec.name[0] == 0x30) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", 0);
     } else {
-        if (rec.e0 != 0) {
-            if (rec.e0 >= 3 && rec.e0 <= 4) {
+        if (rec.e0 != CItemBoxNameRecord::ITEM_RVS_TYPE_NONE) {
+            if (rec.e0 >= CItemBoxNameRecord::ITEM_RVS_TYPE_3 &&
+                rec.e0 <= CItemBoxNameRecord::ITEM_RVS_TYPE_4) {
                 caption.format("%s%s", rec.name, BdatTouchStringCell("MNU_item", "name", 0x21));
             } else {
                 caption.format("%s ", rec.name);
@@ -4035,13 +4038,13 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u32 itemId, CItemData* arg3) {
             case '1':
                 cur++;
                 switch (rec.e0) {
-                    case 1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
-                    case 2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
-                    case 3:
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_3:
                         if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
                         else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
-                    case 4:
+                    case CItemBoxNameRecord::ITEM_RVS_TYPE_4:
                         if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
                         else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
@@ -4354,8 +4357,9 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u16 arg4) {
     if ((s8)vals.name[0] == 0x30) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", 0);
     } else {
-        if (vals.e0 != 0) {
-            if (vals.e0 >= 3 && vals.e0 <= 4) {
+        if (vals.e0 != CItemBoxNameRecord::ITEM_RVS_TYPE_NONE) {
+            if (vals.e0 >= CItemBoxNameRecord::ITEM_RVS_TYPE_3 &&
+                vals.e0 <= CItemBoxNameRecord::ITEM_RVS_TYPE_4) {
                 sprintf(textBuf, "%s%s", vals.name,
                         BdatTouchStringCell("MNU_item", "name", 0x21));
             } else {

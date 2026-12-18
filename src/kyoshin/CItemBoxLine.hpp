@@ -55,6 +55,18 @@ struct CIBLTab {
     u8 field93;               // +0x93 (armed by CompactTabList when field390 == 2)
     ml::FixStr<32> str94;     // +0x94: entry name (mLength at +0xB4)
     ml::FixStr<128> strB8;    // +0xB8: display name (mLength at +0x138)
+
+    enum TabKind {
+        ITEM_TAB_KIND_NONE = 0,
+        ITEM_TAB_KIND_WEAPON = 2,
+        ITEM_TAB_KIND_CRYSTAL = 3,
+        ITEM_TAB_KIND_HEAD = 4,
+        ITEM_TAB_KIND_BODY = 5,
+        ITEM_TAB_KIND_ARM = 6,
+        ITEM_TAB_KIND_WAIST = 7,
+        ITEM_TAB_KIND_LEGG = 8,
+        ITEM_TAB_KIND_ARTS = 13
+    };
 };
 
 /* 12-byte vector used by the copyVEC3 page entries. */

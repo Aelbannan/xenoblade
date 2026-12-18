@@ -2379,7 +2379,7 @@ void CEquipItemBox::handleEIBNamePane() {
                 text = BdatGetPtrDirect((const void*)equipItemBoxEquipListFilePtr,
                                      "help", v);
             }
-            mSysWin2.switchKindPane(0);
+            mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             mSysWin2.setKindContent(reinterpret_cast<char*>(text), 0);
             mSysWin2.applyKind(1);
             mSysWin2.openPhase1();

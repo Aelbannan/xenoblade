@@ -943,13 +943,13 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* seq) {
                 reinterpret_cast<u8*>(seq->field_0xE8) +
                 seq->field_0xE8->field_0x4 * j);
             switch (entry->field_0xA) {
-            case 3:
+            case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_STOP:
                 if (entry->field_0x8 == 0) {
                     flag2 = 1;
                 }
                 flag1 = 1;
                 break;
-            case 6:
+            case UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6:
                 gEventWindowFlags |= 1;
                 break;
             }
@@ -2005,8 +2005,9 @@ void EvtSeqStopSequence(void* selfv) {
                     u16 id = e->field_0x8;
                     if (id != 0 && (s32)id >= (s32)seq->field_0x104) {
                         u8 ty = e->field_0xA;
-                        if (ty == 1 || ty == 2) {
-                            if (ty == 2) {
+                        if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET ||
+                            ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_RESTART) {
+                            if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_RESTART) {
                                 // Gate halfword: 0 always plays, 1 plays when
                                 // the DBC gate misses, 2 plays when it hits.
                                 u16 gate = e->field_0xE;
@@ -2039,7 +2040,7 @@ void EvtSeqStopSequence(void* selfv) {
                             } else {
                                 f1 = (f32)dur * CDeviceVI::getSecPerFrame();
                             }
-                            if (ty == 1) {
+                            if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET) {
                                 MenuSnd_SetBGM_89034(
                                     reinterpret_cast<const char*>(&e->field_0x10),
                                     1, f1, 1.0f);
@@ -2063,9 +2064,9 @@ void EvtSeqStopSequence(void* selfv) {
                         reinterpret_cast<u8*>(seq->field_0xE8) +
                         seq->field_0xE8->field_0x4 * k);
                     u8 ty = e->field_0xA;
-                    if (ty == 4) {
+                    if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET) {
                         bits |= 1;
-                    } else if (ty == 6) {
+                    } else if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6) {
                         bits &= ~1u;
                     }
                     gEventWindowFlags = bits;
@@ -2621,13 +2622,13 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* seq) {
         }
         u8 type = entry->field_0xA;
         switch (type) {
-        case 1:
+        case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET:
             MenuSnd_SetBGM_89034(reinterpret_cast<const char*>(
                               reinterpret_cast<u8*>(entry) + 0x10),
                           1, dur, 1.0f);
             seq->field_0x108 = 1;
             break;
-        case 2:
+        case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_RESTART:
             if (entry->field_0xE == 0) {
                 MenuSnd_RestartBGM_88D34(reinterpret_cast<const char*>(
                                   reinterpret_cast<u8*>(entry) + 0x10),
@@ -2655,16 +2656,16 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* seq) {
             cf::CfGameManager::clearBdatTextEntries();
             seq->field_0x108 = 1;
             break;
-        case 3:
+        case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_STOP:
             MenuSnd_StopSlot0Clear_9318(0, dur);
             break;
-        case 5:
+        case UnkE8Table::EVT_SEQ_ENTRY_TYPE_SLOT_VOLUME:
             MenuSnd_PushSlotVolume_896C(0, 0, 0.01f * (f32)(s32)entry->field_0x10,
                           dur);
             MenuSnd_PushSlotVolume_896C(1, 0, 0.01f * (f32)(s32)entry->field_0x10,
                           dur);
             break;
-        case 7:
+        case UnkE8Table::EVT_SEQ_ENTRY_TYPE_RESTRICT:
             CtrlWork::setRestrict(1);
             break;
         }

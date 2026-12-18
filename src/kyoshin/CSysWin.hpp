@@ -90,4 +90,11 @@ public:
     u8 field_37;                      // +0x37 - ctor arg / selected window kind
     u8 field_38;                      // +0x38 - window kind applied by applyKind (ctor init 5)
     u8 field_39;                      // +0x39 - classic-controller flag
+
+    enum WindowKind {
+        SYS_WIN_KIND_PANE_2C_SINGLE = 0,
+        SYS_WIN_KIND_PANE_2C_DOUBLE = 1,
+        SYS_WIN_KIND_PANE_30_SINGLE = 2,
+        SYS_WIN_KIND_PANE_30_DOUBLE = 3
+    };
 };

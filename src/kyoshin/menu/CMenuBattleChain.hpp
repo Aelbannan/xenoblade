@@ -77,6 +77,19 @@ public:
     u8 mField9D;                      // 0x9D chain-type byte (ctor arg)
     u8 mField9E;                      // 0x9E frame counter
     u8 _pad9F;                        // 0x9F
+
+    enum State {
+        CHAIN_MENU_STATE_START = 0,
+        CHAIN_MENU_STATE_ANIM0_ADVANCE = 1,
+        CHAIN_MENU_STATE_ANIM1_ADVANCE = 2,
+        CHAIN_MENU_STATE_IDLE = 3,
+        CHAIN_MENU_STATE_CHANGE_IN = 4,
+        CHAIN_MENU_STATE_CHANGE_OUT = 5,
+        CHAIN_MENU_STATE_ANIM4_ADVANCE = 6,
+        CHAIN_MENU_STATE_CANCEL_REWIND = 7,
+        CHAIN_MENU_STATE_FINISHED = 8
+    };
+
     void switchChainType(u8 arg);
 
     static CMenuBattleChain* sInstance;

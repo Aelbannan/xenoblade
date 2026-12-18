@@ -2265,7 +2265,7 @@ void CtrlObjectParam_InitArtsListEntry(cf::CtrlObjectParamArtsList* list, void* 
         list->rowCount = size >> 5;
         list->id = id;
         memset(buf, 0, 0x20);
-        list->head->field_00 = 0x1111;
+        list->head->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE;
         list->head->field_04 = list->rowCount - 1;
     }
 }
@@ -2281,14 +2281,14 @@ void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* list, u32 v
     u32 bestCount = list->rowCount;
     while (e != 0) {
         u16 type = e->field_00;
-        if (type == 0x1111) {
+        if (type == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE) {
             u32 count = e->field_04;
             if (count >= need && count < bestCount) {
                 best = e;
                 bestCount = count;
                 if (count == need) break;
             }
-        } else if (type == 0xAAAA) {
+        } else if (type == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED) {
             // pass-through row: skip
         } else {
             CtrlObjectParam_ScanArtsListRows(list);
@@ -2297,13 +2297,13 @@ void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* list, u32 v
         e = e->next;
     }
     if (best == 0) return 0;
-    best->field_00 = 0xAAAA;
+    best->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED;
     memset(best->data, 0, 0xC);
     if (best->field_04 != need) {
         // The surplus starts right after best's header and its `need` slots.
         cf::CtrlObjectParamArtsListEntry* node = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
             reinterpret_cast<u8*>(best) + (need << 5) + 0x20);
-        node->field_00 = 0x1111;
+        node->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE;
         node->field_04 = best->field_04 - need - 1;
         node->prev = reinterpret_cast<u32>(best);
         cf::CtrlObjectParamArtsListEntry* oldNext = best->next;
@@ -2328,7 +2328,7 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32
     cf::CtrlObjectParamArtsListEntry* e = list->head;
     while (e->next != 0) e = e->next;
     while (e != 0) {
-        if (e->field_00 == 0x1111) {
+        if (e->field_00 == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE) {
             if (e->field_04 >= need) {
                 best = e;
                 break;
@@ -2339,7 +2339,7 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32
     if (best == 0) return 0;
     cf::CtrlObjectParamArtsListEntry* node = best;
     if (best->field_04 == need) {
-        best->field_00 = 0xAAAA;
+        best->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED;
         memset(&best->data[0], 0, 0xC);
     } else {
         // Split the surplus (field_04 - need) slots off the tail as a new node.
@@ -2347,7 +2347,7 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32
         node = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
             reinterpret_cast<u8*>(best) +
             ((best->field_04 - need) << 5));
-        node->field_00 = 0xAAAA;
+        node->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED;
         memset(&node->data[0], 0, 0xC);
         node->field_04 = need;
         node->prev = reinterpret_cast<u32>(old);
@@ -2370,9 +2370,9 @@ static inline bool findArtsNode(cf::CtrlObjectParamArtsList* list, void* target)
         u16 type = e->field_00;
         u8* dataArea = (u8*)&e->data[4];
         switch (type) {
-        case 0x1111:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE:
             break;
-        case 0xAAAA:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED:
             if (dataArea == target) return true;
             break;
         default:
@@ -2397,7 +2397,8 @@ void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* 
     cf::CtrlObjectParamArtsListEntry* head = list->head;
     while (head != 0) {
         int type = head->field_00;
-        if (type != 0x1111 && type != 0xAAAA) {
+        if (type != cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE &&
+            type != cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED) {
             // Bad tag after any good row: run the arts-list abort handler.
             if (prev != 0) CtrlObjectParam_ScanArtsListRows(list);
             break;
@@ -2409,13 +2410,13 @@ void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* 
     cf::CtrlObjectParamArtsListEntry* node = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
         static_cast<u8*>(target) - 0x20);
     u32 tag = node->field_00;
-    if (tag == 0x1111) return;
-    if (tag != 0xAAAA) return;
-    node->field_00 = 0x1111;
+    if (tag == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE) return;
+    if (tag != cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED) return;
+    node->field_00 = cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE;
     memset(node->data, 0, 0xC);
     // Fold the following 0x1111 row into this node.
     cf::CtrlObjectParamArtsListEntry* nxt = node->next;
-    if (nxt != 0 && (u32)nxt->field_00 == 0x1111) {
+    if (nxt != 0 && (u32)nxt->field_00 == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE) {
         u32 other = nxt->field_04;
         node->field_04 += other + 1;
         cf::CtrlObjectParamArtsListEntry* nn = nxt->next;
@@ -2427,7 +2428,7 @@ void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* 
     // Fold this node into the preceding 0x1111 row.
     cf::CtrlObjectParamArtsListEntry* prv =
         reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(node->prev);
-    if (prv != 0 && (u32)prv->field_00 == 0x1111) {
+    if (prv != 0 && (u32)prv->field_00 == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE) {
         u32 pother = node->field_04;
         prv->field_04 += pother + 1;
         cf::CtrlObjectParamArtsListEntry* pn = node->next;
@@ -2446,12 +2447,12 @@ u32 CtrlObjectParam_GetArtsListMaxSize(cf::CtrlObjectParamArtsList* list) {
     while (e != 0) {
         int type = e->field_00;
         switch (type) {
-        case 0x1111: {
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE: {
             u32 count = e->field_04 << 5;
             if (count > max) max = count;
             break;
         }
-        case 0xAAAA:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED:
             break;
         default:
             return 0;
@@ -2468,10 +2469,10 @@ u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList* list) {
     cf::CtrlObjectParamArtsListEntry* e = list->head;
     while (e != 0) {
         switch (e->field_00) {
-        case 0x1111:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE:
             total += (int)(e->field_04 << 5);
             break;
-        case 0xAAAA:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED:
             break;
         default:
             return 0;
@@ -2488,7 +2489,7 @@ int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* 
     if (!findArtsNode(list, target)) return 0;
     cf::CtrlObjectParamArtsListEntry* entry =
         reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(static_cast<u8*>(target) - 0x20);
-    if (entry->field_00 == 0xAAAA) {
+    if (entry->field_00 == cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED) {
         entry->data[index] = value;
         return 1;
     }
@@ -2503,10 +2504,10 @@ void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list) {
     cf::CtrlObjectParamArtsListEntry* e = list->head;
     while (e != 0) {
         switch (e->field_00) {
-        case 0x1111:
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE:
             e->data[0] = 0;
             break;
-        case 0xAAAA: {
+        case cf::CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED: {
             char sbuf[0x80];
             sprintf(sbuf, lbl_eu_804FBF58, e->data[1]);
             break;

@@ -33,6 +33,26 @@ struct CAIActionEntry {
     u8 b10;  // 0x0A
     u16 flags;                // 0x0C
 
+    enum TargetType {
+        AI_ACTION_TARGET_NONE = 0,
+        AI_ACTION_TARGET_OWN_SIDE = 1,
+        AI_ACTION_TARGET_ENEMY = 2,
+        AI_ACTION_TARGET_ENUM16 = 4,
+        AI_ACTION_TARGET_ENUM16_FIRST = 5,
+        AI_ACTION_TARGET_DEFAULT = 6,
+        AI_ACTION_TARGET_PARTY_A = 7,
+        AI_ACTION_TARGET_ALLIES_EXCEPT_SELF = 8,
+        AI_ACTION_TARGET_PARTY_B = 9,
+        AI_ACTION_TARGET_OWN_SIDE_FALLBACK = 10,
+        AI_ACTION_TARGET_SIDE = 11,
+        AI_ACTION_TARGET_VISION_A = 12,
+        AI_ACTION_TARGET_VISION_B = 13,
+        AI_ACTION_TARGET_NODE_TAG_FIRST = 14,
+        AI_ACTION_TARGET_NODE_TAG_LAST = 21,
+        AI_ACTION_TARGET_FILTER_STATUS = 34,
+        AI_ACTION_TARGET_PASSTHROUGH = 37
+    };
+
     // Same action: bytes b1..b9 agree (b0, the table id, and b10 are not
     // compared). Retail inlines it into CAIAction::ringAppend.
     bool isSameAction(const CAIActionEntry& o) const {

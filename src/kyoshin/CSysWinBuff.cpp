@@ -57,7 +57,7 @@ void CSysWinBuff::Init() {
     mFileHandle = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
 
-    mSysWin = CSysWin(0);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     mSysWin.loadSystemArc();
 }
 

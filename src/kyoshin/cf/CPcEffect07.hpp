@@ -69,6 +69,16 @@ public:
     u8 maxEffects;                // 0x58
     f32 mField5C;                 // 0x5C
     f32 mField60;                 // 0x60
+
+    enum EffectType {
+        PC_EFFECT_TYPE_NONE = 0,
+        PC_EFFECT_TYPE_4 = 4,
+        PC_EFFECT_TYPE_5 = 5,
+        PC_EFFECT_TYPE_6 = 6,
+        PC_EFFECT_TYPE_7 = 7,
+        PC_EFFECT_TYPE_8 = 8,
+        PC_EFFECT_TYPE_9 = 9
+    };
 };  // size 0x64 (CfObjectImplPc allocates 0x64)
 
 } // namespace cf

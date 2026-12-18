@@ -99,7 +99,7 @@ void COption::rebuildWidgets() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/Option.arc", this, 0, 0);
     mScrollBar = CScrollBar(1);
     mScrollBar.loadLayoutArc();
-    mSysWin = CSysWin(2);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
     mSysWin.loadSystemArc();
     mIsReady = 0;
 }

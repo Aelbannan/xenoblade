@@ -240,7 +240,7 @@ void CAttackParam::clearArtsRecord(){
         unk30 = 0;
         unk34 = 0;
         unk36 = 0;
-        unk3C = 0;
+        unk3C = cf::CAttackParam::ARTS_ATK_TYPE_NONE;
         unk3E = 0;
         unk40 = 0;
         unk42 = 0;
@@ -255,11 +255,11 @@ void CAttackParam::clearArtsRecord(){
         unk58 = 0;
         unk5A = 0;
         unk5C = 0;
-        unk5E = 0;
+        unk5E = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
         unk60 = 0;
         unk64 = 0;
-        unk66 = 0;
-        unk67 = 0;
+        unk66 = cf::CAttackParam::ARTS_COND_NONE;
+        unk67 = cf::CAttackParam::ARTS_PROC_NONE;
         unk68 = 0;
         unk6A = 0;
         unk72 = 0;
@@ -471,7 +471,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         if (!(p->unk78 & 2)) {
                             cf::CBattleStateEntry* entry = ((cf::CActorParam*)obj)->CBattleState_lookupStatusEntry(0x95);
                             if (entry != 0) {
-                                splashKind = 1;
+                                splashKind = cf::CAttackParam::ARTS_RANGE_TYPE_CONE;
                                 f30 = (f32)entry->unk10 * ml::deg2rad;
                             }
                         }
@@ -520,7 +520,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             }
                         }
                         switch (splashKind) {
-                        case 1: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_CONE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             f32 f28 = obj->CfObjectActor_getAdjustedFacing();
@@ -530,7 +530,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             list->filterInRange(&vec70, 0, f31);
                             break;
                         }
-                        case 2: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
@@ -540,7 +540,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             list->rebuildByDistanceCone(&vec70, dmgKind, f31, f30, f28);
                             break;
                         }
-                        case 3: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             f32 v1 = obj->CfObjectActor_getAdjustedFacing();
@@ -552,14 +552,14 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             list->filterInRange(&vec70, 0, f31);
                             break;
                         }
-                        case 4: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_RANGE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
-                        case 5: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             f32 f27b = (f32)p->unk64 / 100.0f;
@@ -570,7 +570,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             list->filterInRange(&vec70, 0, f31);
                             break;
                         }
-                        case 6: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE: {
                             if (p->unk5C == 3 || p->unk5C == 0xb) {
                                 cf::CfObjEnumList* list = holder.get();
                                 list->startEnumObjects(tblWord, 0x1000);
@@ -583,7 +583,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             list->filterInRange(&vec70, dmgKind, f31);
                             break;
                         }
-                        case 7: {
+                        case cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             break;
@@ -751,14 +751,14 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 if (testActorStatus(obj, (int*)&sv3, 0xb) != 0) result |= 0x80;
                 if (hasAnyActiveSlot() == 0) result |= 0x80;
             } else if (p->unk78 & 2) {
-                if (p->unk3C == 4) {
+                if (p->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_4) {
                     if (getFirstFreeSlot() == -1) result |= 0x80;
                 } else if (p->unk77 == 0xb) {
                     if (a->CActorParam_UnkVirtualFunc39() <= 0.2f) result |= 0x80;
                 } else if (0xe <= p->unk77 && p->unk77 <= 0xf) {
                     if (obj->CBattleState_isStatusActive(0x10a) == 0) result |= 0x80;
                 } else if (p->unk77 == 6) {
-                    if (getEffectBankByte() == 0 || getFirstFreeSlot() == -1) {
+                    if (getEffectBankByte() == cf::CPcEffect07::PC_EFFECT_TYPE_NONE || getFirstFreeSlot() == -1) {
                         result |= 0x80;
                     } else {
                         int chain2 = getEffectBankByte();

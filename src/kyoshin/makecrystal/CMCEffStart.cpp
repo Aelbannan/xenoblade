@@ -386,7 +386,7 @@ void CMCEffFailure::init() {
  *
  ******************************************************************************/
 CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
-    : unk4(0),
+    : unk4(CMCEffCrystal::CRYSTAL_STATE_CLOSED),
       unk5(1),
       mArcResourceAccessor(pArcResourceAccessor),
       mLayoutC(nullptr),
@@ -434,19 +434,19 @@ void CMCEffCrystal::MCCrystal_BuildLayouts(){
 void CMCEffCrystal::update() {
     if(unk34 == 0) return;
     switch(unk4) {
-        case 1:
+        case CMCEffCrystal::CRYSTAL_STATE_OPENING:
             updateIn();
             break;
-        case 2:
+        case CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT:
             checkInDone();
             break;
-        case 4:
+        case CMCEffCrystal::CRYSTAL_STATE_CLOSING:
             updateOut();
             break;
-        case 5:
+        case CMCEffCrystal::CRYSTAL_STATE_CHANGING:
             updateChange();
             break;
-        case 6:
+        case CMCEffCrystal::CRYSTAL_STATE_SPECIAL:
             updateSpecial();
             break;
         default:
@@ -462,7 +462,9 @@ void CMCEffCrystal::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if(unk34 == 0) return;
     drawLayout(mLayoutC, drawInfo, 0, 1);
     drawLayout(mLayout18, drawInfo, 0, 1);
-    if(unk4 == 2 || unk4 == 3 || unk4 == 5) {
+    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT ||
+       unk4 == CMCEffCrystal::CRYSTAL_STATE_READY ||
+       unk4 == CMCEffCrystal::CRYSTAL_STATE_CHANGING) {
         drawLayout(mLayout2c, drawInfo, 0, 1);
     }
 }
@@ -488,8 +490,8 @@ int CMCEffCrystal::isFinished() {
 }
 
 void CMCEffCrystal::startIn() {
-    if(unk4 == 0) {
-        unk4 = 1;
+    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_CLOSED) {
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_OPENING;
         bindInAnimTrace();
         mAnimTrans10->SetFrame(0.0f);
         bindInAnimCrystal();
@@ -500,8 +502,8 @@ void CMCEffCrystal::startIn() {
 }
 
 void CMCEffCrystal::startOut() {
-    if(unk4 == 3) {
-        unk4 = 4;
+    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_CLOSING;
         bindOutAnimTrace();
         mAnimTrans14->SetFrame(0.0f);
         bindOutAnim();
@@ -515,8 +517,8 @@ void CMCEffCrystal::startOut() {
 }
 
 void CMCEffCrystal::startChange() {
-    if(unk4 == 3) {
-        unk4 = 5;
+    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_CHANGING;
         bindChangeAnim();
         mAnimTrans20->SetFrame(0.0f);
         unk5 = 0;
@@ -524,8 +526,8 @@ void CMCEffCrystal::startChange() {
 }
 
 void CMCEffCrystal::startSpecial() {
-    if(unk4 == 3) {
-        unk4 = 6;
+    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_SPECIAL;
         bindSpecialAnim();
         mAnimTrans24->SetFrame(0.0f);
         unk5 = 0;
@@ -581,13 +583,13 @@ void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
 void CMCEffCrystal::updateIn() {
     advanceAnimTransform(mAnimTrans1c, 1.0f);
     if(advanceAnimTransform(mAnimTrans10, 1.0f) != 0) {
-        unk4 = 2;
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT;
     }
 }
 
 void CMCEffCrystal::checkInDone() {
     if(advanceAnimTransform(mAnimTrans1c, 1.0f) != 0) {
-        unk4 = 3;
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
         unk5 = 1;
     }
 }
@@ -596,14 +598,14 @@ void CMCEffCrystal::updateOut() {
     u32 unk1 = advanceAnimTransform(mAnimTrans14, 1.0f);
     u32 unk2 = advanceAnimTransform(mAnimTrans28, 1.0f);
     if(unk1 != 0 && unk2 != 0) {
-        unk4 = 0;
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_CLOSED;
         unk5 = 1;
     }
 }
 
 void CMCEffCrystal::updateChange() {
     if(advanceAnimTransform(mAnimTrans20, 1.0f)) {
-        unk4 = 3;
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
         unk5 = 1;
     }
     if(mAnimTrans20->GetFrame() >= 5.0f) {
@@ -617,7 +619,7 @@ void CMCEffCrystal::updateChange() {
 
 void CMCEffCrystal::updateSpecial() {
     if(advanceAnimTransform(mAnimTrans24, 1.0f)) {
-        unk4 = 3;
+        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
         unk5 = 1;
     }
 }

@@ -201,7 +201,7 @@ void CMenuKeyAssign::Move() {
         }
         if (bm != 0) {
             u8 phase = bm->mChain.mHead.field_2;
-            bool inRange = 1 <= phase && phase <= 0x18;
+            bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
             if (inRange) {
                 if (CMenuArtsSelect_IsAvailable() != 0) {
                     self->openKeyAssignColumns(0x19, 1, 0);
@@ -331,19 +331,19 @@ void CMenuKeyAssign::Move() {
                             }
                             if ((flags & 0x4000) || (flags & 0x8000)) {
                                 switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
-                                case 6:
+                                case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                     self->openKeyAssignColumns(0x15, 1, 0);
                                     goto done;
-                                case 0xc:
+                                case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
                                     self->openKeyAssignColumns(0x14, 1, 0);
                                     goto done;
-                                case 9:
+                                case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
                                     self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
-                                case 0xa:
+                                case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
                                     self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
-                                case 0xb:
+                                case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
                                     self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
                                 default:
@@ -390,7 +390,7 @@ void CMenuKeyAssign::Move() {
     }
     if (bm != 0) {
         u8 phase = bm->mChain.mHead.field_2;
-        bool inRange = 1 <= phase && phase <= 0x18;
+        bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
         if (inRange) {
             if (CMenuArtsSelect_IsAvailable() != 0) {
                 self->openKeyAssignColumns(0x19, 1, 0);
@@ -526,19 +526,19 @@ void CMenuKeyAssign::Move() {
                         }
                         if ((flags & 0x4000) || (flags & 0x8000)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
-                            case 6:
+                            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                 self->openKeyAssignColumns(0x15, 1, 0);
                                 goto done;
-                            case 0xc:
+                            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
                                 self->openKeyAssignColumns(0x14, 1, 0);
                                 goto done;
-                            case 9:
+                            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
                                 self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
-                            case 0xa:
+                            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
                                 self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
-                            case 0xb:
+                            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
                                 self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
                             default:

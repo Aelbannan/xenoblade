@@ -754,7 +754,7 @@ CCollepedia::CCollepedia()
     clpInitPgInfo(&mPageInfo, nullptr);
 
     // Re-initialise the embedded window from a stack temporary.
-    mSysWin = CSysWin(0);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
 
     gpClpItemMsgTable = nullptr;
     gpClpCollectMsgTable = nullptr;

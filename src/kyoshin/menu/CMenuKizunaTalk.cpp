@@ -195,7 +195,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         // Direction 0: build/copy/destroy the temp, then dispatch the
         // layout-build virtual exactly as the retail sequence does.
-        window->mSysWin = CSysWin(0);
+        window->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
         window->mSysWin.loadSystemArc();
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD: {
@@ -213,7 +213,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE: {
         // Direction 3: same construct/copy/destroy cycle, followed by
         // seeding the cursor from the shared arc resource accessor.
-        window->mSysWin = CSysWin(3);
+        window->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE);
         window->mSysWin.loadSystemArc();
 
         window->mCur = CCur18(CUICfManager_getArcResourceAccessor());

@@ -2233,8 +2233,8 @@ CFloorMap::CFloorMap()
     mBufTimer = CFloorMapBufTimer(NULL, 1.0f);
 
     mScrollBar = CScrollBar(3);
-    mSysWinB8 = CSysWin(3);
-    mSysWinF4 = CSysWin(0);
+    mSysWinB8 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE);
+    mSysWinF4 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
 }
 
 // Complete-object destructor: members are destroyed by the compiler in

@@ -57,6 +57,20 @@ struct CtrlActFlags {
     u32 mBit14 : 1;       // 14 (0x4000, set by testFacingGap)
     u32 mBit13 : 1;       // 13 (0x2000, latched by testFacingGap)
     u32 : 13;             // 0-12
+
+    enum ActionKind {
+        CTRL_ACT_KIND_SETUP_TIMER = 0,
+        CTRL_ACT_KIND_PROGRESS_PHASE = 1,
+        CTRL_ACT_KIND_ROTATE_POSE = 2,
+        CTRL_ACT_KIND_STORE_PARAM = 3,
+        CTRL_ACT_KIND_MOVE_CASE4 = 4,
+        CTRL_ACT_KIND_TEST_AIM_WOBBLE = 5,
+        CTRL_ACT_KIND_STEP_MOTION = 6,
+        CTRL_ACT_KIND_LOAD_ACTION_SRC = 7,
+        CTRL_ACT_KIND_CLEAR_STATE = 8,
+        CTRL_ACT_KIND_DECAY_TIMER_A = 9,
+        CTRL_ACT_KIND_DECAY_TIMER_B = 10
+    };
 };
 
 

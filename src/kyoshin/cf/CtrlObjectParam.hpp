@@ -155,6 +155,11 @@ namespace cf {
         u32 prev;        // +0x08: previous row
         CtrlObjectParamArtsListEntry* next;  // +0x0C
         u32 data[8];     // +0x10..0x2F (0xAAAA row: u32 slots; CtrlObjectParam_WriteArtsListEntry target = &data[4])
+
+        enum EntryType {
+            ARTS_LIST_ENTRY_FREE = 0x1111,
+            ARTS_LIST_ENTRY_USED = 0xAAAA
+        };
     };
 
     // -- func_8009EB2C block: id pair + name string ------------------------

@@ -50,7 +50,7 @@ void CSimpleEveTalkWin::Init() {
 
     CTagProcessorSE* tagFields =
         reinterpret_cast<CTagProcessorSE*>(mTagProcessor);
-    if (tagFields->field_814.field_00 == 1) {
+    if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
         // Tag processor claims the message needs no layout: play its voice
         // and finish without building the window. Retail loads the 0x81C
         // float before the 0x81A byte.
@@ -277,7 +277,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 
     CTagProcessorSE* tagFields =
         reinterpret_cast<CTagProcessorSE*>(owner->mTagProcessor);
-    if (tagFields->field_814.field_00 == 1) {
+    if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
         f32 voiceVol = tagFields->field_814.field_08;
         u8 voiceId = tagFields->field_814.field_06;
         CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,

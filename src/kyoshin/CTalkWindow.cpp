@@ -72,7 +72,7 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 defaultAnimFlag
                          u32 voiceEnable)
     : mScene(scene), mMemRegion(), mAnimIn(0), mAnimDefault(0), mAnimOut(0),
       mAnimFadeOut(0), mAnimFadeIn(0), mMsgBuffer(msg), mDefaultAnimFlag(defaultAnimFlag), mTailOverFlag(tailOverFlag),
-      mPageIndex(0), mPagePosIndex(0), field_AC(0), mWindowState(1), mVoiceEnable(voiceEnable) {
+      mPageIndex(0), mPagePosIndex(0), field_AC(0), mWindowState(CTalkWindow::TALK_WINDOW_STATE_INTRO), mVoiceEnable(voiceEnable) {
     mField68 = sourceId;
 }
 
@@ -360,20 +360,20 @@ void CTalkWindow::Move() {
 
     // Signed switch: retail emits a beq dispatch chain with signed cmpwi.
     switch ((int)mWindowState) {
-    case 1:
+    case CTalkWindow::TALK_WINDOW_STATE_INTRO:
         driveTalkIntro(this);
         break;
-    case 2:
+    case CTalkWindow::TALK_WINDOW_STATE_MESSAGE:
         driveTalkMessage(this);
         break;
-    case 3:
+    case CTalkWindow::TALK_WINDOW_STATE_ADVANCE:
         if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
             mScene->removeRenderCB(this);
             mField64 = 1;
-            mWindowState = 0;
+            mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         }
         break;
-    case 4: {
+    case CTalkWindow::TALK_WINDOW_STATE_ACCEPT_FADE: {
         if (advanceAnimTransform(mAnimFadeOut, 1.0f) == 0) break;
         mLayout->SetAnimationEnable(mAnimOut, false);
         mLayout->SetAnimationEnable(mAnimFadeOut, false);
@@ -393,10 +393,10 @@ void CTalkWindow::Move() {
             "txt_name", 1);
         TagProcResetPage(reinterpret_cast<nw4r::lyt::AnimTransform*>(mTagProc), p1, p2, p3);
         layoutTalkPanes(this);
-        mWindowState = 5;
+        mWindowState = CTalkWindow::TALK_WINDOW_STATE_FADE_IN;
         break;
     }
-    case 5:
+    case CTalkWindow::TALK_WINDOW_STATE_FADE_IN:
         if (advanceAnimTransform(mAnimFadeIn, 1.0f) != 0) {
             mLayout->SetAnimationEnable(mAnimOut, false);
             mLayout->SetAnimationEnable(mAnimFadeOut, false);
@@ -405,7 +405,7 @@ void CTalkWindow::Move() {
             mLayout->SetAnimationEnable(mAnimDefault, true);
             reinterpret_cast<CTalkAnimFrame*>(mAnimDefault)->mFrame =
                 0.0f;
-            mWindowState = 2;
+            mWindowState = CTalkWindow::TALK_WINDOW_STATE_MESSAGE;
         }
         break;
     default:
@@ -467,7 +467,7 @@ void updateTalkWindow(CTalkWindow* self) {
     if (src == 0) {
         self->mScene->removeRenderCB(self);
         self->mField64 = 1;
-        self->mWindowState = 0;
+        self->mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         return;
     }
 
@@ -769,7 +769,7 @@ void driveTalkIntro(CTalkWindow* self) {
     self->mLayout->SetAnimationEnable(self->mAnimFadeIn, false);
     self->mLayout->SetAnimationEnable(self->mAnimIn, false);
     self->mLayout->SetAnimationEnable(self->mAnimDefault, true);
-    self->mWindowState = 2;
+    self->mWindowState = CTalkWindow::TALK_WINDOW_STATE_MESSAGE;
 }
 
 // ---------------------------------------------------------------------------
@@ -815,7 +815,7 @@ void driveTalkMessage(CTalkWindow* self) {
         reinterpret_cast<CTalkAnimFrame*>(self->mAnimFadeOut)->mFrame =
             0.0f;
         playUISound(0x2b);
-        self->mWindowState = 4;
+        self->mWindowState = CTalkWindow::TALK_WINDOW_STATE_ACCEPT_FADE;
     } else if (state == 0 || self->mField65 != 0 || self->mField66 != 0) {
         // Page-advance path: clear the pending flag, run the character-voice
         // playback, then switch the enabled animations to state 3.
@@ -862,7 +862,7 @@ void driveTalkMessage(CTalkWindow* self) {
         default:
             break;
         }
-        self->mWindowState = 3;
+        self->mWindowState = CTalkWindow::TALK_WINDOW_STATE_ADVANCE;
     } else {
         // Page-loop flag flips (only reached when mField65/mField66 are clear).
         if (state == 1) {

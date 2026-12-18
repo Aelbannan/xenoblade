@@ -267,6 +267,22 @@ public:
     CQuestItem mQuestItems;           // +0x2CA8
     CVisionItem mVisionItems;         // +0x34B0
     CArtsBookItem mArtsBookItems;     // +0x3CB8
+
+    enum Category {
+        ITEM_BOX_CATEGORY_NONE = 0,
+        ITEM_BOX_CATEGORY_WEAPON = 2,
+        ITEM_BOX_CATEGORY_CRYSTAL = 3,
+        ITEM_BOX_CATEGORY_HEAD = 4,
+        ITEM_BOX_CATEGORY_BODY = 5,
+        ITEM_BOX_CATEGORY_ARM = 6,
+        ITEM_BOX_CATEGORY_WAIST = 7,
+        ITEM_BOX_CATEGORY_LEGG = 8,
+        ITEM_BOX_CATEGORY_9 = 9,
+        ITEM_BOX_CATEGORY_10 = 10,
+        ITEM_BOX_CATEGORY_11 = 11,
+        ITEM_BOX_CATEGORY_12 = 12,
+        ITEM_BOX_CATEGORY_ARTS = 13
+    };
 };
 
 // Item-box grid screen widget (retail __vt__12CItemBoxGrid, IWorkEvent base

@@ -40,7 +40,7 @@ CfObjectPoint::~CfObjectPoint() {
 
 void CfObjectPoint::CfObject_UnkVirtualFunc3() {
     setPointEnabled(1);
-    mFlag91 = 0;
+    mFlag91 = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
     mFlag90 = 0;
 }
 

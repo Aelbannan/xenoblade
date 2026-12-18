@@ -157,16 +157,16 @@ void CSysWin::switchKindPane(int kind) {
     setPaneVisible(field_30, 0);
     field_37 = (u8)kind;
     switch (kind) {
-    case 0:
+    case CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE:
         setPaneVisible(field_2C, 1);
         break;
-    case 1:
+    case CSysWin::SYS_WIN_KIND_PANE_2C_DOUBLE:
         setPaneVisible(field_2C, 1);
         break;
-    case 2:
+    case CSysWin::SYS_WIN_KIND_PANE_30_SINGLE:
         setPaneVisible(field_30, 1);
         break;
-    case 3:
+    case CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE:
         setPaneVisible(field_30, 1);
         break;
     }
@@ -184,10 +184,10 @@ void CSysWin::setKindContent(char* textA, char* textB) {
     // with case bodies appended after the tests; field_37 loads as an int so the
     // compares stay plain cmpwi without an extsb.
     int kind = field_37;
-    if (kind == 0) goto case0;
-    if (kind == 1) goto case1;
-    if (kind == 2) goto case2;
-    if (kind == 3) goto case3;
+    if (kind == CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE) goto case0;
+    if (kind == CSysWin::SYS_WIN_KIND_PANE_2C_DOUBLE) goto case1;
+    if (kind == CSysWin::SYS_WIN_KIND_PANE_30_SINGLE) goto case2;
+    if (kind == CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE) goto case3;
     goto end;
 case0:
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,

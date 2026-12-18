@@ -24,7 +24,7 @@ static u32 sSlotSampleIds[3] = {0xC8, 0xC9, 0xCA};
 // singleton is published.
 namespace cf {
 CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mField0C(actor) {
-    maxEffects = 0;
+    maxEffects = CPcEffect07::PC_EFFECT_TYPE_NONE;
     mField5C = 0.0f;
     mField60 = 0.0f;
     gpPcEffectData = this;
@@ -59,12 +59,12 @@ extern "C" s32 spawnPcEffect(u32 type, s32 slot) {
     // Effect id lookup: type -> 0x700 + n.
     u32 id = 0;
     switch (type) {
-    case 6: id = 0x700; break;
-    case 4: id = 0x701; break;
-    case 7: id = 0x702; break;
-    case 8: id = 0x703; break;
-    case 9: id = 0x704; break;
-    case 5: id = 0x705; break;
+    case CPcEffect07::PC_EFFECT_TYPE_6: id = 0x700; break;
+    case CPcEffect07::PC_EFFECT_TYPE_4: id = 0x701; break;
+    case CPcEffect07::PC_EFFECT_TYPE_7: id = 0x702; break;
+    case CPcEffect07::PC_EFFECT_TYPE_8: id = 0x703; break;
+    case CPcEffect07::PC_EFFECT_TYPE_9: id = 0x704; break;
+    case CPcEffect07::PC_EFFECT_TYPE_5: id = 0x705; break;
     }
 
     // Slot selection: negative selector scans for the first non-active slot.
@@ -131,7 +131,7 @@ int spawnBankByte(void) {
 // as "no bank".
 int getEffectBankByte() {
     if (gpPcEffectData == 0)
-        return 0;
+        return CPcEffect07::PC_EFFECT_TYPE_NONE;
     return gpPcEffectData->maxEffects;
 }
 
@@ -314,7 +314,7 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
             e->mObj = NULL;
             e->mActive = 0;
             e->mField06 = 0;
-            e->mId = 0;
+            e->mId = CPcEffect07::PC_EFFECT_TYPE_NONE;
             return;
         }
     }

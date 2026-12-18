@@ -331,7 +331,7 @@ CMCGetItemBox::CMCGetItemBox()
       animTrans1(0),
       animTrans2(0),
       field_4C(0),
-      field_4D(0),
+      field_4D(CMCGetItemBox::ITEM_BOX_STATE_CLOSED),
       objAt50(0),
       field_54(0),
       mField55(1),
@@ -352,7 +352,7 @@ CMCGetItemBox::CMCGetItemBox()
     itemBox = CItemBoxInfo(0, 0);
 
     // Default system window -> embedded member.
-    sysWin_B8 = CSysWin(0);
+    sysWin_B8 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
 
     // Fresh item index table -> embedded sub-object.
     sCrystalItemTable = 0;
@@ -389,12 +389,12 @@ void loadMCGetItemBoxFiles(CMCGetItemBox* box) {
 // then refresh the cursor widgets, the item-box info and the sys-win window.
 void updateMCGetItemBox(CMCGetItemBox* box) {
     if (box->field_4C == 0) return;
-    if (box->field_4D == 0) return;
+    if (box->field_4D == CMCGetItemBox::ITEM_BOX_STATE_CLOSED) return;
     switch (box->field_4D) {
-        case 1: openMCGetItemBoxPhase1(box); break;
-        case 2: openMCGetItemBoxPhase2(box); break;
-        case 4: closeMCGetItemBoxPhase1(box); break;
-        case 5: closeMCGetItemBoxPhase2(box);
+        case CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE1: openMCGetItemBoxPhase1(box); break;
+        case CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE2: openMCGetItemBoxPhase2(box); break;
+        case CMCGetItemBox::ITEM_BOX_STATE_CLOSE_PHASE1: closeMCGetItemBoxPhase1(box); break;
+        case CMCGetItemBox::ITEM_BOX_STATE_CLOSE_PHASE2: closeMCGetItemBoxPhase2(box);
     }
     box->layout40->Animate(0);
     box->subObj_58.Update();
@@ -410,7 +410,7 @@ void updateMCGetItemBox(CMCGetItemBox* box) {
 // -O4,s keeps the retail stmw r30 frame.
 void drawMCGetItemBox(CMCGetItemBox* box, nw4r::lyt::DrawInfo* di) {
     if (box->field_4C == 0) return;
-    if (box->field_4D == 0) return;
+    if (box->field_4D == CMCGetItemBox::ITEM_BOX_STATE_CLOSED) return;
     box->itemBox.DrawLayout(di);
     drawLayout(box->layout40, di, 0, 1);
     u8 active = box->sub_314.limit ? box->sub_314.limit : 1;
@@ -476,8 +476,8 @@ int CMCGetItemBox::isMCGetItemBoxGridMode() { return mField303; }
 // the item-box info and refresh both the layout text and the cursor widgets.
 // -O4,s keeps the retail stmw r28 frame.
 extern "C" void openMCGetItemBox(CMCGetItemBox* box, u16 arg, void* entries, u8 byte) {
-    if (box->field_4D != 0) return;
-    box->field_4D = 1;
+    if (box->field_4D != CMCGetItemBox::ITEM_BOX_STATE_CLOSED) return;
+    box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE1;
     box->mField55 = 0;
     box->field_300 = 0;
     // Signed lvalue keeps the constant negative (li r0,-1, not li r0,255).
@@ -501,8 +501,8 @@ extern "C" void openMCGetItemBox(CMCGetItemBox* box, u16 arg, void* entries, u8 
 // When the item-box widget is done (state 3), advance to state 4, detach the
 // helper widgets and advance the item-box state machine.
 void confirmMCGetItemBox(CMCGetItemBox* box) {
-    if (box->field_4D != 3) return;
-    box->field_4D = 4;
+    if (box->field_4D != CMCGetItemBox::ITEM_BOX_STATE_OPENED) return;
+    box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_CLOSE_PHASE1;
     box->mField55 = 0;
     box->subObj_58.SetVisible(0);
     box->subObj_70.SetVisible(0);
@@ -715,7 +715,7 @@ void openMCGetItemBoxSysWin(CMCGetItemBox* box) {
 // is inside the entry count, 1 otherwise.
 // -O4,s: -O4,s lowers the >= into the retail subfc carry chain.
 u32 getMCGetItemBoxPageState(CMCGetItemBox* box) {
-    if (box->field_4D == 0) return 0;
+    if (box->field_4D == CMCGetItemBox::ITEM_BOX_STATE_CLOSED) return 0;
     if ((s8)box->field_301 == -1) {
         // Retail lowers the place calc to a subfc/carry/subf chain.
         u32 v = (u16)CItemBlock_countEmpty(box->sub_314.pad_102);
@@ -774,7 +774,7 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* box) {
                     res = BdatTouchStringCell("MNU_skill",
                                         "help", r);
                 }
-                box->sysWin_B8.switchKindPane(0);
+                box->sysWin_B8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                 box->sysWin_B8.setKindContent(reinterpret_cast<char*>(res), 0);
                 box->sysWin_B8.applyKind(1);
                 box->sysWin_B8.openPhase1();
@@ -814,7 +814,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* box) {
 // finished, initialise the state/widgets and refresh the cursor.
 void openMCGetItemBoxPhase2(CMCGetItemBox* box) {
     if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
-        box->field_4D = 3;
+        box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPENED;
         box->mField55 = 1;
         box->subObj_58.SetVisible(1);
         box->subObj_70.SetVisible(1);
@@ -828,7 +828,7 @@ void openMCGetItemBoxPhase1(CMCGetItemBox* box) {
     if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans1, lbl_eu_80668BF0) != 0) {
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, false);
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, true);
-        box->field_4D = 2;
+        box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE2;
     }
 }
 
@@ -838,7 +838,7 @@ void closeMCGetItemBoxPhase1(CMCGetItemBox* box) {
     if (AnimRewindFrame((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, false);
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, true);
-        box->field_4D = 5;
+        box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_CLOSE_PHASE2;
     }
 }
 
@@ -847,7 +847,7 @@ void closeMCGetItemBoxPhase1(CMCGetItemBox* box) {
 void closeMCGetItemBoxPhase2(CMCGetItemBox* box) {
     if (AnimRewindFrame(box->animTrans1, lbl_eu_80668BF0) != 0) {
         box->mField55 = 1;
-        box->field_4D = 0;
+        box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_CLOSED;
         box->subObj_58.SetVisible(0);
     }
 }

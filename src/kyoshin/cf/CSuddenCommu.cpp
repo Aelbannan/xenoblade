@@ -126,7 +126,7 @@ __declspec(noinline) int CSuddenCommu::canStart() {
     if (field_14 != 0) return 0;
     bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
     if (voiceRes) return 0;
-    if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != 0) return 0;
+    if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
     if ((field_24 & 1) == 0) return 0;
     CGimmickGlobal* global = getUnk80664658();
@@ -426,7 +426,7 @@ void CSuddenCommu::rearmTimer() {
             } else if (field_14 == 0) {
                 bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
                 if (voiceRes) return;
-                if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != 0) return;
+                if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return;
                 if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return;
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
                 if (getUnk80664658()->mFlags & 2) return;

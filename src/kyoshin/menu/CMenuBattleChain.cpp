@@ -49,7 +49,7 @@ void waitForDrawDone();
  */
 CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 arg)
     : mScn(parent), mRegion(), mAnim0(0), mAnim1(0), mAnim2(0), mAnim3(0),
-      mAnim4(0), mField9C(0), mField9D(arg), mField9E(0) {}
+      mAnim4(0), mField9C(CMenuBattleChain::CHAIN_MENU_STATE_START), mField9D(arg), mField9E(0) {}
 
 /*
  * Complete-object destructor. The embedded layout-build region is destroyed
@@ -118,9 +118,9 @@ void CMenuBattleChain::Move() {
         return;
     }
     switch (mField9C) {
-    case 0:
+    case CMenuBattleChain::CHAIN_MENU_STATE_START:
         // Start of the chain: reset the frame counter and play anim0.
-        mField9C = 1;
+        mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM0_ADVANCE;
         mField9E = 0;
         mAnim0->SetFrame(lbl_eu_80668CB0);
         mLayout->UnbindAllAnimation();
@@ -130,9 +130,9 @@ void CMenuBattleChain::Move() {
         tickChainCounter(this);
         applyChainColorScheme(this);
         break;
-    case 1:
+    case CMenuBattleChain::CHAIN_MENU_STATE_ANIM0_ADVANCE:
         if (advanceAnimTransform(mAnim0, lbl_eu_80668CB4) != 0) {
-            mField9C = 2;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM1_ADVANCE;
             mAnim1->SetFrame(lbl_eu_80668CB0);
             mLayout->UnbindAllAnimation();
             mLayout->BindAnimation(mAnim1);
@@ -140,16 +140,16 @@ void CMenuBattleChain::Move() {
             mLayout->Animate(0);
         }
         break;
-    case 2:
+    case CMenuBattleChain::CHAIN_MENU_STATE_ANIM1_ADVANCE:
         if (advanceAnimTransform(mAnim1, lbl_eu_80668CB4) != 0) {
-            mField9C = 3;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_IDLE;
         }
         break;
-    case 3:
+    case CMenuBattleChain::CHAIN_MENU_STATE_IDLE:
         break;
-    case 4:
+    case CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN:
         if (advanceAnimTransform(mAnim2, lbl_eu_80668CB4) != 0) {
-            mField9C = 5;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_OUT;
             mAnim3->SetFrame(lbl_eu_80668CB0);
             mLayout->UnbindAllAnimation();
             mLayout->BindAnimation(mAnim3);
@@ -159,22 +159,22 @@ void CMenuBattleChain::Move() {
             applyChainColorScheme(this);
         }
         break;
-    case 5:
+    case CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_OUT:
         if (advanceAnimTransform(mAnim3, lbl_eu_80668CB4) != 0) {
-            mField9C = 3;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_IDLE;
         }
         break;
-    case 6:
+    case CMenuBattleChain::CHAIN_MENU_STATE_ANIM4_ADVANCE:
         if (advanceAnimTransform(mAnim4, lbl_eu_80668CB4) != 0) {
-            mField9C = 0;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_START;
         }
         break;
-    case 7:
+    case CMenuBattleChain::CHAIN_MENU_STATE_CANCEL_REWIND:
         if (AnimRewindFrame(mAnim0, lbl_eu_80668CB4) != 0) {
-            mField9C = 8;
+            mField9C = CMenuBattleChain::CHAIN_MENU_STATE_FINISHED;
         }
         break;
-    case 8:
+    case CMenuBattleChain::CHAIN_MENU_STATE_FINISHED:
         mField64 = 1;
         break;
     }
@@ -226,7 +226,7 @@ return CMenuBattleChain::sInstance;
 void requestCancelChain() {
 CMenuBattleChain* menu = CMenuBattleChain::sInstance;
     if (menu != NULL) {
-        menu->mField9C = 7;
+        menu->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CANCEL_REWIND;
         menu->mLayout->UnbindAllAnimation();
         menu->mLayout->BindAnimation(menu->mAnim0);
         menu->mLayout->SetAnimationEnable(menu->mAnim0, true);
@@ -241,21 +241,21 @@ CMenuBattleChain* menu = CMenuBattleChain::sInstance;
  */
 void CMenuBattleChain::switchChainType(u8 arg) {
     if (this->mField9D == arg) {
-        this->mField9C = 4;
+        this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN;
         this->mAnim2->SetFrame(lbl_eu_80668CB0);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim2);
         this->mLayout->SetAnimationEnable(this->mAnim2, true);
         this->mLayout->Animate(0);
     } else if (this->mField9D == 8 || arg == 8) {
-        this->mField9C = 4;
+        this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN;
         this->mAnim2->SetFrame(lbl_eu_80668CB0);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim2);
         this->mLayout->SetAnimationEnable(this->mAnim2, true);
         this->mLayout->Animate(0);
     } else {
-        this->mField9C = 6;
+        this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM4_ADVANCE;
         this->mAnim4->SetFrame(lbl_eu_80668CB0);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim4);

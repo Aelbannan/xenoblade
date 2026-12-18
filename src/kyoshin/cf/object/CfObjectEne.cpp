@@ -518,7 +518,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
         arts->unk46 = zero46;
         // simple attack classes (field_0x3C in {0,1}) without the 0x44 flag are
         // initialized through the record vtable and skipped
-        if ((u16)(arts->unk3C - 1) <= 1 && arts->unk44 == 0) {
+        if ((u16)(arts->unk3C - cf::CAttackParam::ARTS_ATK_TYPE_1) <= 1 && arts->unk44 == 0) {
             ((cf::CAttackParam*)arts)->clearArtsRecord();
             continue;
         }
@@ -607,7 +607,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
         atk->unk58 = 0;
         atk->unk5A = 0;
         atk->unk5C = 1;
-        atk->unk5E = 0;
+        atk->unk5E = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
         f32 g48 = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_48;
         f32 gauge;
         if (g48 == zero) {
@@ -666,8 +666,8 @@ void cf::CfObjectEne::applyEnemyReward() {
     // goto form blocks MWCC's unsigned range-check fusion
     // (cf. CfObjectPc.cpp CItemBlock_testKindFlag)
     int ok = 0;
-    if (bm->mChain.mHead.field_2 < 1) goto bmCheck;
-    if (0x18 < bm->mChain.mHead.field_2) goto bmCheck;
+    if (bm->mChain.mHead.field_2 < cf::CHAIN_STATE_LINK_SCAN) goto bmCheck;
+    if (cf::CHAIN_STATE_RELINK_18 < bm->mChain.mHead.field_2) goto bmCheck;
     ok = 1;
 bmCheck:
     if (ok != 0) return;

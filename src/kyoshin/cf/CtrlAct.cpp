@@ -79,7 +79,7 @@ void cf::CtrlAct::updateActMain() {
     {
         u8 rangeByte =
             (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-        if ((1 <= rangeByte && rangeByte <= 0x18) == 0) {
+        if ((cf::CHAIN_STATE_LINK_SCAN <= rangeByte && rangeByte <= cf::CHAIN_STATE_RELINK_18) == 0) {
             if (this->mPlayer->CfObject_getMoveSpeedRate() ==
                 0.0f) {
                 this->mField14 = 0.0f;
@@ -256,7 +256,7 @@ void cf::CtrlAct::updateActMain() {
         {
             u8 rangeByte2 =
                 (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-            if ((1 <= rangeByte2 && rangeByte2 <= 0x18) != 0
+            if ((cf::CHAIN_STATE_LINK_SCAN <= rangeByte2 && rangeByte2 <= cf::CHAIN_STATE_RELINK_18) != 0
                 && 3.0f > f28) {
                 int r = ((cf::CBattleManager*)cf::CBattleManager::getInstance())
                             ->mChain.ValidateTarget(this->mPlayer);
@@ -636,51 +636,51 @@ void cf::CtrlAct::parseActEntry() {
     }
     case 8:
         dispatchItemLoad(this->mPlayer, 0x80);
-        ctrlActSetupActionKind(this, 1, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE, 0);
         break;
     case 9:
         dispatchItemLoad(this->mPlayer, 0xc0);
-        ctrlActSetupActionKind(this, 2, entry.entry.b9);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, entry.entry.b9);
         break;
     case 10:
         dispatchItemLoad(this->mPlayer, 0x100);
-        ctrlActSetupActionKind(this, 3, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0);
         break;
     case 11:
         dispatchItemLoad(this->mPlayer, 0x140);
-        ctrlActSetupActionKind(this, 3, 5);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 5);
         break;
     case 12:
         dispatchItemLoad(this->mPlayer, 0x180);
-        ctrlActSetupActionKind(this, 3, 0xa);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0xa);
         break;
     case 13:
         dispatchItemLoad(this->mPlayer, 0x1c0);
         if (this->mPlayer->CBattleState_isStatusActive(0xb) != 0) {
-            ctrlActSetupActionKind(this, 0xa, 0);
+            ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B, 0);
         } else {
-            ctrlActSetupActionKind(this, 4, 0);
+            ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4, 0);
         }
         break;
     case 14:
         dispatchItemLoad(this->mPlayer, 0x200);
-        ctrlActSetupActionKind(this, 5, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE, 0);
         break;
     case 15:
         dispatchItemLoad(this->mPlayer, 0x240);
-        ctrlActSetupActionKind(this, 6, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION, 0);
         break;
     case 16:
         dispatchItemLoad(this->mPlayer, 0x280);
-        ctrlActSetupActionKind(this, 7, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC, 0);
         break;
     case 17:
         dispatchItemLoad(this->mPlayer, 0x2c0);
-        ctrlActSetupActionKind(this, 8, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE, 0);
         break;
     case 18:
         dispatchItemLoad(this->mPlayer, 0x300);
-        ctrlActSetupActionKind(this, 9, 0);
+        ctrlActSetupActionKind(this, CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_A, 0);
         break;
     case 19: {
         void* t = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
@@ -897,7 +897,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     if (isBattleEventKind3(atk->unk48) != 0) {
         if (this->mPlayer->unk1528 != 0) {
             u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-            if ((1 <= v && v <= 0x18) == 0) {
+            if ((cf::CHAIN_STATE_LINK_SCAN <= v && v <= cf::CHAIN_STATE_RELINK_18) == 0) {
                 if ((this->mPlayer->trailer.entry.flags & 0x1000) == 0
                     && this->mPlayer->unk1528 == atk->unk48) {
                     this->mPlayer->CBattleState_clearStatusId(this->mPlayer->unk1528);
@@ -925,7 +925,7 @@ int cf::CtrlAct::handleActKind() {
     // Positive-condition wrap (MWCC_CASES §798): retail lays the guard as
     // beq -> shared tail and the body inline; the early-return form inverts
     // the first branch.
-    if (this->mFlags58.mKind != 0) {
+    if (this->mFlags58.mKind != CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER) {
     // NOTE: retail materializes this mask with lis -> the real value is
     // 0x04000000, not 0x400.
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
@@ -960,36 +960,36 @@ int cf::CtrlAct::handleActKind() {
     // the state block, and kinds 9/0xA decay the action timer (resetting on
     // expiry).
     switch (this->mFlags58.mKind) {
-    case 0:
+    case CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER:
         setupActTimer(this);
         break;
-    case 1:
+    case CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE:
         progressPhase(this);
         break;
-    case 2:
+    case CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE:
         rotateActPose(this);
         break;
-    case 3:
+    case CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM:
         ctrlActState4Handler(this);
         break;
-    case 4:
+    case CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4:
         ctrlActHandleCase4Move(this);
         break;
-    case 5:
+    case CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE:
         testAimWobble(this);
         break;
-    case 6:
+    case CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION:
         stepActMotion(this);
         break;
-    case 7:
+    case CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC:
         loadActionSrc(this);
         break;
-    case 8:
+    case CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE:
         memset(&this->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
         break;
-    case 9:
-    case 0xa: {
+    case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_A:
+    case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B: {
         u32 local = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
@@ -1031,7 +1031,8 @@ int cf::CtrlAct::handleActKind() {
     f32 thresh = 0.009259259f * f138 * this->mField14 * 0.5f;
     thresh = thresh * thresh;
     u32 kind = this->mFlags58.mKind;
-    if (kind != 4 && kind != 0xa && mag2 < thresh) {
+    if (kind != CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4 &&
+        kind != CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B && mag2 < thresh) {
         close = 1;
     }
     ml::CVec3* pos2 = this->mPlayer->CfObject_getPosVector();
@@ -1861,14 +1862,14 @@ void ctrlActSetupActionKind(cf::CtrlAct* act, u32 kindParam, int param2) {
     // Retail lowers both ladders as switch-style compare cascades with the
     // case bodies grouped after the full test sequence.
     switch (act->mFlags58.mKind) {
-    case 3:
+    case CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM:
         act->mFlags58.mParam = param2;
         break;
-    case 4:
-    case 0xa:
+    case CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4:
+    case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B:
         act->mField54 = 2.0f;
         break;
-    case 2:
+    case CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE:
         switch (param2) {
         case 0x28:
             act->mFlags58.mParam = 5;
@@ -2009,10 +2010,10 @@ void snapFacingAng(cf::CtrlAct* self) {
     u32 kind = self->mFlags58.mKind;
     f32 f3 = 0.024543693f * ang;
     f32 f4, f2;
-    if (kind == 6) {
+    if (kind == CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION) {
         f4 = self->mField48 + gCtrlActFacingAnglePair[0];
         f2 = self->mField48 + gCtrlActFacingAnglePair[1];
-    } else if (kind == 5) {
+    } else if (kind == CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE) {
         f4 = self->mField48 + gCtrlActFacingAngles[0];
         f2 = self->mField48 + gCtrlActFacingAngles[1];
     }

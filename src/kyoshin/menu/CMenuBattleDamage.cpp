@@ -38,7 +38,7 @@
 //
 
 CMenuBattleDamage::CMenuBattleDamage(CScn* scene) : mScn(scene) {
-    mDamageType = 0;
+    mDamageType = CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT;
     mDamageDir = 0;
     mActiveCount = 0;
     mByte777 = 0;
@@ -155,7 +155,7 @@ void CMenuBattleDamage::Move() {
         screen.x = e.mScreenX;
         screen.z = zero;
 
-        CMenuBattleDamageActor* actor = findObjectById((int)e.mActorId);
+        CMenuBattleDamageActor* actor = static_cast<CMenuBattleDamageActor*>(findObjectById((int)e.mActorId));
         if (actor != 0) {
             const nw4r::math::VEC3* src;
             CMenuBattleDamageObjPos* obj = actor->vfn12C(0xfa);
@@ -374,7 +374,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& o = this->mEntries[i];
         if (o.mActive != 0) {
-            CMenuBattleDamageActor* a = findObjectById((int)o.mActorId);
+            CMenuBattleDamageActor* a = static_cast<CMenuBattleDamageActor*>(findObjectById((int)o.mActorId));
             if (a != 0 && (a->mActionSourceFlag & 2) != 0) {
                 aliveCount++;
             }
@@ -398,7 +398,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     screen.y = lbl_eu_80666F68;
     screen.z = lbl_eu_80666F68;
 
-    CMenuBattleDamageActor* actor = findObjectById((int)e.mActorId);
+    CMenuBattleDamageActor* actor = static_cast<CMenuBattleDamageActor*>(findObjectById((int)e.mActorId));
     u32 dirFlag = 0;
     if (actor != 0) {
         const nw4r::math::VEC3* src;
@@ -452,62 +452,62 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         pane->SetTranslate(screen);
 
         switch (this->mDamageType) {
-        case 0:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT:
             sprintf(buf8, "*");
             break;
-        case 1:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT:
             sprintf(buf8, "*");
             break;
-        case 2:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE:
             sprintf(buf8, "**");
             break;
         }
 
         ml::FixStr<32> buf; // 0x34
         switch (this->mDamageType) {
-        case 0:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case 1:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case 2:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case 3:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case 4:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_4:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xb));
             break;
-        case 5:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_5:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xc));
             break;
-        case 6:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_6:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xe));
             break;
-        case 7:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_7:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xd));
             break;
-        case 8:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_8:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xe));
             break;
-        case 9:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_9:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle",
                                      "MNU_battle", 0xd));
             break;
-        case 0xa:
+        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
         }
@@ -536,13 +536,13 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(false);
 
         const char* animName = "txt_hit";
-        if (this->mDamageType == 3) {
+        if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY) {
             animName = "txt_recovery";
-        } else if (this->mDamageType == 1) {
+        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT) {
             animName = "txt_dot";
-        } else if (this->mDamageType == 2) {
+        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE) {
             animName = "txt_spike";
-        } else if (this->mDamageType == 0xa) {
+        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD) {
             animName = "txt_add";
         } else {
             animName = "txt_hit";
@@ -565,8 +565,9 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         // numeric types, mAnim2 when the extra style flag is set.
         e.mUseBigLayout = 1;
         e.mSelectedAnim = e.mAnim1;
-        if (this->mDamageType == 2 || this->mDamageType == 1 ||
-            this->mDamageType == 0xa) {
+        if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE ||
+            this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT ||
+            this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD) {
             e.mSelectedAnim = e.mAnim0;
         }
         if (this->mSelectAnim2Flag != 0) {

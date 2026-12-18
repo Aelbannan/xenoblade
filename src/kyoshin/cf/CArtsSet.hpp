@@ -55,6 +55,73 @@ namespace cf {
         u32 unk78;
         float unk7C;
         float unk80;
+
+        enum ArtsType {
+            ARTS_ATK_TYPE_NONE = 0,
+            ARTS_ATK_TYPE_1 = 1,
+            ARTS_ATK_TYPE_2 = 2,
+            ARTS_ATK_TYPE_3 = 3,
+            ARTS_ATK_TYPE_4 = 4,
+            ARTS_ATK_TYPE_5 = 5,
+            ARTS_ATK_TYPE_6 = 6
+        };
+
+        enum RangeType {
+            ARTS_RANGE_TYPE_NORMAL = 0,
+            ARTS_RANGE_TYPE_CONE = 1,
+            ARTS_RANGE_TYPE_CONE_REVERSE = 2,
+            ARTS_RANGE_TYPE_DUAL_CONE = 3,
+            ARTS_RANGE_TYPE_RANGE = 4,
+            ARTS_RANGE_TYPE_SWEEP = 5,
+            ARTS_RANGE_TYPE_TARGET_RANGE = 6,
+            ARTS_RANGE_TYPE_ENUM_ONLY = 7
+        };
+
+        enum SpCond {
+            ARTS_COND_NONE = 0,
+            ARTS_COND_MOVE_FLAG_01 = 1,
+            ARTS_COND_MOVE_FLAG_04 = 2,
+            ARTS_COND_MOVE_FLAG_02 = 3,
+            ARTS_COND_ATTACKER_STATUS_C1 = 4,
+            ARTS_COND_TARGET_STATUS_10 = 5,
+            ARTS_COND_TARGET_STATUS_0F = 6,
+            ARTS_COND_SELF_TARGET = 7,
+            ARTS_COND_TARGET_HP_BELOW_POWER = 8,
+            ARTS_COND_TARGET_ACTOR_TYPE_PARTY = 9,
+            ARTS_COND_TARGET_ACTOR_TYPE_MECHON = 10,
+            ARTS_COND_CHAPTER_1 = 11,
+            ARTS_COND_CHAPTER_2 = 12,
+            ARTS_COND_CHAPTER_3 = 13,
+            ARTS_COND_CHAPTER_4 = 14,
+            ARTS_COND_CHAPTER_5 = 15,
+            ARTS_COND_CHAPTER_6 = 16,
+            ARTS_COND_CHAPTER_7 = 17,
+            ARTS_COND_CHAPTER_8 = 18,
+            ARTS_COND_CHAPTER_9 = 19,
+            ARTS_COND_CHAPTER_10 = 20,
+            ARTS_COND_CHAPTER_11 = 21,
+            ARTS_COND_CHAPTER_12 = 22,
+            ARTS_COND_CHAPTER_13 = 23,
+            ARTS_COND_HIT_RATE_LOW = 24,
+            ARTS_COND_MOVE_FLAG_04_PARTY = 25
+        };
+
+        enum SpProc {
+            ARTS_PROC_NONE = 0,
+            ARTS_PROC_EVENT_DEFAULT = 1,
+            ARTS_PROC_ARTS_GAUGE = 2,
+            ARTS_PROC_POWER_MOD = 3,
+            ARTS_PROC_HP_DAMAGE = 5,
+            ARTS_PROC_EVENT_DC = 6,
+            ARTS_PROC_EVENT_10_AREA = 7,
+            ARTS_PROC_EVENT_0F_AREA = 8,
+            ARTS_PROC_SPECIAL = 9,
+            ARTS_PROC_EVENT_C1 = 10,
+            ARTS_PROC_EVENT_10_ALLIES = 11,
+            ARTS_PROC_TENSION = 12,
+            ARTS_PROC_EVENT_10_SINGLE = 13
+        };
+
         // 0x84: vtable
 
         CAttackParam();

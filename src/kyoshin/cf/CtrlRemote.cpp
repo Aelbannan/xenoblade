@@ -1356,7 +1356,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = 0x25;
+        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1369,7 +1369,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = 0x25;
+        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1382,7 +1382,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = 0x25;
+        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1395,7 +1395,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = 0x25;
+        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);
@@ -1408,7 +1408,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.unk12 = 0;
         prm.unk14 = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = 0x25;
+        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getAnimModelId();
             player()->setAnimModeArgs(1, 0, -1, 1);

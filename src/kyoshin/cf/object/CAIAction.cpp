@@ -374,7 +374,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
     if (mOwner->CBattleState_isStatusActive(0xB) && !aiProbeStatus(mOwner, 0x1C0)) {
         cf::CAIActionSlot slot;
         slot.entry.b9 = 0x30;
-        slot.entry.b2 = 6;
+        slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         ringAppend(&slot);
         return 0;
     }
@@ -633,7 +633,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     }
 
     // Post-loop: optional target selection, then an extra filter.
-    if (out->entry.b2 != 0) {
+    if (out->entry.b2 != cf::CAIActionEntry::AI_ACTION_TARGET_NONE) {
         u32 r = targetQuery(out);
         out->unk00 = r;
         if (r == 0)
@@ -1257,7 +1257,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         }
                         // CAttackParam's u16 kind fields compare as int (cmpwi), as in
                         // CBattleManager; the skip form keeps the two compares unfolded.
-                        if (in->entry.b9 == 0x5A && (int)p->unk3C != 1 && (int)p->unk3C != 2)
+                        if (in->entry.b9 == 0x5A &&
+                            (int)p->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_1 &&
+                            (int)p->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_2)
                             continue;
                         *bp++ = i;
                         n++;
@@ -1290,8 +1292,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                             if (cost > mOwner->CActorParam_getArtsGauge())
                                 continue;
                         }
-                        if ((int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 1
-                            && (int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 2)
+                        if ((int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_1
+                            && (int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_2)
                             continue;
                         *bp++ = i;
                         n++;
@@ -1512,7 +1514,8 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
 
     cf::CAttackParam* tgt = in->unk18;
     int cls; // action-class tag, compared as int
-    if (tgt == 0 || (cls = tgt->unk3C) == 3 || cls == 4) {
+    if (tgt == 0 || (cls = tgt->unk3C) == cf::CAttackParam::ARTS_ATK_TYPE_3 ||
+        cls == cf::CAttackParam::ARTS_ATK_TYPE_4) {
         // Action-class filter: bytes 0xCB..0xCD or the 0x3B sentinel also
         // request the 0x400 flag.
         u8 byteD = in->entry.b9;
@@ -1522,7 +1525,7 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
         in->entry.flags = in->entry.flags | 0x400;
     }
 
-    if (in->entry.b2 == 0x25) {
+    if (in->entry.b2 == cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH) {
         return in->unk00;
     }
 
@@ -2292,14 +2295,15 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
     CfEnumListHolder it;
 
     // ---- first switch: target class ---------------------------------------
-    if (b6 == 2) {
+    if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ENEMY) {
         it.get()->appendObjectById(mOwner->getTargetId());
-    } else if (b6 == 7 || b6 == 9) {
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_A ||
+               b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_B) {
         u32 filter = 0x20;
         if (mOwner->unk64 & 0x4)
             filter = 0x80000000;
         it.get()->startEnumObjects(filter, 0);
-    } else if (b6 == 8) {
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ALLIES_EXCEPT_SELF) {
         // All allies except this actor.
         u32 filter = 0x20;
         if (mOwner->unk64 & 0x4)
@@ -2314,7 +2318,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
         }
         it.get()->removeMarked();
-    } else if (14 <= b6 && b6 <= 21) {
+    } else if (cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_FIRST <= b6 &&
+               b6 <= cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_LAST) {
         // Scan the singleton node list (reslist at +0xB28) for tag b6-13.
         getInstance();
         cf::CfObject* node = firstReslistB28();
@@ -2326,7 +2331,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             getInstance();
             node = nextReslistB28(node);
         }
-    } else if (b6 == 13) {
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (vision != 0 && vision->field_04 != 0) {
             it.get()->appendObjectById(vision->field_04);
@@ -2335,7 +2340,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(274)->unk10);
     } else {
         switch (b6) {
-        case 6:
+        case cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT:
             if (mOwner->CBattleState_isStatusActive(17)) {
                 it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
                 break;
@@ -2375,8 +2380,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
             break;
 
-        case 1:
-        case 10:
+        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE:
+        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE_FALLBACK:
             if (mOwner->CBattleState_isStatusActive(17)) {
                 it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
                 break;
@@ -2399,11 +2404,11 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
             break;
 
-        case 4:
+        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16:
             it.get()->startEnumObjects(16, 0);
             break;
 
-        case 5: {
+        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16_FIRST: {
             // Target of the first object in category 16.
             CfEnumListHolder it2;
             it2.get()->startEnumObjects(16, 0);
@@ -2414,7 +2419,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             break;
         }
 
-        case 11: {
+        case cf::CAIActionEntry::AI_ACTION_TARGET_SIDE: {
             // This actor plus every other member of its side.
             CfEnumListHolder it3;
             u32 filter = 0x20;
@@ -2430,7 +2435,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             break;
         }
 
-        case 12: {
+        case cf::CAIActionEntry::AI_ACTION_TARGET_VISION_A: {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (vision != 0 && vision->field_00 != 0) {
                 it.get()->appendObjectById(vision->field_00);
@@ -2438,7 +2443,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             break;
         }
 
-        case 34: {
+        case cf::CAIActionEntry::AI_ACTION_TARGET_FILTER_STATUS: {
             u32 filter = 0x80000000;
             if (mOwner->unk64 & 0x4)
                 filter = 0x20;

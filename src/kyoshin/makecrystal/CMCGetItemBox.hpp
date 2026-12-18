@@ -118,6 +118,15 @@ public:
     u8 field_305;                    // 0x305 (column; 0x306-0x307 is natural padding)
     nw4r::math::VEC3 mPageCursorPos; // 0x308 pic_pghole_on base translate (page 1)
     CMCItemBoxSub sub_314;           // 0x314
+
+    enum State {
+        ITEM_BOX_STATE_CLOSED = 0,
+        ITEM_BOX_STATE_OPEN_PHASE1 = 1,
+        ITEM_BOX_STATE_OPEN_PHASE2 = 2,
+        ITEM_BOX_STATE_OPENED = 3,
+        ITEM_BOX_STATE_CLOSE_PHASE1 = 4,
+        ITEM_BOX_STATE_CLOSE_PHASE2 = 5
+    };
 };
 
 // Free functions operating on the item-box widget. Their C++ mangled names

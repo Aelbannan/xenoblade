@@ -151,7 +151,7 @@ namespace cf{
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
             u8 phase = mChain.mHead.field_2;
-            bool active = (1 <= phase && phase <= 0x18);
+            bool active = (cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18);
             return active;
         }
 

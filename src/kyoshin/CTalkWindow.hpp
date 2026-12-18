@@ -76,6 +76,15 @@ public:
     u32   mWindowState;                     // 0xB0 window state
     u8    mVoiceEnable;                     // 0xB4 voice-enable flag // name-guess
     u8    _B5[3];                       // 0xB5
+
+    enum WindowState {
+        TALK_WINDOW_STATE_CLOSED = 0,
+        TALK_WINDOW_STATE_INTRO = 1,
+        TALK_WINDOW_STATE_MESSAGE = 2,
+        TALK_WINDOW_STATE_ADVANCE = 3,
+        TALK_WINDOW_STATE_ACCEPT_FADE = 4,
+        TALK_WINDOW_STATE_FADE_IN = 5
+    };
 }; // size: 0xB8
 
 // Page-pane names indexed by CTalkWindow::mPageIndex (retail .data +0x00).

@@ -301,7 +301,7 @@ void UI_PassiveSkillInit::stepMode1() {
 // null accessor).
 UI::CPassiveSkillInfo::CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0), mpAnimTrans2(0),
-      mState(0), field_19(1), field_1A(1), field_1B(1), field_1C(lbl_eu_80668904), mInit(0) {}
+      mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), field_19(1), field_1A(1), field_1B(1), field_1C(lbl_eu_80668904), mInit(0) {}
 
 // Member destruction of CPassiveSkillLine::mInfo must stay a real `bl` to this
 // empty body (retail keeps a __dt__ reloc at +0x34 of the Line dtor); MWCC's
@@ -418,22 +418,22 @@ void UI::CPassiveSkillInfo::dispatch() {
         return;
     }
     switch (info->mState) {
-    case 1:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPEN_START:
         info->stepToState2();
         break;
-    case 2:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPEN_ANIM:
         info->stepToState3B();
         break;
-    case 4:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_CLOSE_START:
         info->stepToState5();
         break;
-    case 5:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_CLOSE_ANIM:
         info->stepToState0();
         break;
-    case 6:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_ADVANCE:
         (reinterpret_cast<UI::CPassiveSkillInfo*>(info))->stepToState3();
         break;
-    case 7:
+    case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_REWIND:
         (reinterpret_cast<UI::CPassiveSkillInfo*>(info))->stepToState3Alt();
         break;
     }
@@ -475,7 +475,7 @@ void UI::CPassiveSkillInfo::releaseBoth() {
 // bind and enable the +0xC animation transform on the layout at +0x8.
 void UI::CPassiveSkillInfo::bindAnim0() {
     UI::CPassiveSkillInfo* obj = this;
-    obj->mState = 1;
+    obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPEN_START;
     obj->field_19 = 0;
     obj->field_1A = 0;
     obj->mpLayout->BindAnimation(obj->mpAnimTrans0);
@@ -486,7 +486,7 @@ void UI::CPassiveSkillInfo::bindAnim0() {
 // animation transform.
 void UI::CPassiveSkillInfo::bindAnim1() {
     UI::CPassiveSkillInfo* obj = this;
-    obj->mState = 4;
+    obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_CLOSE_START;
     obj->field_19 = 0;
     obj->field_1A = 0;
     obj->mpLayout->BindAnimation(obj->mpAnimTrans1);
@@ -497,7 +497,7 @@ void UI::CPassiveSkillInfo::bindAnim1() {
 // +0x14 animation transform on the layout at +0x8.
 void UI::CPassiveSkillInfo::bindState6() {
     UI::CPassiveSkillInfo* obj = this;
-    obj->mState = 6;
+    obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_ADVANCE;
     obj->field_19 = 0;
     obj->mpLayout->BindAnimation(obj->mpAnimTrans2);
     obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans2, 1);
@@ -506,7 +506,7 @@ void UI::CPassiveSkillInfo::bindState6() {
 // Cursor step: same as CPassiveSkillStep_bindState6 but with state 7.
 void UI::CPassiveSkillInfo::bindState7() {
     UI::CPassiveSkillInfo* obj = this;
-    obj->mState = 7;
+    obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_REWIND;
     obj->field_19 = 0;
     obj->mpLayout->BindAnimation(obj->mpAnimTrans2);
     obj->mpLayout->SetAnimationEnable(obj->mpAnimTrans2, 1);
@@ -813,7 +813,7 @@ void UI::CPassiveSkillInfo::setRootPos(nw4r::math::VEC3 pos) {
 void UI::CPassiveSkillInfo::stepToState2() {
     UI::CPassiveSkillInfo* obj = this;
     if (advanceAnimTransform(obj->mpAnimTrans0, 1.0f) != 0) {
-        obj->mState = 2;
+        obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPEN_ANIM;
         obj->field_1A = 1;
         obj->mpLayout->Animate(0);
         obj->mpLayout->UnbindAnimation(obj->mpAnimTrans0);
@@ -827,7 +827,7 @@ void UI::CPassiveSkillInfo::stepToState2() {
 void UI::CPassiveSkillInfo::stepToState3B() {
     UI::CPassiveSkillInfo* obj = this;
     if (advanceAnimTransform(obj->mpAnimTrans1, 1.0f) != 0) {
-        obj->mState = 3;
+        obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPENED;
         obj->field_19 = 1;
         obj->mpLayout->Animate(0);
         obj->mpLayout->UnbindAnimation(obj->mpAnimTrans1);
@@ -841,7 +841,7 @@ void UI::CPassiveSkillInfo::stepToState3B() {
 void UI::CPassiveSkillInfo::stepToState5() {
     UI::CPassiveSkillInfo* obj = this;
     if (AnimRewindFrame(obj->mpAnimTrans1, 1.0f) != 0) {
-        obj->mState = 5;
+        obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_CLOSE_ANIM;
         obj->field_1A = 1;
         obj->mpLayout->Animate(0);
         obj->mpLayout->UnbindAnimation(obj->mpAnimTrans1);
@@ -855,7 +855,7 @@ void UI::CPassiveSkillInfo::stepToState5() {
 void UI::CPassiveSkillInfo::stepToState0() {
     UI::CPassiveSkillInfo* obj = this;
     if (AnimRewindFrame(obj->mpAnimTrans0, 1.0f) != 0) {
-        obj->mState = 0;
+        obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE;
         obj->field_19 = 1;
         obj->mpLayout->Animate(0);
         obj->mpLayout->UnbindAnimation(obj->mpAnimTrans0);
@@ -867,7 +867,7 @@ void UI::CPassiveSkillInfo::stepToState0() {
 // then copy the anim transform's current frame into the +0x1C float.
 void UI::CPassiveSkillInfo::stepToState3() {
     if (advanceAnimTransform(mpAnimTrans2, 1.0f) != 0) {
-        mState = 3;
+        mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPENED;
         field_19 = 1;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mpAnimTrans2);
@@ -879,7 +879,7 @@ void UI::CPassiveSkillInfo::stepToState3() {
 // helper (AnimRewindFrame).
 void UI::CPassiveSkillInfo::stepToState3Alt() {
     if (AnimRewindFrame(mpAnimTrans2, 1.0f) != 0) {
-        mState = 3;
+        mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPENED;
         field_19 = 1;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mpAnimTrans2);
@@ -991,7 +991,7 @@ void UI::CPassiveSkillLine::setSlotNamePanes(u8 index) {
 // cursor, the +0x178 CCur18, and finally memsets the +0x20.0xE7 region.
 UI::CPassiveSkillLine::CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArg(accessor), field_8(0), field_C(0), field_10(0), field_14(0), field_18(0), field_1C(0),
-      field_E8(0), field_E9(1), field_F2(0), field_F3(0), field_F4(0), field_F5(0),
+      field_E8(UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE), field_E9(1), field_F2(0), field_F3(0), field_F4(0), field_F5(0),
       field_F6(0), field_F7(0), field_F8(0), field_F9(0), field_FA(0), field_FD(0),
       field_FE(0), field_100(lbl_eu_80668904), field_11D(0), field_11E(0), field_11F(0),
       mInfo(0), mSlotCur(0), mpSysWin(0), mCur(0) {
@@ -1136,46 +1136,46 @@ void UI::CPassiveSkillLine::update() {
         return;
     }
     switch (field_E8) {
-    case 1:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPEN:
         maybeEnterState2();
         break;
-    case 2:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPEN_PENDING:
         stepOpenTo5();
         break;
-    case 5:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED:
         advanceAnimTransform(field_14, 1.0f);
         break;
-    case 6:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSING:
         stepToState7();
         break;
-    case 7:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_PENDING:
         resetToState0();
         break;
-    case 8:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_8:
         stepState8();
         break;
-    case 9:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_9:
         stepState6();
         break;
-    case 3:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_3:
         stepState4();
         break;
-    case 4:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_4:
         stepState3();
         break;
-    case 0xD:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_D:
         stepState14();
         break;
-    case 0xE:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_E:
         stepState9();
         break;
-    case 0xA:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_A:
         stepStateB();
         break;
-    case 0xB:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_B:
         stepStateC();
         break;
-    case 0x10:
+    case UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_REQUEST:
         closeMoveCur();
         break;
     }
@@ -1263,7 +1263,7 @@ u32 UI::CPassiveSkillLine::isBusy() {
 // CPassiveSkillLine::refreshSkillCell's state-0 arm) and refreshes the SP summary.
 void UI::CPassiveSkillLine::openRefresh() {
     UI::CPassiveSkillLine* line = this;
-    line->field_E8 = 1;
+    line->field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPEN;
     line->field_E9 = 0;
     line->field_8->BindAnimation(line->field_C);
     line->field_8->SetAnimationEnable(line->field_C, 1);
@@ -1353,7 +1353,7 @@ void UI::CPassiveSkillLine::openRefresh() {
 // push 0xff into the +0x3C info region. C linkage so the call reloc from
 // CPassiveSkill_close is the plain retail name.
 void UI::CPassiveSkillLine::startClose() {
-    field_E8 = 6;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSING;
     field_E9 = 0;
     field_8->UnbindAnimation(field_14);
     field_8->BindAnimation(field_C);
@@ -1368,7 +1368,7 @@ void UI::CPassiveSkillLine::startClose() {
 // clear the +0xF5/+0xF6 and +0xFD/+0xFE flags and run the line update steps.
 void UI::CPassiveSkillLine::incCharIdx() {
     UI::CPassiveSkillLine* line = this;
-    if (line->field_E8 == 0xF) {
+    if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         return;
     }
     u8 fresh = code80135FDC_getByte_64077();
@@ -1395,7 +1395,7 @@ void UI::CPassiveSkillLine::incCharIdx() {
 // the +0xF5/+0xF6 and +0xFD/+0xFE flags and run the line update steps. C linkage so
 // the call reloc from the +0x28 thunk is plain.
 void UI::CPassiveSkillLine::decCharIdx() {
-    if (field_E8 == 0xF) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         return;
     }
     u8 fresh = code80135FDC_getByte_64077();
@@ -1436,21 +1436,21 @@ void UI::CPassiveSkillLine::cursorDown() {
         }
         return;
     }
-    if (line->field_E8 == 5) {
+    if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         u8 v = (u8)(line->field_F6 - 1);
         line->field_F6 = v;
         if ((s8)v < 0) {
             line->field_F6 = 5;
         }
         line->updateStatePanes();
-    } else if (line->field_E8 == 0xC) {
+    } else if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         u8 v = (u8)(line->field_FE - 1);
         line->field_FE = v;
         if ((s8)v < 0) {
             line->field_FE = 4;
         }
         line->updateStatePanes();
-    } else if (line->field_E8 == 0xF) {
+    } else if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         u8 v = (u8)(line->field_F8 - 1);
         line->field_F8 = v;
         if ((s8)v < 0) {
@@ -1479,21 +1479,21 @@ void UI::CPassiveSkillLine::cursorUp() {
         }
         return;
     }
-    if (field_E8 == 5) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         u8 v = (u8)(field_F6 + 1);
         field_F6 = v;
         if ((s8)v >= 6) {
             field_F6 = 0;
         }
         updateStatePanes();
-    } else if (field_E8 == 0xC) {
+    } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         u8 v = (u8)(field_FE + 1);
         field_FE = v;
         if ((s8)v >= 5) {
             field_FE = 0;
         }
         updateStatePanes();
-    } else if (field_E8 == 0xF) {
+    } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         u8 v = (u8)(field_F8 + 1);
         field_F8 = v;
         if ((s8)v >= 5) {
@@ -1517,7 +1517,7 @@ void UI::CPassiveSkillLine::cursorRight() {
     if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
         return;
     }
-    if (line->field_E8 == 5) {
+    if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         switch ((s8)line->field_F5) {
         case 0:
             line->field_F5 = 1;
@@ -1546,7 +1546,7 @@ void UI::CPassiveSkillLine::cursorRight() {
             break;
         }
         line->updateStatePanes();
-    } else if (line->field_E8 == 0xC) {
+    } else if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         u8 v = (u8)(line->field_F2 - 1);
         switch ((s8)line->field_FD) {
         case 0:
@@ -1583,7 +1583,7 @@ void UI::CPassiveSkillLine::cursorRight() {
             break;
         }
         line->updateStatePanes();
-    } else if (line->field_E8 == 0xF) {
+    } else if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         switch ((s8)line->field_F7) {
         case 0:
             line->field_F7 = 1;
@@ -1627,7 +1627,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
     if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
         return;
     }
-    if (field_E8 == 5) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         switch ((s8)field_F5) {
         case 0:
             field_F5 = 2;
@@ -1656,7 +1656,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
             break;
         }
         updateStatePanes();
-    } else if (field_E8 == 0xC) {
+    } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         u8 v = (u8)(field_F2 - 1);
         switch ((s8)field_FD) {
         case 0:
@@ -1693,7 +1693,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
             break;
         }
         updateStatePanes();
-    } else if (field_E8 == 0xF) {
+    } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         switch ((s8)field_F7) {
         case 0:
             field_F7 = 2;
@@ -1735,10 +1735,10 @@ void UI::CPassiveSkillLine::closeDispatch() {
     if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
         return;
     }
-    if (field_E8 == 5) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         enterState8();
         playUISound(0x6d);
-    } else if (field_E8 == 0xC) {
+    } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         enterState3();
         playUISound(0x6d);
     }
@@ -1827,7 +1827,7 @@ void UI::CPassiveSkillLine::handleInput() {
         }
         return;
     }
-    if (field_E8 == 5) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         // SP-summary refresh: if the stored total still matches the current
         // one there is nothing to update.
         u8 ch = GetCollectedFlagByte(field_F3);
@@ -1841,7 +1841,7 @@ void UI::CPassiveSkillLine::handleInput() {
         playUISound(0x12);
         return;
     }
-    if (field_E8 == 12) {
+    if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         if (isLearned() != 0) {
             if (isOccupied() != 0) {
                 CPassiveSkillLine_confirmAcquire(this);
@@ -1854,7 +1854,7 @@ void UI::CPassiveSkillLine::handleInput() {
         playUISound(5);
         return;
     }
-    if (field_E8 != 15) {
+    if (field_E8 != UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         return;
     }
     if (this->getCellFlag() == 0) {
@@ -1876,7 +1876,7 @@ void UI::CPassiveSkillLine::handleInput() {
                                        "skill", slot->word);
             field_11F = itemCat;
             if (itemCat == 0x85 || itemCat == 0x84) {
-                field_E8 = 0x10;
+                field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_REQUEST;
                 field_11E = 0;
                 char* msgA = BdatTouchStringCell("MNU_passive",
                                            "name",
@@ -1926,7 +1926,7 @@ void UI::CPassiveSkillLine::learnedClose() {
             reinterpret_cast<CSysWin*>(mpSysWin)->advancePhase3();
         }
     } else {
-        if (field_E8 == 15) {
+        if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
             enterStateA();
             playUISound(6);
         }
@@ -1963,7 +1963,7 @@ void CPassiveSkillLine_confirmAcquire(void* rawObj) {
             return;
         }
     }
-    if (obj->field_E8 != 12) {
+    if (obj->field_E8 != UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         return;
     }
     u8 ch = GetCollectedFlagByte(obj->field_F3);
@@ -2002,7 +2002,7 @@ void CPassiveSkillLine_confirmAcquire(void* rawObj) {
         char* msgB;
         char* msgC;
         if (itemCat == 0x85 && count <= 1) {
-            obj->field_E8 = 0x10;
+            obj->field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_REQUEST;
             obj->field_11E = 1;
             msgA = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1a);
@@ -2011,7 +2011,7 @@ void CPassiveSkillLine_confirmAcquire(void* rawObj) {
             msgC = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1d);
         } else if (itemCat == 0x84 && count <= 1) {
-            obj->field_E8 = 0x10;
+            obj->field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_REQUEST;
             msgA = BdatTouchStringCell("MNU_passive",
                                  "name", 0x1b);
             msgB = BdatTouchStringCell("MNU_passive",
@@ -2050,7 +2050,7 @@ void UI::CPassiveSkillLine::syswinAdvance() {
 
 void UI::CPassiveSkillLine::maybeEnterState2() {
     if (mInfo.field_1A != 0) {
-        field_E8 = 2;
+        field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPEN_PENDING;
     }
 }
 
@@ -2070,7 +2070,7 @@ static inline nw4r::math::VEC3 scaledPanePos(nw4r::lyt::Pane* pane, nw4r::lyt::P
 
 void UI::CPassiveSkillLine::stepOpenTo5() {
     if (advanceAnimTransform(field_C, 1.0f) != 0) {
-        field_E8 = 5;
+        field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED;
         field_E9 = 1;
         field_8->Animate(0);
         field_8->UnbindAnimation(field_C);
@@ -2093,7 +2093,7 @@ void UI::CPassiveSkillLine::stepOpenTo5() {
 // C linkage so the emitted symbol is the plain retail name.
 void UI::CPassiveSkillLine::stepToState7() {
     if (AnimRewindFrame(field_C, 1.0f) != 0) {
-        field_E8 = 7;
+        field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_PENDING;
         field_8->Animate(0);
         field_8->UnbindAnimation(field_C);
     }
@@ -2105,7 +2105,7 @@ void UI::CPassiveSkillLine::resetToState0() {
     if (mInfo.field_19 == 0) {
         return;
     }
-    field_E8 = 0;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE;
     field_E9 = 1;
 }
 
@@ -2141,7 +2141,7 @@ void UI::CPassiveSkillLine::stepState8() {
 void UI::CPassiveSkillLine::stepState6() {
     if (advanceAnimTransform(field_1C, 1.0f) != 0) {
         if (mInfo.field_19 != 0) {
-            field_E8 = 0xC;
+            field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C;
             field_E9 = 1;
             field_18->Animate(0);
             field_18->UnbindAnimation(field_1C);
@@ -2178,7 +2178,7 @@ void UI::CPassiveSkillLine::stepState4() {
 // layout animation always advances and the update tail runs.
 void UI::CPassiveSkillLine::stepState3() {
     if (AnimRewindFrame(field_10, 1.0f) != 0 && mInfo.field_19 != 0) {
-        field_E8 = 5;
+        field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED;
         field_E9 = 1;
         field_8->Animate(0);
         field_8->UnbindAnimation(field_10);
@@ -2222,7 +2222,7 @@ void UI::CPassiveSkillLine::stepState14() {
 void UI::CPassiveSkillLine::stepState9() {
     if (AnimRewindFrame(field_10, 1.0f) != 0) {
         if (mInfo.field_19 != 0) {
-            field_E8 = 0xF;
+            field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED;
             field_E9 = 1;
             field_8->Animate(0);
             field_8->UnbindAnimation(field_10);
@@ -2259,7 +2259,7 @@ void UI::CPassiveSkillLine::stepStateB() {
 void UI::CPassiveSkillLine::stepStateC() {
     if (advanceAnimTransform(field_1C, 1.0f) != 0) {
         if (mInfo.field_19 != 0) {
-            field_E8 = 0xC;
+            field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C;
             field_E9 = 1;
             field_18->Animate(0);
             field_18->UnbindAnimation(field_1C);
@@ -2275,9 +2275,9 @@ void UI::CPassiveSkillLine::stepStateC() {
 void UI::CPassiveSkillLine::closeMoveCur() {
     if (mpSysWin != 0 && reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
         if (field_11E == 1) {
-            field_E8 = 0xC;
+            field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C;
         } else {
-            field_E8 = 0xF;
+            field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED;
         }
         field_11D = 1;
         nw4r::math::VEC3 pos;
@@ -2293,7 +2293,7 @@ void UI::CPassiveSkillLine::closeMoveCur() {
 // then unbind the +0x14 transform and bind/enable the +0x10 one; step the embedded
 // skill-info cursor at +0x120 and push 0xff into the +0x3C info region.
 void UI::CPassiveSkillLine::enterState8() {
-    field_E8 = 8;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_8;
     field_E9 = 0;
     field_8->Animate(0);
     field_8->UnbindAnimation(field_14);
@@ -2308,7 +2308,7 @@ void UI::CPassiveSkillLine::enterState8() {
 // embedded cursor at +0x120 (layout-compatible with CPassiveSkillCur: Layout* at
 // +0x8).
 void UI::CPassiveSkillLine::enterState4() {
-    field_E8 = 4;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_4;
     field_8->BindAnimation(field_10);
     field_8->SetAnimationEnable(field_10, 1);
     (mInfo).setNameMsg135();
@@ -2319,7 +2319,7 @@ void UI::CPassiveSkillLine::enterState4() {
 // cursor at +0x120 (the embedded CPassiveSkillInfo) and push 0xff into the +0x3C info region
 // via CPassiveSkillRegion_syncSlotPanes.
 void UI::CPassiveSkillLine::enterState3() {
-    field_E8 = 3;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_3;
     field_E9 = 0;
     field_18->BindAnimation(field_1C);
     field_18->SetAnimationEnable(field_1C, 1);
@@ -2331,7 +2331,7 @@ void UI::CPassiveSkillLine::enterState3() {
 // animation transform on the +0x18 layout, refresh the skill-name pane on the embedded
 // cursor at +0x120, then run the line update tail.
 void UI::CPassiveSkillLine::enterState9() {
-    field_E8 = 9;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_9;
     field_18->BindAnimation(field_1C);
     field_18->SetAnimationEnable(field_1C, 1);
     mInfo.setNameMsg136();
@@ -2340,7 +2340,7 @@ void UI::CPassiveSkillLine::enterState9() {
 
 // Skill-menu state step: same shape as CPassiveSkillLine::enterState3 but with menu state 0xD.
 void UI::CPassiveSkillLine::enterStateD() {
-    field_E8 = 0xD;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_D;
     field_E9 = 0;
     field_18->BindAnimation(field_1C);
     field_18->SetAnimationEnable(field_1C, 1);
@@ -2352,7 +2352,7 @@ void UI::CPassiveSkillLine::enterStateD() {
 // animation transform on the +0x18 layout, then run the skill-info update, the
 // state-0xB helper and the line update tail.
 void UI::CPassiveSkillLine::enterStateB() {
-    field_E8 = 0xB;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_B;
     field_18->BindAnimation(field_1C);
     field_18->SetAnimationEnable(field_1C, 1);
     mInfo.toggleNamePanes();
@@ -2365,7 +2365,7 @@ void UI::CPassiveSkillLine::enterStateB() {
 // skill-info cursor at +0x120 (state-6 step) and push 0xff into the +0x3C info region
 // via CPassiveSkillRegion_syncSlotPanes.
 void UI::CPassiveSkillLine::enterStateA() {
-    field_E8 = 0xA;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_A;
     field_E9 = 0;
     field_8->BindAnimation(field_10);
     field_8->SetAnimationEnable(field_10, 1);
@@ -2377,7 +2377,7 @@ void UI::CPassiveSkillLine::enterStateA() {
 // +0x10 animation transform on the +0x8 layout, then run the skill-info update and the
 // line update tail.
 void UI::CPassiveSkillLine::enterState14() {
-    field_E8 = 14;
+    field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_E;
     field_8->BindAnimation(field_10);
     field_8->SetAnimationEnable(field_10, 1);
     mInfo.toggleNamePanes();
@@ -3011,7 +3011,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
 void UI::CPassiveSkillLine::updateStatePanes() {
     char buf[0x50];
 
-    if (field_E8 <= 5) {
+    if (field_E8 <= UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
     // States 1..5.
     if ((s8)field_F6 == 0) {
         sprintf(buf, "pic_cat%02d", (s8)field_F5 + 1);
@@ -3087,7 +3087,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
     setCellMessage(0, (s8)field_F5, 0);
         return;
     }
-    if (field_E8 <= 0xC) {
+    if (field_E8 <= UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
 // States 6..0xC: rebuild the +0xFD/+0xFE pane pair and sweep the
 // character's field_EA category table.
 sprintf(buf, "pic_icbs_pt%02d_%02d", (s8)field_FD + 1,
@@ -3450,7 +3450,7 @@ void UI::CPassiveSkill::loadSkillData() {
         (mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(), "common/jp/bdat_menu_psv.bin",
         (IWorkEvent*)obj, 0, 0);
 
-    obj->mSysWin = CSysWin(2);
+    obj->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
     obj->mSysWin.loadSystemArc();
     for (u8 i = 1; i <= 0x15; i++) {
         u8 ch = (u8)(i + 0x28);
@@ -3604,7 +3604,7 @@ int UI::CPassiveSkill::getActiveIfBusy() {
 // Flag helper: 1 when the byte at +0x110 is >= 8.
 u32 UI::CPassiveSkill::cellAtLeast8() {
     UI::CPassiveSkill* obj = this;
-    return (u32)obj->mLine.field_E8 >= 8;
+    return (u32)obj->mLine.field_E8 >= UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_8;
 }
 
 // Open the skill menu: lazily attach the +0x1B8 CSysWin sub-object pointer at
@@ -3638,7 +3638,7 @@ void UI::CPassiveSkill::confirm() {
     // Menu-open helper: a learned skill cell (marker 15) updates the +0x28
     // sub-object directly; otherwise the CSysWin window state picks between
     // the two update paths.
-    if (skill->mLine.field_E8 == 15) {
+    if (skill->mLine.field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         skill->mLine.learnedClose();
     } else if (skill->mSysWin.isOpened() != 0) {
         skill->mLine.syswinAdvance();
@@ -3717,7 +3717,7 @@ s32 UI::CPassiveSkill::isSyswinOrLearned() {
         return 1;
     }
     // Otherwise report whether the skill cell at +0x110 holds the "learned" marker (15).
-    return (obj->mLine.field_E8 == 15) ? 1 : 0;
+    return (obj->mLine.field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) ? 1 : 0;
 }
 
 // This +0x1B8 this-adjusting thunk is a linker symbol in retail (0x8 bytes: load

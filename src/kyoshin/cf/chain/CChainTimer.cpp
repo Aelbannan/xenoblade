@@ -376,8 +376,8 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
         // constant-first `1 <= v` keeps retail's two standalone cmplwi
         // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
         int inRange = 0;
-        if (1 <= v) {
-            if (v <= 0x18)
+        if (cf::CHAIN_STATE_LINK_SCAN <= v) {
+            if (v <= cf::CHAIN_STATE_RELINK_18)
                 inRange = 1;
         }
         if (inRange != 0) {
@@ -415,7 +415,7 @@ int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) {
                 cf::CAttackParam* artsParam =
                     (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), cnt);
                 if (checkArtsFull(artsParam, obj, -2) == 0)
-                    res = (artsParam->unk5E == 2);
+                    res = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
                 else
                     res = 0;
             }
@@ -488,7 +488,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
                 if (checkArtsFull(artsParam, obj, -2) != 0)
                     skip = 0;
                 else
-                    skip = (artsParam->unk5E == 2);
+                    skip = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
             }
             if (skip != 0) continue;
             int res;
@@ -518,7 +518,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
             if (checkArtsFull(artsParam, obj, -2) != 0)
                 skip = 0;
             else
-                skip = (artsParam->unk5E == 2);
+                skip = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
         }
         if (skip != 0) continue;
         int res;

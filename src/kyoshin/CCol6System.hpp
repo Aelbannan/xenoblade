@@ -57,6 +57,15 @@ public:
     /* 0x122 */ u8 mPad122[2];             // retail pads to 0x124
     /* 0x124 */ CCur18 mCur18;
     /* 0x13C */ CScrollBar mScrollBar;
+
+    enum State {
+        COL6_HINT_STATE_START = 0,
+        COL6_HINT_STATE_SLIDE_IN = 1,
+        COL6_HINT_STATE_SHOW_LABEL = 2,
+        COL6_HINT_STATE_HANDOFF = 3,
+        COL6_HINT_STATE_SLIDE_OUT = 4,
+        COL6_HINT_STATE_PICK_TARGET = 5
+    };
 };
 
 

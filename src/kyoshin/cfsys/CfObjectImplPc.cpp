@@ -141,7 +141,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 u32 id = *mActor->CActorState::unk4->getStateData();
                 if (testActorStatus(mActor, &id, 6) != 0) {
                     cf::CAIActionSlot rec;
-                    rec.entry.b2 = 6;
+                    rec.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
                     rec.entry.b9 = 6;
                     rec.entry.flags = 0;
                     rec.unk12 = 0;
@@ -771,7 +771,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    if (reqParam->field_A != 0x12) {
+    if (reqParam->field_A != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
         goto L_tail;
     }
     do {
@@ -1033,7 +1033,7 @@ L_tail:
     if ((void*)me != (void*)cf::CfGameManager::getPlayer(0)) {
         return;
     }
-    if (reqParam->field_A != 0x12) {
+    if (reqParam->field_A != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
         return;
     }
     if (strcmp(reqParam->field_1C, "INPUT") != 0) {

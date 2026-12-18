@@ -1043,7 +1043,7 @@ void CModelDispEquip::driveRequest(void*, CfMoveParam*) {}
 // Retail symbol is unmangled (global), so the free function has C linkage.
 void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
     CActParamHolder* holder = &actParamHolder;
-    if (cmd->field_A == 2) {
+    if (cmd->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
         int val = 0xb;
         u8 c = cmd->field_1C[0];
         if ((u8)(c - '0') <= 9)
@@ -1064,7 +1064,7 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
                 }
             }
         }
-    } else if (cmd->field_A == 3) {
+    } else if (cmd->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
         // effect declared before the index for retail scratch coloring.
         CSchedule* effect;
         for (u8 i = 0; i < 2; i++) {

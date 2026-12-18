@@ -183,7 +183,7 @@ void Col6_ReserveBoxSlot_D3A0() {
 // null PTMF slots; the body only initializes this class's own members.
 CCol6Hint::CCol6Hint(CProcess* parent)
     : mParentPtr(parent), mField88(0), mField90(0), mField94(0), mFlag98(0),
-      mState(0), mHintCount(0), mCursorRow(0), mTopRow(0), mCur18(0),
+      mState(CCol6Hint::COL6_HINT_STATE_START), mHintCount(0), mCursorRow(0), mTopRow(0), mCur18(0),
       mScrollBar(0) {
     memset(mHintIds, 0, 0x80);
 }
@@ -252,18 +252,18 @@ void CCol6Hint::Move() {
         return;
     }
     switch (mState) {
-        case 0:
-            mState = 1;
+        case CCol6Hint::COL6_HINT_STATE_START:
+            mState = CCol6Hint::COL6_HINT_STATE_SLIDE_IN;
             playUISound(0x6d);
             break;
 
-        case 1:
+        case CCol6Hint::COL6_HINT_STATE_SLIDE_IN:
             // Wait for the out anim to finish, then swap both anims and
             // kick the scroll bar in (open sound).
             if (advanceAnimTransform(mField90, 1.0f) == 0) break;
             mLayout->SetAnimationEnable(mField90, 0);
             mLayout->SetAnimationEnable(mField94, 1);
-            mState = 2;
+            mState = CCol6Hint::COL6_HINT_STATE_SHOW_LABEL;
             {
                 ml::CVec3 vec3(-118.0f, 108.0f, 0.0f);
                 mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(&vec3));
@@ -275,12 +275,12 @@ void CCol6Hint::Move() {
             mScrollBar.requestScrollIn();
             break;
 
-        case 2:
+        case CCol6Hint::COL6_HINT_STATE_SHOW_LABEL:
             // Scroll bar fully in: label the pane with the player index and
             // position the cursor between the label panes.
             if (advanceAnimTransform(mField94, 1.0f) == 0) break;
             if (mScrollBar.isActive() == 0) break;
-            mState = 3;
+            mState = CCol6Hint::COL6_HINT_STATE_HANDOFF;
             mCur18.SetVisible(1);
             {
                 char buf[0x20];
@@ -295,20 +295,20 @@ void CCol6Hint::Move() {
             }
             break;
 
-        case 3:
+        case CCol6Hint::COL6_HINT_STATE_HANDOFF:
             col6HintInput(this);
             break;
 
-        case 4:
+        case CCol6Hint::COL6_HINT_STATE_SLIDE_OUT:
             // Scroll bar sliding out: swap the anims back and wait for done.
             if (AnimRewindFrame(mField94, 1.0f) == 0) break;
             if (mScrollBar.isActive() == 0) break;
             mLayout->SetAnimationEnable(mField94, 0);
             mLayout->SetAnimationEnable(mField90, 1);
-            mState = 5;
+            mState = CCol6Hint::COL6_HINT_STATE_PICK_TARGET;
             break;
 
-        case 5:
+        case CCol6Hint::COL6_HINT_STATE_PICK_TARGET:
             // Out anim done: resolve the hint target for the current player
             // pair (mCursorRow + mTopRow) and post the index.
             if (AnimRewindFrame(mField90, 1.0f) == 0) break;
@@ -544,12 +544,12 @@ void col6HintInput(CCol6Hint* hint) {
     }
 
     if (up) {
-        hint->mState = 4;
+        hint->mState = CCol6Hint::COL6_HINT_STATE_SLIDE_OUT;
         hint->mCur18.SetVisible(0);
         hint->mScrollBar.requestScrollOut();
         playUISound(3);
     } else if (down) {
-        hint->mState = 4;
+        hint->mState = CCol6Hint::COL6_HINT_STATE_SLIDE_OUT;
         hint->mCur18.SetVisible(0);
         hint->mScrollBar.requestScrollOut();
         if (hint->mHintCount >= 5) {
@@ -801,9 +801,9 @@ void CCol6System::Init() {
 
     // Rebuild both windows from fresh temporaries (window 1 kind 2, window 2
     // kind 0), then load their System.arc layouts.
-    mSysWin1 = CSysWin(2);
+    mSysWin1 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
     mSysWin1.loadSystemArc();
-    mSysWin2 = CSysWin(0);
+    mSysWin2 = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     mSysWin2.loadSystemArc();
 }
 

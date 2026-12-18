@@ -11,18 +11,18 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3944 |
-| extern "C" declarations (non-lbl_*, imports) | 1200 |
+| extern "C" (total lines) | 3948 |
+| extern "C" declarations (non-lbl_*, imports) | 1202 |
 | extern "C" definitions (forced names) | 848 |
-| `self`/register-style params | 1078 |
+| `self`/register-style params | 1079 |
 | `void*` (params + locals) | 3061 |
-| raw pointer offset arithmetic | 717 |
+| raw pointer offset arithmetic | 715 |
 | deref-through-cast arithmetic | 140 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2120 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4899 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4910 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13018 | 2010504 |
-| **clean** | 5438 | 883332 |
+| **clean** | 5439 | 883336 |
 | accepted but dirty | 2040 | 423328 |
-| accepted, body unlocated | 5540 | 703844 |
+| accepted, body unlocated | 5539 | 703840 |
 
 - Clean TUs (every target clean): **73** / 669
 
@@ -67,7 +67,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | self | 165 |
 | goto | 135 |
 | extC-decl | 130 |
-| ptr-arith | 93 |
+| ptr-arith | 91 |
 | deref-arith | 21 |
 | asm | 17 |
 | rN | 16 |
@@ -96,11 +96,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1514  |  inside accepted functions: **320**  |  unmatched: 1194
+- expression sites: 1512  |  inside accepted functions: **318**  |  unmatched: 1194
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 563 | 160 |
+| `cast_byte_ptr_arith` | 561 | 158 |
 | `ptr_offset_deref` | 361 | 66 |
 | `cast_byte_offset_deref` | 227 | 31 |
 | `reinterpret_arith` | 187 | 35 |
@@ -549,7 +549,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 1 | 0 | 1 | 24 | 7 | 1 | 0 | 0 | 4 | 0 | 117 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 2 | 4 | 0 | 14 | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
@@ -575,7 +575,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/menu/CMenuLandTelop.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuLvUp.cpp | 4 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuMapSelect.cpp | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuMapSelectSC.cpp | 4 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuMapSelectSC.cpp | 6 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuOption.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuPTGauge.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuPTState.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
@@ -6116,9 +6116,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 2,
-  "ptr_sites": 2,
-  "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
@@ -6403,13 +6400,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_decl": 6,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "reinterpret_cast": 7,
+  "reinterpret_cast": 18,
   "schedule_pragma": 0,
-  "self_params": 1,
+  "self_params": 2,
   "void_ptr": 1
  },
  "src/kyoshin/menu/CMenuOption.cpp": {

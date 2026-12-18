@@ -925,8 +925,8 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     }
     if (EffFxSubHasTarget(out->field_0x0c)) {
         MatFlags* obj = (MatFlags*)out->field_0x08;
-        out->field_0x32c =
-            SchedRes_ResetAnimViaTable(obj->field_0x0c, obj->field_0x10, (s32)out->field_0x258);
+        CScn* scn = obj->field_0x10;
+        out->field_0x32c = SchedRes_ResetAnimViaTable(obj->field_0x0c, scn, (s32)out->field_0x258);
     }
 
     if (type == 8) {
@@ -979,8 +979,8 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
             out->flags.b14 = 0;
         }
         ToneTable* tb = out->field_0x0c->field_0xf4;
-        *(f32*)&out->field_0x14 = (s32ToF_b0f0((s32)ml::math::mtRand()) / 2147483600.0f - 0.5f) *
-                    tb->field_0x08 + 1.0f;
+        f32 rnd = s32ToF_b0f0((s32)ml::math::mtRand()) / 2147483600.0f - 0.5f;
+        *(f32*)&out->field_0x14 = rnd * tb->field_0x08 + 1.0f;
         // a non-positive scale falls back to 1
         if (*(f32*)&out->field_0x14 <= 0.0f) {
             *(f32*)&out->field_0x14 = 1.0f;
@@ -2271,7 +2271,8 @@ void EffFxRenderTypeCWalk(EffectNode* nodeRaw, void* res) {
 
     TexMtxSrc src;
     EffFxInitTexMtxSrc(scene, &src, res);
-    drawScreenMarker(((MatFlags*)scene->field_0x08)->field_0x10, &pos, &scene->field_0x1cc, &size,
+    MatFlags* mat = (MatFlags*)scene->field_0x08;
+    drawScreenMarker(mat->field_0x10, &pos, &scene->field_0x1cc, &size,
                      !EffFxSubScreenSpace(scene->field_0x0c), additive, &src, ang,
                      scene->field_0x29c.z, scene->field_0x2d0.z);
 }

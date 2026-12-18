@@ -5432,6 +5432,21 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
             drops 86.2% → 78.0% (still ✗).
           - Open: find one source whose IRO-on and IRO-off lowerings give these two maps. Next
             step is the IRO dump of the flag variables.
+      - Landed (fx2B8-cw1): RenderTypeCWalk → ✓ and InitSceneFromSrc 95.7% → 97.1%.
+        - RenderTypeCWalk: `MatFlags* mat = scene->field_0x08` is a local before
+          drawScreenMarker, which gives retail's r3 = field_0x0c / r5 = field_0x08 colouring.
+        - InitSceneFromSrc (IRO-off): `CScn* scn = obj->field_0x10` is loaded before the
+          ResetAnimViaTable call. `f32 rnd = mtRand()/2147483600 - 0.5f` is a local, the same
+          shape as code_804DEDA8's random-scale reads, which gives retail's fmadds operand order.
+        - InitSceneFromSrc's last residual is the trail ctor call. Retail loads sub->field_0xe8
+          before field_0xe4. A scratch probe with a real `CETrail(...)` ctor called as
+          `new (gEffectSystem[1]) CETrail(...)` (the CERandomizerSimple shape) compiles to the
+          same size and keeps the e4-first order, so the ctor conversion alone won't fix it.
+      - SegmentRegionTest (83.1%): retail's stack layout puts `diff` (0x8) below
+        CVec3::sub's temp (0x14) and `len` at 0x20. That fits an inlined distance-squared
+        helper. With that helper the slots match, but the r3/r5 address colouring flips
+        (110 vs 113 equal instructions), so it was not landed. The FP colouring of the abs
+        block is also unresolved after six variants.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

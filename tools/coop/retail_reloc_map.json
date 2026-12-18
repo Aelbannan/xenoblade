@@ -1,5 +1,6 @@
 {
   "count": 4447,
+  "count": 4464,
   "entries": {
     "BTU_str_cmd_timeout": {
       "R_PPC_ADDR16_HA": {
@@ -29851,7 +29852,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@19904": {
+    "main/kyoshin/cf/CItem@19906": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -29877,7 +29878,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@19929": {
+    "main/kyoshin/cf/CItem@19931": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -29903,7 +29904,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@20005": {
+    "main/kyoshin/cf/CItem@20007": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33011,7 +33012,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfCamEvent_1@21291": {
+    "main/kyoshin/cf/CfCamEvent_1@21292": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33025,7 +33026,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfCamEvent_1@22081": {
+    "main/kyoshin/cf/CfCamEvent_1@22082": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33039,7 +33040,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfCamEvent_1@22181": {
+    "main/kyoshin/cf/CfCamEvent_1@22182": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33053,7 +33054,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfCamEvent_1@22183": {
+    "main/kyoshin/cf/CfCamEvent_1@22184": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33067,7 +33068,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfCamEvent_1@22185": {
+    "main/kyoshin/cf/CfCamEvent_1@22186": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41344,7 +41345,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800B06A4@31696": {
+    "main/kyoshin/code_800B06A4@31694": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41370,7 +41371,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800B06A4@32911": {
+    "main/kyoshin/code_800B06A4@32909": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41667,6 +41668,7 @@
       }
     },
     "main/kyoshin/code_801A929C@22236": {
+    "main/kyoshin/code_801A929C@22367": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -48390,6 +48392,102 @@
         ]
       }
     },
+    "main/monolib/src/effect/code_804C8684@...bss.0": {
+      "R_PPC_ADDR16_HA": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 49280,
+        "retail_symbol": "sEffInitBlockTable",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      },
+      "R_PPC_ADDR16_LO": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 49184,
+        "retail_symbol": "sEffInitBlockTable",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8684@1645": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B088",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8684@1646": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B08C",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8684@1647": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B090",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8684@1648": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B094",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8684@1649": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B098",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
     "main/monolib/src/effect/code_804C8718@5607": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
@@ -49098,7 +49196,7 @@
         ]
       }
     },
-    "main/monolib/src/lib/CLibCriStreamingPlay@3033": {
+    "main/monolib/src/lib/CLibCriStreamingPlay@3034": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49112,7 +49210,7 @@
         ]
       }
     },
-    "main/monolib/src/lib/CLibCriStreamingPlay@3121": {
+    "main/monolib/src/lib/CLibCriStreamingPlay@3122": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49126,7 +49224,7 @@
         ]
       }
     },
-    "main/monolib/src/lib/CLibCriStreamingPlay@3123": {
+    "main/monolib/src/lib/CLibCriStreamingPlay@3124": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -59199,6 +59297,30 @@
         ]
       }
     },
+    "sEffInitVec": {
+      "R_PPC_ADDR16_HA": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 32868,
+        "retail_symbol": "lbl_eu_8065FC08",
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      },
+      "R_PPC_ADDR16_LO": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 36869,
+        "retail_symbol": "lbl_eu_8065FC08",
+        "units": [
+          "main/monolib/src/effect/code_804C8684"
+        ]
+      }
+    },
     "sEquipMoveSearchTypes": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
@@ -60374,8 +60496,8 @@
       }
     }
   },
-  "function_pairs": 18274,
-  "generated": "2026-12-18T23:14:22.423751",
+  "function_pairs": 18276,
+  "generated": "2026-12-18T23:27:20.707668",
   "region": "us",
   "units_scanned": 1158,
   "version": 1

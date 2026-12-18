@@ -141,8 +141,8 @@ struct LODTexGroup {
 
 // updateLodFrame per-type update constants (.sdata2 pool).
 extern f64 lbl_eu_8066A6E0;   // 2^52 double magic (u8 -> double conversion)
-extern f32 lbl_eu_8066A6D8;   // scale divisor
-extern f32 lbl_eu_8066A6C0;   // 0.0f LOD distance constant
+extern const f32 lbl_eu_8066A6D8;   // scale divisor
+extern const f32 lbl_eu_8066A6C0;   // 0.0f LOD distance constant
 // Shared LOD distance globals published by the per-element update
 // (updateElementLod writes the float value and its integer truncation).
 extern f32 sLodThresholdDist;
@@ -847,13 +847,13 @@ bool LOD::UnkClass_8046D144::resetAndReload(u32 arg, u8* view) {
 }
 
 void LOD::UnkClass_8046D144::resetFrameFields() {
-    // Float pool constants are cached in locals so MWCC CSEs them into
-    // f1 (1.0f) / f0 (scale divisor); the clears follow in field order.
-    // NOTE: MWCC's list scheduler pulls the first f0 consumer (the +0x7C
-    // store) up into the load-latency slot; retail keeps it in program
-    // order.  Every source lever tried (assignment order, zero/nine locals,
-    // interleaving, dup-store elimination, chained stores, #pragma
-    // scheduling off) leaves that one-instruction displacement unchanged.
+    // The sdata2 pool constants are const, so the scheduler's alias
+    // analysis does not order these loads against the member stores;
+    // the stores stay in program order.
+    // Locals let MWCC CSE the pool loads into f1 (0.0f) / f0 (1.0f).
+    // (Non-const externs create load->store alias edges, which make the
+    // first f0 consumer (+0x7C) issue a cycle before the first word store,
+    // pulling it ahead of the word stores.)
     f32 v0, v1;
     v1 = lbl_eu_8066A6C0;
     v0 = lbl_eu_8066A6D8;

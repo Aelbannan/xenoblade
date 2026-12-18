@@ -104,7 +104,7 @@ s32 CItem_rollBoxContents(u32 row, u32 flag) {
 // extern "C": retail symbol is unmangled, so call-site relocs (CItemParam_setIdAndRank)
 // reference the plain name.
 int CItem_rankVal(unsigned int param_1) {
-    int result;
+    int result = 0;
     if (param_1 < 0xC9) {
         if (param_1 < 0x65) {
             if (param_1 < 1) {
@@ -116,14 +116,14 @@ int CItem_rankVal(unsigned int param_1) {
             result = 2;
         }
     } else {
+        // Values at or above 0x191 keep the initial result (0);
+        // below that, the 0x12D cutoff separates ranks 3 and 4.
         if (param_1 < 0x191) {
             if (param_1 < 0x12D) {
                 result = 3;
             } else {
                 result = 4;
             }
-        } else {
-            result = 0;
         }
     }
     return result;

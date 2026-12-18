@@ -11,13 +11,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3918 |
+| extern "C" (total lines) | 3917 |
 | extern "C" declarations (non-lbl_*, imports) | 1193 |
-| extern "C" definitions (forced names) | 845 |
+| extern "C" definitions (forced names) | 844 |
 | `self`/register-style params | 1049 |
-| `void*` (params + locals) | 3059 |
-| raw pointer offset arithmetic | 690 |
-| deref-through-cast arithmetic | 138 |
+| `void*` (params + locals) | 3058 |
+| raw pointer offset arithmetic | 688 |
+| deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2124 |
@@ -38,7 +38,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
-| src/kyoshin/code_800B06A4.cpp | 377 |
+| src/kyoshin/code_800B06A4.cpp | 373 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
 | src/kyoshin/cf/CfRes.cpp | 368 |
 | libs/monolib/src/coli/code_804B0924.cpp | 366 |
@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13093 | 2047008 |
+| accepted | 13094 | 2047104 |
 | **clean** | 5462 | 894616 |
 | accepted but dirty | 2096 | 441628 |
-| accepted, body unlocated | 5535 | 710764 |
+| accepted, body unlocated | 5536 | 710860 |
 
 - Clean TUs (every target clean): **73** / 671
 
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1494  |  inside accepted functions: **330**  |  unmatched: 1164
+- expression sites: 1492  |  inside accepted functions: **330**  |  unmatched: 1162
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 568 | 160 |
-| `ptr_offset_deref` | 340 | 66 |
-| `cast_byte_offset_deref` | 225 | 33 |
+| `ptr_offset_deref` | 339 | 66 |
+| `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 184 | 35 |
 | `subscript_on_cast` | 162 | 26 |
 | `cast_int_arith` | 15 | 10 |
@@ -180,7 +180,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/device/CGXCache.cpp | 7 | 8 | 19 | 20 | 4 | 0 | 0 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
 | libs/monolib/src/effect/CETrail.cpp | 5 | 2 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CETrailLight.cpp | 7 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804C8684.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 20 | 2 | 0 | 35 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | libs/monolib/src/effect/code_804D3F60.cpp | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
@@ -532,7 +532,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 27 | 30 | 0 | 193 | 47 | 7 | 0 | 0 | 49 | 5 | 9 | 0 | 0 | 0 | 63 | 3 |
+| src/kyoshin/code_800B06A4.cpp | 27 | 30 | 0 | 192 | 45 | 6 | 0 | 0 | 49 | 5 | 9 | 0 | 0 | 0 | 61 | 3 |
 | src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 82 | 0 | 1 | 0 | 0 | 11 | 0 | 27 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -1199,7 +1199,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/code_804C8684.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
@@ -5765,19 +5765,19 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_800B06A4.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 7,
+  "deref_arith": 6,
   "extern_c_nonlbl_decl": 27,
   "extern_c_nonlbl_def": 30,
   "goto_count": 49,
   "init_side_effect": 0,
   "pseudo_member": 5,
-  "ptr_arith": 47,
-  "ptr_sites": 63,
+  "ptr_arith": 45,
+  "ptr_sites": 61,
   "ptr_sites_accepted": 3,
   "reinterpret_cast": 9,
   "schedule_pragma": 0,
   "view_total": 7,
-  "void_ptr": 193
+  "void_ptr": 192
  },
  "src/kyoshin/code_80135FDC.cpp": {
   "asm_insn_shim": 0,

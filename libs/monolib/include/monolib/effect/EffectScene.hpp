@@ -75,7 +75,7 @@ struct EffectScene {
     f32 field_0x10;          // 0x10 scene time
     u32 field_0x14;
     f32 field_0x18;
-    f32 field_0x1c;
+    f32 field_0x1c ALIGN(4); // fade countdown; aligned: retail compiles its readers without the IR optimizer
     u8 pad_0x20[0xa0 - 0x20];
     ml::CVec3 field_0xa0;    // 0xa0,0xa4,0xa8
     ml::CVec3 field_0xac;    // 0xac,0xb0,0xb4

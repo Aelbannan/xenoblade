@@ -5337,6 +5337,15 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
       - Still open: UpdateSceneAim (forced-off 556 vs retail 584 instructions, retail frame 0x40
         larger, so locals are missing) and ApplySceneMatrix (forced-off same length, register
         coloring in the `EffFxMtxIsIdentity` inline; retail uses `_savegpr_16`).
+      - Landed (fx2B8-fade, user-approved): `EffectScene::field_0x1c` is `f32 ALIGN(4)`. The
+        exclusive-flip result above was the evidence, and the stock build confirms it:
+        UpdateNodeToneLight → ✓, InitSceneFromSrc 51.6% → 95.7% at retail size, UpdateSceneAim
+        0.3% → 3.8%. No other function in either TU moved. InitSceneFromSrc has three residuals
+        left: obj r3/r4 and arg-load order before `SchedRes_ResetAnimViaTable`, the trail
+        sub-object e8/e4 load order, and the tone `fmadds` operand order. Moving locals,
+        reordering operands, and adding a `rnd` local or a split scale all leave the output
+        byte-identical or worse. Using CETrail.cpp's parameter types (`s16`, `u8*`, `u8`) adds an
+        `extsh` and drops the bool step, so retail's caller saw int/bool parameters.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

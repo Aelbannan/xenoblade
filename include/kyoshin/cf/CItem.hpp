@@ -242,6 +242,11 @@ struct CItemData {
     };
     /* 0x1A */ u16 field_1A;
 
+    // Rank through the item's impl (defined after CItem_initItemImplInstances).
+    // Retail callers narrow the virtual's u32 to u16 right after the call
+    // (clrlwi 16) and only then to u8, which is this inline's return type.
+    u16 getRank();
+
     // Packs the item id, category and per-category row into the item word.
     void SetIdent(u32 id, u32 kind, u32 row) {
         mWord.mId = id;
@@ -438,6 +443,10 @@ extern CItemSortBuf sItemSortBufB;
 
 // Lazy item-impl accessor: returns the per-category impl instance for rec.
 CItemImpl* CItem_initItemImplInstances(CItemData* rec);
+
+inline u16 CItemData::getRank() {
+    return CItem_initItemImplInstances(this)->getRank(this);
+}
 
 // Item-slot initializer defined in kyoshin/cf/CItem.cpp.
 extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind);

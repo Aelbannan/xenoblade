@@ -1222,12 +1222,12 @@
    "void_ptr": 2
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
-   "deref_arith": 46,
+   "deref_arith": 40,
    "extern_c_nonlbl_decl": 8,
    "goto_count": 2,
-   "ptr_arith": 46,
+   "ptr_arith": 40,
    "reinterpret_cast": 4,
-   "void_ptr": 125
+   "void_ptr": 119
   },
   "src/kyoshin/CItemBoxLine.cpp": {
    "extern_c_nonlbl_decl": 10,
@@ -1509,7 +1509,7 @@
    "goto_count": 71,
    "ptr_arith": 43,
    "reinterpret_cast": 2,
-   "void_ptr": 55
+   "void_ptr": 53
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1904,10 +1904,10 @@
    "self_params": 1
   },
   "src/kyoshin/cf/object/CAIAction.cpp": {
-   "deref_arith": 16,
-   "goto_count": 20,
-   "ptr_arith": 24,
-   "void_ptr": 40
+   "deref_arith": 15,
+   "goto_count": 16,
+   "ptr_arith": 19,
+   "void_ptr": 37
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,

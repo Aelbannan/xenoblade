@@ -5138,13 +5138,38 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   - In SetupDetail__13: agility uses `100 + eq2` (no s0E), attackDelta is separate from
     the agility delta, `bool hide = arg5 == 0` drives the displays, and the path-3 HP
     takes the SetupDetail__12 shape.
+- CIB-RANK / CIB-SD6..SD9 (2026-12-18), all retail-shape evidence from the asm:
+  - getRank is an inline member `CItemData::getRank()` (u16 return), not a free helper.
+    The land gate bans `CItemData*`-first free functions as pseudo-members. The u16 return
+    is what gives the unfolded `clrlwi 16` at the producer.
+  - The member id is `u8 memberId = GetCollectedFlagByte(...); int member = memberId;`
+    with `memberId` passed to `CtrlObjectParam_GetCharEntry`. That gives the extension at the
+    def plus the separate one at the call argument.
+  - `stC->s06 + (X + GetEffect(...))` groups the effect sum, which fixes the add operand order.
+    The clamp `cap` locals are u16 (retail register order).
+  - Two semantic fixes: the SetupDetail__13 cmp loop is `if (compareId == 0) continue;`
+    before the `accum` test, and the `arg5 == 0` value clear sits inside the `else` after
+    the string is set.
+  - The ItemBoxInfoCopy/CItemBoxInfoEntry ctors take `e->mSlot.hi, (s16)e->mWord.mB,
+    e->mWord.mC` from a typed `CItemRec*`. The kind nibble reads `mWord.mKind`.
+  - Stripping every redundant `(u8)`/`(u16)` cast on Bdat getters broke RenderKind2 and
+    StampSlotTex in both classes, so the casts stay per site.
+  - Declaration order matters (CIB-SD8/SD9):
+    - `s16 d2; s16 d1;` with d2 assigned first fixes the 0x2be0 spill.
+    - `listA[8]; u8 listIdxA = 0; listB[8]; u8 listIdxB = 0;` interleaved makes the
+      common-tail zero register a fresh `li` (SetupDetail__13 41 -> 12 structural).
+    - In the type-3 block, `u8 destination = 0;` sits before the `equippedTypes` table
+      (retail `li r14,0` before the copy loop).
 - Still open (regalloc and scheduling only):
-  - In SetupDetail__12/13, the getRank argument is `clrlwi 16` at the producer and
-    `clrlwi 24` at the call. Neither a `(u16)` cast, a u16 return type nor a u16 local
-    reproduced it.
-  - The `clrlwi` at the GetCollectedFlagByte use (0xfc/0xe4), the 0x2be0 spill, and the
-    agility float schedule (0x4b3c in SetupDetail__12, 0x3808 in SetupDetail__13).
-  - The common tail uses r21 for its zero register where we use r14.
-  - The gem-slot record-state extraction is computed late.
+  - The agility float schedule (0x4b3c in SetupDetail__12, 0x37e0 in SetupDetail__13).
+    Retail adds `diff + call` with c_new.v[2] loaded first. Source operand order and
+    regrouping had no effect.
+  - The int->float temp slots 1988/1996 are swapped from the first equip-recompute
+    block on (SetupDetail__13 0x5a8). Expression regrouping and operand order did not move
+    the slot choice.
+  - `add r0,r3,r6` vs `r6,r3` at the `c_new.x = (stA - c_cur) + (GetEffect + c_new.x)`
+    sites.
+  - SetupDetail__12 tail: the cmp loop hoists the vals2 base (retail recomputes it
+    because one more register is live: `cf` sits in r26 vs our r30).
   - RenderTripleRows' r16..r23 permutation. Oracle: idx, count and i are coloured in the
     opposite order to retail, which points to a different idx live range.

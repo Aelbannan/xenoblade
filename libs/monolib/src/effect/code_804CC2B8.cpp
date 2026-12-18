@@ -1310,16 +1310,18 @@ void EffFxAccumToneVec(EffectScene* scene) {
 
 // Target 9: pull a sub-object's aligned direction, scale it and fold into b8.
 void EffFxAccumSubObjDir(EffectScene* scene, Vec* p1) {
+    // Declared first (C style): retail gives the node r30 and the refresh mode r29.
+    EffectNode* node;
     SceneSubObj* sub = scene->field_0x0c;
     if (EffFxIsAimClass(sub)) return;
     u8* pf = (u8*)sub->field_0xf8;
     if (!pf) return;
-    s32 r = pf ? *(volatile u8*)(pf - 0xf) : 0;
+    u8 r = pf ? *(volatile u8*)(pf - 0xf) : 0;
     if (scene->field_0x18 <= lbl_eu_8066B0DC) r = 0;
     if (scene->field_0x10 <= lbl_eu_8066B0D8) r = 3;
     lytBindRefreshPlayer(&scene->field_0xdc);
-    if ((r & 0xFF) != 0) {
-        EffectNode* node = SchedNode_FetchByIndex((s16)scene->field_0x04);
+    if (r != 0) {
+        node = SchedNode_FetchByIndex((s16)scene->field_0x04);
         if (r & 2) lytBindRefreshMatrix(&scene->field_0xdc, node);
         if (r & 1) lytBindRefreshTrans(&scene->field_0xdc, node);
     }
@@ -1330,8 +1332,11 @@ void EffFxAccumSubObjDir(EffectScene* scene, Vec* p1) {
     if (pos == prev) return;
     ml::CVec3 step;
     ml::CVec3 dir = pos - prev;
-    dir.normalizeSub();
-    ml::CVec3::scale(step, dir, gain);
+    // Through a reference: retail keeps &dir in a saved register across the
+    // normalize call and reuses it for the scale.
+    ml::CVec3& d = dir;
+    d.normalizeSub();
+    ml::CVec3::scale(step, d, gain);
     nw4r::math::VEC3Add(scene->field_0xb8, scene->field_0xb8, step);
 }
 

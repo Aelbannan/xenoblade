@@ -5287,6 +5287,23 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         r4–r9 for the rest. A wrapper inline around GXColor4u8 also separates the red byte,
         but mirrors green/blue/alpha (oracle traces `/tmp/xb/traces/chain{,2}.trace`). An
         unrolled `for (s16 j…)` over the three edge points stays a counted loop.
+    - Landed 2026-12-18 (fx2B8-accum): AccumSubObjDir 66.7% → 93.2%.
+      - `EffectNode* node` is declared at the top (C style). That swaps r29/r30 to retail's:
+        node r30, refresh mode r29.
+      - The mode is a `u8`, so no `& 0xFF`.
+      - `dir` goes through `ml::CVec3& d = dir`. Retail holds `&dir` in r29 across the
+        PSVECNormalize call and reuses it for the scale.
+      - Left: work-register naming inside the nw4r paired-single asm inlines. Retail's
+        VEC3Scale has work0=f1/work1=f0, and its temp/step address registers are swapped.
+      - SegmentRegionTest (83.1%, parked) has the same symptom in VEC3Sub (retail
+        work0=f1/work1=f2), plus the subtraction temp/`diff` slot order. Tried with no
+        effect:
+        - `diff = a - c`, as initialisation and as assignment;
+        - `diff -= c`;
+        - a direct `nw4r::math::VEC3Sub`;
+        - a by-value squared-length inline.
+      - Read the PSD decoder's W digit with care: it shows the parity of the base register,
+        not the W bit.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
   its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
   code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same

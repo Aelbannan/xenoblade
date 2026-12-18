@@ -16,11 +16,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 847 |
 | `self`/register-style params | 1078 |
 | `void*` (params + locals) | 3059 |
-| raw pointer offset arithmetic | 717 |
+| raw pointer offset arithmetic | 714 |
 | deref-through-cast arithmetic | 139 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2121 |
+| goto | 2120 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4899 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13018 | 2010504 |
-| **clean** | 5429 | 883204 |
-| accepted but dirty | 2039 | 423264 |
+| **clean** | 5430 | 883584 |
+| accepted but dirty | 2038 | 422884 |
 | accepted, body unlocated | 5550 | 704036 |
 
 - Clean TUs (every target clean): **73** / 669
@@ -65,9 +65,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | reint-cast | 507 |
 | pseudo-member | 178 |
 | self | 165 |
-| goto | 136 |
+| goto | 135 |
 | extC-decl | 130 |
-| ptr-arith | 91 |
+| ptr-arith | 90 |
 | deref-arith | 20 |
 | asm | 17 |
 | rN | 16 |
@@ -96,12 +96,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1515  |  inside accepted functions: **322**  |  unmatched: 1193
+- expression sites: 1511  |  inside accepted functions: **318**  |  unmatched: 1193
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 562 | 159 |
-| `ptr_offset_deref` | 364 | 69 |
+| `cast_byte_ptr_arith` | 561 | 158 |
+| `ptr_offset_deref` | 361 | 66 |
 | `cast_byte_offset_deref` | 226 | 31 |
 | `reinterpret_arith` | 187 | 35 |
 | `subscript_on_cast` | 161 | 18 |
@@ -427,7 +427,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 0 | 28 | 0 | 0 | 0 | 0 | 21 | 0 | 116 | 0 | 0 | 0 | 14 | 5 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 11 | 0 | 34 | 5 | 6 | 4 | 0 | 0 | 19 | 1 | 11 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 1 | 8 | 0 | 13 | 14 | 5 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 18 | 2 |
-| src/kyoshin/cf/CBattleManager.cpp | 1 | 0 | 0 | 3 | 5 | 0 | 0 | 0 | 61 | 0 | 2 | 0 | 0 | 0 | 6 | 4 |
+| src/kyoshin/cf/CBattleManager.cpp | 1 | 0 | 0 | 3 | 2 | 0 | 0 | 0 | 60 | 0 | 2 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 10 | 1 | 0 | 0 | 0 | 7 | 1 |
@@ -4494,12 +4494,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CBattleManager.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "goto_count": 61,
+  "goto_count": 60,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 5,
-  "ptr_sites": 6,
-  "ptr_sites_accepted": 4,
+  "ptr_arith": 2,
+  "ptr_sites": 2,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "void_ptr": 3

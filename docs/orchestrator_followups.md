@@ -5518,6 +5518,31 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   - Still far: DrawStrip 5.9%, UpdateGeom 23.9% (forced IRO-off is closer, 221 vs 238, so it may
     be IRO-off too), AppendPoint 3.2% (frame 0x110 vs retail 0x1a0: retail keeps many reslist
     iterator temps on the stack), BuildTrailSegments (stub).
+  - AppendPoint slot map (parked 2026-12-18). Retail is IRO-on (direct cmplw/bne, strength-reduced
+    free-slot loop). Each of the 4 `size()` calls stores begin/end into 5 stack pairs; only the last
+    pair is read by the count loop:
+    - Per-call pairs: call 1 temps 0xb8/0xbc and loop 0xb0/0xb4. Calls 2–4 sit at 0xa4/0x9c,
+      0x94/0x8c and 0x74/0x6c.
+    - Plus three pairs grouped by level at the frame bottom: level A 0x08–0x27, B 0x28–0x47,
+      C 0x48–0x67, one 8-byte slot per call (the inlined static-helper layout).
+    - Retail loads `mStartNodePtr` twice (begin and end are not CSE'd). We load it once and keep
+      only temps + loop (2 pairs).
+    - The IR dump (`wii_iro_dump -f AppendPoint`) shows our front end already makes just those
+      2 objects before the IRO loop.
+    - Tried, with no extra copies: distance→__distance tag dispatch (+`iterator_category(first)`),
+      named locals in size(), `const_iterator(iterator)` conversion, a body-assign ctor, no default
+      ctor, and named-return begin/end. A user copy ctor or non-const begin gives fewer copies
+      (frame 0xd0).
+    - CScnFilterMan's out-of-line expansion confirms end() is evaluated before begin(). The
+      begin/end helpers construct through an out-of-line `iterator(node)` store and return by
+      value in r3. countNodes gets the caller's temps by pointer, with no copy.
+    - Also unexplained: pop_front stores its node (and, the second time, node->next) to 0xc8,
+      0x88 and 0x84, like an `erase(begin())` that returns an iterator. The insert position is
+      at 0x80, the result at 0x7c, the front() temp at 0x68, and the ageing iterator in memory at
+      0xcc.
+    - Next idea: the bottom three levels look like non-member template helpers (an MSL-style
+      list algorithm layer). Find another retail reslist::size() user whose frame shows the same
+      5-pair pattern before changing the hub header.
   - Renames (us/eu; jp already named): `__ct__7CETrailFllPvPUcPUcbUl`, the reslist node ctor and
     dtors, `__ct__13CETrailVertexFv`, `__vt__`/`__RTTI__` for CETrail and both reslist
     instantiations, `reslist_CETrail_POINT_hierarchy`, `*_typestr`.

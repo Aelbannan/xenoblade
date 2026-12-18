@@ -211,8 +211,8 @@ CScnItemModel* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
 CScnItemAnim* CScn::createItemAnim(nw4r::g3d::ResFileData* data, const char* name) {
     return __ct__8049E710(this, data, name);
 }
-CScnItemId* CScn::createItemId(u32 value, const char* name) {
-    return __ct__804820F8(this, value, name);
+CScnItemId* CScn::createItemId(void* data, const char* name) {
+    return __ct__804820F8(this, data, name);
 }
 void CScn::addRenderPair(IScnRender* cb, u32 frame) {
     mRoot->AddPair(cb, frame);

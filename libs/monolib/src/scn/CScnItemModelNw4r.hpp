@@ -297,7 +297,7 @@ class CScnItemModelNw4r : public CScnItemModel,
                           nw4r::g3d::ICalcWorldCallback,
                           nw4r::g3d::IScnObjCallback {
 public:
-    CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl, void* resFileData,
+    CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl, nw4r::g3d::ResFileData* resFileData,
                       u32 param, u32 flags);
     virtual ~CScnItemModelNw4r();
 

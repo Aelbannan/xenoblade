@@ -234,7 +234,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         self->installSub((CScnItemModelNw4r*)sub);
         self->field_0x2F2C.clearPoolData();
         if (self->field_0xDC != 0) {
-            self->field_0xEC = gmScene->createItemId((u32)self->field_0xDC, buf);
+            self->field_0xEC = gmScene->createItemId(self->field_0xDC, buf);
             self->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
             self->field_0x2F2C.initFromConfig((u8*)self->field_0xDC);
         }

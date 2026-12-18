@@ -82,8 +82,8 @@ void scnImN4UpdateShadowPos(CScnItemModelNw4r* self);
 // CMdlLook handle.
 // ===========================================================================
 CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
-                                     void* resFileData, u32 param, u32 flags)
-    : CScnItemModel(pParent, (u32)resFileData),
+                                     nw4r::g3d::ResFileData* resFileData, u32 param, u32 flags)
+    : CScnItemModel(pParent, resFileData),
       field_0x146C(mdl.ptr()),
       field_0x1470(0),
       field_0x1474(0),

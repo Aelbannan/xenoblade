@@ -69,7 +69,7 @@ public:
     u32 getAllocHandle();
     u32 getGroupHandle();
     void releaseItem(u32 key);
-    CScnItemId* createItemId(u32 value, const char* name);
+    CScnItemId* createItemId(void* data, const char* name);
     // Model / animation item factories (relays to the CScnItemModel and
     // CScnItemAnim creators).
     CScnItemModel* loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable);

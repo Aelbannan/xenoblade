@@ -66,7 +66,7 @@ struct CScnItemModel824Entry {
  * Slot map (retail order; names are still slot placeholders where no
  * behaviour name is known):
  *  - 0x08 dtor, 0x0C update (act-distance refresh), 0x10/0x14 CScnItem
- *    defaults, 0x18 getName (pure), 0x1C getResData (value7E4).
+ *    defaults, 0x18 getName (pure), 0x1C getResData (mResFileData).
  *  - Pure: 0x20, 0x24, 0x38-0x44, 0x58-0x74, 0xA0-0xA8, 0xB8.
  *  - Inline (weak copies emitted at the end of this TU, in reverse slot
  *    order): 0x1C, 0x54, 0x7C, 0xBC, 0xC0.
@@ -76,11 +76,11 @@ struct CScnItemModel824Entry {
  */
 class CScnItemModel : public CScnItem {
 public:
-    CScnItemModel(CScn* pParent, u32 resData);
+    CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData);
     virtual ~CScnItemModel();                                    // 0x08
 
     virtual void update();                                       // 0x0C
-    virtual void* getResData() { return (void*)value7E4; }       // 0x1C
+    virtual void* getResData() { return mResFileData; }          // 0x1C
     virtual u32 vfunc20() = 0;                 // 0x20 Nw4r: node-table count
     virtual const char* vfunc24(u32 index) = 0; // 0x24 Nw4r: node name by index
     virtual void vfunc28(const char* name, u32 flag);  // 0x28 set node hidden by name, propagated down the chain
@@ -168,7 +168,7 @@ public:
     CScnItemModel* field_0x7C8;    // 0x7C8
     ml::CVec3 mDeltaTrans;         // 0x7CC per-frame root translation (scn80496RefreshTRS)
     ml::CVec3 mDeltaRot;           // 0x7D8 per-frame root rotation (scn80496RefreshTRS)
-    u32 value7E4;                  // 0x7E4
+    nw4r::g3d::ResFileData* mResFileData; // 0x7E4 - the .brres this model was built from
     u32 value7E8;                  // 0x7E8
     IScnPolyShadow* mPolyShadow;   // 0x7EC shadow (CScnItemModelNw4r::vfunc50 points it at mMaruShadow)
     u32 field_0x7F0[0xC];          // 0x7F0..0x820

@@ -7,7 +7,7 @@
 // Scene-resource helpers (scn/code_804BC9EC.cpp).
 void* getScnHandle();
 void resetScnData(void* p);
-int Coli_ParseChunks(void* outStruct, u32 data);
+int Coli_ParseChunks(void* outStruct, void* data);
 
 // Host scene-object accessors (unmangled C-linkage retail names).
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind); // sub-pool slot accessor
@@ -31,18 +31,18 @@ struct CScnItemIdListSlot {
  */
 class CScnItemId : public CScnItem {
 public:
-    CScnItemId(CScn* pParent, const char* name, u32 value)
-        : CScnItem(pParent, 5), mName(name), mValue(value) {
-        Coli_ParseChunks(getScnHandle(), value);
+    CScnItemId(CScn* pParent, const char* name, void* data)
+        : CScnItem(pParent, 5), mName(name), mResData(data) {
+        Coli_ParseChunks(getScnHandle(), data);
     }
     virtual ~CScnItemId();
 
     virtual const char* getName() { return mName.c_str(); } // 0x18
-    virtual void* getResData() { return (void*)mValue; }    // 0x1C
+    virtual void* getResData() { return mResData; }         // 0x1C
 
     ml::FixStr<64> mName; // 0x0C
-    u32 mValue;           // 0x50
+    void* mResData;       // 0x50 - chunked map data ("WPOI"-wrapped "IDDE" file)
 }; // 0x54
 
 // Scene-id item factory (retail placeholder name, C linkage).
-extern "C" CScnItemId* __ct__804820F8(CScn* self, u32 value, const char* name);
+extern "C" CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name);

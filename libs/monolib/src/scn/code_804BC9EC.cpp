@@ -120,7 +120,7 @@ extern u8 lbl_eu_8065F418[0x10];
 
 void* getScnHandle() { return &lbl_eu_80665968; }
 
-int Coli_ParseChunks(void* outStruct, u32 data) {
+int Coli_ParseChunks(void* outStruct, void* data) {
     *(u32*)outStruct = 0;
     reinterpret_cast<CColiMoverState*>(&lbl_eu_8065F32C)->initColiMover();
 

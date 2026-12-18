@@ -5818,3 +5818,9 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   types (structural), inline helper (179), inline setter taking &destination (57), arg3 without the ternary
   (structural), pointer locals for the two arrays (59), const record (57), int candidateState (structural).
   Parked at 57.
+- Restricted graph search (`trace.search nodes=` the 11 wrong vregs, degree/neighbours/link/unlink/drop, 7 seeds,
+  up to 80k iterations): no exact shape; every seed bottoms out at 2 wrong (`count` and the `@` replacement-ternary
+  temp swap r20/r29). Every 2-wrong shape numbers itemIndex/equipped/equipmentIndex/destination after the
+  statement temps %2190/%2196 (or adds edges to unrelated temps). gc2 numbers all named locals before statements,
+  so no source shape gives that. Widening to the whole locals block (%32..%399) is worse (4 wrong). So the 11
+  nodes alone can't explain retail's order; the difference is spread wider than the model can search. Stays parked at 57.

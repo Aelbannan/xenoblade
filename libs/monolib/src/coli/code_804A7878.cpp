@@ -1597,8 +1597,8 @@ bool ColiTestPartnerRows(CColiObject* self) {
     // +0x70 in f4 across the sub/len-sequence).
     f32 pr = obj->field_0x70;
     VEC3 v(obj->field_0x10, obj->field_0x20, obj->field_0x30);
-    VEC3 diff;
-    VEC3Sub(&diff, &self->field_0x44, &v);
+    VEC3 diff = self->field_0x44 - v;
+    // VEC3::operator- (inlined VEC3Sub) gives retail's paired-single FPR order.
     f32 r = pr + self->field_0x5c;
     return r * r >= VEC3LenSq(&diff);
 }

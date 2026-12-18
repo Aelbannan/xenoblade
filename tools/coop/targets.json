@@ -529192,7 +529192,7 @@
       "unit": "monolib/src/coli/code_804A7878",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "STRUCTURAL",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -529202,7 +529202,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/coli/code_804A7878.cpp",
       "source_present": true,
-      "instruction_match": 66.7,
+      "instruction_match": 98.939,
       "equivalence_status": "inconclusive_smt_disabled",
       "legacy_status": "OPEN_ITEM"
     },

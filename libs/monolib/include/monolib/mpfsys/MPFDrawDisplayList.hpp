@@ -44,10 +44,12 @@ public:
     bool buildDrawItem(s32 index, s32 mode, f32 scale);
     bool trackGridStep(s32 index, s32 mode, f32 scale);
 
-    virtual void deallocate();
-    virtual void destroy();
+    virtual void draw(void* data, void* list);
+    virtual void drawPaired(void* data, void* list);
     bool shiftDrawSlot();
     bool walkDrawCells();
+
+    u8 mData[0x5C]; // +0x04..+0x5F (sizeof(MPFDrawDisplayList) == 0x60)
 };
 
 } // namespace mpfsys

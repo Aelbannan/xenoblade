@@ -339,7 +339,7 @@ void CCol6Hint::Move() {
 // region + host, detach the arc buffer into a fresh accessor, build the hint
 // layout (col6HintBuild), flag it ready and register the render callback with
 // the parent scene (the +0x84 slot holds the stored parent pointer).
-int CCol6Hint::HintOnFile_DB08(CEventFile* event) {
+bool CCol6Hint::OnFileEvent(CEventFile* event) {
     if (mField88 == event->mFileHandle) {
         // Host is scoped to this block: the fail path below skips the
         // Class_8045F858 destructor (retail has no dtor call there).
@@ -372,9 +372,9 @@ int CCol6Hint::HintOnFile_DB08(CEventFile* event) {
 
         mField88 = 0;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // CCol6Hint::cbRenderBefore() - draw the hint layout, scroll bar and cursor
@@ -1324,7 +1324,7 @@ void CCol6System::Move() {
 // CCol6System::SysOnFile_0118 - second layout file-load completion handler: create the
 // scratch region + host, detach the arc buffer into a fresh accessor, build
 // the layout (col6SysLayout), flag it ready and register the render callback.
-int CCol6System::SysOnFile_0118(CEventFile* event) {
+bool CCol6System::OnFileEvent(CEventFile* event) {
     // Same shape as CCol6Hint::HintOnFile_DB08: host scoped to the success block,
     // pool base materialized after getHandleMEM2.
     if (mFileHandle == event->mFileHandle) {
@@ -1352,9 +1352,9 @@ int CCol6System::SysOnFile_0118(CEventFile* event) {
 
         mFileHandle = 0;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // cbRenderBefore - draw both embedded windows through a stack DrawInfo.
@@ -2762,4 +2762,40 @@ void CCol6Invite::Move() {
         return;
     }
     mField64 = 1;
+}
+
+#include <stdio.h>
+#include <stdarg.h>
+
+// Retail data symbol referenced by __ct__CCol6Invite.
+CCol6Invite* CCol6Invite::sInstance;
+
+// Constructor/factory for the CCol6Invite singleton (retail unmangled symbol
+// __ct__CCol6Invite). Allocates 0x78 bytes from work memory, constructs the
+// real IUIWindow/IWorkEvent bases, stores itself as the singleton and registers
+// as a child of `parent`. The singleton store + Regist run even when the
+// allocation failed (the object register stays NULL).
+extern "C" CCol6Invite* __ct__CCol6Invite(CCol6Invite* parent, u16 arg2, u8 arg3, u8 arg4) {
+    if (CCol6Invite::sInstance != 0) {
+        return 0;
+    }
+    u32 workMem = CWorkThreadSystem::getWorkMem();
+    CCol6Invite* obj = new (workMem) CCol6Invite(arg2, arg3, arg4);
+
+    CCol6Invite::sInstance = obj;
+    ((CProcess*)obj)->Regist(parent, false);
+    return CCol6Invite::sInstance;
+}
+
+// Standalone string formatting helper.
+// Formats a string into buffer, stores length at buffer+0x100.
+void Col6FormatBufferString(char* buffer, const char* format, ...) {
+    char buf[0x100];
+    va_list va;
+    va_start(va, format);
+    vsnprintf(buf, 0x100, format, va);
+    va_end(va);
+    u32* length = (u32*)(buffer + 0x100);
+    *length = strlen(buf);
+    strcpy(buffer, buf);
 }

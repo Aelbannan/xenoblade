@@ -15,8 +15,8 @@ class MPFDrawMdlColor : public MPFDraw {
 public:
     static MPFDrawMdlColor* getInstance();
 
-    virtual void drawAllWithColor(MPFDrawMdlData* data, const MPFDrawMdlGroupList* list);
-    virtual void drawHalfWithColor(MPFDrawMdlData* data, const MPFDrawMdlGroupPairList* list);
+    virtual void draw(void* data, void* list);
+    virtual void drawPaired(void* data, void* list);
 };
 
 } // namespace mpfsys

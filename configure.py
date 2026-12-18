@@ -556,7 +556,6 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CCharEffectObj.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffectPc.cpp"),
             Object(NonMatching, "kyoshin/CCol6System.cpp"),
-            Object(NonMatching, "kyoshin/CCol6Invite.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskREvent.cpp"),
             Object(Matching, "kyoshin/cf/CInfoCf.cpp"),
             Object(Matching, "kyoshin/menu/CMenuItem.cpp"),
@@ -1960,7 +1959,8 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnItemPool.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnLightMan.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnMaruShadowNw4r.cpp"),  # NOT GC/3.0a5.2 (tested 2026: EA48/EA74 regress 100->90, ctor unchanged 75); ctor open item = source-shape scheduling
-            Object(NonMatching, "monolib/src/scn/CScnMem.cpp"),
+            Object(Matching, "monolib/src/scn/CScnMem.cpp"),
+            Object(NonMatching, "monolib/src/scn/CScnNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnRoot.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnRootNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),

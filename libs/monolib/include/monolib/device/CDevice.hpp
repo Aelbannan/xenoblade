@@ -23,6 +23,7 @@ public:
     static bool isColdStartReady();
     static bool isInitialized();
     static void initDevices();
+    static CWorkThread* getException();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     static CDevice* create();

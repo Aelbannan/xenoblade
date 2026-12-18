@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/MTX.h>
+#include "monolib/math/CVec3.hpp"
 
 // Forward declaration: LODMemMan is defined in LODMemMan.hpp, which includes
 // this header.  Only pointer/reference access is needed here.
@@ -9,14 +11,22 @@ namespace LOD { class LODMemMan; }
 namespace LOD {
 
 /**
- * Unknown LOD sub-object.  This class and LODMemMan form an overlapping pair
- * in the owning container: LODMemMan contains an embedded UnkClass_8046A530
- * at offset 0xabc, and UnkClass_8046A530 has a LODMemMan sub-object embedded
- * at offset 0xa44 (i.e. the two share the same backing memory, viewed from
- * different base offsets).
+ * One 0xb4-byte LOD animation element.  24 elements live back-to-back at
+ * owner offset 0x120.  The seven CVec3s are: v[0] velocity, v[1] position,
+ * v[2] walk direction, v[3..6] spring/orientation vectors; mtxA/mtxB are the
+ * per-frame orientation matrices.
+ */
+struct LODElement_8046A530 {
+    ml::CVec3 v[7];     // 0x00..0x48
+    Mtx mtxA;           // 0x54  orientation matrix A
+    Mtx mtxB;           // 0x84  orientation matrix B
+};
+
+/**
+ * Unknown LOD sub-object (0x1220 bytes), embedded in UnkClass_8046D144 at
+ * offset 0xabc.
  *
- * Methods are listed in symbol order.  Everything before offset 0xa44 is
- * opaque padding until those fields are recovered.
+ * Methods are listed in symbol order.
  */
 class UnkClass_8046A530 {
 public:
@@ -34,14 +44,10 @@ public:
     /* 80470F84 */ void checkLodFlagState();
     /* 80470FA8 */ void getLodVisState();
 
-    /** Access the LODMemMan sub-object embedded at offset 0xa44. */
-    LODMemMan& GetMemMan();
-
 private:
-    // Opaque padding up to offset 0xa44 where the LODMemMan sub-object starts.
-    u8 mPad_00[0xa44];
-    u8 mTail[0x1220 - 0xa44];
-    // LOD::LODMemMan sub-object lives here at offset 0xa44.
+    u8 mPad_00[0x120];
+    LODElement_8046A530 mElems[24];
+    u8 mTail[0x1220 - 0x1200];
 };
 
 } // namespace LOD

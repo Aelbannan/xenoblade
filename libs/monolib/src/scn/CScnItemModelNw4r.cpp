@@ -436,9 +436,9 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x17C8 = new (buf) CMdlLook();
             this->field_85C |= 0x2;
         } else {
-            u32 handle = ((CScnItemModelNw4rRootHandle*)(uintptr_t)
+            u32 handle = ((CScnRootNw4r*)(uintptr_t)
                               getScnRootPtr(pParent))
-                              ->v09();
+                              ->getBaseHandle();
             this->field_0x17C8 = new (handle) CMdlLook();
         }
         buildMdlLookMatrices(this->field_0x17C8, this);
@@ -549,10 +549,8 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     }
 }
 
-// Multiple targets map to the same function - single definition
-u32 scnImN4GetWord4AC(u8* model) {
-    return ((CScnItemModelNw4rEnvLight*)&((CScnItemModelNw4r*)model)->mEnvLight)->field_0x4AC;
-}
+// CScnRootNw4r::getBaseHandle() is emitted weakly right here by MWCC
+// because __ct__17CScnItemModelNw4r calls it through CScnRootNw4r*.
 
 // CScnItemModelNw4rFrameTbl::~CScnItemModelNw4rFrameTbl (retail 0x804871B0):
 // releases the owned frame-id table (id != 0xFFFFFFFF) and resets the fields.

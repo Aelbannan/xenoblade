@@ -1404,10 +1404,10 @@ void* TagCtxGetNodeHeader(void* iter) {
 
 
 
-
-// Compare the first u32 of two blocks (used as a tag-identity test).
+// Compare two nw4r::lyt::Pane::PaneList::Iterator instances (operator!=).
 int TagProcCompareIds(const void* a, const void* b) {
-    return *(const u32*)b != *(const u32*)a;
+    return *static_cast<const nw4r::lyt::Pane::PaneList::Iterator*>(a) !=
+           *static_cast<const nw4r::lyt::Pane::PaneList::Iterator*>(b);
 }
 
 void* TagCtxAdvanceHead(void* iter, int a) {

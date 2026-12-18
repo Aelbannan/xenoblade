@@ -457,14 +457,14 @@ kyoshin/CQuestWindow.cpp:
 	.text       start:0x80122C40 end:0x801250C8
 
 kyoshin/CSystemWindow.cpp:
-	extab       start:0x8000BE1C end:0x8000BFA0
-	extabindex  start:0x80027298 end:0x80027358
-	.text       start:0x801250C8 end:0x80125DEC
+	extab       start:0x8000BE1C end:0x8000BF98
+	extabindex  start:0x80027298 end:0x8002734C
+	.text       start:0x801250C8 end:0x80125DAC
 
 kyoshin/CTagProcessor.cpp:
-	extab       start:0x8000BFA0 end:0x8000C284
-	extabindex  start:0x80027358 end:0x80027730
-	.text       start:0x80125DEC end:0x8012C710
+	extab       start:0x8000BF98 end:0x8000C284
+	extabindex  start:0x8002734C end:0x80027730
+	.text       start:0x80125DAC end:0x8012C710
 	.ctors      start:0x804FA010 end:0x804FA014
 
 kyoshin/CTalkWindow.cpp:
@@ -563,14 +563,9 @@ kyoshin/cf/CCharEffectPc.cpp:
 	.text       start:0x8015DFA0 end:0x8015E188
 
 kyoshin/CCol6System.cpp:
-	extab       start:0x8000D71C end:0x8000DB08
-	extabindex  start:0x80028C18 end:0x80028E04
-	.text       start:0x8015E188 end:0x80165088
-
-kyoshin/CCol6Invite.cpp:
-	extab       start:0x8000DB08 end:0x8000DB18
-	extabindex  start:0x80028E04 end:0x80028E1C
-	.text       start:0x80165088 end:0x801652B8
+	extab       start:0x8000D71C end:0x8000DB18
+	extabindex  start:0x80028C18 end:0x80028E1C
+	.text       start:0x8015E188 end:0x801652B8
 
 kyoshin/cf/CTaskREvent.cpp:
 	extab       start:0x8000DB18 end:0x8000DD78
@@ -4718,10 +4713,20 @@ monolib/src/lod/UnkClass_8046368C.cpp:
 	.text       start:0x8046773C end:0x8046859C
 	.ctors      start:0x804FA140 end:0x804FA144
 
+monolib/src/lod/code_8046859C.cpp:
+	extab       start:0x8001DC08 end:0x8001DC10
+	extabindex  start:0x800359E0 end:0x800359EC
+	.text       start:0x8046859C end:0x80468B54
+
+monolib/src/lod/code_80468B54.cpp:
+	extab       start:0x8001DC10 end:0x8001DC18
+	extabindex  start:0x800359EC end:0x800359F8
+	.text       start:0x80468B54 end:0x8046910C
+
 monolib/src/lod/code_804645CC.cpp:
-	extab       start:0x8001DC08 end:0x8001DDC0
-	extabindex  start:0x800359E0 end:0x80035C74
-	.text       start:0x8046859C end:0x8046C404
+	extab       start:0x8001DC18 end:0x8001DDC0
+	extabindex  start:0x800359F8 end:0x80035C74
+	.text       start:0x8046910C end:0x8046C404
 	.ctors      start:0x804FA144 end:0x804FA148
 
 
@@ -4846,9 +4851,14 @@ monolib/src/scn/CScnMaruShadowNw4r.cpp:
 	.ctors      start:0x804FA15C end:0x804FA160
 
 monolib/src/scn/CScnMem.cpp:
-	extab       start:0x8001ED1C end:0x8001ED44
-	extabindex  start:0x80036ACC end:0x80036B08
-	.text       start:0x80492B1C end:0x80492D98
+	extab       start:0x8001ED1C end:0x8001ED2C
+	extabindex  start:0x80036ACC end:0x80036AE4
+	.text       start:0x80492B1C end:0x80492BEC
+
+monolib/src/scn/CScnNw4r.cpp:
+	extab       start:0x8001ED2C end:0x8001ED44
+	extabindex  start:0x80036AE4 end:0x80036B08
+	.text       start:0x80492BEC end:0x80492D98
 
 monolib/src/scn/CScnRoot.cpp:
 	extab       start:0x8001ED44 end:0x8001ED54

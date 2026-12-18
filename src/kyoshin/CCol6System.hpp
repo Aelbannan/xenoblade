@@ -38,7 +38,7 @@ public:
     void Init();
     void Term();
     void Move();
-    int HintOnFile_DB08(CEventFile* event);
+    virtual bool OnFileEvent(CEventFile* event);
     virtual void cbRenderBefore(CScn* scene);
     virtual ~CCol6Hint();
 
@@ -66,7 +66,7 @@ public:
     void Init();
     void Term();
     void Move();
-    int SysOnFile_0118(CEventFile* event);
+    virtual bool OnFileEvent(CEventFile* event);
     void SyncBoxSlot_0EE4(s32 arg);
     int ValidateBox_1024();
     void OpenBox_2DB4();

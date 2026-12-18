@@ -2,6 +2,7 @@
 #include "monolib/core/CDesktop.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/core/CDrawGX.hpp"
+#include "monolib/device/CDevice.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceGX.hpp"
@@ -58,8 +59,7 @@ extern "C" {
     void setWriterCursor__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer, f32 x, f32 y, f32 z);
     void printExceptionMessage__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer, const wchar_t* text);
 
-    // Device exception is an unnamed class in CDevice.cpp.
-    void* CDeviceException_getInstance();
+    // CDevice::getException() is declared in CDevice.hpp.
 
     // C-style allocation helpers used by the retail factory.
 
@@ -160,7 +160,7 @@ CException* CException::createException(CWorkThread* pThread, const wchar_t* mes
         result->unk1E4 = view->mWorkID;
         exception = result->validateExceptionType();
     } else {
-        CWorkThread* parent = (CWorkThread*)CDeviceException_getInstance();
+        CWorkThread* parent = CDevice::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {

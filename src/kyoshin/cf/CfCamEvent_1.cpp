@@ -521,33 +521,32 @@ cf::CfCam* CfCamEventManager::getSlot(u32 idx) {
 // manager pointer in r3 is unused by this helper. The declaration in
 // CfCamEvent_1.hpp keeps the call reloc name unmangled (retail symbol
 // CamEvtClassId).
-// Retail lays the four result blocks at the end. The three range/id guards
-// reproduce with goto tails; the == 11 id must be a switch case (an if emits
-// the branchless subfic/nor/srawi/rlwinm idiom). Residual (50.0%, 0 reg_swap):
-// retail materializes li r3,0 before the first cmpli, while MWCC sinks it to
-// the default-return block for every tested result-variable shape.
+// Shared `result` served by goto tails keeps li r3,0 live before the first
+// cmpli; each tail assigns result and returns through the shared done label
+// (tail-duplicated to li r3,N; bclr blocks). The == 11 id must be a switch
+// case (an if emits the branchless subfic/nor/srawi/rlwinm idiom), and set2b
+// falls through done so MWCC emits no trailing bclr block.
 // Retail calls these outlined from CamEvtCreateSlotObj; their bodies stay
 // out of line (cf. CfGameManager).
 int CfCamEventManager::classId(int idx) {
-    // Goto-to-end result blocks: retail is `li r3,0` then ble/beq
-    // forward to dedicated `li r3,N; blr` tails (PLAN §17.6 gate chain).
     int result = 0;
-    if ((u32)(idx - 0x10) <= 27) goto ret1;
-    if ((u32)(idx - 8) <= 2) goto ret2;
-    if ((u32)idx <= 1) goto ret0;
+    if ((u32)(idx - 0x10) <= 27) goto set1;
+    if ((u32)(idx - 8) <= 2) goto set2;
+    if ((u32)idx <= 1) goto set0;
     switch (idx) {
-    case 11: goto ret2b;
-    default: break;
+    case 11: goto set2b;
+    default: goto done;
     }
+set0:
+    result = 0; goto done;
+set1:
+    result = 1; goto done;
+set2:
+    result = 2; goto done;
+set2b:
+    result = 2;
+done:
     return result;
-ret0:
-    return 0;
-ret1:
-    return 1;
-ret2:
-    return 2;
-ret2b:
-    return 2;
 }
 
 // True when the global cam state exists and is in a "busy" frame range.

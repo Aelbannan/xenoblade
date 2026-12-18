@@ -47,17 +47,8 @@ struct LODLayout_8046A530 {
     u32 field_0x121C;               // 0x121c
 };
 
-/**
- * One 0xb4-byte LOD animation element.  24 elements live back-to-back at
- * owner offset 0x120.  The seven CVec3s are: v[0] velocity, v[1] position,
- * v[2] walk direction, v[3..6] spring/orientation vectors; mtxA/mtxB are the
- * per-frame orientation matrices.
- */
-struct LODElement_8046A530 {
-    ml::CVec3 v[7];     // 0x00..0x48
-    Mtx mtxA;           // 0x54  orientation matrix A
-    Mtx mtxB;           // 0x84  orientation matrix B
-};
+// LODElement_8046A530 is declared in UnkClass_8046A530.hpp.
+using LOD::LODElement_8046A530;
 
 // Trivially-copyable 3-float mirror with an init-list constructor: lets the
 // batch-loop constant vectors be constructed DIRECTLY into the element
@@ -67,14 +58,6 @@ struct Vec3Direct_8046A530 {
     f32 x, y, z;
     Vec3Direct_8046A530(f32 xx, f32 yy, f32 zz) : x(xx), y(yy), z(zz) {}
 };
-
-// Helper: access the LODMemMan embedded at offset 0xa44.
-// Uses one-past-array addressing (well-defined C++) to avoid raw
-// pointer arithmetic in callers.
-LOD::LODMemMan& LOD::UnkClass_8046A530::GetMemMan() {
-    return *static_cast<LOD::LODMemMan*>(
-        static_cast<void*>(&mPad_00 + 1));
-}
 
 /**
  * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
@@ -109,37 +92,13 @@ void LOD::UnkClass_8046A530::checkLodFlagState() {
 LOD::UnkClass_8046A530::~UnkClass_8046A530() {}
 
 // ---------------------------------------------------------------------------
-// Constructor (retail 8046E500, directly before the dtor).  The this+0x1d4 / this+0x1200 range check
-// is leftover dead code in retail (its boolean result is computed into r0 and
-// compared but never branched on); the only real work is the initLodState
-// call.  initLodState is defined in another TU (it is not a stub here), so
-// the call below cannot be inlined away and keeps its retail `bl` form.
-//
-// UNREPRODUCIBLE DEAD-BLOCK ARTIFACT (2026-08 sweep, 50+ shapes x GC 2.6/2.7/
-// 3.0a3-3.0a5.2/Wii 1.0-1.7 x -O4,p/-O4,s x -ipa file/off): retail keeps
-// `addi r0,r3,0x1200; cmpl r4,r0; bge; li r0,0; bgt; li r0,1; cmpi r0,0`
-// (a bool (p1<=p2) materialized in r0 with the test branch folded). Every
-// high-level shape folds the block away (MWCC DCEs empty nested ifs and
-// simplifies `p1<p2 && p1<=p2` to `p1<p2`). The clamp body `if (p1<p2)
-// {p1=p2;}` DOES keep the p2 addi + cmpl + branch (used by LOD CfSoundMan_ApplySlotGain
-// sibling family) but changes r4 on the p1<p2 path, diverging from retail
-// (retail passes p1 on both paths), so it is not an honest reconstruction.
+// Constructor (retail 8046E500, directly before the dtor).  MWCC's implicit
+// member-array initialization of mElems[24] (whose elements hold ml::CVec3
+// v[7] with an empty ctor) produces the retail range check at +0x1d4..+0x1200,
+// followed by initLodState().
 // ---------------------------------------------------------------------------
-// Retail initLodState is Fv-mangled but this caller passes the range start
-// pointer in r4 (which the callee ignores); declare it with the exact name.
-extern "C" void initLodState__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530* self, u8* p1);
-
 LOD::UnkClass_8046A530::UnkClass_8046A530() {
-    u8* p1 = reinterpret_cast<u8*>(this) + 0x1d4;
-    u8* p2 = reinterpret_cast<u8*>(this) + 0x1200;
-    if (p1 < p2) {
-        bool b = (p1 <= p2);
-        if (b) {
-            // dead in retail (cmpi kept, branch folded); unreproducible
-            // from any high-level shape across all MWCC versions
-        }
-    }
-    initLodState__Q23LOD17UnkClass_8046A530Fv(this, p1);
+    this->initLodState();
 }
 
 
@@ -150,15 +109,14 @@ LOD::UnkClass_8046A530::UnkClass_8046A530() {
 // by the per-batch y positions (0,1,2 / 2,1,0 / 0,1,2) and the tail field
 // defaults.
 // ---------------------------------------------------------------------------
-extern "C" void initLodState__Q23LOD17UnkClass_8046A530Fv(LOD::UnkClass_8046A530* self, u8* p1) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(self);
-    LODElement_8046A530* elems =
-        reinterpret_cast<LODElement_8046A530*>(reinterpret_cast<u8*>(self) + 0x120);
+void LOD::UnkClass_8046A530::initLodState() {
+    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
+    LODElement_8046A530* elems = mElems;
 
     // The two 0x90-byte front sub-objects: four 9-float groups each, all
     // zero except the 9th float of each group (the z axis) which is 1.0.
     for (int i = 0; i < 2; i++) {
-        f32* p = reinterpret_cast<f32*>(reinterpret_cast<u8*>(self) + i * 0x90);
+        f32* p = reinterpret_cast<f32*>(reinterpret_cast<u8*>(this) + i * 0x90);
         for (int j = 0; j < 4; j++) {
             f32* q = p + j * 9;
             q[0] = 0.0f;

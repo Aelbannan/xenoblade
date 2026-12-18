@@ -15,8 +15,8 @@ class MPFDrawCross : public MPFDraw {
 public:
     static MPFDrawCross* getInstance();
 
-    virtual void submitBillIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list);
-    virtual void submitBillPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list);
+    virtual void draw(void* data, void* list);
+    virtual void drawPaired(void* data, void* list);
 };
 
 } // namespace mpfsys

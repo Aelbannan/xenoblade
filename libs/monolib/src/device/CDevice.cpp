@@ -186,6 +186,9 @@ void CDevice::initDevices(){
     CDeviceGX::setDevicesInitializedFlag(true);
 }
 
+CWorkThread* CDevice::getException(){
+    return CDeviceException::getInstance();
+}
 
 bool CDevice::wkStandbyLogin(){
     // "CDeviceException" is a pooled literal in retail; the shared pool base

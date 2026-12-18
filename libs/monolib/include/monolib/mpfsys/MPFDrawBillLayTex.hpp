@@ -11,8 +11,8 @@ class MPFDrawBillLayTex : public MPFDrawBillboard {
 public:
     static MPFDrawBillLayTex* getInstance();
 
-    virtual void drawIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list);
-    virtual void drawPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list);
+    virtual void draw(void* data, void* list);
+    virtual void drawPaired(void* data, void* list);
 };
 
 } // namespace mpfsys

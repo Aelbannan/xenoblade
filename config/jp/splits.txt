@@ -761,18 +761,18 @@ kyoshin/CQuestWindow.cpp:
 	.sdata2     start:0x80669A00 end:0x80669A48
 
 kyoshin/CSystemWindow.cpp:
-	extab       start:0x8000BDB4 end:0x8000BF38
-	extabindex  start:0x8002705C end:0x8002711C
-	.text       start:0x801245EC end:0x80125310
+	extab       start:0x8000BDB4 end:0x8000BF30
+	extabindex  start:0x8002705C end:0x80027110
+	.text       start:0x801245EC end:0x801252D0
 	.rodata     start:0x804FA7D8 end:0x804FA7F8
 	.data       start:0x80530A48 end:0x80530C48
 	.sdata      start:0x806647D0 end:0x806647E0
 	.sbss       start:0x806668D0 end:0x806668D8
 
 kyoshin/CTagProcessor.cpp:
-	extab       start:0x8000BF38 end:0x8000C21C
-	extabindex  start:0x8002711C end:0x800274F4
-	.text       start:0x80125310 end:0x8012BC44
+	extab       start:0x8000BF30 end:0x8000C21C
+	extabindex  start:0x80027110 end:0x800274F4
+	.text       start:0x801252D0 end:0x8012BC44
 	.ctors      start:0x804F5950 end:0x804F5954
 	.rodata     start:0x804FA7F8 end:0x804FB4D8
 	.data       start:0x80530C48 end:0x80531740
@@ -959,19 +959,14 @@ kyoshin/cf/CCharEffectPc.cpp:
 	.sdata      start:0x80664C48 end:0x80664C50
 
 kyoshin/CCol6System.cpp:
-	extab       start:0x8000D6AC end:0x8000DA98
-	extabindex  start:0x800289D0 end:0x80028BBC
-	.text       start:0x8015D0B8 end:0x80163FB8
+	extab       start:0x8000D6AC end:0x8000DAA0
+	extabindex  start:0x800289D0 end:0x80028BC8
+	.text       start:0x8015D0B8 end:0x80164120
 	.rodata     start:0x804FD838 end:0x804FDD20
 	.data       start:0x80533668 end:0x80533AD0
 	.sdata      start:0x80664C50 end:0x80664C78
 	.sbss       start:0x80666B20 end:0x80666B30
 	.sdata2     start:0x80669E00 end:0x80669E48
-
-kyoshin/CCol6Invite.cpp:
-	extab       start:0x8000DA98 end:0x8000DAA0
-	extabindex  start:0x80028BBC end:0x80028BC8
-	.text       start:0x80163FB8 end:0x80164120
 
 kyoshin/cf/CTaskREvent.cpp:
 	extab       start:0x8000DAA0 end:0x8000DD00
@@ -6533,15 +6528,27 @@ monolib/src/lod/UnkClass_8046368C.cpp:
 	.sbss       start:0x80668038 end:0x806680A8
 	.sdata2     start:0x8066CDA8 end:0x8066CDC8
 
+monolib/src/lod/code_8046859C.cpp:
+	extab       start:0x8001DABC end:0x8001DAC4
+	extabindex  start:0x800356E4 end:0x800356F0
+	.text       start:0x804645CC end:0x80464B84
+	.sdata2     start:0x8066CDC8 end:0x8066CDD0
+
+monolib/src/lod/code_80468B54.cpp:
+	extab       start:0x8001DAC4 end:0x8001DACC
+	extabindex  start:0x800356F0 end:0x800356FC
+	.text       start:0x80464B84 end:0x8046513C
+	.sdata2     start:0x8066CDD0 end:0x8066CDD8
+
 monolib/src/lod/code_804645CC.cpp:
-	extab       start:0x8001DABC end:0x8001DC74
-	extabindex  start:0x800356E4 end:0x80035978
-	.text       start:0x804645CC end:0x80468434
+	extab       start:0x8001DACC end:0x8001DC74
+	extabindex  start:0x800356FC end:0x80035978
+	.text       start:0x8046513C end:0x80468434
 	.data       start:0x80570F70 end:0x805711C8
 	.bss        start:0x8065A868 end:0x8065AC98
 	.sdata      start:0x80666128 end:0x80666138
 	.sbss       start:0x806680A8 end:0x80668100
-	.sdata2     start:0x8066CDC8 end:0x8066CE08
+	.sdata2     start:0x8066CDD8 end:0x8066CE08
 	.ctors      start:0x804F5A80 end:0x804F5A84
 
 
@@ -6737,13 +6744,22 @@ monolib/src/scn/CScnMaruShadowNw4r.cpp:
 	.sdata2     start:0x8066D0F0 end:0x8066D198
 
 monolib/src/scn/CScnMem.cpp:
-	extab       start:0x8001EBC8 end:0x8001EBF0
-	extabindex  start:0x800367C4 end:0x80036800
-	.text       start:0x8048EAA8 end:0x8048ED24
-	.rodata     start:0x805278C0 end:0x805278E8
-	.data       start:0x80571E00 end:0x80571F78
-	.sdata      start:0x80666298 end:0x806662B8
-	.sdata2     start:0x8066D198 end:0x8066D1A8
+	extab       start:0x8001EBC8 end:0x8001EBD8
+	extabindex  start:0x800367C4 end:0x800367DC
+	.text       start:0x8048EAA8 end:0x8048EB78
+	.rodata     start:0x805278C0 end:0x805278C8
+	.data       start:0x80571E00 end:0x80571E10
+	.sdata      start:0x80666298 end:0x806662A0
+	.sdata2     start:0x8066D198 end:0x8066D1A0
+
+monolib/src/scn/CScnNw4r.cpp:
+	extab       start:0x8001EBD8 end:0x8001EBF0
+	extabindex  start:0x800367DC end:0x80036800
+	.text       start:0x8048EB78 end:0x8048ED24
+	.rodata     start:0x805278C8 end:0x805278E8
+	.data       start:0x80571E10 end:0x80571F78
+	.sdata      start:0x806662A0 end:0x806662B8
+	.sdata2     start:0x8066D1A0 end:0x8066D1A8
 
 monolib/src/scn/CScnRoot.cpp:
 	extab       start:0x8001EBF0 end:0x8001EC00

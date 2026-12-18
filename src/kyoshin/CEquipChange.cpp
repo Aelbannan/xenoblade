@@ -866,8 +866,7 @@ void CEquipChange::RefreshCursorPos() {
 // record), or an empty label; the five armour-category panes (loop 2) mirror
 // the same three-way split using the category items cached up front. Every
 // processed entry is appended to the cursor record array handed to
-// EquipChange_CopyCursorRec so the cursors land on real entries only.
-void EquipChange_CopyCursorRec(CEqChCursorRec* dst, CEqChCursorRec* src);
+// CEqChCursorRec::set so the cursors land on real entries only.
 void CEquipChange::RebuildCursorList() {
     CEqChCursorRec recs[8];
     // retail zeroes these with straight-line stores, not a loop
@@ -970,7 +969,7 @@ void CEquipChange::RebuildCursorList() {
                         tmp.field_04 = (u32)(s16)((packed >> 11) & 0x7FF);
                         void** arrPtr = &lbl_eu_806640D8_arr[count - 1];
                         void* tbl = *arrPtr;
-                        EquipChange_CopyCursorRec(&recs[nRecs++], &tmp);
+                        recs[nRecs++].set(tmp);
                         char* lbl = BdatTouchStringCell(
                             &base[0xff], &base[0x108], 0x1E - (((packed >> 22) & 7) - 1));
                         char* nm = BdatGetPtrDirect(tbl, &base[0x108], tmp.field_00);
@@ -1014,7 +1013,7 @@ void CEquipChange::RebuildCursorList() {
                         marks[count++] = 3;
                         tmp.field_04 = (u32)CItem_initItemImplInstances((CItemData*)item)->getSkillValue((CItemData*)item);
                         tmp.field_00 = BdatGetItemId(*(u32*)item >> 20);
-                        EquipChange_CopyCursorRec(&recs[nRecs++], &tmp);
+                        recs[nRecs++].set(tmp);
                         u8 cat = CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
                         char* lbl = BdatTouchStringCell(&base[0xff], &base[0x108], 0x1E - (cat - 1));
                         sprintf(textBuf1, &base[0x10d],
@@ -1105,7 +1104,7 @@ void CEquipChange::RebuildCursorList() {
                         tmp.field_00 = (u16)((res->field_04 >> 16) & 0xFFF);
                         tmp.field_04 = (u32)(s16)((packed >> 11) & 0x7FF);
                         void* tbl = lbl_eu_806640D8_arr[count - 1];
-                        EquipChange_CopyCursorRec(&recs[nRecs++], &tmp);
+                        recs[nRecs++].set(tmp);
                         char* lbl = BdatTouchStringCell(
                             &base[0xff], &base[0x108], 0x1E - (((packed >> 22) & 7) - 1));
                         char* nm = BdatGetPtrDirect(tbl, &base[0x108], tmp.field_00);
@@ -1150,7 +1149,7 @@ void CEquipChange::RebuildCursorList() {
                         tmp.field_04 =
                             (u32)CItem_initItemImplInstances((CItemData*)item2)->getSkillValue((CItemData*)item2);
                         tmp.field_00 = BdatGetItemId(*(u32*)item2 >> 20);
-                        EquipChange_CopyCursorRec(&recs[nRecs++], &tmp);
+                        recs[nRecs++].set(tmp);
                         u8 cat = CItem_initItemImplInstances((CItemData*)item2)->getRank((CItemData*)item2);
                         char* lbl = BdatTouchStringCell(&base[0xff], &base[0x108], 0x1E - (cat - 1));
                         sprintf(textBuf2, &base[0x10d],
@@ -1204,11 +1203,9 @@ void CEquipChange::RebuildCursorList() {
     }
 }
 
-void EquipChange_CopyCursorRec(CEqChCursorRec* dst, CEqChCursorRec* src) {
-    u16 a = src->field_00;
-    u32 b = src->field_04;
-    dst->field_04 = b;
-    dst->field_00 = a;
+void CEqChCursorRec::set(const CEqChCursorRec& other) {
+    field_00 = other.field_00;
+    field_04 = other.field_04;
 }
 
 // Target us-802073c8: file-load event handler for the two bind files loaded

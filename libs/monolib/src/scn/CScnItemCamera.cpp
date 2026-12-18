@@ -15,35 +15,12 @@
 #include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 
-// Shared .sdata2 float constants referenced by this TU (retail pool names).
-// Declared here at global scope (plain extern -> no name mangling).
-extern const f32 lbl_eu_8066AC38;
-extern const f32 lbl_eu_8066AC10;
-extern const f32 lbl_eu_8066AC14;
-extern const f32 lbl_eu_8066AC18;
-extern const f32 lbl_eu_8066AC1C;
-
-// Named-magic conversion helpers (retail references the shared pool labels
-// instead of pooling local .sdata2 entries; this TU emits no .sdata2).
-// (u16/s16 conversions now use plain builtin casts - see the ctor.)
 static const char sCameraFormat[16] = "Camera%d";
 
-// Static camera default-parameter table initialized by sinit_8049FC60 (.bss).
-// Defined in this TU (dissolved monolibdata2): 12B + 28B retail split.
-
-// Camera default-parameter table row: one CVec3.
-struct SCamDefaultRow {
-    f32 x, y, z;
-};
-
-// Union view of the default table (row struct used by sinit).
-union SCamDefaultTable {
-    f32 v[10];
-    SCamDefaultRow rows[3];
-};
-
-extern SCamDefaultTable sCamDefaults;
-extern f32 sCamDefaultFloats[7];
+// Static camera default-parameter vectors initialized by __sinit_CScnItemCamera_cpp (.bss).
+static ml::CVec3 sCamDefaultPos(0.0f, 4.0f, 20.0f);
+static ml::CVec3 sCamDefaultTarget(0.0f, 0.0f, 0.0f);
+static ml::CVec3 sCamDefaultUp(0.0f, 0.0f, 1.0f);
 
 // ============================================================
 // FULL_MATCH functions
@@ -117,22 +94,55 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
 u8* CScnItemPool_allocBigSlot(u8* owner);
 
+CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
+    : CScnItem(pParent, 4), mIndex(-1), mName(name),
+      mCamParam0(sCamDefaultTarget.x), mCamParam1(sCamDefaultTarget.y),
+      mCamParam2(sCamDefaultTarget.z), mDepthNear(0.0f), mDepthMid(0.0f),
+      mDepthFarNear(0.0f), mDepthFar(0.0f), mUnk1DC(0), mFovY(30.0f),
+      mNearZ(0.1f), mFarZ(85000.0f), mUnk1F4(4.0f) {
+    CScnItemCamera* obj = this;
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
+    // Plain builtin casts: MWCC's u16->f32 conversion emits the retail
+    // stw/stw/lfd/lfd/fsubs 2^52 idiom directly (manual union helpers add an
+    // extra rounding insn - see MWCC_CASES CActorParam UnkVirtualFunc11).
+    f32 width = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
+    f32 height = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
+    cam->mAspectRatio = 0.947f * (height / width);
+
+    obj->mTransform.clear();
+    obj->mTransform.mFlags |= ml::CAttrTransform::FLAG_USE_ZXY;
+
+    s16 heightS = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
+    s16 widthS = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
+    cam->mViewportWidth = (u16)widthS;
+    cam->mViewportX = 0;
+    cam->mViewportY = 0;
+    cam->mViewportHeight = (u16)heightS;
+
+    // vtable slot 9: rebuild the camera (real virtual dispatch -> r12).
+    rebuild();
+
+    f32 farZ = cam->mFarZ;
+    f32 nearZ = cam->mNearZ;
+    f32 fovY = cam->mFovY;
+    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
+                               fovY, nearZ, farZ);
+}
 
 // ============================================================
 // ScnCamDepthUp - rebuild the camera depth-range parameters from
 // the FOV / aspect / near plane:
-//   tan(halfFov) = tan(A * fovY * B * C * D) with B = pi/180
-//   (A, C, D are shared .sdata2 pool constants, product 0.5).
+//   tan(halfFov) = tan(0.5f * fovY * deg2rad * 40.743664f * 0.024543693f)
 // ============================================================
 void ScnCamDepthUp(CScnItemCamera* camera) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)camera;
 
-    f32 rad = lbl_eu_8066AC10 * cam->mFovY;
+    f32 rad = 0.5f * cam->mFovY;
     f32 scaled = rad * ml::deg2rad;
-    f32 t = (f32)tan(lbl_eu_8066AC14 * (lbl_eu_8066AC18 * scaled));
+    f32 t = (f32)tan(0.024543693f * (40.743664f * scaled));
 
-    f32 inv = lbl_eu_8066AC1C / t;
+    f32 inv = 1.0f / t;
     cam->mUnk1E4 = inv;
 
     f32 near = -cam->mNearZ / inv;
@@ -172,27 +182,8 @@ extern "C" void ScnCamShiftBy(CScnItemCamera* self, ml::CVec3* v) {
     self->rebuild();
 }
 
-// ============================================================
-// sinit_8049FC60 - static initializer (.ctors hook) for the
-// camera default-parameter table at sCamDefaults: nine
-// floats arranged as three CVec3s (0x00, 0x0C, 0x18).
-// ============================================================
-void sinit_8049FC60() {
-    // Union-typed object: raw-float stores for row heads (.x), struct-row
-    // casts for .y/.z. Retail additionally materializes three addi row
-    // bases (r6/r5/r4/r3); every high-level shape tried folds to one base
-    // via MWCC CSE - see sinit_804C86C0 KNOWN RESIDUAL note in
-    // code_804C8684.cpp (same codegen artifact).
-    sCamDefaults.v[0] = 0.0f;
-    ((SCamDefaultRow*)&sCamDefaults)->y = 4.0f;
-    ((SCamDefaultRow*)&sCamDefaults)->z = lbl_eu_8066AC38;
-    sCamDefaults.v[3] = 0.0f;
-    sCamDefaults.rows[1].y = 0.0f;
-    sCamDefaults.rows[1].z = 0.0f;
-    sCamDefaults.v[6] = 0.0f;
-    sCamDefaults.rows[2].y = 0.0f;
-    sCamDefaults.rows[2].z = lbl_eu_8066AC1C;
-}
+// __sinit_CScnItemCamera_cpp is emitted automatically by MWCC for
+// sCamDefaultPos / sCamDefaultTarget / sCamDefaultUp.
 
 // ============================================================
 // NOT_STARTED stubs (to be decompiled)
@@ -288,12 +279,6 @@ void ScnCamSetDist(CScnItemCamera* self, f32 f1) {
     ((CScnItemCameraLayout*)self)->mCamParam2 = *(u32*)&tmp.z;
 }
 
-// ============================================================
-// CScnItemCamera::apply (retail ScnCamViewReg) - update viewport + aspect ratio from the GX cache
-// viewport, rebuild the projection matrix via CGXCache::makePerspProj
-// (fovY/near/far into 0x194), then register the camera on the
-// parent's scene object (vtable slot 4).
-// ============================================================
 // Real-virtual-dispatch interface reaching vtable slot 4 (offset 0x10)
 // of the parent scene object; a manual function-pointer call would color
 // the camera argument differently than retail.
@@ -302,36 +287,6 @@ struct CScnItemSceneRegIf {
     virtual void v1();
     virtual void registerCamera(CScnItemCamera* cam);
 };
-
-void CScnItemCamera::apply() {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
-    CGXCacheViewportRect* vp =
-        CDeviceGX::getCacheInstance()->getViewRectGX();
-    // Read before the aspect math: keeps f1-f3 reserved for these call
-    // arguments while the conversion temporaries color into f4+.
-    f32 farZ = cam->mFarZ;
-    f32 nearZ = cam->mNearZ;
-    f32 fovY = cam->mFovY;
-
-    s16 width;
-    s16 height;
-    height = vp->height;
-    width = vp->width;
-
-    cam->mViewportX = 0;
-    cam->mViewportY = 0;
-    cam->mViewportWidth = (u16)width;
-    cam->mViewportHeight = (u16)height;
-
-    cam->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
-
-    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
-                               fovY, nearZ, farZ);
-
-    CScn* parent = (CScn*)cam->mParent;
-    ((CScnItemSceneRegIf*)parent->mRoot)->registerCamera(this);
-}
 
 void CScnItemCamera::update() {}
 
@@ -389,42 +344,6 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
     self->rebuild();
 }
 
-CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
-    : CScnItem(pParent, 4), mIndex(-1), mName(name),
-      mCamParam0(sCamDefaultFloats[0]), mCamParam1(sCamDefaultFloats[1]),
-      mCamParam2(sCamDefaultFloats[2]), mDepthNear(0.0f), mDepthMid(0.0f),
-      mDepthFarNear(0.0f), mDepthFar(0.0f), mUnk1DC(0), mFovY(30.0f),
-      mNearZ(0.1f), mFarZ(85000.0f), mUnk1F4(4.0f) {
-    CScnItemCamera* obj = this;
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
-    // Plain builtin casts: MWCC's u16->f32 conversion emits the retail
-    // stw/stw/lfd/lfd/fsubs 2^52 idiom directly (manual union helpers add an
-    // extra rounding insn - see MWCC_CASES CActorParam UnkVirtualFunc11).
-    f32 width = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
-    f32 height = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
-    cam->mAspectRatio = 0.947f * (height / width);
-
-    obj->mTransform.clear();
-    obj->mTransform.mFlags |= ml::CAttrTransform::FLAG_USE_ZXY;
-
-    s16 heightS = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
-    s16 widthS = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
-    cam->mViewportWidth = (u16)widthS;
-    cam->mViewportX = 0;
-    cam->mViewportY = 0;
-    cam->mViewportHeight = (u16)heightS;
-
-    // vtable slot 9: rebuild the camera (real virtual dispatch -> r12).
-    rebuild();
-
-    f32 farZ = cam->mFarZ;
-    f32 nearZ = cam->mNearZ;
-    f32 fovY = cam->mFovY;
-    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
-                               fovY, nearZ, farZ);
-}
-
 // ============================================================
 // CScnItemCamera::rebuild (retail ScnCamRebuild) - rebuild the camera's depth-split projection and the six
 // frustum plane normals: recompute the depth-range parameters (same math as
@@ -438,7 +357,7 @@ void CScnItemCamera::rebuild() {
     // Rebuild the depth-range parameters (same computation as ScnCamDepthUp).
     f32 tanHalf = (f32)tan(0.5f * cam->mFovY * ml::deg2rad *
                            40.743664f * 0.024543693f);
-    f32 invTan = lbl_eu_8066AC1C / tanHalf;
+    f32 invTan = 1.0f / tanHalf;
     cam->mUnk1E4 = invTan;
     f32 near = -cam->mNearZ / invTan;
     cam->mDepthNear = near;
@@ -476,26 +395,26 @@ void CScnItemCamera::rebuild() {
     cam->mUnk1DC = 1;
 
     // Frustum half-extents: cot(half-fov) and the aspect-scaled half-width.
-    f32 cotHalf = lbl_eu_8066AC1C /
+    f32 cotHalf = 1.0f /
                   (f32)tan(0.5f * cam->mFovY * ml::deg2rad *
                            40.743664f * 0.024543693f);
     f32 wide = cam->mAspectRatio * CDeviceVI::getWidthScale();
 
-    f32 h1 = cotHalf * cotHalf + lbl_eu_8066AC1C;
+    f32 h1 = cotHalf * cotHalf + 1.0f;
     f32 invH1;
     invH1 = nw4r::math::FSqrt(h1);
-    f32 e1 = lbl_eu_8066AC1C / invH1;
+    f32 e1 = 1.0f / invH1;
 
     f32 h2 = cotHalf * cotHalf + wide * wide;
     f32 invH2;
     invH2 = nw4r::math::FSqrt(h2);
-    f32 e2 = lbl_eu_8066AC1C / invH2;
+    f32 e2 = 1.0f / invH2;
 
     // Local frustum planes (4 floats each) in mSubObjArray1.
     f32* planes = (f32*)&cam->mSubObjArray1[0];
     planes[0x0] = 0.0f;   // [0].x
     planes[0x1] = 0.0f;   // [0].y
-    planes[0x2] = lbl_eu_8066AC1C;   // [0].z
+    planes[0x2] = 1.0f;   // [0].z
     planes[0x3] = farZ;              // [0].w
     planes[0x4] = -1.0f;   // [1].x
     planes[0x5] = -nearZ;            // [1].y
@@ -538,6 +457,42 @@ void CScnItemCamera::rebuild() {
 }
 
 // ============================================================
+// CScnItemCamera::apply (retail ScnCamViewReg) - update viewport + aspect ratio from the GX cache
+// viewport, rebuild the projection matrix via CGXCache::makePerspProj
+// (fovY/near/far into 0x194), then register the camera on the
+// parent's scene object (vtable slot 4).
+// ============================================================
+void CScnItemCamera::apply() {
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
+
+    CGXCacheViewportRect* vp =
+        CDeviceGX::getCacheInstance()->getViewRectGX();
+    // Read before the aspect math: keeps f1-f3 reserved for these call
+    // arguments while the conversion temporaries color into f4+.
+    f32 farZ = cam->mFarZ;
+    f32 nearZ = cam->mNearZ;
+    f32 fovY = cam->mFovY;
+
+    s16 width;
+    s16 height;
+    height = vp->height;
+    width = vp->width;
+
+    cam->mViewportX = 0;
+    cam->mViewportY = 0;
+    cam->mViewportWidth = (u16)width;
+    cam->mViewportHeight = (u16)height;
+
+    cam->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
+
+    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
+                               fovY, nearZ, farZ);
+
+    CScn* parent = (CScn*)cam->mParent;
+    ((CScnItemSceneRegIf*)parent->mRoot)->registerCamera(this);
+}
+
+// ============================================================
 // ScnCamTurnAim - apply a rotation delta to the camera and rebuild its aim
 // point: add `delta` to the embedded rotation, build the combined Z-then-X
 // rotation matrix from the FIdx-scaled angles, rotate the base aim offset
@@ -568,12 +523,11 @@ extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
     f32 sinY = nw4r::math::SinFIdx(40.743664f * self->mTransform.mRot.y);
     f32 cosY = nw4r::math::CosFIdx(40.743664f * self->mTransform.mRot.y);
 
-    // M_A @retail sp+224..252: {cz,-sz,1 | sz,cz,1 | 1,1,AC1C}.
-    f32 mz[3][3] = {
-        { cosZ, -sinZ, 0.0f },
-        { sinZ, cosZ, 0.0f },
-        { 0.0f, 0.0f, lbl_eu_8066AC1C },
-    };
+    // M_A @retail sp+224..252: {cz,-sz,0 | sz,cz,0 | 0,0,1}.
+    f32 mz[3][3];
+    mz[0][0] = cosZ; mz[0][1] = -sinZ; mz[0][2] = 0.0f;
+    mz[1][0] = sinZ; mz[1][1] = cosZ;  mz[1][2] = 0.0f;
+    mz[2][0] = 0.0f; mz[2][1] = 0.0f;  mz[2][2] = 1.0f;
 
     // Row-major X rotation matrix.
     f32 mx[3][3] = {
@@ -592,11 +546,10 @@ extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
     }
 
     // Y rotation matrix (trig computed above).
-    f32 my[3][3] = {
-        { cosY, 0.0f, sinY },
-        { 0.0f, lbl_eu_8066AC1C, 0.0f },
-        { -sinY, 0.0f, cosY },
-    };
+    f32 my[3][3];
+    my[0][0] = cosY;  my[0][1] = 0.0f; my[0][2] = sinY;
+    my[1][0] = 0.0f;  my[1][1] = 1.0f; my[1][2] = 0.0f;
+    my[2][0] = -sinY; my[2][1] = 0.0f; my[2][2] = cosY;
 
     nw4r::math::MTX34 m;
     m._00 = m1[0][0] * my[0][0] + m1[0][1] * my[1][0] + m1[0][2] * my[2][0];
@@ -658,19 +611,19 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
 
     // Seed the transform position (0x54) and the aim point (0x138) from the
     // static default tables (raw bit copies).
-    lay->mPosX = *(const u32*)&sCamDefaults.v[0];
-    lay->mPosY = *(const u32*)&sCamDefaults.v[1];
-    lay->mPosZ = *(const u32*)&sCamDefaults.v[2];
-    lay->mCamParam0 = *(const u32*)&sCamDefaultFloats[0];
-    lay->mCamParam1 = *(const u32*)&sCamDefaultFloats[1];
-    lay->mCamParam2 = *(const u32*)&sCamDefaultFloats[2];
+    lay->mPosX = *(const u32*)&sCamDefaultPos.x;
+    lay->mPosY = *(const u32*)&sCamDefaultPos.y;
+    lay->mPosZ = *(const u32*)&sCamDefaultPos.z;
+    lay->mCamParam0 = *(const u32*)&sCamDefaultTarget.x;
+    lay->mCamParam1 = *(const u32*)&sCamDefaultTarget.y;
+    lay->mCamParam2 = *(const u32*)&sCamDefaultTarget.z;
     cam->mTransform.mRot.z = 0.0f;
 
     // diff = aim point - table origin; distance + yaw/pitch derive from it.
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                         (const nw4r::math::VEC3*)&cam->mCamParam0,
-                        (const nw4r::math::VEC3*)&sCamDefaults.v[0]);
+                        (const nw4r::math::VEC3*)&sCamDefaultPos);
 
     // Two intermediate copies before the magnitude call (retail sp+0x14 /
     // sp+0x08 buffers): member-wise float copy via set(), then a bitwise
@@ -703,7 +656,7 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
     lay->mFovY = 30.0f;
     f32 t = (f32)tan(0.024543693f * (40.743664f *
                (0.5f * lay->mFovY * ml::deg2rad)));
-    f32 inv = lbl_eu_8066AC1C / t;
+    f32 inv = 1.0f / t;
     lay->mUnk1E4 = inv;
     f32 near = -lay->mNearZ / lay->mUnk1E4;
     lay->mDepthNear = near;
@@ -719,5 +672,4 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
 // records of the preceding scn TUs; retail splits leave it to its owners.)
 
 
-// [.bss] 0x80658658-0x80658680 (0x28 = 40B): camera default-parameter table.
-SCamDefaultTable sCamDefaults;
+

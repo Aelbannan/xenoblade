@@ -32,11 +32,9 @@
 
 using namespace LOD;
 
-// TODO(us-8046859c / us-80468b54): billboard quad renderers - not yet
-// reconstructed (psq paired-single vertex emission).
-void LOD::UnkClass_804645CC::drawLodRecordExt() {}
-
-void LOD::UnkClass_804645CC::drawLodRecord() {}
+// drawLodRecordExt (0x8046859C) and drawLodRecord (0x80468B54) are separate
+// preceding TUs (each has its own 8-byte .sdata2 0.0f pool at 0x8066A608 and
+// 0x8066A610).
 
 // Reset all four TEV swap-mode tables to the identity RGBA mapping.
 void LOD::UnkClass_804645CC::updateLodState() {

@@ -92,7 +92,9 @@ MPFDrawMdlColor* MPFDrawMdlColor::getInstance(){
 
 // mpfsys::MPFDrawMdlNoColor::drawAllNoColor() - draw every group, no vertex
 // colors.
-void mpfsys::MPFDrawMdlNoColor::drawAllNoColor(MPFDrawMdlData* data, const MPFDrawMdlGroupList* list) {
+void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
+    MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
+    const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
     mpfsys::UnkClass_80471EC8* const* slot;
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
@@ -147,7 +149,9 @@ void mpfsys::MPFDrawMdlNoColor::drawAllNoColor(MPFDrawMdlData* data, const MPFDr
 
 // mpfsys::MPFDrawMdlNoColor::drawHalfNoColor() - draw the first half of the
 // groups (pair list), no vertex colors.
-void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFDrawMdlGroupPairList* list) {
+void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
+    MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
+    const MPFDrawMdlGroupPairList* list = static_cast<const MPFDrawMdlGroupPairList*>(listRaw);
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
@@ -201,7 +205,9 @@ void mpfsys::MPFDrawMdlNoColor::drawHalfNoColor(MPFDrawMdlData* data, const MPFD
 
 // mpfsys::MPFDrawMdlColor::drawAllWithColor() - draw every group with vertex
 // colors.
-void mpfsys::MPFDrawMdlColor::drawAllWithColor(MPFDrawMdlData* data, const MPFDrawMdlGroupList* list) {
+void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
+    MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
+    const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
     mpfsys::UnkClass_80471EC8* const* slot;
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
@@ -257,7 +263,9 @@ void mpfsys::MPFDrawMdlColor::drawAllWithColor(MPFDrawMdlData* data, const MPFDr
 
 // mpfsys::MPFDrawMdlColor::drawHalfWithColor() - draw the first half of the
 // groups (pair list) with vertex colors.
-void mpfsys::MPFDrawMdlColor::drawHalfWithColor(MPFDrawMdlData* data, const MPFDrawMdlGroupPairList* list) {
+void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
+    MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
+    const MPFDrawMdlGroupPairList* list = static_cast<const MPFDrawMdlGroupPairList*>(listRaw);
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;

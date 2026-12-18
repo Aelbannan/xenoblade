@@ -372,15 +372,8 @@ struct MPFDrawListLayout {
 // the instance pointer returned by getInstance.  Declared at the full retail
 // size so MWCC keeps absolute lis/addi addressing (small externs default to
 // sda21).
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x80658488-0x806584E8 (0x60 = 96B): global instance slot array.
-mpfsys::MPFDrawDisplayList* sDisplayListInstances[0x18];
-
-// [.sbss] 0x80665888-0x80665890 (8B): getInstance init flag + pad.
-s8 sDisplayListInitialized[8];  // flag at [0], pad to the retail 8B
-
-// The retail prototype slot points at the compiler-emitted vtable.
-extern "C" u32 __vt__Q26mpfsys18MPFDrawDisplayList[4];
+// Singleton instance + init guard are emitted as function-local static storage
+// by MPFDrawDisplayList::getInstance() (.bss 0x60B + .sbss guard).
 
 // Prototype instance body defined by monolibdata2 (.data, 0x10 bytes).
 struct MPFDrawProto {
@@ -407,17 +400,13 @@ extern f32 lbl_eu_80665884;                        // billboard probe scale B
 namespace mpfsys {
 
 MPFDrawDisplayList* MPFDrawDisplayList::getInstance() {
-    if (!sDisplayListInitialized[0]) {
-        // First call: point the instance slot at the prototype instance blob.
-        sDisplayListInstances[0] = (MPFDrawDisplayList*)&__vt__Q26mpfsys18MPFDrawDisplayList;
-        sDisplayListInitialized[0] = 1;
-    }
-    return (MPFDrawDisplayList*)&sDisplayListInstances;
+    static MPFDrawDisplayList sInstance;
+    return &sInstance;
 }
 
-void MPFDrawDisplayList::destroy() {}
+void MPFDrawDisplayList::drawPaired(void*, void*) {}
 
-void MPFDrawDisplayList::deallocate() {}
+void MPFDrawDisplayList::draw(void*, void*) {}
 
 } // namespace mpfsys
 

@@ -274,8 +274,10 @@ void drawBillPaired(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillPairL
     }
 }
 
-void mpfsys::MPFDrawBillboard::drawIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list) {
+void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
     Vec* positions = Coli_GetBitTable_5A68();
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupGfxMode0();
         mpfsys::UnkClass_80471EC8::bindTexture(billboard->texIndex, billboard->texScale);
@@ -297,8 +299,10 @@ void mpfsys::MPFDrawBillboard::drawIndexed(MPFDrawBillData* billboard, MPFDrawBi
     drawBillIndexed(billboard, positions, list);
 }
 
-void mpfsys::MPFDrawBillboard::drawPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list) {
+void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
     Vec* positions = Coli_GetBitTable_5A68();
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupGfxMode0();
         mpfsys::UnkClass_80471EC8::bindTexture(billboard->texIndex, billboard->texScale);
@@ -454,7 +458,9 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
     }
 }
 
-void mpfsys::MPFDrawCross::submitBillIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list) {
+void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
         setupBillDraw(this, billboard, positions);
@@ -537,7 +543,9 @@ void mpfsys::MPFDrawCross::submitBillIndexed(MPFDrawBillData* billboard, MPFDraw
     }
 }
 
-void mpfsys::MPFDrawCross::submitBillPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list) {
+void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     Vec* positions = Coli_GetBitTable_5A68();
     if (sLastBillDrawData != billboard) {
         setupBillDraw(this, billboard, positions);
@@ -619,8 +627,10 @@ void mpfsys::MPFDrawCross::submitBillPaired(MPFDrawBillData* billboard, MPFDrawB
     mpfsys::UnkClass_80471EC8::loadTevKColor();
 }
 
-void mpfsys::MPFDrawBillLayTex::drawIndexed(MPFDrawBillData* billboard, MPFDrawBillIndexList* list) {
+void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
     Vec* positions = Coli_GetBitTable_5A68();
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupLayerDraw(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);
@@ -653,8 +663,10 @@ void mpfsys::MPFDrawBillLayTex::drawIndexed(MPFDrawBillData* billboard, MPFDrawB
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)0, (GXChannelID)4);
 }
 
-void mpfsys::MPFDrawBillLayTex::drawPaired(MPFDrawBillData* billboard, MPFDrawBillPairList* list) {
+void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     Vec* positions = Coli_GetBitTable_5A68();
+    MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
+    MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboard) {
         mpfsys::UnkClass_80471EC8::setupLayerDraw(billboard->texIndex, billboard->texScale);
         calcBillCorners(billboard, positions);

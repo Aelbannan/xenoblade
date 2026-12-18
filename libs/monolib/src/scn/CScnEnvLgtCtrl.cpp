@@ -1268,43 +1268,27 @@ void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* ctrl, void* entry) {
     dst->field_0x10 = end;
 }
 
-bool CScnEnvLgtCtrl::scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) {
+bool CScnEnvLgtCtrl::scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) const {
     if (this->field_0x04 & 0x200) {
         const CScnEnvLgtCtrlLgtData* src =
             (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords54;
-        u32 vC;
-        u32 v8;
-        u32 v4;
-        u32 v0;
-        v0 = src->field_0x00;
-        v4 = src->field_0x04;
-        v8 = src->field_0x08;
-        vC = src->field_0x0C;
-        out->field_0x0C = vC;
-        out->field_0x04 = v4;
-        out->field_0x08 = v8;
-        out->field_0x00 = v0;
+        out->field_0x00 = src->field_0x00;
+        out->field_0x04 = src->field_0x04;
+        out->field_0x08 = src->field_0x08;
+        out->field_0x0C = src->field_0x0C;
         return true;
     }
     return false;
 }
 
-bool CScnEnvLgtCtrl::scnLgtReadLightDataRaw(void* out) {
+bool CScnEnvLgtCtrl::scnLgtReadLightDataRaw(void* out) const {
     CScnEnvLgtCtrlLgtData* dst = (CScnEnvLgtCtrlLgtData*)out;
     if (this->field_0x04 & 0x400) {
         const CScnEnvLgtCtrlLgtData* src = (const CScnEnvLgtCtrlLgtData*)this->lgtRows.lgtWords64;
-        u32 vC;
-        u32 v8;
-        u32 v4;
-        u32 v0;
-        v0 = src->field_0x00;
-        v4 = src->field_0x04;
-        v8 = src->field_0x08;
-        vC = src->field_0x0C;
-        dst->field_0x0C = vC;
-        dst->field_0x04 = v4;
-        dst->field_0x08 = v8;
-        dst->field_0x00 = v0;
+        dst->field_0x00 = src->field_0x00;
+        dst->field_0x04 = src->field_0x04;
+        dst->field_0x08 = src->field_0x08;
+        dst->field_0x0C = src->field_0x0C;
         return true;
     }
     return false;

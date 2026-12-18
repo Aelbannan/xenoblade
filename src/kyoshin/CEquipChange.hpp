@@ -110,6 +110,7 @@ public:
 // C++ linkage so MWCC mangles to the retail symbol advanceAnimTransform__FPQ34nw4r3lyt13AnimTransformf.
 
 struct CEqChCursorRec {
+    void set(const CEqChCursorRec& other);
     u16 field_00;
     u32 field_04;
 };

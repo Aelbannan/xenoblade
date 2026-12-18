@@ -84,10 +84,10 @@
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CException.cpp": {
-   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_decl": 11,
    "extern_c_nonlbl_def": 3,
    "reinterpret_cast": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/src/core/CFontLayer.cpp": {
    "void_ptr": 1
@@ -387,10 +387,7 @@
    "self_params": 8
   },
   "libs/monolib/src/lod/code_8046A530.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "reinterpret_cast": 33,
-   "self_params": 5
+   "reinterpret_cast": 29
   },
   "libs/monolib/src/lod/code_80471450.cpp": {},
   "libs/monolib/src/math/CAttrTransform.cpp": {},
@@ -413,7 +410,7 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "reinterpret_cast": 2,
-   "void_ptr": 1
+   "void_ptr": 7
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {},
@@ -424,7 +421,9 @@
    "ptr_arith": 2,
    "void_ptr": 1
   },
-  "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {},
+  "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
+   "void_ptr": 4
+  },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -641,7 +640,8 @@
    "reinterpret_cast": 1,
    "void_ptr": 6
   },
-  "libs/monolib/src/scn/CScnMem.cpp": {
+  "libs/monolib/src/scn/CScnMem.cpp": {},
+  "libs/monolib/src/scn/CScnNw4r.cpp": {
    "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/CScnRoot.cpp": {
@@ -1153,14 +1153,11 @@
    "void_ptr": 1
   },
   "src/kyoshin/CBgTex.cpp": {},
-  "src/kyoshin/CCol6Invite.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "ptr_arith": 1,
-   "reinterpret_cast": 8
-  },
+  "src/kyoshin/CCol6Invite.cpp": {},
   "src/kyoshin/CCol6System.cpp": {
    "extern_c_nonlbl_decl": 6,
-   "extern_c_nonlbl_def": 1,
+   "extern_c_nonlbl_def": 2,
+   "ptr_arith": 1,
    "reinterpret_cast": 31,
    "self_params": 2,
    "void_ptr": 1
@@ -1606,7 +1603,7 @@
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1,
-   "goto_count": 13,
+   "goto_count": 17,
    "reinterpret_cast": 1,
    "self_params": 1,
    "void_ptr": 27
@@ -3821,6 +3818,46 @@
    "to": 5,
    "date": "2026-12-18",
    "reason": "Reclassification, not a new extern \"C\": the 0xC4 collision mover-state global lbl_eu_8065F32C was named sColiMoverState and typed (CColiMoverState.hpp). The three existing extern \"C\" forwarders ScnData_FwdB7D9C/B7DD4/B7E0C pass &sColiMoverState, so the scanner moves them from the lbl bucket (3 -> 0) to the non-lbl def bucket (2 -> 5); the file's extern \"C\" total stays 12. Their C linkage is shared with ~10 caller TUs whose prototypes disagree (u8/int/s32 args), so converting them to C++ linkage is a separate cross-TU cleanup."
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 7,
+   "date": "2026-12-18",
+   "reason": "Retail MPFDraw virtual overrides are mangled FPvPv; matching the real virtual interface (MPFDrawBillboard/BillLayTex/Cross draw and drawPaired) requires void* parameters. Added void* occurrences are the original API shape, not codegen-steering casts; the two-argument casts are static_cast to the real data/list types."
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 4,
+   "date": "2026-12-18",
+   "reason": "Retail MPFDraw virtual overrides are mangled FPvPv; matching MPFDrawMdlNoColor/MdlColor draw and drawPaired requires void* parameters. Added void* occurrences are the original API shape, not codegen-steering casts; the two-argument casts are static_cast to the real data/list types."
+  },
+  {
+   "tu": "src/kyoshin/CCol6System.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-18",
+   "reason": "CCol6Invite.cpp merged into CCol6System.cpp (real TU ownership; eliminates 8 manual thunks and fixes the split overflow). Old CCol6Invite baseline extern_c_nonlbl_def 1 rolled into CCol6System (1 -> 2); merged total is unchanged from the two old TUs."
+  },
+  {
+   "tu": "src/kyoshin/CCol6System.cpp",
+   "metric": "ptr_arith",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-18",
+   "reason": "CCol6Invite.cpp merged into CCol6System.cpp (real TU ownership; eliminates 8 manual thunks and fixes the split overflow). Old CCol6Invite baseline ptr_arith 1 (Col6FormatBufferString buffer+0x100 length slot) rolled into CCol6System (0 -> 1); merged total is unchanged from the two old TUs."
+  },
+  {
+   "tu": "src/kyoshin/cf/CfCamEvent_1.cpp",
+   "metric": "goto_count",
+   "from": 13,
+   "to": 17,
+   "date": "2026-12-18",
+   "reason": "CfCamEventManager::classId goto-tail result blocks match retail branch layout and achieved FULL_MATCH; plain C++ control flow with four additional labels, not a codegen directive or asm workaround."
   }
  ]
 }

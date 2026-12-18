@@ -93,8 +93,8 @@ public:
     virtual void scnLgtRebuildSlots(CLightEnv* env) = 0;                                                                  // slot 11 (+0x2C)
     virtual void scnLgtApplyAmbColor(CLightEnv* env, const u32* data) = 0;                                                // slot 12 (+0x30)
     virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) = 0;                                            // slot 13 (+0x34)
-    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) = 0;                                                // slot 14 (+0x38)
-    virtual bool scnLgtReadLightDataRaw(void* out) = 0;                                                                   // slot 15 (+0x3C)
+    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) const = 0;                                          // slot 14 (+0x38)
+    virtual bool scnLgtReadLightDataRaw(void* out) const = 0;                                                             // slot 15 (+0x3C)
     virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data) = 0;                                                             // slot 16 (+0x40)
     virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float f1) = 0;               // slot 17 (+0x44)
     virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) = 0;                                                        // slot 18 (+0x48)
@@ -423,8 +423,8 @@ public:
     virtual void scnLgtRebuildSlots(CLightEnv* env);
     virtual void scnLgtApplyAmbColor(CLightEnv* env, const u32* data);
     virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag);
-    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out);
-    virtual bool scnLgtReadLightDataRaw(void* out);
+    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) const;
+    virtual bool scnLgtReadLightDataRaw(void* out) const;
     virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data);
     virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float f1);
     virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root);

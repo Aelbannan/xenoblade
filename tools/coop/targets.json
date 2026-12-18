@@ -541235,7 +541235,7 @@
       "unit": "monolib/src/effect/code_804C8718",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-804e3a94",
@@ -541248,7 +541248,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/effect/code_804C8718.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 97.745,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

@@ -792,25 +792,16 @@ extern "C" u32 EffSched_LookupB(EffectRoot* root, u32 key) {
 // EffRoot_AddSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-namespace {
-// End offset resolver. Retail computes this through an inlined helper, so the
-// mOffset==0 select branch survives next to the caller's own guard.
-inline u32 EntryEnd(const CScheduleEntryData* e, u16 off) {
-    return off != 0 ? (u32)e + off : 0;
-}
-} // namespace
-
 extern "C" u32 EffRoot_AddSchedReq(EffectRoot* self, u32 a, u32 b, u32 c, u32 d, u32 e) {
     if (!self->mFlags.mDirty && !self->mFlags.mBit12) return 0;
     u32 outC;
     void* pv;
     if (SchedRes_FindEntryValue(&outC, (CScheduleEntryData**)&pv, a, c) == 0) return 0;
-    // Typed alias lives in a register for guard/select; the raw void* stays
-    // memory-resident and is re-loaded for the call argument (retail shape).
     CScheduleEntryData* entry = (CScheduleEntryData*)pv;
-    if (entry->mOffset == 0) return 0;
-    return SchedList_RouteAddReq((u32)pv, EntryEnd(entry, entry->mOffset), outC, d,
-                         e, b);
+    u16 off = entry->mOffset;
+    u32 end = off ? (u32)entry + off : 0;
+    if (off == 0) return 0;
+    return SchedList_RouteAddReq((u32)pv, end, outC, d, e, b);
 }
 
 extern "C" void EffSys_Init4F9C(void) { __ct__804E4F9C(); }

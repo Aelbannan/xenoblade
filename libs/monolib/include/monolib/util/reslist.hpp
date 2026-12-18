@@ -233,14 +233,14 @@ public:
         return *begin();
     }
     T& back() {
-        return *begin();
+        return *--end();
     }
 
     const T& front() const {
         return *begin();
     }
     const T& back() const {
-        return *begin();
+        return *--end();
     }
 
     // distance(begin(), end(), n): the iterator temps stay stack-resident in

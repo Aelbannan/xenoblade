@@ -168,13 +168,6 @@ struct CETrailLight {
 // (memberized: TrailLight_Drive -> CETrailLight::Drive; declaration moved into class CETrailLight)
 //
 
-// Trail driver imports (defined in CETrail.cpp).
-struct CETrail;
-void Trail_ReleaseLinks(CETrail* t);
-void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color);
-extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, f32 f,
-                              const ml::CVec4* scale, const ml::CVec4* out);
-
 // 3D segment-vs-region test used by EffFxTestSegmentRegionB / EffFxTestSegmentRegionA.
 s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c);
 
@@ -777,9 +770,6 @@ extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base);
 void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
 // Resource lookup query (code_804DEDA8.cpp).
 extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(void* lookup, CScn* scene, s32 index);
-// CETrail constructor (CETrail.cpp; retail linker name).
-extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s32 segCount, void* linkArg,
-                                u32 dataA, u32 dataB, bool flag158, u32 id15C);
 // Light attachment init (CETrail.cpp).
 // (memberized: TrailLight_Init -> CETrailLight::Init; declaration moved into class CETrailLight)
 
@@ -933,15 +923,12 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
         // Trail allocation: only when the effect heap can hold both the
         // arena guard (0x8000) and the trail block itself.
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem[1]) > 0x8000) {
-            void* trail;
-            if (mtl::MemManager::getMaxAllocSize(gEffectSystem[1]) >= 0x188) {
-                trail = mtl::MemManager::allocate(0x188, gEffectSystem[1]);
-                if (trail != NULL) {
-                    trail = __dt__804D6C60((CETrail*)trail, (u32)(s32)out->field_0x29c.y,
-                                           (s32)out->field_0x29c.z, (void*)out->field_0x08,
-                                           out->field_0x0c->field_0xe4,
-                                           out->field_0x0c->field_0xe8, out->flags.b13, 0);
-                }
+            CETrail* trail;
+            if (mtl::MemManager::getMaxAllocSize(gEffectSystem[1]) >= sizeof(CETrail)) {
+                trail = new (gEffectSystem[1]) CETrail((s32)out->field_0x29c.y,
+                                                       (s32)out->field_0x29c.z, (void*)out->field_0x08,
+                                                       (u8*)out->field_0x0c->field_0xe4,
+                                                       (u8*)out->field_0x0c->field_0xe8, out->flags.b13, 0);
             } else {
                 trail = NULL;
             }
@@ -2165,8 +2152,7 @@ void EffFxRenderType8Trail(EffectNode* nodeRaw, void* arg) {
         ml::CVec4 v(x, y, z, w);
         Trail_ReleaseLinks((CETrail*)scene->field_0x328);
         Trail_UpdateGeom((CETrail*)scene->field_0x328, &scene->field_0x19c.mtx,
-                      scene->field_0x29c.x,
-                      &scene->field_0x268, &v);
+                         &scene->field_0x268, &v, scene->field_0x29c.x);
         ((SceneFlagBits*)&scene->field_0x06)->b6 = 0;
     }
 

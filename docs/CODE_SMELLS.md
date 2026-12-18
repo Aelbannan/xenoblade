@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3946 |
-| extern "C" declarations (non-lbl_*, imports) | 1200 |
-| extern "C" definitions (forced names) | 848 |
+| extern "C" (total lines) | 3926 |
+| extern "C" declarations (non-lbl_*, imports) | 1197 |
+| extern "C" definitions (forced names) | 845 |
 | `self`/register-style params | 1078 |
-| `void*` (params + locals) | 3061 |
-| raw pointer offset arithmetic | 714 |
+| `void*` (params + locals) | 3054 |
+| raw pointer offset arithmetic | 710 |
 | deref-through-cast arithmetic | 139 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2120 |
-| member functions written as free `Owner_name(Owner*)` functions | 366 |
+| member functions written as free `Owner_name(Owner*)` functions | 365 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4899 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13064 | 2044904 |
-| **clean** | 5461 | 896468 |
-| accepted but dirty | 2098 | 441588 |
-| accepted, body unlocated | 5505 | 706848 |
+| **clean** | 5461 | 896832 |
+| accepted but dirty | 2094 | 440728 |
+| accepted, body unlocated | 5509 | 707344 |
 
 - Clean TUs (every target clean): **73** / 671
 
@@ -61,10 +61,10 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 853 |
-| extC-def | 595 |
+| extC-def | 592 |
 | reint-cast | 511 |
 | self | 213 |
-| pseudo-member | 178 |
+| pseudo-member | 177 |
 | goto | 140 |
 | extC-decl | 133 |
 | ptr-arith | 92 |
@@ -96,11 +96,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1511  |  inside accepted functions: **328**  |  unmatched: 1183
+- expression sites: 1505  |  inside accepted functions: **328**  |  unmatched: 1177
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 561 | 160 |
+| `cast_byte_ptr_arith` | 555 | 160 |
 | `ptr_offset_deref` | 361 | 66 |
 | `cast_byte_offset_deref` | 226 | 32 |
 | `reinterpret_arith` | 187 | 35 |
@@ -178,11 +178,11 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/device/CDeviceSC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceVI.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/device/CGXCache.cpp | 7 | 8 | 19 | 20 | 4 | 0 | 0 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
-| libs/monolib/src/effect/CETrail.cpp | 6 | 5 | 0 | 15 | 4 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 6 | 0 |
+| libs/monolib/src/effect/CETrail.cpp | 5 | 2 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CETrailLight.cpp | 7 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 22 | 2 | 0 | 37 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 20 | 2 | 0 | 35 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | libs/monolib/src/effect/code_804D3F60.cpp | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1173,15 +1173,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/CETrail.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
-  "extern_c_nonlbl_def": 5,
+  "extern_c_nonlbl_decl": 5,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
-  "pseudo_member": 4,
-  "ptr_arith": 4,
-  "ptr_sites": 6,
+  "pseudo_member": 3,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 15
+  "void_ptr": 10
  },
  "libs/monolib/src/effect/CETrailLight.cpp": {
   "asm_insn_shim": 0,
@@ -1223,7 +1221,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/code_804CC2B8.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 22,
+  "extern_c_nonlbl_decl": 20,
   "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
@@ -1232,7 +1230,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 37
+  "void_ptr": 35
  },
  "libs/monolib/src/effect/code_804D3F60.cpp": {
   "asm_insn_shim": 0,

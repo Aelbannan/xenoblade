@@ -2,7 +2,7 @@
 
 namespace ml {
     struct CVec4{
-        static CVec4 zero;
+        static CVec4 zero __attribute__((aligned(8)));
         static CVec4 unitX;
         static CVec4 unitY;
         static CVec4 unitZ;

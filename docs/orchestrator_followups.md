@@ -5472,6 +5472,57 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
           here for whoever finds the unifying source.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
+        Done in fx-cetrail (below).
+      - Landed (fx2B8-smp3, user-requested): SetupMatrixPair takes `s32 type`, renamed to
+        `…_flP3Vec…` in all regions and targets. The `EffFxInitBasis` inline is gone: its switch
+        sits directly before `PSMTXScaleApply` (byte-identical, still 89.0%). The copy-back
+        CONFLICT is fixed by a new JSON-aware three-way merge for `tools/coop/targets.json` in
+        `tools/coop/land/isolated.py` (`merge_targets_json`, keyed by target id, keeps our byte
+        format; tests in `tools/coop/tests/test_land_isolated.py`). That land's targets
+        regeneration also re-homed 107 unit/source/callgraph_source entries. All 107 agree with
+        `config/us/splits.txt` ranges (checked: 107 ok, 0 bad), so they were kept.
+- CETrail real class (fx-cetrail, 2026-12-18): the POD struct with hand vtables became a real
+  `class CETrail` in `monolib/effect/CETrail.hpp`. The ctor went from 6.2% to 69.5% (objdiff 99.26%); the unit
+  is 8/13 ✓ (was 4); InitSceneFromSrc holds at 97.1% with
+  `new (gEffectSystem[1]) CETrail(...)`. The compiler now emits the vtables, RTTI and type strings itself.
+  - Evidence used: the vptr is at 0x184 (retail ctor/dtor store it there), so `virtual ~CETrail()` is
+    declared after the data. MWCC places the vptr where the first virtual is declared. The member is
+    `reslist<POINT> m_points` (retail sentinel/reserve shape, `_reslist_node<POINT>` ctor, the two
+    reslist dtors). POINT has a by-value default-argument ctor (`CVec3::zero` copies in the node ctor).
+    The vertex is 0x1C (retail DrawStrip stride; the old struct was 0x18). Its position is an
+    `ml::CVec3`: only a class-type member makes MWCC pass the empty out-of-line
+    `CETrailVertex::CETrailVertex()` to `__construct_new_array`, as retail does. A plain-float
+    vertex passes 0. The ctor takes `s32 segCount` (retail `extsh` only at the
+    `EffFxAllocCubicTable(f32**, s16)` call) and `bool flag158` (InitSceneFromSrc's neg/or bool
+    conversion). The mode is `s32 type`, `(type != 7) ? 1 : 2` (cmpwi/beq order).
+  - `reslist::back()` returned `*begin()`; fixed to `*--end()` (it had no users; retail
+    AppendPoint reads the sentinel's prev).
+  - IRO: retail's ctor keeps four empty `addi/cmplw/blt` loops for the CETrailStrip `CVec3[2]`
+    arrays. Only an IRO-off function keeps those; the IRO pass deletes empty loops (probe: forced-off
+    exe keeps them, stock and forced-on drop them; nw4r g3d_state's `__sinit` has the same shell).
+    Forced-off cuts the ctor from 175 to 42 difflines. The dtors and ShuffleNodeLinks are IRO-on.
+    Trigger search:
+    - Aligned `gEffectSystem` also flips exactly the ctor, but the same decl in ScheduleList and
+      code_804DEDA8 breaks ✓ functions there (add, RouteAddReq, FindOrClaim, ReleaseEntries).
+      Refuted.
+    - Aligned `CVec4` members don't flip it.
+    - Landed: `static CVec4 zero __attribute__((aligned(8)))`. Its flip set is exactly the ctor. Its only other user,
+      code_804DEDA8 SchedAnim_InitQuad14, stays ✓.
+    - Caveat: `align:8` on every CVec4 static in symbols.txt is likely dtk's size heuristic, not
+      evidence. The real evidence is the exclusive flip plus no contradiction. Revisit if a
+      CVec4::zero user is found that retail compiles IRO-on.
+  - Ctor residuals (27 difflines):
+    - Register naming of the strip-array loop pointers (r10/r23 swapped).
+    - Retail has one extra dead `cmpwi r3,0` after the verts null check. Not reproduced by empty
+      ifs, duplicate checks or ternary stores; all are removed or add code.
+  - Still far: DrawStrip 5.9%, UpdateGeom 23.9% (forced IRO-off is closer, 221 vs 238, so it may
+    be IRO-off too), AppendPoint 3.2% (frame 0x110 vs retail 0x1a0: retail keeps many reslist
+    iterator temps on the stack), BuildTrailSegments (stub).
+  - Renames (us/eu; jp already named): `__ct__7CETrailFllPvPUcPUcbUl`, the reslist node ctor and
+    dtors, `__ct__13CETrailVertexFv`, `__vt__`/`__RTTI__` for CETrail and both reslist
+    instantiations, `reslist_CETrail_POINT_hierarchy`, `*_typestr`.
+  - Later: unify `gEffectSystem`, which is declared three ways (`u32[]`, `MemManGlob`,
+    `CSchedMemGlob`).
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
   its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
   code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same

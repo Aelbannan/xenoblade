@@ -889,18 +889,34 @@ void sftim_Tc2Time29N(s32 tc, void* tcdata, s32* out1, s32* out2, s32 rate) {
 }
 
 void sftim_Tc2Time59N(s32 tc, void* tcdata, s32* out1, s32* out2, s32 rate) {
-    SfdTc* tcd = (SfdTc*)tcdata;
     s32 unit60 = 60000;
-    unit60 /= rate;
     s32 unit = 1000;
+    SFTIM_TIMECODE* td = (SFTIM_TIMECODE*)tcdata;
+    s32 fps;
+    s32 min;
+    s32 hour;
+    s32 sec;
+    s32 frame;
+    s32 frame2;
+    s16 field;
+
+    unit60 /= rate;
     unit /= rate;
-    s32 min = tcd->minute;
-    s32 hour = tcd->hour;
-    s32 sec = tcd->second;
-    s32 frame = tcd->frame;
-    s32 frame2 = tcd->frame2;
-    *out1 = (sec + min * 60 + hour * 3600) * unit60 + (frame + frame2) * unit + tcd->field * (unit / 2);
-    *out2 = tc / rate;
+    fps = tc;
+    fps /= rate;
+    min = td->min;
+    hour = td->hour;
+    sec = td->sec;
+    frame = td->frame;
+    frame2 = td->frame2;
+
+    s32 val;
+    s32 frameSum;
+    val = unit60 * (sec + min * 60 + hour * 3600);
+    field = td->field;
+    frameSum = frame + frame2;
+    *out1 = val + frameSum * unit + field * (unit / 2);
+    *out2 = fps;
 }
 
 void sftim_Tc2Time23D(s32 tc, void* tcdata, s32* out1, s32* out2, s32 rate) {

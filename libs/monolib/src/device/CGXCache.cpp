@@ -1182,9 +1182,8 @@ int CGXCache::scaleRingWidth(int param) {
     // signed 2^52+2^31 magic, the width payload word is loaded only after the
     // conversion stores, and both param/width convert via the unsigned 2^52
     // magic before the single-precision mul/div.
-    u32 wid = *findRingEntry__8CGXCacheFv(&unk4, 3);
-    f32 f = s32ToF(unk500) * u32ToF((u32)param) / u32ToF(wid);
-    return (s32)f;
+    f32 wid = (f32)*findRingEntry__8CGXCacheFv(&unk4, 3);
+    return (s32)((f32)unk500 * (f32)(u32)param / wid);
 }
 
 void CGXCache::getViewRectGX() { findRingEntry__8CGXCacheFv(&unk4, 11); }

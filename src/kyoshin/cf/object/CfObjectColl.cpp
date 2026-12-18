@@ -209,13 +209,11 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
     } else {
         // Truncated segment: drop the probe origin by 0.4*offset and extend the
         // height span by what remains (offset - 0.4*offset).
-        ml::CVec3 pos;
-        pos.x = coll->mSegStart.x;
-        pos.y = coll->mSegStart.y;
+        ml::CVec3 pos = coll->mSegStart;
         float adj = 0.4f * offset;
-        pos.z = coll->mSegStart.z;
         pos.y -= adj;
-        return VecMath_PushOutCylinder(obj, pos, out, coll->field_0xB8 + offset, heightDiff + (offset - adj));
+        float height = heightDiff + (offset - adj);
+        return VecMath_PushOutCylinder(obj, pos, out, coll->field_0xB8 + offset, height);
     }
 }
 

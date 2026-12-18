@@ -68183,14 +68183,14 @@
       "region": "us",
       "kind": "function",
       "milestone": "unassigned",
-      "function": "collCylinderQueryOffset",
+      "function": "pushOut",
       "symbol": "pushOut__Q22cf18CfCollCylinderImplFPQ22cf12CfObjectCollPQ22cf8CfObjectPQ22ml5CVec3f",
       "address": "0x800ABB14",
       "size": "0x9C",
-      "unit": "kyoshin/cf/CfCollCylinderImpl",
+      "unit": "kyoshin/cf/object/CfObjectColl",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-800a63e0"
@@ -68198,11 +68198,11 @@
       "unresolved_called_functions": [],
       "has_indirect_calls": false,
       "callgraph_status": "complete",
-      "callgraph_source": "build/us/asm/kyoshin/cf/CfCollCylinderImpl.s",
+      "callgraph_source": "build/us/asm/kyoshin/cf/object/CfObjectColl.s",
       "abi_helper_calls": [],
-      "source": "src/kyoshin/cf/CfCollCylinderImpl.cpp",
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "source": "src/kyoshin/cf/object/CfObjectColl.cpp",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {
@@ -407388,8 +407388,8 @@
       "size": "0x88",
       "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_tim",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "STRUCTURAL",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -407398,8 +407398,8 @@
       "callgraph_source": "build/us/asm/CriWare/src/sofdec/sfdcore/sfd/sfd_tim.s",
       "abi_helper_calls": [],
       "source": "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c",
-      "instruction_match": 66.235,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {
@@ -480573,8 +480573,8 @@
       "size": "0x9C",
       "unit": "monolib/src/device/CGXCache",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "EQUIVALENT_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8044f9e4"
@@ -480586,8 +480586,10 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/device/CGXCache.cpp",
       "source_present": false,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_unsupported"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
+      "equivalence_confidence": "C",
+      "equivalence_policy": "auto-promotion-v2"
     },
     {
       "id": "us-8044e880",

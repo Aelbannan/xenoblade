@@ -1001,17 +1001,15 @@ void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics) {
 extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3* src) {
     CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
     while (it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
-        u32 i = 0;
-        do {
+        for (u32 i = 0; i != (*it)->field_0x4; i++) {
             CMdlDynElem* e = &(*it)->field_0x0[i];
-            i++;
             nw4r::math::VEC3Add(&e->field_0x5C, &e->field_0x5C,
                                 (nw4r::math::VEC3*)src);
             nw4r::math::VEC3Add(&e->field_0x68, &e->field_0x68,
                                 (nw4r::math::VEC3*)src);
             nw4r::math::VEC3Add(&e->field_0x80, &e->field_0x80,
                                 (nw4r::math::VEC3*)src);
-        } while (i != (*it)->field_0x4);
+        }
         it++;
     }
 }

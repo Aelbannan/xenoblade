@@ -20,7 +20,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2118 |
+| goto | 2117 |
 | member functions written as free `Owner_name(Owner*)` functions | 365 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4880 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13140 | 2053580 |
+| accepted | 13142 | 2053928 |
 | **clean** | 5468 | 891236 |
-| accepted but dirty | 2109 | 443412 |
+| accepted but dirty | 2111 | 443760 |
 | accepted, body unlocated | 5563 | 718932 |
 
 - Clean TUs (every target clean): **74** / 672
@@ -60,12 +60,12 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 860 |
-| extC-def | 601 |
+| void* | 861 |
+| extC-def | 602 |
 | reint-cast | 507 |
 | self | 220 |
-| pseudo-member | 179 |
-| goto | 140 |
+| pseudo-member | 180 |
+| goto | 141 |
 | extC-decl | 134 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
@@ -80,9 +80,9 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 32 | 11524 | 24 | 3880 |
 | src/kyoshin/code_8025FB10.cpp | 7 | 11224 | 7 | 512 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
+| src/kyoshin/code_800B06A4.cpp | 96 | 8500 | 52 | 6668 |
 | src/kyoshin/CEquipItemBox.cpp | 11 | 8408 | 76 | 21812 |
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
-| src/kyoshin/code_800B06A4.cpp | 95 | 8320 | 52 | 6668 |
 | src/kyoshin/CUICfManager.cpp | 43 | 8192 | 17 | 4392 |
 | src/kyoshin/CCol6System.cpp | 21 | 8052 | 19 | 12520 |
 | src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 8 | 496 |
@@ -234,7 +234,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnBloom.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnBloomBase.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 34 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 11 |
 | libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1888,7 +1888,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 2,
-  "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,

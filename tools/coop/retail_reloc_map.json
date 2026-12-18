@@ -1,5 +1,5 @@
 {
-  "count": 4471,
+  "count": 4473,
   "entries": {
     "BTU_str_cmd_timeout": {
       "R_PPC_ADDR16_HA": {
@@ -461,7 +461,7 @@
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 1,
+        "count": 2,
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "__FUNCTION__$3581",
@@ -36138,7 +36138,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21052": {
+    "main/kyoshin/cf/CtrlObjectParam@21051": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36152,7 +36152,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21507": {
+    "main/kyoshin/cf/CtrlObjectParam@21508": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36166,7 +36166,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21652": {
+    "main/kyoshin/cf/CtrlObjectParam@21653": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36180,7 +36180,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21653": {
+    "main/kyoshin/cf/CtrlObjectParam@21654": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36194,7 +36194,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21654": {
+    "main/kyoshin/cf/CtrlObjectParam@21655": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51162,11 +51162,11 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15136": {
+    "main/monolib/src/scn/CMdlDynamics@15128": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 1,
+        "count": 4,
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B3D4",
@@ -51176,7 +51176,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15137": {
+    "main/monolib/src/scn/CMdlDynamics@15129": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [
@@ -51195,7 +51195,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15152": {
+    "main/monolib/src/scn/CMdlDynamics@15144": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51203,6 +51203,34 @@
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B3F0",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/scn/CMdlDynamics"
+        ]
+      }
+    },
+    "main/monolib/src/scn/CMdlDynamics@15229": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 4,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B3D0",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/scn/CMdlDynamics"
+        ]
+      }
+    },
+    "main/monolib/src/scn/CMdlDynamics@15435": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B3F4",
         "scoped": true,
         "units": [
           "main/monolib/src/scn/CMdlDynamics"
@@ -51559,7 +51587,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6804": {
+    "main/monolib/src/scn/CScnCameraMan@6800": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51573,7 +51601,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6810": {
+    "main/monolib/src/scn/CScnCameraMan@6806": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51587,7 +51615,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6838": {
+    "main/monolib/src/scn/CScnCameraMan@6834": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -60701,7 +60729,7 @@
     }
   },
   "function_pairs": 18296,
-  "generated": "2026-12-19T04:44:22.580024",
+  "generated": "2026-12-19T04:57:49.721888",
   "region": "us",
   "units_scanned": 1160,
   "version": 1

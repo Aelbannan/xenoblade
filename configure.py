@@ -2040,7 +2040,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
-            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: 54/66 both, but default .text 0x6338 vs 0x4CC8 split (-ipa off 0x4C64)
+            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", mw_version="Wii/1.3", extra_cflags=["-ipa off"]),  # Wii/1.3 matches MdlDyn_AddVecAll (0xa8/0xa8) without hoisting/unrolling; -ipa off keeps .text within split budget
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F0258.cpp"),

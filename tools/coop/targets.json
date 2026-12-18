@@ -520906,7 +520906,7 @@
       "unit": "monolib/src/scn/CScnCameraMan",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8043b494",
@@ -520919,7 +520919,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/scn/CScnCameraMan.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 99.457,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

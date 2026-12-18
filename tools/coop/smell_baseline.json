@@ -3789,7 +3789,7 @@
    "from": 0,
    "to": 1,
    "date": "2026-12-18",
-   "reason": "CScnItemAnim::getResData moved out of line from CScnItemAnim.hpp (retail emits it in this TU); its void* return is fixed by the CScnItem base virtual (0x1C, shared with CScnItemId/CScnItemModel overrides), so no typed return is possible"
+   "reason": "CScnItemAnim::getResData moved out of line from CScnItemAnim.hpp (retail emits it in this TU). Its void* return comes from our CScnItem base virtual (0x1C); the overrides return heterogeneous data (ResFileData* here, u32 ids in CScnItemId/CScnItemModel), so an override cannot be typed alone. The retail return type is unknown: mangling omits it, all three bodies compile identically, and no retail code calls vtable slot 0x1C on a CScnItem (asm sweep 2026-12-18), so void* is a reconstruction, not evidence."
   },
   {
    "tu": "libs/monolib/src/effect/code_804DB938.cpp",

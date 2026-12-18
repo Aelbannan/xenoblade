@@ -982,8 +982,7 @@ void SFBUF_GetFlowCnt(void *self, u32 *readCnt, u32 *writeCnt) {
  * which is why the definition returns u64: only the carry crosses into the
  * high word, but the ABI result is a two-word value. */
 u64 SFBUF_UpdateFlowCnt(u32 hi, u32 lo, u32 x) {
-    s32 carry = (lo << __cntlzw(lo ^ x)) >> 31;
-    s64 v = carry + (s64)(s32)hi;
-
-    return ((u64)v << 32) | x;
+    s64 carry = (s32)((lo << __cntlzw(lo ^ x)) >> 31);
+    u64 v = (u64)(s32)hi + (u64)carry;
+    return (v << 32) | x;
 }

@@ -4625,8 +4625,8 @@ void emitSpeedEvent(SpeedSortBuffer* buf, void* rec) {
     SpeedSortBuffer* work = buf;
     u32 count = work->mCount;
     u32 word = *(u32*)rec;
-    float value = *(float*)((u8*)rec + 4);
     work->mCount = count + 1;
+    float value = *(float*)((u8*)rec + 4);
     u32* dst = (u32*)&work->mRecords[count];
     *dst = word;
     *(float*)(dst + 1) = value;

@@ -2807,13 +2807,13 @@ void CScnItemModelNw4r::vfunc88(int enable) {
 }
 
 void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
-    void* buffer = *(void**)((char*)self + 8);
-    CScnItemModelNw4rAlloc* alloc = (CScnItemModelNw4rAlloc*)buffer;
-    if (size >= 0xC00 - alloc->used) return 0;
-    unsigned int current = alloc->used;
-    void* result = (char*)buffer + current + 0x864;
-    alloc->used = current + size;
-    return result;
+    CScnItemModelNw4rAlloc* alloc = *(CScnItemModelNw4rAlloc**)((char*)self + 8);
+    if (size >= 0xC00u - alloc->used) return 0;
+    u32 used = alloc->used;
+    u8* p = &alloc->data[used];
+    used += size;
+    alloc->used = used;
+    return p;
 }
 
 void scnImN4AllocFree(void) {}

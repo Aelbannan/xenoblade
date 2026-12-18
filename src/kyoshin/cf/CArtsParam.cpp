@@ -276,18 +276,25 @@ void CAttackParam::clearArtsRecord(){
 
 
 int getArtsTier(int x) {
-    // Returns 2 when (unsigned)(x-4) <= 5, else 1.
-    // Retail shape: subi/cmplwi/ble with two separate li/blr blocks; a
-    // dense-case switch is the only form that survives MWCC's branchless
-    // range-check fold.
-    // Wall: retail keeps two li/blr blocks after subi/cmplwi/ble; every
-    // high-level form either folds branchless or fuses into a conditional
-    // return. This variant is the closest (6 insn diff).
-    int ret = 1;
-    if ((unsigned)(x - 4) <= 5) {
-        ret = 2;
+    // Returns 2 for 4..9, 1 otherwise. The explicit 0..3 case group keeps
+    // its fall-through block so MWCC emits the retail subi/cmpli/ble with
+    // two separate li/blr return blocks instead of a branchless select.
+    switch (x) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        return 1;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        return 2;
+    default:
+        return 1;
     }
-    return ret;
 }
 extern "C" float getArtsFacing(const cf::CAttackParam* artsParam) { unsigned short raw = artsParam->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
 

@@ -29,7 +29,7 @@ CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mTxtBoxC = NULL;
     mIsVisible = 0;
     mIsOpened = 1;
-    mAnimState = 0;
+    mAnimState = ANIM_STATE_CLOSED;
     mSubState = 0;
     mSelectedIdx = 0;
 }
@@ -87,10 +87,10 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
 void CItemBoxGridSubMenu::GridSubMenu_Move() {
     if (mIsVisible) {
         switch (mAnimState) {
-        case 1:
+        case ANIM_STATE_OPENING:
             GridSubMenu_FinishOpenAnim();
             break;
-        case 3:
+        case ANIM_STATE_CLOSING:
             GridSubMenu_RewindSelection();
             break;
         }
@@ -121,12 +121,12 @@ int CItemBoxGridSubMenu::GridSubMenu_IsOpenedFlag() {
 }
 
 void CItemBoxGridSubMenu::GridSubMenu_BeginOpenAnim() {
-    if (mAnimState != 0)
+    if (mAnimState != ANIM_STATE_CLOSED)
         return;
     if (mSubState == 0)
         return;
 
-    mAnimState = 1;
+    mAnimState = ANIM_STATE_OPENING;
     mIsOpened = 0;
     mSelectedIdx = 0;
     mIsVisible = 1;
@@ -135,15 +135,15 @@ void CItemBoxGridSubMenu::GridSubMenu_BeginOpenAnim() {
 
 // retail: if (field_22 == 2) { field_22 = 3; field_21 = 0; tail playUISound(0xE) }
 void CItemBoxGridSubMenu::GridSubMenu_AdvanceState2To3() {
-    if (mAnimState == 2) {
-        mAnimState = 3;
+    if (mAnimState == ANIM_STATE_OPEN) {
+        mAnimState = ANIM_STATE_CLOSING;
         mIsOpened = 0;
         playUISound(0xE);
     }
 }
 
 void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionPrev() {
-    if (mAnimState != 2)
+    if (mAnimState != ANIM_STATE_OPEN)
         return;
 
     switch (mSubState) {
@@ -164,7 +164,7 @@ void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionPrev() {
 }
 
 void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionNext() {
-    if (mAnimState != 2)
+    if (mAnimState != ANIM_STATE_OPEN)
         return;
 
     switch (mSubState) {
@@ -186,7 +186,7 @@ void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionNext() {
 
 void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
     mSubState = 0;
-    if (mAnimState != 0) {
+    if (mAnimState != ANIM_STATE_CLOSED) {
         return;
     }
 
@@ -293,7 +293,7 @@ void CItemBoxGridSubMenu::GridSubMenu_ClearSelection() {
 
 void CItemBoxGridSubMenu::GridSubMenu_FinishOpenAnim() {
     if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
-        mAnimState = 2;
+        mAnimState = ANIM_STATE_OPEN;
         mIsOpened = 1;
     }
 }
@@ -302,7 +302,7 @@ void CItemBoxGridSubMenu::GridSubMenu_FinishOpenAnim() {
 // reset the selection bytes (descending store order matches the retail).
 void CItemBoxGridSubMenu::GridSubMenu_RewindSelection() {
     if (AnimRewindFrame(mAnimDefault, 1.0f)) {
-        mAnimState = 0;
+        mAnimState = ANIM_STATE_CLOSED;
         mIsOpened = 1;
         mIsVisible = 0;
     }

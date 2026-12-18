@@ -48,6 +48,13 @@ public:
     void GridSubMenu_BeginOpenAnim();
     void GridSubMenu_MoveSelectionNext();
     void GridSubMenu_SetupOptions(int arg);
+
+    enum AnimState {
+        ANIM_STATE_CLOSED = 0,
+        ANIM_STATE_OPENING = 1,
+        ANIM_STATE_OPEN = 2,
+        ANIM_STATE_CLOSING = 3
+    };
 };
 
 void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src);

@@ -490,7 +490,7 @@
    "self_params": 2
   },
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
-   "deref_arith": 3,
+   "deref_arith": 2,
    "extern_c_nonlbl_decl": 28,
    "extern_c_nonlbl_def": 2,
    "goto_count": 2,
@@ -618,10 +618,10 @@
    "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 4,
    "goto_count": 6,
-   "ptr_arith": 6,
+   "ptr_arith": 5,
    "reinterpret_cast": 8,
    "self_params": 14,
-   "void_ptr": 17
+   "void_ptr": 15
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "extern_c_nonlbl_decl": 3,

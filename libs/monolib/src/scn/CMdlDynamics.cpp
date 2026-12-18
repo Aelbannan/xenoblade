@@ -968,17 +968,15 @@ u32 MdlDyn_InitLinkBuffer(u8* bufData, u32 a, u32 b) {
 void MdlDyn_StoreLensHolder(u8* lensData, const void* src) { *(u32*)lensData = *(const u32*)src; }
 
 void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc) {
-    int *p = (int *)pRec;
-    int *src = (int *)pSrc;
-    const int off = p[1] * 12;
+    int* p = (int*)pRec;
+    int* src = (int*)pSrc;
     int idx = p[1];
     int base = p[0];
+    const int off = idx * 12;
     p[1] = idx + 1;
-    *(int *)((u8 *)base + off) = *src;
-    int *dst = (int *)(base + off);
-    float *fdst = (float *)dst;
-    float *fsrc = (float *)src;
-    fdst[1] = fsrc[1];
+    int* dst = (int*)(base + off);
+    dst[0] = src[0];
+    ((float*)dst)[1] = ((const float*)src)[1];
     dst[2] = src[2];
 }
 

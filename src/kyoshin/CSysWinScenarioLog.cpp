@@ -244,8 +244,6 @@ CSysWinScenarioLog* SysWinLog_GetInstance() {
     return sSysWinScenarioLogInstance;
 }
 
-bool SysWinLog_BuildLayout(CSysWinScenarioLog* window, CFileHandle* fh);
-
 // ---------------------------------------------------------------------------
 // SysWinLog_OpenContent (us-80280ef0)
 // Open the scenario-log window content (Move state 0): guard on the layout
@@ -308,7 +306,7 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
 }
 
 // ---------------------------------------------------------------------------
-// SysWinLog_BuildLayout (us-80281104)
+// CSysWinScenarioLog::OnFileEvent (us-80281104)
 // File-event handler for the scenario-log window. When the exchanged file
 // matches mFileHandle74: create the scratch region, take the file data,
 // allocate + construct the tag processor, build the arc accessor + layout +
@@ -316,50 +314,39 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
 // mFileHandle78 instead: release the BDAT archive and store the loaded FP in
 // sSysWinScenarioLogBdat, return 1. Otherwise return 0.
 // ---------------------------------------------------------------------------
-bool SysWinLog_BuildLayout(CSysWinScenarioLog* window, CFileHandle* fh) {
-    // The event's file handle sits at +4 of the CEventFile the kernel hands
-    // OnFileEvent (CEventFile::mFileHandle), seen here through fh->mData.
-    CFileHandle* handle = (CFileHandle*)fh->mData;
-    if (window->mFileHandle74 == handle) {
-        window->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
+bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
+    CFileHandle* handle = pEventFile->mFileHandle;
+    if (mFileHandle74 == handle) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
                                       "CSysWinScenarioLog", 0);
-        Class_8045F858 memHost(&window->mMemRegion);
-        u8* fileData = (u8*)window->mFileHandle74->getData();
+        Class_8045F858 memHost(&mMemRegion);
+        u8* fileData = (u8*)mFileHandle74->getData();
         mtl::MemManager::setMemInitFlag(false);
-        window->mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
-        window->mpAccessor = CLibLayout::createArcResourceAccessor();
-        window->mpAccessor->Attach(fileData, "arc");
-        buildLayout(&window->mpLayout, window->mpAccessor, "mf70_cf60_syswin14.brlyt");
-        bindLayoutAnimTransform(window->mpLayout, &window->mpAnim, window->mpAccessor, "mf70_cf60_syswin14_in.brlan");
-        nw4r::lyt::Pane* rootPane = window->mpLayout->GetRootPane();
+        mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
+        mpAccessor = CLibLayout::createArcResourceAccessor();
+        mpAccessor->Attach(fileData, "arc");
+        buildLayout(&mpLayout, mpAccessor, "mf70_cf60_syswin14.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mpAnim, mpAccessor, "mf70_cf60_syswin14_in.brlan");
+        nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj =
-            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, window->mpLayout));
+            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
         nw4r::ut::Font* fontHandle = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
-        window->mpLayout->SetAnimationEnable(window->mpAnim, true);
-        window->mpLayout->Animate(0);
-        nw4r::lyt::Pane* pane = window->mpLayout->GetRootPane()
+        mpLayout->SetAnimationEnable(mpAnim, true);
+        mpLayout->Animate(0);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()
                                     ->FindPaneByName("txt_sysmes01", 1);
-        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(window->mpTagProcessor);
-        window->mFileHandle74 = 0;
-        window->mMemRegion.validateHeap();
+        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mpTagProcessor);
+        mFileHandle74 = 0;
+        mMemRegion.validateHeap();
         return 1;
     }
-    if (window->mFileHandle78 == handle) {
-        CBdat::setBdatEntry(2, window->mFileHandle78->getData());
+    if (mFileHandle78 == handle) {
+        CBdat::setBdatEntry(2, mFileHandle78->getData());
         Bdat_GetTable_AA34();
         sSysWinScenarioLogBdat = getFP("MNU_scenario");
-        window->mFileHandle78 = 0;
+        mFileHandle78 = 0;
         return 1;
     }
     return 0;
-}
-
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::OnFileEvent: the IWorkEvent slot (+0x34 of the sub-vtable)
-// forwards straight to the file-event handler, so the compiler folds the body
-// into the +0x6C adjusting thunk and emits nothing else.
-// ---------------------------------------------------------------------------
-bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
-    return SysWinLog_BuildLayout(this, (CFileHandle*)pEventFile);
 }

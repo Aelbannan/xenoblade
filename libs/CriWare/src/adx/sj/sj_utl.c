@@ -8,10 +8,12 @@ typedef struct SJ_CHUNK {
     int size;
 } SJ_CHUNK;
 
-void SJ_SplitChunk(const SJ_CHUNK *src, int size, SJ_CHUNK *dst1, SJ_CHUNK *dst2) {
-    dst1->ptr = src->ptr;
-    dst1->size = src->size;
-    dst2->size = src->size;
+void SJ_SplitChunk(SJ_CHUNK *src, int size, SJ_CHUNK *dst1, SJ_CHUNK *dst2) {
+    int sz = src->size;
+    unsigned char *p = src->ptr;
+    dst1->size = sz;
+    dst1->ptr = p;
+    dst2->size = sz;
     if (dst1->size > size) {
         dst1->size = size;
     }

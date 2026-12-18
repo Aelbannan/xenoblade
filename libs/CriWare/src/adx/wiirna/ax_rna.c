@@ -177,7 +177,6 @@ void axrna_start_flash(AXRNA_OBJ* self);
 void criware_80399F4C(AXRNA_OBJ* _this);
 
 void AXRNA_Init(void) {
-    (void)lbl_eu_8051914C;
     if (axrna_refcount == 0) {
         memset(axrna_obj_pool, 0, 0xE40);
     }

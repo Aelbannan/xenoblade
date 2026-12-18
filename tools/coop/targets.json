@@ -536955,10 +536955,10 @@
       "symbol": "scnLgtStepLightItems__FP21CScnEnvLgtCtrlResList",
       "address": "0x804C5400",
       "size": "0x94",
-      "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+      "unit": "monolib/src/scn/CScnEnvLgtCtrlResList",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8049a300"
@@ -536966,12 +536966,12 @@
       "unresolved_called_functions": [],
       "has_indirect_calls": true,
       "callgraph_status": "complete",
-      "callgraph_source": "build/us/asm/monolib/src/scn/CScnEnvLgtCtrl.s",
+      "callgraph_source": "build/us/asm/monolib/src/scn/CScnEnvLgtCtrlResList.s",
       "abi_helper_calls": [],
-      "source": "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp",
+      "source": "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-804c5494",

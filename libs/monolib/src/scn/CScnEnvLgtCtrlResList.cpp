@@ -204,18 +204,10 @@ void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
 // returns whether the ring was non-empty.
 u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
     u32 ret = 0;
-    CScnEnvLgtCtrlListNode* sentinel = self->base.mStartNodePtr;
-    CScnEnvLgtCtrlListNode* node = sentinel->mNext;
-    // Guard + do-while with a single post-loop `ret = 1`: keeping the flag
-    // definition after both calls lets MWCC color ret into r3 (matching
-    // retail); an in-loop `ret = 1` gets hoisted into a callee-saved reg
-    // instead, rotating the whole allocation away from retail.
-    if (node != sentinel) {
-        do {
-            f32 delta = self->mOwner->getFrameDelta();
-            node->mItem->scnLgtFrameStep(delta);
-            node = node->mNext;
-        } while (node != self->base.mStartNodePtr);
+    for (reslist<IScnEnvCtl*>::iterator it = self->base.begin();
+         it != self->base.end(); ++it) {
+        f32 delta = self->mOwner->getFrameDelta();
+        (*it)->scnLgtFrameStep(delta);
         ret = 1;
     }
     if (ret != 0) {

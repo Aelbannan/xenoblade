@@ -226,7 +226,7 @@ s8 sAnimGameQuarterPiInit; // name-guess: one-shot flag for the pi/4 turn-scale 
 f32 sAnimGameYawUpperRad; // name-guess: cached +60 deg * 0.017453292 used as owner-yaw upper bound (runBattleMove)
 f32 sAnimGameYawLowerRad; // name-guess: cached -60 deg * 0.017453292 used as owner-yaw lower bound (runBattleMove)
 f32 sAnimGameQuarterPiRad; // name-guess: cached ml::pi * 0.25 used as turn-scale bound (runBattleMove)
-ml::CVec3 zero__Q22ml5CVec3;
+extern ml::CVec3 zero__Q22ml5CVec3;
 }
 f32 simGetTvFadeConst();
 

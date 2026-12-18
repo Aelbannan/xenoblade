@@ -22,6 +22,7 @@ union AnimProcFlags {
         u8 mode : 2;
         u8 rest : 5;
     };
+    bool isActive() const { return active; }
 };
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
@@ -56,7 +57,7 @@ struct EffectScene {
     u16 field_0x02;
     union {
         struct {
-            u16 field_0x04;
+            s16 field_0x04;
             union {
                 u16 field_0x06;      // flags bitfield
                 SceneFlagBits flags;

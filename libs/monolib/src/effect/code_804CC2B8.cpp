@@ -308,7 +308,14 @@ struct ToneNode {
 };
 // Material/target flags object for EffFxAccumToneVec (r5): u16 flags + a 3-float scale.
 struct MatFlags {
-    u16 field_0x00;
+    union {
+        u16 field_0x00;
+        struct {
+            u16 : 9;
+            u16 toneRestart : 1; // 0x40: restart the tone countdown
+            u16 : 6;
+        };
+    };
     u8 pad_0x02[0x0c - 0x02];
     void* field_0x0c;
     CScn* field_0x10;           // owning scene
@@ -319,6 +326,7 @@ struct MatFlags {
     ml::CCol4 field_0x40;       // base colour (EffFxUpdateLightColor)
     u8 pad_0x50[0x59 - 0x50];
     s8 field_0x59;              // reseed shift count
+
 };
 // MSB-first bitfield view of MatFlags.field_0x00. b11 = 0x0800 is the
 // "apply material scale" gate read by EffFxAccumToneVec / EffFxComputeInheritDir.
@@ -869,13 +877,12 @@ extern "C" void __dt__804CC2E4(EffectStruct* scene) {
 }
 
 extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
-    SceneFlagBits flags = {0};
-    flags.b15 = 1;
-    flags.b14 = 1;
-    flags.b13 = src->field_0x0a;
     s32 type = EffFxSubClass(src->sub);
     out->field_0x04 = src->field_0x08;
-    out->flags = flags;
+    out->field_0x06 = 0;
+    out->flags.b15 = 1;
+    out->flags.b14 = 1;
+    out->flags.b13 = src->field_0x0a;
     // one random bit decides the draw parity
     out->flags.b7 = ml::math::mtRand();
     out->field_0x08 = src->field_0x00;
@@ -965,11 +972,10 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
             out->flags.b14 = 0;
         }
         ToneTable* tb = out->field_0x0c->field_0xf4;
-        f32 v = (s32ToF_b0f0((s32)ml::math::mtRand()) / 2147483600.0f - 0.5f) *
+        *(f32*)&out->field_0x14 = (s32ToF_b0f0((s32)ml::math::mtRand()) / 2147483600.0f - 0.5f) *
                     tb->field_0x08 + 1.0f;
-        *(f32*)&out->field_0x14 = v;
         // a non-positive scale falls back to 1
-        if (v <= 0.0f) {
+        if (*(f32*)&out->field_0x14 <= 0.0f) {
             *(f32*)&out->field_0x14 = 1.0f;
         }
     }
@@ -1020,23 +1026,24 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
 
     // Tone-gate refresh: when the owner's 0x40 flag (restart tone countdown)
     // is set, release the gate and reset the accumulated value.
-    if ((((MatFlags*)node->field_0x08)->field_0x00 >> 6) & 1) {
+    bool restart = ((MatFlags*)node->field_0x08)->toneRestart;
+    if (restart) {
         node->flags.b14 = 0;
         node->field_0x1c = 0.0f;
     }
 
     // Per-material random-phase reseed: the gate byte selects a bit from the
     // signed shift count in the material object.
+    u8 sel;
     SceneSubObj* sub = node->field_0x0c;
     if (sub->field_0xf4 != 0) {
-        u8 sel = sub->field_0xf4->field_0x02;
+        sel = sub->field_0xf4->field_0x02;
         if (sel != 0 && !node->flags.b12) {
-            s32 cnt = ((MatFlags*)node->field_0x08)->field_0x59;
+            s8 cnt = ((MatFlags*)node->field_0x08)->field_0x59;
             if (cnt > 0 && ((1 << (cnt - 1)) & sel)) {
                 node->flags.b14 = 0;
-                u16 hw = sub->field_0xf4->field_0x04;
+                node->field_0x1c = u16ToF_b0e8(sub->field_0xf4->field_0x04);
                 node->flags.b12 = 1;
-                node->field_0x1c = u16ToF_b0e8(hw);
             }
         }
     }
@@ -1058,23 +1065,24 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     if (!clamped) {
         // Five guarded processor blocks; each fires while its active bit is
         // set, passing its own storage block and the current weight.
-        if (node->field_0x210.active || node->field_0x210.mode != 0) {
+        AnimProcFlags f = node->field_0x210;
+        if (f.isActive() || f.mode != 0) {
             SchedAnim_UpdateSpline14(&node->field_0x20c, (void*)node->field_0x0c->field_0xf8,
                                      (MatFlags*)node->field_0x08, val);
         }
-        if (node->field_0x23c.active) {
+        if (node->field_0x23c.isActive()) {
             SchedAnim_AdvanceCursor(&node->field_0x238, (void*)node->field_0x0c->field_0xfc,
                                     (MatFlags*)node->field_0x08, val);
         }
-        if (node->field_0x250.active) {
+        if (node->field_0x250.isActive()) {
             SchedAnim_RefreshSlotHandles(&node->field_0x24c, (void*)node->field_0x0c->field_0x104,
                                          (MatFlags*)node->field_0x08, val);
         }
-        if (node->field_0x260.active) {
+        if (node->field_0x260.isActive()) {
             SchedAnim_AdvanceScale4(&node->field_0x25c, (void*)node->field_0x0c->field_0x108,
                                     (MatFlags*)node->field_0x08, val);
         }
-        if (node->field_0x314.active) {
+        if (node->field_0x314.isActive()) {
             SchedAnim_RefreshScaleVec(&node->field_0x310, (void*)node->field_0x0c->field_0x118,
                                       (MatFlags*)node->field_0x08, val);
         }
@@ -1083,7 +1091,7 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     // First tone block: either run the processor or snapshot the
     // material's tone state into node+0x278..0x2a7.
     if (EffResParam((u8*)node->field_0x0c->field_0x110, -0x1c, 0) == 0) {
-        if (!clamped && node->field_0x27c.active) {
+        if (!clamped && node->field_0x27c.isActive()) {
             SchedAnim_LerpVec24(&node->field_0x278, (void*)node->field_0x0c->field_0x110,
                                 (MatFlags*)node->field_0x08, val);
         }
@@ -1101,7 +1109,7 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
 
     // Second tone block (node+0x2a8..0x2e7), gated by the 0x10c resource.
     if (EffResParam((u8*)node->field_0x0c->field_0x10c, -0x19, 0) == 0) {
-        if (!clamped && node->field_0x2ac.active) {
+        if (!clamped && node->field_0x2ac.isActive()) {
             SchedAnim_AdvanceQuad(&node->field_0x2a8, (void*)node->field_0x0c->field_0x10c,
                                   (MatFlags*)node->field_0x08, val);
         }
@@ -1122,19 +1130,21 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
 
     // Third tone block (node+0x2e8..0x30f).
     if (EffResParam((u8*)node->field_0x0c->field_0x114, -0x18, 0) == 0) {
-        if (!clamped && node->field_0x2ec.active) {
+        if (!clamped && node->field_0x2ec.isActive()) {
             SchedAnim_AdvanceColor10(&node->field_0x2e8, (void*)node->field_0x0c->field_0x114,
                                      (MatFlags*)node->field_0x08, val);
         }
     } else {
+        u32 v;
+        u32 w;
         SceneSubObj* sub = node->field_0x0c;
         *(f32*)&node->field_0x2e8 = sub->field_0x204;
         node->field_0x2ec.raw = sub->field_0x208;
         node->field_0x2ed = sub->field_0x209;
         node->field_0x2ee = sub->field_0x20a;
         node->field_0x2ef = sub->field_0x20b;
-        u32 w = sub->field_0x210;
-        u32 v = sub->field_0x214;
+        w = sub->field_0x210;
+        v = sub->field_0x214;
         node->field_0x2f8 = v;
         node->field_0x2f4 = w;
         w = sub->field_0x218;
@@ -1715,6 +1725,9 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
     Mtx world;
     PSMTXConcat(scene->field_0x130.mtx, *a, world);
     *(MtxCopy*)a = *(MtxCopy*)&world;
+    (*a)[0][3] += scene->field_0xb8.x;
+    (*a)[1][3] += scene->field_0xb8.y;
+    (*a)[2][3] += scene->field_0xb8.z;
     if (local) {
         Mtx parent;
         PSMTXConcat(scene->field_0x130.mtx, *spA, parent);
@@ -1722,9 +1735,9 @@ void EffFxSetupMatrixPair(EffectScene* scene, Mtx* a, Mtx* b, u32 type, Vec* p1,
     } else {
         *(MtxCopy*)b = *(MtxCopy*)spA;
     }
-    (*b)[0][3] = (*a)[0][3];
-    (*b)[1][3] = (*a)[1][3];
-    (*b)[2][3] = (*a)[2][3];
+    (*b)[0][3] = ((ml::CMat34*)a)->getTranslation().x;
+    (*b)[1][3] = ((ml::CMat34*)a)->getTranslation().y;
+    (*b)[2][3] = ((ml::CMat34*)a)->getTranslation().z;
 }
 
 void EffFxUpdateLightColor(EffectScene* scene, f32* out, Vec* p1) {

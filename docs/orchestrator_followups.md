@@ -5304,6 +5304,41 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         - a by-value squared-length inline.
       - Read the PSD decoder's W digit with care: it shows the parity of the base register,
         not the W bit.
+    - Landed 2026-12-18 (fx2B8-isf, fx2B8-tone3, fx2B8-mpair): the IRO gate traced, and three
+      shape fixes.
+      - Gate (Wii 1.1 `IRO_CanThisIRBeOptimized`, VA 0x5e1f20, file offset 0x1e1320; RC1 0x5DC980 has
+        the same body). Probes with the real compiler: an aligned member (`aligned(1)` too), a
+        pointer to an aligned typedef, or an aligned local turns IRO off. A struct-level `aligned`,
+        `#pragma pack`/`packed`, or an unaligned member of the same struct does not.
+      - Forced compilers for classification: patch offset 0x1e1320 with `b0 01 c3` (IRO always on)
+        or `30 c0 c3` (always off). Copies: `/tmp/xb/iro_stage/cc_{on,off}`. Diagnostic only.
+        Retail is IRO-off for InitSceneFromSrc, UpdateNodeToneLight, UpdateSceneAim and
+        ApplySceneMatrix. SetupMatrixPair is IRO-on.
+      - Header `aligned(1)` sweep: only `EffectScene::field_0x1c` (fade countdown) flips exactly
+        InitSceneFromSrc, ToneLight and SceneAim without touching an IRO-on function. There is no
+        retail evidence for it, so it is not landed; landing it is the user's call. No member is
+        exclusive to ApplySceneMatrix, and any aligned local there gives identical code, so its
+        trigger cannot be identified from the output.
+      - InitSceneFromSrc (47.3% → 51.6%): `field_0x04` is `s16`, the flag bits are stored straight
+        into `out->flags`, and the tone tail goes through `field_0x14`. Forced-off leaves 18 lines,
+        register numbering only.
+      - UpdateNodeToneLight: forced-off is now an exact match. Changes:
+        - `MatFlags::toneRestart` (bit 0x40) read through a `bool restart` local. A member
+          accessor on the `(MatFlags*)` cast trips `scalar_this_cast`.
+        - `AnimProcFlags::isActive()`.
+        - C-style `u8 sel` / `u32 v, w` declarations before the `sub` local.
+        - Under IRO-off, a 1-bit bitfield converted to bool emits `extrwi/neg/or/srwi.`.
+      - SetupMatrixPair (65.5% → 86.2%, retail size). After the world concat, `field_0xb8` is
+        added into the translation. `b`'s translation is copied per component through
+        `((ml::CMat34*)a)->getTranslation()`, which gives retail's three dead CVec3 temps
+        (sp+0x20/0x2c/0x38). Left: the GPR permutation of type/spA/spB (retail r26/r27/r28,
+        ours r29/r26/r27). Using `type` directly, `u32 tp`, and moving the `fb`, `ground` or
+        `local` declarations didn't fix it (best −4 lines).
+      - Still open: UpdateSceneAim (forced-off 556 vs retail 584 instructions, retail frame 0x40
+        larger, so locals are missing) and ApplySceneMatrix (forced-off same length, register
+        coloring in the `EffFxMtxIsIdentity` inline; retail uses `_savegpr_16`).
+      - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
+        with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
   its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
   code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same

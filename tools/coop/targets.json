@@ -536652,7 +536652,7 @@
       "unit": "monolib/src/scn/CLight",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "source": "libs/monolib/src/scn/CLight.cpp",
       "called_functions": [
@@ -536663,7 +536663,7 @@
       "callgraph_status": "complete",
       "callgraph_source": "build/us/asm/monolib/src/scn/CLight.s",
       "abi_helper_calls": [],
-      "instruction_match": 0.0,
+      "instruction_match": 82.087,
       "source_present": true,
       "equivalence_status": "inconclusive_smt_disabled"
     },

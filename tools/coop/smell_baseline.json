@@ -1667,7 +1667,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfMapEffectManager.cpp": {
-   "reinterpret_cast": 6,
+   "reinterpret_cast": 4,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfMapItemManager.cpp": {

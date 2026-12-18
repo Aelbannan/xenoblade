@@ -141668,8 +141668,8 @@
       "size": "0xAC",
       "unit": "kyoshin/cf/CfMapEffectManager",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "STRUCTURAL",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-800b923c",
@@ -141682,8 +141682,8 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CfMapEffectManager.cpp",
       "source_present": true,
-      "instruction_match": 61.651,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8017038c",

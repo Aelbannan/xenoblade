@@ -90,22 +90,20 @@ void CfMapEffectManager::releaseHandle() {
 
 // Reset the effect-object slots and the two per-slot s16 counter banks.
 void CfMapEffectManager::resetSlots() {
-    CfMapEffectManager* pSelf = this;
-    pSelf->field_0x4 = -1;
-    pSelf->field_0x6 = -1;
-    pSelf->field_0xA = 0xF;
+    field_0x4 = -1;
+    field_0x6 = -1;
+    field_0xA = 0xF;
     for (int i = 0; i < 0x24; i++) {
-        CfObjectEff* obj = pSelf->field_0x0C[i];
-        if (obj != 0) {
-            if (lookupWorkAtAddr(obj) != 0) {
-                reinterpret_cast<CfMapEffectObject*>(obj)->field_0xB0 = 0;
-                gmFileObject(pSelf->field_0x0C[i]);
-                pSelf->field_0x0C[i] = 0;
+        if (field_0x0C[i] != 0) {
+            if (lookupWorkAtAddr(field_0x0C[i]) != 0) {
+                reinterpret_cast<CfMapEffectObject*>(field_0x0C[i])->field_0xB0 = 0;
+                gmFileObject(field_0x0C[i]);
+                field_0x0C[i] = 0;
             }
-            pSelf->field_0x0C[i] = 0;
+            field_0x0C[i] = 0;
         }
-        reinterpret_cast<s16*>(pSelf->field_0x9C)[i] = 0;
-        reinterpret_cast<s16*>(pSelf->field_0xE4)[i] = 0;
+        field_0x9C[i] = 0;
+        field_0xE4[i] = 0;
     }
 }
 

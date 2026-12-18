@@ -21,8 +21,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2119 |
-| member functions written as free `Owner_name(Owner*)` functions | 365 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4882 |
+| member functions written as free `Owner_name(Owner*)` functions | 366 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4880 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13138 | 2053236 |
+| accepted | 13139 | 2053408 |
 | **clean** | 5468 | 891236 |
 | accepted but dirty | 2108 | 443240 |
-| accepted, body unlocated | 5562 | 718760 |
+| accepted, body unlocated | 5563 | 718932 |
 
 - Clean TUs (every target clean): **74** / 672
 
@@ -430,7 +430,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CBattleManager.cpp | 1 | 0 | 0 | 3 | 2 | 0 | 0 | 0 | 60 | 0 | 2 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 10 | 1 | 0 | 0 | 0 | 7 | 1 |
+| src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 11 | 1 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPartsChange.cpp | 12 | 22 | 0 | 20 | 5 | 0 | 0 | 0 | 2 | 4 | 33 | 0 | 0 | 0 | 5 | 2 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -456,7 +456,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickWarp.cpp | 7 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 7 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 19 | 28 | 1 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 48 | 1 |
@@ -4557,7 +4557,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 32,
   "goto_count": 7,
   "init_side_effect": 0,
-  "pseudo_member": 10,
+  "pseudo_member": 11,
   "ptr_sites": 7,
   "ptr_sites_accepted": 1,
   "reinterpret_cast": 1,
@@ -4857,7 +4857,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "reinterpret_cast": 6,
+  "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "void_ptr": 1
  },

@@ -886,12 +886,12 @@ struct SortEntryF {
 // Stack scratch owned by tickSpeedPass: 0xE0 eight-byte records followed by
 // the count at +0x700. A real local object with named members.
 struct SpeedSortRecord {
-    u32 mId;        // +0x00
-    float mValue;   // +0x04
+    cf::CfObject* mId; // +0x00
+    float mValue;      // +0x04
 };
 struct SpeedSortBuffer {
     SpeedSortRecord mRecords[0xE0];  // 0x000..0x6FF
-    u32 mCount;                      // 0x700
+    int mCount;                      // 0x700
 };
 
 // --- batch targets: introsort family / ring buffer (us-800b58a8 etc.) ---
@@ -2260,7 +2260,7 @@ public:
 };
 
 // --- imports for func_800B5994 dispatch (retail symbol names) ---
-void emitSpeedEvent(SpeedSortBuffer* buf, void* rec);
+void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec);
 extern "C" float cfCam_absFloat(const f32* obj);  // canonical CfCam.hpp view
 B5994Obj* getObjField98(void* obj);
 int testObj64bit26(void* obj);

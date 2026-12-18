@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13095 | 2047200 |
-| **clean** | 5463 | 894712 |
+| accepted | 13097 | 2047324 |
+| **clean** | 5464 | 894748 |
 | accepted but dirty | 2096 | 441628 |
-| accepted, body unlocated | 5536 | 710860 |
+| accepted, body unlocated | 5537 | 710948 |
 
 - Clean TUs (every target clean): **73** / 671
 
@@ -82,7 +82,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
 | src/kyoshin/CEquipItemBox.cpp | 11 | 8408 | 76 | 21812 |
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
-| src/kyoshin/code_800B06A4.cpp | 95 | 8320 | 50 | 6496 |
+| src/kyoshin/code_800B06A4.cpp | 95 | 8320 | 51 | 6532 |
 | src/kyoshin/CUICfManager.cpp | 43 | 8192 | 17 | 4392 |
 | src/kyoshin/CCol6System.cpp | 21 | 8052 | 19 | 12520 |
 | src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 8 | 496 |

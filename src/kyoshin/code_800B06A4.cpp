@@ -3897,10 +3897,6 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
 // site passes (the extra argument registers are ignored by their bodies);
 // route those sites through explicitly-typed function pointers so the
 // second argument is emitted.
-struct SpdRec {          // record handed to emitSpeedEvent (sp+0x28)
-    u32 id;              // +0x28: object pointer
-    float w;             // +0x2c: weight
-};
 #pragma dont_inline on
 void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf::CfObject*>* list,
                    SpeedSortBuffer* listSrc, float speed) {
@@ -4122,42 +4118,42 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
                         setObj6Cbit0(obj);
                     }
                 }
-                SpdRec rec;
-                rec.id = (u32)obj;
+                SpeedSortRecord rec;
+                rec.mId = (cf::CfObject*)obj;
                 if (bit8Flag != 0 || bit2Flag != 0) {
-                    rec.w = 0.1f;
+                    rec.mValue = 0.1f;
                 } else if (boosted != 0) {
                     B47Vec3* p = obj->pos2B();
                     volatile float t10 = p->y - base30.y;      // sp+0x10
                     (void)t10;
                     float bv = cfCam_absFloat((const f32*)&t10);
-                    rec.w = (tmp20 + bv) / 3.0f;
+                    rec.mValue = (tmp20 + bv) / 3.0f;
                 } else {
                     B47Vec3* p = obj->pos2B();
                     volatile float t0c = p->y - base30.y;      // sp+0x0C
                     (void)t0c;
                     float bv = cfCam_absFloat((const f32*)&t0c);
-                    rec.w = 4.0f * bv + tmp20;
+                    rec.mValue = 4.0f * bv + tmp20;
                 }
                 void* owner = MapFx_ResolveOwner(obj);
                 if (owner != 0 &&
                     testMode15F0Range((UnkClass_805764CC*)owner) != 0) {
-                    rec.w *= 0.6f;
+                    rec.mValue *= 0.6f;
                     if (((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68() != 0) {
                         if (((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68() >= 5 &&
                             testMode15F0Eq((UnkClass_805764CC*)owner, 5) != 0) {
-                            rec.w = rec.w / 10.0f;
+                            rec.mValue = rec.mValue / 10.0f;
                             goto emit;
                         }
                         // Raw 64-bit bit-cast of {r27, fc7c-result} minus D0.
                         B6C8F64Conv conv;
                         conv.w[0] = (u32)(unsigned long)scaleBase;
                         conv.w[1] = ((cf::CfObjectMove*)((u8*)owner + 0x3e9c))->relaySubB0Slot68();
-                        rec.w = rec.w / (float)conv.w[1];
+                        rec.mValue = rec.mValue / (float)conv.w[1];
                     }
                 }
             emit:
-                emitSpeedEvent(listSrc, &rec);
+                emitSpeedEvent(listSrc, rec);
             }
             goto next;
         ctrl_tail:
@@ -4621,15 +4617,8 @@ void unlinkMatchingNode(void* list, void* obj) {
 int testObj68mask(void* obj, u32 mask) {
     return (((cf::CfObject*)obj)->mFlags68 & mask) != 0;
 }
-void emitSpeedEvent(SpeedSortBuffer* buf, void* rec) {
-    SpeedSortBuffer* work = buf;
-    u32 count = work->mCount;
-    u32 word = *(u32*)rec;
-    work->mCount = count + 1;
-    float value = *(float*)((u8*)rec + 4);
-    u32* dst = (u32*)&work->mRecords[count];
-    *dst = word;
-    *(float*)(dst + 1) = value;
+void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec) {
+    buf->mRecords[buf->mCount++] = rec;
 }
 void copyObjVec724(void* obj, const ml::CVec3* src) {
     cf::CfObjectTbox* vec = (cf::CfObjectTbox*)obj;

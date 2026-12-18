@@ -3510,9 +3510,10 @@ int CUICfManager::checkMenuOpenGate() {
     if (inst == NULL) {
         slotUsed = 0;
     } else {
-        u8 i;
-        for (i = 0; i < 8; i++) {
-            if (inst->mSlotList.mSlots[i].field_0 == 4) {
+        CUICfSwapSlot* slots = inst->mSlotList.mSlots;
+        slotUsed = 0;
+        for (u8 i = 0; i < 8; i++) {
+            if (slots[i].field_0 == 4) {
                 slotUsed = 1;
                 break;
             }

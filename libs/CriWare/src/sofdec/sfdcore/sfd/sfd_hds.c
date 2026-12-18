@@ -54,42 +54,33 @@ void SFHDS_FinishFhd(SfdFhd* fhd) {
 
 /* Re-parse the concatenated-file header: copy 0x898 bytes of header image
  * from concatHdr+0xC into the in-object work area, then run the analyzer. */
-s32 SFHDS_ReprocessHdr(SfdHandle* self) {
+void SFHDS_ReprocessHdr(SfdHandle* self) {
     SFHContext ctx;
     SFHContext* sfh;
-    u32* d;
-    u32* s;
-    s32 n;
-    s32 ret;
+    SfdFhd* fhd;
 
-    if (self->see.avplay == NULL)
-        return 0;
-    if ((s32)SFMPS_GetConcatCnt(self) > 0)
-        return 0;
-    s = (u32 *)&self->see.avplay->hdrImage;
-    if (s == NULL)
-        return 0;
-
-    d = (u32*)&self->fhd.info;
-    n = 274;
-    do {
-        *d++ = *s++;
-        *d++ = *s++;
-    } while (--n != 0);
-    *d = *s;
-
-    sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
-    if (sfh == NULL) {
-        ret = SFLIB_SetErr(0, 0xFF000232);
+    if (self->see.avplay == NULL) {
+        fhd = NULL;
+    } else if (SFMPS_GetConcatCnt(self) > 0) {
+        fhd = NULL;
     } else {
-        sfhds_DoProcessHdr(sfh, &self->fhd.info);
-        ret = SFH_Destroy(sfh);
+        fhd = (SfdFhd*)&self->see.avplay->hdrImage;
     }
 
-    self->field_0x0940 = self->fhd.info.numElemVid;
-    self->field_0x0944 = self->fhd.info.numElemPrv;
-    self->field_0x0948 = self->fhd.info.maxPlyLenAud;
-    return ret;
+    if (fhd != NULL) {
+        self->fhd = *fhd;
+        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
+        if (sfh == NULL) {
+            SFLIB_SetErr(0, 0xFF000232);
+        } else {
+            sfhds_DoProcessHdr(sfh, &self->fhd.info);
+            SFH_Destroy(sfh);
+        }
+
+        self->field_0x0940 = self->fhd.info.numElemAud;
+        self->field_0x0944 = self->fhd.info.numElemVid;
+        self->field_0x0948 = self->fhd.info.numElemPrv;
+    }
 }
 
 /* Install a new header image. Scans back from buf for the 0x1BF sync

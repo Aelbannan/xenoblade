@@ -20,8 +20,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2119 |
-| member functions written as free `Owner_name(Owner*)` functions | 366 |
+| goto | 2118 |
+| member functions written as free `Owner_name(Owner*)` functions | 365 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4880 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13139 | 2053408 |
+| accepted | 13140 | 2053580 |
 | **clean** | 5468 | 891236 |
-| accepted but dirty | 2108 | 443240 |
+| accepted but dirty | 2109 | 443412 |
 | accepted, body unlocated | 5563 | 718932 |
 
 - Clean TUs (every target clean): **74** / 672
@@ -62,10 +62,10 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 860 |
 | extC-def | 601 |
-| reint-cast | 506 |
+| reint-cast | 507 |
 | self | 220 |
 | pseudo-member | 179 |
-| goto | 139 |
+| goto | 140 |
 | extC-decl | 134 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
@@ -158,7 +158,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CSchedule.cpp | 0 | 7 | 2 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/core/CSplitFrame.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CToken.cpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 3 | 0 | 6 | 0 | 0 | 0 | 11 | 0 |
+| libs/monolib/src/core/CToken.cpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 | 6 | 0 | 0 | 0 | 11 | 0 |
 | libs/monolib/src/core/CView.cpp | 0 | 2 | 2 | 8 | 35 | 0 | 0 | 0 | 96 | 0 | 30 | 0 | 0 | 0 | 42 | 20 |
 | libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 19 | 0 | 0 | 0 | 2 | 0 |
@@ -430,7 +430,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CBattleManager.cpp | 1 | 0 | 0 | 3 | 2 | 0 | 0 | 0 | 60 | 0 | 2 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 11 | 1 | 0 | 0 | 0 | 7 | 1 |
+| src/kyoshin/cf/CItem.cpp | 3 | 32 | 0 | 9 | 0 | 0 | 0 | 0 | 7 | 10 | 1 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPartsChange.cpp | 12 | 22 | 0 | 20 | 5 | 0 | 0 | 0 | 2 | 4 | 33 | 0 | 0 | 0 | 5 | 2 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -885,7 +885,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/core/CToken.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "goto_count": 3,
+  "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 5,
@@ -4557,7 +4557,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 32,
   "goto_count": 7,
   "init_side_effect": 0,
-  "pseudo_member": 11,
+  "pseudo_member": 10,
   "ptr_sites": 7,
   "ptr_sites_accepted": 1,
   "reinterpret_cast": 1,

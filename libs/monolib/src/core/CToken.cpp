@@ -64,46 +64,28 @@ u32 CToken::parseHexToken() {
     u32 value = 0;
     int digits = 2;
     u32 place = 1;
-    char* p;
-    u32 r0;
+    int hexLen;
 
     if (cursor[0] != '0') goto end;
     if (cursor[1] != 'x') goto end;
 
-    p = cursor + 2;
-    do {
-        char ch = *p;
-        r0 = static_cast<u8>(ch - '0');
-        if (r0 <= 9) {
-            digits++;
-            p++;
-            continue;
-        }
-        r0 = static_cast<u8>(ch - 'a');
-        if (r0 <= 5) {
-            digits++;
-            p++;
-            continue;
-        }
-        break;
-    } while (1);
+    while (static_cast<u8>(cursor[digits] - '0') <= 9 ||
+           static_cast<u8>(cursor[digits] - 'a') <= 5) {
+        digits++;
+    }
 
     {
-        int hexLen = digits - 1;
-        r0 = hexLen - 1;
-        cursor = cursor + hexLen;
-        if (hexLen < 2) goto end;
-        while (r0-- > 0) {
-            char hexDigit = *cursor;
+        hexLen = digits - 1;
+        for (int i = hexLen; i >= 2; i--) {
+            u8 hexDigit = cursor[i];
             u32 digit;
             if (static_cast<u8>(hexDigit - '0') <= 9) {
-                digit = hexDigit - '0';
+                digit = static_cast<s8>(hexDigit) - '0';
             } else {
                 digit = static_cast<s8>(hexDigit) - 0x57;
             }
             value += digit * place;
             place *= 16;
-            cursor--;
         }
     }
 

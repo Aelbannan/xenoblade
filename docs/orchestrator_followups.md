@@ -5269,3 +5269,18 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
     differs).
   - The originals and their diff are kept in `/tmp/xb/orphan_bps/` (not in the repo).
   - The other 13 menu files from the same unlanded batch were left untouched.
+
+### 2026-12-18 CItemBoxInfo remaining three (CIB-RTR, CIB-SD2/SD2b, CIB-SD1/SD1b)
+- RenderTripleRows ✓: two semantic fixes found from retail register sharing — the sub-gem path stores the
+  skill id (`itemVal = sub->mSlot.hi`) into mItemIds and reads atr/rvs/name by it; the second loop formats
+  `"%s%s", s, rec3.str` (arg order). C-style block-top decl order steers callee-saved order; `mPage.SetPos`.
+- SetupDetail (both): `GetEffect(member, 0x41, …)` written inline in the b14 expression (a separate `c2`
+  local reorders the schedule: structural); `f32 scale = 100.0f + (f32)v; scale *= 0.01f;` (one variable)
+  reproduces retail FPR allocation for all 12 arm-type scale sites.
+- CItemBoxInfo2::SetupDetail: weapon deltas declared d4 (s34) before d3 (s3C) and zeroed d4 first.
+  Structural 12→0, regswaps 229→128.
+- CItemBoxInfo::SetupDetail: semantic bug — the per-slot blanking condition is `slot != 0 || type == 2 ||
+  !TestBdatFlag(...)` (retail tests the packed slot, r26), not `cf != 0`; the type-3 crystal search compares
+  against `replacement`, not `arg3`. Structural 22→0, regswaps 394→232.
+- Not reproducible yet: `add r0,r3,r6` (call result first) in `(GetEffect(…) + c_new.X)` — operand swap,
+  reassociation, and casts don't flip it (7 sites per function).

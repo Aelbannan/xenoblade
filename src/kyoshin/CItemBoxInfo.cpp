@@ -1083,19 +1083,23 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
         // Retail re-fetches the item interface at each use; it is never held
         // live across calls, so keep it scoped to avoid burning a
         // callee-saved register and shifting the whole allocation window.
+        u8 itemCount;
+        u32 idx;
         u16 count = (u16)CItem_initItemImplInstances(record)->getSlotNum(record);
         u32 tag = 0x74696D67;
-        u32 idx;
         for (u32 i = 0; i < 3; i++) {
             idx = (u8)i + 1;
             sprintf(buf, "pic_ethcol%02d", idx);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if ((u8)i < count) {
                 setPaneVisible(pane, 1);
-                u16 itemVal = 0;
-                u8 itemCount = 0;
-                s16 value = 0;
-                u32 tex = 0;
+                s16 value;
+                u32 tex;
+                u16 itemVal;
+                itemVal = 0;
+                itemCount = 0;
+                value = 0;
+                tex = 0;
                 s16 v40 = (s16)CItem_initItemImplInstances(record)->getSlotGemId(record, (u8)i);
                 if (v40 != -1) {
                     // regular item path: look the item up and format its name.
@@ -1151,10 +1155,11 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     // equipped-gear path via the sub-record; no-item fallback.
                     CItemRec* sub = CItem_initItemImplInstances(record)->getSlotGem(record, (u8)i);
                     if (sub != NULL && sub->mSlot.lo != 0) {
-                        u32 equip = sub->mSlot.hi;
+                        char* label;
+                        itemVal = sub->mSlot.hi;
                         void* skillBdat = ::cf::CfBdat::spBtlSkillListFileData;
-                        char* label = BdatTouchStringCell("MNU_item", "name", 0x1e - (sub->mWord.mC - 1));
-                        u8 st = BdatGetU8Direct((const void*)skillBdat, "atr_type", (u16)equip);
+                        label = BdatTouchStringCell("MNU_item", "name", 0x1e - (sub->mWord.mC - 1));
+                        u8 st = BdatGetU8Direct((const void*)skillBdat, "atr_type", itemVal);
                         switch (st) {
                         case 0:
                             tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
@@ -1182,7 +1187,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
                         } else {
-                            u8 v2 = BdatGetU8Direct((const void*)skillBdat, "rvs_type", equip);
+                            u8 v2 = BdatGetU8Direct((const void*)skillBdat, "rvs_type", itemVal);
                             if (v2 != 0) {
                                 if (v2 >= 3 && v2 <= 4) {
                                     text.format("%d%s", (s16)sub->mWord.mB, BdatTouchStringCell("MNU_item", "name", 0x21));
@@ -1195,7 +1200,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, text.c_str(), 0);
                         }
-                        char* s = BdatGetPtrDirect((const void*)skillBdat, "name", equip);
+                        char* s = BdatGetPtrDirect((const void*)skillBdat, "name", itemVal);
                         text.format("%s%s", s, label);
                         itemCount = (u8)sub->mWord.mC;
                         value = (s16)sub->mWord.mB;
@@ -1218,8 +1223,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
                     if ((u8)i < 12) mPage.mBytesB4[(u8)i] = itemCount;
                     if ((u8)i < 12) mPage.mValues[(u8)i] = value;
-                    nw4r::math::_VEC3 tmp = pos;
-                    if ((u8)i < 12) copyVEC3(&mPage.mPos[(u8)i], &tmp);
+                    mPage.SetPos((u8)i, pos);
                 }
             } else {
                 setPaneVisible(pane, 0);
@@ -1232,12 +1236,17 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
         int sel = (u8)BdatGetU8Direct((const void*)obj, "jwl_slot", cat);
         u32 tag = 0x74696D67;
         for (u32 i = 0; i < 3; i++) {
-            u32 idx = (u8)i + 1;
+            nw4r::lyt::Pane* pane;
+            u16 itemVal;
+            u8 itemCount;
+            u32 idx;
+            u8 val;
+            idx = (u8)i + 1;
             sprintf(buf2, "pic_ethcol%02d", idx);
-            nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
-            u16 itemVal = 0;
-            u8 itemCount = 0;
-            u8 val = 0;
+            pane = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
+            itemVal = 0;
+            itemCount = 0;
+            val = 0;
             if ((int)(u8)i < sel) {
                 setPaneVisible(pane, 1);
                 u32 tex = 0;
@@ -1285,7 +1294,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                         LayoutSetTextBoxFmtValue(mpLayout, buf2, text.c_str(), 0);
                     }
                     char* s = BuildItemNameStr(nameId);
-                    text.format("%s%s", rec3.str, s);
+                    text.format("%s%s", s, rec3.str);
                     itemVal = BdatGetItemId(nameId);
                     itemCount = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", nameId);
                     val = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", nameId);
@@ -1304,8 +1313,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
                     if ((u8)i < 12) mPage.mBytesB4[(u8)i] = (u8)itemCount;
                     if ((u8)i < 12) mPage.mValues[(u8)i] = (s16)val;
-                    nw4r::math::_VEC3 tmp = pos;
-                    if ((u8)i < 12) copyVEC3(&mPage.mPos[(u8)i], &tmp);
+                    mPage.SetPos((u8)i, pos);
                 }
             } else {
                 setPaneVisible(pane, 0);
@@ -2144,7 +2152,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 3: {
                             s32 effect_3 = GetCondStat(member, 0x0D);
                             if (effect_3 != 0) {
-                                f32 scale_3 = 0.01f * (100.0f + (f32)effect_3);
+                                f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_3);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_3);
                             }
@@ -2157,7 +2165,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 2: {
                             s32 effect_2 = GetCondStat(member, 0x0C);
                             if (effect_2 != 0) {
-                                f32 scale_2 = 0.01f * (100.0f + (f32)effect_2);
+                                f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_2);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_2);
                             }
@@ -2166,7 +2174,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 1: {
                             s32 effect_1 = GetCondStat(member, 0x0B);
                             if (effect_1 != 0) {
-                                f32 scale_1 = 0.01f * (100.0f + (f32)effect_1);
+                                f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_1);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_1);
                             }
@@ -2180,7 +2188,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 3: {
                             s32 effect_3 = GetCondStat(member, 0x0D);
                             if (effect_3 != 0) {
-                                f32 scale_3 = 0.01f * (100.0f + (f32)effect_3);
+                                f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_3);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_3);
                             }
@@ -2193,7 +2201,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 2: {
                             s32 effect_2 = GetCondStat(member, 0x0C);
                             if (effect_2 != 0) {
-                                f32 scale_2 = 0.01f * (100.0f + (f32)effect_2);
+                                f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_2);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_2);
                             }
@@ -2202,7 +2210,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 1: {
                             s32 effect_1 = GetCondStat(member, 0x0B);
                             if (effect_1 != 0) {
-                                f32 scale_1 = 0.01f * (100.0f + (f32)effect_1);
+                                f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_1);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_1);
                             }
@@ -2431,7 +2439,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 3: {
                             s32 effect_3 = GetCondStat(member, 0x0D);
                             if (effect_3 != 0) {
-                                f32 scale_3 = 0.01f * (100.0f + (f32)effect_3);
+                                f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_3);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_3);
                             }
@@ -2444,7 +2452,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 2: {
                             s32 effect_2 = GetCondStat(member, 0x0C);
                             if (effect_2 != 0) {
-                                f32 scale_2 = 0.01f * (100.0f + (f32)effect_2);
+                                f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_2);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_2);
                             }
@@ -2453,7 +2461,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 1: {
                             s32 effect_1 = GetCondStat(member, 0x0B);
                             if (effect_1 != 0) {
-                                f32 scale_1 = 0.01f * (100.0f + (f32)effect_1);
+                                f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
                                 c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale_1);
                                 c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale_1);
                             }
@@ -2467,7 +2475,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 3: {
                             s32 effect_3 = GetCondStat(member, 0x0D);
                             if (effect_3 != 0) {
-                                f32 scale_3 = 0.01f * (100.0f + (f32)effect_3);
+                                f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_3);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_3);
                             }
@@ -2480,7 +2488,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 2: {
                             s32 effect_2 = GetCondStat(member, 0x0C);
                             if (effect_2 != 0) {
-                                f32 scale_2 = 0.01f * (100.0f + (f32)effect_2);
+                                f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_2);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_2);
                             }
@@ -2489,7 +2497,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         case 1: {
                             s32 effect_1 = GetCondStat(member, 0x0B);
                             if (effect_1 != 0) {
-                                f32 scale_1 = 0.01f * (100.0f + (f32)effect_1);
+                                f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
                                 c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale_1);
                                 c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale_1);
                             }
@@ -2515,9 +2523,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             c_new.v[0] = (0.01f * ((100.0f + (f32)stC->field_18) * (f32)((stA->field_2E - c_cur.v[0]) + (GetEffect(member, 0x51, arg3) + c_new.v[0]))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->field_18) * (f32)(stA->field_2E + GetEffect(member, 0x51, NULL))));
             s16 b27 = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)eq1) * (f32)((stA->field_1E - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
-            s32 c2 = GetEffect(member, 0x41, arg3);
-            s16 b14 = (0.01f * ((100.0f + (f32)eq2) *
-                (f32)((stA->field_1E - c_new.v[2]) + c2)));
+            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + GetEffect(member, 0x41, arg3))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
             CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
@@ -2780,11 +2786,11 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         if (record == NULL || record->mSlot.lo == 0) continue;
 
                         u16 recordState = record->mSlot.hi;
-                        CItemImpl* candidateStateImpl = CItem_initItemImplInstances(arg3);
-                        u16 candidateState = candidateStateImpl->getSkillId(arg3);
+                        CItemImpl* candidateStateImpl = CItem_initItemImplInstances(replacement);
+                        u16 candidateState = candidateStateImpl->getSkillId(replacement);
                         s16 recordValue = record->mWord.mB;
-                        CItemImpl* candidateValueImpl = CItem_initItemImplInstances(arg3);
-                        u32 candidateValue = candidateValueImpl->getSkillValue(arg3);
+                        CItemImpl* candidateValueImpl = CItem_initItemImplInstances(replacement);
+                        u32 candidateValue = candidateValueImpl->getSkillValue(replacement);
                         int stateDiff = candidateState - recordState;
                         int valueDiff = candidateValue - recordValue;
                         if (stateDiff == 0 && valueDiff == 0) {
@@ -3005,7 +3011,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                           buf2, textBuffer.mString, 0);
             }
             if (arg3 != NULL && arg4 == 0 &&
-                (cf != 0 || type == 2 || !TestBdatFlag(member, arg3))) {
+                (slot != 0 || type == 2 || !TestBdatFlag(member, arg3))) {
                 LayoutSetTextBoxFmtValue(mpLayout,
                               buf2, "", 0);
             }
@@ -4989,14 +4995,14 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             c_cur.s34 = (0.01f * ((100.0f + (f32)stC->field_22) * (f32)(stA->unk38 + GetEffect(member, 0x54, NULL))));
             s16 d1 = (s16)(c_new.s30 - c_cur.s30);
             s16 d2 = (s16)(c_new.s32 - c_cur.s32);
-            s16 d3 = (s16)(c_new.s3C - c_cur.s3C);
             s16 d4 = (s16)(c_new.s34 - c_cur.s34);
+            s16 d3 = (s16)(c_new.s3C - c_cur.s3C);
             if (arg5 == 0) {
                 dW = 0;
                 d1 = 0;
                 d2 = 0;
-                d3 = 0;
                 d4 = 0;
+                d3 = 0;
             }
             str.format("%d%s%d", atkB, BdatTouchStringCell("MNU_item", "name", 0xB), atkD);
             SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
@@ -5030,7 +5036,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5043,7 +5049,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 2: {
                     s32 v = GetCondStatById(member, 0xC);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5052,7 +5058,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 1: {
                     s32 v = GetCondStatById(member, 0xB);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5064,7 +5070,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5077,7 +5083,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 2: {
                     s32 v = GetCondStatById(member, 0xC);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5086,7 +5092,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 1: {
                     s32 v = GetCondStatById(member, 0xB);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5184,7 +5190,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5197,7 +5203,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 2: {
                     s32 v = GetCondStatById(member, 0xC);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5206,7 +5212,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 1: {
                     s32 v = GetCondStatById(member, 0xB);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_cur.v[0] = (s16)(s32)((f32)c_cur.v[0] * scale);
                         c_cur.v[1] = (s16)(s32)((f32)c_cur.v[1] * scale);
                     }
@@ -5218,7 +5224,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5231,7 +5237,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 2: {
                     s32 v = GetCondStatById(member, 0xC);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5240,7 +5246,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 1: {
                     s32 v = GetCondStatById(member, 0xB);
                     if (v != 0) {
-                        f32 scale = 0.01f * (100.0f + (f32)v);
+                        f32 scale = 100.0f + (f32)v; scale *= 0.01f;
                         c_new.v[0] = (s16)(s32)((f32)c_new.v[0] * scale);
                         c_new.v[1] = (s16)(s32)((f32)c_new.v[1] * scale);
                     }
@@ -5266,8 +5272,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             c_new.v[0] = (0.01f * ((100.0f + (f32)stC->field_18) * (f32)((stA->field_2E - c_cur.v[0]) + (GetEffect(member, 0x51, arg2) + c_new.v[0]))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->field_18) * (f32)(stA->field_2E + GetEffect(member, 0x51, NULL))));
             s16 b27 = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)eq1) * (f32)((stA->field_1E - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
-            s32 c2 = GetEffect(member, 0x41, arg2);
-            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + c2)));
+            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + GetEffect(member, 0x41, arg2))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
             CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);

@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13142 | 2053928 |
-| **clean** | 5468 | 891236 |
-| accepted but dirty | 2111 | 443760 |
-| accepted, body unlocated | 5563 | 718932 |
+| accepted | 13145 | 2054484 |
+| **clean** | 5469 | 891424 |
+| accepted but dirty | 2112 | 443948 |
+| accepted, body unlocated | 5564 | 719112 |
 
 - Clean TUs (every target clean): **74** / 672
 
@@ -60,8 +60,8 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 861 |
-| extC-def | 602 |
+| void* | 862 |
+| extC-def | 603 |
 | reint-cast | 507 |
 | self | 220 |
 | pseudo-member | 180 |
@@ -80,7 +80,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 32 | 11524 | 24 | 3880 |
 | src/kyoshin/code_8025FB10.cpp | 7 | 11224 | 7 | 512 |
 | src/kyoshin/plugin/ocUnit.cpp | 58 | 10176 | 16 | 2840 |
-| src/kyoshin/code_800B06A4.cpp | 96 | 8500 | 52 | 6668 |
+| src/kyoshin/code_800B06A4.cpp | 97 | 8688 | 52 | 6668 |
 | src/kyoshin/CEquipItemBox.cpp | 11 | 8408 | 76 | 21812 |
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
 | src/kyoshin/CUICfManager.cpp | 43 | 8192 | 17 | 4392 |

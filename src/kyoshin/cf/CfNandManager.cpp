@@ -25,7 +25,6 @@ namespace cf { class CfGameManager; }
 
 #pragma section data_type ".data" ".data"
 
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) const unsigned char s_nandTail[4] = {0}; // retail +0x1C8 null word
 #pragma section data_type ".data" ".bss"
 extern const char kNandSaveNameFormat[0x18];
 // typed .bss/.sbss zero-fill (nobits compare sizes only; small sbss objects

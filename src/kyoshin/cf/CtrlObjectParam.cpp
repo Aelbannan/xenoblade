@@ -529,13 +529,13 @@ int cf::CtrlObjectParamSlots::validate() {
     int flag;
     int ok = 1;
     for (int j = 0; j < 9;) {
-        const int* p = &ids.arr1[j++];
-        v = *p;
+        v = ids.arr1[(u32)j];
         flag = 0;
         if (0 <= v && v <= 0xD)
             flag = 1;
         if (flag == 0)
             ok = 0;
+        j++;
     }
     return ok;
 }

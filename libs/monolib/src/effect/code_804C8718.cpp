@@ -418,38 +418,30 @@ void EffSys_InitRoot(EffectRoot* root) {
 // at 0x1e/0x20, cleared 0x23 flag).
 extern "C" void EffRoot_InitDefaults(EffectRoot* self) {
     ((EffectNode*)self->renderArg)->EffFxReleaseNodeChain();
-    // Load order/register naming: A0's temp must be born first (f0), A4's
-    // second (f1); MWCC then schedules both sdata2 loads right after the call.
-    // Load order/register naming: A0's temp must be born first (f0), A4's
-    // second (f1); MWCC then schedules both sdata2 loads right after the call.
-    f32 f0 = 0.0f;
-    f32 f1 = 1.0f;
-    u32 zero = 0;
-    s16 neg = -1;
-    self->field_0xdc[0] = zero;
-    self->field_0xdc[1] = zero;
-    self->field_0xdc[2] = zero;
-    self->field_0xdc[3] = zero;
-    self->field_0xdc[4] = zero;
-    self->field_0xdc[5] = zero;
-    self->field_0xdc[6] = zero;
-    self->field_0xdc[7] = zero;
-    self->field_0xdc[8] = zero;
-    self->field_0xdc[9] = zero;
-    self->field_0xdc[10] = zero;
-    self->field_0xdc[11] = zero;
-    self->field_0xdc[12] = zero;
-    self->field_0xdc[13] = zero;
-    self->field_0xdc[14] = zero;
-    self->field_0xdc[15] = zero;
-    self->flags1 = zero;
-    self->field_0x0c = f1;
-    self->field_0x10 = zero;
-    self->field_0x12 = zero;
-    self->field_0x18 = f0;
-    self->field_0x1e = neg;
-    self->field_0x20 = neg;
-    self->field_0x23 = zero;
+    self->field_0xdc[0] = 0;
+    self->field_0xdc[1] = 0;
+    self->field_0xdc[2] = 0;
+    self->field_0xdc[3] = 0;
+    self->field_0xdc[4] = 0;
+    self->field_0xdc[5] = 0;
+    self->field_0xdc[6] = 0;
+    self->field_0xdc[7] = 0;
+    self->field_0xdc[8] = 0;
+    self->field_0xdc[9] = 0;
+    self->field_0xdc[10] = 0;
+    self->field_0xdc[11] = 0;
+    self->field_0xdc[12] = 0;
+    self->field_0xdc[13] = 0;
+    self->field_0xdc[14] = 0;
+    self->field_0xdc[15] = 0;
+    self->flags1 = 0;
+    self->field_0x0c = 1.0f;
+    self->field_0x10 = 0;
+    self->field_0x12 = 0;
+    self->field_0x18 = 0.0f;
+    self->field_0x1e = -1;
+    self->field_0x20 = -1;
+    self->field_0x23 = 0;
 }
 
 // EffRender_PassNoHide: bind-linked render pass. Requires both links, bits 5 and 10

@@ -169,8 +169,9 @@ CTaskCulling* CTaskCulling::getInstance() {
         }
 
         mpScene->unkB4 = nullptr;
-        //???
-        if(spInstance != nullptr) (void)spInstance;
+        if(spInstance != nullptr){
+            spInstance->mOccCulling.clear();
+        }
 
         DELETE_OBJ(unk94);
     }

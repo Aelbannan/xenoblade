@@ -22,7 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN-named params | 16 |
 | goto | 2124 |
 | member functions written as free `Owner_name(Owner*)` functions | 365 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4883 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4885 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13097 | 2047324 |
-| **clean** | 5464 | 894748 |
+| accepted | 13100 | 2047696 |
+| **clean** | 5466 | 894988 |
 | accepted but dirty | 2096 | 441628 |
-| accepted, body unlocated | 5537 | 710948 |
+| accepted, body unlocated | 5538 | 711080 |
 
 - Clean TUs (every target clean): **73** / 671
 
@@ -96,14 +96,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1492  |  inside accepted functions: **330**  |  unmatched: 1162
+- expression sites: 1493  |  inside accepted functions: **330**  |  unmatched: 1163
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 568 | 160 |
 | `ptr_offset_deref` | 339 | 66 |
 | `cast_byte_offset_deref` | 224 | 33 |
-| `reinterpret_arith` | 184 | 35 |
+| `reinterpret_arith` | 185 | 35 |
 | `subscript_on_cast` | 162 | 26 |
 | `cast_int_arith` | 15 | 10 |
 
@@ -456,7 +456,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfGimmickWarp.cpp | 7 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapEffectManager.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapItemManager.cpp | 9 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 2 | 7 | 7 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 10 | 4 | 0 | 19 | 28 | 1 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 48 | 1 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 2 | 0 |
@@ -4863,7 +4863,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 9,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "reinterpret_cast": 8,
+  "ptr_sites": 1,
+  "reinterpret_cast": 10,
   "schedule_pragma": 0,
   "view_total": 1,
   "void_ptr": 14

@@ -158,10 +158,19 @@ namespace ml {
             outVec.set(temp);
         }
 
+        /* The result is copied through a Vec* local: retail keeps that pointer alive
+        (addi rX,r1,N; mr r3,rX into the next call taking the result, e.g. PSVECMag in
+        ~20 functions and PSVECCrossProduct in CPlane::set), which only a cast-initialised
+        pointer local with several uses reproduces (IRO won't propagate it). A plain cast, not
+        the conversion operator: IRO-off callers (EffFxUpdateLightColor) match only without
+        the extra inline call. */
         static void sub(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
+            Vec* out = (Vec*)&outVec;
             CVec3 temp;
             nw4r::math::VEC3Sub(temp, lhs, rhs);
-            outVec.set(temp);
+            out->x = temp.x;
+            out->y = temp.y;
+            out->z = temp.z;
         }
 
         static void scale(CVec3& outVec, const CVec3& vec, float scale){

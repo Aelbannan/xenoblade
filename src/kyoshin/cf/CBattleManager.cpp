@@ -2853,13 +2853,6 @@ post_dispatch:;
     // ================================================================
     // 0x800E0D4C: art loop -- slots 0x40..0x67 (64 entries)
     // ================================================================
-    // Nested block: buffers share stack with earlier 0x106 Triples (retail),
-    // but pointers stay live across art-loop calls -> _savegpr_18.
-    {
-    f32 magArg[3];
-    f32 delta[3];
-    f32* pMag = magArg;
-    f32* pDel = delta;
     for (s32 idx = 0x40; idx < 0x68; idx++) {
         cf::CBattleStateEntry* entry = target->CBattleState_getEntryByIndex(idx);
         u16 type = entry->unk0C;
@@ -2874,16 +2867,8 @@ post_dispatch:;
         if (entry->unk14 == 0) continue;  // 0x800E0DD4
 
         // distance check via VEC3Sub + stack copy + PSVECMag (0x800E0DE0)
-        {
-            nw4r::math::VEC3* vT = (nw4r::math::VEC3*)target->CfObject_getPosVector();
-            nw4r::math::VEC3* vA = (nw4r::math::VEC3*)attacker->CfObject_getPosVector();
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)pDel, vA, vT);
-            pMag[0] = pDel[0];
-            pMag[1] = pDel[1];
-            pMag[2] = pDel[2];
-            if (PSVECMag((const struct Vec*)pMag) > (f32)(s32)entry->unk14) {
-                skillId = 0;
-            }
+        if (PSVECMag(*attacker->CfObject_getPosVector() - *target->CfObject_getPosVector()) > (f32)(s32)entry->unk14) {
+            skillId = 0;
         }
         if (skillId == 0) continue;
 
@@ -2928,7 +2913,6 @@ post_dispatch:;
             move->unk6C -= (f32)(s32)val;
         }
     }
-    } // art-loop buffer block
     // 0x800E1388 epilogue: restore + blr (void return)
 }
 

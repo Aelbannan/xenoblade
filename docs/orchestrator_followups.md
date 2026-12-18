@@ -5070,7 +5070,223 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   - The GXColor build/copy slots are swapped (we build at 8 and copy to 12; retail
     builds at 12). The same happens in PushPolyPass and in SegmentRegionTest's CVec3
     temps. Oracle frame: the higher-numbered (inline-time) temp gets the lower offset.
-  - ApplyNodeSpace still has the case-8 binary-tree pivot.
+  - ApplyNodeSpace still has the case-8 binary-tree pivot. Probed 2026-12-18 with
+    standalone files (`/tmp/xb/sw`, unit flags). All 9 walks share the identical retail tree
+    (`cmpwi 8; beq; bge; cmpwi 0; beq; blt; cmpwi 4; bge; b; cmpwi 13; bge`).
+    - MWCC only builds that tree when the five ranges 0 | 1-3 | 4-7 | 8 | 9-12 still
+      have separate targets when the switch is lowered.
+    - Wii/1.1 (also 1.0-1.7) merges any empty case into the switch exit before lowering.
+      Tried: `break`, `(void)0`, `{}`, `do{}while(0)`, dead locals, empty inline or
+      deferred-inline calls, and `return` inside an inline, both front-end and
+      `-inline auto`/`deferred`.
+    - Only a `return` in a function that is not inlined, or a live body, keeps the targets
+      apart. A live body leaves code behind; for example, a dead int-to-float conversion
+      keeps its stack stores.
+    - GC/3.0a3-3.0a5.2 keeps explicit empty `case 1: case 2: case 3: break; case 8: break;`
+      separate and emits retail's tree exactly. The whole TU under GC/3.0a5.2 drops from
+      21 to 14 ✓, so it is not the retail compiler.
+    - Reading the u32 class through the s32 `EffFxSubClass` gives our signed `cmpi` range
+      chain; a plain int field gives the `subi/cmplwi` form.
+    - Optimizer switches (`-opt nocse/noprop/nodead/nopeephole/nolifetimes`, -O2/-O3,
+      `-ipa off/function`) change none of the four retail markers: the tree, the branchy
+      CanDraw tail, the bit-10 bool materialisation and the `scene->field_0x0c` reloads.
+    - Open; the walks cannot reach ✓ until this is explained.
+    - Update 2026-12-18: the effect is explained, the trigger is not. All four markers are
+      what MWCC emits when the IR optimizer is turned off for the function (in GC 2.6/RC1
+      the flag is `DisableDueToAsm`; see
+      mwcc-tools/gc2 `IroLinearForm.c` ST_ASM and `IrOptimizer.c`). With it set,
+      IRO_RemoveLabels/OptimizeSwitches, CSE and conditional simplification are skipped,
+      while TransformTree and the backend still run.
+      - What sets it in the GC2 source (not yet verified for Wii 1.1): an asm statement whose effects are an optimisation barrier
+        (side-effect opcodes such as nop/sync/dcb*/mtspr, `b` to an immediate, or a
+        call/branch without labels). Under `#pragma optimizewithasm off`, any asm sets it,
+        including register-variable asm such as `fctiwz`.
+      - Probe evidence: an inline `asm { nop }` in the standalone walker reproduces the
+        tree, the reload after the tree, the shared `lhz`, neg/or on both bits, and the
+        reload at the else. Register-variable asm with optimizewithasm on, `__sync()`,
+        volatile, dtors, function size, and asm in other or unreachable functions do not.
+      - Real TU, diagnostic only: an `asm { nop }` at the top of Type5Walk takes it from
+        117 to 54 diff lines. Every marker disappears; what is left is the GXColor slot
+        swap and argument/init order.
+      - `#pragma optimization_level 0` and `global_optimizer off` give partial
+        reproductions. They are not retail: level 0 loses the shared `lhz`, and
+        global_optimizer off loses the neg/or and adds a frame pointer.
+      - Still open: which construct in retail carries the barrier. No barrier opcode
+        is visible in retail's walkers, so it must come from asm whose instructions look
+        compiler-generated.
+      - Wii 1.1 gate, read from mwcceppc.exe: `IRO_Optimizer` (0x592110) sets the only
+        disable flag (byte 0x79721a) from the statement check at 0x5e1f20. Nothing else
+        writes it, and there is no size bailout. The check fails on:
+        - an asm statement that the asm-effects hook reports as a barrier;
+        - an expression or object whose qualifiers carry alignment bits (`& 0x1f000000`,
+          via 0x455b30). Probes reproduce the tree with an `aligned(N)` local, a referenced
+          aligned global, a member declared `aligned(4|16)`, or a typedef with
+          `aligned(4)`, even when it is used only in a cast;
+        - ENODE 63 (ETEMP by the CW enum layout). Struct temporaries, ternary structs,
+          dtor temps, copy-ctor temps and inlined struct returns all failed to leave one.
+        Ruled out:
+        - aligned struct tags (as member, pointer, copy or field);
+        - `#pragma pack` / `options align`;
+        - other compilers (GC/3.0a5.2 and Wii 1.0–1.7 give the same or worse code).
+      - Retail evidence:
+        - Type5Walk uses the same stack slots as our build, so it has no extra local.
+        - No header the TU includes carries an alignment attribute.
+        - No scene field is shared by all 14 IRO-off functions and absent from the
+          matched ones.
+        The split is purely by size: every IRO-off function is >= 0x45c and every matched
+        one is <= 0x2dc. AccumSubObjDir and SegmentRegionTest (0x220–0x24c) get worse under
+        a barrier, so they are IRO-on in retail.
+      - The binary-wide bool-tail fingerprint (`b; li 1; cmpwi`) is not specific to
+        IRO-off: matched functions reproduce it with goto lattices (CtrlMoveBase).
+      - Decision: do not land `asm { .align 4 }` / `asm { nop }` shims. With no retail
+        construct found, whether to accept a barrier as a stand-in is the user's call. The
+        render walkers, InitSceneFromSrc, UpdateLightColor, SceneAim, ToneLight,
+        SetupMatrixPair and ApplySceneMatrix stay parked until then.
+      - Member-alignment sweep (diagnostic builds, all reverted):
+        - The `asm { .align 4 }` barrier breaks SetupSceneXforms, TestSegmentRegionA/B,
+          TransformStoredDir, SetupAxisRotation, ComputeInheritDir, AccumSubObjDir and
+          SegmentRegionTest. Those 8 are proven IRO-on in retail. TickDispatch,
+          AccumToneVec, NormalizeDirDelta, SetupSceneMatrices, DriveAttachedLight,
+          ProjectWorldToScreen and BuildScaleMatrix don't change, so they can't tell
+          either way.
+        - `aligned(4)` on `RenderNode::mtx` flips exactly the 8 render functions to the
+          barrier shape and costs no ✓. Only this TU reads the slot table (stride 0x34,
+          so any real attribute must be <= 4). There is no positive retail evidence.
+        - `ml::CMat34` members flip SetupMatrixPair and ApplySceneMatrix. CMat34 is
+          game-wide, though, so a real attribute there would turn IRO off far outside
+          this TU. Implausible.
+        - `EffectScene::field_0x08` flips the walkers, InitSceneFromSrc and
+          UpdateLightColor, but breaks two proven IRO-on functions, so it is ruled out.
+          `SceneSubObj::field_0x1c` flips only the 3 render functions that aren't walkers.
+        - No member or type our source uses covers all 14 IRO-off functions and
+          misses the 8 IRO-on ones. Covering them needs three or more unrelated aligned
+          members, which is less likely than one construct we haven't modelled.
+        - EffectScene now lives in `monolib/effect/EffectScene.hpp`. That folds the
+          view code_804C8718 had of it; landed as fx2B8-hdr, both TUs byte-identical.
+      - Further candidates (2026-12-18), diagnostic builds only:
+        - Ruled out:
+          - destructor temps: every extab entry is the same 8-byte, action-free form;
+          - per-function `#pragma optimization_level` 1–3, `optimize_for_size`,
+            `opt_propagation off` and `opt_common_subs off` (best is 102 diff lines on
+            Type5Walk, against the barrier's 54);
+          - conversion helpers using an `__fctiwz` intrinsic or asm with a union;
+          - `#pragma pack(1|2)`.
+        - Best candidate so far: a `GXColor` local declared `__attribute__((aligned(4)))`.
+          - In `EffFxSceneColor` it flips exactly the 8 render functions.
+          - In UpdateLightColor's `col` local it takes that function from 12.1% to 90.8%.
+          - It costs no ✓ either way, and none of the 8 proven IRO-on functions touch
+            GXColor.
+          - Not proof: the colour stack slots stay swapped against retail (build at 8,
+            copy at 12), exactly as with the barrier, whether the local sits in the helper
+            or the caller.
+          - Matched GXColor users elsewhere are all small, so they neither confirm nor
+            refute the attribute.
+        - Still unexplained: InitSceneFromSrc, UpdateNodeToneLight, UpdateSceneAim,
+          SetupMatrixPair and ApplySceneMatrix. None has a colour local. SceneAim and
+          ApplySceneMatrix inline nw4r helpers that call `nw4r::db::Warning`.
+      - Landed 2026-12-18 (fx2B8-lightcol, fx2B8-walks), user-approved inference:
+        - UpdateLightColor ✓ with an aligned `col` local.
+        - Color slot order: the swap is fixed. Retail builds the color at sp+0xc and
+          copies it to sp+0x8. Only one shape reproduces that: a walk-local aligned
+          aggregate passed by value to `EffFxSetNodeColor(node, col)`. Every inlined
+          builder fails; probed forms are helper return, helper return plus named local,
+          out-pointer/reference, nested builder, and compound literal.
+        - The other shape fixes, each with its evidence:
+          - `EffectScene::field_0x19c` and `RenderNode::mtx` are `ml::CMat34`. Several
+            sites already cast to it, and `getTranslation()` gives retail's reversed
+            float registers for the walker `pos`.
+          - 0x268..0x274 is an `ml::CVec4` (xy and zw are the two texgen scrolls).
+            CETrail's `Trail_UpdateGeom` takes a `CVec4*` there.
+          - `TexMtxSrc::init(tex, index)` and `setTrans(const f32* uv)`: retail loads
+            every input before the member stores, which needs by-value arguments and a
+            nested pointer read.
+          - The texture-repeat bytes convert as `u8` (no xoris).
+        - Type5Walk and Type7Walk are at 97%, with retail size. Two shared residuals are
+          left; the regalloc explainer rates both unreachable by order:
+          - the prologue `lis 0x4330` register (r0 vs r6, against the SceneCanDraw class
+            load);
+          - in the case-0x11 `PSMTXScaleApply` argument copies, retail sets r4 before r3.
+            nw4r `MTX34Scale` does not change this.
+        - Type6, Type4 and TypeC also have a scene/node/res GPR permutation.
+    - Landed 2026-12-18 (fx2B8-walks3, fx2B8-walks4): Type5, Type7, Type6 and Type4 walks ✓
+      (TU 24 → 28 ✓).
+      - Case-0x11 argument order: retail's `mr r4` before `mr r3` appears only when the
+        `PSMTXScaleApply` destination goes through a second local naming the node matrix
+        (`ml::CMat34& out = node->mtx;`). An inline parameter is not enough: a static
+        `CMat34::scaleApply(out, mat, scale)` and a const member both kept our order.
+      - Prologue `lis 0x4330`: `setup_floating_conversion` (RC1, ≥4 int→float conversions)
+        mints the constant before any statement code, so no source order can move it.
+        What moves it is the SceneCanDraw class value held in a local
+        (`s32 type = sub->field_0x04`): the low-numbered local is colored after the
+        constant, which gives retail's r5 class value and r0 constant.
+      - Scene/res permutation: passing the walk's `scene` local to the out-of-line
+        projection kept `scene` from sharing the incoming argument register. Retail
+        passes the walker's own incoming node. `EffFxProjectWorldToScreen` now takes
+        `EffectNode*`, the type the dispatcher (code_804D3F60) hands every walker. Its
+        `D3B14Cam`/`D3B14CamObj` view of the scene is gone; the camera comes from
+        `scene->field_0x08`'s MatFlags. Walkers taking `EffectScene*` directly would explain
+        the bytes equally. It was not taken because it moves the cast into all six
+        dispatcher call sites and renames six symbols, with no evidence either way. With
+        this fix the node-first declarations are no longer needed and were dropped.
+      - Type4: the normalized time reads `scene->field_0x29c.z` twice (no `len` local), so
+        retail loads the constant first.
+      - TypeC is at 98.1%, parked. Retail evaluates the clamp argument
+        `!EffFxSubScreenSpace(sub)` after the desktop load, yet keeps the inline bool
+        normalization (`neg/or/srwi` before `cntlzw`). Every inline form is evaluated before
+        the other arguments: through a sub parameter (an early object, r4) or through a
+        scene parameter (a temp minted first). A desktop getter inline does not reorder this.
+        A direct bitfield read gets retail's registers but drops the bool step; the front
+        end folds `(bool)` casts, `!= 0` and `?:` on 0/1 values. Traces:
+        `/tmp/xb/e5/c_{inline,direct,s,b}.json`.
+    - Landed 2026-12-18 (fx2B8-quad, fx2B8-quad2, fx2B8-trail, fx2B8-chain): SceneQuad,
+      Type8Trail and ChainStrip ✓ (TU 28 → 30 ✓, only TypeC left in the render group).
+      - Texture setup: SceneQuad, ChainStrip and Type8Trail share one inline,
+        `EffFxLoadSceneTextures(scene, CTexLoader*)`, which returns the texgen count as `u8`.
+        Evidence: its two `ml::CMat44` scroll matrices sit in the ≤64 size class in
+        locals-list order after the caller's Mtx temporaries, and the count is used as a
+        `u8` directly, with no `tg` copy. The renderers' second argument is the
+        texture loader in all three (ChainStrip's `index` included), so it is typed
+        `CTexLoader*` instead of `void*`. The cached-count switch uses `case 2:`, not
+        `default`, as retail's compare tree has three explicit targets.
+      - SceneQuad: the quad corners write the literal `0.0f`, which reloads at each FIFO
+        write. The extern `lbl_eu_8066B0DC` gets CSE'd and retail does not. The material colour
+        compare reads the word, then passes `const GXColor& color = node2->col`, which stops
+        value numbering from reusing the compared word for the store. TEV op is
+        `GX_MODULATE` (retail `li r4, 0`). Same for ChainStrip.
+      - Type8Trail: `SceneFlagBits` gains `b6` (0x0040), the "trail geometry dirty" bit.
+        Retail tests the trail pointer twice (a second branch on the same compare), and
+        evaluates the four tone bytes from -1 down to -4 (w first) before building the
+        `CVec4`.
+      - ChainStrip frame (864 → retail's 800):
+        - The two edges are one `EffStripEdge edges[2]` (72 bytes, the same size class as
+          the two 18-float coordinate arrays). Only then do they sit above the arrays
+          (texB 448, texA 520, edges 592).
+        - texA/texB are function-scope locals shared by both cases. Per-case arrays give
+          three of them.
+        - The strip colours are assigned (`prevCol = EffFxSceneColor(scene)`), not
+          initialized: retail's word copy into a return temp is followed by a byte-wise
+          `GXColor` assignment.
+        - The prologue is an inline, `EffFxSnapshotRenderNode`: its slot-colour temporaries
+          (built at 20, parameter copy at 16) come after the strip's return temps (24/28),
+          which only a later inline expansion gives. It landed with a `single_use_inline`
+          allowance.
+        - The other six walkers also stay ✓ with this inline, but SceneQuad does not: its
+          extra 4-byte local must sit below the colour temps. So SceneQuad's prologue is
+          explicit in retail, and the others keep the explicit form they landed with.
+      - ChainStrip edges:
+        - The centre is `mtx.getTranslation()`, which fixes the x/y/z register order.
+        - The side points go through `ml::CMat34::mul` inside a by-value inline
+          (`EffFxMulPoint`). Both PSMTXMultVec pointers then come from inline conversions,
+          so retail sets up `r5` (out) first. The shared raw-`Mtx` `EffFxMtxMulVec` keeps
+          its other users' order (r4 first) and stays separate.
+        - The chain link is read as `(s16)walk->field_0x02` (`lha`).
+      - ChainStrip vertex colours are read through function-level references
+        (`const GXColor& from = prevCol; const GXColor& to = nodeCol;`). The red byte
+        (offset 0 through the reference) then becomes a plain temp, while green/blue/alpha
+        stay GXColor4u8 parameter objects. That gives retail's r0/r3 for the two reds and
+        r4–r9 for the rest. A wrapper inline around GXColor4u8 also separates the red byte,
+        but mirrors green/blue/alpha (oracle traces `/tmp/xb/traces/chain{,2}.trace`). An
+        unrolled `for (s16 j…)` over the three edge points stays a counted loop.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
   its current score (code_804D3F60: 9: view_struct 3, offset_cast 6, all moved from
   code_804CC2B8). The group goes from 76 to 71 (code_804CC2B8 ratchets to 62), the same

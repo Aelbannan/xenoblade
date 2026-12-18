@@ -62,7 +62,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 841 |
 | extC-def | 570 |
-| reint-cast | 508 |
+| reint-cast | 507 |
 | pseudo-member | 178 |
 | self | 165 |
 | goto | 136 |
@@ -96,11 +96,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1516  |  inside accepted functions: **322**  |  unmatched: 1194
+- expression sites: 1515  |  inside accepted functions: **322**  |  unmatched: 1193
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 563 | 159 |
+| `cast_byte_ptr_arith` | 562 | 159 |
 | `ptr_offset_deref` | 364 | 69 |
 | `cast_byte_offset_deref` | 226 | 31 |
 | `reinterpret_arith` | 187 | 35 |
@@ -131,13 +131,9 @@ Top TUs by raw offsets inside accepted functions:
 
 A `struct XView` declared in a `.cpp` that types a raw offset into an object is an **interim** idiom, not an end state: it duplicates layout knowledge outside the owning class. `tools/coop/view_audit.py` resolves what each view wraps and classifies it - **opaque** (`u8*`/`void*`/temp buffer/call result), **vendored** (header under `nw4r/`, `revolution/`, `RVL_SDK/`, `CriWare/` - cannot be edited), **debt** (wraps a project class whose header declares no member at that offset), **duplicate** (the class ALREADY declares a member there - the view contradicts the header), **unconfirmed** (owner header has no offset comments), **reverted** (an attempt log records that the view was tested and kept - a view that cannot become a member without declaring a false one). Migrate a debt view with a **line-neutral in-place padding replacement** (`u8 pad_74[4];` -> `CFileHandle* mFileHandle;`): same line count, same offset, so no includer `-ipa` re-baseline is needed. Counts are informational (heuristic classification).
 
-- views: 41  |  debt+duplicate: **1**  |  duplicate (hack): 0
+- views: 41  |  debt+duplicate: **0**  |  duplicate (hack): 0
 
-Top TUs by view debt:
-
-| TU | debt+dup | duplicate |
-|---|---|---|
-| src/kyoshin/code_800B06A4.cpp | 1 | 0 |
+No view debt detected in the scanned roots.
 
 ## Per-TU metrics
 
@@ -536,7 +532,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A3B24.cpp | 7 | 7 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 29 | 30 | 0 | 195 | 47 | 7 | 0 | 0 | 49 | 5 | 9 | 0 | 0 | 0 | 64 | 3 |
+| src/kyoshin/code_800B06A4.cpp | 29 | 30 | 0 | 195 | 47 | 7 | 0 | 0 | 49 | 5 | 9 | 0 | 0 | 0 | 63 | 3 |
 | src/kyoshin/code_80135FDC.cpp | 1 | 3 | 0 | 82 | 0 | 1 | 0 | 0 | 11 | 0 | 27 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -5778,11 +5774,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 5,
   "ptr_arith": 47,
-  "ptr_sites": 64,
+  "ptr_sites": 63,
   "ptr_sites_accepted": 3,
   "reinterpret_cast": 9,
   "schedule_pragma": 0,
-  "view_debt": 1,
   "view_total": 7,
   "void_ptr": 195
  },

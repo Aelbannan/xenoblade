@@ -5377,6 +5377,33 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
             creation order).
           CfObject_snapMoveTarget uses `ml::CVec3::add(lifted, probe, offset)`. No losses across
           the 454 units that include CVec3. UpdateSceneAim goes 18.3% → 27.7%.
+      - Landed (fx2B8-aim2): UpdateSceneAim 27.7% → 80.7%, size and frame equal to retail.
+        - Stack layout is the evidence for inline helpers. MWCC places an inlined callee's
+          locals at the frame bottom in ascending declaration order. Retail has vecA 0x8,
+          vecB 0x14, diff 0x20, ofs 0x2c and ang 0x38 that way. toA/toB sit high, next to the
+          nested-inline temps. So the function is `if (!aim) { EffFxDriftScene; return; }
+          EffFxAimScene(scene);`, with the anchor pull as a nested `EffFxPullAnchors`. These
+          land under a `single_use_inline +3` allowance (FQ-060).
+        - The center lerp and the eased fallback have no `span` local:
+          `(vecB - vecA) * t + vecA`. Retail's 0x44/0x50/0x5c are the op+/op*/op- outs in that
+          order.
+        - Yaw/pitch is a `CVec3 ang`. The two anchor transforms, the offset rotation and the
+          inverse transform go through `EffFxMulPoint` (CMat34::mul), which gives retail's
+          output-pointer-first argument order. FSqrt takes `x*x + z*z`, and ofs is assigned
+          member by member.
+        - `CVec3::isZero`: retail's IRO-off colouring gives temp r3 and result r0, while ours
+          gives the reverse. Declaring `temp` first fixes that (SceneAim 82.0%), and
+          `bool temp; bool result = false; temp = false;` also fixes the `li` order. Both cost
+          CMat34::getRotAxis its ✓, because it is IRO-on and needs the current order. The
+          header change was landed (cv3-iszero), caught at checkpoint (report-compare LOST),
+          and reverted (cv3-iszero-rv). Parked: no single isZero form fits both optimizer
+          modes.
+        - Left: the isZero register pair above; register naming inside the nw4r PS asm inlines
+          (VEC3Scale/Sub/Add) in the pull, lerp and eased blocks; the non-aim block's mf/temp
+          r5/r6 swap; and PSMTXInverse argument order.
+        - AccumSubObjDir reads 93.2% → 91.2% in hexdiff, but the stock-compiled text is
+          byte-identical before and after (13 lines, r29 vs r30 for `d`). This is a measurement
+          shift, not a code change.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at

@@ -1206,66 +1206,51 @@ void EffFxAccumNodeWeight(EffectStruct* effectStruct) {
     *(f32*)&effectStruct->field_0x10 += effectStruct->field_0x18;
 }
 
-// Target 4 (EffFxUpdateSceneAim): per-frame position update. Non-special scenes
-// accumulate a scaled offset from the sub-object direction block into
-// field_0xac; special classes (9/10/11) transform anchor points through the
-// two scene matrices, optionally aim along the transformed delta (blend factor
-// field_0x224), rebuild an aim matrix via the DD388/DD5B0 helpers and write the
-// result back, finally re-expressing field_0xac in the inverse local matrix.
-void EffFxUpdateSceneAim(EffectScene* scene) {
-    SceneSubObj* sub = scene->field_0x0c;
-    if (!EffFxIsAimClass(sub)) {
-        f32 scale = scene->field_0x248 * scene->field_0x18;
-        if (scale != lbl_eu_8066B0DC) {
-            MatFlags* mf = (MatFlags*)scene->field_0x08;
-            ml::CVec3 v = scene->field_0xd0 * scale;
-            if (mf->isScaleByMat()) {
-                v.x *= mf->field_0x34;
-                v.y *= mf->field_0x38;
-                v.z *= mf->field_0x3c;
-            }
-            nw4r::math::VEC3Add(scene->field_0xac, scene->field_0xac, v);
+// Pull the nearer anchor onto the far anchor's distance from the current
+// center, so the center splits the span by `blend`.
+static inline void EffFxPullAnchors(EffectScene* scene, ml::CVec3& vecA, ml::CVec3& vecB, f32 blend) {
+    ml::CVec3 toA = scene->field_0x124 - vecA;
+    ml::CVec3 toB = vecB - scene->field_0x124;
+    f32 lenA = PSVECMag(toA);
+    f32 lenB = PSVECMag(toB);
+    if (blend * (lenA + lenB) < lenA) {
+        if (!toA.isZero()) {
+            toA.normalizeSub();
+            vecB = scene->field_0x124 + toA * lenB;
         }
-        return;
+    } else {
+        if (!toB.isZero()) {
+            toB.normalizeSub();
+            vecA = scene->field_0x124 - toB * lenA;
+        }
     }
+}
 
-    ml::CVec3 vecA = EffFxMtxMulVec(scene->field_0x130.mtx, scene->field_0xa0);
-    ml::CVec3 vecB = EffFxMtxMulVec(scene->field_0x160.mtx, scene->field_0xc4);
+// Aim-class update: transform the two anchors through the scene matrices, then
+// either aim along the anchor delta (blend factor field_0x224) or ease toward
+// vecB, finally re-expressing field_0xac in the inverse local matrix.
+static inline void EffFxAimScene(EffectScene* scene) {
+    ml::CVec3 vecA = EffFxMulPoint(scene->field_0x130, scene->field_0xa0);
+    ml::CVec3 vecB = EffFxMulPoint(scene->field_0x160, scene->field_0xc4);
     if (scene->field_0x0c->field_0xf8 != NULL) {
         ml::CVec3 diff = vecB - vecA;
         f32 blend = scene->field_0x21c.z;
         if (!(blend <= lbl_eu_8066B0DC || lbl_eu_8066B0D8 <= blend)) {
-            // Pull the nearer anchor onto the far anchor's distance from the
-            // current center, so the center splits the span by `blend`.
-            ml::CVec3 toA = scene->field_0x124 - vecA;
-            ml::CVec3 toB = vecB - scene->field_0x124;
-            f32 lenA = PSVECMag(toA);
-            f32 lenB = PSVECMag(toB);
-            if (blend * (lenA + lenB) < lenA) {
-                if (!toA.isZero()) {
-                    toA.normalizeSub();
-                    vecB = scene->field_0x124 + toA * lenB;
-                }
-            } else {
-                if (!toB.isZero()) {
-                    toB.normalizeSub();
-                    vecA = scene->field_0x124 - toB * lenA;
-                }
-            }
+            EffFxPullAnchors(scene, vecA, vecB, blend);
         }
-        ml::CVec3 span = vecB - vecA;
-        scene->field_0x124 = span * blend + vecA;
-        // Offset from the center: the field_0x21c basis rotated to the aim
-        // direction's pitch and yaw.
-        ml::CVec3 ofs(scene->field_0x21c.x * scene->field_0x234, scene->field_0x21c.y * scene->field_0x234,
-                      lbl_eu_8066B0DC);
-        f32 yaw = -(nw4r::math::Atan2FIdx(diff.x, -diff.z) * 0.024543693f);
-        f32 pitch = nw4r::math::Atan2FIdx(diff.y, nw4r::math::FSqrt(diff.z * diff.z + diff.x * diff.x)) *
+        scene->field_0x124 = (vecB - vecA) * blend + vecA;
+        ml::CVec3 ofs;
+        ofs.x = scene->field_0x21c.x * scene->field_0x234;
+        ofs.y = scene->field_0x21c.y * scene->field_0x234;
+        ofs.z = lbl_eu_8066B0DC;
+        ml::CVec3 ang;
+        ang.y = -(nw4r::math::Atan2FIdx(diff.x, -diff.z) * 0.024543693f);
+        ang.x = nw4r::math::Atan2FIdx(diff.y, nw4r::math::FSqrt(diff.x * diff.x + diff.z * diff.z)) *
                     0.024543693f;
         ml::CMat34 rot;
-        CERotXMatrix(rot.mtx, pitch);
-        CERotYConcat(&rot, yaw);
-        ofs = EffFxMtxMulVec(rot.mtx, ofs);
+        CERotXMatrix(rot.mtx, ang.x);
+        CERotYConcat(&rot, ang.y);
+        ofs = EffFxMulPoint(rot, ofs);
         scene->field_0xac = scene->field_0x124 + ofs;
     } else {
         // No aim object: ease from vecA to vecB over the table's frame count.
@@ -1273,8 +1258,7 @@ void EffFxUpdateSceneAim(EffectScene* scene) {
         if (tbl != NULL) {
             if (lbl_eu_8066B0DC < scene->field_0x1c && tbl->field_0x00 != 0) {
                 f32 t = scene->field_0x1c / u16ToF_b0e8(tbl->field_0x00);
-                ml::CVec3 span = vecB - vecA;
-                scene->field_0xac = span * (lbl_eu_8066B0D8 - t) + vecA;
+                scene->field_0xac = (vecB - vecA) * (lbl_eu_8066B0D8 - t) + vecA;
             } else {
                 scene->field_0xac = vecB;
             }
@@ -1284,9 +1268,39 @@ void EffFxUpdateSceneAim(EffectScene* scene) {
     }
 
     // Re-express the result in the inverse of the local matrix.
-    Mtx inv;
-    PSMTXInverse(scene->field_0x130.mtx, inv);
-    scene->field_0xac = EffFxMtxMulVec(inv, scene->field_0xac);
+    ml::CMat34 inv;
+    scene->field_0x130.invert(&inv);
+    scene->field_0xac = EffFxMulPoint(inv, scene->field_0xac);
+}
+
+// Non-aim update: accumulate the scaled sub-object direction into field_0xac.
+static inline void EffFxDriftScene(EffectScene* scene) {
+    f32 scale = scene->field_0x248 * scene->field_0x18;
+    if (scale != lbl_eu_8066B0DC) {
+        MatFlags* mf = (MatFlags*)scene->field_0x08;
+        ml::CVec3 v = scene->field_0xd0 * scale;
+        if (mf->isScaleByMat()) {
+            v.x *= mf->field_0x34;
+            v.y *= mf->field_0x38;
+            v.z *= mf->field_0x3c;
+        }
+        nw4r::math::VEC3Add(scene->field_0xac, scene->field_0xac, v);
+    }
+}
+
+// Target 4: per-frame position update. Both branches are inline helpers in
+// retail: their locals sit in ascending declaration order at the bottom of the
+// frame (vecA 0x8, vecB 0x14, diff 0x20, ofs 0x2c, ang 0x38), the layout MWCC
+// gives inlined callee locals, while the pull block's toA/toB land with the
+// nested-inline temporaries.
+void EffFxUpdateSceneAim(EffectScene* scene) {
+    SceneSubObj* sub = scene->field_0x0c;
+    if (!EffFxIsAimClass(sub)) {
+        EffFxDriftScene(scene);
+        return;
+    }
+
+    EffFxAimScene(scene);
 }
 
 void EffFxAccumToneVec(EffectScene* scene) {

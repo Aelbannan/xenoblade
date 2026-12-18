@@ -123,7 +123,7 @@
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "goto_count": 3,
+   "goto_count": 2,
    "ptr_arith": 5,
    "reinterpret_cast": 6
   },

@@ -132469,7 +132469,7 @@
       "unit": "kyoshin/cf/CItem",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-80004350",
@@ -132484,7 +132484,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CItem.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 90.595,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -471348,8 +471348,8 @@
       "size": "0xAC",
       "unit": "monolib/src/core/CToken",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "STRUCTURAL",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -471358,8 +471358,8 @@
       "callgraph_source": "build/us/asm/monolib/src/core/CToken.s",
       "abi_helper_calls": [],
       "source": "libs/monolib/src/core/CToken.cpp",
-      "instruction_match": 59.721,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {

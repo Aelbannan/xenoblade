@@ -1,5 +1,5 @@
 {
-  "count": 4466,
+  "count": 4471,
   "entries": {
     "BTU_str_cmd_timeout": {
       "R_PPC_ADDR16_HA": {
@@ -24238,7 +24238,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19803": {
+    "main/kyoshin/CModelDisp@19822": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -24252,7 +24252,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19804": {
+    "main/kyoshin/CModelDisp@19823": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -24266,7 +24266,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19805": {
+    "main/kyoshin/CModelDisp@19824": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -24280,7 +24280,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19806": {
+    "main/kyoshin/CModelDisp@19825": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -24294,7 +24294,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19807": {
+    "main/kyoshin/CModelDisp@19826": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -24308,7 +24308,7 @@
         ]
       }
     },
-    "main/kyoshin/CModelDisp@19808": {
+    "main/kyoshin/CModelDisp@19827": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -28750,7 +28750,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CActParamAnimGame@20310": {
+    "main/kyoshin/cf/CActParamAnimGame@19908": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -28764,7 +28764,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CActParamAnimGame@20636": {
+    "main/kyoshin/cf/CActParamAnimGame@20234": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -28778,7 +28778,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CActParamAnimGame@20640": {
+    "main/kyoshin/cf/CActParamAnimGame@20238": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -28792,7 +28792,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CActParamAnimGame@20916": {
+    "main/kyoshin/cf/CActParamAnimGame@20514": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -29851,7 +29851,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@19913": {
+    "main/kyoshin/cf/CItem@19920": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -29877,7 +29877,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@19938": {
+    "main/kyoshin/cf/CItem@19945": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -29903,7 +29903,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CItem@20014": {
+    "main/kyoshin/cf/CItem@20021": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -34200,7 +34200,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfMapEffectManager@22891": {
+    "main/kyoshin/cf/CfMapEffectManager@22889": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -34214,7 +34214,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfMapItemManager@23183": {
+    "main/kyoshin/cf/CfMapItemManager@23202": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36823,7 +36823,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26016": {
+    "main/kyoshin/cf/code_8018F8D8@26035": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36837,7 +36837,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26093": {
+    "main/kyoshin/cf/code_8018F8D8@26112": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36851,7 +36851,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26096": {
+    "main/kyoshin/cf/code_8018F8D8@26115": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36865,7 +36865,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26147": {
+    "main/kyoshin/cf/code_8018F8D8@26166": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36879,7 +36879,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26148": {
+    "main/kyoshin/cf/code_8018F8D8@26167": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36893,7 +36893,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/code_8018F8D8@26210": {
+    "main/kyoshin/cf/code_8018F8D8@26229": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37796,7 +37796,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10883": {
+    "main/kyoshin/cf/object/CfObjectColl@10884": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37810,7 +37810,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10884": {
+    "main/kyoshin/cf/object/CfObjectColl@10885": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37824,7 +37824,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10885": {
+    "main/kyoshin/cf/object/CfObjectColl@10886": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37838,7 +37838,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10888": {
+    "main/kyoshin/cf/object/CfObjectColl@10889": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37852,7 +37852,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10921": {
+    "main/kyoshin/cf/object/CfObjectColl@10922": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37866,7 +37866,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10922": {
+    "main/kyoshin/cf/object/CfObjectColl@10923": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37880,7 +37880,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10923": {
+    "main/kyoshin/cf/object/CfObjectColl@10924": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37894,7 +37894,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10924": {
+    "main/kyoshin/cf/object/CfObjectColl@10925": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37908,7 +37908,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10945": {
+    "main/kyoshin/cf/object/CfObjectColl@10946": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37922,7 +37922,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10946": {
+    "main/kyoshin/cf/object/CfObjectColl@10947": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37936,7 +37936,35 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@10965": {
+    "main/kyoshin/cf/object/CfObjectColl@10953": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_80666940",
+        "scoped": true,
+        "units": [
+          "main/kyoshin/cf/object/CfObjectColl"
+        ]
+      }
+    },
+    "main/kyoshin/cf/object/CfObjectColl@10954": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_80666944",
+        "scoped": true,
+        "units": [
+          "main/kyoshin/cf/object/CfObjectColl"
+        ]
+      }
+    },
+    "main/kyoshin/cf/object/CfObjectColl@10966": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37950,7 +37978,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@11037": {
+    "main/kyoshin/cf/object/CfObjectColl@11038": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -37964,7 +37992,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectColl@11038": {
+    "main/kyoshin/cf/object/CfObjectColl@11039": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38272,7 +38300,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@21942": {
+    "main/kyoshin/cf/object/CfObjectModel@21961": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38286,7 +38314,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@21943": {
+    "main/kyoshin/cf/object/CfObjectModel@21962": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38300,7 +38328,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22112": {
+    "main/kyoshin/cf/object/CfObjectModel@22131": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38314,7 +38342,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22113": {
+    "main/kyoshin/cf/object/CfObjectModel@22132": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38328,7 +38356,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22114": {
+    "main/kyoshin/cf/object/CfObjectModel@22133": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38342,7 +38370,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22115": {
+    "main/kyoshin/cf/object/CfObjectModel@22134": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38356,7 +38384,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22126": {
+    "main/kyoshin/cf/object/CfObjectModel@22145": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38370,7 +38398,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectModel@22127": {
+    "main/kyoshin/cf/object/CfObjectModel@22146": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38384,7 +38412,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26258": {
+    "main/kyoshin/cf/object/CfObjectMove@26277": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38398,7 +38426,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26407": {
+    "main/kyoshin/cf/object/CfObjectMove@26426": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38412,7 +38440,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26420": {
+    "main/kyoshin/cf/object/CfObjectMove@26439": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38426,7 +38454,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26421": {
+    "main/kyoshin/cf/object/CfObjectMove@26440": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38440,7 +38468,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26422": {
+    "main/kyoshin/cf/object/CfObjectMove@26441": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38454,7 +38482,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26423": {
+    "main/kyoshin/cf/object/CfObjectMove@26442": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38468,7 +38496,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26435": {
+    "main/kyoshin/cf/object/CfObjectMove@26454": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38482,7 +38510,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26436": {
+    "main/kyoshin/cf/object/CfObjectMove@26455": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38496,7 +38524,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26437": {
+    "main/kyoshin/cf/object/CfObjectMove@26456": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38510,7 +38538,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26438": {
+    "main/kyoshin/cf/object/CfObjectMove@26457": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38524,7 +38552,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectMove@26615": {
+    "main/kyoshin/cf/object/CfObjectMove@26634": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38538,7 +38566,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21951": {
+    "main/kyoshin/cf/object/CfObjectNpc@21970": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38552,7 +38580,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21961": {
+    "main/kyoshin/cf/object/CfObjectNpc@21980": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38566,7 +38594,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21962": {
+    "main/kyoshin/cf/object/CfObjectNpc@21981": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38580,7 +38608,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21978": {
+    "main/kyoshin/cf/object/CfObjectNpc@21997": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38594,7 +38622,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21979": {
+    "main/kyoshin/cf/object/CfObjectNpc@21998": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38608,7 +38636,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21987": {
+    "main/kyoshin/cf/object/CfObjectNpc@22006": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38622,7 +38650,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21988": {
+    "main/kyoshin/cf/object/CfObjectNpc@22007": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38636,7 +38664,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21989": {
+    "main/kyoshin/cf/object/CfObjectNpc@22008": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38650,7 +38678,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectNpc@21992": {
+    "main/kyoshin/cf/object/CfObjectNpc@22011": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38664,7 +38692,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22050": {
+    "main/kyoshin/cf/object/CfObjectPc@22069": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38690,7 +38718,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22551": {
+    "main/kyoshin/cf/object/CfObjectPc@22570": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38704,7 +38732,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22552": {
+    "main/kyoshin/cf/object/CfObjectPc@22571": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38718,7 +38746,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22562": {
+    "main/kyoshin/cf/object/CfObjectPc@22581": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38732,7 +38760,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22569": {
+    "main/kyoshin/cf/object/CfObjectPc@22588": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38746,7 +38774,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22570": {
+    "main/kyoshin/cf/object/CfObjectPc@22589": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38760,7 +38788,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22571": {
+    "main/kyoshin/cf/object/CfObjectPc@22590": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38774,7 +38802,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22658": {
+    "main/kyoshin/cf/object/CfObjectPc@22677": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38788,7 +38816,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22659": {
+    "main/kyoshin/cf/object/CfObjectPc@22678": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -38802,7 +38830,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/object/CfObjectPc@22663": {
+    "main/kyoshin/cf/object/CfObjectPc@22682": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -43829,7 +43857,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/CMenuKeyAssign@22897": {
+    "main/kyoshin/menu/CMenuKeyAssign@23244": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45139,7 +45167,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@23262": {
+    "main/kyoshin/menu/parts/CModelDispEquip@23283": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45153,7 +45181,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@23263": {
+    "main/kyoshin/menu/parts/CModelDispEquip@23284": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45167,7 +45195,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@23513": {
+    "main/kyoshin/menu/parts/CModelDispEquip@23534": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45181,7 +45209,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@23514": {
+    "main/kyoshin/menu/parts/CModelDispEquip@23535": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45195,7 +45223,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24763": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24784": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45209,7 +45237,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24790": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24811": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45223,7 +45251,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24791": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24812": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45237,7 +45265,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24806": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24827": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45251,7 +45279,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24807": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24828": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45265,7 +45293,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24820": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24841": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45279,7 +45307,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24833": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24854": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -45293,7 +45321,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/parts/CModelDispEquip@24917": {
+    "main/kyoshin/menu/parts/CModelDispEquip@24938": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46756,7 +46784,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7729": {
+    "main/monolib/src/coli/code_804A7878@7733": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46770,7 +46798,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7737": {
+    "main/monolib/src/coli/code_804A7878@7741": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46784,7 +46812,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7749": {
+    "main/monolib/src/coli/code_804A7878@7753": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46798,7 +46826,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7756": {
+    "main/monolib/src/coli/code_804A7878@7760": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46812,7 +46840,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7809": {
+    "main/monolib/src/coli/code_804A7878@7813": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46826,7 +46854,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@7876": {
+    "main/monolib/src/coli/code_804A7878@7880": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46840,7 +46868,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@8331": {
+    "main/monolib/src/coli/code_804A7878@8335": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46854,7 +46882,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@8590": {
+    "main/monolib/src/coli/code_804A7878@8594": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46868,7 +46896,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@8755": {
+    "main/monolib/src/coli/code_804A7878@8763": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46882,7 +46910,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@9167": {
+    "main/monolib/src/coli/code_804A7878@9175": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -46896,7 +46924,7 @@
         ]
       }
     },
-    "main/monolib/src/coli/code_804A7878@9290": {
+    "main/monolib/src/coli/code_804A7878@9298": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -48122,6 +48150,34 @@
         ]
       }
     },
+    "main/monolib/src/device/CGXCache@5199": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066A390",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/device/CGXCache"
+        ]
+      }
+    },
+    "main/monolib/src/device/CGXCache@5201": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066A388",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/device/CGXCache"
+        ]
+      }
+    },
     "main/monolib/src/effect/CERand@2563": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
@@ -48540,11 +48596,11 @@
         ]
       }
     },
-    "main/monolib/src/effect/code_804C8718@5607": {
+    "main/monolib/src/effect/code_804C8718@5603": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 2,
+        "count": 3,
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B0A0",
@@ -48554,7 +48610,21 @@
         ]
       }
     },
-    "main/monolib/src/effect/code_804C8718@5662": {
+    "main/monolib/src/effect/code_804C8718@5606": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066B0A4",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/effect/code_804C8718"
+        ]
+      }
+    },
+    "main/monolib/src/effect/code_804C8718@5658": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -48568,7 +48638,7 @@
         ]
       }
     },
-    "main/monolib/src/effect/code_804C8718@5702": {
+    "main/monolib/src/effect/code_804C8718@5698": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51092,7 +51162,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15156": {
+    "main/monolib/src/scn/CMdlDynamics@15136": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51106,7 +51176,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15157": {
+    "main/monolib/src/scn/CMdlDynamics@15137": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [
@@ -51125,7 +51195,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CMdlDynamics@15172": {
+    "main/monolib/src/scn/CMdlDynamics@15152": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51973,7 +52043,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6310": {
+    "main/monolib/src/scn/CScnItemCamera@6308": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51987,7 +52057,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6311": {
+    "main/monolib/src/scn/CScnItemCamera@6309": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52001,7 +52071,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6312": {
+    "main/monolib/src/scn/CScnItemCamera@6310": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52015,7 +52085,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6313": {
+    "main/monolib/src/scn/CScnItemCamera@6311": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52029,7 +52099,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6314": {
+    "main/monolib/src/scn/CScnItemCamera@6312": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52043,7 +52113,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6315": {
+    "main/monolib/src/scn/CScnItemCamera@6313": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52057,7 +52127,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6320": {
+    "main/monolib/src/scn/CScnItemCamera@6318": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52071,7 +52141,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6327": {
+    "main/monolib/src/scn/CScnItemCamera@6325": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52085,7 +52155,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6328": {
+    "main/monolib/src/scn/CScnItemCamera@6326": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52099,7 +52169,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6329": {
+    "main/monolib/src/scn/CScnItemCamera@6327": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52113,7 +52183,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6330": {
+    "main/monolib/src/scn/CScnItemCamera@6328": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52475,7 +52545,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScn_80496B0C@15000": {
+    "main/monolib/src/scn/CScn_80496B0C@14983": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52489,7 +52559,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScn_80496B0C@15153": {
+    "main/monolib/src/scn/CScn_80496B0C@15118": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52503,7 +52573,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScn_80496B0C@15156": {
+    "main/monolib/src/scn/CScn_80496B0C@15121": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -60630,8 +60700,8 @@
       }
     }
   },
-  "function_pairs": 18288,
-  "generated": "2026-12-19T02:45:47.458634",
+  "function_pairs": 18296,
+  "generated": "2026-12-19T04:44:22.580024",
   "region": "us",
   "units_scanned": 1160,
   "version": 1

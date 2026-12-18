@@ -5346,6 +5346,27 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         reordering operands, and adding a `rnd` local or a split scale all leave the output
         byte-identical or worse. Using CETrail.cpp's parameter types (`s16`, `u8*`, `u8`) adds an
         `extsh` and drops the bool step, so retail's caller saw int/bool parameters.
+      - Landed (fx2B8-aim1): UpdateSceneAim 3.8% → 18.3%. Changes:
+        - `EffFxIsAimClass` reads the class as `s32` (retail `cmpwi`), with `if (...) return TRUE;
+          return FALSE;`. That gives retail's single bool. AccumSubObjDir is unchanged.
+        - The blend range test is `!(blend <= 0 || 1 <= blend)`: retail branches with
+          `cror lt|eq` + `beq` on both compares.
+        - `MatFlags::scaleByMat` (0x800) with an `isScaleByMat()` accessor: the bool conversion
+          gives retail's `extrwi/neg/or/srwi.`. AccumToneVec keeps its explicit `-bit|bit` form
+          because it is IRO-on, and the accessor loses its ✓ there.
+      - UpdateSceneAim left: in retail every `CVec3 + CVec3` result gets one extra float copy
+        into a temp (about 0x40 of the missing frame), plus the stack order and the yaw/pitch
+        spills.
+        - `ml::CVec3::operator+` implemented through `add(out, *this, rhs)` (the commented-out
+          form in CVec3.hpp) reproduces the copy: frame 0x280 against retail 0x290.
+        - The global change was rejected (cv3-opadd) on two extab regressions:
+          - doWarp goes 74.8% → 30.7%. But with forced IRO-off, `add()` and
+            `CVec3 probe = pos + CVec3(0,2,0)` (no `top` local), doWarp is at 46 diff lines
+            against 100 stock. So doWarp looks IRO-off in retail, and its trigger is unknown.
+          - CfObject_snapMoveTarget (IRO-on) improves to 24 diff lines against 28 with
+            `add()` plus `ml::CVec3::add(lifted, probe, offset)`.
+        - Next: find doWarp's IRO trigger with the aligned(1) member sweep, then land the
+          operator+ change with both call-site fixes.
       - `__dt__804D6C60` is declared TU-locally with an `s32` count, while CETrail.cpp declares it
         with `s16` and says it is really the CETrail constructor. It should become the real ctor.
 - Faithful baseline: the faithful gate has no split rule, so the new unit was seeded at
@@ -5612,3 +5633,19 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   not declaration order. Retail-faithful call: leave the shape as is; don't force it with numbering
   hacks. Colouring reference: gc2 `Coloring.c` (`simplifygraph` ascending-index push,
   `colorgraph` lowest free reg).
+
+## 2026-12-18 Correction: CItemBoxInfo::SetupDetail 57 is order-only, not a graph difference
+
+- The "graph/coalescing difference" conclusion above is wrong. SetupDetail's GPRs were coloured in a
+  second round after a spill, and the spill round renumbered 10 degree-0 nodes (%88, %222, %265, %275,
+  %277, %324, %603, %1295, %2380, %2465). Their derived targets were false, so the search kept scoring
+  them as wrong. With those excluded (mwcc-tools `trace.target` now drops spill-renumbered targets),
+  `trace.why` reports ORDER ONLY: a select order gives every target and only 11 nodes are wrong.
+- New Wii 1.1 pass provenance (`ra.pass`, mwcc-tools `trace.nodes`): every wrong named local
+  (recordState, itemIndex, count, equipped, equipmentIndex, destination) and the `replacement`
+  ternary temp (@35513) are numbered in the up-front locals block. The optimizer adds only 6 GPRs
+  (optimizeloops). `why` needs destination numbered above the statement temps %2190/%2196, equipped
+  above %2170, and equipmentIndex above %2175. No declaration order can do that, because named
+  locals are always numbered before statement temps (gc2 `allocate_local_vregs`). Retail's values
+  must come from a later-created register: a different copy/coalescing or inline shape. Still parked
+  at 57; next try should target how destination/equipped get their registers, not their order.

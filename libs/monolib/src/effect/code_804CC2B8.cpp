@@ -311,7 +311,9 @@ struct MatFlags {
     union {
         u16 field_0x00;
         struct {
-            u16 : 9;
+            u16 : 4;
+            u16 scaleByMat : 1;  // 0x800: scale offsets by field_0x34..0x3c
+            u16 : 4;
             u16 toneRestart : 1; // 0x40: restart the tone countdown
             u16 : 6;
         };
@@ -326,6 +328,8 @@ struct MatFlags {
     ml::CCol4 field_0x40;       // base colour (EffFxUpdateLightColor)
     u8 pad_0x50[0x59 - 0x50];
     s8 field_0x59;              // reseed shift count
+
+    bool isScaleByMat() const { return scaleByMat; }
 
 };
 // MSB-first bitfield view of MatFlags.field_0x00. b11 = 0x0800 is the
@@ -343,8 +347,11 @@ struct MatFlagBits {
 // name-guess: EffFxAccumToneVec accumulates the scaled ToneNode s16 triple.
 // Classes 9..11 aim between two anchor points (see EffFxUpdateSceneAim).
 static inline BOOL EffFxIsAimClass(const SceneSubObj* sub) {
-    u32 cls = sub->field_0x00;
-    return cls == 9 || cls == 10 || cls == 11;
+    s32 cls = sub->field_0x00;
+    if (cls == 9 || cls == 10 || cls == 11) {
+        return TRUE;
+    }
+    return FALSE;
 }
 
 static inline ml::CVec3 EffFxMtxMulVec(const Mtx m, const ml::CVec3& v) {
@@ -1212,7 +1219,7 @@ void EffFxUpdateSceneAim(EffectScene* scene) {
         if (scale != lbl_eu_8066B0DC) {
             MatFlags* mf = (MatFlags*)scene->field_0x08;
             ml::CVec3 v = scene->field_0xd0 * scale;
-            if (((mf->field_0x00 >> 11) & 1) != 0) {
+            if (mf->isScaleByMat()) {
                 v.x *= mf->field_0x34;
                 v.y *= mf->field_0x38;
                 v.z *= mf->field_0x3c;
@@ -1227,7 +1234,7 @@ void EffFxUpdateSceneAim(EffectScene* scene) {
     if (scene->field_0x0c->field_0xf8 != NULL) {
         ml::CVec3 diff = vecB - vecA;
         f32 blend = scene->field_0x21c.z;
-        if (blend > lbl_eu_8066B0DC && lbl_eu_8066B0D8 > blend) {
+        if (!(blend <= lbl_eu_8066B0DC || lbl_eu_8066B0D8 <= blend)) {
             // Pull the nearer anchor onto the far anchor's distance from the
             // current center, so the center splits the span by `blend`.
             ml::CVec3 toA = scene->field_0x124 - vecA;

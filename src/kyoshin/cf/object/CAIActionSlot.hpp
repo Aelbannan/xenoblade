@@ -70,7 +70,7 @@ struct CAIActionSlot {
     s16 unk12;            // 0x12
     f32 unk14;            // 0x14
     CAttackParam* unk18;  // 0x18 selected arts record (judgeAction)
-    u32 unk1C;            // 0x1C
+    s32 unk1C;            // 0x1C
 };
 
 // Fixed 16-slot queue embedded in CAIAction (+0xC) and CVisionSlot (+0x3D8C); retail keeps the

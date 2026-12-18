@@ -589,6 +589,8 @@ struct Func4CA0Sub {
     u32 field_4EC;                   // bit 18 tested ((v >> 18) & 1)
 };
 
+extern "C" void* findObjB28ById(s32 id);
+
 // Object walked by findObjB28ById / findObjB48ById (u16 id at +0x8C).
 struct B8B94Obj {
     u8 _pad00[0x8C];

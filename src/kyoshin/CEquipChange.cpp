@@ -114,7 +114,7 @@ void CEquipChange::InitScreen() {
         u8 f99 = field_99;
         u32 cur38 = (u32)MapCursorToCat();
         u32 cur3a = (u32)MapCursorToSlot();
-        u8* item = static_cast<u8*>(ResolveEquipItem());
+        CItemData* item = ResolveEquipItem();
         u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
         packed = (u16)(packed | ((u32)f99 << 8));
         mItemBoxInfo.SetItem(packed, item, 1);
@@ -175,7 +175,7 @@ void CEquipChange::CursorPrev() {
     u8 f99 = field_99;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    void* a8 = ResolveEquipItem();
+    CItemData* a8 = ResolveEquipItem();
     // Two-step pack (same shape as matched EquipChange_CursorNext): the shifted term
     // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
@@ -218,7 +218,7 @@ void CEquipChange::CursorNext() {
     u8 f99 = field_99;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    void* a8 = ResolveEquipItem();
+    CItemData* a8 = ResolveEquipItem();
     // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7): the shifted term
     // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
@@ -260,7 +260,7 @@ void CEquipChange::CursorUp() {
     u8 f99 = field_99;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    void* a8 = ResolveEquipItem();
+    CItemData* a8 = ResolveEquipItem();
     // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7): the shifted term
     // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
@@ -300,7 +300,7 @@ void CEquipChange::CursorRight() {
     u8 f99 = field_99;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    void* a8 = ResolveEquipItem();
+    CItemData* a8 = ResolveEquipItem();
     // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7).
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
@@ -356,7 +356,7 @@ void CEquipChange::ConfirmSelect() {
         u8 cat = field_99;
         int cur38 = MapCursorToCat();
         int cur3a = MapCursorToSlot();
-        void* a8 = ResolveEquipItem();
+        CItemData* a8 = ResolveEquipItem();
         // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7).
         u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
         packed = (u16)(packed | ((u32)cat << 8));
@@ -754,7 +754,7 @@ void CEquipChange::OnAnim40ToSt7() {
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
     mEquipItemBox.setEIBBoxInfo(&mItemBoxInfo);
-    void* a8 = ResolveEquipItem();
+    CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
     mEquipItemBox.eibOpenPages(packed, a8, 0);
@@ -782,8 +782,8 @@ void CEquipChange::OnApplyToStA() {
     int lo = MapCursorToCat();
     int hi = MapCursorToSlot();
     int packed = ((lo & 0xF) << 4) | (hi & 0xF);
-    int m = (int)ResolveEquipItem();
-    mItemBoxInfo.SetItem((u16)(packed | ((u32)f99 << 8)), (void*)m, 1);}
+    CItemData* m = ResolveEquipItem();
+    mItemBoxInfo.SetItem((u16)(packed | ((u32)f99 << 8)), m, 1);}
 
 // Target us-80205d44: when the 0x40 anim finishes, enter state 3 and refresh.
 void CEquipChange::OnAnim40ToSt3() {
@@ -1427,7 +1427,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
 // equips it through the item-impl vtable hooks or rebuilds the scratch item
 // sEquipChangeWorkItem from bdat (guarded by sEquipWorkItemInitialized) and returns it.
 // bdat-rebuild fallback shape needs the opt-space stmw r28 frame.
-void* CEquipChange::ResolveEquipItem() {
+CItemData* CEquipChange::ResolveEquipItem() {
     // cat declared first - its home web (shared with mapped) gets priority.
     int cat;
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
@@ -1442,7 +1442,7 @@ void* CEquipChange::ResolveEquipItem() {
         case 7: id = obj->equip.items[3]; break;
         case 8: id = obj->equip.items[4]; break;
         }
-        return CItem_kindPtr((u8)cat, id);
+        return (CItemData*)CItem_kindPtr((u8)cat, id);
     } else {
     // Weapon-row path: map the sub-cursor index to a category. Indices 1..3
     // collapse to category 2; 4..8 pass through; anything else stays 3.
@@ -1481,18 +1481,18 @@ void* CEquipChange::ResolveEquipItem() {
     case 7: wid = obj->equip.items[3]; break;
     case 8: wid = obj->equip.items[4]; break;
     }
-    void* item = CItem_kindPtr((u8)mapped, wid);
+    CItemData* item = (CItemData*)CItem_kindPtr((u8)mapped, wid);
     if (item == NULL)
         return 0;
-    if (*(u32*)item == 0)
+    if (item->field_00 == 0)
         return 0;
-    CItemImpl* impl = CItem_initItemImplInstances((CItemData*)item);
+    CItemImpl* impl = CItem_initItemImplInstances(item);
     CEquipV9Result* res =
-        (CEquipV9Result*)impl->getSlotGem((CItemData*)item, (u32)flag);
+        (CEquipV9Result*)impl->getSlotGem(item, (u32)flag);
     if (res != NULL && (res->field_04 & 1) == 0) {
         // Direct-equip path: second hook returns the crystal id to equip.
-        u32 r = impl->getSlotGemId((CItemData*)item, (u8)flag);
-        return CItem_kindPtr(3, (s16)r);
+        u32 r = impl->getSlotGemId(item, (u8)flag);
+        return (CItemData*)CItem_kindPtr(3, (s16)r);
     }
     if (res == NULL)
         return 0;
@@ -1517,7 +1517,7 @@ void* CEquipChange::ResolveEquipItem() {
     CItem_initSlot((CItemData*)&sEquipChangeWorkItem, row, ((u32)h >> 16) & 0xFFF, (w >> 22) & 7);
     CItemImpl* impl2 = CItem_initItemImplInstances((CItemData*)&sEquipChangeWorkItem);
     impl2->setSkillValue((CItemData*)&sEquipChangeWorkItem, (s16)((w >> 11) & 0x7FF));
-    return &sEquipChangeWorkItem;
+    return (CItemData*)&sEquipChangeWorkItem;
     }
 }
 

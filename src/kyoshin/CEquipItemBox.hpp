@@ -107,7 +107,7 @@ public:
     double getEIBProgress(CItemInstance* item);
     u32 hasEIBSlotFlag(CItemInstance* item);
     u8 getEIBNameKey(CItemInstance* item);
-    void* getEIBItemObj(u16 idx);
+    CItemData* getEIBItemObj(u16 idx);
     u32 getEIBItemKind(u16 idx);
     s16 getEIBItemId(u16 idx);
     void eibGridNext();

@@ -208,7 +208,7 @@ public:
     u32 GetCellSellPrice(u16 idx);
     u32 GetScaledItemValue(u16 id, void* item, int reserved);
     u32 GetCellKind(u16 idx);
-    void* GetCellItemPtr(u16 idx);
+    CItemData* GetCellItemPtr(u16 idx);
     s32 CheckCellState(u16 idx);
     u8 GetCellFlag0(u16 idx);
     u8 GetCellFlag2(u16 idx);
@@ -425,6 +425,7 @@ extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 char* getErrMesText16(void);
 char* getErrMesText15(void);
 int IsSkillItem(void*);
+extern "C" s32 RoundHalfAway0(float);
 u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);
 #include "kyoshin/KyoshinHeap.hpp"

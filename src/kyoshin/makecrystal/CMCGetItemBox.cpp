@@ -494,7 +494,7 @@ extern "C" void openMCGetItemBox(CMCGetItemBox* box, u16 arg, void* entries, u8 
     sub = &box->sub_314;
     entry = getMCItemSubEntry(sub, idx);
     u16 iconId = getMCItemSubItemId(sub, idx);
-    box->itemBox.SetItem(iconId, (void*)entry, 1);
+    box->itemBox.SetItem(iconId, (CItemData*)entry, 1);
     box->itemBox.SetNamedText(1, getMCItemSubName(sub, idx));
 }
 
@@ -1130,7 +1130,7 @@ void refreshMCGetItemBoxTexts(CMCGetItemBox* box) {
     if (box->itemBox.GetState() != 0) {
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, (u16)idx);
         u16 iconId = getMCItemSubItemId(sub, (u16)idx);
-        box_->itemBox.SetItem(iconId, (void*)entry, 1);
+        box_->itemBox.SetItem(iconId, (CItemData*)entry, 1);
         box_->itemBox.SetNamedText(1, getMCItemSubName(sub, (u16)idx));
     }
 }

@@ -524,8 +524,8 @@ virtual u32 CActorParam_getTotalCurrency();  //0x1E4
         virtual void CActorParam_UnkVirtualFunc98(const void* src);  //0x21C
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc99();  //0x220
         virtual CActorParam_UnkStruct3* CActorParam_getBattleParams(); //0x224
-virtual void* CActorParam_getBaseStats(); //0x228 (retail impl returns the +0x185c block)
-virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x18d4 block)
+virtual CActorParam_UnkStruct3* CActorParam_getBaseStats(); //0x228 (returns the +0x185c block)
+virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns the +0x18d4 block)
         virtual void CActorParam_refreshBattleAction(); //0x230 (was UnkVirtualFunc103)
         virtual float* CActorParam_UnkVirtualFunc104(); //0x234
         virtual void CActorParam_UnkVirtualFunc105(float val); //0x238

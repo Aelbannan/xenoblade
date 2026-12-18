@@ -260,7 +260,7 @@ struct CItemData {
     // row 0x9C instead of their own).
     bool IsKind9State3() const {
         bool r = false;
-        if (((field_00 >> 16) & 0xF) == 9 && (field_07 & 3) == 3) r = true;
+        if (mWord.mKind == 9 && mByte7.mState == 3) r = true;
         return r;
     }
 

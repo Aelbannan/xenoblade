@@ -347,11 +347,11 @@ u32 CEquipItemGrid::getEIBItemKind(u16 index) {
 }
 
 // Look up a grid element and return the item object pointer when present.
-void* CEquipItemGrid::getEIBItemObj(u16 index) {
+CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     u16 offset = (u16)((s8)idx * 0x1e + index);
     if ((u32)offset < (u32)count) {
-        u32* obj = (u32*)CItem_kindPtr(cat, mItems[offset].unk0);
-        if (obj && *obj) {
+        CItemData* obj = (CItemData*)CItem_kindPtr(cat, mItems[offset].unk0);
+        if (obj && obj->field_00) {
             return obj;
         }
     }
@@ -2909,7 +2909,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
         field_27A4 = 0;
     }
     u8 idx2 = (u8)(unk_1f4 + unk_1f5 * 5);
-    void* item2 = grid->getEIBItemObj(idx2);
+    CItemData* item2 = grid->getEIBItemObj(idx2);
     mpItemBoxInfo->SetItem(unk_1fc, item2, 1);
     mpItemBoxInfo->SetNamedText(1, grid->fmtEIBItemName(idx2));
     u32 x = grid->countEIBPages();
@@ -2989,7 +2989,7 @@ void CEquipItemBox::refreshEIBItemList() {
         LayoutSetTextBoxFmtValue(field_38, "txt_name", grid->fmtEIBItemName(idx), 0);
     }
     if (mpItemBoxInfo->GetState() == 0) return;
-    void* item;
+    CItemData* item;
     if ((s8)unk_1f5 == -1) item = 0;
     else item = grid->getEIBItemObj(idx);
     mpItemBoxInfo->SetItem(unk_1fc, item, grid->getEIBByte6(idx));

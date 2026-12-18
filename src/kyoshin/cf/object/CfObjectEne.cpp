@@ -1121,11 +1121,11 @@ void cf::CActorParam::CActorParam_refreshBattleAction() {
 
 
 
-void* cf::CActorParam::CActorParam_getBonusStats() { return &this->unk18D4; }
+cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_getBonusStats() { return &this->unk18D4; }
 
 
 
-void* cf::CActorParam::CActorParam_getBaseStats() { return &this->unk185C; }
+cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getBaseStats() { return &this->unk185C; }
 
 
 

@@ -11,6 +11,7 @@
 
 class CEventFile;
 class CFileHandle;
+struct CItemData;
 
 namespace nw4r { namespace lyt { class DrawInfo; class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
@@ -138,7 +139,7 @@ public:
     void Open();
     void Close();
     void HidePanes(u16 category);
-    void SetItem(u16 arg2, void* arg3, u16 arg4);
+    void SetItem(u16 arg2, CItemData* arg3, u16 arg4);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u32 index);
     void SetCounts(u8 arg2, u8 arg3);
@@ -147,19 +148,19 @@ public:
     void OpenPhase2();
     void ClosePhase1();
     void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(void* arg3);
+    struct CItemBoxCompRecord BuildCmpRecord(u32 itemId);
     struct CItemBoxSlotFlags BuildSlotFlags(u32 item);
-    struct CItemBoxNameRecord BuildNameRec(void* data, void* arg3);
+    struct CItemBoxNameRecord BuildNameRec(u32 itemId, CItemData* item);
     struct CItemBoxLabelRec GetLabelRec(u32 item);
     struct CItemBoxSelRec BuildSelRec(u32 item);
-    struct CItemBoxSlotRecord1 BuildSlotRec(u32 item, void* arg3);
-    void RenderKind2(u16 arg2, void* arg3, u32 arg4);
-    void RenderDetail(u32 itemId, void* record, u32 arg4);
-    void RenderTripleRows(u32 itemId, void* record);
+    struct CItemBoxSlotRecord1 BuildSlotRec(u32 itemId, CItemData* item);
+    void RenderKind2(u16 arg2, CItemData* arg3, u32 arg4);
+    void RenderDetail(u32 itemId, CItemData* record, u32 arg4);
+    void RenderTripleRows(u32 itemId, CItemData* record);
     void RefreshSlotRows(u16 arg2);
-    void RenderKind3(u16 arg2, void* arg3, u32 arg4);
+    void RenderKind3(u16 arg2, CItemData* arg3, u32 arg4);
     void RenderLabels(u32 arg2);
-    void RenderSlotList(u16 arg2, void* arg3);
+    void RenderSlotList(u16 arg2, CItemData* arg3);
     void SetupSlotPanes();
     void ResetRowPanes();
     void ClearTripleRows();
@@ -169,15 +170,15 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u32 arg2, void* arg3, u32 arg4);
-    s32 CalcBonus1(u16 b, s32 arg2, void* d);
-    s32 CalcBonus2(u16 b, s32 arg2, void* d);
-    s32 GetEffect(u16 lookup_key, u32 category, void* arg3);
-    s32 SumGemBonus(void* member, u32 category, void* candidate, s32 slot);
-    s32 GetCondStat(void* b, u32 arg2);
-    u32 TestBdatFlag(u32 arg1, void* arg2);
-    u32 SumTypeCounts(u16 arg2, void* arg3);
-    u32 CheckGemChain(u16 lookup_key, void* arg3);
+    void SetupDetail(u32 arg2, CItemData* arg3, u32 arg4);
+    s32 CalcBonus1(u16 b, s32 arg2, CItemData* d);
+    s32 CalcBonus2(u16 b, s32 arg2, CItemData* d);
+    s32 GetEffect(u16 lookup_key, u32 category, CItemData* arg3);
+    s32 SumGemBonus(u32 member, u32 category, CItemData* candidate, s32 slot);
+    s32 GetCondStat(u32 member, u32 stat);
+    u32 TestBdatFlag(u32 arg1, CItemData* arg2);
+    u32 SumTypeCounts(u16 arg2, u32 itemId);
+    u32 CheckGemChain(u16 lookup_key, CItemData* arg3);
 
     UnkClass_8045F564 mRegion1;                    // 0x04
     UnkClass_8045F564 mRegion2;                    // 0x14
@@ -235,25 +236,25 @@ public:
     u32 GetState();
     void Open();
     void Close();
-    void SetItem(u16 arg2, void* arg3, u16 arg4, u32 arg5);
+    void SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u32 index);
     void OpenPhase1();
     void OpenPhase2();
     void ClosePhase1();
     void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(void* arg3);
+    struct CItemBoxCompRecord BuildCmpRecord(u32 itemId);
     struct CItemBoxSlotFlags BuildSlotFlags(u32 item);
-    struct CItemBoxNameRecord BuildNameRec(void* data, void* arg3);
+    struct CItemBoxNameRecord BuildNameRec(u32 itemId, CItemData* item);
     struct CItemBoxLabelRec GetLabelRec(u32 item);
     struct CItemBoxSelRec BuildSelRec(u32 item);
-    struct CItemBoxSlotRecord BuildSlotRec(u32 item, void* arg4);
-    void RenderKind2(u16 arg1, void* arg2, u16 arg3);
-    void RenderDetail(u16 arg2, void* arg3, u16 arg4);
+    struct CItemBoxSlotRecord BuildSlotRec(u32 itemId, CItemData* item);
+    void RenderKind2(u16 arg1, CItemData* arg2, u16 arg3);
+    void RenderDetail(u16 arg2, CItemData* arg3, u16 arg4);
     void RefreshSlotRows(u16 arg2);
-    void RenderKind3(u16 arg2, void* arg3, u16 arg4);
+    void RenderKind3(u16 arg2, CItemData* arg3, u16 arg4);
     void RenderLabels(u32 arg2);
-    void RenderSlotList(void* arg1, void* arg2);
+    void RenderSlotList(u32 itemId, CItemData* item);
     void SetupSlotPanes();
     void ResetRowPanes();
     void ClearTripleRows();
@@ -263,15 +264,15 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u16 arg2, void* arg3, u16 arg4, u32 arg5);
-    s32 CalcBonus1(u16 b, s32 arg2, void* d);
-    s32 CalcBonus2(u16 b, s32 arg2, void* d);
-    u32 GetCondStat2D(void* arg1);
-    s32 GetEffect(u32 b, u32 c, void* d);
+    void SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5);
+    s32 CalcBonus1(u16 b, s32 arg2, u32 itemKey);
+    s32 CalcBonus2(u16 b, s32 arg2, u32 itemKey);
+    u32 GetCondStat2D(u32 member);
+    s32 GetEffect(u32 b, u32 c, u32 itemKey);
     u32 GetCondStatById(u32 arg1, u32 arg2);
     u32 TestBdatFlag(u32 arg1, u32 arg2);
-    u32 SumTypeCounts(u16 arg2, void* arg3);
-    bool TestEquip(u16 b, void* c);
+    u32 SumTypeCounts(u16 arg2, u32 itemId);
+    bool TestEquip(u16 b, u32 itemKey);
 
     UnkClass_8045F564 mRegion1;                    // 0x04
     UnkClass_8045F564 mRegion2;                    // 0x14

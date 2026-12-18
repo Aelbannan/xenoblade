@@ -677,13 +677,13 @@ u32 CItemBoxGridFull::GetCellKind(u16 idx) {
 }
 
 // Lookup entry, check category; return obj ptr or 0.
-void* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
+CItemData* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
     s8 base = (s8)this->field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         s16 val = this->entries[offset].id;
-        void* obj = CItem_kindPtr(this->field_2802, val);
-        if (obj && *(u32*)obj) {
+        CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, val);
+        if (obj && obj->field_00) {
             return obj;
         }
     }
@@ -2558,7 +2558,7 @@ u32 CItemBoxGrid::IsSubWinActive() {
 
 // Initialize item display state.
 void CItemBoxGrid::InitItemDisplay() {
-    void* item;
+    CItemData* item;
     if (field_58) return;
     field_58 = 1;
     field_61 = 0;
@@ -4636,7 +4636,7 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     if (mInfo.GetState()) {
         u32 kind2;
         if (field_525 > -1) {
-            void* obj2 = ((CItemBoxGridFull*)(sub))->GetCellItemPtr((u16)(u8)idx);
+            CItemData* obj2 = ((CItemBoxGridFull*)(sub))->GetCellItemPtr((u16)(u8)idx);
             kind2 = ((CItemBoxGridFull*)(sub))->GetCellKind((u16)(u8)idx) & 0xFFFF;
             mInfo.SetItem(kind2, obj2, 1);
         } else {

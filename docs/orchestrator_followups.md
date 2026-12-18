@@ -5176,3 +5176,54 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     before the first loop gives 99.35% (CIB-RTR2). Function-scope `idx`/`i`/`tag`/`pane`
     scored lower (99.26-99.34%). Retail keeps idx in r23 in both loops and record in r16.
     The rank read is `((CItemData*)rec)->getRank()`, byte-identical to the impl call.
+
+## CItemBoxInfo cleanup pass (CIB-CL1..CL6, 2026-12-18)
+
+Byte-neutral cleanup with the TU held at 107/110 (the three ✗ functions are unchanged).
+
+- CL1: item pointers are typed as `CItemData*`, and ids and keys as `u32` in all member
+  signatures (33 renames). `SetItem` callers retyped at the source:
+  `CEquipChange::ResolveEquipItem`, `CEquipItemGrid::getEIBItemObj` and
+  `CItemBoxGridFull::GetCellItemPtr` now return `CItemData*`. The 7 fn-ptr casts are now
+  direct calls to the declared helpers.
+- CL2: the item word is decoded through `CItemWord` (`mWord.mId`/`mKind`). `this` offsets
+  are named (`mKind`, `mPage.mBytesA8/B4`). Constant `panes[k]` indexing is replaced by
+  the named `mSlotPaneN` members. Retail's ctor stores all 20 panes one by one in
+  initializer order, so separate members (not an array) are the faithful shape. The 26
+  hand-expanded stat tint blocks became the `ITEMBOX_DELTA_COLOR`/`..._COLOR2` macros. A
+  static inline is not expanded inside SetupDetail, which is past the auto-inline budget:
+  -0x618 bytes plus an out-of-line copy. A macro is the shape that reproduces retail.
+- CL3: the TU-local `D8EStat*`/`E43Stat*` views became the real `CActorParam` blocks.
+  `CActorParam_getBaseStats`/`getBonusStats` now return `CActorParam_UnkStruct3*`/`4*`
+  (`unk185C`/`unk18D4`).
+- CL4: `setItemBoxVtxColor` is really the weak out-of-line
+  `nw4r::lyt::Material::SetTevColor` (retail `Panic` line 0x8F, `@STRING@SetTevColor…`).
+  Calls now go through the inline. Its speed-mode frame is reproduced by including
+  `material.h` under `optimize_for_size off`, which replaces the hand-written wrapper's
+  pragma. `isItemBoxType9Flagged` is the weak `CItemData::IsKind9State3() const`: it
+  follows `CItemBoxPage::Clear` in `SetItem`'s call order. The inline now reads
+  `mWord.mKind == 9 && mByte7.mState == 3`; the unsigned compare matches, and
+  CItemBoxGrid/CMCGetItemBox are unchanged.
+- CL5: the import declarations moved to their owning headers: `RoundHalfAway0` to
+  CItemBoxGrid.hpp, `findObjB28ById` to code_800B06A4.hpp. Dead `func_801392C0`/
+  `func_80127BD8` declarations were dropped.
+- CL6: dropped 220 redundant `(Layout*)mpLayout` casts, string-literal casts and the
+  `CItemBoxVecTable` this-view (`CItemBoxPage::Clear` uses `mItemIds`/`mPos`). Both
+  `Activate` gotos became plain early returns, which are byte-identical.
+
+Follow-ups (not done):
+- `LayoutSetTextBoxInt`/`SetLayoutSelfText` take `Layout*`, but the body treats it as a
+  TextBox pane. This forces 99 `(Layout*)mSlotPaneN` casts here. Retype to
+  `nw4r::lyt::Pane*` (both extern "C", so names are unchanged) once
+  `CMenuBattlePlayerState.cpp` (foreign dirty edits) can be touched.
+- `SplitU32ToS16s` is defined in CItemBoxGrid.cpp with `s16*` but declared `void*` in
+  CEquipItemBox.hpp/CArtsInfo.hpp and here. Unify on `GXColorS10*` across the six item-box
+  units; it is probably a GXColorS10-from-u32 conversion inline.
+- The remaining 32 `*(u32*)` reads are retail's 4-byte halfword-pair temporaries
+  (`s16 lo[2]`, copied as words into `CItemBoxQuadColorView`). The original aggregate is
+  not yet known.
+- The `D8EEntry`/`E43Entry` word views and their `w04/_0C/_10/w14` alias macros are tied
+  to the copy shapes of the two unmatched SetupDetail functions. Revisit together with
+  those residuals.
+- `LayoutRootPaneView` stays: `Layout::GetRootPane()` costs 8 reg-swaps in GetSlotPos
+  (measured earlier).

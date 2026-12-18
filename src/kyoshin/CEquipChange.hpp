@@ -79,7 +79,7 @@ public:
     void MaybeRebuild();
     void RefreshCursorPos();
     void RebuildCursorList();
-    void* ResolveEquipItem();
+    CItemData* ResolveEquipItem();
 
     UnkClass_8045F564 mRegion04;              // 0x04
     UnkClass_8045F564 mRegion14;              // 0x14

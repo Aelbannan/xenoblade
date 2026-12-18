@@ -3860,6 +3860,14 @@
    "reason": "CCol6Invite.cpp merged into CCol6System.cpp (real TU ownership; eliminates 8 manual thunks and fixes the split overflow). Old CCol6Invite baseline ptr_arith 1 (Col6FormatBufferString buffer+0x100 length slot) rolled into CCol6System (0 -> 1); merged total is unchanged from the two old TUs."
   },
   {
+   "tu": "src/kyoshin/cf/IResInfo.cpp",
+   "metric": "self_params",
+   "from": 8,
+   "to": 9,
+   "date": "2026-12-19",
+   "reason": "CfRes_findIdInRange uses the real ResInfoContainer member; the scanner counts `(const ResInfoContainer*)self)` as a self/register-style parameter although it is a routine cast expression (line has no function signature), a false positive in the line regex."
+  },
+  {
    "tu": "src/kyoshin/cf/CfCamEvent_1.cpp",
    "metric": "goto_count",
    "from": 13,

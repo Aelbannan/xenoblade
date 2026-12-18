@@ -377,6 +377,16 @@ struct ResInfoContainer {
     ResGridEntry grid[0x28];  // 0x14DC - 0x1E3C (logical indices 0x59..0x80)
     u8 _1E3C[0x94];           // 0x1E3C - 0x1ED0
     float field_0x1ED0;       // 0x1ED0 - fade/state counter
+
+    inline int findIdIndex(u32 id, int start, int end) const {
+        const ResEntry* entry = ((const ResEntry*)this) + start;
+        for (int i = start; i < end; entry++, i++) {
+            if (id == entry->id) {
+                return i;
+            }
+        }
+        return -1;
+    }
 };
 
 // Global cf flag words owned by CfGameManagerData / CUICfManager.

@@ -34,7 +34,7 @@ public:
     virtual void handleMenuSelect();                                       // 0x90
     virtual void updateBattleState();                                      // 0x94
     virtual void emptyHook();                                              // 0x98
-    virtual CPad* getActivePad();                                          // 0x9C
+    virtual CPad* getActivePad() const;                                    // 0x9C
     virtual CPad* getPad();                                                // 0xA0
 
     int isPadIdle();

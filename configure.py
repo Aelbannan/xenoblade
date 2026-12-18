@@ -1534,7 +1534,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c"),
+            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_deli.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"),

@@ -1876,7 +1876,7 @@ static inline void* initFullRect(void* dst, s16 h) {
     s16 w = *(s16*)&CDeviceVI::getRenderModeObj()->fbWidth;     // retail lha
     return __ct__80449534(dst, 0, 0, w, h);
 }
-u32 packColorU32(ml::CCol4& c);
+u32 packColorU32(const ml::CCol4& c);
 
 // Retail __ct__8CGXCacheFv: base ctor (vtable rebind), CMsgParam<32> ring +
 // five full-screen rects, identity projection, then the initial ring command
@@ -1969,10 +1969,7 @@ void __ct__80449548(void* self) { (void)self; }
 // shift-based expression would use rlwinm/or; GXColor/array/shift/helper
 // spellings all converge to this same DAG). Defined after CGXCache::
 // CGXCache, so the ctor calls it (retail `bl`) instead of inlining it.
-// OPEN ITEM: schedule-only residual - retail sinks stwu sp,-48 below the
-// lead FPU ops (after the 3rd fmuls); every source shape, flag (-O4,s,
-// -O4, -ipa file) and TU position tried pins it at entry.
-u32 packColorU32(ml::CCol4& c) {
+u32 packColorU32(const ml::CCol4& c) {
     const f32 scale = 255.0f;
     u8 out[4];
     out[0] = (u8)(s32)(scale * c.r);

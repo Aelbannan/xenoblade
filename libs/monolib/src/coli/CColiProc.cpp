@@ -188,7 +188,6 @@ extern "C" void ColiLinkSweepRecord(CColiObjDispatch* obj, u32 cls, u8* entry);
 
 // --- ColiProc_DispatchSpec dependencies ---
 
-struct CColiSpecHead;       // spec table handed to ColiRegisterSubObjects
 struct CColiDispatchTarget; // object the method-table dispatcher runs on
 
 // Per-type dispatch class (s16 pair table, defined with the other coli tables).
@@ -201,7 +200,7 @@ static inline s32 colisize(u32 type) { return ColiSpecEntrySize[type]; }
 static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
 
 // Sibling helpers (defined in the code_804A6C60 unit).
-extern "C" void ColiRegisterSubObjects(CColiObjDispatch* obj, CColiSpecHead* spec);
+extern "C" void ColiRegisterSubObjects(CColiObjDispatch* obj, const CColiSpecHead* spec);
 extern "C" u32 ColiSetDispatchIndex(CColiObjDispatch* obj, u32 val);
 extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u32 val);
 

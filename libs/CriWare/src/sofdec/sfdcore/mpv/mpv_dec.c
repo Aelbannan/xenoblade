@@ -94,21 +94,13 @@ extern void SJ_SplitChunk(const MpvSjChunk* src, int size, MpvSjChunk* dst1, Mpv
 s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2);
 
 s32 MPVDEC_CheckVersion(const char* version, unsigned int size, s32 v) {
-    // Sequential early-out ifs match the retail dispatch:
-    //   beq cont / li r3,-1 / b end / cont: ...
-    // Known wall: switch form gives the exact retail dispatch
-    // (beq body / li -1 / b end twice) but lowers the size compare to
-    // signed cmpi under GC/3.0a5.2 (retail cmplwi). Every if/else/ternary
-    // variant emits unsigned cmpli but CSE-merges the two `li r3,-1`
-    // blocks into one (116B vs 120B). No shape found emits both together.
     if (strcmp("2.067", version) != 0)
         return -1;
-    switch ((unsigned long)size) {
-    default:
+    if (size != 0xDAC)
         return -1;
-    case 0xDAC:
-        return ((v - 128) | (128 - v)) >> 31;
-    }
+    if (v != 0x80)
+        return -1;
+    return 0;
 }
 
 /* Refill the 64-bit bit accumulator from the chunk; extra = initial bit offset. */

@@ -622,32 +622,22 @@ CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
     return self;
 }
 
-// Register the collision object and its sub-objects with the global
+// Register the collision spec header and its sub-object tables with the global
 // collision state (sbss 0x65910..0x65930). The first parameter is unused
-// (retail keeps it in r3 and the object in r4). Each field at 0x10..0x40
-// holds a byte offset to a sub-object relative to self; the chain is stored
-// as absolute pointers, and the object itself is always registered last.
-// The seven pointers are computed into locals first so MWCC hoists all the
-// loads/adds ahead of the stores (retail's schedule).
-extern "C" void ColiRegisterSubObjects(u32 unused, CColiObject* self) {
-    if (self->field_0x10 != 0) {
-        CColiObject* p0 = (CColiObject*)((u8*)self + self->field_0x10);
-        CColiObject* p1 = (CColiObject*)((u8*)self + self->field_0x38);
-        CColiObject* p2 = (CColiObject*)((u8*)self + self->field_0x28);
-        CColiObject* p3 = (CColiObject*)((u8*)self + self->field_0x20);
-        CColiObject* p4 = (CColiObject*)((u8*)self + self->field_0x18);
-        CColiObject* p5 = (CColiObject*)((u8*)self + self->field_0x30_off);
-        CColiObject* p6 = (CColiObject*)((u8*)self + self->field_0x40);
-        // Store order matches retail's global-registration sequence.
-        sColiVertices = p0;
-        sColiPartnerVertices = p1;
-        sColiTrianglesBase = p2;
-        sColiDirections = p3;
-        sColiQuads = p4;
-        sColiExtraVertices = p5;
-        sColiRecords = p6;
+// (retail keeps it in r3 and the spec header in r4). Each field at 0x10..0x40
+// holds a byte offset to a sub-object relative to spec; the chain is stored
+// as absolute pointers, and the spec header itself is always registered last.
+extern "C" void ColiRegisterSubObjects(u32 unused, const CColiSpecHead* spec) {
+    if (spec->verticesOff != 0) {
+        sColiVertices = (CColiObject*)((const u8*)spec + spec->verticesOff);
+        sColiPartnerVertices = (CColiObject*)((const u8*)spec + spec->partnerVerticesOff);
+        sColiTrianglesBase = (CColiObject*)((const u8*)spec + spec->trianglesOff);
+        sColiDirections = (CColiObject*)((const u8*)spec + spec->directionsOff);
+        sColiQuads = (CColiObject*)((const u8*)spec + spec->quadsOff);
+        sColiExtraVertices = (CColiObject*)((const u8*)spec + spec->extraVerticesOff);
+        sColiRecords = (CColiObject*)((const u8*)spec + spec->recordsOff);
     }
-    sColiCurrentObject = self;
+    sColiCurrentObject = (CColiObject*)spec;
 }
 
 extern "C" void ColiLinkSweepRecord(CColiObject* self, u32 v, u8* p) {

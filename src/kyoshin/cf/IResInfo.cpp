@@ -1004,15 +1004,7 @@ bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
 // CfRes_findIdInRange (0x68) - search id in [start, end)
 // ============================================================
 void* CfRes_findIdInRange(u8* self, u32 id, int start, int end) {
-    ResEntry* entry = (ResEntry*)((u8*)self + start * 0x3C);
-    int i;
-    // Counted for-loop with live-out index: MWCC emits subf/mtctr guard +
-    // bdnz (retail). Pointer IV advances first in the header.
-    for (i = start; i < end; entry++, i++) {
-        if (id == entry->id) goto found;
-    }
-    i = -1;
-found:
+    int i = ((const ResInfoContainer*)self)->findIdIndex(id, start, end);
     // -1 (not found) fails the unsigned <= 0x81 test; a found index must be
     // within the grid to be addressable.
     int flag = 0;

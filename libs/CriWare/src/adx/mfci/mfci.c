@@ -374,10 +374,10 @@ void mfCiSetSctLen(MfCiSectInfo* sct, int sctsize)
             mfci_errfn(mfci_errarg, msg, 0);
         return;
     }
-    s32 len = sct->len;
     s32 old = sct->sctsize;
+    s32 cnt = (sct->len + sctsize - 1) / sctsize;
     sct->sctsize = sctsize;
-    sct->sctcnt = (len + sctsize - 1) / sctsize;
+    sct->sctcnt = cnt;
     sct->sctcnt2 = sct->sctcnt2 * old / sctsize;
     sct->unk14 = sct->unk18 * sctsize;}
 

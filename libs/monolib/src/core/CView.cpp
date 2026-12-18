@@ -1678,38 +1678,38 @@ CView::CView(const char* pName, CWorkThread* pParent)
 // returns to the head); for each node calls vtable+0xC4 on the item when its
 // +0x50 code is in [48,53), otherwise on NULL (retail keeps the call for the
 // NULL/invalid case - genuine low-memory read on Wii).
-// OPEN ITEM: size PASS (136B) but mismatch 8. Retail's range check emits two
-// raw cmpi's (48/53) with a tail-merged li reached by branch+fallthrough;
-// every source form probed either range-folds into subi/cmpli (all signed
-// same-CFG forms: ||, &&, else-if, nested ifs, gotos) or refuses to merge the
-// identical null blocks when folding is blocked (u32 carrier + s32 casts,
-// switch/case-ranges, dead-statement barriers). MWCC only combines the two
-// tests into one shared block when it can also fold them - the unfolded
-// shared-li shape is not reachable from high-level C under unit -O4.
-// ~40 shapes probed across two sessions; see docs/MWCC_CASES.md range-fold.
+// Range-check shape: retail emits two raw cmpi's (48/53) instead of the
+// -O4-folded subi/cmpli.  Writing the test with the constant on the left
+// (`THREAD_CVIEW <= code && code < THREAD_CVIEW_MAX`) keeps MWCC's
+// range-fold pattern (`v >= lo && v <= hi`) from matching, per
+// docs/MWCC_PATTERNS.md "Unfolded [1, N] range test needs the constant on
+// the left".  The inner test has no `else`, so MWCC branches true to the
+// dispatch and falls through to the single `li r3,0` null-set.
+// The outer `node->mItem == NULL` test assigns the uninitialised `child`
+// local in both arms, so the NULL arm emits its own `li r3,0; b` while the
+// range-check arm stays the fallthrough block; layout and branch polarity
+// match retail exactly (34 instructions, 0x88 bytes).
+// Probed forms that folded (all `code < 48` / `code >= 53` spellings,
+// ||, &&, else-if, nested ifs, gotos) fail on either the range-fold or the
+// null-block layout; this constant-left shape keeps both raw cmpi's.
+// Result: FULL_MATCH; see docs/MWCC_CASES.md range-fold and MWCC_PATTERNS
+// constant-on-left.  The `child = NULL` on the already-null path is not a
+// duplicate store: `child` is uninitialised, so each arm must define it.
+// `child = node->mItem` plus the range check is the natural resolution path.
 void CView::CView_UnkVirtualFunc7() {
     _reslist_node<CWorkThread*>* head = mChildren.mStartNodePtr;
     _reslist_node<CWorkThread*>* node = head->mNext;
     while (node != mChildren.mStartNodePtr) {
-        CWorkThread* child = node->mItem;
-        // Shared null-set block (reproduces retail's merged li + exact size).
-        // Residual: retail's two raw cmpi 48/53 vs our -O4 range-folded
-        // subi/cmpli - fixed-codegen wall (see note above).
-        if (child != NULL) {
+        CWorkThread* child;
+        if (node->mItem == NULL) {
+            child = NULL;
+        } else {
+            child = node->mItem;
             s32 code = child->mType;
-            if (code < THREAD_CVIEW) {
-                goto set_null;
+            if (!(THREAD_CVIEW <= code && code < THREAD_CVIEW_MAX)) {
+                child = NULL;
             }
-            if (code >= THREAD_CVIEW_MAX) {
-                goto set_null;
-            }
-            goto call_item;
         }
-        child = NULL;
-        goto call_item;
-    set_null:
-        child = NULL;
-    call_item:
         reinterpret_cast<CViewVtC4If*>(child)->fnC4();
         node = node->mNext;
     }

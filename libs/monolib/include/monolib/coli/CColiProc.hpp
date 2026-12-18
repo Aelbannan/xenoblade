@@ -103,3 +103,26 @@ public:
     u32 field_0x8;              // +0x08
     u32 field_0xC;              // +0x0C flags (bit 18 set by ColiProc_ClassifyEntries)
 };
+
+// Binary collision spec table header (the table stored at CColiWork::field_0x0
+// and passed to ColiRegisterSubObjects). Each section is an (offset, count)
+// pair relative to the header base.
+struct CColiSpecHead {
+    u32 magic;                // +0x00
+    u32 version;              // +0x04
+    u32 entriesOff;           // +0x08 byte offset to first CColiEntry
+    u32 entryCount;           // +0x0C entry count
+    u32 verticesOff;          // +0x10 byte offset to vertex array
+    u32 verticesCount;        // +0x14
+    u32 quadsOff;             // +0x18 byte offset to quad array
+    u32 quadsCount;           // +0x1C
+    u32 directionsOff;        // +0x20 byte offset to direction array
+    u32 directionsCount;      // +0x24
+    u32 trianglesOff;         // +0x28 byte offset to triangle array
+    u32 trianglesCount;       // +0x2C
+    u32 extraVerticesOff;     // +0x30 byte offset to extra vertex array
+    u32 extraVerticesCount;   // +0x34
+    u32 partnerVerticesOff;   // +0x38 byte offset to partner vertex array
+    u32 partnerVerticesCount; // +0x3C
+    u32 recordsOff;           // +0x40 byte offset to record array
+};

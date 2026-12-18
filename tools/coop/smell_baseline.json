@@ -279,7 +279,7 @@
    "extern_c_nonlbl_decl": 22,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 2,
-   "void_ptr": 39
+   "void_ptr": 37
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "void_ptr": 13
@@ -1500,13 +1500,11 @@
    "void_ptr": 13
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "deref_arith": 6,
-   "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 1,
+   "extern_c_nonlbl_decl": 2,
    "goto_count": 61,
-   "ptr_arith": 22,
+   "ptr_arith": 5,
    "reinterpret_cast": 2,
-   "void_ptr": 16
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1859,9 +1857,9 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "goto_count": 5,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/chain/CChainCombo.cpp": {
    "ptr_arith": 1
@@ -1912,14 +1910,14 @@
    "ptr_arith": 24,
    "reinterpret_cast": 41,
    "self_params": 16,
-   "void_ptr": 23
+   "void_ptr": 20
   },
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 3,
    "goto_count": 275,
    "ptr_arith": 7,
-   "void_ptr": 10
+   "void_ptr": 9
   },
   "src/kyoshin/cf/object/CfObjectActor.cpp": {
    "deref_arith": 1,

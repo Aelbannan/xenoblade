@@ -70,7 +70,7 @@ namespace cf {
         // 4-byte alignment forces the gap as natural padding that MWCC's
         // member-wise struct copy omits) instead of u8[0x34].
         u32 unk84[13]; // 0x84..0xB7
-        u32* unkB8;  // 0xB8 entry block (findFreeBattleSlot)
+        CActorParam_UnkStruct1* unkB8;  // 0xB8 parent move this chained copy was spread from
         CActorParam_UnkStruct1() {
             init();
         }
@@ -421,7 +421,7 @@ namespace cf {
         // (CBattleState is the secondary base at +0x8, so MWCC appends them to
         // this tail and points the CBattleState slots at @8@ thunks).
         virtual void* CObjectParam_getParamPtr();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
-        virtual void* CBattleState_getOwner();   //0x9C (base returns NULL; actors return self)
+        virtual CfObjectActor* CBattleState_getOwner();   //0x9C (base returns NULL; actors return self)
         virtual void* CBattleState_callOwnerObject();   //0xA0
         virtual void CActorParam_resetArtsStatus(void* arts);   //0xA4
         virtual void CActorParam_commitArtsStatus(int flag);   //0xA8
@@ -564,7 +564,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual bool CActorParam_isBattleLocked(); //0x2BC
         virtual u32 CActorParam_UnkVirtualFunc139(); //0x2C0
         virtual void CActorParam_addHate(void* arg, float x, float y, float z); //0x2C4
-        virtual void CActorParam_resetGaugeEntry(void* arg); //0x2C8
+        virtual void CActorParam_resetGaugeEntry(u32 id); //0x2C8
         virtual void CActorParam_resetAllGaugeEntries(); //0x2CC
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
         virtual CActorParam_UnkStruct5* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4

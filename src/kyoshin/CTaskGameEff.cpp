@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
@@ -292,23 +293,18 @@ void noopGameEffTask() {}
 // container's vtable slot 0x220, 2 = createBattleActor, otherwise createNpcActor.
 // The attach target is the caller's +0x3E9C container (or null itself).
 #pragma optimize_for_size on
-extern "C" cf::CfObjectEff* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, u32 mode) {
+extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
-        obj = (cf::CfObjectEff*)host->field_0x3E9C.vfn220(id);
+        obj = (cf::CfObjectEff*)host->CfObjectMove_loadResourceById(id);
     } else if (mode == 2) {
         obj = (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(id, 0);
     } else {
         obj = (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(id);
     }
     if (obj != nullptr) {
-        // Retail folds the +0x3E9C container offset into the target variable
-        // itself (null stays null), then attaches the resolved effect.
-        u8* dst = (u8*)target;
-        if (dst != nullptr) {
-            dst += 0x3E9C;
-        }
-        obj->bindPartnerO_((cf::CfObjectModel*)dst, NULL);
+        // Null-checked CfObjectActor -> CfObjectMove base conversion (+0x3E9C).
+        obj->bindPartnerO_(target, NULL);
     }
     return obj;
 }

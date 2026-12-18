@@ -350,6 +350,9 @@ struct CItemFour {
 // Shared four-record item block used by CItem_openAreaEventBox / CItem_createBoxContents.
 extern CItemFour lbl_eu_80573E18;
 extern CItemFour lbl_eu_80573EEC;
+// Battle-drop entry points over lbl_eu_80573EEC (CItem.cpp).
+extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row);
+void CItem_clearSharedBox();
 
 // Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes):
 // packed word at 0x00 and u16 at 0x04 - the retail initializes both to zero

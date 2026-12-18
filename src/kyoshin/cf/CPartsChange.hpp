@@ -6,6 +6,9 @@
 
 struct CNameSource;
 namespace cf { class CfObjectActor; }
+
+// Queue a parts-change spawn for `id` into `slot` (CPartsChange.cpp).
+extern "C" s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot);
 struct BdatFileData;
 
 // One spawn-point record of the parts-change manager (0x4C bytes): its

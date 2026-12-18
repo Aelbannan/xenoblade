@@ -30,12 +30,12 @@ cf::UnkClass_80192BF4::UnkClass_80192BF4() {
     field_0x08 = 1.0f;
 }
 
-// Initializes a UnkClass_80192BF4-like struct at offsets 0x00/0x04/0x08.
-// Retail-unmangled symbol name (see refreshPtStateAccum).
-extern "C" void __ct__80192C10(cf::UnkClass_80192BF4* self) {
-    self->field_0x00 = 0;
-    self->field_0x04 = 0.0f;
-    self->field_0x08 = 1.0f;
+// Re-initialises the counter/timer/value block (same body as the ctor;
+// CBattleManager::resetBattleState calls it on unk19C).
+void cf::UnkClass_80192BF4::reset() {
+    field_0x00 = 0;
+    field_0x04 = 0.0f;
+    field_0x08 = 1.0f;
 }
 
 // us-80194348 - refreshPtStateAccum.

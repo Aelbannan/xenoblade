@@ -289,7 +289,7 @@ int getArtsTier(int x) {
     }
     return ret;
 }
-extern "C" float getArtsFacing(const u8* this_) { unsigned short raw = reinterpret_cast<const cf::CAttackParam*>(this_)->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
+extern "C" float getArtsFacing(const cf::CAttackParam* artsParam) { unsigned short raw = artsParam->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
 
 // getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
 // signed <0 test: lhz + cmpi/bge), then index the arts table.
@@ -306,8 +306,8 @@ extern "C" float getArtsClampedRate(const cf::CAttackParam* artsParam) {
 // getArtsScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
 // The scale chain is applied before the index clamp so MWCC keeps the
 // constant loads/multiplies ahead of the branch (matching retail order).
-float getArtsScaledSpeed(const u8* artsParam) {
-    int idx = *(const unsigned short*)(artsParam + 0x5a);
+float getArtsScaledSpeed(const cf::CAttackParam* artsParam) {
+    int idx = artsParam->unk5A;
     float scale = CDeviceVI::getSecPerFrame() * lbl_eu_80667468;
     scale *= lbl_eu_8066746C;
     scale = lbl_eu_80667464 * scale;

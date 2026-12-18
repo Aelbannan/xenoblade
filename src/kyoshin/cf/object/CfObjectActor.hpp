@@ -46,7 +46,11 @@ extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntr
 
 extern "C" void* getInstance__Q22cf13CfGameManagerFv(void);
 
-extern "C" float calcBattleDamage(void* obj, void* target, void* source);
+// Cumulative status/chain/arts damage multiplier (CBattleManager.cpp,
+// retail-unmangled). obj = attacker, target = defender, source = move record.
+namespace cf { class CfObjectActor; struct CActorParam_UnkStruct1; }
+extern "C" float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
+                                  cf::CActorParam_UnkStruct1* source);
 
 
 
@@ -92,7 +96,7 @@ namespace cf {
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void* CObjectParam_getParamPtr();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
-        virtual void* CBattleState_getOwner() { return this; } //0x9C
+        virtual CfObjectActor* CBattleState_getOwner() { return this; } //0x9C
         virtual void* CBattleState_callOwnerObject() { return this; }  //0xA0
         virtual void CActorParam_UnkVirtualFunc6(int val);   //0xAC (resetActorState)
         virtual void CActorParam_setScale(float val);   //0xE8

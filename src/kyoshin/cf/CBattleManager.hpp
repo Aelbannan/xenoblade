@@ -23,13 +23,14 @@ namespace cf {
     struct CActorParam_UnkStruct1;
     class CActorParam;
     class CfObjectActor;
+    class CfObjectEff;
 }
 
 namespace cf{
     class UnkClass_80192BF4 {
     public:
         UnkClass_80192BF4();
-        void __ct__80192C10();
+        void reset();
 
         /* 0x00 */ u32 field_0x00; // counter/state
         /* 0x04 */ f32 field_0x04; // timer/accumulator
@@ -78,7 +79,7 @@ namespace cf{
         virtual int CBattleMan_QueryVision(CfObjectActor* obj, CfObjectActor* obj2); //0x30
         virtual void CBattleMan_SetTimers(float a, float b, unsigned long c); //0x34
         virtual void CBattleMan_ResetTimer(); //0x38
-        virtual void CBattleMan_EmitVisionEvent(void* arg); //0x3C
+        virtual void CBattleMan_EmitVisionEvent(CfObjectEff* effect); //0x3C
 
         CVisionSub* CBattleMan_FetchVisionObj();
 
@@ -198,6 +199,10 @@ namespace cf{
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members above.
+
+// PT-state timer helpers over CBattleManager::unk19C (code_80194310.cpp).
+void updatePtStateTimer(cf::UnkClass_80192BF4* self);
+extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self, cf::CActorParam* obj);
 // (line-neutral)
 // (line-neutral)
 

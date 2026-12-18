@@ -158,3 +158,9 @@ struct CSysWinDataBuff {
 
 // C++-linkage helpers (MWCC mangles the plain names to the retail forms
 // closeFileHandle__FPP11CFileHandle / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
+
+// Two empty stubs at the tail of the CSysWinBuff .text slice; CBattleManager
+// calls them with &mSuddenCommu.unk28 (and the battle actor).
+namespace cf { class CfObjectActor; }
+extern "C" void SysWinBuff_EmptyStubB20(u32* state);
+extern "C" void SysWinBuff_EmptyStubB24(u32* state, cf::CfObjectActor* actor);

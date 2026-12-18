@@ -22,6 +22,12 @@ public:
     }
 };
 
+class UnkClass_805764CC;
+// Retail free functions over the object-factory singleton (C++ linkage:
+// getInstance__Fv, registerFactoryEvent__FPvPQ22cf13IFactoryEvent).
+UnkClass_805764CC* getInstance();
+void registerFactoryEvent(void* mgr, cf::IFactoryEvent* event);
+
 class UnkClass_805764CC{
 public:
     static UnkClass_805764CC* getInstance();

@@ -16,6 +16,8 @@
 
 // Defined in CfResReloadImpl.cpp; canonical declaration for all callers.
 u16 getReloadParam0();
+// Reload-count selector (same TU as getReloadParam0).
+extern "C" void seedReloadTmr(u32 type);
 
 namespace cf { class IResInfo; }
 class CScnItemAnim;

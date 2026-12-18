@@ -7,6 +7,7 @@
 
 
 namespace cf {
+    class CfObjectActor;
     struct CBattleStateSrcEntry {
         CBattleStateSrcEntry() { memset(this, 0, sizeof(*this)); }
 
@@ -82,7 +83,7 @@ namespace cf {
         // re-declares them in its own vtable tail) and again by CfObjectActor;
         // 0x10 shares its name with CObjectParam's +0x40 slot so the one
         // CfObjectActor override serves both bases.
-        virtual void* CBattleState_getOwner();  //0x8 (base: null; actors return the container)
+        virtual CfObjectActor* CBattleState_getOwner();  //0x8 (base: null; actors return the container)
         virtual void* CBattleState_callOwnerObject();  //0xC
         virtual void* CObjectParam_getParamPtr();  //0x10 (owner name pointer)
         virtual void CBattleState_setBattleParam(int val);  //0x14 - takes int 0x35 in CtrlObjectParam (retail li r4,0x35)

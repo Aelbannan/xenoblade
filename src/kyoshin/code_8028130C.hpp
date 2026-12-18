@@ -23,6 +23,7 @@ void SysWinLog_GateOwner(cf::CfObjectActor* owner);
 void SysWinLog_AdvanceTiers(s32 value);
 void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows);
 void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table);
+extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner);
 
 // Retail-unmangled scenario-counter entry points defined in code_8028130C.
 // Callers include this header instead of repeating a TU-local declaration.

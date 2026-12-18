@@ -115,7 +115,6 @@ void CChainActorPc::detach() {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-extern "C" float calcBattleDamage(void* obj, void* target, void* source);
 
 namespace cf {
 

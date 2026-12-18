@@ -197,6 +197,6 @@ bool CSysWinBuff::OnFileEvent(CEventFile* pEventFile) {
 
 // Two empty 4-byte text stubs at the tail of the retail .text slice
 // (0x80276FA4/0x80276FA8) - not yet identified, kept as the retail symbols.
-extern "C" void SysWinBuff_EmptyStubB20() {}
+extern "C" void SysWinBuff_EmptyStubB20(u32* state) {}
 
-extern "C" void SysWinBuff_EmptyStubB24() {}
+extern "C" void SysWinBuff_EmptyStubB24(u32* state, cf::CfObjectActor* actor) {}

@@ -34,6 +34,8 @@ struct PcEffectEntry {
 
 // Spawn/attach an effect object into a slot (see CPcEffect07.cpp).
 extern "C" s32 spawnPcEffect(u32 type, s32 slotSel);
+// Arts-bank selector byte (CPcEffect07.cpp).
+int spawnBankByte(void);
 
 namespace cf {
 

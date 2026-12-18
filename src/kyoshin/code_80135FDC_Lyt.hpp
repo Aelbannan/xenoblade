@@ -43,8 +43,8 @@ void LayoutSetTextBoxText(nw4r::lyt::Layout* layout, const char* name, const cha
 // argument) and forwards to LayoutSetTextBoxText.
 void LayoutSetTextBoxFmtValue(nw4r::lyt::Layout* layout, const char* name, const char* text,
                               u32 tagProc);
-void LayoutSetTextBoxInt(nw4r::lyt::Layout* layout, u32 value);
-void SetLayoutSelfText(nw4r::lyt::Layout* layout, const char* text, u32 tagProc);
+void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value);
+void SetLayoutSelfText(nw4r::lyt::Pane* textBox, const char* text, u32 tagProc);
 
 // --- animation ---
 u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, f32 delta);

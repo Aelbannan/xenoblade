@@ -77,8 +77,8 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
 
     setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1), 0);
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes00", "", 0);
-    SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane20, "", 0);
-    SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane24, "", 0);
+    SetLayoutSelfText(self->mPane20, "", 0);
+    SetLayoutSelfText(self->mPane24, "", 0);
 
     char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", s1, 0);
@@ -175,7 +175,7 @@ extern "C" void openPresentWin(CPresentWin* self) {
     collectPresentData(self);
     repaintPresentItemA(self);
 
-    SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane24, "", 0);
+    SetLayoutSelfText(self->mPane24, "", 0);
     void* tex = self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
     if (tex) {
         PaneSetTexPalette(self->mPane2C, (TPLPalette*)tex);
@@ -371,7 +371,7 @@ void togglePresentPath(CPresentWin* self) {
         }
         repaintPresentItemB(self);
     } else {
-        SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane24, "", 0);
+        SetLayoutSelfText(self->mPane24, "", 0);
         void* tex = self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
         if (tex) {
             PaneSetTexPalette(self->mPane2C, (TPLPalette*)tex);
@@ -434,7 +434,7 @@ void stepPresentResultAnim(CPresentWin* self) {
 void repaintPresentItemA(CPresentWin* self) {
     u8 idx = lookupPresentRank(self, self->mField32);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
-    SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane20, name, 0);
+    SetLayoutSelfText(self->mPane20, name, 0);
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
     void* tex = self->mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {
@@ -446,7 +446,7 @@ void repaintPresentItemA(CPresentWin* self) {
 void repaintPresentItemB(CPresentWin* self) {
     u8 idx = lookupPresentRank(self, self->mField33);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
-    SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane24, name, 0);
+    SetLayoutSelfText(self->mPane24, name, 0);
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
     void* tex = self->mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {

@@ -192,23 +192,23 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 
     mSubState = 1;
 
-    SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), "", 0);
-    SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), "", 0);
-    SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxC), "", 0);
+    SetLayoutSelfText(mTxtBoxA, "", 0);
+    SetLayoutSelfText(mTxtBoxB, "", 0);
+    SetLayoutSelfText(mTxtBoxC, "", 0);
 
     switch (arg) {
     case 10:
-        SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", 'A'), 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", 'A'), 0);
+        SetLayoutSelfText(mTxtBoxB, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
         break;
     case 13:
-        SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", '@'), 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", '@'), 0);
+        SetLayoutSelfText(mTxtBoxB, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
         break;
     default:
-        SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         break;
     }
 

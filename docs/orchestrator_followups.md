@@ -5255,3 +5255,17 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   - With that, the `CItemBoxQuadColorView` union went away: `mColorA`/`mColorB` are
     plain `GXColorS10`, and the `dimA/dimB` builders use `.r = .g = .b = 0`.
   - No `*(u32*)` reads remain. Byte-identical: 107/110, extab MATCH.
+- LYT-PANE: `LayoutSetTextBoxInt`/`SetLayoutSelfText` take `nw4r::lyt::Pane*` and call
+  `static_cast<TextBox*>(pane)->SetString` (retail vtable slot 0x7C). This removed 121
+  `Layout*` casts at call sites: CItemBoxInfo 99, CItemBoxGridSubMenu 8, CPresentWin 6,
+  CMenuBattlePlayerState 8. Byte-identical; both functions are extern "C", so the
+  symbols are unchanged.
+- Orphan CMenuBattlePlayerState.cpp/.hpp edits (unlanded, 23:51–00:11 on 2026-12-17/18; no live
+  session claimed them). With user approval the files were reset to their landed state.
+  - The full edits were rejected by the gate (`label +113`): they replace float literals
+    with `lbl_eu_*` externs.
+  - Salvaged as BPS-TBL: dropping the two `char* tbl = lbl_eu_804FD720` locals in
+    `BpsStateUpdateSlotArts` makes its code identical (◇; only the .sdata2 pool address
+    differs).
+  - The originals and their diff are kept in `/tmp/xb/orphan_bps/` (not in the repo).
+  - The other 13 menu files from the same unlanded batch were left untouched.

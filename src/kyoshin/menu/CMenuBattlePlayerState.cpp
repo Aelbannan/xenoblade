@@ -1129,7 +1129,6 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         // Pass 1: scan the actor's live arts-icon slots from last match + 1,
         // binding the first hit's icon and lighting the level star pane.
         starPane = slot->mLevelStarPane;
-        char* tbl = lbl_eu_804FD720;
         const u32 texKey = 0x74696D67;
         starPane->SetVisible(false);
 
@@ -1144,7 +1143,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             if (rec->unk30 != 0x800 && rec->unk0C != 0 && rec->unk0C != 0xF &&
                 rec->unk0C != 0x10 && rec->unk0C != 0x12) {
                 u16 nameId = static_cast<u16>(
-                    BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, tbl + 0x42B, rec->unk0C));
+                    BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_804FD720 + 0x42B, rec->unk0C));
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
                     u32 bound = reinterpret_cast<u32>(
@@ -1182,7 +1181,6 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         ids[32] = reinterpret_cast<MenuBpsMoveActorFields*>(actor)->mLevelIconId;
 
         u32 cur2 = (slot->mLastLevelIconCursor + 1) & 0xFF;
-        char* tbl2 = lbl_eu_804FD720;
         const u32 texKey2 = 0x74696D67;
         while (true) {
             if ((cur2 & 0xFF) >= 0x21) {
@@ -1206,7 +1204,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     }
                 } else {
                     u16 nameId = static_cast<u16>(
-                        BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, tbl2 + 0x42B, v));
+                        BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_804FD720 + 0x42B, v));
                     if (nameId != 0) {
                         char* tex = MakeTplNameSysFile(nameId);
                         u32 bound = reinterpret_cast<u32>(
@@ -1251,16 +1249,16 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     u32 prevStatus = slot->mLevel;
     slot->mDrawFlags = 0xC6;
     sprintf(buf, lbl_eu_804FD720 + 0x401, prevStatus);
-    SetLayoutSelfText(reinterpret_cast<nw4r::lyt::Layout*>(slot->mTxtDrLvPane), buf, 0);
+    SetLayoutSelfText(slot->mTxtDrLvPane, buf, 0);
     SetLayoutSelfText(
-        reinterpret_cast<nw4r::lyt::Layout*>(slot->mTxtDrPane),
+        slot->mTxtDrPane,
         BdatTouchStringCell(lbl_eu_804FD720 + 0x406, lbl_eu_804FD720 + 0x410, 2),
         0);
 
     if (slot->mDrawFlags & 0x2) {
         slot->mDrawFlags &= ~0x2u;
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)slot->mTxtLvNumPane, slot->mHp);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)slot->mHpGaugePane, slot->mMaxHp);
+        LayoutSetTextBoxInt(slot->mTxtLvNumPane, slot->mHp);
+        LayoutSetTextBoxInt(slot->mHpGaugePane, slot->mMaxHp);
         // Color-set swap keyed on full-HP / dead / other.
         if (slot->mHp == slot->mMaxHp) {
             PaneMatSetS16Quad(slot->mTxtLvNumPane, &sBpsPaneColorGold, 1);
@@ -1367,17 +1365,17 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         slot->mDrawFlags = masked & ~1u;
         char buf[0x10];
         sprintf(buf, tbl + 0x401, prevStatus);
-        SetLayoutSelfText(reinterpret_cast<nw4r::lyt::Layout*>(slot->mTxtDrLvPane), buf, 0);
+        SetLayoutSelfText(slot->mTxtDrLvPane, buf, 0);
         SetLayoutSelfText(
-            reinterpret_cast<nw4r::lyt::Layout*>(slot->mTxtDrPane),
+            slot->mTxtDrPane,
             BdatTouchStringCell(tbl + 0x406, tbl + 0x410, 2),
             0);
     }
 
     if (slot->mDrawFlags & 2) {
         slot->mDrawFlags &= ~2u;
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)slot->mTxtLvNumPane, slot->mHp);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)slot->mHpGaugePane, slot->mMaxHp);
+        LayoutSetTextBoxInt(slot->mTxtLvNumPane, slot->mHp);
+        LayoutSetTextBoxInt(slot->mHpGaugePane, slot->mMaxHp);
         // Color-set swap keyed on full-HP / dead / other.
         if (slot->mHp == slot->mMaxHp) {
             PaneMatSetS16Quad(slot->mTxtLvNumPane, &sBpsPaneColorGold, 1);

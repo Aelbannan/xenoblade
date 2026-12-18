@@ -484,14 +484,14 @@ void LayoutSetTextBoxFmtValue(
     LayoutSetTextBoxText(layout, name, buf, tagProc);
 }
 
-void LayoutSetTextBoxInt(nw4r::lyt::Layout* layout, u32 value) {
+void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value) {
     char buf[512];
     sprintf(buf, "%d", value);
-    SetLayoutSelfText(layout, buf, 0);
+    SetLayoutSelfText(textBox, buf, 0);
 }
 
 void SetLayoutSelfText(
-    nw4r::lyt::Layout* layout, const char* text, u32 tagProc) {
+    nw4r::lyt::Pane* textBox, const char* text, u32 tagProc) {
     u16 buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
@@ -523,7 +523,7 @@ void SetLayoutSelfText(
     }
 
     // TextBox::SetString (slot 0x7C); the target is a text pane
-    reinterpret_cast<nw4r::lyt::TextBox*>(layout)->SetString(
+    static_cast<nw4r::lyt::TextBox*>(textBox)->SetString(
         reinterpret_cast<const wchar_t*>(buf), 0);
 }
 

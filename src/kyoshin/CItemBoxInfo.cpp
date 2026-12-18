@@ -1897,9 +1897,9 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", member), 0);
     setLayoutTextBoxNumber(mpLayout, "txt_value700", stats->CActorParam_getActorLevel());
     setLayoutTextBoxNumber(mpLayout, "txt_value702", stats->CActorParam_getTotalCurrency());
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, hp1);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, hp2);
-    SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane3, BdatTouchStringCell("MNU_item", "name", 0x82), 0);
+    LayoutSetTextBoxInt(mSlotPane0, hp1);
+    LayoutSetTextBoxInt(mSlotPane2, hp2);
+    SetLayoutSelfText(mSlotPane3, BdatTouchStringCell("MNU_item", "name", 0x82), 0);
 
     // ---- stat sub-objects ----
     cf::CActorParam_UnkStruct3* stA = stats->CActorParam_getBaseStats();
@@ -1949,24 +1949,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         char* rangeSeparator = BdatTouchStringCell("MNU_item", "name", 0xB);
         ml::FixStr<32> str;
         str.format("%d%s%d", atk1, rangeSeparator, atk2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, str.c_str(), 0);
+        SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
     }
 
     // ---- numbers ----
     if (bar4 <= 0) bar4 = 1;
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, bar2);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, bar4);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, bar1);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, bar5);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, bar3);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, hpStat);
+    LayoutSetTextBoxInt(mSlotPane4, bar2);
+    LayoutSetTextBoxInt(mSlotPane6, bar4);
+    LayoutSetTextBoxInt(mSlotPane8, bar1);
+    LayoutSetTextBoxInt(mSlotPane12, bar5);
+    LayoutSetTextBoxInt(mSlotPane14, bar3);
+    LayoutSetTextBoxInt(mSlotPane2, hpStat);
     ml::FixStr<32> textBuffer;
     char* percentSuffix = BdatTouchStringCell(
         "MNU_item", "name", 0x80);
     textBuffer.format("%d%s", bar6, percentSuffix);
-    SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, textBuffer.mString, 0);
+    SetLayoutSelfText(mSlotPane16, textBuffer.mString, 0);
     textBuffer.format("%d%s", (s16)(stA->field_55), percentSuffix);
-    SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, textBuffer.mString, 0);
+    SetLayoutSelfText(mSlotPane18, textBuffer.mString, 0);
 
     // ---- 20x color application ----
     GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
@@ -2008,7 +2008,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)e1) * (f32)(stA->field_20 + GetEffect(member, 0x21, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)e2) * (f32)(stA->field_20 + GetEffect(member, 0x21, arg3))));
             s16 d = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, nb);
+            LayoutSetTextBoxInt(mSlotPane8, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, d);
         }
 
@@ -2017,7 +2017,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)e1) * (f32)(stA->field_1C + GetEffect(member, 0x1, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)e2) * (f32)(stA->field_1C + GetEffect(member, 0x1, arg3))));
             dB = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, nb);
+            LayoutSetTextBoxInt(mSlotPane4, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, dB);
         }
 
@@ -2038,7 +2038,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)e2) *
                 (f32)(oldAgilityBase + GetEffect(member, 0x41, arg3))));
             s16 dC = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, nb);
+            LayoutSetTextBoxInt(mSlotPane6, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dC);
         }
 
@@ -2050,9 +2050,9 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
             if (stats->CActorParam_getHp() > (f32)nb) {
-                LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, nb);
+                LayoutSetTextBoxInt(mSlotPane0, nb);
             }
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, nb);
+            LayoutSetTextBoxInt(mSlotPane2, nb);
             GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
             GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
@@ -2114,13 +2114,13 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 d3 = (s16)(c_new.s3C - c_cur.s3C);
             s16 d4 = (s16)(c_new.s34 - c_cur.s34);
             textBuffer.format("%d%s%d", atkB, BdatTouchStringCell("MNU_item", "name", 0xB), atkD);
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, textBuffer.mString, 0);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, c_new.s30);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.s32);
+            SetLayoutSelfText(mSlotPane10, textBuffer.mString, 0);
+            LayoutSetTextBoxInt(mSlotPane12, c_new.s30);
+            LayoutSetTextBoxInt(mSlotPane14, c_new.s32);
             textBuffer.format("%d%s", c_new.s34, BdatTouchStringCell("MNU_item", "name", 0x80));
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, textBuffer.mString, 0);
+            SetLayoutSelfText(mSlotPane16, textBuffer.mString, 0);
             textBuffer.format("%d%s", (s32)stA->field_55 + (s32)d3, BdatTouchStringCell("MNU_item", "name", 0x80));
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, textBuffer.mString, 0);
+            SetLayoutSelfText(mSlotPane18, textBuffer.mString, 0);
             // delta colors (5 rows)
             ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, dW);
             ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, d1);
@@ -2245,7 +2245,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                     "MNU_item", "name", 0x80);
                 textBuffer.format("%d%s", newPercent,
                                    percentSuffix);
-                SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16,
+                SetLayoutSelfText(mSlotPane16,
                               textBuffer.mString, 0);
             }
 
@@ -2274,12 +2274,12 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                 if (wc > wd) wc = wd;
                 attackDelta = wd - wb;
                 textBuffer.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
-                SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, textBuffer.mString, 0);
+                SetLayoutSelfText(mSlotPane10, textBuffer.mString, 0);
             }
             // numbers
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, c_new.v[0]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.v[1]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, (s16)b14);
+            LayoutSetTextBoxInt(mSlotPane12, c_new.v[0]);
+            LayoutSetTextBoxInt(mSlotPane14, c_new.v[1]);
+            LayoutSetTextBoxInt(mSlotPane6, (s16)b14);
             // delta colors (4 rows)
             ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
             ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, d2);
@@ -2300,13 +2300,13 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         s16 oldStrength = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)currentEquipBonus) * (f32)((stA->field_20) + (GetEffect(member, 0x21, NULL)))));
         s16 newStrength = (0.01f * ((100.0f + (f32)stC->field_10) * (f32)((stA->field_20) + (SumGemBonus(member, 0x21, arg3, slot)))));
         s16 strengthDelta = (s16)(newStrength - oldStrength);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, newStrength);
+        LayoutSetTextBoxInt(mSlotPane8, newStrength);
         ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, strengthDelta);
 
         s16 oldPhysical = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)currentEquipBonus) * (f32)((stA->field_1C) + (GetEffect(member, 0x01, NULL)))));
         s16 newPhysical = (0.01f * ((100.0f + (f32)stC->field_0C) * (f32)((stA->field_1C) + (SumGemBonus(member, 0x01, arg3, slot)))));
         s16 physicalDelta = (s16)(newPhysical - oldPhysical);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, newPhysical);
+        LayoutSetTextBoxInt(mSlotPane4, newPhysical);
         ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, physicalDelta);
 
         s16 oldHp = (stA->field_10 + (f32)RoundHalfAway0(
@@ -2319,9 +2319,9 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         if (newHp > 9999) newHp = 9999;
         s16 hpDelta = (s16)(newHp - oldHp);
         if (stats->CActorParam_getHp() > (f32)newHp) {
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, newHp);
+            LayoutSetTextBoxInt(mSlotPane0, newHp);
         }
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, newHp);
+        LayoutSetTextBoxInt(mSlotPane2, newHp);
         {
             ITEMBOX_DELTA_COLOR2(mSlotPane0, mSlotPane1, mSlotPane2, mSlotPane3, hpDelta);
         }
@@ -2329,7 +2329,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         s16 oldEther = (0.01f * ((100.0f + (f32)(stC->field_1C)) * (f32)((stA->field_32) + (GetEffect(member, 0x31, NULL)))));
         s16 newEther = (0.01f * ((100.0f + (f32)(stC->field_1C)) * (f32)((stA->field_32) + (SumGemBonus(member, 0x31, arg3, slot)))));
         s16 etherDelta = (s16)(newEther - oldEther);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, newEther);
+        LayoutSetTextBoxInt(mSlotPane12, newEther);
         ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, etherDelta);
 
         s16 oldAgilityBase = stA->field_1E;
@@ -2347,20 +2347,20 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
 
         s16 newAgility = (0.01f * ((100.0f + (f32)(stC->field_0E)) * (f32)((oldAgilityBase) + (SumGemBonus(member, 0x41, arg3, slot)))));
         s16 agilityDelta = (s16)(newAgility - oldAgility);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, newAgility);
+        LayoutSetTextBoxInt(mSlotPane6, newAgility);
         ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
 
         s16 oldDefense = (0.01f * ((100.0f + (f32)(stC->field_18)) * (f32)((stA->field_2E) + (GetEffect(member, 0x51, NULL)))));
         s16 newDefense = (0.01f * ((100.0f + (f32)(stC->field_18)) * (f32)((stA->field_2E) + (SumGemBonus(member, 0x51, arg3, slot)))));
         s16 defenseDelta = (s16)(newDefense - oldDefense);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, newDefense);
+        LayoutSetTextBoxInt(mSlotPane14, newDefense);
         ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, defenseDelta);
 
         s16 oldResistance = (0.01f * ((100.0f + (f32)(stC->field_22)) * (f32)((stA->unk38) + (GetEffect(member, 0x54, NULL)))));
         s16 newResistance = (0.01f * ((100.0f + (f32)(stC->field_22)) * (f32)((stA->unk38) + (SumGemBonus(member, 0x54, arg3, slot)))));
         s16 resistanceDelta = (s16)(newResistance - oldResistance);
         textBuffer.format("%d%s", newResistance, BdatTouchStringCell("MNU_item", "name", 0x80));
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, textBuffer.mString, 0);
+        SetLayoutSelfText(mSlotPane16, textBuffer.mString, 0);
         ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, resistanceDelta);
 
         s32 attackDelta = 0;
@@ -2382,7 +2382,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             attackDelta = newAttackHigh - oldAttackHigh;
 
             textBuffer.format("%d%s%d", newAttackLow, BdatTouchStringCell("MNU_item", "name", 0xB), newAttackHigh);
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10,
+            SetLayoutSelfText(mSlotPane10,
                           textBuffer.mString, 0);
         }
         ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
@@ -2413,17 +2413,17 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             if (CheckGemChain(member, arg3)) eq2 = GetCondStat(member, 0x30);
             GetEffect(member, 0x21, NULL);
             s16 bA = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)eq2) * (f32)(stA->field_20 + GetEffect(member, 0x21, arg3))));
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, (s16)bA);
+            LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
             GetEffect(member, 0x1, NULL);
             s16 bB = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)eq2) * (f32)(stA->field_1C + GetEffect(member, 0x1, arg3))));
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, (s16)bB);
+            LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
             RoundHalfAway0(0.01f * (stB->field_10 * (f32)(stC->field_06 + (eq1 + GetEffect(member, 0x11, NULL)))));
             s16 nb = (stA->field_10 + (f32)RoundHalfAway0(0.01f * (stB->field_10 * (f32)(stC->field_06 + (eq2 + GetEffect(member, 0x11, arg3))))));
             if (nb > 9999) nb = 9999;
             if (stats->CActorParam_getHp() > (f32)nb) {
-                LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, nb);
+                LayoutSetTextBoxInt(mSlotPane0, nb);
             }
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, nb);
+            LayoutSetTextBoxInt(mSlotPane2, nb);
             // arm-type scaling of entry value pairs
             u8 arm1 = BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             {
@@ -2531,12 +2531,12 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                 s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 if (wc > wd) wc = wd;
                 textBuffer.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
-                SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, textBuffer.mString, 0);
+                SetLayoutSelfText(mSlotPane10, textBuffer.mString, 0);
             }
             // numbers
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, c_new.v[0]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.v[1]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, (s16)b14);
+            LayoutSetTextBoxInt(mSlotPane12, c_new.v[0]);
+            LayoutSetTextBoxInt(mSlotPane14, c_new.v[1]);
+            LayoutSetTextBoxInt(mSlotPane6, (s16)b14);
             // 20x color application (selected palette A8/B0/C8/D0)
             GXColorS10 q1 = itemBoxInfo_slotValueTop;
             GXColorS10 q2 = itemBoxInfo_slotValueBottom;
@@ -2569,32 +2569,32 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         GXColorS10 q2 = itemBoxInfo_slotValueBottom;
         GXColorS10 q3 = itemBoxInfo_nameValueTop;
         GXColorS10 q4 = itemBoxInfo_nameValueBottom;
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane0, "", 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane2, "", 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane3, "", 0);
+        SetLayoutSelfText(mSlotPane0, "", 0);
+        SetLayoutSelfText(mSlotPane2, "", 0);
+        SetLayoutSelfText(mSlotPane3, "", 0);
         PaneMatSetTevColors(mSlotPane1, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane4, "", 0);
+        SetLayoutSelfText(mSlotPane4, "", 0);
         PaneMatSetTevColors(mSlotPane4, &q3, &q4);
         PaneMatSetTevColors(mSlotPane5, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane6, "", 0);
+        SetLayoutSelfText(mSlotPane6, "", 0);
         PaneMatSetTevColors(mSlotPane6, &q3, &q4);
         PaneMatSetTevColors(mSlotPane7, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane8, "", 0);
+        SetLayoutSelfText(mSlotPane8, "", 0);
         PaneMatSetTevColors(mSlotPane8, &q3, &q4);
         PaneMatSetTevColors(mSlotPane9, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, "", 0);
+        SetLayoutSelfText(mSlotPane10, "", 0);
         PaneMatSetTevColors(mSlotPane10, &q3, &q4);
         PaneMatSetTevColors(mSlotPane11, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane12, "", 0);
+        SetLayoutSelfText(mSlotPane12, "", 0);
         PaneMatSetTevColors(mSlotPane12, &q3, &q4);
         PaneMatSetTevColors(mSlotPane13, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane14, "", 0);
+        SetLayoutSelfText(mSlotPane14, "", 0);
         PaneMatSetTevColors(mSlotPane14, &q3, &q4);
         PaneMatSetTevColors(mSlotPane15, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, "", 0);
+        SetLayoutSelfText(mSlotPane16, "", 0);
         PaneMatSetTevColors(mSlotPane16, &q3, &q4);
         PaneMatSetTevColors(mSlotPane17, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, "", 0);
+        SetLayoutSelfText(mSlotPane18, "", 0);
         PaneMatSetTevColors(mSlotPane18, &q3, &q4);
         PaneMatSetTevColors(mSlotPane19, &q1, &q2);
         }
@@ -4788,9 +4788,9 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para736", BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", member), 0);
     setLayoutTextBoxNumber(mpLayout, "txt_value700", stats->CActorParam_getActorLevel());
     setLayoutTextBoxNumber(mpLayout, "txt_value702", stats->CActorParam_getTotalCurrency());
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, hp1);
-    LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, hp2);
-    SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane3, BdatTouchStringCell("MNU_item", "name", 0x82), 0);
+    LayoutSetTextBoxInt(mSlotPane0, hp1);
+    LayoutSetTextBoxInt(mSlotPane2, hp2);
+    SetLayoutSelfText(mSlotPane3, BdatTouchStringCell("MNU_item", "name", 0x82), 0);
 
     // ---- stat sub-objects ----
     cf::CActorParam_UnkStruct3* stA = stats->CActorParam_getBaseStats();
@@ -4835,21 +4835,21 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             s32 atk2 = (s16)bar2 + CalcBonus2(member, (u16)e2.s2E, NULL);
             if (atk1 > atk2) atk1 = atk2;
             str.format("%d%s%d", atk1, BdatTouchStringCell("MNU_item", "name", 0xB), atk2);
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, str.c_str(), 0);
+            SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
         }
 
         // ---- numbers ----
         if (bar4 <= 0) bar4 = 1;
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, (s16)bar2);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, (s16)bar4);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, (s16)bar1);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, (s16)bar5);
-        LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, bar3);
+        LayoutSetTextBoxInt(mSlotPane4, (s16)bar2);
+        LayoutSetTextBoxInt(mSlotPane6, (s16)bar4);
+        LayoutSetTextBoxInt(mSlotPane8, (s16)bar1);
+        LayoutSetTextBoxInt(mSlotPane12, (s16)bar5);
+        LayoutSetTextBoxInt(mSlotPane14, bar3);
         char* percentSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
         str.format("%d%s", (s16)bar6, percentSuffix);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, str.c_str(), 0);
+        SetLayoutSelfText(mSlotPane16, str.c_str(), 0);
         str.format("%d%s", stA->field_55, percentSuffix);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, str.c_str(), 0);
+        SetLayoutSelfText(mSlotPane18, str.c_str(), 0);
 
         // ---- 20x color application ----
         GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
@@ -4891,7 +4891,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)e1) * (f32)(stA->field_20 + GetEffect(member, 0x21, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)e2) * (f32)(stA->field_20 + GetEffect(member, 0x21, arg2))));
             s16 d = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, nb);
+            LayoutSetTextBoxInt(mSlotPane8, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, d);
         }
 
@@ -4900,7 +4900,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)e1) * (f32)(stA->field_1C + GetEffect(member, 0x1, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)e2) * (f32)(stA->field_1C + GetEffect(member, 0x1, arg2))));
             dB = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, nb);
+            LayoutSetTextBoxInt(mSlotPane4, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, dB);
         }
 
@@ -4918,7 +4918,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)e1) * (f32)(agi + GetEffect(member, 0x41, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)e2) * (f32)(agi + GetEffect(member, 0x41, arg2))));
             s16 dC = (s16)(nb - pb);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, nb);
+            LayoutSetTextBoxInt(mSlotPane6, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dC);
         }
 
@@ -4930,9 +4930,9 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
             if (stats->CActorParam_getHp() > (f32)nb) {
-                LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, nb);
+                LayoutSetTextBoxInt(mSlotPane0, nb);
             }
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, nb);
+            LayoutSetTextBoxInt(mSlotPane2, nb);
             GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
             GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
@@ -4999,15 +4999,15 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 d4 = 0;
             }
             str.format("%d%s%d", atkB, BdatTouchStringCell("MNU_item", "name", 0xB), atkD);
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, str.c_str(), 0);
+            SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
             bool hide = arg5 == 0;
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, hide ? c_cur.s30 : c_new.s30);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, hide ? c_cur.s32 : c_new.s32);
+            LayoutSetTextBoxInt(mSlotPane12, hide ? c_cur.s30 : c_new.s30);
+            LayoutSetTextBoxInt(mSlotPane14, hide ? c_cur.s32 : c_new.s32);
             const char* unit = BdatTouchStringCell("MNU_item", "name", 0x80);
             str.format("%d%s", hide ? c_cur.s34 : c_new.s34, unit);
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, str.c_str(), 0);
+            SetLayoutSelfText(mSlotPane16, str.c_str(), 0);
             str.format("%d%s", (s32)stA->field_55 + (s32)d3, BdatTouchStringCell("MNU_item", "name", 0x80));
-            SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, str.c_str(), 0);
+            SetLayoutSelfText(mSlotPane18, str.c_str(), 0);
             // delta colors (5 rows)
             ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, dW);
             ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, d1);
@@ -5132,12 +5132,12 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 if (wc > wd) wc = wd;
                 attackDelta = wd - wb;
                 str.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
-                SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, str.c_str(), 0);
+                SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
             }
             // numbers
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, c_new.v[0]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.v[1]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, b14);
+            LayoutSetTextBoxInt(mSlotPane12, c_new.v[0]);
+            LayoutSetTextBoxInt(mSlotPane14, c_new.v[1]);
+            LayoutSetTextBoxInt(mSlotPane6, b14);
             // delta colors (4 rows)
             ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
             ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, d2);
@@ -5167,17 +5167,17 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             if (TestEquip(member, arg2)) eq2 = GetCondStatById(member, 0x30);
             GetEffect(member, 0x21, NULL);
             s16 bA = (0.01f * ((100.0f + (f32)stC->field_10 + (f32)eq2) * (f32)(stA->field_20 + GetEffect(member, 0x21, arg2))));
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, (s16)bA);
+            LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
             GetEffect(member, 0x1, NULL);
             s16 bB = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)eq2) * (f32)(stA->field_1C + GetEffect(member, 0x1, arg2))));
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, (s16)bB);
+            LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
             RoundHalfAway0(0.01f * (stB->field_10 * (f32)(stC->field_06 + (eq1 + GetEffect(member, 0x11, NULL)))));
             s16 nb = (stA->field_10 + (f32)RoundHalfAway0(0.01f * (stB->field_10 * (f32)(stC->field_06 + (eq2 + GetEffect(member, 0x11, arg2))))));
             if (nb > 9999) nb = 9999;
             if (stats->CActorParam_getHp() > (f32)nb) {
-                LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, nb);
+                LayoutSetTextBoxInt(mSlotPane0, nb);
             }
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, nb);
+            LayoutSetTextBoxInt(mSlotPane2, nb);
             // arm-type scaling of entry value pairs
             u8 arm1 = (u8)BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             switch (arm1) {
@@ -5281,12 +5281,12 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 s32 wd = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, arg2);
                 if (wc > wd) wc = wd;
                 str.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
-                SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, str.c_str(), 0);
+                SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
             }
             // numbers
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, c_new.v[0]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.v[1]);
-            LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, b14);
+            LayoutSetTextBoxInt(mSlotPane12, c_new.v[0]);
+            LayoutSetTextBoxInt(mSlotPane14, c_new.v[1]);
+            LayoutSetTextBoxInt(mSlotPane6, b14);
             // 20x color application (selected palette A8/B0/C8/D0)
             GXColorS10 q1 = itemBoxInfo_slotValueTop;
             GXColorS10 q2 = itemBoxInfo_slotValueBottom;
@@ -5319,32 +5319,32 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
         GXColorS10 q2 = itemBoxInfo_slotValueBottom;
         GXColorS10 q3 = itemBoxInfo_nameValueTop;
         GXColorS10 q4 = itemBoxInfo_nameValueBottom;
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane0, "", 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane2, "", 0);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane3, "", 0);
+        SetLayoutSelfText(mSlotPane0, "", 0);
+        SetLayoutSelfText(mSlotPane2, "", 0);
+        SetLayoutSelfText(mSlotPane3, "", 0);
         PaneMatSetTevColors(mSlotPane1, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane4, "", 0);
+        SetLayoutSelfText(mSlotPane4, "", 0);
         PaneMatSetTevColors(mSlotPane4, &q3, &q4);
         PaneMatSetTevColors(mSlotPane5, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane6, "", 0);
+        SetLayoutSelfText(mSlotPane6, "", 0);
         PaneMatSetTevColors(mSlotPane6, &q3, &q4);
         PaneMatSetTevColors(mSlotPane7, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane8, "", 0);
+        SetLayoutSelfText(mSlotPane8, "", 0);
         PaneMatSetTevColors(mSlotPane8, &q3, &q4);
         PaneMatSetTevColors(mSlotPane9, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, "", 0);
+        SetLayoutSelfText(mSlotPane10, "", 0);
         PaneMatSetTevColors(mSlotPane10, &q3, &q4);
         PaneMatSetTevColors(mSlotPane11, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane12, "", 0);
+        SetLayoutSelfText(mSlotPane12, "", 0);
         PaneMatSetTevColors(mSlotPane12, &q3, &q4);
         PaneMatSetTevColors(mSlotPane13, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane14, "", 0);
+        SetLayoutSelfText(mSlotPane14, "", 0);
         PaneMatSetTevColors(mSlotPane14, &q3, &q4);
         PaneMatSetTevColors(mSlotPane15, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, "", 0);
+        SetLayoutSelfText(mSlotPane16, "", 0);
         PaneMatSetTevColors(mSlotPane16, &q3, &q4);
         PaneMatSetTevColors(mSlotPane17, &q1, &q2);
-        SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, "", 0);
+        SetLayoutSelfText(mSlotPane18, "", 0);
         PaneMatSetTevColors(mSlotPane18, &q3, &q4);
         PaneMatSetTevColors(mSlotPane19, &q1, &q2);
         }

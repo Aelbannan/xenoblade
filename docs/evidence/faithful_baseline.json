@@ -327,7 +327,7 @@
   "main/kyoshin/action/CActParamData": 50,
   "main/kyoshin/cf/CActParamAnimGame": 104,
   "main/kyoshin/cf/CArtsParam": 14,
-  "main/kyoshin/cf/CBattleManager": 35,
+  "main/kyoshin/cf/CBattleManager": 31,
   "main/kyoshin/cf/CCharEffect": 2,
   "main/kyoshin/cf/CHelpManager": 1,
   "main/kyoshin/cf/CInfoCf": 1,

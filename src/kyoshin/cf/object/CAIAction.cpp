@@ -328,8 +328,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
 
             u16 flags = s->entry.flags;
             if (!(flags & 2) || (flags & 4) || s->unk14 < -15.0f) {
-                s32 kind = s->unk1C;
-                if ((6 <= kind && kind <= 12) || ((flags & 4) && kind != 3)) {
+                if ((s->unk1C >= 6 && s->unk1C <= 12) || ((flags & 4) && s->unk1C != 3)) {
                     ring.queue.erase(i);
                     i--;
                     continue;
@@ -646,17 +645,13 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
     }
 
-    // Final dispatch on the action class byte (result byte 0xD). Retail lowers
-    // this compare tree with cmplwi, which Switch.c only emits for a selector
-    // narrower than 4 bytes and unsigned; the front end always promotes the
-    // selector to int, so every probed spelling gives cmpwi (open residual).
-    switch (out->entry.b9) {
-    case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43:
-    case 0x44: case 0x45: case 0x46: case 0x47: case 0x48:
+    // Final dispatch on the action class byte (result byte 0xD): an else-if
+    // ladder on the u8, which MWCC lowers to an unsigned (cmplwi) compare tree.
+    if ((0x3F <= out->entry.b9 && out->entry.b9 <= 0x48)) {
         return 1;
-    case 1:
+    } else if (out->entry.b9 == 0x1) {
         return 1;
-    case 0x35: {
+    } else if (out->entry.b9 == 0x35) {
         cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)out->unk00));
         if (obj != 0 && !(obj->unk64 & 2))
             return 0;
@@ -665,8 +660,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 100)
             return 0;
         return !aiTouchBitClear(0x335f);
-    }
-    case 0x36: case 0x37: {
+    } else if (out->entry.b9 == 0x36 || out->entry.b9 == 0x37) {
         cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)out->unk00));
         if (obj != 0 && !(obj->unk64 & 2))
             return 0;
@@ -675,8 +669,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (aiProbeStatus(obj, 0x1A))
             return 0;
         return !aiTouchBitClear(0x335f);
-    }
-    case 0x3D: case 0x3E:
+    } else if (out->entry.b9 == 0x3D || out->entry.b9 == 0x3E) {
         if (mOwner->unk64 & 2)
             return 0;
         if (out->entry.b9 == 0x3D && mOwner->CBattleState_isStatusActive(0x111))
@@ -686,7 +679,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (mOwner->CBattleState_isStatusActive(0x117))
             return 0;
         return 1;
-    case 0x38: case 0x3A: case 0x3B: case 0x3C:
+    } else if (out->entry.b9 == 0x38 || (0x3A <= out->entry.b9 && out->entry.b9 <= 0x3C)) {
         if (!(mOwner->unk64 & 2))
             return 0;
         if (out->entry.b9 == 0x3B) {
@@ -697,22 +690,19 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
         }
         return 1;
-    case 0x27: case 0x28: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D:
-    case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
-    case 0x53:
+    } else if ((0x27 <= out->entry.b9 && out->entry.b9 <= 0x34) || out->entry.b9 == 0x53) {
         if (!mOwner->CBattleState_isStatusActive(6))
             return 1;
-        break;
-    case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F: case 0x50:
+    } else if ((0x49 <= out->entry.b9 && out->entry.b9 <= 0x50)) {
         return 1;
-    case 0x51: case 0x52:
+    } else if (out->entry.b9 == 0x51 || out->entry.b9 == 0x52) {
         return 1;
-    case 2: case 3: case 0x54: case 0x55:
+    } else if (out->entry.b9 == 0x2 || out->entry.b9 == 0x3 || out->entry.b9 == 0x54 || out->entry.b9 == 0x55) {
         if (mOwner->CBattleState_isStatusActive(0xCA))
             return 0;
         out->unk12 = -1;
         return 1;
-    case 0x56: case 0x57: case 0x58: {
+    } else if ((0x56 <= out->entry.b9 && out->entry.b9 <= 0x58)) {
         // Attack-slot pick with parameter fetch.
         if (mOwner->CBattleState_isStatusActive(0xCA))
             return 0;
@@ -722,9 +712,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             out->unk12 = idx;
             return 1;
         }
-        break;
-    }
-    case 4: {
+    } else if (out->entry.b9 == 0x4) {
         // Vision exclusion sweep + arts-slot lottery with power gates.
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (vision != 0 && !(mOwner->unk64 & 2)
@@ -783,10 +771,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 1;
             }
         }
-        break;
-    }
-    case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17: case 0x18:
-    case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x1F: case 0x20: {
+    } else if ((0x11 <= out->entry.b9 && out->entry.b9 <= 0x20)) {
         // Scan the arts list for a category match, then the full gate chain.
         if (mOwner->CBattleState_isStatusActive(0xC))
             return 0;
@@ -813,7 +798,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (ArtsGateClear(param, mOwner, 0x200) == 0)
                 return 0;
             if (!mOwner->CBattleState_isStatusActive(0x2F)) {
-                if (!(param->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB))
+                if (!((int)param->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB))
                     && param->unk80 - out->unk14 > 0.0f)
                     return 0;
             }
@@ -834,9 +819,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             return 1;
         }
-        break;
-    }
-    case 5: {
+    } else if (out->entry.b9 == 0x5) {
         // State probe + arts row 2 parameter fetch.
         if (!aiProbeStatus(mOwner, 6))
             return 0;
@@ -847,8 +830,6 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             mOwner->CActorParam_getArtsSet()->getArtsParamRC2(2, idx);
             return 1;
         }
-        break;
-    }
     }
     return 0;
 }
@@ -1277,8 +1258,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                                 continue;
                             }
                         }
-                        if (in->entry.b9 != 0x5A || p->unk3C == 1 || p->unk3C == 2)
-                            { *bp++ = i; n++; }
+                        // CAttackParam's u16 kind fields compare as int (cmpwi), as in
+                        // CBattleManager; the skip form keeps the two compares unfolded.
+                        if (in->entry.b9 == 0x5A && (int)p->unk3C != 1 && (int)p->unk3C != 2)
+                            continue;
+                        *bp++ = i;
+                        n++;
                     }
                     if (n != 0) {
                         int col = buf[aiLottery(n * 100)];
@@ -1307,9 +1292,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                             && getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk34
                                    > mOwner->CActorParam_getArtsGauge())
                             continue;
-                        if (getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C == 1
-                            || getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C == 2)
-                            { *bp++ = i; n++; }
+                        if ((int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 1
+                            && (int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 2)
+                            continue;
+                        *bp++ = i;
+                        n++;
                     }
                     if (n != 0) {
                         int col = buf[aiLottery(n * 100)];
@@ -1353,7 +1340,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CAttackParam* arts = in->unk18;
-        if (arts->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+        if ((int)arts->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
             in->unk1C = 6;
             return 0;
         }
@@ -1373,7 +1360,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (isBattleEventKind3(in->unk18->unk48)) {
             if (mOwner->unk1528 == in->unk18->unk48)
                 return 1;
-        } else if (in->unk18->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB)) {
+        } else if ((int)in->unk18->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB)) {
             return 1;
         }
         if (mOwner->CBattleState_isStatusActive(0xCB)) {
@@ -1386,12 +1373,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         }
         if (mOwner->CBattleState_isStatusActive(0xC)) {
             u32 f = in->unk18->unk78;
-            if ((f & 0x40000000) && !(f & 0x80000000) && !(f & 0x4000)) {
+            if ((f & 0x40000000) && !(f & 0x80004000)) {
                 in->unk1C = 0xA;
                 return 0;
             }
         }
-        if (in->unk18->unk5C != 2) {
+        if ((int)in->unk18->unk5C != 2) {
             if (!ArtsGateClear(in->unk18, mOwner, 0x20)) {
                 in->unk1C = 4;
                 return 0;
@@ -1423,7 +1410,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         }
         CAttackParam* p = in->unk18;
         if (!mOwner->CBattleState_isStatusActive(0x2F)
-            && !(p->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB))
+            && !((int)p->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB))
             && !(in->entry.flags & 0x1000) && p->unk80 > 0.0f) {
             in->unk1C = 0xB;
             return 0;
@@ -1475,7 +1462,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             in->unk1C = 6;
             return 0;
         }
-        if (in->unk18->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
+        if ((int)in->unk18->unk5C != 4 && obj->CActorParam_isBattleLocked()) {
             in->unk1C = 6;
             return 0;
         }

@@ -107,6 +107,11 @@ namespace cf {
             return mFlagsArray[0].flags & bit;
         }
 
+        // One bit of the second flag word.
+        bool testFlag1(u32 bit) const {
+            return mFlagsArray[1].flags & bit;
+        }
+
         // Damage-display type of the hit, from its flags.
         u32 getDamageType() const {
             u32 type = 0;

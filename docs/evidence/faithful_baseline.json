@@ -494,7 +494,6 @@
   "main/monolib/src/device/CDeviceGX": 6,
   "main/monolib/src/device/CDeviceVI": 6,
   "main/monolib/src/device/CGXCache": 35,
-  "main/monolib/src/effect/CETrail": 30,
   "main/monolib/src/effect/CETrailLight": 28,
   "main/monolib/src/effect/code_804C8684": 3,
   "main/monolib/src/effect/code_804C8718": 29,

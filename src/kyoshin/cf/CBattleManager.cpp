@@ -3565,7 +3565,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
         }
     }
 
-    if (move->mFlagsArray[0].flags & 0x1) {
+    if (move->testFlag(cf::CActorParam_UnkStruct1::FLAG_BIT_0)) {
         f32 f26 = 1.0f;
 
         if (target->CBattleState_isStatusActive(0xF7) && target->CfObjectActor_sharesMoveFlags(attacker) == 0) {
@@ -4075,7 +4075,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
         // ====================================================================
         // PATH B -- field_74 bits 2/3 (0x63A0..0x6C6C)
         // ====================================================================
-        if ((move->mFlagsArray[0].flags & 0x4) || (move->mFlagsArray[0].flags & 0x8)) {
+        if (move->testFlag(cf::CActorParam_UnkStruct1::FLAG_BIT_2) || move->testFlag(cf::CActorParam_UnkStruct1::FLAG_BIT_3)) {
             localMove = *move;
             s32 attackerKind = 0;
 
@@ -4099,7 +4099,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
 
             BtlDmg_SetField779(0);
             BtlDmg_SetByte778(0);
-            if (move->mFlagsArray[0].flags & 0x8) {
+            if (move->testFlag(cf::CActorParam_UnkStruct1::FLAG_BIT_3)) {
                 BtlDmg_SetDamageType(8);
             } else {
                 BtlDmg_SetDamageType(4);
@@ -4179,7 +4179,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
             SysWinLog_TickCounter0B(attacker);
             CCharVoiceMan_TickPlayerVoiceCount(attacker);
         } else {
-            if (move->mFlagsArray[1].flags & 0x00000800) {
+            if (move->testFlag1(0x800)) {
                 localMove = *move;                    // 0x6AF4
             }
             // else: localMove keeps the prologue zeroed value (0x6AE8 -> 0x6C6C)

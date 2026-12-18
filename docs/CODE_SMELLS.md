@@ -49,19 +49,19 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13087 | 2046020 |
-| **clean** | 5459 | 894364 |
-| accepted but dirty | 2095 | 441552 |
-| accepted, body unlocated | 5533 | 710104 |
+| accepted | 13093 | 2047008 |
+| **clean** | 5462 | 894616 |
+| accepted but dirty | 2096 | 441628 |
+| accepted, body unlocated | 5535 | 710764 |
 
-- Clean TUs (every target clean): **72** / 671
+- Clean TUs (every target clean): **73** / 671
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
 | void* | 857 |
-| extC-def | 595 |
+| extC-def | 596 |
 | reint-cast | 505 |
 | self | 215 |
 | pseudo-member | 178 |

@@ -863,15 +863,13 @@ void CLibCriStreamingPlay::onException() {
 // calcStreamBufferSize - Calculate buffer size for stream.
 // Retail entry takes the channel flag directly in r3 (see also func_8045B5AC).
 int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
-    // Channel count: 1 when ch is non-zero (AHX/mono flag), else 2.
     int neg = -ch;
     ch = neg | ch;
-    u32 t = ((ch >> 31) + 2) * 25000;
-    u32 b = t * (sStreamSampleRate / 1000);
-    u32 c = b / 44;
-    u32 d = c * 6;
-    u32 e = (d + 0x800) & ~0x7FFu;
-    return (int)(e + (u32)(((ch >> 31) + 2) * 24768) + 100);
+    int n1 = ch >> 31;
+    n1 += 2;
+    u32 f = ((ch >> 31) + 2) * 24768;
+    u32 e = ((((((n1 * 25000) * (sStreamSampleRate / 1000)) / 44) * 6) + 0x800) & ~0x7FFu);
+    return (int)(e + f + 100);
 }
 
 // isStreamPaused - Check if stream is playing/paused.

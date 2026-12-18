@@ -5,10 +5,15 @@
 #include "monolib/util/reslist.hpp"
 
 struct CNameSource;
-namespace cf { class CfObjectActor; }
+namespace cf { class CfObjectActor; class CfObjectEne; }
 
 // Queue a parts-change spawn for `id` into `slot` (CPartsChange.cpp).
 extern "C" s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot);
+// Run the pending collection update for a ready enemy, then drop it from the
+// live manager (CPartsChange.cpp).
+// Drop an enemy from the live manager (`flags` is unused; callers pass 1).
+extern "C" void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
+extern "C" void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
 struct BdatFileData;
 
 // One spawn-point record of the parts-change manager (0x4C bytes): its

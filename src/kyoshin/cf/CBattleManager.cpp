@@ -288,7 +288,6 @@ extern f32 lbl_80666DD8; // 0.001f
 // Performs battle cleanup: chain maintenance, enum list iteration with virtual calls,
 // actor list flag updates, and action cleanup.
 // Retail linker names for helpers called from CBattleManager::refreshChainEnum / CBattleManager::onActorsEmpty.
-extern "C" void CPartsChange_ResetBattleEntry(void*, u32, u32);
 
 // (.data absorb deleted: typified above as B080/B110/B784/B790 +
 // switch-slot reservations; the MWCC vtable run closes the section.)
@@ -675,56 +674,26 @@ namespace cf {
     }
 }
 
-// Searches for a matching value in this->field_B8 entries and this->+8 array.
-// Returns 1 if field_78 bit 0 is clear, or if a matching non-zero element is
-// found without a live actor bound to it. Returns 0 otherwise.
+// A move block is free when its flag-1 bit 0 is clear, or when its parent move
+// (unkB8) no longer has a live participant of its own and the block's first
+// non-empty participant id is the block's own id.
 s32 findFreeBattleSlot(cf::CActorParam_UnkStruct1* obj) {
     s32 result = 0;
-    s32 i;
-    u8* p;
-    u32* kp;
-    u32* entryBase;
-    // Retail 0x800D880C shape notes: the 16-word scan is a counted loop that
-    // MWCC unrolls 8x into a two-trip CTR loop, keeping the dead induction
-    // update (li r4,0 / addi r4,r4,7). The key cursor (kp) and the byte scan
-    // cursor (p) stay distinct locals so the match flag lands in r0; the
-    // loop-exit goto keeps that r0 allocation (see MWCC_PATTERNS
-    // "Counted loop unrolls to CTR + dead induction counter"). The second
-    // pass keeps the obj+j*4 entry temp (e) for the retail rlwinm/add shape.
-    // kp mirrors entryBase (fixed key base); p is the advancing scan cursor.
-    // i is the counted-loop index MWCC converts to CTR (dead update kept).
-    // s holds the per-check scan word so the scan side loads first.
-
-    // If bit 0 of field_78 is clear, report 1
     if ((obj->mFlagsArray[1].flags & 1) == 0) {
         result = 1;
     } else {
-        entryBase = (u32*)obj->unkB8;
-        if (entryBase != nullptr) {
-            u32 found;
-            kp = entryBase;
-            p = (u8*)entryBase;
-            for (i = 0; i < 16; i++) {
-                u32 s = *(u32*)(p + 8);
-                if (s == kp[1]) { found = 1; goto out; }
-                p += 4;
-            }
-            found = 0;
-        out:
-            if (!found || findObjectById((s32)kp[1]) == 0) {
-                // Second pass: walk the u32 array at obj+8 (up to 16 entries); stop at
-                // the first non-zero word and report whether it equals obj->unk4.
-                {
-                    u8* scan = (u8*)obj;
-                    for (s32 j = 0; j < 16; j++) {
-                        if (*(u32*)(scan + 8) != 0) {
-                            u8* e = (u8*)obj + j * 4;
-                            if (*(u32*)(e + 8) == obj->unk4) {
-                                result = 1;
-                            }
-                            break;
+        cf::CActorParam_UnkStruct1* parent = obj->unkB8;
+        if (parent != nullptr) {
+            if (!parent->hasParticipant() || findObjectById((s32)parent->unk4) == 0) {
+                // The first non-empty participant slot decides: free when it
+                // holds the block's own id.
+                for (s32 j = 0; j < 16; j++) {
+                    if (obj->unk8[j] != 0) {
+                        u32 id = obj->unk8[j];
+                        if (id == obj->unk4) {
+                            result = 1;
                         }
-                        scan += 4;
+                        break;
                     }
                 }
             }
@@ -1461,7 +1430,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     }
 
     if (actor->CActorParam_getStatusTable() != 0) {
-        if (findFreeBattleSlot((cf::CActorParam_UnkStruct1*)sub) != 0) {
+        if (findFreeBattleSlot(sub) != 0) {
             cf::CActorParamStatusTable* skill3 = actor->CActorParam_getStatusTable();
             if (Counter_TestBit(skill3, 0x3C) != 0) {
                 if (sub->mFlagsArray[1].flags & 0x800) {
@@ -5171,7 +5140,8 @@ void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 ar
             cf::CfObjectActor* obj = *it;
             if (obj != target && obj->CActorParam_isBattleLocked() == 0) {
                 if (checkId == 1) {
-                    if ((void*)static_cast<cf::CfObjectMove&>(*obj).CObjectParam_getSelfObjectId() == (void*)id) {
+                    u32 selfId = obj->CObjectParam_getSelfObjectId();
+                    if (selfId == id) {
                         obj->CActorParam_addHate(target, (f32)arg2, (f32)arg3, (f32)arg4);
                     }
                 } else {
@@ -5185,7 +5155,8 @@ void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 ar
             cf::CfObjectActor* obj = *it;
             if (obj != target && obj->CActorParam_isBattleLocked() == 0) {
                 if (checkId == 1) {
-                    if ((void*)static_cast<cf::CfObjectMove&>(*obj).CObjectParam_getSelfObjectId() == (void*)id) {
+                    u32 selfId = obj->CObjectParam_getSelfObjectId();
+                    if (selfId == id) {
                         obj->CActorParam_addHate(target, (f32)arg2, (f32)arg3, (f32)arg4);
                     }
                 } else {

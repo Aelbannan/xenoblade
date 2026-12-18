@@ -6,6 +6,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/code_800B06A4.hpp"  // lookupCA0By45C0
 #include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -217,7 +218,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->unk8C_3);
         cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-        CPartsChange_ResetBattleEntry(mActor, doReset, ((mActor->unk3374 >> 5) & 1) ^ 1);
+        CPartsChange_ResetBattleEntry(static_cast<cf::CfObjectEne*>(mActor), doReset, ((mActor->unk3374 >> 5) & 1) ^ 1);
     }
 
     // Death id 0x968: refresh every tracked unit in the enum list.

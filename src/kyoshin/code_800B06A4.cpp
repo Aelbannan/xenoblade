@@ -42,6 +42,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* obj, const char* c
 #include <kyoshin/cf/CfGameManager.hpp>
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 extern u32 gEventSequenceFlags;
 void* findObjectById(int id);
 
@@ -55,8 +56,6 @@ extern "C" void CfRes_initHighGrid();
 void CfRes_tickIfFlagged(void* obj);
 int CfRes_hashIndex11(void* obj, int a);
 extern "C" s32 CPartsChange_FindVoiceIndex(void* voice, u32 key);
-extern "C" void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
-extern "C" void CPartsChange_TeardownContainer(void* container, int flags);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CollObjTestResIdReady(void* item);
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* obj);
@@ -1347,8 +1346,8 @@ void* lookupCA0ById(u32 id) {
 // us-800b9380 - lookupCA0By45C0
 // Same singleton pattern as lookupCA0ById, but reads a u16 from
 // this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
-extern "C" void* lookupCA0By45C0(UnkClass_805764CC* obj) {
-    u16 id = obj->field_0x45C0;
+extern "C" void* lookupCA0By45C0(cf::CfObjectEne* obj) {
+    u16 id = obj->field_0x45c0;
     void* result = NULL;
 
     if (sFactoryMgrInitialized == 0) {
@@ -3067,10 +3066,7 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
         CfRes_decResRefByHandle(obj->getDataIndex());
     } else if (cfCam_getBit2_64(obj)) {
         // Recover the enclosing container (obj sits at +0x3E9C within it).
-        UnkClass_805764CC* container = (UnkClass_805764CC*)obj;
-        if (container != 0) {
-            container = (UnkClass_805764CC*)((u8*)container - 0x3e9c);
-        }
+        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
         int flag = 0;
         if (((IDispB4CA0*)obj)->unkAF() != 0 || testObj6Cbit27((u8*)obj) != 0) {
             flag = 1;

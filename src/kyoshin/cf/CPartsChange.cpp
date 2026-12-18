@@ -1904,33 +1904,32 @@ int CPartsChange_CountListNodes(u8* list) {
 }
 
 // 0x58: drop the container from the live manager (unlink + count-0 delete).
-extern "C" void CPartsChange_TeardownContainer(u8* obj) {
-    if (obj == 0) return;
+extern "C" void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags) {
+    if (ene == 0) return;
     if (spPartsActorTable == 0) return;
-    spPartsActorTable->RemoveBattleEntry(asActor(obj));
-    spPartsActorTable->ReleaseEntryWithDrop(asActor(obj), 0, 0);
+    spPartsActorTable->RemoveBattleEntry(ene);
+    spPartsActorTable->ReleaseEntryWithDrop(ene, 0, 0);
 }
 
 // 0xC8: only when a live manager exists and the object reports ready (its
 // 0x2bc virtual, or the +0x3F08 bit 27): run the pending collection update,
 // then drop the container from the manager.
-extern "C" void CPartsChange_ResetBattleEntry(u8* obj, u32 a, u32 b) {
-    if (obj == 0) return;
+extern "C" void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
+    if (ene == 0) return;
     if (spPartsActorTable == 0) return;
     bool flag = false;
-    if (asActor(obj)->CActorParam_isBattleLocked() ||
-        (asActor(obj)->field_0x6C & 0x08000000) != 0) {
+    if (ene->CActorParam_isBattleLocked() || (ene->field_0x6C & 0x08000000) != 0) {
         flag = true;
     }
     if (flag) {
-        u16 v = reinterpret_cast<CfObjectPcTailView*>(obj)->field_45C8;
+        u16 v = ene->field_0x45c8;
         if (v != 0) {
             CPartsChange_UpdateCollectionState((u8*)(u32)v);
-            reinterpret_cast<CfObjectPcTailView*>(obj)->field_45C8 = 0;
+            ene->field_0x45c8 = 0;
         }
     }
-    spPartsActorTable->RemoveBattleEntry(asActor(obj));
-    spPartsActorTable->ReleaseEntryWithDrop(asActor(obj), (int)a, (int)b);
+    spPartsActorTable->RemoveBattleEntry(ene);
+    spPartsActorTable->ReleaseEntryWithDrop(ene, (int)a, (int)b);
 }
 
 // 0x17C: spawn the item-drop actor for `id` unless it is already in the

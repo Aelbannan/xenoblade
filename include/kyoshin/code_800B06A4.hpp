@@ -590,6 +590,9 @@ struct Func4CA0Sub {
 };
 
 extern "C" void* findObjB28ById(s32 id);
+namespace cf { class CfObjectEne; }
+// The parts-change work slot of an enemy's spawn id (field_0x45c0).
+extern "C" void* lookupCA0By45C0(cf::CfObjectEne* ene);
 
 // Object walked by findObjB28ById / findObjB48ById (u16 id at +0x8C).
 struct B8B94Obj {

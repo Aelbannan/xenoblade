@@ -2215,20 +2215,17 @@ int getFadeMenu();
 extern "C" int isFadeActive();
 int ItemEx_HasInstance();
 extern "C" int UIWin_HasPendingUpdate() {
-    WindowNode* node;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return 0;
     }
-    for (node = inst->mWindowList1.mStartNodePtr->mNext;
-         node != inst->mWindowList1.mStartNodePtr; node = node->mNext) {
-        if (node->mItem->mField67 != 0) {
+    for (WindowIter it = inst->mWindowList1.begin(); it != inst->mWindowList1.end(); ++it) {
+        if ((*it)->mField67 != 0) {
             return 1;
         }
     }
-    for (node = inst->mWindowList2.mStartNodePtr->mNext;
-         node != inst->mWindowList2.mStartNodePtr; node = node->mNext) {
-        if (node->mItem->mField67 != 0) {
+    for (WindowIter it = inst->mWindowList2.begin(); it != inst->mWindowList2.end(); ++it) {
+        if ((*it)->mField67 != 0) {
             return 1;
         }
     }

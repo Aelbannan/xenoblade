@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13145 | 2054484 |
+| accepted | 13146 | 2054684 |
 | **clean** | 5469 | 891424 |
-| accepted but dirty | 2112 | 443948 |
+| accepted but dirty | 2113 | 444148 |
 | accepted, body unlocated | 5564 | 719112 |
 
 - Clean TUs (every target clean): **74** / 672
@@ -61,7 +61,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 862 |
-| extC-def | 603 |
+| extC-def | 604 |
 | reint-cast | 507 |
 | self | 220 |
 | pseudo-member | 180 |
@@ -85,7 +85,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CfCam.cpp | 66 | 8372 | 11 | 1340 |
 | src/kyoshin/CUICfManager.cpp | 43 | 8192 | 17 | 4392 |
 | src/kyoshin/CCol6System.cpp | 21 | 8052 | 19 | 12520 |
-| src/kyoshin/CUIWindowManager.cpp | 35 | 7496 | 8 | 496 |
+| src/kyoshin/CUIWindowManager.cpp | 36 | 7696 | 8 | 496 |
 | src/kyoshin/cf/CfRes.cpp | 79 | 7088 | 53 | 4836 |
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 12 | 6344 | 5 | 1628 |
 | src/kyoshin/menu/CMenuBattleCommu.cpp | 5 | 6332 | 5 | 664 |

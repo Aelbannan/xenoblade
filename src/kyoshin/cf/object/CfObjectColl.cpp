@@ -500,11 +500,8 @@ void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* coll, ml::CVec3* a, const ml::
 // +0x150 and write the result through the out pointer.
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll) {
     float s = coll->field_0x150;
-    ml::CVec3* b = &coll->mLerpEnd;
-    ml::CVec3* a = &coll->mLerpStart;
-    ml::CVec3 diff = *b - *a;
-    ml::CVec3 step = diff * s;
-    out->set(step + *a);
+    ml::CVec3 step = (coll->mLerpEnd - coll->mLerpStart) * s;
+    ml::CVec3::add(*out, step, coll->mLerpStart);
 }
 
 // Sum of the coll object's two stored vectors; written as an inlinable

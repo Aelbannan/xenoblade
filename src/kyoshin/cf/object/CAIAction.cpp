@@ -833,16 +833,12 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     }
     return 0;
 }
-// Ticket draw over n weighted entries (100 tickets each).
+// Ticket draw over n weighted entries (100 tickets each). The parameter is
+// reassigned, so the inliner gives it its own local: retail computes the
+// ticket count into a saved register before the rand() call.
 static inline int aiLottery(int tickets) {
-    return rand() % tickets / 100;
-}
-
-// Aim point of an object: its 0x64 position sample when it has one,
-// otherwise one unit above its position.
-static inline void aiAimPoint(ml::CVec3& out, cf::CfObjectActor* obj) {
-    nw4r::math::MTX34* m = obj->CfObject_getPosSample(0x64);
-    out.set(m ? ml::CVec3(m->_03, m->_13, m->_23) : ml::CVec3(*obj->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)));
+    tickets = rand() % tickets;
+    return tickets / 100;
 }
 
 // Checks whether the queued action (class tag at byte 0xD) can run now,
@@ -1111,8 +1107,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 return 0;
             }
         }
-        ml::CVec3* self = mOwner->CfObject_getPosVector();
-        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
         PSVECMag(d);
         f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
         f32 angle = dir - mOwner->CfObject_getMoveHeadAngle();
@@ -1176,8 +1171,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 return 0;
             }
         }
-        ml::CVec3* self = mOwner->CfObject_getPosVector();
-        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
         f32 dist = PSVECMag(d);
         f32 dir = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
         f32 angle = dir - mOwner->CfObject_getMoveHeadAngle();
@@ -1288,10 +1282,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         if (in->entry.b9 == 0xE && !mOwner->CBattleState_isStatusActive(0x2F)
                             && getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk80 > 0.0f)
                             continue;
-                        if (!mOwner->CBattleState_isStatusActive(0x31)
-                            && getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk34
-                                   > mOwner->CActorParam_getArtsGauge())
-                            continue;
+                        if (!mOwner->CBattleState_isStatusActive(0x31)) {
+                            s16 cost = getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk34;
+                            if (cost > mOwner->CActorParam_getArtsGauge())
+                                continue;
+                        }
                         if ((int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 1
                             && (int)getArtsParamAtCnt(mOwner->CActorParam_getArtsSet(), i)->unk3C != 2)
                             continue;
@@ -1358,7 +1353,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             && isBattleEventKind3(in->unk18->unk48))
             return 0;
         if (isBattleEventKind3(in->unk18->unk48)) {
-            if (mOwner->unk1528 == in->unk18->unk48)
+            if (in->unk18->unk48 == mOwner->unk1528)
                 return 1;
         } else if ((int)in->unk18->unk48 == 0xEB && mOwner->CBattleState_isStatusActive(0xEB)) {
             return 1;
@@ -1383,14 +1378,21 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 in->unk1C = 4;
                 return 0;
             }
-            ml::CVec3* self = mOwner->CfObject_getPosVector();
-            ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+            ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
             f32 dist = PSVECMag(d);
             if (in->unk18->unk78 & 0x10000) {
+                // Aim points: each actor's 0x64 position sample when it has
+                // one, otherwise one unit above its position. Written out, not
+                // an inline helper: retail reloads mOwner for its second call,
+                // which an inline argument (held in a temp) cannot give.
                 ml::CVec3 from;
-                aiAimPoint(from, mOwner);
+                nw4r::math::MTX34* mf = mOwner->CfObject_getPosSample(0x64);
+                from.set(mf ? ml::CVec3(mf->_03, mf->_13, mf->_23)
+                            : ml::CVec3(*mOwner->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)));
                 ml::CVec3 to;
-                aiAimPoint(to, obj);
+                nw4r::math::MTX34* mt = obj->CfObject_getPosSample(0x64);
+                to.set(mt ? ml::CVec3(mt->_03, mt->_13, mt->_23)
+                          : ml::CVec3(*obj->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)));
                 if (ScnRes_SegQueryForward_E348(&from, &to, 0x44A05, 0, 0)) {
                     ml::CVec3 hit;
                     ScnRes_CopyEntryHead(&hit, 0);
@@ -1420,7 +1422,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         if (!mOwner->CBattleState_isStatusActive(0x31)) {
-            if (p->unk34 > mOwner->CActorParam_getArtsGauge()) {
+            s16 cost = p->unk34;
+            if (cost > mOwner->CActorParam_getArtsGauge()) {
                 in->unk1C = 8;
                 return 0;
             }
@@ -1478,13 +1481,14 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             in->unk1C = 4;
             return 0;
         }
-        ml::CVec3* self = mOwner->CfObject_getPosVector();
-        ml::CVec3 d = *obj->CfObject_getPosVector() - *self;
+        ml::CVec3 d = *obj->CfObject_getPosVector() - *mOwner->CfObject_getPosVector();
         PSVECMag(d);
-        if (!mOwner->CBattleState_isStatusActive(0x31)
-            && in->unk18->unk34 > mOwner->CActorParam_getArtsGauge()) {
-            in->unk1C = 8;
-            return 0;
+        if (!mOwner->CBattleState_isStatusActive(0x31)) {
+            s16 cost = in->unk18->unk34;
+            if (cost > mOwner->CActorParam_getArtsGauge()) {
+                in->unk1C = 8;
+                return 0;
+            }
         }
         return 1;
     }

@@ -56,6 +56,18 @@ public:
     /* 0x4E */ u8 mSlotStates[8];
     /* 0x56 */ u8 mDataFlag;
     /* 0x57 */ u8 mIsActive;
+
+    enum State {
+        CRYSTAL_LIST_STATE_IDLE = 0,
+        CRYSTAL_LIST_STATE_WAIT_ANIM1 = 1,
+        CRYSTAL_LIST_STATE_WAIT_ANIM2 = 2,
+        CRYSTAL_LIST_STATE_POLL_SLOTS = 3,
+        CRYSTAL_LIST_STATE_REWIND_ANIM2 = 4,
+        CRYSTAL_LIST_STATE_REWIND_ANIM1 = 5,
+        CRYSTAL_LIST_STATE_WAIT_ANIM3 = 6,
+        CRYSTAL_LIST_STATE_REWIND_ANIM3 = 7,
+        CRYSTAL_LIST_STATE_WAIT_ANIM4 = 8
+    };
 };
 
 // Free state helpers defined in CMCCrystalList.cpp.

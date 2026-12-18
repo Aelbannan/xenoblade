@@ -142,6 +142,15 @@ public:
     void renderTalkRows();
     void moveTalkCursor();
     void rebuildTalkList();
+
+    enum State {
+        KIZUNA_TALK_STATE_IDLE = 0,
+        KIZUNA_TALK_STATE_OPEN_A = 1,
+        KIZUNA_TALK_STATE_OPEN_B = 2,
+        KIZUNA_TALK_STATE_SHOWN = 3,
+        KIZUNA_TALK_STATE_CLOSE_A = 4,
+        KIZUNA_TALK_STATE_CLOSE_B = 5
+    };
 };
 
 // File-scope data owned by kyoshin/CKizunaTalkList.cpp (retail .sbss).

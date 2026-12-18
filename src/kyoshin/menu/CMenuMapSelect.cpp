@@ -69,7 +69,7 @@ CMenuMapSelect* CMenuMapSelect::sInstance;
 // same function as the factory, so the constructor is defined inline here and
 // is folded into create().
 inline CMenuMapSelect::CMenuMapSelect(CProcess* parentRef)
-    : mParent(parentRef), mBgTex(0), mTitleAHelp(0, 0), mState(0), mTimer(0.0f) {}
+    : mParent(parentRef), mBgTex(0), mTitleAHelp(0, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
@@ -126,39 +126,39 @@ void CMenuMapSelect::Move() {
     }
 
     switch (mState) {
-    case 0:
+    case MAP_SELECT_STATE_WAIT_RESOURCES:
         if (mBgTex.BgTex_IsLoaded_3E34() == 0) break;
         if (mTitleAHelp.isInitialized() == 0) break;
         if (mMapSel.getVisibleFlag() == 0) break;
         mTitleAHelp.func_801C412C();
         mMapSel.init();
-        mState = 1;
+        mState = MAP_SELECT_STATE_WAIT_MAP;
         playUISound(0x6d);
         UIWin_ControlWindowLists(1, 0);
         (static_cast<CScn*>(mParent))->setPauseFlag(0);
         break;
 
-    case 1:
+    case MAP_SELECT_STATE_WAIT_MAP:
         if (mTitleAHelp.func_801C4124() == 0) break;
         if (mMapSel.getInitFlag() == 0) break;
-        mState = 2;
+        mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
 
-    case 2:
+    case MAP_SELECT_STATE_WORLD_MAP:
         handleWorldMapInput();
         break;
 
-    case 3:
+    case MAP_SELECT_STATE_FLAG_READY:
         if (mTitleAHelp.func_801C4124() == 0) break;
         if (mMapSel.getInitFlag() == 0) break;
         mField54 = 1;
         break;
 
-    case 4:
+    case MAP_SELECT_STATE_FLOOR_SETUP:
         setupFloorMapPhase(this);
         break;
 
-    case 5:
+    case MAP_SELECT_STATE_FLOOR_LOAD:
         if (mFloorMap.GetField42Gated() == 0) break;
         mTitleAHelp.setTitleVisible(false);
         mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
@@ -169,19 +169,19 @@ void CMenuMapSelect::Move() {
         mFloorMap.LoadStageLayout();
         playUISound(0x6d);
         mFade.FadeOut();
-        mState = 6;
+        mState = MAP_SELECT_STATE_WAIT_FLOOR_FADE;
         break;
 
-    case 6:
+    case MAP_SELECT_STATE_WAIT_FLOOR_FADE:
         if (mFade.IsVisible() == 0) break;
-        mState = 7;
+        mState = MAP_SELECT_STATE_FLOOR_MAP;
         break;
 
-    case 7:
+    case MAP_SELECT_STATE_FLOOR_MAP:
         handleFloorMapInput(this);
         break;
 
-    case 8:
+    case MAP_SELECT_STATE_FLOOR_EXIT:
         if (mFade.IsVisible() == 0) break;
         mFloorMap.Teardown();
         mTitleAHelp.setTitleVisible(true);
@@ -189,25 +189,25 @@ void CMenuMapSelect::Move() {
         mTitleAHelp.setCautionVisible(false);
         mTitleAHelp.layoutHelpRow(0x4a);
         mFade.FadeOut();
-        mState = 9;
+        mState = MAP_SELECT_STATE_WAIT_EXIT_FADE;
         break;
 
-    case 9:
+    case MAP_SELECT_STATE_WAIT_EXIT_FADE:
         if (mFade.IsVisible() == 0) break;
-        mState = 2;
+        mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
 
-    case 10:
+    case MAP_SELECT_STATE_EXIT_SCENE:
         if (mFade.IsVisible() == 0) break;
         cf::CfGameManager::warpToLandmark(mFloorMap.GetU16Field5A(), 0);
-        mState = 0xb;
+        mState = MAP_SELECT_STATE_COMPLETE;
         if (CMainMenu_IsOpen()) {
             CMainMenu_GetInstancePtr();
             ArtsInfo_SetReadyFlag();
         }
         break;
 
-    case 11:
+    case MAP_SELECT_STATE_COMPLETE:
         mField54 = 1;
         break;
     }
@@ -227,7 +227,7 @@ void CMenuMapSelect::Move() {
 void CMenuMapSelect::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) return;
     if (IsMenuState621F0() == 0) return;
-    if (mState >= 0xb) return;
+    if (mState >= MAP_SELECT_STATE_COMPLETE) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     // Raw 0x60-byte buffer: a typed local would make MWCC emit its own
@@ -303,12 +303,12 @@ void CMenuMapSelect::handleWorldMapInput() {
     if (back) {
         // Back: fade out and leave the world map.
         mFade.In();
-        mState = 4;
+        mState = MAP_SELECT_STATE_FLOOR_SETUP;
         playUISound(3);
     } else if (close) {
         mTitleAHelp.beginClose();
         mMapSel.beginClose();
-        mState = 3;
+        mState = MAP_SELECT_STATE_FLAG_READY;
     } else if (up) {
         mMapSel.moveUp();
     } else if (down) {
@@ -323,7 +323,7 @@ void CMenuMapSelect::handleWorldMapInput() {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        mState = 11;
+        mState = MAP_SELECT_STATE_COMPLETE;
     }
 }
 
@@ -340,7 +340,7 @@ void setupFloorMapPhase(CMenuMapSelect* menu) {
         u8 sel = menu->mMapSel.getMapGridCell();
         menu->mFloorMap.SetMapTable(sel);
         menu->mFloorMap.LoadMapFiles();
-        menu->mState = 5;
+        menu->mState = CMenuMapSelect::MAP_SELECT_STATE_FLOOR_LOAD;
     }
 }
 
@@ -402,14 +402,14 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
             menu->mFloorMap.OpenRowWindow();
             if (menu->mFloorMap.GetU16Field5A() != 0) {
                 menu->mFade.In();
-                menu->mState = 10;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_EXIT_SCENE;
             }
         } else if ((pressed & 0x00400000) != 0) {
             if (menu->mFloorMap.GetActiveFlag58() != 0) {
                 menu->mFloorMap.ConfirmSelect();
             } else if (menu->mFloorMap.IsSysWinBusy() == 0) {
                 menu->mFade.In();
-                menu->mState = 8;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_FLOOR_EXIT;
                 playUISound(6);
             } else {
                 menu->mFloorMap.OpenRowWindow();
@@ -432,7 +432,7 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
                     ArtsInfo_SetReadyFlag();
                     playUISound(6);
                 }
-                menu->mState = 11;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_COMPLETE;
             }
         } else {
             // No button pressed: scroll with the held d-pad, or snap the
@@ -498,14 +498,14 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
             menu->mFloorMap.OpenRowWindow();
             if (menu->mFloorMap.GetU16Field5A() != 0) {
                 menu->mFade.In();
-                menu->mState = 10;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_EXIT_SCENE;
             }
         } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
             if (menu->mFloorMap.GetActiveFlag58() != 0) {
                 menu->mFloorMap.ConfirmSelect();
             } else if (menu->mFloorMap.IsSysWinBusy() == 0) {
                 menu->mFade.In();
-                menu->mState = 8;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_FLOOR_EXIT;
                 playUISound(6);
             } else {
                 menu->mFloorMap.OpenRowWindow();
@@ -528,7 +528,7 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
                     ArtsInfo_SetReadyFlag();
                     playUISound(6);
                 }
-                menu->mState = 11;
+                menu->mState = CMenuMapSelect::MAP_SELECT_STATE_COMPLETE;
             }
         } else {
             // No button pressed: scroll with the held d-pad, or snap the

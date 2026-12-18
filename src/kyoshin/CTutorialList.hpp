@@ -95,4 +95,13 @@ public:
     u16 mTargetId;                        // 0x17C: tutorial id to locate on the first id-table rebuild
     s8 mSortCategory;                     // 0x17E: sort-menu category (BDAT type_cat filter / selected label)
     CTutorialIdTable mIdTable;            // 0x180: id table (0x106 bytes, padded to 0x288 total)
+
+    enum State {
+        TUTORIAL_LIST_STATE_IDLE = 0,
+        TUTORIAL_LIST_STATE_OPEN_ANIM24 = 1,
+        TUTORIAL_LIST_STATE_OPEN_ANIM28 = 2,
+        TUTORIAL_LIST_STATE_ACTIVE = 3,
+        TUTORIAL_LIST_STATE_CLOSE_ANIM28 = 4,
+        TUTORIAL_LIST_STATE_CLOSE_ANIM24 = 5
+    };
 };

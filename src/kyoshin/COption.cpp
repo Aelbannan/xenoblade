@@ -87,7 +87,7 @@ void CCur19::checkDeactivate() {
 
 COption::COption(u8 kind)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr),
-      mAnimTransA(nullptr), mAnimTransB(nullptr), mIsLoaded(0), mState(0),
+      mAnimTransA(nullptr), mAnimTransB(nullptr), mIsLoaded(0), mState(OPTION_STATE_IDLE),
       mIsReady(0), mLiveFlag(1), mRowTop(0), mRow(0), mIsEditing(0),
       mSavedCellValue(0), mConfirmGate(0), mDialogChoice(0), mSecondConfirm(0),
       mDialogAccepted(0), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
@@ -107,28 +107,28 @@ void COption::rebuildWidgets() {
 void COption::tickState() {
     if (mIsLoaded == 0) return;
     switch (mState) {
-    case 1:
+    case OPTION_STATE_OPEN_A:
         advanceState1To2();
         break;
-    case 2:
+    case OPTION_STATE_OPEN_B:
         advanceState2To3();
         break;
-    case 4:
+    case OPTION_STATE_CLOSE_A:
         advanceState4To5();
         break;
-    case 5:
+    case OPTION_STATE_CLOSE_B:
         advanceState5To0();
         break;
-    case 6:
+    case OPTION_STATE_CONFIRM_DIRTY:
         advanceState6To3();
         break;
-    case 7:
+    case OPTION_STATE_SYNC_CONFIG:
         tickConfigSync();
         break;
-    case 8:
+    case OPTION_STATE_OPEN_CONFIG_DIALOG:
         advanceState8To9();
         break;
-    case 10:
+    case OPTION_STATE_APPLY_CONFIG:
         advanceState10To3();
         break;
     }
@@ -184,7 +184,7 @@ int COption::getConfirmGate() { return mConfirmGate; }
 int COption::getSecondConfirm() { return mSecondConfirm; }
 
 void COption::cursorUp() {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isActive()) {
                 mDialogChoice--;
@@ -213,7 +213,7 @@ void COption::cursorUp() {
 }
 
 void COption::cursorDown() {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isActive()) {
                 mDialogChoice++;
@@ -242,7 +242,7 @@ void COption::cursorDown() {
 }
 
 void COption::pageUp() {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (!mSysWin.isOpened()) {
             if (mIsEditing != 0) {
                 configDecrement();
@@ -265,7 +265,7 @@ void COption::pageUp() {
 }
 
 void COption::pageDown() {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (!mSysWin.isOpened()) {
             if (mIsEditing != 0) {
                 configIncrement();
@@ -288,8 +288,8 @@ void COption::pageDown() {
 }
 
 void COption::beginScrollSetup() {
-    if (mState == 0) {
-        mState = 1;
+    if (mState == OPTION_STATE_IDLE) {
+        mState = OPTION_STATE_OPEN_A;
         mLiveFlag = 0;
         mScrollBar.UpdateThumb(7, 21);
         nw4r::math::VEC3 pos(176.0f, 150.0f, 0.0f);
@@ -300,8 +300,8 @@ void COption::beginScrollSetup() {
 }
 
 void COption::confirmSelection() {
-    if (mState == 3) {
-        mState = 4;
+    if (mState == OPTION_STATE_ACTIVE) {
+        mState = OPTION_STATE_CLOSE_A;
         mLiveFlag = 0;
         mScrollBar.requestScrollOut();
         mCur78.SetVisible(0);
@@ -311,10 +311,10 @@ void COption::confirmSelection() {
 }
 
 void COption::handleLeft() {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isActive()) {
-                mState = mState == 3 ? 7 : 10;
+                mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mSysWin.advancePhase3();
                 mCur78.SetVisible(1);
@@ -342,10 +342,10 @@ void COption::handleLeft() {
 }
 
 void COption::handleRightAccept(int accept) {
-    if ((mState == 3 || mState == 9) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isActive() && accept == 0) {
-                mState = mState == 3 ? 7 : 10;
+                mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mDialogChoice = 1;
                 mSysWin.advancePhase3();
@@ -362,7 +362,7 @@ void COption::handleRightAccept(int accept) {
                 refreshCursorPanes();
             } else {
                 if (isConfigDirty()) {
-                    mState = 6;
+                    mState = OPTION_STATE_CONFIRM_DIRTY;
                     mLiveFlag = 0;
                     mDialogChoice = 0;
                     char* title = BdatTouchStringCell("MNU_main", "name", mKind != 0 ? 112 : 103);
@@ -386,7 +386,7 @@ void COption::handleRightAccept(int accept) {
 
 void COption::openConfigDialog() {
     if (!mSysWin.isOpened() && mIsEditing == 0) {
-        mState = 8;
+        mState = OPTION_STATE_OPEN_CONFIG_DIALOG;
         mLiveFlag = 0;
         mDialogChoice = 0;
         char* title = BdatTouchStringCell("MNU_main", "name", 109);
@@ -408,14 +408,14 @@ int COption::getNavCode() {
 
 void COption::advanceState1To2() {
     if (advanceAnimTransform(mAnimTransA, 1.0f)) {
-        mState = 2;
+        mState = OPTION_STATE_OPEN_B;
         setupSubAnim24();
     }
 }
 
 void COption::advanceState2To3() {
     if (advanceAnimTransform(mAnimTransB, 1.0f)) {
-        mState = 3;
+        mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         mCur78.SetVisible(1);
         mCur90.SetVisible(1);
@@ -425,21 +425,21 @@ void COption::advanceState2To3() {
 
 void COption::advanceState4To5() {
     if (AnimRewindFrame(mAnimTransB, 1.0f)) {
-        mState = 5;
+        mState = OPTION_STATE_CLOSE_B;
         setupSubAnim20();
     }
 }
 
 void COption::advanceState5To0() {
     if (AnimRewindFrame(mAnimTransA, 1.0f)) {
-        mState = 0;
+        mState = OPTION_STATE_IDLE;
         mLiveFlag = 1;
     }
 }
 
 void COption::advanceState6To3() {
     if (mSysWin.isActive()) {
-        mState = 3;
+        mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         mCur78.SetVisible(0);
         mCurE4.SetVisible(1);
@@ -474,7 +474,7 @@ void COption::tickConfigSync() {
         }
     } else if (mSyncState == 2) {
         if (mSysWin.isActive()) {
-            mState = 3;
+            mState = OPTION_STATE_ACTIVE;
             mLiveFlag = 1;
             if (mDialogAccepted == 0) {
                 mConfirmGate = 1;
@@ -485,7 +485,7 @@ void COption::tickConfigSync() {
 
 void COption::advanceState8To9() {
     if (mSysWin.isActive()) {
-        mState = 9;
+        mState = OPTION_STATE_CONFIG_DIALOG;
         mLiveFlag = 1;
         mCur78.SetVisible(0);
         mCurE4.SetVisible(1);
@@ -495,7 +495,7 @@ void COption::advanceState8To9() {
 
 void COption::advanceState10To3() {
     if (mSysWin.isActive()) {
-        mState = 3;
+        mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         if (mDialogChoice == 0) {
             gOptionConfigEdit.init();

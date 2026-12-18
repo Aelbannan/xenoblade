@@ -103,6 +103,20 @@ public:
     u8 mSlotMarks[10];                        // 0x9A
     CItemBoxInfo mItemBoxInfo;                // 0xA4
     CEquipItemBox mEquipItemBox;              // 0x2B0
+
+    enum State {
+        EQUIP_CHANGE_STATE_IDLE = 0,
+        EQUIP_CHANGE_STATE_INIT = 1,
+        EQUIP_CHANGE_STATE_OPEN_ANIM = 2,
+        EQUIP_CHANGE_STATE_ACTIVE = 3,
+        EQUIP_CHANGE_STATE_CLOSE_ANIM_A = 4,
+        EQUIP_CHANGE_STATE_CLOSE_ANIM_B = 5,
+        EQUIP_CHANGE_STATE_CONFIRM_ANIM = 6,
+        EQUIP_CHANGE_STATE_ITEM_BOX = 7,
+        EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE = 8,
+        EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING = 9,
+        EQUIP_CHANGE_STATE_APPLY_ANIM = 10
+    };
 };
 
 

@@ -60,6 +60,18 @@ public:
     u8  mPhase;                      // 0x5118 phase (Move() switch dispatch 0..8; name-guess)
     f32 mFloat511C;                  // 0x511C (input-handler timer)
     f32 mFloat5120;                  // 0x5120 (state-4 fade float)
+
+    enum Phase {
+        ITEM_EXCHANGE_PHASE_LOAD = 0,
+        ITEM_EXCHANGE_PHASE_GATE_FROM_1 = 1,
+        ITEM_EXCHANGE_PHASE_IDLE = 2,
+        ITEM_EXCHANGE_PHASE_GATE_FROM_3 = 3,
+        ITEM_EXCHANGE_PHASE_FADE = 4,
+        ITEM_EXCHANGE_PHASE_GATE_FROM_5 = 5,
+        ITEM_EXCHANGE_PHASE_INPUT = 6,
+        ITEM_EXCHANGE_PHASE_ENTRY = 7,
+        ITEM_EXCHANGE_PHASE_GATE_FROM_8 = 8
+    };
 };
 
 #include "monolib/scn/CScn.hpp"

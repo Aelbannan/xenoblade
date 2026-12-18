@@ -41,7 +41,7 @@ CEquipChange::~CEquipChange() {}
 
 CEquipChange::CEquipChange()
     : field_24(0), field_28(0), field_2C(0), field_30(0), field_34(0), field_38(0), field_3C(0),
-      field_40(0), field_44(0), field_48(0), field_4C(0), field_4D(1), field_98(0), field_99(0),
+      field_40(0), field_44(0), field_48(EQUIP_CHANGE_STATE_IDLE), field_4C(0), field_4D(1), field_98(0), field_99(0),
       mItemBoxInfo(0, 0) {
     mItemBoxInfo = CItemBoxInfo(4, 0);
     mEquipItemBox = CEquipItemBox();
@@ -107,8 +107,8 @@ int CEquipChange::IsSubcurBusy() {
 // the 0x6D sound. Retail recomputes self+0xA4 per call site (no CSE) and
 // packs the nibbles low-to-high starting from the EquipChange_MapCursorToSlot result.
 void CEquipChange::InitScreen() {
-    if (field_48 == 0) {
-        field_48 = 1;
+    if (field_48 == EQUIP_CHANGE_STATE_IDLE) {
+        field_48 = EQUIP_CHANGE_STATE_INIT;
         field_4D = 0;
         mItemBoxInfo.Open();
         mItemBoxInfo.HidePanes((u8)MapCursorToCat());
@@ -127,8 +127,8 @@ void CEquipChange::InitScreen() {
 // state 4, close the three cursors, advance the item-info window, reset the
 // three layout slot animations and play the 0x6 sound.
 void CEquipChange::CloseScreen() {
-    if ((s32)field_48 == 3) {
-        field_48 = 4;
+    if ((s32)field_48 == EQUIP_CHANGE_STATE_ACTIVE) {
+        field_48 = EQUIP_CHANGE_STATE_CLOSE_ANIM_A;
         field_4D = 0;
         mCur14.SetVisible(0);
         mCur15.SetVisible(0);
@@ -328,7 +328,7 @@ void CEquipChange::OpenSubPage() {
         mEquipItemBox.eibHandleSubPage(0);
     } else {
         mEquipItemBox.finishEIBEntry();
-        field_48 = 9;
+        field_48 = EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING;
         field_4D = 0;
     }
 }
@@ -383,7 +383,7 @@ void CEquipChange::ConfirmSelect() {
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 1);
-    field_48 = 6;
+    field_48 = EQUIP_CHANGE_STATE_CONFIRM_ANIM;
     field_4D = 0;
     mCur14.SetVisible(0);
     mCur15.SetVisible(0);
@@ -707,7 +707,7 @@ void CEquipChange::OnAnim38ToSt2() {
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 1);
-    field_48 = 2;
+    field_48 = EQUIP_CHANGE_STATE_OPEN_ANIM;
 }
 
 // Target us-80205a70: when the 0x3C anim finishes, refresh the item info
@@ -716,7 +716,7 @@ void CEquipChange::OnAnim38ToSt2() {
 void CEquipChange::OnAnim3CToSt3() {
     if (advanceAnimTransform(field_3C, lbl_eu_806682A8) == 0)
         return;
-    field_48 = 3;
+    field_48 = EQUIP_CHANGE_STATE_ACTIVE;
     field_4D = 1;
     nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(field_99);
     mSubCur.setRootPaneTranslate(&buf);
@@ -733,14 +733,14 @@ void CEquipChange::OnAnim3CToSt5() {
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
     ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 1);
-    field_48 = 5;
+    field_48 = EQUIP_CHANGE_STATE_CLOSE_ANIM_B;
 }
 
 // Target us-80205b90: when the 0x38 anim finishes, clear state 0x48 and flag 0x4D.
 void CEquipChange::OnAnim38ToIdle() {
     if (AnimRewindFrame(field_38, lbl_eu_806682A8) != 0) {
         field_4D = 1;
-        field_48 = 0;
+        field_48 = EQUIP_CHANGE_STATE_IDLE;
     }
 }
 
@@ -760,13 +760,13 @@ void CEquipChange::OnAnim40ToSt7() {
     packed = (u16)(packed | ((u32)f99 << 8));
     mEquipItemBox.eibOpenPages(packed, a8, 0);
     mEquipItemBox.openEIBBox();
-    field_48 = 7;
+    field_48 = EQUIP_CHANGE_STATE_ITEM_BOX;
 }
 
 // Target us-80205c7c: when the box sub-page closes, enter state 8.
 void CEquipChange::OnSubPageClose() {
     if (mEquipItemBox.getEIBActiveMark() != 0) {
-        field_48 = 8;
+        field_48 = EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE;
         field_4D = 1;
     }
 }
@@ -778,7 +778,7 @@ void CEquipChange::OnSubPageClose() {
 void CEquipChange::OnApplyToStA() {
     if (mEquipItemBox.getEIBActiveMark() == 0)
         return;
-    field_48 = 0xA;
+    field_48 = EQUIP_CHANGE_STATE_APPLY_ANIM;
     u8 f99 = field_99;
     int lo = MapCursorToCat();
     int hi = MapCursorToSlot();
@@ -789,7 +789,7 @@ void CEquipChange::OnApplyToStA() {
 // Target us-80205d44: when the 0x40 anim finishes, enter state 3 and refresh.
 void CEquipChange::OnAnim40ToSt3() {
     if (AnimRewindFrame(field_40, lbl_eu_806682A8) != 0) {
-        field_48 = 3;
+        field_48 = EQUIP_CHANGE_STATE_ACTIVE;
         field_4D = 1;
         RefreshCursorPos();
     }
@@ -1571,14 +1571,14 @@ void CEquipChange::AdvanceScreen() {
     // idle; the eight anim-waiter handlers sit on 1,2,4,5,6,7,9,10. The
     // interleaved no-op rows keep the dense table bound at 10.
     switch (field_48) {
-    case 1: OnAnim38ToSt2(); break;
-    case 2: OnAnim3CToSt3(); break;
-    case 4: OnAnim3CToSt5(); break;
-    case 5: OnAnim38ToIdle(); break;
-    case 6: OnAnim40ToSt7(); break;
-    case 7: OnSubPageClose(); break;
-    case 9: OnApplyToStA(); break;
-    case 10: OnAnim40ToSt3(); break;
+    case EQUIP_CHANGE_STATE_INIT: OnAnim38ToSt2(); break;
+    case EQUIP_CHANGE_STATE_OPEN_ANIM: OnAnim3CToSt3(); break;
+    case EQUIP_CHANGE_STATE_CLOSE_ANIM_A: OnAnim3CToSt5(); break;
+    case EQUIP_CHANGE_STATE_CLOSE_ANIM_B: OnAnim38ToIdle(); break;
+    case EQUIP_CHANGE_STATE_CONFIRM_ANIM: OnAnim40ToSt7(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX: OnSubPageClose(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnApplyToStA(); break;
+    case EQUIP_CHANGE_STATE_APPLY_ANIM: OnAnim40ToSt3(); break;
     default:
         goto tail;
     }

@@ -23,7 +23,7 @@
 // are emitted by the compiler.
 CMenuQuestLog::CMenuQuestLog(CProcess* parent, u32 arg2)
     : mScene(parent), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
-      mQuestId(arg2), mState(0) {
+      mQuestId(arg2), mState(QUEST_LOG_STATE_INIT) {
     cf::CfGameManager::setPresentationFlag(1);
     code80135FDC_postIncByte_64080();
 }
@@ -93,40 +93,40 @@ void CMenuQuestLog::Move() {
             ArtsInfo_SetReadyFlag();
         }
         playUISound(6);
-        mState = 0xa;
+        mState = QUEST_LOG_STATE_CLOSE_REQUEST;
         mField54 = 1;
     }
 
     // State machine (jumptable dispatch on the state byte).
     switch (mState) {
-    case 0:
+    case QUEST_LOG_STATE_INIT:
         openQuestLogMenu(this);
         break;
-    case 1:
+    case QUEST_LOG_STATE_WAIT_LIST:
         gateQuestLogList(this);
         break;
-    case 2:
+    case QUEST_LOG_STATE_INPUT:
         handleQuestLogInput(this);
         break;
-    case 3:
+    case QUEST_LOG_STATE_READY:
         flagQuestLogReady(this);
         break;
-    case 4:
+    case QUEST_LOG_STATE_SELECT_ENTRY:
         selectQuestLogEntry(this);
         break;
-    case 5:
+    case QUEST_LOG_STATE_LOAD_INFO:
         startQuestLogInfo(this);
         break;
-    case 6:
+    case QUEST_LOG_STATE_WAIT_INFO:
         finishQuestLogInfo(this);
         break;
-    case 7:
+    case QUEST_LOG_STATE_CLOSE:
         closeQuestLogMenu(this);
         break;
-    case 8:
+    case QUEST_LOG_STATE_RESORT:
         resortQuestLogList(this);
         break;
-    case 9:
+    case QUEST_LOG_STATE_REOPEN:
         reopenQuestLogList(this);
         break;
     }
@@ -187,7 +187,7 @@ void openQuestLogMenu(CMenuQuestLog* questLog) {
                 if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
                     questLog->mTitleAHelp.func_801C412C();
                     questLog->mQstLogList.BeginSortOpen();
-                    questLog->mState = 1;
+                    questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_LIST;
                     playUISound(0x6d);
                 }
             }
@@ -199,7 +199,7 @@ void openQuestLogMenu(CMenuQuestLog* questLog) {
 // list accepts input, raise the state byte to 2.
 void gateQuestLogList(CMenuQuestLog* questLog) {
     if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
-        questLog->mState = 2;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
 }
 
 // Retail handleQuestLogInput is a large real handler (us-8011d920); keep this
@@ -239,7 +239,7 @@ void handleQuestLogInput(CMenuQuestLog* questLog) {
         if (!questLog->mQstLogList.IsSortEnabled()) {
             questLog->mTitleAHelp.markReplayClose();
             questLog->mQstLogList.EndSortMode(0);
-            questLog->mState = 4;
+            questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_SELECT_ENTRY;
         } else {
             questLog->mTitleAHelp.layoutHelpRow(0x3c);
         }
@@ -250,7 +250,7 @@ void handleQuestLogInput(CMenuQuestLog* questLog) {
         } else {
             questLog->mTitleAHelp.beginClose();
             questLog->mQstLogList.EndSortMode(1);
-            questLog->mState = 3;
+            questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_READY;
         }
     } else if (cancel) {
         questLog->mQstLogList.ScrollUp();
@@ -279,7 +279,7 @@ void selectQuestLogEntry(CMenuQuestLog* questLog)
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
         base->mQstLogInfo.QstLogInfo_SetQuestIdSlot(static_cast<unsigned short>(value));
         base->mQstLogInfo.LoadCommonArchive();
-        base->mState = 5;
+        base->mState = CMenuQuestLog::QUEST_LOG_STATE_LOAD_INFO;
     }
 }
 
@@ -293,7 +293,7 @@ void startQuestLogInfo(CMenuQuestLog* questLog) {
         questLog->mTitleAHelp.layoutHelpRow(0x3d);
         questLog->mTitleAHelp.reopenFromClose();
         questLog->mQstLogInfo.Start();
-        questLog->mState = 6;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_INFO;
     }
 }
 
@@ -304,7 +304,7 @@ void startQuestLogInfo(CMenuQuestLog* questLog) {
 // ---------------------------------------------------------------------------
 void finishQuestLogInfo(CMenuQuestLog* questLog) {
     if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.QstLogInfo_GetReadyMark()) {
-        questLog->mState = 7;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_CLOSE;
     }
 }
 
@@ -326,7 +326,7 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
     if (close) {
         questLog->mTitleAHelp.markReplayClose();
         questLog->mQstLogInfo.Resume();
-        questLog->mState = 8;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_RESORT;
     }
 }
 
@@ -341,7 +341,7 @@ void resortQuestLogList(CMenuQuestLog* questLog) {
         questLog->mTitleAHelp.layoutHelpRow(0x3c);
         questLog->mTitleAHelp.reopenFromClose();
         questLog->mQstLogList.BeginSortOpen();
-        questLog->mState = 9;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_REOPEN;
     }
 }
 
@@ -351,7 +351,7 @@ void resortQuestLogList(CMenuQuestLog* questLog) {
 // ---------------------------------------------------------------------------
 void reopenQuestLogList(CMenuQuestLog* questLog) {
     if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled()) {
-        questLog->mState = 2;
+        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
     }
 }
 

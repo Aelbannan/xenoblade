@@ -229,7 +229,7 @@ u32 TalkListEntryArray::FindIcon(u8 v) {
 
 CKizunaTalkList::CKizunaTalkList(int)
     : mMemRegion(), mFileHandle(NULL), mBdatHandle(NULL), mAccessor(NULL), mpLayout20(NULL),
-      mpAnim24(NULL), mpAnim28(NULL), mCursor(NULL), mScrollBar(0), mState84(0), mState85(0),
+      mpAnim24(NULL), mpAnim28(NULL), mCursor(NULL), mScrollBar(0), mState84(0), mState85(KIZUNA_TALK_STATE_IDLE),
       mUnknown86(0), mNeedsRebuild(1), mUnknown88(0), mUnknown8A(0), mEntryArray(NULL) {
     // Re-initialise the bar as a vertical one.
     mScrollBar = CScrollBar(1);
@@ -253,16 +253,16 @@ void CKizunaTalkList::initTalkList() {
 void CKizunaTalkList::updateTalkList() {
     if (this->mState84 != 0) {
         switch (this->mState85) {
-        case 1:
+        case KIZUNA_TALK_STATE_OPEN_A:
             advanceTalkAnim24();
             break;
-        case 2:
+        case KIZUNA_TALK_STATE_OPEN_B:
             advanceTalkAnim28();
             break;
-        case 4:
+        case KIZUNA_TALK_STATE_CLOSE_A:
             rewindTalkAnim28();
             break;
-        case 5:
+        case KIZUNA_TALK_STATE_CLOSE_B:
             rewindTalkAnim24();
             break;
         }
@@ -322,8 +322,8 @@ int CKizunaTalkList::needsTalkRebuild() {
 // Begin showing the talk list (retail showTalkList): when idle, mark state 1,
 // bind the entry-depart/entry animations and configure the scroll bar.
 void CKizunaTalkList::showTalkList() {
-    if (this->mState85 == 0) {
-        this->mState85 = 1;
+    if (this->mState85 == KIZUNA_TALK_STATE_IDLE) {
+        this->mState85 = KIZUNA_TALK_STATE_OPEN_A;
         this->mNeedsRebuild = 0;
         bindScrollOutAnims();
         moveTalkCursor();
@@ -340,8 +340,8 @@ void CKizunaTalkList::showTalkList() {
 // Advance from display to dismissal (retail hideTalkList): when the list is
 // shown (state 3), step to 4 and make the cursor leave the list.
 void CKizunaTalkList::hideTalkList() {
-    if (this->mState85 == 3u) {
-        this->mState85 = 4;
+    if (this->mState85 == KIZUNA_TALK_STATE_SHOWN) {
+        this->mState85 = KIZUNA_TALK_STATE_CLOSE_A;
         this->mNeedsRebuild = 0;
         bindScrollInAnims();
         this->mCursor.SetVisible(0);
@@ -453,14 +453,14 @@ void CKizunaTalkList::advanceTalkAnim24() {
     // Advance the entry-show animation; when it completes, step the state
     // machine forward (retail advanceTalkAnim24).
     if (advanceAnimTransform(this->mpAnim24, 1.0f) != 0) {
-        this->mState85 = 2;
+        this->mState85 = KIZUNA_TALK_STATE_OPEN_B;
         bindScrollInAnims();
     }
 }
 
 void CKizunaTalkList::advanceTalkAnim28() {
     if (advanceAnimTransform(this->mpAnim28, 1.0f) != 0) {
-        this->mState85 = 3;
+        this->mState85 = KIZUNA_TALK_STATE_SHOWN;
         moveTalkCursor();
         this->mNeedsRebuild = 1;
     }
@@ -468,14 +468,14 @@ void CKizunaTalkList::advanceTalkAnim28() {
 
 void CKizunaTalkList::rewindTalkAnim28() {
     if (AnimRewindFrame(this->mpAnim28, 1.0f) != 0) {
-        this->mState85 = 5;
+        this->mState85 = KIZUNA_TALK_STATE_CLOSE_B;
         bindScrollOutAnims();
     }
 }
 
 void CKizunaTalkList::rewindTalkAnim24() {
     if (AnimRewindFrame(this->mpAnim24, 1.0f) != 0) {
-        this->mState85 = 0;
+        this->mState85 = KIZUNA_TALK_STATE_IDLE;
         this->mNeedsRebuild = 1;
     }
 }

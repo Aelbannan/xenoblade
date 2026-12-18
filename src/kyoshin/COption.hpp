@@ -97,4 +97,18 @@ public:
     CCur18 mCurE4;                                 // 0xE4
     s32 mSyncState;                                // 0xFC - config-sync sub-state (tickConfigSync)
     u32 field_0x100;                               // 0x100
+
+    enum State {
+        OPTION_STATE_IDLE = 0,
+        OPTION_STATE_OPEN_A = 1,
+        OPTION_STATE_OPEN_B = 2,
+        OPTION_STATE_ACTIVE = 3,
+        OPTION_STATE_CLOSE_A = 4,
+        OPTION_STATE_CLOSE_B = 5,
+        OPTION_STATE_CONFIRM_DIRTY = 6,
+        OPTION_STATE_SYNC_CONFIG = 7,
+        OPTION_STATE_OPEN_CONFIG_DIALOG = 8,
+        OPTION_STATE_CONFIG_DIALOG = 9,
+        OPTION_STATE_APPLY_CONFIG = 10
+    };
 };

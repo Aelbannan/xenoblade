@@ -47,7 +47,7 @@ CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 // ---------------------------------------------------------------------------
 CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
     : mScene(scene), mMemRegion(), mFile1(0), mFile2(0), mArcAccessor(0),
-      mAnim(0), mCharId(charId), mPage(1), mMoveState(0), mWindowState(0), mCur(),
+      mAnim(0), mCharId(charId), mPage(1), mMoveState(0), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
       mSysWin(0) {}
 
 // ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ void CMenuKizunaTalk::Move() {
         mLayout->Animate();
     } else {
         mSysWin.dispatchPhase();
-        if (mWindowState == 2)
+        if (mWindowState == KIZUNA_TALK_WINDOW_STATE_LEAVE)
             mCur.Update();
     }
 }
@@ -152,7 +152,7 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
         drawLayout(mLayout, &drawInfo, 0, 1);
     } else {
         mSysWin.drawLayout(&drawInfo);
-        if (mWindowState == 2 && mPage >= 0)
+        if (mWindowState == KIZUNA_TALK_WINDOW_STATE_LEAVE && mPage >= 0)
             mCur.DrawLayout(&drawInfo);
     }
 }
@@ -192,13 +192,13 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
     // Cases 0/2 assign a real CSysWin temporary: MWCC emits its ctor,
     // the memberwise copy into the panel, and the dtor at end of statement.
     switch (window->mWindowState) {
-    case 0:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         // Direction 0: build/copy/destroy the temp, then dispatch the
         // layout-build virtual exactly as the retail sequence does.
         window->mSysWin = CSysWin(0);
         window->mSysWin.loadSystemArc();
         break;
-    case 1: {
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD: {
         // Null-safe IWorkEvent subobject address (retail beq/addi shape).
         IWorkEvent* evt = reinterpret_cast<IWorkEvent*>(window);
         if (window != 0) {
@@ -210,7 +210,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
                 evt, 0, 0);
         break;
     }
-    case 2: {
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE: {
         // Direction 3: same construct/copy/destroy cycle, followed by
         // seeding the cursor from the shared arc resource accessor.
         window->mSysWin = CSysWin(3);
@@ -232,7 +232,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
 // ---------------------------------------------------------------------------
 void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
-    case 0:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (window->mSysWin.isReady() == 0) {
             return;
         }
@@ -240,13 +240,13 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
         window->mSysWin.applyKind(1);
         window->mSysWin.openPhase1();
         break;
-    case 1:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (window->mLayout == 0) {
             return;
         }
         playUISound(0xd);
         break;
-    case 2:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (window->mSysWin.isReady() == 0) {
             return;
         }
@@ -273,17 +273,17 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
 // ---------------------------------------------------------------------------
 void advanceKizunaWindow(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
-    case 0:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (window->mSysWin.isActive() != 0) {
             window->mMoveState = 3;
         }
         break;
-    case 1:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (advanceAnimTransform(window->mAnim, 1.0f) != 0) {
             window->mMoveState = 3;
         }
         break;
-    case 2:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (window->mSysWin.isActive() != 0) {
             window->mMoveState = 3;
             window->mCur.SetVisible(1);
@@ -324,7 +324,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
     }
 
     switch (window->mWindowState) {
-    case 0:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (left != 0) {
             window->mField60 = 2;
             playUISound(3);
@@ -337,7 +337,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             window->mSysWin.advancePhase3();
         }
         break;
-    case 1:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (left != 0) {
             window->mField60 = 2;
             playUISound(3);
@@ -348,7 +348,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             playUISound(6);
         }
         break;
-    case 2:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (cancel != 0) {
             // Cancel: move the cursor page up (wrap below 0 to 1).
             window->mPage = (s8)(window->mPage - 1);
@@ -394,17 +394,17 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
 // IUIWindow "advance" flag when its wait completes.
 void pollKizunaTalkReady(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
-    case 0:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (window->mSysWin.isActive() != 0) {
             window->mField64 = 1;
         }
         break;
-    case 1:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (AnimRewindFrame(window->mAnim, 1.0f) != 0) {
             window->mField64 = 1;
         }
         break;
-    case 2:
+    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (window->mSysWin.isActive() != 0) {
             window->mField64 = 1;
         }
@@ -443,12 +443,12 @@ void checkKizunaGate(CMenuKizunaTalk* window) {
         u8 cur = (u8)CfT_DispatchFrameCounts();
         if ((u8)rank == 0 || (u8)rank == cur) b4 = 1;
         if (b1 != 0 && b2 != 0 && b3 != 0 && b4 != 0) {
-            window->mWindowState = 2;
+            window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE;
         } else {
-            window->mWindowState = 1;
+            window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD;
         }
     } else {
-        window->mWindowState = 0;
+        window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK;
     }
 }
 

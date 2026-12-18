@@ -272,6 +272,15 @@ public:
     u8 unk_37c;                               // 0x37C
     CEquipItemGrid mGrid;                     // 0x37E
     void* field_27A4;                         // 0x27A4
+
+    enum State {
+        EIB_STATE_IDLE = 0,
+        EIB_STATE_ENTRY = 1,
+        EIB_STATE_ACTIVE = 2,
+        EIB_STATE_CLOSING = 3,
+        EIB_STATE_CONFIRM = 4,
+        EIB_STATE_WAIT_SYSWIN1 = 5
+    };
 };
 
 // ---------------------------------------------------------------------------

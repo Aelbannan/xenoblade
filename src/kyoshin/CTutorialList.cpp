@@ -137,7 +137,7 @@ u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
 CTutorialList::CTutorialList(u16 targetId)
     : mRegion(), mFileHandle0(0), mFileHandle1(0), mAccessor(0), mLayout(0),
       mAnim24(0), mAnim28(0), mCursor(0), mScrollBar(0), mSortMenu(),
-      mActive(0), mState175(0), mListVisible(0), mInitialized(1),
+      mActive(0), mState175(TUTORIAL_LIST_STATE_IDLE), mListVisible(0), mInitialized(1),
       mSelRow(0), mScrollBase(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
     mScrollBar = CScrollBar(1);
     mSortMenu = CSortMenu();
@@ -164,16 +164,16 @@ void CTutorialList::TutorialList_LoadLayoutFiles() {
 void CTutorialList::TutorialList_UpdatePerFrame() {
     if (mActive == 0) return;
     switch (mState175) {
-    case 1:
+    case TUTORIAL_LIST_STATE_OPEN_ANIM24:
         TutorialList_OnOpenAnimDone();
         break;
-    case 2:
+    case TUTORIAL_LIST_STATE_OPEN_ANIM28:
         TutorialList_OnIdleAnimDone();
         break;
-    case 4:
+    case TUTORIAL_LIST_STATE_CLOSE_ANIM28:
         TutorialList_OnCloseAnimRewind();
         break;
-    case 5:
+    case TUTORIAL_LIST_STATE_CLOSE_ANIM24:
         TutorialList_OnShutdownAnimRewind();
         break;
     }
@@ -229,8 +229,8 @@ int CTutorialList::TutorialList_IsInitialized() { return mInitialized; }
 // flag, seed the scrollbar fade colours and sizes, then run the two
 // per-frame helpers.
 void CTutorialList::TutorialList_OpenListInit() {
-    if (mState175 != 0) return;
-    mState175 = 1;
+    if (mState175 != TUTORIAL_LIST_STATE_IDLE) return;
+    mState175 = TUTORIAL_LIST_STATE_OPEN_ANIM24;
     mInitialized = 0;
     TutorialList_EnableOpenAnims();
 
@@ -249,8 +249,8 @@ void CTutorialList::TutorialList_OpenListInit() {
 // the initialised flag, swap the anim transforms, park the cursor, request
 // the scrollbar scroll-out and play sound 6.
 void CTutorialList::TutorialList_BeginClose() {
-    if (mState175 == 3) {
-        mState175 = 4;
+    if (mState175 == TUTORIAL_LIST_STATE_ACTIVE) {
+        mState175 = TUTORIAL_LIST_STATE_CLOSE_ANIM28;
         mInitialized = 0;
         TutorialList_EnableCloseAnims();
         mCursor.SetVisible(0);
@@ -493,7 +493,7 @@ int CTutorialList::TutorialList_GetMenuStateCode() {
 // frame -> latch the state byte and run the follow-up.
 void CTutorialList::TutorialList_OnOpenAnimDone() {
     if (advanceAnimTransform(mAnim24, 1.0f) != 0) {
-        mState175 = 2;
+        mState175 = TUTORIAL_LIST_STATE_OPEN_ANIM28;
         TutorialList_EnableCloseAnims();
         mScrollBar.requestScrollIn();
     }
@@ -501,7 +501,7 @@ void CTutorialList::TutorialList_OnOpenAnimDone() {
 
 void CTutorialList::TutorialList_OnIdleAnimDone() {
     if (advanceAnimTransform(mAnim28, 1.0f) != 0) {
-        mState175 = 3;
+        mState175 = TUTORIAL_LIST_STATE_ACTIVE;
         TutorialList_MoveCursorToRow();
         mInitialized = 1;
     }
@@ -509,14 +509,14 @@ void CTutorialList::TutorialList_OnIdleAnimDone() {
 
 void CTutorialList::TutorialList_OnCloseAnimRewind() {
     if (AnimRewindFrame(mAnim28, 1.0f) != 0) {
-        mState175 = 5;
+        mState175 = TUTORIAL_LIST_STATE_CLOSE_ANIM24;
         TutorialList_EnableOpenAnims();
     }
 }
 
 void CTutorialList::TutorialList_OnShutdownAnimRewind() {
     if (AnimRewindFrame(mAnim24, 1.0f) != 0) {
-        mState175 = 0;
+        mState175 = TUTORIAL_LIST_STATE_IDLE;
         mInitialized = 1;
     }
 }

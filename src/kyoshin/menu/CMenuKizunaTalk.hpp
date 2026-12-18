@@ -92,6 +92,12 @@ public:
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8
     CSysWin mSysWin;                     // 0xC0 - CSysWin panel storage
+
+    enum WindowState {
+        KIZUNA_TALK_WINDOW_STATE_TALK = 0,
+        KIZUNA_TALK_WINDOW_STATE_LOAD = 1,
+        KIZUNA_TALK_WINDOW_STATE_LEAVE = 2
+    };
 };
 
 // Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.

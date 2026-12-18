@@ -37,7 +37,7 @@ CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
       mItemBoxGrid(0, 0, 0, 1) {
     mFloat511C = 0.0f;
     mFloat5120 = 0.0f;
-    mPhase = 0;
+    mPhase = ITEM_EXCHANGE_PHASE_LOAD;
     sItemExTabMode = 0;
 }
 
@@ -120,15 +120,15 @@ void CMenuItemExchange::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     switch (mPhase) {
-    case 0: Phase0Load(); break;
-    case 1: GateFrom1(); break;
-    case 2: Phase2Idle(); break;
-    case 3: GateFrom3(); break;
-    case 4: Phase4Fade(); break;
-    case 5: GateFrom5(); break;
-    case 6: Phase6Input(); break;
-    case 7: Phase7Entry(); break;
-    case 8: GateFrom8(); break;
+    case ITEM_EXCHANGE_PHASE_LOAD: Phase0Load(); break;
+    case ITEM_EXCHANGE_PHASE_GATE_FROM_1: GateFrom1(); break;
+    case ITEM_EXCHANGE_PHASE_IDLE: Phase2Idle(); break;
+    case ITEM_EXCHANGE_PHASE_GATE_FROM_3: GateFrom3(); break;
+    case ITEM_EXCHANGE_PHASE_FADE: Phase4Fade(); break;
+    case ITEM_EXCHANGE_PHASE_GATE_FROM_5: GateFrom5(); break;
+    case ITEM_EXCHANGE_PHASE_INPUT: Phase6Input(); break;
+    case ITEM_EXCHANGE_PHASE_ENTRY: Phase7Entry(); break;
+    case ITEM_EXCHANGE_PHASE_GATE_FROM_8: GateFrom8(); break;
     }
     mBgTex.BgTex_Tick_3D54();
     mItemBoxLine.UpdateStates();
@@ -185,7 +185,7 @@ void CMenuItemExchange::Phase0Load() {
         mTitleAHelp.func_801C412C();
         mItemBoxLine.OpenLine();
         mItemBoxGrid.LoadItemBoxFiles();
-        mPhase = 1;
+        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_1;
         playUISound(0x6d);
     }
 }
@@ -195,7 +195,7 @@ void CMenuItemExchange::Phase0Load() {
 void CMenuItemExchange::GateFrom1() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0) {
-        mPhase = 2;
+        mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }
 }
 
@@ -228,7 +228,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
-                mPhase = 4;
+                mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -236,7 +236,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mPhase = 3;
+                mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -271,7 +271,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
-                mPhase = 4;
+                mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -279,7 +279,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mPhase = 3;
+                mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -325,7 +325,7 @@ void CMenuItemExchange::Phase4Fade() {
             mItemBoxGrid.SetInfoMsgId(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
             mItemBoxGrid.InitItemDisplay();
-            mPhase = 5;
+            mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_5;
             playUISound(0x6d);
         }
     }
@@ -336,7 +336,7 @@ void CMenuItemExchange::Phase4Fade() {
 void CMenuItemExchange::GateFrom5() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        mPhase = 6;
+        mPhase = ITEM_EXCHANGE_PHASE_INPUT;
     }
 }
 
@@ -384,7 +384,7 @@ void CMenuItemExchange::Phase6Input() {
                    mItemBoxGrid.IsSubWinActive() == 0) {
             mTitleAHelp.markReplayClose();
             mItemBoxGrid.AdvanceBoxState();
-            mPhase = 7;
+            mPhase = ITEM_EXCHANGE_PHASE_ENTRY;
         }
     } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
@@ -406,12 +406,12 @@ void CMenuItemExchange::Phase6Input() {
         sItemExTabMode = mItemBoxGrid.GetField52D();
         mTitleAHelp.beginClose();
         mItemBoxGrid.AdvanceBoxState();
-        mPhase = 3;
+        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
     }
     if (mItemBoxGrid.GetIdleFlag542() != 0) {
         mTitleAHelp.markReplayClose();
         mItemBoxGrid.AdvanceBoxState();
-        mPhase = 7;
+        mPhase = ITEM_EXCHANGE_PHASE_ENTRY;
     }
 }
 
@@ -424,7 +424,7 @@ void CMenuItemExchange::Phase7Entry() {
         mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
         mItemBoxLine.OpenLine();
-        mPhase = 8;
+        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_8;
     }
 }
 
@@ -433,6 +433,6 @@ void CMenuItemExchange::Phase7Entry() {
 void CMenuItemExchange::GateFrom8() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0) {
-        mPhase = 2;
+        mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }
 }

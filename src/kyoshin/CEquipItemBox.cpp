@@ -1438,7 +1438,7 @@ void CEIBPageCur::initLayout() {
 // finally seven CItemBlock_setFlag120EC preload calls run.
 CEquipItemBox::CEquipItemBox()
     : field_24(0), field_28(0), field_2C(0), field_30(0), field_34(0), field_38(0), field_3C(0),
-      unk_40(0), unk_41(0), unk_42(0), unk_43(1), mCur44(0), mPageCur(0), ccur18(0), mSysWin1(0),
+      unk_40(0), unk_41(EIB_STATE_IDLE), unk_42(0), unk_43(1), mCur44(0), mPageCur(0), ccur18(0), mSysWin1(0),
       mSysWin2(0), unk_1f4(0), unk_1f5(0), unk_1f6(0), unk_1fa(0), unk_1fc(0), unk_1fe(0), mpItemBoxInfo(0),
       unk_372(0), unk_373(0), unk_374(0), unk_375(0), unk_376(0), unk_377(0), unk_378(0), unk_379(0),
       unk_37a(0), unk_37b(1), unk_37c(0), field_27A4(0) {
@@ -1493,20 +1493,20 @@ void CEquipItemBox::loadEIBFiles() {
 // Per-frame update of the equip box: dispatch the entry-state machine by
 // unk_41, animate the layout, then step all embedded cursors and windows.
 void CEquipItemBox::updateEIBBox() {
-    if (unk_40 != 0 && unk_41 != 0) {
+    if (unk_40 != 0 && unk_41 != EIB_STATE_IDLE) {
         switch (unk_41) {
-        case 1:
+        case EIB_STATE_ENTRY:
             eibPlayEntry();
             break;
-        case 3:
+        case EIB_STATE_CLOSING:
             eibCloseAnim();
             break;
-        case 4:
+        case EIB_STATE_CONFIRM:
             eibSysWin1Done();
             break;
-        case 5:
+        case EIB_STATE_WAIT_SYSWIN1:
             if (mSysWin1.isActive() != 0) {
-                unk_41 = 2;
+                unk_41 = EIB_STATE_ACTIVE;
             }
             break;
         }
@@ -1525,7 +1525,7 @@ void CEquipItemBox::updateEIBBox() {
 // cursor when every window is idle.
 void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
     if (unk_40 == 0) return;
-    if (unk_41 == 0) return;
+    if (unk_41 == EIB_STATE_IDLE) return;
     drawLayout(field_38, drawInfo, 0, 1);
     mSortMenu.Draw(drawInfo);
     u8 v = mGrid._pad2003;
@@ -1619,8 +1619,8 @@ int CEquipItemBox::eibSysWinBusy() {
 
 // Initialise the equip item box state (idempotent via unk_41 guard).
 void CEquipItemBox::openEIBBox() {
-    if (unk_41 != 0) return;
-    unk_41 = 1;
+    if (unk_41 != EIB_STATE_IDLE) return;
+    unk_41 = EIB_STATE_ENTRY;
     unk_43 = 0;
     unk_1fe = 0;
     fillEIBSortMenu();
@@ -1631,9 +1631,9 @@ void CEquipItemBox::openEIBBox() {
 // Close the box when the entry animation (unk_41 == 2) has finished: reset
 // the state bytes, hide the name pane and stop the sort-menu sound effects.
 void CEquipItemBox::finishEIBEntry() {
-    if (unk_41 != 2) return;
+    if (unk_41 != EIB_STATE_ACTIVE) return;
     if (mSortMenu.IsOpen() != 0) return;
-    unk_41 = 3;
+    unk_41 = EIB_STATE_CLOSING;
     unk_43 = 0;
     mCur44.mActive = 0;
     mPageCur.mActive = 0;
@@ -1943,10 +1943,10 @@ void CEquipItemBox::eibConfirmSort() {
 // with both idle either re-open the busy sort menu or hide the name pane, and
 // play the confirm sound when the call had no explicit sound flag.
 void CEquipItemBox::eibHandleSubPage(int param) {
-    if (unk_41 != 2) return;
+    if (unk_41 != EIB_STATE_ACTIVE) return;
     if (mSysWin1.isOpened() != 0) {
         if (mSysWin1.isActive() != 0) {
-            unk_41 = 5;
+            unk_41 = EIB_STATE_WAIT_SYSWIN1;
             mSysWin1.advancePhase3();
             ccur18.SetVisible(0);
             mCur44.mActive = 1;
@@ -1989,11 +1989,11 @@ void CEquipItemBox::eibHandleSubPage(int param) {
 // a free cell is equipped on the current party member. Afterwards an
 // all-slots-filled check feeds event counter 120.
 void CEquipItemBox::handleEIBConfirm() {
-    if (unk_41 != 2) return;
+    if (unk_41 != EIB_STATE_ACTIVE) return;
     if (unk_375 != 0) return;
     if (mSysWin1.isOpened() != 0) {
         if (mSysWin1.isActive() == 0) return;
-        unk_41 = 5;
+        unk_41 = EIB_STATE_WAIT_SYSWIN1;
         mSysWin1.advancePhase3();
         ccur18.SetVisible(0);
         mCur44.mActive = 1;
@@ -2027,7 +2027,7 @@ void CEquipItemBox::handleEIBConfirm() {
         u8 member = (unk_1fc >> 8) & 0xff;
         if (GetCollectedFlagByte(member) != grid->getEIBByte2(idx)) {
             // Held by another party member: ask before moving it.
-            unk_41 = 4;
+            unk_41 = EIB_STATE_CONFIRM;
             u32 msg0 = 134;
             u32 msg1 = 135;
             u32 msg2 = 136;
@@ -2054,7 +2054,7 @@ void CEquipItemBox::handleEIBConfirm() {
         u32 slot = unk_1fc & 0xf;
         if (unk_36c[(s8)unk_373] == 3 && slot != grid->getEIBByte4(idx)) {
             // Gem set in another slot of the same member.
-            unk_41 = 4;
+            unk_41 = EIB_STATE_CONFIRM;
             char* text0 = BdatTouchStringCell("MNU_item", "name", 137);
             char* text1 = BdatTouchStringCell("MNU_item", "name", 141);
             char* text2 = BdatTouchStringCell("MNU_item", "name", 142);
@@ -2350,7 +2350,7 @@ void CEquipItemBox::eibApplySelect(u32 param, void* item) {
 // column chosen by unk_376/unk_377; otherwise reveal the pane and pick the
 // first non-empty list column (column 8 preferred when populated).
 void CEquipItemBox::handleEIBNamePane() {
-    if (unk_41 != 2 && unk_41 != 4) return;
+    if (unk_41 != EIB_STATE_ACTIVE && unk_41 != EIB_STATE_CONFIRM) return;
     if (mSysWin1.isOpened() != 0) return;
     if (mSortMenu.IsOpen() != 0) return;
     nw4r::lyt::Pane* pane =
@@ -2612,7 +2612,7 @@ int CEquipItemBox::isEIBCatMatch() {
 void CEquipItemBox::eibPlayEntry() {
     float f = 1.0f;
     if (advanceAnimTransform((nw4r::lyt::AnimTransform*)field_3C, f) != 0) {
-        unk_41 = 2;
+        unk_41 = EIB_STATE_ACTIVE;
         unk_43 = 1;
         mCur44.mActive = 1;
         mPageCur.mActive = 1;
@@ -2625,7 +2625,7 @@ void CEquipItemBox::eibPlayEntry() {
 void CEquipItemBox::eibCloseAnim() {
     if (AnimRewindFrame((nw4r::lyt::AnimTransform*)field_3C, 1.0f) != 0) {
         unk_43 = 1;
-        unk_41 = 0;
+        unk_41 = EIB_STATE_IDLE;
         unk_40 = 0;
     }
 }
@@ -2633,7 +2633,7 @@ void CEquipItemBox::eibCloseAnim() {
 // When the first system window is active, switch page-cursor state and refresh.
 void CEquipItemBox::eibSysWin1Done() {
     if (mSysWin1.isActive() != 0) {
-        unk_41 = 2;
+        unk_41 = EIB_STATE_ACTIVE;
         ccur18.SetVisible(1);
         updateEIBCursorPos();
     }

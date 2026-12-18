@@ -39,6 +39,20 @@ public:
     CQstLogInfo mQstLogInfo;  // 0x2240-0x227F: quest log info widget
     u32 mQuestId;             // 0x2280: quest id (ctor arg; passed to the list in Init to position the initial selection)
     u8 mState;                // 0x2284: state machine byte (Move dispatch)
+
+    enum State {
+        QUEST_LOG_STATE_INIT = 0,
+        QUEST_LOG_STATE_WAIT_LIST = 1,
+        QUEST_LOG_STATE_INPUT = 2,
+        QUEST_LOG_STATE_READY = 3,
+        QUEST_LOG_STATE_SELECT_ENTRY = 4,
+        QUEST_LOG_STATE_LOAD_INFO = 5,
+        QUEST_LOG_STATE_WAIT_INFO = 6,
+        QUEST_LOG_STATE_CLOSE = 7,
+        QUEST_LOG_STATE_RESORT = 8,
+        QUEST_LOG_STATE_REOPEN = 9,
+        QUEST_LOG_STATE_CLOSE_REQUEST = 10
+    };
 };
 
 // Move() state-machine handlers (states 0-9). US retail strips the member

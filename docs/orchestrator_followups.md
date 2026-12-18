@@ -5284,3 +5284,16 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   against `replacement`, not `arg3`. Structural 22→0, regswaps 394→232.
 - Not reproducible yet: `add r0,r3,r6` (call result first) in `(GetEffect(…) + c_new.X)` — operand swap,
   reassociation, and casts don't flip it (7 sites per function).
+
+### 2026-12-18 CItemBoxInfo SetupDetail follow-up (CIB-SD2c)
+- Inline helpers ruled out: SetupDetail is past MWCC's inline budget — even a 3-line `static inline` scale
+  helper is emitted out of line (size 0x6680 -> 0x6198), so retail's repeated blocks are plain code/macros.
+- Oracle-guided renumbering works: `trace.search` hint "number %130 (dW) after %131 (b14)" -> declare
+  `s16 dW;` before b27/b14 in CItemBoxInfo2's armor block: 128 -> 95; GPR allocation now fully matches.
+- CItemBoxInfo2 residue (95 words): 7 commutative `add` operand flips + 88 int->float conversion stack-slot
+  swaps (1984/1992) in the eq-gated three-conversion lines `(100 + (f32)a + (f32)eq) * (f32)(b + call)`;
+  operand reorders, a named local and regrouping don't flip the slot choice.
+- CItemBoxInfo::SetupDetail: search wants the getSkillValue temp of the three CItemBoxInfoEntry(...) ctor
+  calls numbered early (retail evaluates the ctor args right-to-left: rank, value, id — same as ours);
+  named locals/field stores change size. Operand flips: retail flips the `GetEffect + c_new` adds, ours
+  flips `eq1 + GetEffect` — opposite sets, suggesting a function-wide condition; needs compiler RE.

@@ -5119,11 +5119,12 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->field_18) * (f32)(stA->field_2E + GetEffect(member, 0x51, NULL))));
             s16 d2 = (s16)(c_new.v[0] - c_cur.v[0]);
             s16 d1 = (s16)(c_new.v[1] - c_cur.v[1]);
+            s16 dW;
             s16 b27 = (0.01f * ((100.0f + (f32)stC->field_0E + (f32)eq1) * (f32)((stA->field_1E - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
             s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + GetEffect(member, 0x41, arg2))));
             if (b27 <= 0) b27 = 1;
             if (b14 <= 0) b14 = 1;
-            s16 dW = (s16)(b14 - b27);
+            dW = (s16)(b14 - b27);
             s32 attackDelta = 0;
             // embedded weapon block
             CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);

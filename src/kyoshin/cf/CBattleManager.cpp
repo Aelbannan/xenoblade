@@ -3678,8 +3678,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     ev.unk00 = attacker->field_0x74;
                     ev.unk0C = 0x6A;
                     ev.unk10 = entry->unk10;
-                    ev.unk20 = 0.35f;
-                    ev.unk24 = 0.35f;
+                    ev.unk20 = ev.unk24 = 0.35f;
                     ev.unk08 = 0x8000;
                     func_800EC918(attacker, target, &ev, move);
                 }
@@ -3717,8 +3716,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             ev2.unk04 = 0;
                             ev2.unk0C = 0x7D;
                             ev2.unk10 = entry->unk10;
-                            ev2.unk20 = 0.35f;
-                            ev2.unk24 = 0.35f;
+                            ev2.unk20 = ev2.unk24 = 0.35f;
                             func_800EC918(attacker, target, &ev2, move);
                         }
                     }
@@ -3776,8 +3774,9 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
             // ---- 0x4A44: element-type sound selection ----
             {
                 if (getLiveParamPtr(&attacker->mTarget[0]->mData) != nullptr) {
+                    u32 kind = getLiveParamPtr(&attacker->mTarget[0]->mData)->unk0C & 0x7F;
                     cf::CfObjectActor* who = target;
-                    if (!(getLiveParamPtr(&attacker->mTarget[0]->mData)->unk0C & 0x7F)) who = attacker;
+                    if (!kind) who = attacker;
                     CActParamData* data = &attacker->mTarget[0]->mData;
                     attachEffectById(who, attacker, getLiveParamPtr(data)->unk0A, getLiveParamPtr(data)->unk08);
                 } else {
@@ -3796,7 +3795,8 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
             bool slotInstalled = false;
             bool isSelfTarget = true;
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-                if (attacker->field_0x74 != (u32)target->CObjectParam_getSelfObjectId()) {
+                u32 attackerId = attacker->field_0x74;
+                if (attackerId != (u32)target->CObjectParam_getSelfObjectId()) {
                     isSelfTarget = false;
                 }
                 if (hasStatus(target, 0x802)) isSelfTarget = false;

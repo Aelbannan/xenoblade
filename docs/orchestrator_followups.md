@@ -5565,6 +5565,32 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
       argument setup are missing (0x378 vs 0x3b0). With the stub kept out-of-line (scratch only)
       DrawStrip is at retail size with 90 difflines (position loads: retail `lfsx` x first;
       texcoord f0/f1 swap). Reconstructing BuildTrailSegments (723 instructions) unblocks it.
+  - BuildTrailSegments (fx-btseg, 2026-12-18): stub replaced by the real body. DrawStrip is now
+    at retail size, 16.5% → 77.1% (objdiff 89.8%). BuildTrailSegments is 3.5%, objdiff 54.7%,
+    0xb0c/0xb4c.
+    - Retyped as `(CETrailStrip*, CETrail*, const u8* color, u32 fade, u32 textured,
+      const CVec4* texOfs, const CVec4* texScale)`, renamed in all regions and targets.
+    - CETrailStrip fields are `m_ctrlA/m_tanA/m_ctrlB/m_tanB` (CVec3[2] at 0xC/0x24/0x3C/0x54)
+      and `m_texOfs/m_texScale` (CVec4: word copies from the args).
+    - Body: a Catmull-Rom/Hermite walk. EffFxShuffleNodeLinks fills `Node2* n[4]`; an array,
+      because retail keeps the outputs ascending at 0x250..0x25c. A `Trail_Hermite` inline is
+      used per edge.
+    - Rejected shapes:
+      - A `CETrailSide {ctrl[2], tan[2]}` struct. Retail hoists four separate bases
+        (strip+0xC/+0x24/+0x3C/+0x54), not two.
+      - Side loops (no unroll; 597 instructions).
+      - A tangent helper.
+      - Pointer locals (propagated, even with IRO off).
+      - Bool-accessor and early-return null checks.
+    - Residual features (score these, not difflines):
+      - The four pre-loop strip bases: tanA spilled to 0x278, tanB in r31.
+      - `&verts[n]` and `&verts[n+1]` computed up front in the A block.
+      - The `neg/or/srwi.` null check.
+      - `fdivs f25` (invAge) before `f26` (fadeRate).
+      - One more saved GPR (savegpr_14; extab 0x9A vs 0x99).
+    - Forced IRO-off with the Hermite helper reproduces retail's A-edge temp slots
+      (0x10–0xa0) exactly, but has no other gain. No IRO-off trigger is known for this
+      function.
   - Renames (us/eu; jp already named): `__ct__7CETrailFllPvPUcPUcbUl`, the reslist node ctor and
     dtors, `__ct__13CETrailVertexFv`, `__vt__`/`__RTTI__` for CETrail and both reslist
     instantiations, `reslist_CETrail_POINT_hierarchy`, `*_typestr`.

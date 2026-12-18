@@ -54,19 +54,13 @@ struct CETrailStrip {
     s16 m_segCount;           // 0x00
     CETrailVertex* m_verts;   // 0x04
     f32* m_buffer;            // 0x08
-    ml::CVec3 m_0C[2];        // 0x0C
-    ml::CVec3 m_24[2];        // 0x24
-    ml::CVec3 m_3C[2];        // 0x3C
-    ml::CVec3 m_54[2];        // 0x54
+    ml::CVec3 m_ctrlA[2];     // 0x0C: posA of the current and next point
+    ml::CVec3 m_tanA[2];      // 0x24: Catmull-Rom tangents for posA
+    ml::CVec3 m_ctrlB[2];     // 0x3C: posB of the current and next point
+    ml::CVec3 m_tanB[2];      // 0x54: Catmull-Rom tangents for posB
     s32 m_numVerts;           // 0x6C
-    f32 m_texU0;              // 0x70
-    f32 m_texV0;              // 0x74
-    f32 m_texU1;              // 0x78
-    f32 m_texV1;              // 0x7C
-    f32 m_texU0Scale;         // 0x80
-    f32 m_texV0Scale;         // 0x84
-    f32 m_texU1Scale;         // 0x88
-    f32 m_texV1Scale;         // 0x8C
+    ml::CVec4 m_texOfs;       // 0x70
+    ml::CVec4 m_texScale;     // 0x80
 };
 
 // Sword/weapon trail: a ring of POINTs (reslist member at 0x00), the strip

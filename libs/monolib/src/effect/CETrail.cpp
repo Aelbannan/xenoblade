@@ -40,7 +40,8 @@ void lytBindRefreshTrans(void* link, u32 index);
 // EffFxAllocCubicTable is defined at the head of this TU (below).
 
 }
-void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 a, u32 b, const void* c, const void* d);
+void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* color, u32 fade, u32 textured,
+                             const ml::CVec4* texOfs, const ml::CVec4* texScale);
 
 
 // ---------------------------------------------------------------------------
@@ -98,18 +99,95 @@ extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
 // Out-of-line vertex ctor: the array-new ctor pointer of the strip vertices.
 CETrailVertex::CETrailVertex() {}
 
+s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6, Node2* volatile* p7, Node2* volatile* p8, Node2** p9);
+
 // us-804da1e8 - trail segment builder (called from Trail_DrawStrip).
 // Signature recovered from the Trail_DrawStrip call site:
-//   EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode != 2, mode != 0,
+//   EffFxBuildTrailSegments(&t->m_strip, t, color, t->m_mode != 2, mode != 0,
 //                 &t->m_color, &t->m_scale);
-// Body (retail asm 0x9dd4-0xa91c, NOT yet reconstructed): walks the trail's
-// linked list of nodes; per node reads s16 type at +0, copies two 16-word
-// matrix blocks to node+0x6c/0x80, normalizes three direction vectors
-// (fdivs by magnitude), interpolates tone colors, and emits fixed-stride
-// records (28B) into an array grown via EffFxAllocCubicTable; writes byte counts at
-// rec+24/rec+52 from a double->s8 conversion. Heavy paired-single use.
-void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
-                   u32 modeNonZero, const void* color2, const void* scale) {}
+// Rebuilds the strip vertices from the trail points. With at least two
+// segments per point it walks the points, fetches the neighbour nodes through
+// EffFxShuffleNodeLinks (prev, cur, next, next2) and evaluates a cubic Hermite
+// curve per edge (control points cur/next, Catmull-Rom tangents) with the
+// basis table from EffFxAllocCubicTable; otherwise it copies the points as-is.
+// Vertex alpha fades with the point age; texture u follows the age.
+// The Hermite sum is an inline helper: retail keeps each edge's operator
+// temporaries in their own contiguous stack block.
+static inline ml::CVec3 Trail_Hermite(const ml::CVec3* ctrl, const ml::CVec3* tan, const f32* h) {
+    return ctrl[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + ctrl[1] * h[3];
+}
+
+void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* color, u32 fade,
+                             u32 textured, const ml::CVec4* texOfs, const ml::CVec4* texScale) {
+    if (strip->m_buffer != nullptr) {
+        f32 invSeg = 1.0f / strip->m_segCount;
+        f32 frontAge = trail->m_points.front().m_age;
+        f32 fadeRate = fade / frontAge;
+        f32 invAge = 1.0f / frontAge;
+        strip->m_texOfs = *texOfs;
+        strip->m_texScale = *texScale;
+        strip->m_numVerts = 0;
+        if (strip->m_segCount >= 2) {
+            for (reslist<CETrail::POINT>::iterator it = trail->m_points.begin(); it != trail->m_points.end(); ++it) {
+                Node2* n[4];
+                reslist<CETrail::POINT>::iterator cur = it;
+                s32 last = EffFxShuffleNodeLinks(strip, (Node2Control*)trail, (Node2**)&cur, &n[0], &n[1], &n[2], &n[3]);
+                ml::CVec3 prevA;
+                prevA = ((CETrailNode*)n[0])->mItem.m_posA;
+                strip->m_ctrlA[0] = ((CETrailNode*)n[1])->mItem.m_posA;
+                strip->m_ctrlA[1] = ((CETrailNode*)n[2])->mItem.m_posA;
+                strip->m_tanA[0] = (strip->m_ctrlA[1] - prevA) * 0.5f;
+                ml::CVec3 nextA;
+                nextA = ((CETrailNode*)n[3])->mItem.m_posA;
+                strip->m_tanA[1] = (nextA - strip->m_ctrlA[0]) * 0.5f;
+                ml::CVec3 prevB;
+                prevB = ((CETrailNode*)n[0])->mItem.m_posB;
+                strip->m_ctrlB[0] = ((CETrailNode*)n[1])->mItem.m_posB;
+                strip->m_ctrlB[1] = ((CETrailNode*)n[2])->mItem.m_posB;
+                strip->m_tanB[0] = (strip->m_ctrlB[1] - prevB) * 0.5f;
+                ml::CVec3 nextB;
+                nextB = ((CETrailNode*)n[3])->mItem.m_posB;
+                strip->m_tanB[1] = (nextB - strip->m_ctrlB[0]) * 0.5f;
+                for (s16 i = 0; i < strip->m_segCount; i++) {
+                    strip->m_verts[strip->m_numVerts].m_pos = Trail_Hermite(strip->m_ctrlA, strip->m_tanA, &strip->m_buffer[i * 4]);
+                    strip->m_verts[strip->m_numVerts + 1].m_pos = Trail_Hermite(strip->m_ctrlB, strip->m_tanB, &strip->m_buffer[i * 4]);
+                    f32 age = ((CETrailNode*)n[1])->mItem.m_age + (i * invSeg) * (((CETrailNode*)n[2])->mItem.m_age - ((CETrailNode*)n[1])->mItem.m_age);
+                    u8 shade = color[3] * (1.0f - fadeRate * age);
+                    strip->m_verts[strip->m_numVerts].m_shade = shade;
+                    strip->m_verts[strip->m_numVerts + 1].m_shade = shade;
+                    if (textured) {
+                        f32 u = age * invAge;
+                        strip->m_verts[strip->m_numVerts].m_u = u;
+                        strip->m_verts[strip->m_numVerts].m_v = 0.0f;
+                        strip->m_verts[strip->m_numVerts + 1].m_u = u;
+                        strip->m_verts[strip->m_numVerts + 1].m_v = 1.0f;
+                    }
+                    strip->m_numVerts += 2;
+                    if (last) {
+                        break;
+                    }
+                }
+            }
+        } else {
+            for (reslist<CETrail::POINT>::iterator it = trail->m_points.begin(); it != trail->m_points.end(); ++it) {
+                strip->m_verts[strip->m_numVerts].m_pos = it->m_posA;
+                strip->m_verts[strip->m_numVerts + 1].m_pos = it->m_posB;
+                u8 shade = color[3] * (1.0f - fadeRate * it->m_age);
+                strip->m_verts[strip->m_numVerts].m_shade = shade;
+                strip->m_verts[strip->m_numVerts + 1].m_shade = shade;
+                if (textured) {
+                    f32 u = invAge * it->m_age;
+                    strip->m_verts[strip->m_numVerts].m_u = u;
+                    strip->m_verts[strip->m_numVerts].m_v = 0.0f;
+                    strip->m_verts[strip->m_numVerts + 1].m_u = u;
+                    strip->m_verts[strip->m_numVerts + 1].m_v = 1.0f;
+                }
+                strip->m_numVerts += 2;
+            }
+        }
+    }
+}
+
 
 s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
                Node2* volatile* p7, // volatile-ok: retail mangling EffFxShuffleNodeLinks__F…PVP5Node2PVP5Node2… encodes volatile
@@ -241,7 +319,7 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
         return;
     }
 
-    EffFxBuildTrailSegments(&t->m_strip.m_segCount, t, color, t->m_mode != 2, mode != 0, &t->m_color, &t->m_scale);
+    EffFxBuildTrailSegments(&t->m_strip, t, color, t->m_mode != 2, mode != 0, &t->m_color, &t->m_scale);
 
     mtl::MemManager::setMemInitFlag(false);
 
@@ -258,8 +336,8 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
         for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
             GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
             GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + t->m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(t->m_strip.m_texScale.x * (t->m_strip.m_texOfs.x + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texScale.y * (t->m_strip.m_texOfs.y + t->m_strip.m_verts[i].m_v));
         }
         break;
     case 2:
@@ -267,10 +345,10 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
         for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
             GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
             GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(t->m_strip.m_texU0Scale * (t->m_strip.m_texU0 + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texV0Scale * (t->m_strip.m_texV0 + t->m_strip.m_verts[i].m_v));
-            GXTexCoord2f32(t->m_strip.m_texU1Scale * (t->m_strip.m_texU1 + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texV1Scale * (t->m_strip.m_texV1 + t->m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(t->m_strip.m_texScale.x * (t->m_strip.m_texOfs.x + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texScale.y * (t->m_strip.m_texOfs.y + t->m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(t->m_strip.m_texScale.z * (t->m_strip.m_texOfs.z + t->m_strip.m_verts[i].m_u),
+                           t->m_strip.m_texScale.w * (t->m_strip.m_texOfs.w + t->m_strip.m_verts[i].m_v));
         }
         break;
     }

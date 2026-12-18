@@ -1128,8 +1128,9 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
         // callee-saved register and shifting the whole allocation window.
         u16 count = (u16)CItem_initItemImplInstances((CItemData*)record)->getSlotNum((CItemData*)record);
         u32 tag = 0x74696D67;
+        u32 idx;
         for (u32 i = 0; i < 3; i++) {
-            u32 idx = (u8)i + 1;
+            idx = (u8)i + 1;
             sprintf(buf, "pic_ethcol%02d", idx);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if ((u8)i < count) {
@@ -1187,7 +1188,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                     char* skillName = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
                     text.format("%s%s", skillName, rec2.str);
                     itemVal = CItem_initItemImplInstances((CItemData*)rec)->getSkillId((CItemData*)rec);
-                    itemCount = (u8)CItem_initItemImplInstances((CItemData*)rec)->getRank((CItemData*)rec);
+                    itemCount = ((CItemData*)rec)->getRank();
                     value = (s16)CItem_initItemImplInstances((CItemData*)rec)->getSkillValue((CItemData*)rec);
                 } else {
                     // equipped-gear path via the sub-record; no-item fallback.

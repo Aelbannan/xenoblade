@@ -5172,4 +5172,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   - SetupDetail__12 tail: the cmp loop hoists the vals2 base (retail recomputes it
     because one more register is live: `cf` sits in r26 vs our r30).
   - RenderTripleRows' r16..r23 permutation. Oracle: idx, count and i are coloured in the
-    opposite order to retail, which points to a different idx live range.
+    opposite order to retail, which points to a different idx live range. Declaring `idx`
+    before the first loop gives 99.35% (CIB-RTR2). Function-scope `idx`/`i`/`tag`/`pane`
+    scored lower (99.26-99.34%). Retail keeps idx in r23 in both loops and record in r16.
+    The rank read is `((CItemData*)rec)->getRank()`, byte-identical to the impl call.

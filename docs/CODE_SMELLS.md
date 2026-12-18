@@ -18,7 +18,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `void*` (params + locals) | 3271 |
 | raw pointer offset arithmetic | 763 |
 | deref-through-cast arithmetic | 167 |
-| inline asm / `register` | 116 |
+| inline asm / `register` | 117 |
 | rN-named params | 16 |
 | goto | 2143 |
 | member functions written as free `Owner_name(Owner*)` functions | 366 |
@@ -26,7 +26,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 380 |
+| #pragma | 377 |
 
 ## Top offenders (by cleanable severity)
 
@@ -186,7 +186,7 @@ Top TUs by view debt:
 | libs/monolib/src/effect/CETrailLight.cpp | 7 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 38 | 19 | 3 | 28 | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 22 | 2 | 0 | 50 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 22 | 2 | 0 | 50 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | libs/monolib/src/effect/code_804D3F60.cpp | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/effect/code_804D854C.cpp | 6 | 4 | 1 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1224,6 +1224,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "void_ptr": 28
  },
  "libs/monolib/src/effect/code_804CC2B8.cpp": {
+  "asm_code": 1,
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 22,
   "extern_c_nonlbl_def": 2,

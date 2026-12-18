@@ -1904,10 +1904,10 @@
    "self_params": 1
   },
   "src/kyoshin/cf/object/CAIAction.cpp": {
-   "deref_arith": 15,
-   "goto_count": 16,
-   "ptr_arith": 19,
-   "void_ptr": 37
+   "deref_arith": 6,
+   "goto_count": 10,
+   "ptr_arith": 8,
+   "void_ptr": 18
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "deref_arith": 6,

@@ -157,27 +157,20 @@ void ScnCamDepthUp(CScnItemCamera* camera) {
 // ============================================================
 // ScnCamShiftBy - add a world-space offset vector to the camera
 // parameter vector (0x138) and to the transform position (0x54),
-// then refresh through vtable slot 9. The paired-single add comes
-// from the nw4r VEC3Add helper; the position is written back as
-// raw u32 bits.
+// then refresh through vtable slot 9. VEC3Add performs the
+// paired-single add on the camera parameters; the transform
+// position uses CVec3 operator+ and copies the result back into
+// mTransform.mPos. The offset is read-only so both updates share
+// the loaded vector components without reloading between them.
 // ============================================================
-extern "C" void ScnCamShiftBy(CScnItemCamera* self, ml::CVec3* v) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
-
-    // Position (0x54) += v: operator+ returns through a hidden sret temp
-    // (the asm writes it with paired stores); set() then makes the
-    // member-wise float copy into tmp so it cannot be elided.
-    ml::CVec3 tmp;
-    tmp.set(self->mTransform.mPos + *v);
-
+extern "C" void ScnCamShiftBy(CScnItemCamera* self, const ml::CVec3* v) {
     // Aim point (0x138) += v.
     nw4r::math::VEC3Add((nw4r::math::VEC3*)&self->mCamParam0,
                         (nw4r::math::VEC3*)&self->mCamParam0,
-                        (nw4r::math::VEC3*)v);
+                        (const nw4r::math::VEC3*)v);
 
-    cam->mPosX = *(u32*)&tmp.x;
-    cam->mPosY = *(u32*)&tmp.y;
-    cam->mPosZ = *(u32*)&tmp.z;
+    // Position (0x54) += v.
+    self->mTransform.mPos = self->mTransform.mPos + *v;
 
     self->rebuild();
 }

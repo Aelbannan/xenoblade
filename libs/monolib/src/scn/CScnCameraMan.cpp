@@ -155,20 +155,20 @@ void CScnCameraMan::refreshCurrentCamera() {
     item->vf3();
 }
 
-// Returns the CView work thread for mViews[id] when it is currently a CView
-// (thread type in the CView range, 0x30..0x35); otherwise walks the camera
-// list and repeats the check. Falls back to the current camera id (sign-
-// extended from s16, like retail's extsh) when `id` is negative. Every path
-// through the getWorkThread call exits the function, so the loop only ever
-// iterates on views that are unregistered (0xFFFFFFFF) - this is what lets
-// MWCC keep sentinel/node in volatile registers.
-// Returns the CView work thread for mViews[id] when it is currently a CView
-// (thread type in the CView range); otherwise walks the camera list and
-// repeats the check. Falls back to the current camera id (sign-extended from
-// s16, like retail's extsh) when `id` is negative.
-// NOTE (byte-matching): the second comparison must be COMMUTED (constant on
-// the left); writing `type < THREAD_CVIEW_MAX` lets MWCC fuse the pair into
-// subi/cmpli, which retail does not do.
+// Returns the CView work thread registered in mViews[id]. A negative id
+// falls back to the current camera id (sign-extended from s16, matching
+// retail's extsh). If the slot is unregistered (0xFFFFFFFF), walks the
+// camera list until a registered view is found and resolves its work
+// thread. The thread must be in the CView range; otherwise NULL.
+// Every path through the getWorkThread call returns, so the loop only
+// continues on unregistered views, which lets MWCC keep the list sentinel
+// and cursor in volatile registers.
+// NOTE (byte-matching): residual 5 reg_swap (89.1%, 0 structural):
+// retail colors sentinel=r4, node=r5, and the mViews address=r6; the
+// strength-reduced address temporary numbers above the locals, so MWCC
+// colors the temporary r4 and sentinel r6, leaving node r5. No honest
+// source form tested moves the address out of that temporary without
+// changing the instruction sequence.
 CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     if (id < 0) {
         id = (s16)mCamId;
@@ -183,25 +183,20 @@ CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     while (node != sentinel) {
         u32 viewId = mViews[id];
         if (viewId != 0xFFFFFFFF) {
-            // Every path through the getWorkThread call exits the function,
-            // so the loop only iterates on unregistered views.
             thread = CWorkUtil::getWorkThread(viewId);
-            if (thread != NULL) {
-                int type = thread->mType;
-                if (type < CWorkThread::THREAD_CVIEW) {
-                    return NULL;
-                }
-                if (CWorkThread::THREAD_CVIEW_MAX > type) {
-                    goto keep;
-                }
+            if (thread == NULL) {
+                return NULL;
             }
-            return NULL;
+            int type = thread->mType;
+            if (!(CWorkThread::THREAD_CVIEW <= type &&
+                  type < CWorkThread::THREAD_CVIEW_MAX)) {
+                thread = NULL;
+            }
+            return thread;
         }
         node = node->next;
     }
     return NULL;
-keep:
-    return thread;
 }
 
 // Searches the scene pool's camera list for the item whose camera id equals

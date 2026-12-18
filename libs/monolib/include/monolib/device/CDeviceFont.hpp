@@ -70,7 +70,7 @@ public:
 
     static void* getFontInfo(u32 fontId, nw4r::lyt::Layout* layout);
     IDeviceFontInfo* findFontByDevice();
-    u32 createFontInfo();
+    static u32 createFontInfo(u32 id, void* pData);
 
     //0x0: vtable
     //0x0-1c8: CDeviceBase

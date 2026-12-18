@@ -2264,17 +2264,24 @@ kyoshin/menu/CMenuSave.cpp:
 	.sbss        start:0x806649e8 end:0x806649f0
 	.sdata        start:0x80662ac0 end:0x80662ac8
 kyoshin/CSaveLoad.cpp:
-	extab       start:0x800194D0 end:0x800198D0
-	extabindex  start:0x80031B70 end:0x80031E7C
-	.text       start:0x80290C44 end:0x8029573C
+	extab       start:0x800194D0 end:0x80019838
+	extabindex  start:0x80031B70 end:0x80031DD4
+	.text       start:0x80290C44 end:0x80293E40
+	.data       start:0x80538780 end:0x80538858
+	.rodata     start:0x8050f7c0 end:0x8050fbd0
+	.sbss       start:0x806649f0 end:0x806649f8
+	.sdata      start:0x80662ac8 end:0x80662ae8
+	.sdata2     start:0x80668b68 end:0x80668b80
+kyoshin/cf/CfAward.cpp:
+	extab       start:0x80019838 end:0x800198D0
+	extabindex  start:0x80031DD4 end:0x80031E7C
+	.text       start:0x80293E40 end:0x8029573C
 	.ctors      start:0x804FA088 end:0x804FA08C
-
 	.bss        start:0x80576cf8 end:0x80576d08
-	.data        start:0x80538780 end:0x80538888
-	.rodata        start:0x8050f7c0 end:0x8050fbf0
-	.sbss        start:0x806649f0 end:0x80664a00
-	.sdata        start:0x80662ac8 end:0x80662af8
-	.sdata2        start:0x80668b68 end:0x80668b80
+	.data       start:0x80538858 end:0x80538888
+	.rodata     start:0x8050fbd0 end:0x8050fbf0
+	.sbss       start:0x806649f8 end:0x80664a00
+	.sdata      start:0x80662ae8 end:0x80662af8
 kyoshin/menu/CMenuPTChangeNotice.cpp:
 	extab       start:0x800198D0 end:0x800199D8
 	extabindex  start:0x80031E7C end:0x80031F00

@@ -21,14 +21,6 @@ typedef struct SvmCb {
     void* object;
 } SvmCb;
 
-// Counters shared by the lock/unlock pair.
-typedef struct SvmCtrl {
-    u32 init_count; // 0x00 init nesting
-    u32 lock_count; // 0x04 lock nesting
-    s32 lock_flag;  // 0x08 current lock type
-    u32 work_flag;  // 0x0C
-} SvmCtrl;
-
 // Error callback pair.
 typedef struct SvmErrCb {
     void (*func)(void*, const char*);
@@ -42,7 +34,9 @@ typedef struct SvmSvrEntry {
     const char* name;
 } SvmSvrEntry;
 
-SvmCtrl svm_ctrl;                   // 0x000 lock counters
+u32 svm_ctrl = 0;                   // 0x000 init nesting
+u32 svm_lock_nesting = 0;           // 0x004 lock nesting
+s32 svm_lock_type = 0;              // 0x008 current lock type
 SvmCb svm_lock_cb;                  // 0x010 user lock callback
 SvmCb svm_unlock_cb;                // 0x018 user unlock callback
 char svm_err_msg[0x100];            // 0x020 error message buffer
@@ -64,12 +58,11 @@ void svm_SetCbSvrId(u32 svrId, u32 slot, void* func, void* object, const char* n
 // Lock the server manager: notify the user lock callback and bump the nesting
 // counter (the innermost lock records the lock type).
 void SVM_Lock(void) {
-    SvmCtrl* ctrl = &svm_ctrl;
     if (svm_lock_cb.func != 0) {
         svm_lock_cb.func(svm_lock_cb.object);
-        if (ctrl->lock_count == 0)
-            ctrl->lock_flag = 1;
-        ctrl->lock_count++;
+        if (svm_lock_nesting == 0)
+            svm_lock_type = 1;
+        svm_lock_nesting++;
     }
 }
 
@@ -77,11 +70,11 @@ void SVM_Lock(void) {
 // unlock) and notify the user unlock callback.
 void SVM_Unlock(void) {
     if (svm_unlock_cb.func != 0) {
-        svm_ctrl.lock_count--;
-        if (svm_ctrl.lock_count == 0) {
-            if (svm_ctrl.lock_flag != 1)
-                SVM_CallErr("2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)", svm_ctrl.lock_flag, 1);
-            svm_ctrl.lock_flag = 0;
+        svm_lock_nesting--;
+        if (svm_lock_nesting == 0) {
+            if (svm_lock_type != 1)
+                SVM_CallErr("2103102:SVM:svm_unlock:lock type miss match.(type org=%d, type now=%d)", svm_lock_type, 1);
+            svm_lock_type = 0;
         }
         svm_unlock_cb.func(svm_unlock_cb.object);
     }
@@ -278,7 +271,7 @@ u32 SVM_ExecSvrUsrIdle(void) {
 
 // Initialize the server manager (reference counted).
 void SVM_Init(void) {
-    if (svm_ctrl.init_count == 0) {
+    if (svm_ctrl == 0) {
         memset(svm_flags, 0, 0x20);
         memset(&svm_lock_cb, 0, 8);
         memset(&svm_unlock_cb, 0, 8);
@@ -295,13 +288,13 @@ void SVM_Init(void) {
         }
         svm_testandset = 0;
     }
-    svm_ctrl.init_count++;
+    svm_ctrl++;
 }
 
 // Shut the server manager down (reference counted).
 void SVM_Finish(void) {
-    svm_ctrl.init_count = svm_ctrl.init_count - 1;
-    if (svm_ctrl.init_count == 0) {
+    svm_ctrl = svm_ctrl - 1;
+    if (svm_ctrl == 0) {
     memset(svm_flags, 0, 0x20);
     memset(&svm_lock_cb, 0, 8);
     memset(&svm_unlock_cb, 0, 8);

@@ -104,7 +104,7 @@ public:
     CScnCameraItem* findItem(s32 id);
     CScnCameraItem* getItem(s32 id);
     CScnCameraItem* findViewItem(CView* view);
-    CScnCameraItem* getViewItem(CView* view);
+    CScnCameraItem* getViewItem(CView* view) const;
 
     // +0x00: vtable (compiler-managed)
     CScn* mScene;              // +0x04 owning scene

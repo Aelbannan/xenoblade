@@ -5,13 +5,10 @@
 
 #include "monolib/work.hpp"
 #include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceFontLoader.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/util/MemManager.hpp"
-
-// CDeviceFont::createFontInfo - Fv mangling, but the retail caller passes the
-// loader's font arg in r3 and the just-claimed file data in r4.
-extern "C" void createFontInfo__11CDeviceFontFv(u32 arg, u8* pData);
 
 CDeviceFontLoader::CDeviceFontLoader(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0) {
@@ -62,7 +59,7 @@ bool CDeviceFontLoader::OnFileEvent(CEventFile* pEventFile) {
         if (pEventFile->unk0 == 1) {
             u8* pData = mFileHandle->mData;
             mFileHandle->mData = nullptr;
-            createFontInfo__11CDeviceFontFv(mFontArg, pData);
+            CDeviceFont::createFontInfo(mFontArg, pData);
             wkSetEvent(EVT_NONE);
         }
 

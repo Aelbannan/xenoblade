@@ -480,18 +480,12 @@ extern "C" int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, co
     return cond;
 }
 
-extern "C" bool VecMath_CircleOverlapXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b, float r1, float r2) {
+extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2) {
     // Circle-vs-circle overlap test on the XZ plane: true when the squared
-    // distance between a and b (y treated as 0) is within (r1+r2)^2.
-    nw4r::math::VEC3 dv;
-    nw4r::math::VEC3 d;
-    nw4r::math::VEC3Sub(&d, &a, &b);
-    // Whole-struct copy keeps every field of d live (retail stores the full
-    // pair + z); the y overwrite then replaces the copied value, leaving
-    // dv = {dx, 0, dz} for the XZ-plane squared-distance check.
-    dv = d;
-    dv.y = 0.0f;
-    float dist2 = nw4r::math::VEC3LenSq(&dv);
+    // distance between the two XZ-projected centers is within (r1+r2)^2.
+    ml::CVec3 d = *sub - *v;
+    d.y = 0.0f;
+    float dist2 = nw4r::math::VEC3LenSq(d);
     return dist2 <= (r1 + r2) * (r1 + r2);
 }
 

@@ -269,17 +269,13 @@ CScnCameraItem* CScnCameraMan::findViewItem(CView* view) {
     return NULL;
 }
 
-// Same view-id camera lookup as findViewItem.
-// NOTE (byte-matching): residual vs retail is purely MWCC register coloring:
-// retail colors node=r5/sentinel=r6 with the mScene load hoisted ahead of the
-// callee-saves; every tried declaration/body shape yields either
-// sentinel=r5/node=r6 (this form, fewest mismatches) or sentinel=r6/node=r7.
-// Instruction sequence, control flow, size and relocs match exactly.
-CScnCameraItem* CScnCameraMan::getViewItem(CView* view) {
+// Same view-id camera lookup as findViewItem (const overload).
+CScnCameraItem* CScnCameraMan::getViewItem(CView* view) const {
     CScn* p = mScene;
     CScnCameraList* list = (CScnCameraList*)CScnItemPool_lookupSubPool(p->mItemPool, 4);
-    CScnCameraNode* node = list->sentinel->next;
+    CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
+    node = sentinel->next;
     while (node != sentinel) {
         CScnCameraItem* item = node->item;
         u32 viewId = mViews[item->mIndex];

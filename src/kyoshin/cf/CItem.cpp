@@ -103,35 +103,25 @@ s32 CItem_rollBoxContents(u32 row, u32 flag) {
 
 // extern "C": retail symbol is unmangled, so call-site relocs (CItemParam_setIdAndRank)
 // reference the plain name.
-int CItem_rankVal(unsigned int param_1) {
+int CItem_rankVal(u16 param_1) {
     int result = 0;
-    if (param_1 < 0xC9) {
-        if (param_1 < 0x65) {
-            if (param_1 < 1) {
-                result = 0;
-            } else {
-                result = 1;
-            }
-        } else {
-            result = 2;
-        }
-    } else {
-        // Values at or above 0x191 keep the initial result (0);
-        // below that, the 0x12D cutoff separates ranks 3 and 4.
-        if (param_1 < 0x191) {
-            if (param_1 < 0x12D) {
-                result = 3;
-            } else {
-                result = 4;
-            }
-        }
+    if (param_1 == 0) {
+        result = 0;
+    } else if (param_1 <= 100) {
+        result = 1;
+    } else if (param_1 <= 200) {
+        result = 2;
+    } else if (param_1 <= 300) {
+        result = 3;
+    } else if (param_1 <= 400) {
+        result = 4;
     }
     return result;
 }
 
 // Retail symbol CItemRec_packFromBdat is unmangled (C linkage), so the call-site
 // relocs must reference the plain name - definition must be extern "C".
-void CItemRec::packFromBdat(u32 a, u32 b, u32 c, u32 d) {
+void CItemRec::packFromBdat(u32 a, u16 b, u32 c, u32 d) {
     CItemRec* rec = this;
     if (b == 0) {
         memset(rec, 0, 8);
@@ -661,7 +651,7 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     }
 }
 
-void cf::ItemImpl::setSlotSkill(CItemData* item, int idx, int id) {}
+void cf::ItemImpl::setSlotSkill(CItemData* item, int idx, u16 id) {}
 
 void cf::ItemImpl::setSlotSkillValue(CItemData* item, u32 idx, u16 value) {}
 
@@ -795,7 +785,7 @@ u8 cf::ItemPurifyCrystalImpl::getCrystalType(CItemData* item) { return item->mCr
 // Pack the family/row ids into the slot word and refresh the per-index u16
 // record flags for a CItemData slot. When the row is 0, also refresh the
 // item name from BDAT (column +0x6D of the default-name handle).
-void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, int value) {
+void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, u16 value) {
     if (value != 0 && index == 0) {
         obj->mWord.mId = value;
         obj->mWord.mRow = value;
@@ -846,7 +836,7 @@ void cf::ItemPurifyKessyouImpl::setRank(CItemData* obj, u32 val) {
     return ((CItemRec*)obj->field_08)->packFromBdat(obj->mWord.mId, obj->mWord.mRow, 0, obj->mWord.mCat);
 }
 
-void cf::ItemPurifyKessyouImpl::setSkillId(CItemData* obj, u32 val) {
+void cf::ItemPurifyKessyouImpl::setSkillId(CItemData* obj, u16 val) {
     obj->mWord.mRow = val;
     return ((CItemRec*)obj->field_08)->packFromBdat(obj->mWord.mId, obj->mWord.mRow, 0, obj->mWord.mCat);
 }
@@ -1552,7 +1542,7 @@ void cf::ItemImpl::setEquipPart(CItemData* item, u32 part) {}
 // Initialize a kind-9 item record: clear a size-9 record, pack the family/
 // kind/row ids plus the byte-7 low flags, then refresh the impl state via
 // the vtable methods at 0x58 and 0x0C and set the byte-7 rank bits to 4.
-extern "C" void CItem_initKind9Rec(CItemData* rec, u32 id) {
+extern "C" void CItem_initKind9Rec(CItemData* rec, u16 id) {
     s32 size = CItem_catSize(9);
     if (rec != 0 && size != 0) {
         memset(rec, 0, (u32)size);
@@ -1565,7 +1555,7 @@ extern "C" void CItem_initKind9Rec(CItemData* rec, u32 id) {
     rec->mByte7.mAtr = 4;
 }
 
-void cf::ItemImpl::setSkillId(CItemData* item, u32 id) {}
+void cf::ItemImpl::setSkillId(CItemData* item, u16 id) {}
 
 // Enable the family flag: set the byte-7 state bits to 1.
 extern "C" void CItemData_enableFamFlag(CItemData* rec, u32 a) {
@@ -3156,7 +3146,7 @@ void cf::ItemImpl::setState(CItemData* item, u32 state) {}
 u32 cf::ItemImpl::getState(CItemData* item) { return 0; }
 
 // Store the gem's skill id and its rank (from CItem_rankVal).
-void cf::ItemKessyouImpl::setSkillId(CItemData* item, u32 id) {
+void cf::ItemKessyouImpl::setSkillId(CItemData* item, u16 id) {
     item->mGem.mSlot.hi = id;
     item->mGem.mSlot.rank = CItem_rankVal(id);
 }
@@ -3211,7 +3201,7 @@ void cf::ItemCrystalImpl::clear(CItemData* item) {
 u32 cf::ItemCrystalImpl::getSize() { return 28; }
 
 // Store the skill id of slot index and its rank (from CItem_rankVal).
-void cf::ItemCrystalImpl::setSlotSkill(CItemData* item, int index, int value) {
+void cf::ItemCrystalImpl::setSlotSkill(CItemData* item, int index, u16 value) {
     CItemSlotFlags* p = &item->mCrystal.mSkills[index];
     p->hi = value;
     p->rank = CItem_rankVal(value);

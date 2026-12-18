@@ -1,8 +1,9 @@
-// Auto-scaffolded catalog TU for monolib/src/device/CDeviceFontInfoExt
+// CDeviceFontInfoExt - PackedFont external font info provider
 #include <harness_catalog.h>
 #include <string.h>
 #include <revolution/enc/encunicode.h>
 #include <nw4r/ut/ut_Font.h>
+#include "monolib/device/CDevice.hpp"
 #include "monolib/device/CDeviceFontInfoExt.hpp"
 #include "monolib/util/MemManager.hpp"
 
@@ -14,31 +15,38 @@ extern "C" {
 extern const char lbl_8066DCF8[4] = {0, 0, 0, 0};
 }
 
-extern "C" void* getFont__18CDeviceFontInfoExtFv(CDeviceFontInfoExt* self) { return (void*)((u8*)self + 0x1c); }
-extern "C" void* getFontConst__18CDeviceFontInfoExtFv(CDeviceFontInfoExt* self) { return (void*)((u8*)self + 0x1c); }
-u16 CDeviceFontInfoExt::getLineHeight() { return mLineHeight; }
-u32 CDeviceFontInfoExt::getBufferSize() { return mBufferSize; }
-u32 CDeviceFontInfoExt::getMode() { return mMode; }
-u32 CDeviceFontInfoExt::getState() { return mState; }
-s32 CDeviceFontInfoExt::getFlags() { return mFlags; }
+CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
+    : mFlags(flags),
+      mFontData(NULL),
+      mFontInfo(NULL),
+      mFontBuffer(pData),
+      mPackedFont(),
+      mInitState(0) {
+    u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, lbl_8066DCF8, 1.0f);
+    void* buf = mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), bufSize, 0x20);
+    mPackedFont.Construct(buf, bufSize, mFontBuffer, lbl_8066DCF8);
+    if (mFontBuffer != NULL) {
+        mtl::MemManager::deallocate(mFontBuffer);
+        mFontBuffer = NULL;
+    }
+    mFontBuffer = buf;
 
-void CDeviceFontInfoExt::advanceState() {
-    u32 v = mInitState;
-    if (v - 1 <= 1) mInitState = v + 1;
-}
-void CDeviceFontInfoExt::initState() {
-    u32 v = mInitState;
-    if (v == 0) mInitState = v + 1;
-}
-u32 CDeviceFontInfoExt::isStateNonZero() {
-    u32 v = mInitState;
-    return ((u32)(-(s32)v | (s32)v)) >> 31;
-}
-u32 CDeviceFontInfoExt::isStateReady() {
-    s32 v = (s32)mInitState;
-    return v >= 3;
+    nw4r::ut::Glyph glyph;
+    static_cast<nw4r::ut::Font*>(&mPackedFont)->GetGlyph(&glyph, 'A');
+    mState = glyph.texWidth;
+    mMode = glyph.texHeight;
+    _14 = glyph.height;
+    mBufferSize = glyph.texFormat;
+    mLineHeight = glyph.height;
 }
 
+CDeviceFontInfoExt::~CDeviceFontInfoExt() {
+    mPackedFont.Destroy();
+    if (mFontBuffer != NULL) {
+        mtl::MemManager::deallocate(mFontBuffer);
+        mFontBuffer = NULL;
+    }
+}
 
 // Byte-uniform view of CharWidths so the 3-byte copy lowers as halfword+byte.
 struct PlainWidths {
@@ -123,7 +131,7 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     u32 srcLen = strlen(src);
     ENCConvertStringUtf8ToUtf16(dest, &destLen, (const u8*)src, &srcLen);
 
-    reinterpret_cast<nw4r::ut::Font*>(_1C)->GetGlyph(&glyph, dest[0]);
+    mPackedFont.GetGlyph(&glyph, dest[0]);
 
     *pCellX = glyph.cellX;
     *pCellY = glyph.cellY;
@@ -132,35 +140,33 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     *pGlyphWidth = widths.glyphWidth;
     return pStr;
 }
-CDeviceFontInfoExt* CDeviceFontInfoExt::create() {
+
+CDeviceFontInfoExt* CDeviceFontInfoExt::create(u32 flags, void* pData) {
     CDeviceFont* font = CDeviceFont::getInstance();
-    return new (font->mAllocHandle) CDeviceFontInfoExt();
+    return new (font->mAllocHandle) CDeviceFontInfoExt(flags, pData);
 }
 
-extern "C" void __ct__Q34nw4r2ut10PackedFontFv(void* self);
-extern "C" void Destroy__Q34nw4r2ut10PackedFontFv(void* self);
-extern "C" void __dt__Q34nw4r2ut10PackedFontFv(void* self, int flag);
-
-CDeviceFontInfoExt::CDeviceFontInfoExt() {
-    mFlags = 0;
-    mFontData = 0;
-    mFontInfo = 0;
-    mFontBuffer = 0;
-    __ct__Q34nw4r2ut10PackedFontFv((u8*)this + 0x1C);
-    mInitState = 0;
+void CDeviceFontInfoExt::advanceState() {
+    u32 v = mInitState;
+    if (v - 1 <= 1) mInitState = v + 1;
+}
+void CDeviceFontInfoExt::initState() {
+    u32 v = mInitState;
+    if (v == 0) mInitState = v + 1;
+}
+u32 CDeviceFontInfoExt::isStateNonZero() {
+    u32 v = mInitState;
+    return ((u32)(-(s32)v | (s32)v)) >> 31;
+}
+u32 CDeviceFontInfoExt::isStateReady() {
+    s32 v = (s32)mInitState;
+    return v >= 3;
 }
 
-// CDeviceFontInfoExt::~CDeviceFontInfoExt() (us-8045742c, 0x88) -- mirrors the
-// accepted CDeviceFontInfoRom dtor recipe: compiler-emitted vptr re-store,
-// PackedFont::Destroy, guarded deallocate of the +0x18 buffer, explicit
-// PackedFont dtor call with the MWCC destroy-without-delete flag (-1, cf.
-// drawGX()->~CDrawGX()), and the implicit deleting-flag operator delete.
-CDeviceFontInfoExt::~CDeviceFontInfoExt() {
-    Destroy__Q34nw4r2ut10PackedFontFv((u8*)this + 0x1C);
-    if (mFontBuffer != NULL) {
-        mtl::MemManager::deallocate(mFontBuffer);
-        mFontBuffer = NULL;
-    }
-    __dt__Q34nw4r2ut10PackedFontFv((u8*)((u32)this + 0x1C), -1);
-}
-
+nw4r::ut::Font* CDeviceFontInfoExt::getFont() { return &mPackedFont; }
+const nw4r::ut::Font* CDeviceFontInfoExt::getFontConst() { return &mPackedFont; }
+u16 CDeviceFontInfoExt::getLineHeight() { return mLineHeight; }
+u32 CDeviceFontInfoExt::getBufferSize() { return mBufferSize; }
+u32 CDeviceFontInfoExt::getMode() { return mMode; }
+u32 CDeviceFontInfoExt::getState() { return mState; }
+s32 CDeviceFontInfoExt::getFlags() { return mFlags; }

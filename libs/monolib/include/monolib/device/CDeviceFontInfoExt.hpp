@@ -2,15 +2,16 @@
 
 #include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 class CDeviceFontInfoExt : public IDeviceFontInfo {
 public:
-    CDeviceFontInfoExt();
+    CDeviceFontInfoExt(u32 flags, void* pData);
     virtual ~CDeviceFontInfoExt();
 
     virtual const char* getCharGlyph(const char* pStr, void** ppTexture, u32* pCellX,
                                      u32* pCellY, u32* pGlyphWidth);
-    static CDeviceFontInfoExt* create();
+    static CDeviceFontInfoExt* create(u32 flags, void* pData);
     virtual void advanceState();
     virtual void initState();
     virtual u32 isStateNonZero();
@@ -29,10 +30,11 @@ public:
     void* mFontInfo;
     u16 mState;
     u16 mMode;
-    u8 _14[0x04];
+    u16 _14;
+    u16 _16;
     // name-guess: the destructor deallocates this pointer with MemManager.
     void* mFontBuffer;
-    u8 _1C[0x3C];
+    nw4r::ut::PackedFont mPackedFont; // 0x1C..0x58
     u32 mBufferSize;
     u16 mLineHeight;
     u16 _5E;

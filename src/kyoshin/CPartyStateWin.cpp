@@ -1291,19 +1291,19 @@ void CPartyStateWin::OpenWindow() {
 // Cached frame reference lets MWCC hoist the second content load above the
 // first store (retail interleave).
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj) {
+    // Origin pair first: local offset slot lands at sp+8, summed pair at sp+12.
+    CPartyStateS16Pair origin;
     ml::CPnt16 local = obj->mFrame1DC.getFrame2ViewOffset();
-    // Cached frame reference: lets MWCC hoist the second content load above
-    // the first store (retail interleave).
     const CViewFrame& frame = obj->mFrame1DC;
-    // Declared in reverse pair order so MWCC emits the y-chain first with
-    // the retail load schedule (cy, py, cx, px).
+    // Retail loads the y chain first (mContentY, local.y, mContentX, ...)
+    // interleaved with the stores; the frame reloads off the saved obj ptr.
     s16 cx = frame.mContentX;
     s16 px = local.x;
     s16 cy = frame.mContentY;
     s16 py = local.y;
-    CPartyStateS16Pair origin;
     origin.x = cx + px;
     origin.y = cy + py;
+    // NOTE: retail uses speed-mode individual stw/lwz saves; -O4,s emits stmw/lmw.
     PartyStateWin_BuildS16Quad(dst, &origin, &obj->mPair1C8);
 }
 

@@ -211,7 +211,7 @@
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "extern_c_nonlbl_def": 1,
    "goto_count": 12,
-   "void_ptr": 2
+   "void_ptr": 3
   },
   "libs/monolib/src/device/CDeviceFontInfoExt.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -2730,6 +2730,14 @@
    "to": 2,
    "date": "2026-12-13",
    "reason": "raised by: 98d046baf 2026-11-20 +1 (Checkpoint 12: hy4 header-fold / real-header / packed-string wave \u2014 15); 900c4da3f 2026-12-09 +1 (Font device: real CFontLayer/CDeviceFont/CDeviceFontLayer signatures; ) (see the 2026-12-13 re-baseline entry)"
+  },
+  {
+   "tu": "libs/monolib/src/device/CDeviceFont.cpp",
+   "metric": "void_ptr",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-19",
+   "reason": "CDeviceFont::createFontInfo real retail signature takes (u32 id, void* pData) matching the hidden caller args; the void* payload is opaque font file data consumed by CDeviceFontInfoExt::create."
   },
   {
    "tu": "libs/monolib/src/effect/code_804C8718.cpp",

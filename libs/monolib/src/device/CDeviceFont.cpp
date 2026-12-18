@@ -498,10 +498,10 @@ IDeviceFontInfo* CDeviceFont::findFontByDevice() {
 // Create a font-info provider
 // free slot; setItem is guarded by the retail null check + try/catch frame
 // marker), and flag the list dirty (field_0x1EC = 2).
-u32 CDeviceFont::createFontInfo() {
+u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == 0) return 0;
 
-    CDeviceFontInfoExt* info = CDeviceFontInfoExt::create();
+    CDeviceFontInfoExt* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back((IDeviceFontInfo*)info);
     // retail re-reads the singleton here (fresh sda21 reloc)
     spDeviceFont->field_0x1EC = 2;

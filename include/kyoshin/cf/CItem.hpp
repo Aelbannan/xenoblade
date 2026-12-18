@@ -185,7 +185,7 @@ struct CItemRec {
     };
 
     bool isEnabled() const;
-    void packFromBdat(u32 a, u32 b, u32 c, u32 d);
+    void packFromBdat(u32 a, u16 b, u32 c, u32 d);
 };
 
 // Bitfield view over CItemData::field_00: bits 2-4 (LSB, i.e. MSB 27-29)

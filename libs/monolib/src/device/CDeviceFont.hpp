@@ -26,7 +26,7 @@ typedef _reslist_node<IDeviceFontInfo*> CDeviceFontInfoListNode;
 // units). Both share the IDeviceFontInfo vtable layout.
 class CDeviceFontInfoExt : public IDeviceFontInfo {
 public:
-    static CDeviceFontInfoExt* create();  // static factory (retail name)
+    static CDeviceFontInfoExt* create(u32 id, void* pData);  // static factory (retail name)
 };
 
 class CDeviceFontInfoRom : public IDeviceFontInfo {

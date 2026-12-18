@@ -39,9 +39,9 @@ public:
     virtual void setSlotGemId(CItemData* item, int idx, s16 id);   // 0x44
     virtual void clearSlotGems(CItemData* item);                   // 0x48
     virtual u32 getSlotSkillId(CItemData* item, u32 idx);          // 0x4C
-    virtual void setSlotSkill(CItemData* item, int idx, int id);   // 0x50 (skill id + its rank)
+    virtual void setSlotSkill(CItemData* item, int idx, u16 id);   // 0x50 (skill id + its rank)
     virtual u16 getSkillId(CItemData* item);                       // 0x54
-    virtual void setSkillId(CItemData* item, u32 id);              // 0x58
+    virtual void setSkillId(CItemData* item, u16 id);              // 0x58
     virtual u32 getSlotSkillRank(CItemData* item, u32 idx);        // 0x5C
     virtual u32 getSkillRank(CItemData* item);                     // 0x60
     virtual u32 getSlotSkillValue(CItemData* item, u32 idx);       // 0x64
@@ -107,7 +107,7 @@ public:
     virtual const char* getName(CItemData* item);
     virtual const char* getQuestName(CItemData* item);
     virtual u32 getSlotSkillId(CItemData* item, u32 idx);
-    virtual void setSlotSkill(CItemData* item, int idx, int id);
+    virtual void setSlotSkill(CItemData* item, int idx, u16 id);
     virtual u32 getSlotSkillRank(CItemData* item, u32 idx);
     virtual u32 getSlotSkillValue(CItemData* item, u32 idx);
     virtual void setSlotSkillValue(CItemData* item, u32 idx, u16 value);
@@ -133,7 +133,7 @@ class ItemPurifyCrystalImpl : public ItemCrystalImpl {
 public:
     virtual void setup(CItemData* item);
     virtual const char* getName(CItemData* item);
-    virtual void setSlotSkill(CItemData* item, int idx, int id);
+    virtual void setSlotSkill(CItemData* item, int idx, u16 id);
     virtual u8 getCrystalType(CItemData* item);
 };
 
@@ -148,7 +148,7 @@ public:
     virtual const char* getQuestName(CItemData* item);
     virtual CItemRec* getSlotGem(CItemData* item, u32 idx);
     virtual u16 getSkillId(CItemData* item);
-    virtual void setSkillId(CItemData* item, u32 id);
+    virtual void setSkillId(CItemData* item, u16 id);
     virtual u32 getSkillRank(CItemData* item);
     virtual int getSkillValue(CItemData* item);
     virtual void setSkillValue(CItemData* item, u32 value);
@@ -160,7 +160,7 @@ class ItemPurifyKessyouImpl : public ItemKessyouImpl {
 public:
     virtual void setRank(CItemData* item, u32 rank);
     virtual void setup(CItemData* item);
-    virtual void setSkillId(CItemData* item, u32 id);
+    virtual void setSkillId(CItemData* item, u16 id);
     virtual u32 getState(CItemData* item);
     virtual void setState(CItemData* item, u32 state);
 };

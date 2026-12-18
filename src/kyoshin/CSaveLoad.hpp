@@ -182,16 +182,15 @@ public:
     CSLData mData;                                 // 0x13C
 };
 
+#include "kyoshin/cf/IFlagEvent.hpp"
+
 namespace cf {
 
-struct CfAward {
-    void* mVtbl;       // +0x00 - vtable pointer (points to lbl_eu_80538858 + 8)
+struct CfAward : public IFlagEvent {
     void* mSecondBase; // +0x04 - second vtable base (points to lbl_eu_80538858)
 
-    // No virtual functions - vtable managed manually.
-    // The destructor is a regular member function (not virtual).
-    // MWCC generates the delete flag handling automatically.
-    ~CfAward();
+    inline CfAward();
+    virtual ~CfAward();
     void processAward(int val);
     // getAwardState is implemented as an extern "C" function (unmangled retail symbol)
 };

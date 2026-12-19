@@ -1957,7 +1957,7 @@ void CScnItemModel::vfuncD8(CScnItemModel* node) {
 // gate, same as simSetLeafDist7B0).
 void simPropagateEnvLgt(CScnItemModel* itemModel, CScnEnvLgtData* param) {
     if (param != 0) {
-        ScnEnvLgt_Propagate((CScnEnvLgtData*)&((CScnItemModelActData*)&itemModel->mTransform)->envLight, param);
+        *(CScnEnvLgtData*)&((CScnItemModelActData*)&itemModel->mTransform)->envLight = *param;
     } else {
         param = (CScnEnvLgtData*)&((CScnItemModelActData*)&itemModel->mTransform)->envLight;
     }

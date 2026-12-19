@@ -66,13 +66,8 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene) {
     scnVlReserve(&this->res_2C, this->value08, 8);
     scnVlReserve(&this->res_4C, this->value08, 8);
     scnVlReserve(&this->res_6C, this->value08, 2);
-    this->mCLights = (CLight*)__construct_new_array(
-        mtl::MemManager::allocate_array(0x2010, this->value08),
-        &__ct__6CLightFv, &__dt__6CLightFv, 0x40, 0x80);
-    this->mLightObjs = (nw4r::g3d::LightObj*)__construct_new_array(
-        mtl::MemManager::allocate_array(0x2210, this->value08),
-        &__ct__Q34nw4r3g3d8LightObjFv, &__dt__Q34nw4r3g3d8LightObjFv, 0x44,
-        0x80);
+    this->mCLights = new (this->value08) CLight[0x80];
+    this->mLightObjs = new (this->value08) nw4r::g3d::LightObj[0x80];
     int i = 0;
     do {
         LightCtlSetObj(&this->mCLights[i], reinterpret_cast<int>(&this->mLightObjs[i]));
@@ -81,12 +76,6 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene) {
     this->mExtraAlloc = (u32*)mtl::MemManager::allocate_head(this->value08, 0x200, 4);
     scnVlInitLights(this);
 }
-
-// Empty deleting destructor (retail keeps the delete-if-flag epilogue).
-CLight::~CLight() {}
-
-// Empty deleting destructor (retail keeps the delete-if-flag epilogue).
-CVirtualLightObj::~CVirtualLightObj() {}
 
 // Item-destroy hook for the reslist clear walk (retail body is just blr);
 // the bl from scnVlClearList's clear loop stays out-of-line.
@@ -666,7 +655,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
                                 if (range * range >= dist2) {
                                     LightCtlCopyObj(
                                         (CLight*)(*p48 + *p68 * 64),
-                                        lightMgr->mExtraAlloc[j]);
+                                        (const CLight*)lightMgr->mExtraAlloc[j]);
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
                                         LightCtlScaleColor(
@@ -766,7 +755,7 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
     ml::CVec3 v8;
     u32 enabled = scnVlGetEnabled((CScnVirtualLightData*)lightMgr);
     CLight* dst;
-    scnVlUpdateShape(data, vec, mode, enabled, f1 + scnVlGetFade((CScnVirtualLightData*)lightMgr));
+    data->updateShape(vec, mode, enabled, f1 + scnVlGetFade((CScnVirtualLightData*)lightMgr));
     if (checkBitFlag(getSubField7C(lightMgr->mScene)) != 0) {
         scnLgtGatherLights(getSubField7C(lightMgr->mScene), data, (void*)vec, f1);
     } else {
@@ -814,7 +803,7 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
                     f32 range = f1 + scnVlGetRange(
                                          (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]);
                     if (range * range >= dist2) {
-                        LightCtlCopyObj(dst, lightMgr->mExtraAlloc[j]);
+                        LightCtlCopyObj(dst, (const CLight*)lightMgr->mExtraAlloc[j]);
                         f32 scaled = f31v * range;
                         if (scaled * scaled < dist2) {
                             LightCtlScaleColor(dst, (range - safeFSqrt(dist2)) /
@@ -833,7 +822,7 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
             if (j >= 0x80) break;
         }
     }
-    scnVlUpdateColor(data);
+    data->updateColor();
 }
 
 float scnVlGetFade(CScnVirtualLightData* lightData) { return lightData->valueD4; }
@@ -952,7 +941,7 @@ extern "C" CScnVirtualLightPoolSlot* scnVlAllocSlot(CScnVirtualLightPool* pool) 
 extern "C" void scnVlFreeSlot(CScnVirtualLightPool* pool, CScnVirtualLightPoolSlot* slot) {
     for (int i = 0; i < 128; i++) {
         if (pool->mHandles[i] == slot) {
-            LightCtlSetAttnMode((u8*)slot, 0);
+            LightCtlSetAttnMode((CLight*)slot, 0);
             pool->mHandles[i] = 0;
             u32 count = pool->mCount - 1;
             pool->mCount = count;
@@ -1090,7 +1079,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
         scnVlLoadValue((CScnVirtualLightData*)&it0, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
         while ((scnVlCopyValue(&e0, &lightMgr->res_0C), scnVlWordsNe(&it0, &e0)) != 0) {
             if (*(u32*)scnVlNodeItem(&it0) != 0) {
-                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it0));
+                delete *scnVlNodeItem(&it0);
                 *(u32*)scnVlNodeItem(&it0) = 0;
             }
             scnVlAdvance(&it0);
@@ -1100,7 +1089,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
         scnVlLoadValue((CScnVirtualLightData*)&it1, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
         while ((scnVlCopyValue(&e1, &lightMgr->res_2C), scnVlWordsNe(&it1, &e1)) != 0) {
             if (*(u32*)scnVlNodeItem(&it1) != 0) {
-                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it1));
+                delete *scnVlNodeItem(&it1);
                 *(u32*)scnVlNodeItem(&it1) = 0;
             }
             scnVlAdvance(&it1);
@@ -1110,7 +1099,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
         scnVlLoadValue((CScnVirtualLightData*)&it2, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
         while ((scnVlCopyValue(&e2, &lightMgr->res_4C), scnVlWordsNe(&it2, &e2)) != 0) {
             if (*(u32*)scnVlNodeItem(&it2) != 0) {
-                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it2));
+                delete *scnVlNodeItem(&it2);
                 *(u32*)scnVlNodeItem(&it2) = 0;
             }
             scnVlAdvance(&it2);
@@ -1120,7 +1109,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
         scnVlLoadValue((CScnVirtualLightData*)&it3, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
         while ((scnVlCopyValue(&e3, &lightMgr->res_6C), scnVlWordsNe(&it3, &e3)) != 0) {
             if (*(u32*)scnVlNodeItem(&it3) != 0) {
-                delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&it3));
+                delete *scnVlNodeItem(&it3);
                 *(u32*)scnVlNodeItem(&it3) = 0;
             }
             scnVlAdvance(&it3);
@@ -1140,7 +1129,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
     scnVlCopyValue(&endA2, &lightMgr->res_0C);
     if (scnVlWordsNe(&found, &endA2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&found));
+            delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
         scnVlUnlinkNode((CScnVirtualLightData*)&outA, &lightMgr->res_0C,
@@ -1156,7 +1145,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
     scnVlCopyValue(&endB2, &lightMgr->res_2C);
     if (scnVlWordsNe(&found, &endB2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&found));
+            delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
         scnVlUnlinkNode((CScnVirtualLightData*)&outB, &lightMgr->res_2C,
@@ -1172,7 +1161,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
     scnVlCopyValue(&endC2, &lightMgr->res_4C);
     if (scnVlWordsNe(&found, &endC2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&found));
+            delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
         scnVlUnlinkNode((CScnVirtualLightData*)&outC, &lightMgr->res_4C,
@@ -1188,7 +1177,7 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
     scnVlCopyValue(&endD2, &lightMgr->res_6C);
     if (scnVlWordsNe(&found, &endD2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
-            delete (CVirtualLightDispatch*)(*(void**)scnVlNodeItem(&found));
+            delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
         scnVlUnlinkNode((CScnVirtualLightData*)&outD, &lightMgr->res_6C,

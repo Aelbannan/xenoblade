@@ -5,13 +5,7 @@
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include <string.h>
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
-// The catalog header declares the post-update hook ScnEnvLgt_noopF940 as (void),
-// which conflicts with the real signature declared in CVirtualLightObj.hpp
-// (the retail call site passes the data pointer in r3). Rename the catalog's
-// declaration out of the way so only the correct one is visible.
-#define ScnEnvLgt_noopF940 ScnEnvLgt_noopF940_catalog_unused
 #include "monolib/scn/code_804BF59C.hpp"
-#undef ScnEnvLgt_noopF940
 
 // Arms/disarms the light environment (+0x1174).
 extern "C" void setLightEnvEnable(CLightEnv* env, u8 val) {
@@ -294,7 +288,7 @@ void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
             count++;
         }
     }
-    ScnEnvLgt_noopF940(data);
+    data->onUpdate();
     data->mActiveLightCount = count;
 }
 

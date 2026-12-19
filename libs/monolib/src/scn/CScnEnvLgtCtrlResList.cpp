@@ -1,8 +1,3 @@
-// The catalog header declares the post-update hook ScnEnvLgt_noopF940 as (void),
-// which conflicts with the real signature (the retail call site passes the
-// data pointer in r3). Rename the catalog's declaration out of the way for
-// every inclusion in this TU so only the correct one is visible.
-#define ScnEnvLgt_noopF940 ScnEnvLgt_noopF940_catalog_unused
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnEnvLgtCtrl
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -34,15 +29,7 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnBloom.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
-// The catalog header declares the post-update hook ScnEnvLgt_noopF940 as (void),
-// which conflicts with the real signature declared in CScnEnvLgtCtrl.hpp
-// (the retail call site passes the data pointer in r3). Rename the catalog's
-// declaration out of the way so only the correct one is visible.
 #include "monolib/scn/code_804BF59C.hpp"  // CScnEnvLgtData (mAmbColorBase / mFlags)
-#undef ScnEnvLgt_noopF940
-// Real signature of the post-update hook (retail passes the data pointer in
-// r3); the catalog header's (void) declaration is renamed out of the way.
-extern "C" void ScnEnvLgt_noopF940(CScnEnvLgtData* self);
 // (memberized: ScnEnvLgt_ClearLights -> CScnEnvLgtData::ClearLights; declaration moved into class CScnEnvLgtData)
 #include "monolib/util/MemManager.hpp"    // mtl::MemManager (allocate / deallocate)
 #include "monolib/util/reslist.hpp"       // reslist<T> (embedded light-item list)
@@ -290,7 +277,7 @@ void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* data, void*
                                                    (const u32*)arg, count, f);
         }
     }
-    ScnEnvLgt_noopF940(data);
+    data->onUpdate();
     data->mActiveLightCount = count;
 }
 
@@ -330,10 +317,8 @@ void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
     }
 }
 
-extern "C" void LightManArmSelectedLight(void* a);
-void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt) {
-    LightManArmSelectedLight(
-        self->mOwner->mLightMan);
+void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* lgt) {
+    self->mOwner->mLightMan->armSelectedLight(lgt);
 }
 
 inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {

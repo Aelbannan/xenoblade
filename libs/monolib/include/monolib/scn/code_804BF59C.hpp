@@ -58,7 +58,16 @@ public:
     s32 mActiveLightCount; // 0x480
     // Bitfield of control flags (bit 0x80 = ?, bit 0x100 = ?).
     u32 mFlags; // 0x484
+
+    CScnEnvLgtData& operator=(const CScnEnvLgtData& rhs);
     void ClearLights();
+    void onUpdate();  // name-guess: post light-update hook (empty in retail)
+    void applyLightRig();
+    void applyFalloff();
+    void updateShape(const ml::CVec3* pos, int mode, int reset, f32 height);
+    void updateColor();
+    void enableFlag80(int enable);
+    void enableFlag100(int enable);
 };
 
 // CScnEnvLgtData() constructs the 8 CLight and 8 LightObj sub-objects,
@@ -72,44 +81,3 @@ public:
 // at sColiHitList. Since BSS zero-init suffices, the constructor body is empty.
 // ---------------------------------------------------------------------------
 extern "C" void ScnEnvLgt_noopF59C(void);
-
-// Copy-assignment-like operation: disables all FLAG_ENABLE_LIGHT bits on
-// 'this', then compacts enabled CLight entries from 'rhs' into 'this' (up
-// to mActiveLightCount). Copies ambient color/mul, lerp speed, and flags
-// from rhs, then calls the post-update hook.
-extern "C" CScnEnvLgtData* ScnEnvLgt_Propagate(CScnEnvLgtData* self, const CScnEnvLgtData* rhs);
-
-// ---------------------------------------------------------------------------
-// Post-light-update hook called after modifying light parameters.
-// Takes 'this' pointer in r3. No-op in this base implementation;
-// intended to be overridden by derived classes for post-processing.
-// Called from CScnEnvLgtCtrl (0x804C573C) and CVirtualLightObj (0x80499C80).
-// ---------------------------------------------------------------------------
-extern "C" void ScnEnvLgt_noopF940(void);
-
-// Light-state update routine. Scans mFlags bit 0 to pick a directional
-// color (mDirColor[0] vs mDirColor[1]) and the matching curve table index,
-// scales mAmbColor by the chosen directional value, then iterates all 8
-// CLight slots. For each enabled slot, samples the curve at
-// mAmbMul[i] * 2 and multiplies it by the per-slot unk10 color scaled by
-// mDirColorA. Clamps the result components to >= 0 and forwards the
-// vec3 to LightCtlSetColor for the per-slot light update.
-extern "C" void ScnEnvLgt_ApplyFalloff(CScnEnvLgtData* self);
-
-// Top-level state update: selects between full reset, soft reset, or
-// interpolation paths based on mFlags bits 3..6 plus the supplied
-// 'reset' flag and 'mode' argument. The reset path (r6 == 0 or bit 4
-// of mFlags clear) zeros mAmbMul/mDirColorMul, mLerpSpeed, and clears
-// the relevant control bits. The interpolation path lerps mAmbMul
-// toward mDirColorMul at rate mLerpSpeed, updating mLerpT. 'vec' is a
-// directional color sample consumed when bit 6 of mFlags is set.
-extern "C" void scnVlUpdateShape(CScnEnvLgtData* self, const ml::CVec3* vec, int mode, int reset, f32 height);
-
-
-// Sets bit 0x80 of mFlags when 'enable' is non-zero, and clears bit 0x100
-// either way.
-void ScnEnvLgt_EnableFlag80(CScnEnvLgtData* self, int enable);
-
-// Sets bit 0x100 of mFlags when 'enable' is non-zero, and clears bit 0x80
-// either way.
-extern "C" void ScnEnvLgt_EnableFlag100(CScnEnvLgtData* self, int enable);

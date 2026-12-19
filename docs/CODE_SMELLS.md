@@ -11,17 +11,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3753 |
-| extern "C" declarations (non-lbl_*, imports) | 1145 |
-| extern "C" definitions (forced names) | 817 |
-| `self`/register-style params | 1021 |
-| `void*` (params + locals) | 2987 |
+| extern "C" (total lines) | 3747 |
+| extern "C" declarations (non-lbl_*, imports) | 1142 |
+| extern "C" definitions (forced names) | 814 |
+| `self`/register-style params | 1020 |
+| `void*` (params + locals) | 2986 |
 | raw pointer offset arithmetic | 668 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2104 |
-| member functions written as free `Owner_name(Owner*)` functions | 361 |
+| member functions written as free `Owner_name(Owner*)` functions | 356 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4787 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5463 | 895052 |
-| accepted but dirty | 2087 | 441124 |
-| accepted, body unlocated | 5629 | 731708 |
+| **clean** | 5461 | 894924 |
+| accepted but dirty | 2079 | 439480 |
+| accepted, body unlocated | 5639 | 733480 |
 
 - Clean TUs (every target clean): **75** / 674
 
@@ -61,12 +61,12 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 853 |
-| extC-def | 588 |
+| extC-def | 585 |
 | reint-cast | 497 |
 | self | 218 |
-| pseudo-member | 177 |
+| pseudo-member | 172 |
 | goto | 137 |
-| extC-decl | 130 |
+| extC-decl | 129 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -236,7 +236,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 34 | 6 | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 42 | 11 |
-| libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 2 | 4 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp | 0 | 4 | 24 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
 | libs/monolib/src/scn/CScnFilterMan.cpp | 13 | 12 | 0 | 12 | 1 | 0 | 0 | 0 | 2 | 15 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/scn/CScnFogMan.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -250,7 +250,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnItemModel.cpp | 3 | 8 | 0 | 1 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
 | libs/monolib/src/scn/CScnItemModelNw4r.cpp | 5 | 4 | 14 | 10 | 5 | 0 | 0 | 0 | 6 | 0 | 2 | 0 | 0 | 0 | 7 | 2 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 3 | 5 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 2 | 2 |
-| libs/monolib/src/scn/CScnLightMan.cpp | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnLightMan.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 0 | 3 | 0 | 3 | 6 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 15 | 0 |
 | libs/monolib/src/scn/CScnNw4r.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnRoot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -266,7 +266,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/code_8049431C.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 5 | 0 | 6 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 38 | 0 |
 | libs/monolib/src/scn/code_804BD8E8.cpp | 10 | 0 | 2 | 11 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 4 | 4 |
-| libs/monolib/src/scn/code_804BF59C.cpp | 2 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 4 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/code_804BF59C.cpp | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/MemManager.cpp | 1 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 12 | 0 |
 | libs/monolib/src/work/CEvent1.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -1921,15 +1921,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 25,
+  "self_params": 24,
   "view_total": 1,
-  "void_ptr": 6
+  "void_ptr": 5
  },
  "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
   "asm_insn_shim": 0,
@@ -2095,8 +2094,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnLightMan.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 1,
+  "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
@@ -2291,9 +2289,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/code_804BF59C.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
-  "pseudo_member": 5,
+  "pseudo_member": 0,
   "ptr_arith": 1,
   "reinterpret_cast": 4,
   "schedule_pragma": 0

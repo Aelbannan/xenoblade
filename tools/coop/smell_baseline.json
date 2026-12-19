@@ -533,10 +533,9 @@
    "void_ptr": 6
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 4,
-   "self_params": 25,
-   "void_ptr": 6
+   "self_params": 24,
+   "void_ptr": 5
   },
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
    "ptr_arith": 1,
@@ -613,8 +612,7 @@
    "void_ptr": 2
   },
   "libs/monolib/src/scn/CScnLightMan.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 1
+   "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
    "extern_c_nonlbl_def": 3,
@@ -704,8 +702,6 @@
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2,
-   "pseudo_member": 5,
    "ptr_arith": 1,
    "reinterpret_cast": 4
   },

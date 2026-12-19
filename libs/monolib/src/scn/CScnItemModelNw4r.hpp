@@ -64,16 +64,6 @@ struct CScnItemModelNw4rFrameOut {
     u16 field_6;   // 0x06
 };
 
-// Opaque env-light sub-object at CScnItemModelNw4r+0x31C (0x420 bytes; the
-// real type is CScnItemModelEnvLight from CScnItemModel.hpp). The busy byte
-// at abs 0x3E4 is read by scnImN4CreateModel before building a new model.
-struct CScnItemModelNw4rEnvLight {
-    u8 data[0xC8];              // 0x31C..0x3E4
-    u8 field_0x3E4;             // abs 0x3E4 (busy flag, scnImN4CreateModel)
-    u8 data2[0xC7];             // 0x3E5..0x4AC
-    u32 field_0x4AC;            // abs 0x4AC (scnImN4GetWord4AC)
-    u8 data3[0x28C];            // 0x4B0..0x73C
-};
 
 // Virtual-dispatch view for the vtable-0x74 slot of the model's primary
 // vtable (declared virtual N lands at 8+4*N, so v27 -> 0x74). Used by
@@ -454,7 +444,7 @@ void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
 void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 // Light-env init / clear (defined in CScnEnvLgtCtrl.cpp).
-void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt);
+void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* lgt);
 extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the

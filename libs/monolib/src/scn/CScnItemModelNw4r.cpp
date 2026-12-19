@@ -535,9 +535,9 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     MaruShadowBuildScaleTable(&this->mMaruShadow, &shadowOut, this);
     if (shadowOut != 0) {
         if (shadowOut & 0x4) {
-            ScnEnvLgt_EnableFlag80(&this->mEnvLight, 1);
+            this->mEnvLight.enableFlag80(1);
         } else if (shadowOut & 0x8) {
-            ScnEnvLgt_EnableFlag100(&this->mEnvLight, 1);
+            this->mEnvLight.enableFlag100(1);
         }
         if (shadowOut & 0x10) {
             this->flags7A8 |= 0x10;
@@ -1665,7 +1665,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
                       &this->mEnvLight, &pos, mode,
                       this->value2E8);
         simPropagateEnvLgt((CScnItemModel*)this, 0);
-        ScnEnvLgt_ApplyFalloff(&this->mEnvLight);
+        this->mEnvLight.applyFalloff();
     }
 }
 
@@ -1742,7 +1742,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
         return;
     }
     if (this->flags7A4 & 1) {
-        scnLgtDeactLightMan(this->mParent->mLgtCtrl, (CScnItemModelNw4rEnvLight*)&this->mEnvLight);
+        scnLgtDeactLightMan(this->mParent->mLgtCtrl, &this->mEnvLight);
     } else {
         scnLgtRefreshLightMan(this->mParent->mLgtCtrl);
     }
@@ -1765,7 +1765,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
                                               nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
     if (mode == 1) {
         if (this->flags7A4 & 1) {
-            scnLgtDeactLightMan(this->mParent->mLgtCtrl, (CScnItemModelNw4rEnvLight*)&this->mEnvLight);
+            scnLgtDeactLightMan(this->mParent->mLgtCtrl, &this->mEnvLight);
         } else {
             scnLgtRefreshLightMan(this->mParent->mLgtCtrl);
         }

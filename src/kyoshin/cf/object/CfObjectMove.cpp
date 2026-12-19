@@ -925,7 +925,7 @@ void cf::CfObjectMove::initAnimTarget() {
             this->mSubObj98->mEnvLight.mFlags &= ~0x10000000;
         }
         if ((b & 0x8) != 0) {
-            ScnEnvLgt_EnableFlag100(&this->mSubObj98->mEnvLight, 1);
+            this->mSubObj98->mEnvLight.enableFlag100(1);
         }
     }
     if (this->mSubObj38 != 0) {

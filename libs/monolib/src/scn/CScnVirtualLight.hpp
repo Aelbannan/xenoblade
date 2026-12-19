@@ -6,6 +6,10 @@
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // ConstructorDestructor (__construct_new_array)
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnRoot.hpp"
+#include "libs/monolib/src/scn/CVirtualLightAmb.hpp"
+#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CVirtualLightDir.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"  // CLight, CVirtualLightObj, nw4r::g3d::LightObj, CLightEnv
 
 struct CScnEnvLgtCtrlResList;
 
@@ -89,27 +93,6 @@ class CScnCameraMan;
 // libs/monolib/src/scn/CScnCameraMan.hpp); this TU's scnVlGetCamId calls it
 // through the camera-work object. CScnCameraMan is only forward-declared here
 // because the full class is not needed by this header.
-
-// Light reset (defined in CLight.cpp): writes `value` to the light's +0x2C
-// field. Flat-name import; declared here (CScnVirtualLight.hpp) because the
-// declaring header CVirtualLightObj.hpp pulls CLight.hpp whose real class
-// conflicts with this TU's stub CLight/CVirtualLightObj dtors.
-extern "C" void LightCtlSetAttnMode(u8* light, int value);
-
-// TU-local views of the derived lights (real classes in CVirtualLightAmb.hpp /
-// monolib/scn/CVirtualLightDir.hpp; those derive from the full
-// CVirtualLightObj, which conflicts with this TU's dtor-only CVirtualLightObj
-// view). Only the ctor and allocation size are needed here.
-class CVirtualLightAmb {
-public:
-    CVirtualLightAmb();
-    u8 _00[0x34];
-};
-class CVirtualLightDir {
-public:
-    CVirtualLightDir();
-    u8 _00[0x3C];
-};
 
 // Dir-light factory (defined later in CScnVirtualLight.cpp). Declared with C
 // linkage here so scnVlDirFromVec's call reloc stays flat (retail scnVlCreateDir);
@@ -238,12 +221,7 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
                                        ConstructorDestructor dtor, u32 size,
                                        u32 count);
 
-// Light-setup imports (CLight.cpp / CVirtualLightObj.cpp / CScnEnvLgtCtrl.cpp).
-// This TU's CLight is a size-only stub, so the canonical CLight.hpp cannot be
-// included; declare the real C++ linkage here.
-void LightCtlSetObj(CLight* light, int lightObjPtr);
-extern "C" void LightCtlCopyObj(CLight* light, u32 value);
-extern "C" void LightCtlScaleColor(CLight* light, f32 intensity);
+// Light-setup imports (CScnEnvLgtCtrl.cpp / CVirtualLightObj.cpp).
 struct CScnEnvLgtCtrlResList;
 void scnLgtGatherLights(CScnEnvLgtCtrlResList* ctrlList, CScnEnvLgtData* data, void* arg,
                                    f32 f);
@@ -254,42 +232,11 @@ extern "C" void bindSpotLight(CLightEnv* env, f32 a, f32 b, void* c, void* d,
                                f32 e, f32 f);
 void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot);
 
-// Scene light-data update imports (code_804BF59C.cpp). The 5-arg shape is
-// the retail call seen at the scnVlUpdate call site (reset in r6, float
-// in f1); the code_804BF59C.hpp declaration is a 4-arg stub.
-extern "C" void scnVlUpdateShape(CScnEnvLgtData* envData, const ml::CVec3* vec, int mode,
-                              int reset, f32 f);
-extern "C" void scnVlUpdateColor(CScnEnvLgtData* envData);
-
 // Vector builders (retail 3-float setter / vec3 copy / vec helpers).
 extern "C" ml::CVec3* writeVec3f(ml::CVec3* out, f32 x, f32 y, f32 z);
 extern "C" ml::CVec3* scaleVec3f(ml::CVec3* out, const ml::CVec3* in, f32 f);
 extern "C" void noopAnimVec3(void*);
 extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
-
-class CVirtualLightObj;  // full definition below
-
-
-class CLight {
-public:
-    ~CLight();
-    u8 _pad[0x40];   // size 0x40 (retail CLight stride; only the dtor is real here)
-};
-
-class CVirtualLightObj {
-public:
-    ~CVirtualLightObj();
-};
-
-// Addresses of the CLight / nw4r LightObj constructors and destructors for
-// __construct_new_array (retail reloc names __ct__6CLightFv /
-// __dt__6CLightFv / __ct__Q34nw4r3g3d8LightObjFv /
-// __dt__Q34nw4r3g3d8LightObjFv). MWCC cannot take &Class::Class, so the
-// symbols are referenced through their flat emitted names (cf. CNand.cpp).
-extern "C" void __ct__6CLightFv(void* obj);
-extern "C" void __dt__6CLightFv(void* obj, int flag);
-extern "C" void __ct__Q34nw4r3g3d8LightObjFv(void* obj);
-extern "C" void __dt__Q34nw4r3g3d8LightObjFv(void* obj, int flag);
 
 // Virtual-dispatch view of the light object (CVirtualLightObj-derived) used
 // by scnVlDispatchNode: slot +0x0C returns the light's position as ml::CVec3 by
@@ -301,21 +248,6 @@ public:
     virtual ~CVirtualLightDispatch() = 0;   // +0x08
     virtual ml::CVec3 GetPosition() = 0;    // +0x0C
 };
-
-
-// Minimal view of nw4r::g3d::LightObj for the CScnVirtualLight dtor's
-// `delete[] mLightObjs` (the retail emits __destroy_new_array with the
-// out-of-line dtor __dt__Q34nw4r3g3d8LightObjFv). Declared-only here so MWCC
-// treats the dtor as non-trivial without emitting a local copy.
-namespace nw4r {
-namespace g3d {
-class LightObj {
-public:
-    ~LightObj();
-    u8 _pad[0x44];   // size 0x44 (retail LightObj stride; only the dtor is real here)
-};
-}
-}
 
 
 // reslist<CVirtualLightObj> teardown (nw4r library, flat-name symbol): called

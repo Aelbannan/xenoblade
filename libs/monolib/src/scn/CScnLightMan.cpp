@@ -4,12 +4,12 @@
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
+#include "monolib/scn/code_804BF59C.hpp"
 
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
 extern "C" void setLightEnvEnable(CLightEnv* env, int enable);
 extern "C" void uploadLightEnv(CLightEnv* env, int idx);
 // Retail references this helper under its unmangled C name.
-extern "C" void ScnEnvLgt_ApplyLightRig(u8* ths);
 
 // OPEN ITEM: retail also passes `this` in r5 to the light factory (the
 // 8-byte wrapper forwards it untouched), and stores the vptr before the
@@ -39,11 +39,11 @@ CScnLightMan::CScnLightMan(CScn* scene) {
 
 CScnLightMan::~CScnLightMan() {}
 
-// Arms the selected light item: runs the helper on arg2, then sets the arm
-// flag (+0x121c) of the item pointer held at +0x8 of arg1.
-extern "C" void LightManArmSelectedLight(CScnLightMan* ths, u8* arg2) {
-    ScnEnvLgt_ApplyLightRig(arg2);
-    ths->mLight->mDirty = 1;
+// Arms the selected light item: applies env's light rig, then sets the arm
+// flag (+0x121c) of the current light item.
+void CScnLightMan::armSelectedLight(CScnEnvLgtData* env) {
+    env->applyLightRig();
+    mLight->mDirty = 1;
 }
 
 // Selects the active light: if the current pool light is armed, deactivate

@@ -15,12 +15,7 @@ extern const f32 lbl_eu_8066AAA8;  // slot color rgb default (selectLightSlot)
 extern const f32 lbl_eu_8066AAAC;  // distance-attenuation brightness (bindAttenuatedLight/804958B8)
 
 
-// Post-light-update hook on the scene light data. The catalog header
-// (code_804BF59C.hpp) declares it (void), but the retail call site passes the
-// data pointer in r3, so declare the real signature here for correct argument
-// setup.
 class CScnEnvLgtData;
-extern "C" void ScnEnvLgt_noopF940(CScnEnvLgtData* self);
 // (memberized: ScnEnvLgt_ClearLights -> CScnEnvLgtData::ClearLights; declaration moved into class CScnEnvLgtData) // clears the data object's light state
 
 // nw4r g3d G3DState::SetLightObj is missing from the (read-only) g3d_state.h;

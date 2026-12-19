@@ -3,6 +3,7 @@
 #include <types.h>
 class CScn;
 class CScnItemLight;
+class CScnEnvLgtData;
 
 // A node in the light-manager's circular linked list.
 // +0x00: next link, +0x08: the item.
@@ -24,6 +25,7 @@ class CScnLightMan {
 public:
     CScnLightMan(CScn* scene);
     virtual ~CScnLightMan();
+    void armSelectedLight(CScnEnvLgtData* env);
 
     // +0x04
     CScn* mScene;              // +0x04

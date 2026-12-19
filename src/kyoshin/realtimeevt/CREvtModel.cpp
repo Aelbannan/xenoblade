@@ -104,7 +104,7 @@ void CREvtModel::vfunc_1C() {
         }
     }
     if (mModel != nullptr) {
-        ScnEnvLgt_EnableFlag100(&mModel->mEnvLight, (mFlags >> 10) & 1);
+        mModel->mEnvLight.enableFlag100((mFlags >> 10) & 1);
         if (REvtCam_IsField98Set() == 0) {
             setVisible(mField2C == 1);
         } else {

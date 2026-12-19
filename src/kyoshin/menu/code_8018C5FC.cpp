@@ -18,8 +18,6 @@ static inline bool PartyGaugeLocked() {
 
 // Global-scope lbl_* (data imports); declaring them outside namespace cf keeps
 // their global (unmangled) symbol name instead of cf::-mangling them.
-extern const f32 lbl_eu_80667A30;
-extern const f32 lbl_eu_80667A34;
 extern const f32 lbl_eu_80667A38[2];
 void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b);
 
@@ -50,7 +48,7 @@ static inline s32 applyGaugeClamped(UnkClass_8018C5FC* gauge, s32 newVal) {
 }
 
 UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
-    tickAccum = lbl_eu_80667A30;
+    tickAccum = 0.0f;
 }
 
 static bool hasPartyGaugeHold() {
@@ -75,8 +73,8 @@ void UnkClass_8018C5FC::tickDecay() {
     if (gmGameFlags & 0xafa40000) return;
 
     this->tickAccum += CDeviceVI::getSecPerFrame() * gmScene->getFrameDelta();
-    if (this->tickAccum >= lbl_eu_80667A34) {
-        this->tickAccum = lbl_eu_80667A30;
+    if (this->tickAccum >= 1.0f) {
+        this->tickAccum = 0.0f;
 
         // Count active battles by walking the battle manager's actor list.
         s32 adjust = 0;

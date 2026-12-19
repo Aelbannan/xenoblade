@@ -1067,7 +1067,7 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
     f32 dist = PSVECMag(pMag);
 
     f32 thresh = param->field_40;
-    if (lbl_eu_80666C60 == thresh) {
+    if (0.0f == thresh) {
         CfMoveEvt60* cur = (CfMoveEvt60*)mActor->mSubObj98;
         thresh = lbl_eu_80666C68 * cur->field_2E8;
     }
@@ -1079,10 +1079,10 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
     // Written without intermediates so MWCC fuses (dist - C9C*thresh) into
     // the retail fnmsubs.
     f32 scale = 1.0f;
-    if (lbl_eu_80666C9C * thresh <= dist) {
+    if (0.1f * thresh <= dist) {
         scale = 1.0f -
-                (dist - lbl_eu_80666C9C * thresh) /
-                    (lbl_eu_80666C88 * thresh);
+                (dist - 0.1f * thresh) /
+                    (0.9f * thresh);
     }
 
     CfMoveCd460Shake shake;

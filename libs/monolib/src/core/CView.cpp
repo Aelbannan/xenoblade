@@ -110,8 +110,6 @@ struct CViewMsgPayload {
 // constructed and destroyed by the inlined template code, which odr-uses the
 // weak out-of-line destructors and vtables retail keeps in this slice.
 
-const char lbl_eu_80522630[0x20] =
-    "\x83\x8d\x83\x4f\x83\x41\x83\x45\x83\x67\x82\xc9\x8e\xb8\x94\x73\x82\xb5\x82\xdc\x82\xb5\x82\xbd";
 
 // Fake interface for the +0xC4 vt-dispatch in CView_UnkVirtualFunc7: real
 // virtuals emit the retail r12 dispatch (lwz r12,0(r3); lwz r12,0xC4(r12))
@@ -930,7 +928,7 @@ bool CView::wkStandbyLogout() {
             !(this->unk45C != nullptr &&
               this->unk45C->getView1() != nullptr &&
               this->unk45C->getView2() != nullptr),
-        lbl_eu_80522630);
+        "ログアウトに失敗しました");
 
     if (this->unk45C != nullptr && !this->unk45C->isActive()) {
         if (this->unk45C != nullptr) {

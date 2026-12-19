@@ -100,13 +100,13 @@ void CFade::FadeOut() {
 // once the fade-in animation reaches the target frame, mark faded-in.
 // once the fade-out animation rewinds, return to idle.
 void CFade::StepFadeIn() {
-    if (advanceAnimTransform(mAnimTrans, lbl_eu_80668750) == 0) return;
+    if (advanceAnimTransform(mAnimTrans, 1.0f) == 0) return;
     mFadeState = 2;
     mVisible = 1;
 }
 
 void CFade::StepFadeOut() {
-    if (AnimRewindFrame(mAnimTrans, lbl_eu_80668750) != 0) {
+    if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
         mFadeState = 0;
         mVisible = 1;
     }
@@ -205,5 +205,4 @@ extern const char* markerNameTable[28] = {
 // [.sdata2] 0x80668750: 1.0f frame target (the "CFade" RTTI name string that
 // follows it is compiler-emitted).
 #pragma section data_type ".sdata2" ".sdata2"
-extern const f32 lbl_eu_80668750 = 1.0f;
 #pragma section data_type ".data" ".data"

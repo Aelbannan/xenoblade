@@ -35,9 +35,14 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Iterable
 
-ROOT = Path(__file__).resolve().parents[3]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+import os
+
+_SCRIPT_ROOT = Path(__file__).resolve().parents[3]
+if str(_SCRIPT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_ROOT))
+# The tree to read and edit: XB_REPO_ROOT (a scratch workbench, as hexdiff
+# honours it) or this script's repo.
+ROOT = Path(os.environ["XB_REPO_ROOT"]).resolve() if os.environ.get("XB_REPO_ROOT") else _SCRIPT_ROOT
 
 from tools.coop.faithful import header_index, pick_header  # noqa: E402
 from tools.coop.lib.atomic_write import atomic_write_text  # noqa: E402
@@ -220,7 +225,8 @@ EXTERN_C_BLOCK_RE = re.compile(
     r'^[ \t]*extern\s+"C"\s*\{(?P<body>[^{}]*?)\}[ \t]*\r?\n?', re.M | re.S
 )
 BLOCK_STMT_RE = re.compile(r"[^;{}]*;")
-DEFINITION_RE = re.compile(r"\b(lbl_eu_[0-9A-Fa-f]{8})\b[ \t]*(?:=|\()")
+# `=` but not `==`: a comparison is a use, not a definition.
+DEFINITION_RE = re.compile(r"\b(lbl_eu_[0-9A-Fa-f]{8})\b[ \t]*(?:=(?!=)|\()")
 
 
 def _linkage_declarations(code: str) -> list[tuple[str, int, int, tuple[str, ...] | None, int, int]]:

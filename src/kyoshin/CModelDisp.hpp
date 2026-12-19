@@ -53,11 +53,6 @@ public:
 };
 
 // --- retail data symbols (imports; global scope keeps names unmangled) ---
-extern const f32 lbl_eu_806681E8;  // .sdata2 float -> mDisplayAlpha target
-extern const f32 lbl_eu_806681EC;       // .sdata2 float -> mFadeOutTimer init / alpha floor
-extern const f32 lbl_eu_806681F0; // .sdata2 float (ModelDispInitPoseSlots vec arg)
-extern const f32 lbl_eu_806681F4; // .sdata2 float (ModelDispInitPoseSlots vec arg)
-extern const f32 lbl_eu_806681F8; // .sdata2 float -> mDisplayAlpha step
 
 // (runtime imports and act-param view types come from
 // kyoshin/menu/parts/CModelDispEquip.hpp, pulled in via harness_catalog.hpp)

@@ -2256,8 +2256,8 @@ void CActParamAnim::stepAnimFrame() {
 // docs/orchestrator_followups.md, steerAnimHead helper calls).
 int CActParamAnim::initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b) {
     return ScnRes_ResolveGroundHeight(const_cast<ml::CVec3*>(a), b, this->field4A8, 0, 0, 0,
-                  lbl_eu_80665EB8, lbl_eu_80665F6C, lbl_eu_80665F3C,
-                  lbl_eu_80665F70, lbl_eu_80665EA0);
+                  0.7f, lbl_eu_80665F6C, -0.1f,
+                  lbl_eu_80665F70, 0.0f);
 }
 
 // Turn the frame move `v` toward the anim heading quaternion (+0x414) while

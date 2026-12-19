@@ -813,7 +813,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* box) {
 // Open the item box: advance the second layout animation and, once it has
 // finished, initialise the state/widgets and refresh the cursor.
 void openMCGetItemBoxPhase2(CMCGetItemBox* box) {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans2, 1.0f) != 0) {
         box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPENED;
         box->mField55 = 1;
         box->subObj_58.SetVisible(1);
@@ -825,7 +825,7 @@ void openMCGetItemBoxPhase2(CMCGetItemBox* box) {
 // Advance the first layout animation; when it has finished, enable the two
 // anim transforms on the layout and move to state 2.
 void openMCGetItemBoxPhase1(CMCGetItemBox* box) {
-    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans1, lbl_eu_80668BF0) != 0) {
+    if (advanceAnimTransform((nw4r::lyt::AnimTransform*)box->animTrans1, 1.0f) != 0) {
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, false);
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, true);
         box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE2;
@@ -835,7 +835,7 @@ void openMCGetItemBoxPhase1(CMCGetItemBox* box) {
 // Rewind the second layout animation via AnimRewindFrame; when finished, enable
 // the two anim transforms on the layout and move to state 5.
 void closeMCGetItemBoxPhase1(CMCGetItemBox* box) {
-    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)box->animTrans2, lbl_eu_80668BF0) != 0) {
+    if (AnimRewindFrame((nw4r::lyt::AnimTransform*)box->animTrans2, 1.0f) != 0) {
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans2, false);
         box->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)box->animTrans1, true);
         box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_CLOSE_PHASE2;
@@ -845,7 +845,7 @@ void closeMCGetItemBoxPhase1(CMCGetItemBox* box) {
 // Rewind the first layout animation; when it has finished, rearm the
 // state bytes and reattach the cursor sub-object.
 void closeMCGetItemBoxPhase2(CMCGetItemBox* box) {
-    if (AnimRewindFrame(box->animTrans1, lbl_eu_80668BF0) != 0) {
+    if (AnimRewindFrame(box->animTrans1, 1.0f) != 0) {
         box->mField55 = 1;
         box->field_4D = CMCGetItemBox::ITEM_BOX_STATE_CLOSED;
         box->subObj_58.SetVisible(0);

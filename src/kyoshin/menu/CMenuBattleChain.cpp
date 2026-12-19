@@ -122,7 +122,7 @@ void CMenuBattleChain::Move() {
         // Start of the chain: reset the frame counter and play anim0.
         mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM0_ADVANCE;
         mField9E = 0;
-        mAnim0->SetFrame(lbl_eu_80668CB0);
+        mAnim0->SetFrame(0.0f);
         mLayout->UnbindAllAnimation();
         mLayout->BindAnimation(mAnim0);
         mLayout->SetAnimationEnable(mAnim0, true);
@@ -131,9 +131,9 @@ void CMenuBattleChain::Move() {
         applyChainColorScheme(this);
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_ANIM0_ADVANCE:
-        if (advanceAnimTransform(mAnim0, lbl_eu_80668CB4) != 0) {
+        if (advanceAnimTransform(mAnim0, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM1_ADVANCE;
-            mAnim1->SetFrame(lbl_eu_80668CB0);
+            mAnim1->SetFrame(0.0f);
             mLayout->UnbindAllAnimation();
             mLayout->BindAnimation(mAnim1);
             mLayout->SetAnimationEnable(mAnim1, true);
@@ -141,16 +141,16 @@ void CMenuBattleChain::Move() {
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_ANIM1_ADVANCE:
-        if (advanceAnimTransform(mAnim1, lbl_eu_80668CB4) != 0) {
+        if (advanceAnimTransform(mAnim1, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_IDLE;
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_IDLE:
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN:
-        if (advanceAnimTransform(mAnim2, lbl_eu_80668CB4) != 0) {
+        if (advanceAnimTransform(mAnim2, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_OUT;
-            mAnim3->SetFrame(lbl_eu_80668CB0);
+            mAnim3->SetFrame(0.0f);
             mLayout->UnbindAllAnimation();
             mLayout->BindAnimation(mAnim3);
             mLayout->SetAnimationEnable(mAnim3, true);
@@ -160,17 +160,17 @@ void CMenuBattleChain::Move() {
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_OUT:
-        if (advanceAnimTransform(mAnim3, lbl_eu_80668CB4) != 0) {
+        if (advanceAnimTransform(mAnim3, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_IDLE;
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_ANIM4_ADVANCE:
-        if (advanceAnimTransform(mAnim4, lbl_eu_80668CB4) != 0) {
+        if (advanceAnimTransform(mAnim4, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_START;
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_CANCEL_REWIND:
-        if (AnimRewindFrame(mAnim0, lbl_eu_80668CB4) != 0) {
+        if (AnimRewindFrame(mAnim0, 1.0f) != 0) {
             mField9C = CMenuBattleChain::CHAIN_MENU_STATE_FINISHED;
         }
         break;
@@ -242,7 +242,7 @@ CMenuBattleChain* menu = CMenuBattleChain::sInstance;
 void CMenuBattleChain::switchChainType(u8 arg) {
     if (this->mField9D == arg) {
         this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN;
-        this->mAnim2->SetFrame(lbl_eu_80668CB0);
+        this->mAnim2->SetFrame(0.0f);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim2);
         this->mLayout->SetAnimationEnable(this->mAnim2, true);
@@ -250,14 +250,14 @@ void CMenuBattleChain::switchChainType(u8 arg) {
     } else if (this->mField9D == CMenuBattleChain::CHAIN_MENU_TYPE_8 ||
                arg == CMenuBattleChain::CHAIN_MENU_TYPE_8) {
         this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_CHANGE_IN;
-        this->mAnim2->SetFrame(lbl_eu_80668CB0);
+        this->mAnim2->SetFrame(0.0f);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim2);
         this->mLayout->SetAnimationEnable(this->mAnim2, true);
         this->mLayout->Animate(0);
     } else {
         this->mField9C = CMenuBattleChain::CHAIN_MENU_STATE_ANIM4_ADVANCE;
-        this->mAnim4->SetFrame(lbl_eu_80668CB0);
+        this->mAnim4->SetFrame(0.0f);
         this->mLayout->UnbindAllAnimation();
         this->mLayout->BindAnimation(this->mAnim4);
         this->mLayout->SetAnimationEnable(this->mAnim4, true);
@@ -671,12 +671,6 @@ GXColorS10 chainBarColorT8B;
 
 // (The resource-name block above is the 0x144-byte literal at retail
 // .rodata:0x8051088C; the compiler emits it into the string pool.)
-
-// Anim-frame constants (retail .sdata2 pool lbl_eu_80668CB0/B4: 0.0f frame
-// reset, 1.0f "finished" threshold). Values verified against the retail
-// object (build/us/obj/kyoshin/menu/CMenuBattleChain.o .sdata2).
-extern const f32 lbl_eu_80668CB0 = 0.0f;
-extern const f32 lbl_eu_80668CB4 = 1.0f;
 
 // Chain-type colour/position constants (retail .sdata chainVtxColorT1..DCC).
 // Values verified against the retail object

@@ -231,7 +231,6 @@ extern cf::CfSoundPauseParam gCfSoundPauseParam;
 
 // Default sound-slot constants (retail .sdata2 floats; const routes them into
 // the readonly pool so MWCC can hoist the lfs loads early).
-extern const float lbl_eu_80667E98;
 extern const float lbl_eu_80667E9C;
 
 // Default FX-send volume (retail .sdata2; passed to CfSoundMan_StartSlotSound by

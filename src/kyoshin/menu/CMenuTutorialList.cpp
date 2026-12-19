@@ -23,7 +23,6 @@
 
 // Shared .sdata2 constants (retail names; global-scope plain extern
 // keeps the symbols unmangled).
-extern const float lbl_eu_80668DCC;     // idle timer increment (.sdata2)
 extern const float lbl_eu_80668DD0;     // idle timer cap (.sdata2)
 // Game-state flags word (bit 21 = menu blocked; shared with CMenuTutorial).
 extern u32 gmPauseFlags;
@@ -213,7 +212,7 @@ void CMenuTutorialList::PhaseAdvance() {
 // tutorial, back out / close, page and cursor movement, or the sort-menu
 // toggle (followed by the help-bar refresh).
 void CMenuTutorialList::PhaseConfirm() {
-    mTimer += lbl_eu_80668DCC;
+    mTimer += 1.0f;
     if (mTimer > lbl_eu_80668DD0) {
         mTimer = lbl_eu_80668DD0;
     }

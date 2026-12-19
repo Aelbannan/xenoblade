@@ -82,7 +82,7 @@ void CCLPCur::initLayout() {
 
     // Set up position for first pane
     float vec1[3];
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec1, lbl_eu_806687F0, lbl_eu_806687F4, lbl_eu_806687F8);
+    code80135FDC_setVec3((nw4r::math::VEC3*)vec1, 334.0f, 4.0f, 0.0f);
 
     // Find first pane and copy position
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(
@@ -91,7 +91,7 @@ void CCLPCur::initLayout() {
 
     // Set up position for second pane
     float vec2[3];
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec2, lbl_eu_806687FC, lbl_eu_806687F4, lbl_eu_806687F8);
+    code80135FDC_setVec3((nw4r::math::VEC3*)vec2, -324.0f, 4.0f, 0.0f);
 
     // Find second pane and copy position
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(
@@ -107,7 +107,7 @@ void CCLPCur::initLayout() {
 void clpCurAnimate(CCLPCur* this_) {
     if (this_->mpLayout == nullptr) return;
     if (this_->mVisible == 0) {
-        advanceAnimTransform(this_->mpAnimTrans0, lbl_eu_80668800);
+        advanceAnimTransform(this_->mpAnimTrans0, 1.0f);
     }
     this_->mpLayout->Animate(0);
 }
@@ -115,7 +115,7 @@ void clpCurAnimate(CCLPCur* this_) {
 // us-80257984
 // Check if animation at field_3C is done, then disable/enable animations and set state
 void clpWaitIntro(CCollepedia* this_) {
-    if (advanceAnimTransform(this_->field_3C, lbl_eu_80668800) != 0) {
+    if (advanceAnimTransform(this_->field_3C, 1.0f) != 0) {
         this_->field_38->SetAnimationEnable(this_->field_44, false);
         this_->field_38->SetAnimationEnable(this_->field_3C, false);
         this_->field_38->SetAnimationEnable(this_->field_40, true);
@@ -146,7 +146,7 @@ void clpRebindAnim(CCLPCur* this_) {
     this_->mpLayout->UnbindAnimation(this_->mpAnimTrans1);
     this_->mpLayout->BindAnimation(this_->mpAnimTrans0);
     this_->mpLayout->SetAnimationEnable(this_->mpAnimTrans0, true);
-    this_->mpAnimTrans0->SetFrame(lbl_eu_806687F8);
+    this_->mpAnimTrans0->SetFrame(0.0f);
     this_->mpLayout->Animate(0);
 }
 
@@ -167,17 +167,6 @@ CLPPageInfo::~CLPPageInfo() {}
 // panes, then resolve the sample texture and size its pane.
 // Shape mirrors the FULL_MATCHed CExchangeWin layout-init function.
 // -O4,s: retail uses the _savegpr_29/_restgpr_29 frame.
-//
-// OPEN ITEM (single reloc-name drift): the u16->f32 pane-size casts pool the
-// 2^52 conversion magic as TU-local @N in .sdata2; retail references the
-// named lbl_eu_80668808. Source cannot name it (MWCC will not pool plain
-// casts onto a declared symbol - see the CArtsInfo ConvS32ToF64 note), so
-// this needs the standard pool_patterns rule in tools/postprocess_reloc_names.py:
-//   "CCollepedia.o": UnitRules(
-//       pool_patterns=((struct.pack(">II", MAGIC_HI, 0), "lbl_eu_80668808"),),
-//       trim_sdata2_size=0,
-//   ),
-// With that rule the function is byte-identical (mismatch: 0).
 void clpSetupDetPg(CLPPageInfo* pg) {
     buildLayout(&pg->mpLayout, pg->mpAccessor, "mf70_cf60_syswin12.brlyt");
     bindLayoutAnimTransform(pg->mpLayout, &pg->mpAnimTrans, pg->mpAccessor, "mf70_cf60_syswin12_in.brlan");
@@ -327,7 +316,7 @@ void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
 
 // Check if the open animation is finished; if so, set state to 2
 void clpPgOpenDone(CLPPageInfo* pg) {
-    if (advanceAnimTransform(pg->mpAnimTrans, lbl_eu_80668800) != 0) {
+    if (advanceAnimTransform(pg->mpAnimTrans, 1.0f) != 0) {
         pg->mState = CLPPageInfo::CLP_PAGE_STATE_OPEN;
         pg->mAnimDone = 1;
     }
@@ -336,7 +325,7 @@ void clpPgOpenDone(CLPPageInfo* pg) {
 
 // Once the open animation has rewound, reset the state flags
 void clpPgCloseEnd(CLPPageInfo* this_) {
-    if (AnimRewindFrame(this_->mpAnimTrans, lbl_eu_80668800) != 0) {
+    if (AnimRewindFrame(this_->mpAnimTrans, 1.0f) != 0) {
         this_->mState = CLPPageInfo::CLP_PAGE_STATE_CLOSED;
         this_->mAnimDone = 1;
         this_->mDetailShown = 0;
@@ -708,7 +697,7 @@ void clpUpdateProg(CLPCatalog* self_) {
 
     // Ratio of collected (state 3) columns over columns reached before hitting
     // an empty slot, seeded with the constant below.
-    float one = lbl_eu_80668800;
+    float one = 1.0f;
     {
         u8* row2;
         u8* grp;
@@ -718,7 +707,7 @@ void clpUpdateProg(CLPCatalog* self_) {
             if (grp[6] != 0) {
                 *(float*)(grp + 8) = one;
             } else {
-            float denom = lbl_eu_806687F8;
+            float denom = 0.0f;
             float num = denom;
             u8 cnt = grp[5];
             u8 rr;
@@ -805,7 +794,7 @@ void clpDoFrameUpd(CCollepedia* this_) {
         break;
     case 3:
         // Keep polling the intro anim transform until it finishes
-        advanceAnimTransform(this_->field_44, lbl_eu_80668800);
+        advanceAnimTransform(this_->field_44, 1.0f);
         break;
     case 4:
         clpWaitOutro(this_);
@@ -1267,7 +1256,7 @@ u32 clpIsBusy(CCollepedia* this_) {
 // us-80257a1c
 // Check if animation at field_40 is done; if so, set state, init sub-object, switch animations
 void clpEnterBrows(CCollepedia* this_) {
-    if (advanceAnimTransform(this_->field_40, lbl_eu_80668800) != 0) {
+    if (advanceAnimTransform(this_->field_40, 1.0f) != 0) {
         this_->field_49 = 3;
         this_->field_51 = 1;
         this_->mCur07.SetVisible(1);
@@ -1283,7 +1272,7 @@ void clpEnterBrows(CCollepedia* this_) {
 // us-80257ad0
 // Check if animation at field_40 is still playing; if so, disable field_40 and field_44, enable field_3C, set state to 5
 void clpWaitOutro(CCollepedia* this_) {
-    if (AnimRewindFrame(this_->field_40, lbl_eu_80668800) != 0) {
+    if (AnimRewindFrame(this_->field_40, 1.0f) != 0) {
         this_->field_38->SetAnimationEnable(this_->field_40, false);
         this_->field_38->SetAnimationEnable(this_->field_44, false);
         this_->field_38->SetAnimationEnable(this_->field_3C, true);
@@ -1293,7 +1282,7 @@ void clpWaitOutro(CCollepedia* this_) {
 
 // Check if animation at field_3C is done, then set state and init sub-object
 void clpEnterIdle(CCollepedia* this_) {
-    if (AnimRewindFrame(this_->field_3C, lbl_eu_80668800) != 0) {
+    if (AnimRewindFrame(this_->field_3C, 1.0f) != 0) {
         this_->field_51 = 1;
         this_->field_49 = 0;
         this_->mCur07.SetVisible(0);

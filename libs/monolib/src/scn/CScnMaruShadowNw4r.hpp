@@ -8,7 +8,6 @@
 
 // Foreign .sdata/.sdata2 float constants referenced by this TU.
 extern float lbl_eu_80663964;
-extern const float lbl_eu_8066A948;
 extern const float lbl_eu_8066A994;
 extern const float lbl_eu_8066A9CC;
 

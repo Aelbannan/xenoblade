@@ -113,9 +113,7 @@ public:
 extern const char lbl_eu_80510878[];
 extern const char lbl_eu_8051088C[];
 // Anim-frame reset constant (sdata2 float pool).
-extern const f32 lbl_eu_80668CB0;
 // Anim "finished" threshold passed to advanceAnimTransform / AnimRewindFrame.
-extern const f32 lbl_eu_80668CB4;
 
 // cbRenderBefore flag (.sbss); bit 0x200000 gates CMenuBattleChain::Move.
 extern u32 gmPauseFlags;

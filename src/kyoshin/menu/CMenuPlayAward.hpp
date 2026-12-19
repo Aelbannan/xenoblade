@@ -214,7 +214,6 @@ extern const float lbl_eu_806689BC;
 
 // .sdata2 float pool: award-list menu frame-step (8066899C) and clamp
 // (806689A0) for the mPhaseTimer accumulator in PlayAward_Phase2_HandleInput.
-extern const float lbl_eu_8066899C;
 extern const float lbl_eu_806689A0;
 
 // .sdata2 double pool: 2^52 (0x4330000000000000) -- unsigned->float conversion
@@ -238,7 +237,6 @@ extern u32 gmPauseFlags;
 
 
 // .sdata2 float pool: menu init float (ctor stores to +0x115C).
-extern const float lbl_eu_80668998;
 
 #include "kyoshin/KyoshinHeap.hpp"
 

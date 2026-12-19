@@ -194,13 +194,6 @@ void clpSetPageVis(CCollepedia* self);
 // ---------------------------------------------------------------------------
 u32 GetItemMulti_IsActiveFlag();
 extern "C" u32 CItem_sumFamilyByte6(u16);
-extern "C" const float lbl_eu_80668800;
-extern "C" const float lbl_eu_806687F0;
-extern "C" const float lbl_eu_806687F4;
-extern "C" const float lbl_eu_806687F8;
-extern "C" const float lbl_eu_806687FC;
-extern "C" const float lbl_eu_80668810;
-extern "C" const float lbl_eu_80668814;
 extern "C" const double lbl_eu_80668818;
 extern "C" void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);
 extern "C" char* gpClpCollectMsgTable;

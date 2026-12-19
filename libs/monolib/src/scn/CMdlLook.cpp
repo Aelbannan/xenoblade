@@ -24,7 +24,6 @@ struct MdlLookWork {
 };
 
 // sdata2 float pool constants used by the look controller
-extern const float lbl_eu_8066B370; // 0.0f
 extern const float lbl_eu_8066B37C; // 0.1f
 
 // Warning message strings (retail .rodata)
@@ -37,7 +36,7 @@ void aimMdlLook(CMdlLook* look, u8* unk, u32 a, u32 b);
 
 // Model-look controller ctor: vtable + zeroed vectors, cleared slots.
 CMdlLook::CMdlLook() {
-    targetAngles.set(lbl_eu_8066B370, lbl_eu_8066B370, lbl_eu_8066B370);
+    targetAngles.set(0.0f, 0.0f, 0.0f);
     markFrameSlotId = (u32)-1;
     aimSlotId = (u32)-1;
     targetVec = ml::CVec3::zero;

@@ -541,7 +541,6 @@ extern char lbl_eu_806638F4;     // tev null vararg (.sdata)
  extern char lbl_eu_806638FC;
 extern const float lbl_eu_8066A8E4;   // 255.0f (scnImN4UpdateMatFade alpha scale)
 // scnImN4UpdateVis fade clamp minimum (.sdata2).
-extern const float lbl_eu_8066A900;
 extern char lbl_eu_8056E130[];   // panic file path (.data)
 extern char lbl_eu_8056E110[];   // panic format string (.data)
 extern char lbl_eu_80663900;     // panic vararg string (.sdata, @sda21)

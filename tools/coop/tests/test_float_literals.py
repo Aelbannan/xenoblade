@@ -171,6 +171,26 @@ class DeclarationRemovalTests(unittest.TestCase):
             self.assertIn("lbl_eu_DEADBEEF", decls)     # converted, zero refs left
 
 
+class ComparisonUseTests(unittest.TestCase):
+    def test_equality_comparison_is_a_use(self) -> None:
+        # `lbl == x` once matched DEFINITION_RE (`=`): the use was skipped
+        # while its block-scope declaration was deleted, breaking the build.
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "Unit.cpp"
+            src.write_text(
+                "bool f(float a) {\n"
+                "    extern const float lbl_eu_DEADBEEF;\n"
+                "    return lbl_eu_DEADBEEF == a;\n"
+                "}\n"
+            )
+            values = {"lbl_eu_DEADBEEF": fl.LabelValue(
+                fl.KIND_FLOAT, f32_bits(0.8), 4, "0.8f", 0.8, ".sdata2")}
+            scan = fl.scan_source([src], values, ["f"], set())
+            after = fl.render(scan.texts, scan.edits)[src]
+            self.assertNotIn("lbl_eu_DEADBEEF", after)
+            self.assertIn("return 0.8f == a;", after)
+
+
 class PoolDefinitionTests(unittest.TestCase):
     def test_converted_pool_definition_is_deleted(self) -> None:
         with tempfile.TemporaryDirectory() as td:

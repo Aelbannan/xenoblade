@@ -10,7 +10,6 @@
 // Retail data symbols (C-linkage names; global scope is not C++-mangled).
 extern const f32 lbl_eu_8066AA90;  // color scale for quad verts (drawFlatQuad)
 extern const f32 lbl_eu_8066AA98;  // slot color alpha default (selectLightSlot)
-extern const f32 lbl_eu_8066AA9C;  // color -> u8 scale (blendSlotAmbient)
 extern double lbl_eu_8066AAA0;     // 0x4330000000000000 int->double bias
 extern const f32 lbl_eu_8066AAA8;  // slot color rgb default (selectLightSlot)
 extern const f32 lbl_eu_8066AAAC;  // distance-attenuation brightness (bindAttenuatedLight/804958B8)

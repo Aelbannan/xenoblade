@@ -6107,3 +6107,36 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   They are disc data extracted at build time, not source.
 - setErrMesLanguage has C++ linkage (setErrMesLanguage__Fl). registerPackFile/removePackFile are
   declared once in CWorkSystemPack.hpp (C linkage, as defined) and no longer in CErrMes.
+
+## 2026-12-20 FLOATLIT (sdata2 float externs -> literals, batch 1)
+
+- `tools/coop/faithful/float_literals.py` honours XB_REPO_ROOT (it runs in a scratch workbench, as
+  hexdiff does). Running `--apply --include-shared` over the 84 TUs with owned `.sdata2` float
+  labels converted 97 references to literals, verified slot by slot.
+  This also made five functions ✓: clpSetupDetPg, CPartsChangeMan::DispatchChangeRecord and
+  SpawnEnemy, refreshMCGetItemBoxSlots, CREvtCamera::vfunc_1C. The pool gained 104 identical bytes.
+- Not converted yet:
+  - TUs whose pool only fits when converted whole (the per-label slot gate reverts an early
+    label once a later one shifts);
+  - 11 TUs where the tool drops block-scope `extern` declarations and breaks the build
+    (CException, CtrlNpc, CfCamEvent_1, code_804645CC, ...).
+  Next step is tool work: whole-pool conversion mode, plus keeping a block-scope decl while any
+  use survives.
+
+## 2026-12-20 FLOATLIT2 + STRLIT1
+
+- `tools/coop/faithful/float_literals.py`: `DEFINITION_RE` now ignores `lbl == x` (a comparison is a use,
+  not a definition); covered by `ComparisonUseTests`. Batch 2 converted CKizunagram, CException,
+  CfObjectImplMove, UnkClass_8047E110.
+- New `tools/coop/faithful/string_literals.py`: turns `.rodata` string-pool labels (`lbl + N`,
+  `&lbl[N]`, bare `lbl`) back into literals, verified per label (no hexdiff regression, unit `.rodata`
+  byte diff not larger). Batch over 82 TUs kept only CView, CfScript, CTaskCulling, CDeviceVI;
+  CfObjectImplWalker passed the tool but lost ✓ in the whole-tree measure (reloc drift) and was reverted.
+  Most labels fail because retail pools hold strings of dead-stripped functions (CCur08/17/21) or a
+  different first-use order (CSaveLoad, CPartyStateWin: class-name strings first). Those need the
+  pool rebuilt by hand per TU, not a mechanical pass.
+- CDeviceVI: the three hand-placed `lbl_eu_80522A08/A14/A2C` arrays were duplicates of the RTTI names
+  the compiler emits itself; all three removed (per-label removal looked worse on the byte metric,
+  together it is the retail shape).
+- CEXWEAK note: the `drawExceptionText` line-scan loop is open-coded instead of two single-use static
+  helpers; codegen is identical and it avoids two `single_use_inline` entries without an allowance.

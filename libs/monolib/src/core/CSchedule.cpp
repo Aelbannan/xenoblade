@@ -61,7 +61,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     if (entries == nullptr) return 0;
     if (field_0x08_ptr == nullptr) return 0;
 
-    one = lbl_eu_8066B2E0;
+    one = 1.0f;
     zero = lbl_eu_8066B2E4;
     zero32 = 0;
 
@@ -141,7 +141,7 @@ int CSchedule::RebuildHandles() {
 // ---------------------------------------------------------------------------
 // Second half of the CSchedule TU (retail 0x804E7B78..0x804E87D0, formerly
 // split out as code_804E36DC): Init above and Update below share one .sdata2
-// pool (lbl_eu_8066B2E0/B2E4).
+// literal pool.
 //
 // CSchedule runtime (update/step/draw/distance/child management) plus the
 // CScheduleItem pool element methods (setup, entry loading, slot update).

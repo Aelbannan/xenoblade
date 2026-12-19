@@ -195,7 +195,6 @@ struct CfBoundObj {
 
 // --- imports referenced by this TU (retail symbol names) ---
 
-extern const f32 lbl_eu_80666C60;       // float constant, SDA21 (r2)
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> source).
 extern void* findObjectById(int id);
@@ -260,14 +259,12 @@ struct CfMoveCd460Pose {
 };
 
 // Retail float constants (sdata2 pool) used by CfObjectImplMove::driveRequest.
-extern const f32 lbl_eu_80666C88;   // event-object f17() comparison threshold
 extern const f32 lbl_eu_80666C68;   // move-distance base threshold
 extern const f32 lbl_eu_80666C64;   // schedSetStepIntervals second argument
 
 extern s32 sMoveImplEffectCooldown;
 class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)
 
-extern const f32 lbl_eu_80666C9C;
 
 namespace nw4r {
 namespace db {

@@ -111,8 +111,8 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
 
         GXInitTexObj(&texObj, imgPtr, texW, texH, texFmt,
                      (GXTexWrapMode)0, (GXTexWrapMode)0, lodBias);
-        GXInitTexObjLOD(&texObj, (GXTexFilter)1, (GXTexFilter)1, lbl_eu_8066A948,
-                        lbl_eu_8066A948, lbl_eu_8066A948, (u8)0, (u8)0,
+        GXInitTexObjLOD(&texObj, (GXTexFilter)1, (GXTexFilter)1, 0.0f,
+                        0.0f, 0.0f, (u8)0, (u8)0,
                         (GXAnisotropy)0);
 
         GXClearVtxDesc();

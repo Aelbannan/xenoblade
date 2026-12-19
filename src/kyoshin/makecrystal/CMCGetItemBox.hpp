@@ -162,12 +162,6 @@ extern "C" s8 getMCItemSubKind(CMCItemBoxSub*, u32);
 extern "C" void* sCrystalItemTable;  // unused address anchor - kept void*
 extern "C" void* sCrystalMesTable;  // unused address anchor - kept void*
 extern "C" void* sItemMesTable;  // unused address anchor - kept void*
-extern "C" const float lbl_eu_80668BF0;
-// lbl_eu_80668BD8 (double) is the 2^52 constant of MWCC's u32->f64 trick;
-// lbl_eu_80668BEC is the 0.25f row divisor used when converting a flat
-// cursor index to row/column (field_304 / field_305).
-// lbl_eu_80668BD8 (double) is MWCC's unsigned 2^52 conversion magic.
-// lbl_eu_80668BE0 (double) is MWCC's signed int->f64 2^52 conversion magic.
 void moveMCGetItemBoxCursor(CMCGetItemBox*);
 void initMCGetItemBoxList(CMCGetItemBox*, u16, void*, u8);
 void setMCSlotIconTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);

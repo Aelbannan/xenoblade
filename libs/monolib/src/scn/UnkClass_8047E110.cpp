@@ -28,7 +28,6 @@ struct ScnSlot8 {
 // A890/A8A0 are defined in this TU (see tools/coop/lbls_exclusions.json):
 // planting the conversion magic under its retail name lets MWCC's literal
 // pool unify the builtin int->float conversions onto it.
-extern "C" const f32 lbl_eu_8066A890; // box half-size / clearance radius
 // nw4r db Warning rodata strings
 // Walk-box waypoint table (3 x 12-byte blocks, initialized on first use by
 // fetchWalkTarget) and its init-once flag. Defined in UnkClass_8047CD0C.cpp.
@@ -1423,7 +1422,7 @@ void UnkClass_8047E110::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3
         // degenerate: axis-aligned fallback direction
         mgr.dir.x = lbl_eu_8066A8AC;
         mgr.dir.y = lbl_eu_8066A8AC;
-        mgr.dir.z = lbl_eu_8066A890;
+        mgr.dir.z = 1.0f;
     }
     // interleaved load/store order matters for byte-identity: word A is
     // fetched (lwzu), word B feeds its store before A's, then word C loads.
@@ -1438,10 +1437,10 @@ void UnkClass_8047E110::setWalkBoxCenter(const ml::CVec3* v) {
     m.contactFlags = 0;
     m.boxMin.y = v->y;
     m.boxMax.y = v->y;
-    m.boxMin.x = v->x - lbl_eu_8066A890;
-    m.boxMin.z = v->z - lbl_eu_8066A890;
-    m.boxMax.x = lbl_eu_8066A890 + v->x;
-    m.boxMax.z = lbl_eu_8066A890 + v->z;
+    m.boxMin.x = v->x - 1.0f;
+    m.boxMin.z = v->z - 1.0f;
+    m.boxMax.x = 1.0f + v->x;
+    m.boxMax.z = 1.0f + v->z;
     // interleaved load/store order matters for byte-identity: word A is
     // fetched (lwzu), word B feeds its store before A's, then word C loads.
     m.callback = &UnkClass_8047E110::isNodeInWalkBox;

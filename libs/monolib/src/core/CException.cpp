@@ -86,15 +86,13 @@ extern "C" {
 }
 
 // Shared .sdata2 float constants (retail pool; owned by another TU's range).
-extern const f32 lbl_eu_8066A480;  // 0.0f
-extern const f32 lbl_eu_8066A484;  // 0.8f
 
 CException::CException(const char* pName, CWorkThread* pParent)
     : CProc(pName, pParent, 8) {
     mExceptionCode = -1;
     mMessage = nullptr;
-    mAlphaStep = lbl_eu_8066A480;
-    mAlpha = lbl_eu_8066A480;
+    mAlphaStep = 0.0f;
+    mAlpha = 0.0f;
     mAnimState = 0;
     mException = nullptr;
     unk204 = 0;
@@ -114,8 +112,7 @@ CException::~CException() {
 
 // Type check function
 bool CException::isFadedIn() {
-    extern const f32 lbl_eu_8066A484;
-    return lbl_eu_8066A484 == mAlpha;
+    return 0.8f == mAlpha;
 }
 
 // Static factory function
@@ -215,15 +212,15 @@ void CException::wkRender() {
     s32 state = mAnimState;
     if (state == 0) {
         mAlpha += mAlphaStep;
-        if (mAlpha >= lbl_eu_8066A484) {
-            mAlpha = lbl_eu_8066A484;
+        if (mAlpha >= 0.8f) {
+            mAlpha = 0.8f;
             mAnimState = state + 1;
         }
     } else if (state == 1) {
         if ((mFlags & 1) != 0) {
             mAlpha -= mAlphaStep;
-            if (mAlpha <= lbl_eu_8066A480) {
-                mAlpha = lbl_eu_8066A480;
+            if (mAlpha <= 0.0f) {
+                mAlpha = 0.0f;
                 mAnimState = state + 1;
             }
         }
@@ -249,7 +246,7 @@ void CException::wkRender() {
     }
 
     CDrawGX draw;
-    draw.setCol(ml::CCol4(lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480, mAlpha));
+    draw.setCol(ml::CCol4(0.0f, 0.0f, 0.0f, mAlpha));
     ml::CRect16 rect;
     rect.mPos.x = 0;
     rect.mPos.y = 0;
@@ -443,7 +440,7 @@ bool CException::wkStandbyLogin() {
     if (CDesktop::getView() != nullptr) {
         CView* view = this->pssCreateView(mName.c_str(),
                                                                CDesktop::getView(), 0);
-        ml::CCol4 color(lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480, 1.0f);
+        ml::CCol4 color(0.0f, 0.0f, 0.0f, 1.0f);
         CMsgParamEntry entry;
         view->unk444 = *(ml::CVec4*)&color;
 
@@ -481,7 +478,7 @@ bool CException::wkStandbyLogin() {
 bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
-        (lbl_eu_8066A480 == mAlpha || CWorkSystem::isOff() ||
+        (0.0f == mAlpha || CWorkSystem::isOff() ||
          CLibHbm::isHbmStopPending() || mFlag210 != 0)) {
         CDesktop::setAppException(0);
         if (CLibCri::getInstance() != nullptr) {

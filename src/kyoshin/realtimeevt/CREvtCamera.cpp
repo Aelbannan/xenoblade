@@ -176,7 +176,7 @@ void cf::CREvtCamera::vfunc_04() {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mField1C = (u32)obj;
         simSetFlag2000Chain(obj, 1);
-        simSetLeafDist7B0((CScnItemModel*)mField1C, lbl_eu_806678B0);
+        simSetLeafDist7B0((CScnItemModel*)mField1C, 0.0f);
         ((CScnItemModel*)mField1C)->flags7A8 |= 4;
         mField90 = (u32)((CScnItemModel*)mField1C)->vfunc3C(sCamAtrAnimName);
         mField94 = (u32)((CScnItemModel*)mField1C)->vfunc3C(sCamAnimName);

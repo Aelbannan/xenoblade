@@ -8,8 +8,6 @@
 // 63.0f]: a dead-stripped function before InitParam created 0.0f and both
 // int->float magics first. InitParam references the 0.0f/1.0f slots by name
 // so the compiler-built pool (from UpdateVoiceParams) keeps that order.
-extern const f32 lbl_eu_8066A060; // 0.0f
-extern const f32 lbl_eu_8066A078; // 1.0f
 
 namespace nw4r {
 namespace snd {

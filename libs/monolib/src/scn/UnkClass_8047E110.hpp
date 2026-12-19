@@ -192,5 +192,4 @@ void Warning(const char* file, int line, const char* fmt, ...);
 
 // Walk-graph float constants (retail .rodata pool)
 extern "C" const f32 lbl_eu_8066A898;
-extern "C" const f32 lbl_eu_8066A8B4;
 extern "C" const f32 lbl_eu_8066A8AC;

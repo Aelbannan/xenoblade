@@ -146,7 +146,6 @@ using cf::CREvtCamera;
 // +0x00: "CamEvent" string pool (offsets used as sub-string names)
 extern const char lbl_eu_805036D8[];
 // Default floats (camera fov / player fields)
-extern f32 lbl_eu_806678B0;
 // Double constant used by the manual u32->f64 bit trick in REvtCam_UpdateFromAnim
 // (0x4330000080000000).
 extern f64 lbl_eu_806678B8;

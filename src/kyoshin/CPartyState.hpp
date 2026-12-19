@@ -176,7 +176,6 @@ extern const u32 lbl_eu_80668220;
 // CPartyState vtable (.data) - stored at +0 by the constructor. Declared as
 // an array so MWCC uses full 32-bit (lis/addi) addressing like the retail.
 
-// Animation target frame for finishPartyIntroAnim (.sdata2, retail lbl_eu_80668218).
+// Animation target frame for finishPartyIntroAnim.
 // const lets MWCC hoist the lfs to the function top (matches the matched
 // CItemBoxInfo/CCollepedia frame-check shapes).
-extern const float lbl_eu_80668218;

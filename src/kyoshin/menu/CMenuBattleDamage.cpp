@@ -91,7 +91,7 @@ void CMenuBattleDamage::Init() {
         }
 
         e.mLayout1->SetAnimationEnable(e.mAnim3, true);
-        e.mAnim3->SetFrame(lbl_eu_80666F68);
+        e.mAnim3->SetFrame(0.0f);
         e.mLayout1->Animate(0);
     }
 
@@ -135,7 +135,7 @@ void CMenuBattleDamage::Move() {
     // f26..f28 load order).
     const f32 xoff = 320.0f;
     const f32 one = 1.0f;
-    const f32 zero = lbl_eu_80666F68;
+    const f32 zero = 0.0f;
     const f32 dirmod = 25.0f;
     const f32 yscale = -1.0f;
     const f32 yoff = 224.0f;
@@ -394,9 +394,9 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     nw4r::math::VEC3 tmp;    // 0x10 (vfn12C strided components)
     nw4r::math::VEC3 world;  // 0x1c
     nw4r::math::VEC3 screen; // 0x28
-    screen.x = lbl_eu_80666F68;
-    screen.y = lbl_eu_80666F68;
-    screen.z = lbl_eu_80666F68;
+    screen.x = 0.0f;
+    screen.y = 0.0f;
+    screen.z = 0.0f;
 
     CMenuBattleDamageActor* actor = static_cast<CMenuBattleDamageActor*>(findObjectById((int)e.mActorId));
     u32 dirFlag = 0;
@@ -426,7 +426,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         CamMan_ProjectToScreen(&screen, pose, &world);
 
         screen.y = (screen.y - 224.0f) * -1.0f;
-        screen.z = lbl_eu_80666F68;
+        screen.z = 0.0f;
         screen.x = screen.x - 320.0f;
 
         // Direction: actors with the "action source" bit cycle the popup
@@ -576,10 +576,10 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         e.mLayout0->UnbindAllAnimation();
         e.mLayout0->BindAnimation(e.mSelectedAnim);
         e.mLayout0->SetAnimationEnable(e.mSelectedAnim, true);
-        e.mSelectedAnim->SetFrame(lbl_eu_80666F68);
+        e.mSelectedAnim->SetFrame(0.0f);
         e.mLayout0->Animate(0);
 
-        e.mLifetime = lbl_eu_80666F68;
+        e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
             CMenuBattleDamageEntry& p = this->mEntries[j];
             if (p.mActive == 0) {
@@ -599,8 +599,8 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
                          ((static_cast<f64>(fs) - 1.0f) *
                               0.5f -
                           mf);
-            if (e.mLifetime < lbl_eu_80666F68) {
-                e.mLifetime = lbl_eu_80666F68;
+            if (e.mLifetime < 0.0f) {
+                e.mLifetime = 0.0f;
             }
             e.mLayout0->GetRootPane()->SetVisible(false);
             break;
@@ -673,10 +673,10 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
 
         e.mUseBigLayout = 0;
-        e.mAnim3->SetFrame(lbl_eu_80666F68);
+        e.mAnim3->SetFrame(0.0f);
         e.mLayout1->Animate(0);
 
-        e.mLifetime = lbl_eu_80666F68;
+        e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
             CMenuBattleDamageEntry& p = this->mEntries[j];
             if (p.mActive == 0) {
@@ -694,8 +694,8 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
                          ((static_cast<f64>(fs) - 1.0f) *
                               0.5f -
                           mf);
-            if (e.mLifetime < lbl_eu_80666F68) {
-                e.mLifetime = lbl_eu_80666F68;
+            if (e.mLifetime < 0.0f) {
+                e.mLifetime = 0.0f;
             }
             e.mLayout1->GetRootPane()->SetVisible(false);
             break;

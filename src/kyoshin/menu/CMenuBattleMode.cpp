@@ -50,8 +50,6 @@
 // Secondary-mode flags bitfield (bit 21 = 0x200000 gated in Move/cbRenderBefore).
 extern u32 gmPauseFlags;
 // sdata2 animation frame constants.
-extern const f32 lbl_eu_80667C80;
-extern const f32 lbl_eu_80667C84;
 // Shared battle ARC resource accessor -- retail calls the unmangled name.
 
 
@@ -86,7 +84,7 @@ void CMenuBattleMode::Init() {
 
     mLayout->SetAnimationEnable(mAnimLabel, false);
     mLayout->SetAnimationEnable(mAnimDefault, true);
-    mAnimDefault->SetFrame(lbl_eu_80667C80);
+    mAnimDefault->SetFrame(0.0f);
     mLayout->Animate(0);
 
     IScnRender* cb = this;
@@ -137,16 +135,16 @@ void CMenuBattleMode::Move() {
     }
 
     case BATTLE_MODE_STATE_DEFAULT_ANIM:
-        if (advanceAnimTransform(mAnimDefault, lbl_eu_80667C84)) {
+        if (advanceAnimTransform(mAnimDefault, 1.0f)) {
             mLayout->SetAnimationEnable(mAnimDefault, false);
             mLayout->SetAnimationEnable(mAnimLabel, true);
-            mAnimLabel->SetFrame(lbl_eu_80667C80);
+            mAnimLabel->SetFrame(0.0f);
             mState = BATTLE_MODE_STATE_LABEL_ANIM;
         }
         break;
 
     case BATTLE_MODE_STATE_LABEL_ANIM: {
-        advanceAnimTransform(mAnimLabel, lbl_eu_80667C84);
+        advanceAnimTransform(mAnimLabel, 1.0f);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) {
             break;
@@ -162,7 +160,7 @@ void CMenuBattleMode::Move() {
     }
 
     case BATTLE_MODE_STATE_HIDE:
-        if (AnimRewindFrame(mAnimDefault, lbl_eu_80667C84)) {
+        if (AnimRewindFrame(mAnimDefault, 1.0f)) {
             mState = BATTLE_MODE_STATE_IDLE;
         }
         break;

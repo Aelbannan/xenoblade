@@ -32,7 +32,6 @@ extern "C" void kizScaleVec3(float* dst, const float* src, float scale);
 // advanceAnimTransform is C++-linkage (mangled retail), AnimRewindFrame / CMenuArtsSet_setPaneScale /
 // copyVEC2 are unmangled in retail (extern "C"), and buildLayout is referenced
 // by its mangled retail identifier (see CSaveLoad for the same pattern).
-extern const float lbl_eu_80668828;
 extern const float lbl_eu_80668834;
 extern const float lbl_eu_80668850;
 extern const float lbl_eu_80668854;
@@ -79,8 +78,8 @@ CKizunaRadar::CKizunaRadar(void* arg) {
     mField08 = 0;
     mField0C = 0;
     mField10 = 0;
-    mField14[0] = lbl_eu_80668828;
-    mField14[1] = lbl_eu_80668828;
+    mField14[0] = 0.0f;
+    mField14[1] = 0.0f;
 }
 
 CKizunaRadar::~CKizunaRadar() {}
@@ -97,15 +96,15 @@ CKizunaLine::CKizunaLine(u32 arg4, u32 arg8, u8 arg3D) {
     field17 = 0;
     field24 = 0;
     field26 = 0;
-    field28 = lbl_eu_80668828;
-    field2C = lbl_eu_80668828;
-    field30 = lbl_eu_80668828;
+    field28 = 0.0f;
+    field2C = 0.0f;
+    field30 = 0.0f;
     field34 = 0;
     field36 = 0;
-    field38 = lbl_eu_80668828;
+    field38 = 0.0f;
     field3C = 0;
     field3D = arg3D;
-    field40 = lbl_eu_80668828;
+    field40 = 0.0f;
 }
 
 CKizunaLine::~CKizunaLine() {}
@@ -238,7 +237,7 @@ void CKizunaLine::buildKizLineLayout() {
         nw4r::math::VEC3 delta;
         delta.x = (f32)vx;
         delta.y = (f32)vy;
-        delta.z = lbl_eu_80668828;
+        delta.z = 0.0f;
         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&posB.x,
                             (const nw4r::math::VEC3*)&posB.x,
                             (const nw4r::math::VEC3*)&delta.x);
@@ -271,7 +270,7 @@ void CKizunaLine::buildKizLineLayout() {
                 nw4r::math::VEC3 picPos;
                 picPos.x = (f32)px;
                 picPos.y = (f32)py;
-                picPos.z = lbl_eu_80668828;
+                picPos.z = 0.0f;
                 nw4r::math::VEC3& dst = const_cast<nw4r::math::VEC3&>(pic->GetTranslate());
                 copyVEC3(&dst, &picPos.x);
 
@@ -582,7 +581,7 @@ void CKizunaLine::lineEnterMode1() {
     this->field14 = 1;
     this->field15 = 0;
     field0C->UnbindAnimation(field10);
-    this->field40 = lbl_eu_80668828;
+    this->field40 = 0.0f;
 }
 
 // Same shape as lineEnterMode1 but with state flag 3 and a different idle float.
@@ -877,7 +876,7 @@ bool CKizunaLine::buildKizEntryPanes() {
     u64 sub = 0x155;
     u64 chk = CtrlRemote_TouchBitByArg(0x20) - sub;
     f32 scale = 0.5f;
-    f32 posZ = lbl_eu_80668828;
+    f32 posZ = 0.0f;
     u32 i = 0;
     const u32 feConst = 0xfe;
     const u32 texTag = 0x74696d67;
@@ -1000,7 +999,7 @@ void CKizunaLine::lineStartSelect() {
     if (v != 0) {
         this->field34 = 1;
         this->field36 = v;
-        this->field38 = lbl_eu_80668828;
+        this->field38 = 0.0f;
     }
 }
 
@@ -1009,7 +1008,7 @@ void CKizunaLine::lineTickSelIn() {
     this->field38 = f;
     if (f >= lbl_eu_80668860) {
         this->field34 = 2;
-        this->field38 = lbl_eu_80668828;
+        this->field38 = 0.0f;
         rewriteKizEntryText(reinterpret_cast<UnkKizunaSelfAB*>(this), 1);
     }
     if (this->field26 == 0) {
@@ -1023,7 +1022,7 @@ void CKizunaLine::lineTickSelOut() {
     this->field38 = f;
     if (f >= lbl_eu_80668864) {
         this->field34 = 1;
-        this->field38 = lbl_eu_80668828;
+        this->field38 = 0.0f;
         rewriteKizEntryText(reinterpret_cast<UnkKizunaSelfAB*>(this), 0);
     }
     if (this->field26 == 0) {
@@ -1493,7 +1492,7 @@ void CKizunaInfo::infoAnimToMode0() {
 CKizunagram::CKizunagram(int arg)
     : field28(0), field2C(0), field30(0), field34(0),
       field38(0), field39(0), field3A(0), field3B(0), field3C(1),
-      field40(lbl_eu_80668828), field44(lbl_eu_80668828), field48(lbl_eu_80668828),
+      field40(0.0f), field44(0.0f), field48(0.0f),
       mInfo(0), mLine(0, 0, 0), mCur(0), mRadar(0) {
     fieldDC = 0;
     fieldDD = 1;
@@ -1608,8 +1607,8 @@ void CKizunagram::kizCursorDir1() {
     VecA v;
     VecA tmp;
     VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), lbl_eu_80668828,
-        lbl_eu_80668868, lbl_eu_80668828));
+        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), 0.0f,
+        lbl_eu_80668868, 0.0f));
     v = *src;
     mLine.placeKizMarker(
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
@@ -1628,8 +1627,8 @@ void CKizunagram::kizCursorDir2() {
     VecA v;
     VecA tmp;
     VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), lbl_eu_80668828,
-        lbl_eu_8066886C, lbl_eu_80668828));
+        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), 0.0f,
+        lbl_eu_8066886C, 0.0f));
     v = *src;
     mLine.placeKizMarker(
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
@@ -1651,7 +1650,7 @@ void CKizunagram::kizCursorDir3() {
     VecW tmp;
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
         (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), lbl_eu_8066886C,
-        lbl_eu_80668828, lbl_eu_80668828));
+        0.0f, 0.0f));
     mLine.placeKizMarker(
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
     mLine.tickKizMarker();
@@ -1674,7 +1673,7 @@ void CKizunagram::kizCursorDir4() {
     VecW tmp;
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
         (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), lbl_eu_80668868,
-        lbl_eu_80668828, lbl_eu_80668828));
+        0.0f, 0.0f));
     mLine.placeKizMarker(
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
     mLine.tickKizMarker();
@@ -1722,7 +1721,7 @@ int CKizunagram::kizHasSelFlag() {
 void CKizunaLine::lineClearSelect() {
     this->field34 = 0;
     this->field36 = 0;
-    this->field38 = lbl_eu_80668828;
+    this->field38 = 0.0f;
 }
 
 // retail: lbz 0xdd; xori; subic; subfe; stb - toggle (x^1)!=0 under -O4,s
@@ -1815,12 +1814,12 @@ void CKizunagram::slideKizDown() {
     VecW tmp;
     v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
         (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), field40, field44,
-        lbl_eu_80668828));
+        0.0f));
     mLine.placeKizMarker(
                   reinterpret_cast<nw4r::math::VEC3*>(&v));
     f32 f = field48 - lbl_eu_80668834;
     field48 = f;
-    if (f <= lbl_eu_80668828) {
+    if (f <= 0.0f) {
         field3A = 2;
         mLine.tickKizMarker();
         mInfo.refreshKizLineDisplay(mLine.field26);
@@ -2163,10 +2162,10 @@ void CKizunagram::tickKizMain() {
 // bytes, then publish the remaining scaled count into the slot-15 pane result.
 void CKizunaLine::lineCountDown() {
     this->field40 = this->field40 - lbl_eu_80668834;
-    if (this->field40 <= lbl_eu_80668828) {
+    if (this->field40 <= 0.0f) {
         this->field14 = 4;
         this->field15 = 1;
-        this->field40 = lbl_eu_80668828;
+        this->field40 = 0.0f;
     }
     int cnt = (int)(lbl_eu_8066885C * (this->field40 / lbl_eu_80668848));
     nw4r::lyt::Pane* res =
@@ -2180,14 +2179,14 @@ u8 CKizunagram::kizChartStatus() {
     // Sense: constant status when the anim sits AT frame 0; sub-anim query
     // runs while it is still moving.
     if (mLine.field24 != 0) {
-        bool atZero = (lbl_eu_80668828 == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
+        bool atZero = (0.0f == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
         if (atZero) {
             return 0x54;
         }
         bool finished = kizAnimAtEnd(reinterpret_cast<UnkKizunaSelf592D8*>(&mLine));
         return finished ? 0x55 : 0x53;
     } else {
-        bool atZero = (lbl_eu_80668828 == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
+        bool atZero = (0.0f == ((nw4r::lyt::AnimTransform*)mLine.field10)->GetFrame());
         if (atZero) {
             return 0x57;
         }

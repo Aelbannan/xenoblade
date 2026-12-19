@@ -23,7 +23,6 @@ void CERotXMatrix(Mtx mtx, f32 angle);
 
 // Shared sdata2 constant: the 2^31 divisor of mtRand() keeps its retail
 // symbol name to hold the matched loads at their original pool offsets.
-extern f32 lbl_eu_8066B1F0;
 
 // Degree-indexed sin/cos tables: 360 entries of {value, slope} pairs,
 // populated at runtime by monolib/src/core/code_804EE558.cpp.

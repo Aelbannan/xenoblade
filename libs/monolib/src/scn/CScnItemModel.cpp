@@ -1670,10 +1670,10 @@ u32 simGetLeafAnimStatus(CScnItemModel* itemModel) {
 bool simRefreshFadeDist(CScnItemModel* itemModel) {
     // b starts as the >= 1.0 test (MWCC materialises it with the extrwi.,
     // whose r3 = 0 also serves as b = false on the < 1.0 path).
-    bool b = itemModel->value7B0 >= lbl_eu_8066A8C0;
+    bool b = itemModel->value7B0 >= 0.0f;
     f32 f31, d1, d2;
     if (b) {
-        f31 = CDeviceVI::isTvFormatPal() ? 1.5f : lbl_eu_8066A8C4;
+        f31 = CDeviceVI::isTvFormatPal() ? 1.5f : 1.0f;
         // walk 1: last node's distance (scn80496GetChild1Float leaves). Written as one
         // nested-ternary assignment (loads stay conditional via short-circuit)
         // so MWCC places the single fmr f30, f1 at the chain's join (retail
@@ -1726,7 +1726,7 @@ bool simRefreshFadeDist(CScnItemModel* itemModel) {
     if (!b) {
         // materialised via srwi. (retail reuses its r3 = 0 as the path-2
         // return value, so no `li r3, 0` appears)
-        bool c = itemModel->value7B0 < lbl_eu_8066A8C0;
+        bool c = itemModel->value7B0 < 0.0f;
         if (c) {
             // walk 3: last node's distance (scn80496GetChild1V6 leaves)
             f32 d3;
@@ -1756,7 +1756,7 @@ bool simRefreshFadeDist(CScnItemModel* itemModel) {
             } else {
                 d3 = scn80496GetChild1V6(&itemModel->mChrAnim);
             }
-            return lbl_eu_8066A8C0 >= d3;
+            return 0.0f >= d3;
         }
         return c;
     }
@@ -1766,10 +1766,10 @@ bool simRefreshFadeDist(CScnItemModel* itemModel) {
 // simRefreshFadeDist2: twin of simRefreshFadeDist using the scn80496GetChild2Float /
 // scn80496GetChild2V6 leaf walks (simGetLeafAnimDist3 / simGetLeafAnimDist4 deep-chain calls).
 bool simRefreshFadeDist2(CScnItemModel* itemModel) {
-    bool b = itemModel->value7B0 >= lbl_eu_8066A8C0;
+    bool b = itemModel->value7B0 >= 0.0f;
     f32 f31, d1, d2;
     if (b) {
-        f31 = CDeviceVI::isTvFormatPal() ? 1.5f : lbl_eu_8066A8C4;
+        f31 = CDeviceVI::isTvFormatPal() ? 1.5f : 1.0f;
         // walk 1: last node's distance (scn80496GetChild2Float leaves), nested-ternary
         // single assignment so MWCC shares the fmr f30, f1 at the join.
         CScnItemModel* n1 = itemModel->field_0x7C4;
@@ -1818,7 +1818,7 @@ bool simRefreshFadeDist2(CScnItemModel* itemModel) {
         b = (d1 - f31) <= d2;
     }
     if (!b) {
-        bool c = itemModel->value7B0 < lbl_eu_8066A8C0;
+        bool c = itemModel->value7B0 < 0.0f;
         if (c) {
             f32 d3;
             CScnItemModel* p1 = itemModel->field_0x7C4;
@@ -1847,7 +1847,7 @@ bool simRefreshFadeDist2(CScnItemModel* itemModel) {
             } else {
                 d3 = scn80496GetChild2V6(&itemModel->mChrAnim);
             }
-            return lbl_eu_8066A8C0 >= d3;
+            return 0.0f >= d3;
         }
         return c;
     }
@@ -2103,7 +2103,7 @@ int CScnItemModel::vfunc34(u32 param) {
 // embedded CAttrTransform at 0x1F8.
 void CScnItemModel::update() {
     if (flags7A4 & 0x80000000) {
-        scn80496SetFloat178(&mChrAnim, lbl_eu_8066A8C0);
+        scn80496SetFloat178(&mChrAnim, 0.0f);
         flags7A4 &= ~0x80000000u;
     } else {
         scn80496SetFloat178(&mChrAnim, value7B0);
@@ -2179,7 +2179,7 @@ void CScnItemModel::vfuncD0() {
                   : scn80496GetChild1Float(&mChrAnim);
     // The float guards are written as >= (not <) so MWCC emits the retail
     // `fcmpo; cror eq,gt,eq; bne` idiom (a < guard would lower to blt).
-    if (f31 >= lbl_eu_8066A8C4) {
+    if (f31 >= 1.0f) {
         // walk 3: last node's distance (simGetLeafAnimDist / scn80496GetChild1V6
         // leaves), if/else form (used immediately by the guard below).
         f32 d;
@@ -2209,42 +2209,42 @@ void CScnItemModel::vfuncD0() {
         } else {
             d = scn80496GetChild1V6(&mChrAnim);
         }
-        if (d >= f31 - lbl_eu_8066A8C4) {
+        if (d >= f31 - 1.0f) {
             // refresh the 0x8 flag: first 4 chain nodes inline, the tail
             // handled by simRefreshFlag8 (chain deeper than 4) or
             // scn80496CallChild1V5 (leaf).
-            if (scn80496GetChild1V6(&mChrAnim) != f31 - lbl_eu_8066A8C4) {
+            if (scn80496GetChild1V6(&mChrAnim) != f31 - 1.0f) {
                 flags7A8 |= 0x8;
             }
             CScnItemModel* q1 = field_0x7C4;
             if (q1 != 0) {
-                if (scn80496GetChild1V6(&q1->mChrAnim) != f31 - lbl_eu_8066A8C4) {
+                if (scn80496GetChild1V6(&q1->mChrAnim) != f31 - 1.0f) {
                     q1->flags7A8 |= 0x8;
                 }
                 CScnItemModel* q2 = q1->field_0x7C4;
                 if (q2 != 0) {
-                    if (scn80496GetChild1V6(&q2->mChrAnim) != f31 - lbl_eu_8066A8C4) {
+                    if (scn80496GetChild1V6(&q2->mChrAnim) != f31 - 1.0f) {
                         q2->flags7A8 |= 0x8;
                     }
                     CScnItemModel* q3 = q2->field_0x7C4;
                     if (q3 != 0) {
-                        if (scn80496GetChild1V6(&q3->mChrAnim) != f31 - lbl_eu_8066A8C4) {
+                        if (scn80496GetChild1V6(&q3->mChrAnim) != f31 - 1.0f) {
                             q3->flags7A8 |= 0x8;
                         }
                         CScnItemModel* q4 = q3->field_0x7C4;
                         if (q4 != 0) {
-                            simRefreshFlag8(q4, f31 - lbl_eu_8066A8C4);
+                            simRefreshFlag8(q4, f31 - 1.0f);
                         } else {
-                            scn80496CallChild1V5(&q3->mChrAnim, f31 - lbl_eu_8066A8C4);
+                            scn80496CallChild1V5(&q3->mChrAnim, f31 - 1.0f);
                         }
                     } else {
-                        scn80496CallChild1V5(&q2->mChrAnim, f31 - lbl_eu_8066A8C4);
+                        scn80496CallChild1V5(&q2->mChrAnim, f31 - 1.0f);
                     }
                 } else {
-                    scn80496CallChild1V5(&q1->mChrAnim, f31 - lbl_eu_8066A8C4);
+                    scn80496CallChild1V5(&q1->mChrAnim, f31 - 1.0f);
                 }
             } else {
-                scn80496CallChild1V5(&mChrAnim, f31 - lbl_eu_8066A8C4);
+                scn80496CallChild1V5(&mChrAnim, f31 - 1.0f);
             }
         }
     }
@@ -2259,7 +2259,7 @@ extern "C" CScnItemModel* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* d
 
 // simGetTvFadeConst: return the TV-format dependent float constant.
 float simGetTvFadeConst() {
-    return CDeviceVI::isTvFormatPal() ? 1.5f : lbl_eu_8066A8C4;
+    return CDeviceVI::isTvFormatPal() ? 1.5f : 1.0f;
 }
 
 void CScnItemModel::vfunc84(u32 enable) {

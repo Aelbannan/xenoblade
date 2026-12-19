@@ -88,7 +88,7 @@ void CfObjectPoint::CfObject_UnkVirtualFunc4() {
     }
 
     float dist = gmScene->getFrameDelta();
-    if (dist > lbl_eu_80666B48) {
+    if (dist > 0.0f) {
         if (checkStateFlags8(1) != 0) {
             if (checkStateFlags(1) == 0) {
                 if (UIWin_HasPendingUpdate(1) == 0) {
@@ -142,14 +142,14 @@ void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
     ml::CVec3 first;
     ml::CVec3 second;
     pos.x = x;
-    pos.y = lbl_eu_80666B4C;
+    pos.y = -1.0f;
     pos.z = z;
 
     if (gmScene == nullptr) {
         u8* source = *(u8**)((u8*)gmScene + 0x74);
         if (func_8049E51C(source) != 0) {
             if (ScnRes_VertRayForward_E398(&pos, 0, 0, 0,
-                              lbl_eu_80666B50[0], lbl_eu_80666B48) != 0) {
+                              lbl_eu_80666B50[0], 0.0f) != 0) {
                 ScnRes_CopyEntryHead(&first, 0);
                 ScnRes_CopyEntryMid(&second, 0);
                 pos = first;
@@ -168,6 +168,4 @@ void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
 // 0x10: the trailing word past the 5.0f is section alignment padding (no
 // code reads it).
 #pragma section data_type ".sdata2" ".sdata2"
-extern __declspec(section ".sdata2") const float lbl_eu_80666B48 = 0.0f;
-extern __declspec(section ".sdata2") const float lbl_eu_80666B4C = -1.0f;
 extern __declspec(section ".sdata2") const float lbl_eu_80666B50[2] = { 5.0f, 0.0f };

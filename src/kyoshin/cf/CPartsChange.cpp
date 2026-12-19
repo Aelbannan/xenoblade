@@ -110,8 +110,6 @@ int isCollepediaId(void* mgr);
 void fireLvUpMode2(void* p);
 
 // Manager-instance globals.
-extern const f32 lbl_eu_80667AD0;
-extern const f32 lbl_eu_80667B28;
 extern int spPartsLandmarkTable;
 extern unsigned char sPartsChangeEntryActive;
 extern s16 sPartsChangeScratch;
@@ -329,8 +327,8 @@ void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
 // The reslist<cf::CfPartyInfo*> / _reslist_base dtors referenced by its
 // vtables are emitted right after it as template instances.
 cf::CPartsChangeMan::CPartsChangeMan() : mElemCount(0), mNearCount(0) {
-    mFieldB268 = lbl_eu_80667AD0;
-    mFieldB26C = lbl_eu_80667AD0;
+    mFieldB268 = 1.0f;
+    mFieldB26C = 1.0f;
     mFieldB270 = 1;
     mFieldB276 = 0xF;
     mFieldB278 = 1;
@@ -708,7 +706,7 @@ int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32
         }
     }
     if (count > 0) {
-        f32 s = lbl_eu_80667AD0 / (f32)count;
+        f32 s = 1.0f / (f32)count;
         nw4r::math::VEC3Scale(*out, *out, s);
     } else {
         *out = *pos;
@@ -1976,7 +1974,7 @@ void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f
     reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_setStatScale(1.5f);
     actor->field_73C = id;
     copyTboxFromObj(actor);
-    cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, lbl_eu_80667AD0);
+    cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, 1.0f);
 }
 
 // A removed enemy leaves its work slot. When that empties a slot whose run
@@ -2223,7 +2221,7 @@ void CfPartyInfo::InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int co
     if (count <= 0) {
         field_14 = 1;
     }
-    field_28 = lbl_eu_80667B28;
+    field_28 = 0.0f;
     field_2C = 0;
     field_2D = 1;
     field_2E = 0;
@@ -2458,8 +2456,8 @@ int cf::CfPartyInfo::ComputeSpawnPoseStaggered(ml::CVec3* out) {
     d[1] = w1;
     d[0] = w0;
     d[2] = s[2];
-    f32 dx = lbl_eu_80667B28;
-    f32 dz = lbl_eu_80667B28;
+    f32 dx = 0.0f;
+    f32 dz = 0.0f;
     if ((field_14 & 1) != 0) {
         f32 a = field_18 + ml::halfpi;
         dx += field_1C * nw4r::math::SinRad(a);

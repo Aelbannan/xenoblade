@@ -254,4 +254,3 @@ void* findObjectById(int id);  // findObjectById__Fi
 extern char lbl_eu_804FD524[];
 extern u32 lbl_eu_80535AD0[3]; // retail name of the null PMF triple
 extern u32 gmPauseFlags;
-extern const f32 lbl_eu_80666F68; // 0.0f (zero-fill constant)

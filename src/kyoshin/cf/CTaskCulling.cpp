@@ -47,8 +47,6 @@ struct OccFrustumEntry {
 // The singleton is the class's real static member; MWCC emits its mangled name.
 cf::CTaskCulling* cf::CTaskCulling::spInstance;
 
-// Merged rodata string blob: "/" at +0, "occ" at +2 (retail .rodata label, owning TU or extern).
-extern const char lbl_eu_80503F58[];
 
 // Retail symbols are C-linkage (unmangled); declared here because the declaring
 // header code_800AA008.hpp uses C++ mangling that drifts the reloc names.

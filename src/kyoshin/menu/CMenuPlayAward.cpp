@@ -34,7 +34,7 @@
 // are set up by the compiler; the members initialise in declaration order.
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mPlayAwardList(0) {
-    mPhaseTimer = lbl_eu_80668998;
+    mPhaseTimer = 0.0f;
     mPhaseState = 0;
 }
 
@@ -168,7 +168,7 @@ void CMenuPlayAward::PlayAward_Phase1_Advance() {
 }
 
 void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
-    mPhaseTimer += lbl_eu_8066899C;
+    mPhaseTimer += 1.0f;
     if (mPhaseTimer > lbl_eu_806689A0) {
         mPhaseTimer = lbl_eu_806689A0;
     }

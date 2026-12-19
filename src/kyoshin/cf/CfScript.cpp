@@ -556,11 +556,9 @@ void CfScriptManager::resetScripts() {
 // NOTE: no aligned() attributes here: an alignment attribute rounds the
 // object's footprint up. MWCC packs these in source order; the typeinfo name
 // "cf::CfScript" and its base descriptor are emitted from the real class.
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_804FB388[0x0C] = "/script/jp/";
 // --- .sdata (retail 0x18) ---
 __declspec(section ".sdata") __attribute__((used, aligned(8)))
-char* cf::CfScriptManager::spDirPointer = (char*)lbl_eu_804FB388;  // name-guess: pointer to the script directory string
+char* cf::CfScriptManager::spDirPointer = (char*)"/script/jp/";  // name-guess: pointer to the script directory string
 __declspec(section ".sdata") __attribute__((used))
 
 // (retail sh_size 0x18 over 0x12 content; same tail-fill idiom as

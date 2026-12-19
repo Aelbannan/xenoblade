@@ -186,9 +186,6 @@ extern f32 lbl_eu_8066717C[2];
 
 // closeQuestWindow loop scaling / rounding constants (.sdata2).
 extern const f32 lbl_eu_8066713C;
-extern const f32 lbl_eu_8066714C;
-extern const f64 lbl_eu_80667150;
-extern const f64 lbl_eu_80667158;
 extern const f64 lbl_eu_80667160;
 
 // closeQuestWindow 5-byte window-name patch table: the leading word holds float

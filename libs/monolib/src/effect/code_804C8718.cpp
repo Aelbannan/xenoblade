@@ -291,8 +291,6 @@ u32 SchedRes_FindEntryValue(u32* outC, CScheduleEntryData** out8, u32 a, u32 c);
 extern EffectListNode* lbl_eu_80665A30;
 // Only the two mixed float/double expressions below still need the named pool
 // slots; writing a float literal there makes MWCC emit an extra 0.0/1.0 double.
-extern f32 lbl_eu_8066B0A0;
-extern f32 lbl_eu_8066B0A4;
 
 // Effect sub-region bind/refresh helpers (stubs in code_804DEDA8.cpp): first
 // arg is a sub-object inside the effect object, second the bound data pointer
@@ -1054,7 +1052,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             if (obj->field_0x12 > 0) {
                 // Lifetime gate: clear once field_0x12 passes into the object lifetime.
                 double t = s32ToF64_b0b0(obj->field_0x12);
-                if (lbl_eu_8066B0A0 < t && t <= (double)obj->field_0x0c) {
+                if (0.0f < t && t <= (double)obj->field_0x0c) {
                     obj->mFlags.mActive = 0;
                 }
             }
@@ -1586,7 +1584,7 @@ void EffTypeObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::
     // argument converts through the shared 2^52+2^31 magic (helper above).
     double t = s32ToF64_b0b0(emitScale);
     double div = t / 100.0f;
-    double radius = lbl_eu_8066B0A4 - div;
+    double radius = 1.0f - div;
     switch (mode) {
     case 7:
     case 1:

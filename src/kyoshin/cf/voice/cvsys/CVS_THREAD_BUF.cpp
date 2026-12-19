@@ -2,13 +2,14 @@
 // Retail .text order: create, advanceSlot, advanceIndex, DetachThreadVoice,
 // BufVxFillSchedDesc, GetPriority. The vtable, RTTI and state PMF constants
 // are emitted by the compiler.
-// BufVxFillSchedDesc is not decompiled yet.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "monolib/math/Random.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_BUF.hpp).
 // C-linkage imports (genuine retail C-ABI symbols from sibling voice modules).
@@ -18,6 +19,37 @@ extern "C" {
     void*  findObjectById__Fi(int id);
 }
 cf::CfObjectActor* HpVoice_FindBySubState(int a);
+
+static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int voiceId) {
+    if (handle == NULL) {
+        return false;
+    }
+    if (queue->count >= 3) {
+        return false;
+    }
+    queue->handleArr[queue->count] = handle;
+    queue->idArr[queue->count] = voiceId;
+    queue->count++;
+    return true;
+}
+
+static bool hasNoState2Actor(cf::CActorParam_UnkStruct1* move) {
+    if (move == NULL) {
+        return false;
+    }
+    for (int i = -1; i < 16; i++) {
+        u32 id = (i < 0) ? move->unk4 : move->unk8[i];
+        if (id != 0) {
+            cf::CfObjectActor* actor =
+                MapFx_ResolveOwner(findObjectById__Fi((int)id));
+            if (actor != NULL && (actor->unk64 & 2) != 0 &&
+                HpVoice_MapSubState(actor) == 2) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
 
 namespace cf {
 
@@ -127,9 +159,119 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-// us-802a78a8: BufVxFillSchedDesc (0x6B4) is not decompiled yet. It is
-// left undefined rather than stubbed: a trivial stub would be auto-inlined
-// into create() and fold it away.
+} // namespace cf
+
+// us-802a78a8
+// Build the short scheduled voice queue from the two owner actors and the
+// battle-move record: gate on both owners being active, map their sub-states
+// to voice-iterator values, and append up to three (handle, voice-id) pairs.
+int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
+                       UNKTYPE* arg) {
+    if ((owner1->unk64 & 2) == 0) {
+        return 0;
+    }
+    if (owner2 == NULL || (owner2->unk64 & 2) == 0) {
+        return 0;
+    }
+    if (owner1->CActorParam_isBattleLocked() != 0) {
+        return 0;
+    }
+    if (owner1 == owner2) {
+        return 0;
+    }
+
+    int s2 = HpVoice_MapSubState(owner2);
+    int s1 = HpVoice_MapSubState(owner1);
+
+    if (s2 == 5 && s1 == 2) {
+        if (ml::math::mtRand(100) < 25) {
+            if (pushQueueEntry(queue, owner1, 0x8ff)) {
+                if (ml::math::mtRand(100) < 50) {
+                    pushQueueEntry(queue, owner2, 0x8fd);
+                }
+            }
+        }
+    }
+
+    if (s2 == 1 && s1 == 2) {
+        if (ml::math::mtRand(100) < 25) {
+            pushQueueEntry(queue, owner1, 0x900);
+        }
+    }
+
+    if (s2 == 4 && s1 == 2) {
+        if (ml::math::mtRand(100) < 25) {
+            if (pushQueueEntry(queue, owner1, 0x902)) {
+                if (ml::math::mtRand(100) < 50) {
+                    pushQueueEntry(queue, owner2, 0x8fd);
+                }
+            }
+        }
+    }
+
+    if (s2 == 1 && s1 == 3) {
+        if (ml::math::mtRand(100) < 25) {
+            pushQueueEntry(queue, owner1, 0x900);
+        }
+    }
+
+    if (s2 == 4 && s1 == 3) {
+        if (ml::math::mtRand(100) < 25) {
+            pushQueueEntry(queue, owner1, 0x902);
+        }
+    }
+
+    if (queue->count < 1) {
+        pushQueueEntry(queue, owner1, ml::math::mtRand(2) + 0x579);
+    }
+
+    if (s2 != 1 && s1 == 3) {
+        if (ml::math::mtRand(100) < 25) {
+            cf::CfObjectActor* h = HpVoice_FindBySubState(1);
+            pushQueueEntry(queue, h, 0x903);
+        }
+    }
+
+    if (s2 == 1 && s1 == 3) {
+        if (ml::math::mtRand(100) < 25) {
+            cf::CfObjectActor* h = HpVoice_FindBySubState(3);
+            pushQueueEntry(queue, h, 0x8fd);
+        }
+    }
+
+    if (s2 == 5 && s1 == 2) {
+        if (ml::math::mtRand(100) < 25) {
+            cf::CfObjectActor* h = HpVoice_FindBySubState(3);
+            pushQueueEntry(queue, h, 0x8fe);
+        }
+    }
+
+    if (s2 == 1 && s1 == 3) {
+        if (ml::math::mtRand(100) < 25) {
+            cf::CfObjectActor* h = HpVoice_FindBySubState(2);
+            pushQueueEntry(queue, h, 0x8fd);
+        }
+    }
+
+    if (s2 == 5 && s1 != 2) {
+        if (ml::math::mtRand(100) < 25) {
+            cf::CActorParam_UnkStruct1* move =
+                static_cast<cf::CActorParam_UnkStruct1*>(arg);
+            if (hasNoState2Actor(move)) {
+                cf::CfObjectActor* h = HpVoice_FindBySubState(2);
+                if (pushQueueEntry(queue, h, 0x8fe)) {
+                    if (ml::math::mtRand(100) < 50) {
+                        pushQueueEntry(queue, owner2, 0x8fe);
+                    }
+                }
+            }
+        }
+    }
+
+    return queue->count;
+}
+
+namespace cf {
 
 // us-802a7f5c (BufVxAllocSize)
 int CVS_THREAD_BUF::GetPriority() {

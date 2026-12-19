@@ -11,9 +11,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3943 |
-| extern "C" declarations (non-lbl_*, imports) | 1205 |
-| extern "C" definitions (forced names) | 847 |
+| extern "C" (total lines) | 3938 |
+| extern "C" declarations (non-lbl_*, imports) | 1204 |
+| extern "C" definitions (forced names) | 843 |
 | `self`/register-style params | 1046 |
 | `void*` (params + locals) | 3055 |
 | raw pointer offset arithmetic | 681 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13180 | 2067912 |
-| **clean** | 5478 | 895584 |
-| accepted but dirty | 2128 | 451296 |
+| accepted | 13179 | 2067884 |
+| **clean** | 5479 | 897000 |
+| accepted but dirty | 2126 | 449852 |
 | accepted, body unlocated | 5574 | 721032 |
 
 - Clean TUs (every target clean): **74** / 674
@@ -61,12 +61,12 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 863 |
-| extC-def | 608 |
+| extC-def | 607 |
 | reint-cast | 510 |
 | self | 224 |
 | pseudo-member | 181 |
 | goto | 141 |
-| extC-decl | 139 |
+| extC-decl | 138 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -260,7 +260,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnTexWorkMan.cpp | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnUtilNw4r.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnVirtualLight.cpp | 5 | 12 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
+| libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 8 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
@@ -2185,8 +2185,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CScnVirtualLight.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 4,
-  "extern_c_nonlbl_decl": 5,
-  "extern_c_nonlbl_def": 12,
+  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_def": 8,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 8,

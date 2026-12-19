@@ -1012,9 +1012,9 @@ void scnVlVec4Add(f32* a, const f32* b) {
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // Static-init for the retail-owned vec4 object sVlBlendVec: fills it with
-// (v, v, v, w) from the two sdata2 constants and tail-calls the vec4 setter.
+// (0.5f, 0.5f, 0.5f, 1.0f) from the two sdata2 constants.
 extern "C" void sinit_80494300() {
-    new (&sVlBlendVec) ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
+    sVlBlendVec.r = 0.5f; sVlBlendVec.g = 0.5f; sVlBlendVec.b = 0.5f; sVlBlendVec.a = 1.0f;
 }
 
 // clearList for the virtual-light reslist (retail scnVlClearList): walk the

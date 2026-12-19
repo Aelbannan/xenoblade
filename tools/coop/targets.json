@@ -516994,8 +516994,8 @@
       "size": "0x1C",
       "unit": "monolib/src/scn/CScnVirtualLight",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACCEPTED",
-      "status": "FULL_MATCH",
+      "workflow_status": "ACTIVE",
+      "status": "STRUCTURAL",
       "origin": "symbols.txt",
       "called_functions": [
         "us-80040da0"
@@ -517007,8 +517007,8 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/scn/CScnVirtualLight.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
-      "equivalence_status": "equivalent"
+      "instruction_match": 14.286,
+      "equivalence_status": "inconclusive_smt_disabled"
     },
     {
       "id": "us-80498390",

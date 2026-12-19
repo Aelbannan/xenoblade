@@ -531401,7 +531401,7 @@
       "unit": "monolib/src/coli/CColiProc",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-803509c0",
@@ -531414,7 +531414,7 @@
       "abi_helper_calls": [],
       "source": "libs/monolib/src/coli/CColiProc.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 97.382,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

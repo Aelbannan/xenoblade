@@ -1177,8 +1177,6 @@
    "void_ptr": 24
   },
   "src/kyoshin/CErrMes.cpp": {
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 1,
    "void_ptr": 1
   },

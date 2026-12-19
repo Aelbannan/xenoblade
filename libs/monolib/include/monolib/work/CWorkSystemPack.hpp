@@ -7,6 +7,11 @@
 class CPackItem;
 class CArcItem;
 
+extern "C" {
+void registerPackFile(const char* pName, int pPartitionId);
+void removePackFile(const char* pName);
+}
+
 // The work system owns the two resource lists; use the real template types so
 // MWCC emits their vtables, RTTI locators and RTTI name strings.
 typedef _reslist_node<CPackItem*> PackItemListNode;

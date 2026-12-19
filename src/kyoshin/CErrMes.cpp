@@ -3,23 +3,25 @@
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/device/CDeviceSC.hpp"
+#include "monolib/work/CWorkSystemPack.hpp"
 
 void* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
 
-extern const u8 lbl_eu_80510E18[];
-extern const u8 lbl_eu_805115A4[];
-extern const u8 lbl_eu_80511AF0[];
-extern const u8 lbl_eu_805121AC[];
-extern const u8 lbl_eu_805127C8[];
-extern const u8 lbl_eu_80512DB4[];
+// The code_mes bdat image for each SC language (SC_LANG_JAPANESE .. SC_LANG_ITALIAN).
+extern const u8 sErrMesBdatJapanese[];
+extern const u8 sErrMesBdatEnglish[];
+extern const u8 sErrMesBdatGerman[];
+extern const u8 sErrMesBdatFrench[];
+extern const u8 sErrMesBdatSpanish[];
+extern const u8 sErrMesBdatItalian[];
 
-const u8* lbl_eu_8053A420[6] = {
-    lbl_eu_80510E18,
-    lbl_eu_805115A4,
-    lbl_eu_80511AF0,
-    lbl_eu_805121AC,
-    lbl_eu_805127C8,
-    lbl_eu_80512DB4,
+const u8* sErrMesBdatTable[6] = {
+    sErrMesBdatJapanese,
+    sErrMesBdatEnglish,
+    sErrMesBdatGerman,
+    sErrMesBdatFrench,
+    sErrMesBdatSpanish,
+    sErrMesBdatItalian,
 };
 
 // Loads the error-screen bdat table for the current (clamped) language, adds
@@ -29,7 +31,7 @@ void loadErrMesTable() {
     if (lang > 5) {
         lang = 1;
     }
-    CBdat::setBdatEntry(6, (void*)lbl_eu_8053A420[lang]);
+    CBdat::setBdatEntry(6, (void*)sErrMesBdatTable[lang]);
     sErrMesBdatData = CBdat::getFP("code_mes");
 }
 
@@ -72,32 +74,28 @@ const char* getErrMesText19() { return getErrMesText(19); }
 
 const char* getErrMesText20() { return getErrMesText(20); }
 
-// name-guess: retail table has no real name in any region symbols.txt.
-ErrMesLangEntry* sErrMesLangTable0[8] = { (ErrMesLangEntry*)"ime/jp1", (ErrMesLangEntry*)"ime/en2", (ErrMesLangEntry*)"ime/en3", (ErrMesLangEntry*)"ime/en4", (ErrMesLangEntry*)"ime/en5", (ErrMesLangEntry*)"ime/en6", (ErrMesLangEntry*)"ime/en7" };
+char* sErrMesLangTable0[8] = { "ime/jp1", "ime/en2", "ime/en3", "ime/en4", "ime/en5", "ime/en6", "ime/en7", nullptr };
 
-// name-guess: retail table has no real name in any region symbols.txt.
-ErrMesLangEntry* sErrMesLangTable1[8] = { (ErrMesLangEntry*)"ahx/jp1", (ErrMesLangEntry*)"ahx/en2", (ErrMesLangEntry*)"ahx/en3", (ErrMesLangEntry*)"ahx/en4", (ErrMesLangEntry*)"ahx/en5", (ErrMesLangEntry*)"ahx/en6", (ErrMesLangEntry*)"ahx/en7" };
+char* sErrMesLangTable1[8] = { "ahx/jp1", "ahx/en2", "ahx/en3", "ahx/en4", "ahx/en5", "ahx/en6", "ahx/en7", nullptr };
 
-// name-guess: retail table has no real name in any region symbols.txt.
-ErrMesLangEntry* sErrMesLangTable2[8] = { (ErrMesLangEntry*)"chr/jp1", (ErrMesLangEntry*)"chr/en2", (ErrMesLangEntry*)"chr/en3", (ErrMesLangEntry*)"chr/en4", (ErrMesLangEntry*)"chr/en5", (ErrMesLangEntry*)"chr/en6", (ErrMesLangEntry*)"chr/en7" };
+char* sErrMesLangTable2[8] = { "chr/jp1", "chr/en2", "chr/en3", "chr/en4", "chr/en5", "chr/en6", "chr/en7", nullptr };
 
-ErrMesLangEntry** getErrMesLangTable0(void) { return sErrMesLangTable0; }
+char** getErrMesLangTable0() { return sErrMesLangTable0; }
 
-ErrMesLangEntry** getErrMesLangTable1(void) { return sErrMesLangTable1; }
+char** getErrMesLangTable1() { return sErrMesLangTable1; }
 
-ErrMesLangEntry** getErrMesLangTable2(void) { return sErrMesLangTable2; }
+char** getErrMesLangTable2() { return sErrMesLangTable2; }
 
-// Language codes patched into the extended language-entry tables.
-extern "C" void removePackFile(char* pStr);
-extern "C" void registerPackFile(const char* pName, int pPartitionId);
-
-extern "C" void setErrMesLanguage(s32 lang) {
+// Points the voice/character pack paths at the jp or en directory: each path
+// "xxx/LLn" is rewritten to "xxx/LL/" (the digit only keeps the literals apart),
+// and the ahx/chr pack headers are re-registered when the language changed.
+void setErrMesLanguage(s32 lang) {
     // Reset the '/' separator byte on every entry of all three tables.
     int i;
     for (i = 0; i < 7; i++) {
-        sErrMesLangTable0[i]->mSep = '/';
-        sErrMesLangTable1[i]->mSep = '/';
-        sErrMesLangTable2[i]->mSep = '/';
+        sErrMesLangTable0[i][6] = '/';
+        sErrMesLangTable1[i][6] = '/';
+        sErrMesLangTable2[i][6] = '/';
     }
 
     // Pick the two-char language code ('en' or 'jp') from the argument.
@@ -106,16 +104,16 @@ extern "C" void setErrMesLanguage(s32 lang) {
     if (lang != 0) { c0 = 'j'; c1 = 'p'; }
     bool changed = false;
     for (i = 1; i < 7; i++) {
-        sErrMesLangTable0[i]->mLang0 = c0;
-        sErrMesLangTable0[i]->mLang1 = c1;
+        sErrMesLangTable0[i][4] = c0;
+        sErrMesLangTable0[i][5] = c1;
         // Only the middle table reports whether anything actually changed.
-        if (sErrMesLangTable1[i]->mLang0 != c0 || sErrMesLangTable1[i]->mLang1 != c1) {
+        if (sErrMesLangTable1[i][4] != c0 || sErrMesLangTable1[i][5] != c1) {
             changed = true;
         }
-        sErrMesLangTable1[i]->mLang0 = c0;
-        sErrMesLangTable1[i]->mLang1 = c1;
-        sErrMesLangTable2[i]->mLang0 = c0;
-        sErrMesLangTable2[i]->mLang1 = c1;
+        sErrMesLangTable1[i][4] = c0;
+        sErrMesLangTable1[i][5] = c1;
+        sErrMesLangTable2[i][4] = c0;
+        sErrMesLangTable2[i][5] = c1;
     }
 
     if (changed) {

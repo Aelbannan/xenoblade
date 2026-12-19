@@ -33,25 +33,18 @@ const char* getErrMesText16();
 const char* getErrMesText19();
 const char* getErrMesText20();
 
-// Small language-entry record patched by setErrMesLanguage. Only bytes +4..+6
-// are written by the retail code (two-char language code then '/' separator);
-// the leading bytes are unknown/padding.
-struct ErrMesLangEntry {
-    char field_0; // +0x00
-    char field_1; // +0x01
-    char field_2; // +0x02
-    char field_3; // +0x03
-    char mLang0;  // +0x04
-    char mLang1;  // +0x05
-    char mSep;    // +0x06
-};
+// The code_mes bdat image per SC language, indexed by CDeviceSC::getLanguage().
+extern const u8* sErrMesBdatTable[];
 
-// Array of bdat table pointers selectable by language (split-1 .data).
-extern const u8* lbl_eu_8053A420[];
+// Null-terminated language path tables ("ime/", "ahx/", "chr/" directories)
+// handed to the file layer's language substitution; setErrMesLanguage rewrites
+// their language code in place.
+extern char* sErrMesLangTable0[];
+extern char* sErrMesLangTable1[];
+extern char* sErrMesLangTable2[];
 
-// Extended language-entry pointer tables (split-1 .data). Each element points
-// to an 8-byte .sdata2 string whose +4..+6 bytes are rewritten by
-// setErrMesLanguage.
-extern ErrMesLangEntry* sErrMesLangTable0[];
-extern ErrMesLangEntry* sErrMesLangTable1[];
-extern ErrMesLangEntry* sErrMesLangTable2[];
+char** getErrMesLangTable0();
+char** getErrMesLangTable1();
+char** getErrMesLangTable2();
+
+void setErrMesLanguage(s32 lang);

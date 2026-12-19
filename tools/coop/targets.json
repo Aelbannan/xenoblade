@@ -278175,7 +278175,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "setErrMesLanguage",
-      "symbol": "setErrMesLanguage",
+      "symbol": "setErrMesLanguage__Fl",
       "address": "0x802B14F8",
       "size": "0x13C",
       "unit": "kyoshin/CErrMes",

@@ -6,30 +6,9 @@
 // include (lint rule: no local extern "C" imports, use a proper header).
 
 extern "C" {
-// CErrMes helpers (defined in src/kyoshin/CErrMes.cpp). loadErrMesTable is
-// declared in kyoshin/CErrMes.hpp with its real C++ linkage.
-
-
-
-
-
-
-
-
-
-
-
-// Device path/flag helpers (plain symbols exported by monolib device TUs).
-void func_eu_804520B0(const void* p);
-
-// §17.6 asm backend reference - mangled CDesktop::entryTable bl target
-// (defined as a member in libs/monolib/src/core/CDesktop.hpp).
-
+// Registers a null-terminated language path table (defined in CDeviceFile.cpp).
+void func_eu_804520B0(const char* const* fileName);
 }
-const char* getErrMesLangTable0();
-const char* getErrMesLangTable1();
-const char* getErrMesLangTable2();
-void touchErrMesEntry();
 
 // Data imports - at global scope plain extern is sufficient (no mangling).
 extern signed char gErrMesInitFlag;

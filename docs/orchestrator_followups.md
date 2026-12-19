@@ -6094,3 +6094,16 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   CMenuBattleDamage.hpp, CItemBoxGrid.hpp and CEquipItemBox.hpp.
 - Still open: CMenuGetItemMulti.cpp keeps a local `char* getErrMesText15/16()` declaration. The other
   session has unledgered edits in that file, so it waits.
+
+## 2026-12-20 ERRMES (kyoshin/CErrMes)
+
+- The language path tables are `char* sErrMesLangTableN[8]`, each a null-terminated list of string
+  literals ("ime/jp1", "ime/en2", ...). setErrMesLanguage writes bytes [4..6] in place; the trailing
+  digit only keeps the literals distinct, so MWCC cannot pool them. This replaces the
+  ErrMesLangEntry struct and its `(ErrMesLangEntry*)"..."` casts. getErrMesLangTableN return
+  `char**`, and the CDeviceFile registration import takes `const char* const*`.
+- Named the per-language code_mes bdat images (sErrMesBdatJapanese..Italian, the SC language order
+  that loadErrMesTable indexes) and their table sErrMesBdatTable. The images stay outside any split.
+  They are disc data extracted at build time, not source.
+- setErrMesLanguage has C++ linkage (setErrMesLanguage__Fl). registerPackFile/removePackFile are
+  declared once in CWorkSystemPack.hpp (C linkage, as defined) and no longer in CErrMes.

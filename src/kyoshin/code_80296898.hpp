@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kyoshin/CErrMes.hpp"
+
 #include <types.h>
 
 /// 64-byte game configuration structure.
@@ -22,7 +24,3 @@ public:
 
 void updateConfig(u8* src, bool notify);
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// External function referenced by both init() and updateConfig.
-// Takes a boolean (0 or 1) derived from mConfigData[0x0C].
-extern "C" void setErrMesLanguage(u8);

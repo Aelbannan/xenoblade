@@ -197306,7 +197306,7 @@
       "unit": "kyoshin/cf/CfGimmick",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-803509c0"
@@ -197318,7 +197318,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CfGimmick.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 98.627,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

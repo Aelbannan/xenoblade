@@ -250864,7 +250864,7 @@
       "unit": "kyoshin/cf/chain/CChainTimer",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-801547f4",
@@ -250876,7 +250876,7 @@
       "callgraph_source": "build/us/asm/kyoshin/cf/chain/CChainTimer.s",
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/chain/CChainTimer.cpp",
-      "instruction_match": 0.0,
+      "instruction_match": 92.857,
       "source_present": true,
       "equivalence_status": "inconclusive_smt_disabled"
     },

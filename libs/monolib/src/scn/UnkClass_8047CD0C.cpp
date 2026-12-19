@@ -4,65 +4,23 @@
 // UnkClass_8047E064 -- see code_8047D2AC.cpp).  It tracks a single allocation
 // in the global sWalkNodeStorage slot, exposes a set of "get/clear" helpers on
 // the pool object at sWalkTableLocator, and is zeroed by the TU static initializer (inline UnkClass_8047D02C ctor).
-//
-// Retail main.dol is stripped; symbols.txt annotates every method as Fv even
-// though getNodeBlock really takes a register index argument.  That one
-// function is therefore defined with extern "C" linkage using the exact retail
-// mangled name (PLAN.md §17.6 relocation-name pattern), mirroring how
-// code_8047D2AC.cpp already references it.
 
 #include <harness_catalog.h>
 #include <types.h>
 #include <monolib/util/MemManager.hpp>
 #include <monolib/scn/UnkClass_8047E110.hpp>
 #include <monolib/scn/UnkClass_8047CD0C.hpp>
+#include <monolib/scn/UnkClass_8047D2AC.hpp>
 #include <monolib/scn/ScnIdFile.hpp>
 
-// ------------------------------------------------------------------
-// Node object type (0x28-byte elements in the pool's node array).  The
-// methods initScnDefaults / resetScnState / attachScnNode live in another
-// TU (code_8047D2AC.cpp) and are declared there with extern "C" linkage
-// because retail annotates them as Fv while they take register args
-// (PLAN.md §17.6 relocation-name pattern).  Keep the same layout here.
-// ------------------------------------------------------------------
-
-struct UnkClass_8047E064 {
-    void initScnDefaults();
-    void resetScnState();
-
-    u32 mField0;   // 0x00
-    f32 mField4;   // 0x04
-    u16 mField8;   // 0x08
-    u16 mFieldA;   // 0x0A
-    u16 mFieldC;   // 0x0C
-    u16 mFieldE;   // 0x0E
-    u16 mFlags;    // 0x10
-    u16 mField12;  // 0x12
-    u16 mField14;  // 0x14
-    u16 mField16;  // 0x16
-    u16 mField18;  // 0x18
-    u16 mField1A;  // 0x1A
-    u16 mField1C;  // 0x1C
-    u16 mField1E;  // 0x1E
-    u16 mField20;  // 0x20
-    u16 mField22;  // 0x22
-    u16 mField24;  // 0x24
-};
 
 // ------------------------------------------------------------------
 // Node-pool layout
 // ------------------------------------------------------------------
 
 
-// ------------------------------------------------------------------
-// Extern declarations for the retail-linked node/scene helpers used by
-// this TU.  All are Fv-annotated but really take register arguments, so
-// they keep their exact retail mangled names via extern "C" (§17.6).
-// ------------------------------------------------------------------
-
 extern u8 sUnkSceneMgrBlock[]; // scene manager (bss)
 
-extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u32 val);
 
 // UnkClass_8047CD0C::configurePoolLayout / allocateNodeStorage are declared
 // on the real class above; the compiler emits their C++ names.
@@ -95,8 +53,7 @@ void UnkClass_8047CD0C::initFromConfig(u8* config) {
         i = 0;
         off = 0;
         for (; i < (s32)mField08; i++) {
-            attachScnNode__17UnkClass_8047E064Fv(
-                (UnkClass_8047E064*)(mField04 + off), i);
+            ((UnkClass_8047E064*)(mField04 + off))->attachScnNode(i);
             off += 0x28;
         }
     }
@@ -123,8 +80,7 @@ void UnkClass_8047CD0C::initNodePool(mtl::ALLOC_HANDLE handle, u32 size,
         s32 k = 0;
         o = 0;
         while (k < (s32)mField08) {
-            attachScnNode__17UnkClass_8047E064Fv(
-                (UnkClass_8047E064*)(mField04 + o), k);
+            ((UnkClass_8047E064*)(mField04 + o))->attachScnNode(k);
             o += 0x28;
             k++;
         }
@@ -279,9 +235,6 @@ void UnkClass_8047D02C::configurePoolLayout(UnkClass_8047D02C* src) {
 
 // ------------------------------------------------------------------
 // getNodeBlock -- resolve node subset pointer for an index.
-// Declared Fv in symbols.txt, but the real code reads a register
-// index argument (index in r4), so it must keep the exact retail
-// mangled name via extern "C" (§17.6).
 // ------------------------------------------------------------------
 
 u16* UnkClass_8047D02C::getNodeBlock(u32 index) {

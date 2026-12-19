@@ -128,8 +128,7 @@ extern "C" int moveBaseUpdate(CtrlMoveBase* self, ml::CVec3* out, const ml::CVec
             return 1;
         }
 
-        int r = runWalkerTick__17UnkClass_8047D2ACFv(
-            self->mpSomePtr, out, getPos(self),
+        int r = self->mpSomePtr->runWalkerTick(out, getPos(self),
             0.0f, self->mFloatParam1, src);
         if (r == 0) {
             result = 1;
@@ -266,7 +265,7 @@ haveOk:
         goto fail;
     {
         ml::CVec3* pos = getPos(self);
-        if (updateWalker__17UnkClass_8047D2ACFv(self->mpSomePtr, pos, src,
+        if (self->mpSomePtr->updateWalker(pos, src,
                                                  0.0f,
                                                  0.0f, 1) == 0)
             goto fail;
@@ -496,11 +495,9 @@ haveOk:
     }
     {
         ml::CVec3* pos = getPos(move);
-        if (findWalkRoute__17UnkClass_8047D2ACFv(move->mpSomePtr,
-                                                 &move->field_0x24, pos, val,
+        if (move->mpSomePtr->findWalkRoute(&move->field_0x24, pos, voicePos, val,
                                                  0.0f,
-                                                 0.0f,
-                                                 (int)voicePos) == 0)
+                                                 0.0f) == 0)
             goto ret0;
         *out = move->field_0x24;
         move->mFlagsU16_1 |= 0x4;
@@ -600,7 +597,7 @@ haveOk:
     int ok2;
     if (ok != 0) {
         ml::CVec3* pos2 = getPos(self);
-        ok2 = (updateWalker__17UnkClass_8047D2ACFv(self->mpSomePtr, pos2,
+        ok2 = (self->mpSomePtr->updateWalker(pos2,
                                                     &goal, 0.0f,
                                                     0.0f, 1) != 0);
     } else {
@@ -663,7 +660,7 @@ haveOk:
         goto ret0;
     {
         ml::CVec3* pos = getPos(move);
-        if (updateWalker__17UnkClass_8047D2ACFv(move->mpSomePtr, pos, src,
+        if (move->mpSomePtr->updateWalker(pos, src,
                                                   0.0f,
                                                   0.0f, flag) != 0)
             return 1;
@@ -705,7 +702,7 @@ okTrue:
 haveOk:
     if (ok != 0) {
         ml::CVec3* pos = getPos(move);
-        return dispatchScnCommand__17UnkClass_8047D2ACFv(move->mpSomePtr, pos,
+        return move->mpSomePtr->dispatchScnCommand(pos,
                                                      0.0f, 0.0f);
     }
     return 0;
@@ -742,7 +739,7 @@ okTrue:
     ok = 1;
 haveOk:
     if (ok != 0) {
-        return solveWalkPair__17UnkClass_8047D2ACFv(move->mpSomePtr, out,
+        return move->mpSomePtr->solveWalkPair(out,
                                                      0.0f, 0.0f);
     }
     return 0;

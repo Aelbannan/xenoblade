@@ -433,7 +433,7 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     if (gmGameFlags & 0x100000) {
         selectId = gNandTeardownByte;
     }
-    cf::CfObjectMove* found = func_8007FF6C__Q22cf13CfGameManagerFv(
+    cf::CfObjectMove* found = cf::CfGameManager::func_8007FF6C(
         gmInitArg, &mManager->mWarpPos, selectId, mManager->mWarpYaw);
     if (gmGameFlags & 0x100000) {
         // Fixed setup: force players into/out of "command" mode (bit 4 at

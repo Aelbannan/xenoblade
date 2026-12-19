@@ -587,9 +587,9 @@ void cf::CtrlMovePC::func_8019A9C4() {
             okT = 1;
         }
         if (okT != 0) {
-            if (dispatchScnCommand__17UnkClass_8047D2ACFv(mTask, (Vec*)&mPos,
+            if (mTask->dispatchScnCommand(&mPos,
                     0.0f, 0.0f) != 0) {
-                if (updateWalker__17UnkClass_8047D2ACFv(mTask, (Vec*)&mPos,
+                if (mTask->updateWalker(&mPos,
                         &out, 0.0f, 0.0f, 1) == 0) {
                     return;
                 }
@@ -790,7 +790,7 @@ int cf::CtrlMovePC::updateWalk() {
     // ---- common tail: move-task contact / wall-slide handling ----
     if (mpSomePtr != 0) {
         ml::CVec3* tp = mpDataPtr->mPosObj->CfObject_getPosVector();
-        if (updateWalker__17UnkClass_8047D2ACFv(mpSomePtr, (Vec*)tp, (Vec*)goalPtr,
+        if (mpSomePtr->updateWalker(tp, goalPtr,
                 0.0f, 0.0f, 1) != 0) {
             // Contact: slide along the surface normal toward the goal.
             mFlags4C &= ~0x01000000u;
@@ -919,8 +919,8 @@ int cf::CtrlMovePC::enterApproach() {
             } else {
                 ok = 1;
             }
-            if (ok && updateWalker__17UnkClass_8047D2ACFv(mTask,
-                    (Vec*)&mPos, &mVec54,
+            if (ok && mTask->updateWalker(
+                    &mPos, &mVec54,
                     0.0f, 0.0f, 1) == 0) {
                 mFlags4C |= 1u;
                 mVec54 = mPos;

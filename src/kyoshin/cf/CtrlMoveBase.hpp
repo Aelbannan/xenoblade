@@ -6,6 +6,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/coli/CColiProc.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
+#include "monolib/scn/UnkClass_8047D2AC.hpp"
 
 namespace cf {
 
@@ -62,22 +63,6 @@ namespace cf {
 } // namespace cf
 
 extern cf::CtrlEneAiCall sEneColiProbeBuffer;
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
-extern "C" int runWalkerTick__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
-                                                     f32 d, f32 e, const void* f);
-extern "C" int updateWalker__17UnkClass_8047D2ACFv(void* a, void* b, const void* c,
-                                                     f32 d, f32 e, int f);
-
-extern "C" int findWalkRoute__17UnkClass_8047D2ACFv(void* a, void* b, void* c,
-                                                     f32 d, f32 e, f32 f, int g);
-extern "C" int solveWalkPair__17UnkClass_8047D2ACFv(void* a, void* b,
-                                                     f32 c, f32 d);
-extern "C" int dispatchScnCommand__17UnkClass_8047D2ACFv(void* a, void* b,
-                                                     f32 c, f32 d);
 
 // Float constants in .sdata2 (values recovered from the retail binary).
 extern f32 lbl_eu_806665AC;

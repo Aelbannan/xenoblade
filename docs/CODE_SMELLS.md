@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3621 |
-| extern "C" declarations (non-lbl_*, imports) | 1136 |
-| extern "C" definitions (forced names) | 813 |
-| `self`/register-style params | 1020 |
-| `void*` (params + locals) | 2986 |
+| extern "C" (total lines) | 3595 |
+| extern "C" declarations (non-lbl_*, imports) | 1122 |
+| extern "C" definitions (forced names) | 809 |
+| `self`/register-style params | 1009 |
+| `void*` (params + locals) | 2977 |
 | raw pointer offset arithmetic | 668 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
@@ -50,8 +50,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5461 | 894924 |
-| accepted but dirty | 2079 | 439480 |
+| **clean** | 5467 | 896216 |
+| accepted but dirty | 2073 | 438188 |
 | accepted, body unlocated | 5639 | 733480 |
 
 - Clean TUs (every target clean): **75** / 674
@@ -60,13 +60,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 853 |
-| extC-def | 584 |
+| void* | 850 |
+| extC-def | 582 |
 | reint-cast | 497 |
-| self | 218 |
+| self | 214 |
 | pseudo-member | 172 |
 | goto | 137 |
-| extC-decl | 129 |
+| extC-decl | 123 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -260,9 +260,9 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 8 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 |
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/UnkClass_8047E110.cpp | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 5 | 4 |
-| libs/monolib/src/scn/code_8047D2AC.cpp | 3 | 4 | 10 | 8 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/scn/code_8047D2AC.cpp | 0 | 0 | 0 | 1 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 2 | 5 | 0 | 6 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 38 | 0 |
 | libs/monolib/src/scn/code_804BD8E8.cpp | 10 | 0 | 2 | 11 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 4 | 4 |
@@ -443,7 +443,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfCam.cpp | 21 | 73 | 71 | 86 | 0 | 0 | 0 | 0 | 0 | 52 | 305 | 0 | 0 | 0 | 28 | 17 |
 | src/kyoshin/cf/CfCamEvent.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 1 | 27 | 0 | 0 | 0 | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 94 | 9 | 0 | 94 | 0 | 0 | 0 | 0 | 9 | 0 | 68 | 0 | 0 | 0 | 12 | 1 |
+| src/kyoshin/cf/CfGameManager.cpp | 88 | 9 | 0 | 92 | 0 | 0 | 0 | 0 | 9 | 0 | 68 | 0 | 0 | 0 | 12 | 1 |
 | src/kyoshin/cf/CfGimmick.cpp | 16 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 1 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -600,7 +600,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocUnit.cpp | 7 | 1 | 13 | 66 | 6 | 0 | 0 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/plugin/pluginBtl.cpp | 2 | 0 | 0 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/plugin/pluginCfs.cpp | 25 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/pluginCfs.cpp | 21 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginEve.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginHelp.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginSnd.cpp | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -2216,14 +2216,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_params": 1
+  "schedule_pragma": 0
  },
  "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
   "asm_insn_shim": 0,
@@ -2241,16 +2239,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/code_8047D2AC.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 3,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_sites": 3,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_params": 10,
-  "void_ptr": 8
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/code_8049431C.cpp": {
   "asm_insn_shim": 0,
@@ -4729,7 +4724,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 94,
+  "extern_c_nonlbl_decl": 88,
   "extern_c_nonlbl_def": 9,
   "goto_count": 9,
   "init_side_effect": 0,
@@ -4739,7 +4734,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 68,
   "schedule_pragma": 0,
   "view_total": 2,
-  "void_ptr": 94
+  "void_ptr": 92
  },
  "src/kyoshin/cf/CfGimmick.cpp": {
   "asm_insn_shim": 0,
@@ -6724,7 +6719,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/plugin/pluginCfs.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 25,
+  "extern_c_nonlbl_decl": 21,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,

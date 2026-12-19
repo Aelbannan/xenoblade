@@ -24,6 +24,9 @@ class CtrlWork;
 class CSysWinBuff;
 class Unk80EE4Data;
 class UnkClass_800817BC;
+struct Unk87588Data;
+struct Unk81CA0Data;
+struct BdatTextEntry;
 typedef UnkClass_800817BC Unk8187CData;
 namespace ml { class CVec3; class CCol4; }
 
@@ -234,7 +237,7 @@ public:
     static u32 getGemSlotId(CItemData* item, int idx);
     static void syncItemGroups();
     static void func_8007F1FC(void* inList, s32 mode);
-    void setupBattleCamera();
+    static void setupBattleCamera(u32 charId, u32 itemId);
     u16 getItemId();
     void** getObjectNodePtr();
     void linkItemNode();
@@ -258,7 +261,7 @@ public:
     static void* getNullPtrC(u32 mask);
     static void processEffectList();
     static void processEventList();
-    void func_8007FF6C();
+    static CfObjectMove* func_8007FF6C(u16 objectId, const ml::CVec3* pos, u32 selectId, float yaw);
     static void func_8008064C(cf::CfObject* gmObj, s32 mode, void* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
@@ -300,8 +303,8 @@ public:
     static void getCamManagerData(u32 mode);
     static CfCam* getCameraDataBlock();
     static CfCam* getActiveCameraObject();
-    void resetFieldState();
-    void syncFieldAndBattle();
+    static void resetFieldState(int popId);
+    static void syncFieldAndBattle(const char* name);
     static void isFieldDataReady(u32 first, u32 second);
     static void clearQueuedEvents(u32 value, bool makeCurrent);
     static u32 getResourceFromTable(u32 resourceId);
@@ -353,7 +356,9 @@ public:
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
     static bool compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second);
+    static void setPackedSlotId(Unk81CA0Data* data, u16 index, u32 offset);
     static void disableFlag20();
+    static BdatTextEntry* copyBdatTextEntryFull(BdatTextEntry* destination, const BdatTextEntry* source);
     static void queueSceneEventA(u32 first, u32 second, u32 third, u32 fourth, float value);
     static void queueSceneEventB(u32 first, u32 second, u32 third, u32 fourth, float value);
     static void queueSceneEventC(u32 first, u32 second, u32 third, u32 fourth, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value);
@@ -413,7 +418,7 @@ public:
     static u32 getControllerWordA33C();
     static u32 getControllerWordA37C();
     void getControllerWordA3BC();
-    void resetControllerState();
+    static void resetControllerState(int speed);
     void clearControllerState();
     static u32 getFieldD90Value();
     static u32 getCurrentSlotIndex();
@@ -475,7 +480,7 @@ extern "C" void func_80141B54();
 extern "C" void func_8006A12C();
 extern "C" void func_8006A1A0();
 extern "C" bool func_8006A2E0();
-extern "C" void CfT_FrameCounterStore();
+extern "C" void CfT_FrameCounterStore(int val);
 
 // func_8009DBF4 / CtrlObjectParam_WriteU16RowEntry are also declared (extern "C") in
 // include/kyoshin/cf/CItem.hpp; the CfGameManager unity TU does not include

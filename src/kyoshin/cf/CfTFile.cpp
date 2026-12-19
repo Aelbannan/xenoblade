@@ -333,7 +333,7 @@ int CfT_FrameCountC() {
     return (int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 30.0));
 }
 
-extern "C" u16 CfT_FrameCounterStore(u16 val) { gCfTFrameCounter[0] = val; return val; }
+extern "C" void CfT_FrameCounterStore(int val) { gCfTFrameCounter[0] = val; }
 
 u16 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
 

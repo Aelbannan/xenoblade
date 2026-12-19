@@ -154,7 +154,6 @@ extern float gmNandFloat54;
 extern u16 gmCounter36;
 extern u16 gmCounter38;
 
-namespace {
 
 struct BdatTextEntry {
     char text[0x20];
@@ -211,7 +210,6 @@ struct Unk82FCCData {
     u32 flags_0x68;
 };
 
-} // namespace
 
 // Fixed ring of queued scene-event ids (gmEventQueue): 32 halfword slots, the
 // ring pointer, front index, element count and capacity.
@@ -879,7 +877,7 @@ extern "C" cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
                                              u32 third, u32 fourth, u32 fifth,
                                              u32 sixth, u32 seventh);
 
-cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
+ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* text);
 
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
@@ -1034,7 +1032,7 @@ extern u16 gNandTeardownFlag;
 // Retail .text:0x80142524, unmangled global (the CfBdat static of the same name
 // is a different, mangled symbol). Called with `this` in r3 at both retail call
 // sites; no definition exists in this tree yet, so it stays a link-frontier item.
-extern "C" void* bdatFetchCache(cf::CfGameManager* manager);
+extern "C" void bdatFetchCache(const char* name);
 
 // cf::CfGameManager::func_8007C8C8 - per-frame scene/presentation tick and
 // the scene-load / object-queue dump. Returns the CfResBuffer::pumpCommands result.
@@ -1104,8 +1102,6 @@ int ItemEx_HasInstance();
 // each input row through the item-instance factory.
 
 // Forward declarations of free functions defined below in retail order.
-extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 index, u32 offset);
-extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv( BdatTextEntry* destination, const BdatTextEntry* source);
 void setObjectFieldA8(Unk8187CData* data, u32 value);
 extern "C" Unk87588TypedData* __dt__8008753C(Unk87588TypedData* object, s32 deleteFlag);
 void* getDataArray219C(u8* data);
@@ -2807,17 +2803,16 @@ u32 cf::CActorParam::CActorParam_getSecondCurrency() {
 }
 
   // CtrlObjectParam.cpp
-extern "C" void setupBattleCamera__Q22cf13CfGameManagerFv(void* destination,
-                                                        u16 itemId) {
+void cf::CfGameManager::setupBattleCamera(u32 charId, u32 itemId) {
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
         if (pc->getDataIndex() == itemId) {
-            CfObjectPc_applyArtsEntry(pc, destination, itemId);
+            CfObjectPc_applyArtsEntry(pc, (void*)charId, itemId);
             return;
         }
     }
-    CtrlObjectParam_CopyCharRow((u32)destination, itemId);
+    CtrlObjectParam_CopyCharRow(charId, itemId);
 }
 
 
@@ -3088,8 +3083,7 @@ void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) 
     addVec3f(out, gmObj->CfObject_getPosVector());
 }
 
-extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(
-    u16 objectId, const ml::CVec3* value, u32 unused, float amount) {
+cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3* value, u32 unused, float amount) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     bool usePos = cf::CfGameManager::isGlobalCamFlagSet(0x100000) || unused != 0;
     for (int i = 1; i < 3; ++i) {
@@ -3156,7 +3150,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float
         player->CfObject_applyMoveYaw(yaw);
         return player;
     }
-    cf::CfObjectMove* object = func_8007FF6C__Q22cf13CfGameManagerFv(
+    cf::CfObjectMove* object = cf::CfGameManager::func_8007FF6C(
         gmInitArg, pos, 0, yaw);
     cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(object));
     cf::CfGameManager::queueCameraRequest(4, 0, 0, 0, 0);
@@ -3529,7 +3523,7 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
         }
         result->attachEffect(object);
         result->setEffectMode(8);
-        setPackedSlotId__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::setPackedSlotId(
             reinterpret_cast<Unk81CA0Data*>(result), third, fourth);
         textPointer =
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
@@ -3567,8 +3561,7 @@ extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj) {
 }
 
 
-extern "C" void setPackedSlotId__Q22cf13CfGameManagerFv(Unk81CA0Data* data, u16 index,
-                                                        u32 offset) {
+void cf::CfGameManager::setPackedSlotId(Unk81CA0Data* data, u16 index, u32 offset) {
     u32 value = index * 16;
     value += offset;
     data->field_0x6D0 = value;
@@ -3720,19 +3713,18 @@ cf::CfCam* cf::CfGameManager::getActiveCameraObject() {
 }
 
 
-void cf::CfGameManager::resetFieldState() { gmNotifyCA0(this); }
+void cf::CfGameManager::resetFieldState(int popId) { gmNotifyCA0((void*)popId); }
 
 
-void cf::CfGameManager::syncFieldAndBattle() {
-    bdatFetchCache(this);
-    setMgrFixStrName((const char*)this);
+void cf::CfGameManager::syncFieldAndBattle(const char* name) {
+    bdatFetchCache(name);
+    setMgrFixStrName(name);
 }
 
 void cf::CfGameManager::isFieldDataReady(u32 first, u32 second) {
     ml::FixStr<64> text;
     text.format(&lbl_eu_804FB824[0x98], first, second);
-    cf::CfGameManager* manager = CfRes_stub_63ACC(&text);
-    manager->syncFieldAndBattle();
+    cf::CfGameManager::syncFieldAndBattle(CfRes_stub_63ACC(&text)->mString);
 }
 
 
@@ -4458,7 +4450,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
                   reinterpret_cast<const char*>(first),
                   reinterpret_cast<const char*>(second),
                   reinterpret_cast<const char*>(fourth));
-    copyBdatTextEntryFull__Q22cf13CfGameManagerFv(&gmBdatTextEntries[0],
+    cf::CfGameManager::copyBdatTextEntryFull(&gmBdatTextEntries[0],
                                            &gmBdatTextEntries[1]);
     cfCam_syncFollowD();
 }
@@ -4482,8 +4474,7 @@ void cf::CfGameManager::disableFlag20() {
 }
 
 
-extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv(
-    BdatTextEntry* destination, const BdatTextEntry* source) {
+BdatTextEntry* cf::CfGameManager::copyBdatTextEntryFull(BdatTextEntry* destination, const BdatTextEntry* source) {
     destination->textLength = strlen(source->text);
     strcpy(destination->text, source->text);
     destination->secondaryTextLength = strlen(source->secondaryText);
@@ -5534,7 +5525,7 @@ u32 cf::CfGameManager::getControllerWordA37C() { return CfT_FrameCountB(); }
 void cf::CfGameManager::getControllerWordA3BC() { CfT_FrameCountC(); }
 
 
-void cf::CfGameManager::resetControllerState() { CfT_FrameCounterStore(); }
+void cf::CfGameManager::resetControllerState(int speed) { CfT_FrameCounterStore(speed); }
 
 
 void cf::CfGameManager::clearControllerState() { CfT_FrameCounterLoad(); }

@@ -73,13 +73,8 @@ extern "C" {
     void CtrlRemote_SetSharedBit(u32, u32);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
 
-    void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
-
     // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
 
-    void resetFieldState__Q22cf13CfGameManagerFv();
-    void resetControllerState__Q22cf13CfGameManagerFv();
-    void syncFieldAndBattle__Q22cf13CfGameManagerFv();
     void gmWalkByType();
     void setMonoFlag(int);
     void CollObjSetResIdPathName(void*, const char*, const char*);
@@ -807,24 +802,21 @@ int setTownArea(VMThread* pThread) {
 // --- addPopID (us-8004953c) ---
 int addPopID(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    vmArgIntGet(2, arg);
-    resetFieldState__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::resetFieldState(vmArgIntGet(2, arg));
     return 0;
 }
 
 // --- setTimeSpeed (us-80049574) ---
 int setTimeSpeed(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    vmArgIntGet(2, arg);
-    resetControllerState__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::resetControllerState(vmArgIntGet(2, arg));
     return 0;
 }
 
 // --- setPopSheet (us-800495ac) ---
 int setPopSheet(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    vmArgStringGet(2, arg);
-    syncFieldAndBattle__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::syncFieldAndBattle(vmArgStringGet(2, arg));
     return 0;
 }
 
@@ -1564,7 +1556,7 @@ int applyPcPrm(VMThread* vmThread) {
         return 0;
     }
 
-    setupBattleCamera__Q22cf13CfGameManagerFv(charId, param);
+    cf::CfGameManager::setupBattleCamera(charId, param);
     cf::CfGameManager::setResourceFlag(param, 0);
     return 0;
 }

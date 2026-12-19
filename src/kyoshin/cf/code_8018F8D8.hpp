@@ -81,12 +81,6 @@ extern u16 gmFlagPairs4C[2];
 extern const u16 gmInitArg;
 
 
-// CfGameManager pre-mangled imports (same convention as CPartyStateWin.hpp:
-// verbatim retail symbols, real argument shapes observed at call sites).
-extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(u16 objectId,
-                                                                    void* obj,
-                                                                    u32 selector,
-                                                                    float amount);
 
 // (Fake char-data vtable proxy removed: +0x17C sub-object slots 0xA4/0xA8
 // now dispatch through real cf::CActorParam virtuals Func4/Func5.

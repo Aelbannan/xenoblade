@@ -21,8 +21,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2117 |
-| member functions written as free `Owner_name(Owner*)` functions | 365 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4879 |
+| member functions written as free `Owner_name(Owner*)` functions | 366 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4878 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13173 | 2059992 |
-| **clean** | 5478 | 893228 |
-| accepted but dirty | 2121 | 445732 |
+| accepted | 13175 | 2061424 |
+| **clean** | 5479 | 893948 |
+| accepted but dirty | 2122 | 446444 |
 | accepted, body unlocated | 5574 | 721032 |
 
 - Clean TUs (every target clean): **74** / 672
@@ -66,7 +66,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | self | 222 |
 | pseudo-member | 180 |
 | goto | 141 |
-| extC-decl | 135 |
+| extC-decl | 136 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -446,7 +446,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfCam.cpp | 21 | 73 | 71 | 86 | 0 | 0 | 0 | 0 | 0 | 52 | 305 | 0 | 0 | 0 | 28 | 17 |
 | src/kyoshin/cf/CfCamEvent.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 1 | 27 | 0 | 0 | 0 | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 98 | 9 | 0 | 94 | 0 | 0 | 0 | 0 | 9 | 0 | 69 | 0 | 0 | 0 | 12 | 1 |
+| src/kyoshin/cf/CfGameManager.cpp | 98 | 9 | 0 | 94 | 0 | 0 | 0 | 0 | 9 | 0 | 68 | 0 | 0 | 0 | 12 | 1 |
 | src/kyoshin/cf/CfGimmick.cpp | 16 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 6 | 1 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 10 | 0 | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 3 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -476,7 +476,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CtrlMovePC.cpp | 9 | 0 | 1 | 17 | 9 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 31 | 0 | 137 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 2 | 7 | 0 | 55 | 0 | 0 | 0 | 0 | 0 | 8 | 162 | 0 | 0 | 0 | 6 | 3 |
-| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 24 | 2 | 4 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 24 | 3 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 2 | 6 | 1 | 0 | 0 | 0 | 1 | 8 | 27 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/ICamControl.cpp | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 9 | 17 | 9 | 24 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 4 | 3 |
@@ -4747,7 +4747,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_sites": 12,
   "ptr_sites_accepted": 1,
-  "reinterpret_cast": 69,
+  "reinterpret_cast": 68,
   "schedule_pragma": 0,
   "view_total": 2,
   "void_ptr": 94
@@ -5119,7 +5119,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "goto_count": 24,
   "init_side_effect": 0,
-  "pseudo_member": 2,
+  "pseudo_member": 3,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
   "self_params": 2,

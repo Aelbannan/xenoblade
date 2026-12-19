@@ -5958,3 +5958,18 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   allowance. The real error path passes the TU string pool `lbl_eu_80516A88` to
   `ADXERR_CallErrFunc1_`, adding the second source reference to the already-declared retail data
   label. Regain by converting the TU string pool to literals in a whole-file pass.
+- `func_8007FF6C` restored (FULL_MATCH 100%, `us-8008090c`): faithful baseline for
+  `main/kyoshin/cf/CfGameManager` raised 94 -> 98 by hand for the accepted `hard:label +4`
+  allowance. The missing factory body references the existing Bdat column name pool
+  `lbl_eu_804FB824` twice and the real move-offset/yaw constants `lbl_eu_80666538` and
+  `lbl_eu_8066653C` once each. No labels were added; regain by replacing the TU data-label
+  spellings with their canonical source data names in a whole-file cleanup pass.
+- `CScn::initSubsystems` restored (FULL_MATCH 100%, `us-8049a38c`): `CScn` now matches 52/52.
+  TU-local helper declarations and minimal subsystem views live in `libs/monolib/src/scn/CScn.hpp`
+  rather than duplicated in the `.cpp`; no smell/hard baseline raise needed.
+- `CtrlPc::vfunc80` and `CtrlPc_DispatchPadAction` restored as honest partial matches
+  (`us-800991e8` 88.4% static / 98.84% objdiff, `us-80098d90` 87.8% / 98.31%). Faithful baseline
+  for `main/kyoshin/cf/CtrlPc` raised 6 -> 10 for the accepted `hard:label +4` allowance (the
+  four-arm action setup stores existing `lbl_eu_80666720` once per arm for exact relocs), and
+  smell baseline `pseudo_member` raised 2 -> 3 for the required unmangled free function
+  `CtrlPc_DispatchPadAction(CtrlPc*, s8)`.

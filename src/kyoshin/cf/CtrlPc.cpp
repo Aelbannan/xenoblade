@@ -22,6 +22,7 @@
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -628,6 +629,77 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     self->player()->ringPrepend(&slot);
 }
 
+// Retail CtrlPc_DispatchPadAction (0x80098D90): pad action dispatch for the
+// player's AI action ring.
+void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
+    if (arg == 5) {
+        cf::CAIActionSlot slot;
+        u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1000 : 4;
+        if (ctrl->player()->unk8C_3 == 4) {
+            if ((s32)ctrl->player()->CActorParam_getBattleStats()->unk48 >= 7 &&
+                (s32)ctrl->player()->CActorParam_getBattleStats()->unk48 <= 9) {
+                u32 stat = ctrl->player()->CActorParam_getBattleStats()->unk48;
+                if (ctrl->player()->mTarget[0] != 0) {
+                    clrAnimEff(ctrl->player()->mTarget[0]);
+                }
+                slot.entry.b9 = stat - 1;
+                slot.unk12 = 0;
+                slot.unk14 = lbl_eu_80666720;
+                slot.entry.flags = mask;
+                if (!(mask & 0x200)) {
+                    slot.entry.b2 = 6;
+                } else {
+                    slot.entry.b2 = 0x25;
+                }
+                ctrl->player()->ringPrepend(&slot);
+            } else {
+                slot.entry.b9 = 5;
+                slot.unk12 = 0;
+                slot.unk14 = lbl_eu_80666720;
+                slot.entry.flags = mask;
+                if (!(mask & 0x200)) {
+                    slot.entry.b2 = 6;
+                } else {
+                    slot.entry.b2 = 0x25;
+                }
+                ctrl->player()->ringPrepend(&slot);
+            }
+        } else if (ctrl->player()->unk8C_3 == 7) {
+            cf::CActorParam_UnkStruct1* stats = ctrl->player()->CActorParam_getBattleStats();
+            stats->unk7C = 0;
+            slot.entry.b9 = 5;
+            slot.unk12 = 0;
+            slot.unk14 = lbl_eu_80666720;
+            slot.entry.flags = mask;
+            if (!(mask & 0x200)) {
+                slot.entry.b2 = 6;
+            } else {
+                slot.entry.b2 = 0x25;
+            }
+            ctrl->player()->ringPrepend(&slot);
+        } else {
+            slot.entry.b9 = 5;
+            slot.unk12 = 0;
+            slot.unk14 = lbl_eu_80666720;
+            slot.entry.flags = mask;
+            if (!(mask & 0x200)) {
+                slot.entry.b2 = 6;
+            } else {
+                slot.entry.b2 = 0x25;
+            }
+            ctrl->player()->ringPrepend(&slot);
+        }
+    } else if (arg == 6) {
+        cf::CBattleManager::getInstance()->mChain.TryActivateChain(0);
+    } else if (arg == 1) {
+        cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(ctrl->player()->mSubObj38);
+        if (pc != 0) {
+            pc->setField380(ctrl->player()->CObjectParam_getSelfObjectId());
+            ctrl->player()->setAnimModeArgs(0x1B, 0, 0x63, 1);
+        }
+    }
+}
+
 // CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this
 // out-of-line definition here, between the CtrlPc bodies.
 void cf::CfObjectImplPc::setField380(u32 value) {
@@ -676,6 +748,57 @@ int cf::CtrlPc::probeTargetReset(ml::CVec3* out, int flag) {
 }
 int cf::CtrlPc::checkBlockedProbe(ml::CVec3* out) {
     return moveBaseScnCmd(&mMovePc);
+}
+
+// Retail 0x800991E8 (CtrlPc_MatchArtsSelection): returns 1 when the player's
+// arts selection is usable, syncing the active entry's arts flag byte from the
+// matching row/column record.
+int cf::CtrlPc::vfunc80() {
+    if (player()->unk8C_3 == 7) {
+        cf::CActorParam_UnkStruct1* rec = player()->CActorParam_getMoveRecord();
+        cf::CAttackParam* arts = rec->unk50;
+        if (rec->mFlagsArray[1].flags & 0x800) {
+            if (hasAnyActiveSlot() == 0) {
+                return 0;
+            }
+            int chain = findActiveEntryID(-1);
+            if (chain == -1) {
+                return 0;
+            }
+            for (int i = 1; i < 8; i++) {
+                if (chain == player()->CActorParam_getArtsSet()->getArtsParamRC2(2, i)->unk40) {
+                    rec->unk50 = player()->CActorParam_getArtsSet()->getArtsParamRC2(2, i);
+                    mField18 = rec->unk50->unk76 + 7;
+                    rec->unk48 = mField18;
+                    int found = 0;
+                    for (int row = 0; row <= 1; row++) {
+                        for (int col = 0; col < 8; col++) {
+                            cf::CArtsParam* p = player()->CActorParam_getArtsSet()->getArtsParamRC2(row, col);
+                            if ((int)p->unk3C == 4) {
+                                cf::CAttackParam* cur = rec->unk50;
+                                if ((int)p->unk40 == (int)cur->unk40) {
+                                    cur->setArtsFlagByte(p->getArtsFlagByte());
+                                    found = 1;
+                                    break;
+                                }
+                            }
+                        }
+                        if (found != 0) {
+                            break;
+                        }
+                    }
+                    return 1;
+                }
+            }
+            return 0;
+        } else {
+            if ((rec->mFlagsArray[1].flags & 0x400) != 0 && (int)arts->unk3C == 4 &&
+                arts->unk40 != 0 && getFirstFreeSlot() == -1) {
+                return 0;
+            }
+        }
+    }
+    return 1;
 }
 
 void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }

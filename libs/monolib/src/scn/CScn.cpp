@@ -19,10 +19,9 @@
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
-#include "monolib/scn/CScnVirtualLight.hpp"
+#include "monolib/util/reslist.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
-#include "libs/monolib/src/scn/CScnFogMan.hpp"
-#include "libs/monolib/src/scn/CScnFilterMan.hpp"
+#include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include <new>
 
 // --- CTTask<CScn> out-of-line specializations ---
@@ -516,6 +515,37 @@ extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
     ((CProcess*)scn)->Regist(parent, false);
     ((CScn*)scn)->initSubsystems(handle, arg, &str, (u32)param);
     return scn;
+}
+
+void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
+    if (param != 0) {
+        ScnInitParam* p = (ScnInitParam*)param;
+        *(ScnInitParam*)&unk90 = *p;
+    }
+    unk58 = unk90;
+    char* name = (char*)str;
+    unk3E0 = strlen(name);
+    strcpy(unk3C0, name);
+    unk6C = new (mtl::MemManager::getHandleMEM1()) CScnTexWorkMan(
+        (u32)this, mtl::MemManager::getHandleMEM2(),
+        GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth,
+                           CDeviceVI::getRenderModeObj()->efbHeight + 1,
+                           6, 0, 0) * 2);
+    CScnMem* mem = new (CWorkThreadSystem::getWorkMem()) CScnMem();
+    unk88 = mem;
+    allocScnMem(mem, (u32)this, handle, arg);
+    mRoot = createScnRootNw4r(this, handle, (UNKTYPE*)param);
+    u32 group = mRoot->getGroupHandle();
+    mFrame84 = new (group) CScnFrame((u32)this);
+    mItemPool = new (group) CScnItemPool(this, 0x180, unkB2, 1, 10, 8);
+    mVirtualLight = new (group) CScnVirtualLight(this);
+    mCamWork = new (group) CScnCameraMan(this);
+    mFogMan = new (group) CScnFogMan((u32)this);
+    mLgtCtrl = new (group) CScnEnvLgtCtrlResList(this);
+    mFadeMan = new (group) CScnFadeMan(this);
+    mLightMan = new (group) CScnLightMan(this);
+    unk74 = new (group) CScnIdMan(this);
+    mFilterMan = new (group) CScnFilterMan(this);
 }
 
 

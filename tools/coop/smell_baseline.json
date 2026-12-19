@@ -1611,7 +1611,7 @@
    "extern_c_nonlbl_decl": 98,
    "extern_c_nonlbl_def": 9,
    "goto_count": 9,
-   "reinterpret_cast": 69,
+   "reinterpret_cast": 68,
    "void_ptr": 94
   },
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -1804,7 +1804,7 @@
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "goto_count": 24,
-   "pseudo_member": 2,
+   "pseudo_member": 3,
    "reinterpret_cast": 4,
    "self_params": 2,
    "void_ptr": 6
@@ -3880,6 +3880,14 @@
    "to": 3,
    "date": "2026-12-19",
    "reason": "Flattened retail constructor export __ct__CTaskGameEff requires one extern \"C\" definition (same convention as __ct__CTimeLightGrp); function body is honest C++ and matches 100% FULL_MATCH."
+  },
+  {
+   "tu": "src/kyoshin/cf/CtrlPc.cpp",
+   "metric": "pseudo_member",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-19",
+   "reason": "Restored missing retail target CtrlPc_DispatchPadAction (us-80098d90) is an unmangled flattened free function taking cf::CtrlPc*; the required retail symbol cannot be emitted as a real member, so the scanner's Owner_name(Owner*) heuristic counts this required definition."
   }
  ]
 }

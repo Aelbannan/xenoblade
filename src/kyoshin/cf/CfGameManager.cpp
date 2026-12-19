@@ -766,8 +766,6 @@ struct FixStr32Storage {
 
 extern "C" float lbl_eu_8066654C;
 extern "C" u16 gmInitArg;
-extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(
-    u16 objectId, u32 value, u32 unused, float amount);
 const char* bdatGetItemName(u16 index);
 
 extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
@@ -2128,7 +2126,7 @@ bool cf::CfGameManager::syncBdatDataCache(s32 value, s32* current, u32 size) {
 
 // Unreferenced in retail: reads the halfword at +0x18, where func_8007F9C4
 // stores the player displacement vector; its real owner is unknown.
-u16 cf::CfGameManager::getField18Value() {
+u32 cf::CfGameManager::getField18Value() {
     return *reinterpret_cast<u16*>(&mPlayerMove);
 }
 
@@ -3099,6 +3097,65 @@ void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) 
     addVec3f(out, gmObj->CfObject_getPosVector());
 }
 
+extern "C" cf::CfObjectMove* func_8007FF6C__Q22cf13CfGameManagerFv(
+    u16 objectId, const ml::CVec3* value, u32 unused, float amount) {
+    cf::CfGameManager* manager = cf::CfGameManager::getInstance();
+    bool usePos = cf::CfGameManager::isGlobalCamFlagSet(0x100000) || unused != 0;
+    for (int i = 1; i < 3; ++i) {
+        if (*getPlayerSlotPtr(manager->unk94, i) != nullptr) {
+            cf::CfGameManager::releaseObject(*getPlayerSlotPtr(manager->unk94, i));
+            *getPlayerSlotPtr(manager->unk94, i) = nullptr;
+        }
+    }
+    cf::CfObjectMove* result = (cf::CfObjectMove*)cf::CfGameManager::createMapObjectInstance(
+        &lbl_eu_804FB824[0x6F], objectId, 0, 1);
+    cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(objectId);
+    BdatFilePointer* file = (BdatFilePointer*)cf::CfGameManager::getGlobalWord640F4();
+    getBdatStringColumnValue(
+        file, &lbl_eu_804FB824[0x7A],
+        ((cf::CfGameManager*)entry)->getField18Value());
+    if (result != nullptr) {
+        if (usePos) {
+            result->CfObject_syncMoveTarget(value);
+        } else {
+            result->CfObject_applyMoveOffset(value, lbl_eu_80666538);
+        }
+        result->CfObject_applyMoveYaw(amount);
+        u32 heap = CfRes_getHeapHandle();
+        Unk80338Object* impl = static_cast<Unk80338Object*>(
+            mtl::MemManager::allocate(0x3A4, heap));
+        if (impl != nullptr) {
+            impl = __ct__80080254(impl);
+        }
+        result->CfObject_setImpl((cf::CfObjectImpl*)impl);
+        result->CfObject_createMoveTarget(0);
+        result->CObjectParam_UnkVirtualFunc4();
+        result->CfObject_applyMoveYaw(amount);
+    }
+    cf::CfGameManager::setFieldLeader(result);
+    int* ids = getPartyIdList(CtrlObjectParam_GetSlotTableBase());
+    if (result != nullptr) {
+        for (int i = 1; i < 3; ++i) {
+            if (ids[i] != 0) {
+                cf::CfObjectMove* item = cf::CfGameManager::createItemFromBdatId(
+                    static_cast<u16>(ids[i]));
+                float pos[3];
+                noopAnimVec3(pos);
+                cf::CfGameManager::func_8008064C(result, i, pos);
+                if (usePos) {
+                    item->CfObject_syncMoveTarget((const ml::CVec3*)pos);
+                } else {
+                    item->CfObject_applyMoveOffset(
+                        (const ml::CVec3*)pos, lbl_eu_8066653C);
+                }
+                item->CfObject_setMoveYaw(result->CfObject_getMoveHeadAngle());
+                *getPlayerSlotPtr(manager->unk94, i) = item;
+            }
+        }
+    }
+    return result;
+}
+
 cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float yaw) {
     cf::CfGameManager::getInstance();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -3109,7 +3166,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float
         return player;
     }
     cf::CfObjectMove* object = func_8007FF6C__Q22cf13CfGameManagerFv(
-        gmInitArg, reinterpret_cast<u32>(pos), 0, yaw);
+        gmInitArg, pos, 0, yaw);
     cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(object));
     cf::CfGameManager::queueCameraRequest(4, 0, 0, 0, 0);
     return object;
@@ -3454,8 +3511,9 @@ Unk80EE4Data* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 i
     return data;
 }
 
-void cf::CfGameManager::createItemFromBdatId(u16 value) {
-    cf::CfGameManager::createMapObjectInstance(&lbl_eu_804FB824[0x6F], value, 0, 0);
+cf::CfObjectMove* cf::CfGameManager::createItemFromBdatId(u16 value) {
+    return (cf::CfObjectMove*)cf::CfGameManager::createMapObjectInstance(
+        &lbl_eu_804FB824[0x6F], value, 0, 0);
 }
 
 Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 third, u32 fourth) {

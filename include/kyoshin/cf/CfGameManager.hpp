@@ -217,7 +217,7 @@ public:
     static void func_8007DCB8();
     static u32 getBdatEntryColumn(u32 row, u32 column);
     static bool syncBdatDataCache(s32 value, s32* current, u32 size);
-    u16 getField18Value();
+    u32 getField18Value();
     static u32 syncFieldData(u32 value, bool searchEntries);
     static void recoverFieldState(bool alternate);
     static void fadeOutGameEffects();
@@ -283,7 +283,7 @@ public:
     static void* createNpcActor(u32 index);
     static Unk8187CData* createEffectForPlayer(u32 first, u32 value, u32 resource);
     static Unk80EE4Data* createItemObjectWrapper(const char* name, u16 index);
-    static void createItemFromBdatId(u16 value);
+    static CfObjectMove* createItemFromBdatId(u16 value);
     static Unk80EE4Data* func_80081A40(const char* name, u32 value, u16 third, u32 fourth);
     static void* createBdatCollisionObj();
     static Unk80EE4Data* getOrCreateBdatObj(const char* text, u16 value);

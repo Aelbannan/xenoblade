@@ -234,11 +234,11 @@ u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
             break;
         }
     }
-    u8 v = evtCharBlob()->field_0x00[0x388A + slot + idx * 0x28 + type * 5];
+    u32 v = evtCharBlob()->field_0x00[0x388A + slot + idx * 0x28 + type * 5];
     if (v == 0) v = 1;
     if (v > 0x63) v = 1;
     if (type == 8 && v == 1) v = 4;
-    return slot | ((u32)v << 10) | (((u32)type << 20) | 0x10000000);
+    return slot | (v << 10) | ((type << 20) | 0x10000000);
 }
 
 // Walks the 32-entry event-name table: for each entry builds the
@@ -929,13 +929,11 @@ void cf::CTaskREvent::Draw() {
 // then runs the dimming/auto-sleep countdowns and refreshes the camera
 // object's position when the game manager is idle.
 void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
-    // Each guard re-reads the flag globals: retail emits a fresh lwz per
-    // source-level read (volatile casts block CSE).
-    u32 e24 = *(volatile u32*)&gmGameFlags;
-    int busy = ((*(volatile u32*)&gmPauseFlags & 0x00001000) != 0)
-                   ? ((e24 & 0x02440000) != 0)
-                   : 0;
-    if ((*(volatile u32*)&gmPauseFlags & 0x01000000) != 0) {
+    int busy = (gmGameFlags & 0x02440000) != 0;
+    if ((gmPauseFlags & 0x00001000) != 0) {
+        busy = 0;
+    }
+    if ((gmPauseFlags & 0x01000000) != 0) {
         busy = CTaskGame::isMoveFuncActive();
     }
     if (busy != 0) {

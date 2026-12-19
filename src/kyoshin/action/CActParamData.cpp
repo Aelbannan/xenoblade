@@ -1653,17 +1653,18 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
         }
         rec = reinterpret_cast<ActParamRegRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
     }
+    int ret = 0;
     if (node->mWord14 == 1) {
         node->mPtr08 = 0;
         node->mPtr0C = 0;
-        copyParamNameRec(reinterpret_cast<CActParamData*>(table),
+        ret = copyParamNameRec(reinterpret_cast<CActParamData*>(table),
                       reinterpret_cast<ActParamStrRec*>(recBase),
                       reinterpret_cast<ActParamStrRec*>(recBase));
     }
     if (node->mSelf18 == 0) {
         node->mSelf18 = node;
     }
-    return 0;
+    return ret;
 }
 
 // Push a node pair onto the stack slots, then splice b into the list after
@@ -2045,10 +2046,11 @@ int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     if (lbl_eu_80665F80 == t) {
         t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
     }
-    if (actParamShouldFire(host, vals, t)) {
-        if (host->mCb24 != 0) {
-            host->mCb24->dispatchRequest(host->mObj04, reinterpret_cast<CfMoveReqParam*>(src));
-        }
+    if (!actParamShouldFire(host, vals, t)) {
+        return 0;
+    }
+    if (host->mCb24 != 0) {
+        host->mCb24->dispatchRequest(host->mObj04, reinterpret_cast<CfMoveReqParam*>(src));
     }
     return 0;
 }

@@ -531,14 +531,11 @@ void hikariSpawnSlot(cf::CfHikariItemManager* manager, const f32* src,
 // four SDA-relocated word stores to sHikariQuadCount0..24).
 // name-guess: resets the four quad counters and publishes the record position as the global anchor.
 void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record) {
-    u32* dst = (u32*)&sHikariStateData[0];
     sHikariQuadCount0 = 0;
     sHikariQuadCount1 = 0;
     sHikariSparkleCount = 0;
     sHikariGradQuadCount = 0;
-    dst[0] = record->field_00;
-    dst[1] = record->field_04;
-    dst[2] = record->field_08;
+    *(ml::CVec3*)&sHikariStateData[0] = *(const ml::CVec3*)&record->field_00;
 }
 
 // (us-802b61c0): initialize a freshly allocated 0x44-byte Hikari
@@ -780,45 +777,29 @@ void hikariEmitQuad0(CfHikariItemRecord* record, const CfHikariQuadCorners* corn
         return;
     }
 
-    f32 z0 = record->field_08f + corners->v[0][2];
-    f32 x0 = record->field_00f + corners->v[0][0];
-    f32 y0 = record->field_04f + corners->v[0][1];
-    WGPIPE.f = x0;
-    WGPIPE.f = y0;
-    WGPIPE.f = z0;
-    WGPIPE.ui = record->field_30;
-    WGPIPE.uc = 1;
-    WGPIPE.uc = 0;
+    GXPosition3f32(record->field_00f + corners->v[0][0],
+                   record->field_04f + corners->v[0][1],
+                   record->field_08f + corners->v[0][2]);
+    GXColor1u32(record->field_30);
+    GXTexCoord2u8(1, 0);
 
-    f32 x1 = record->field_00f + corners->v[1][0];
-    f32 y1 = record->field_04f + corners->v[1][1];
-    f32 z1 = record->field_08f + corners->v[1][2];
-    WGPIPE.f = x1;
-    WGPIPE.f = y1;
-    WGPIPE.f = z1;
-    WGPIPE.ui = record->field_30;
-    WGPIPE.uc = 1;
-    WGPIPE.uc = 1;
+    GXPosition3f32(record->field_00f + corners->v[1][0],
+                   record->field_04f + corners->v[1][1],
+                   record->field_08f + corners->v[1][2]);
+    GXColor1u32(record->field_30);
+    GXTexCoord2u8(1, 1);
 
-    f32 x2 = record->field_00f + corners->v[2][0];
-    f32 z2 = record->field_08f + corners->v[2][2];
-    f32 y2 = record->field_04f + corners->v[2][1];
-    WGPIPE.f = x2;
-    WGPIPE.f = y2;
-    WGPIPE.f = z2;
-    WGPIPE.ui = record->field_30;
-    WGPIPE.uc = 0;
-    WGPIPE.uc = 1;
+    GXPosition3f32(record->field_00f + corners->v[2][0],
+                   record->field_04f + corners->v[2][1],
+                   record->field_08f + corners->v[2][2]);
+    GXColor1u32(record->field_30);
+    GXTexCoord2u8(0, 1);
 
-    f32 x3 = record->field_00f + corners->v[3][0];
-    f32 y3 = record->field_04f + corners->v[3][1];
-    f32 z3 = record->field_08f + corners->v[3][2];
-    WGPIPE.f = x3;
-    WGPIPE.f = y3;
-    WGPIPE.f = z3;
-    WGPIPE.ui = record->field_30;
-    WGPIPE.uc = 0;
-    WGPIPE.uc = 0;
+    GXPosition3f32(record->field_00f + corners->v[3][0],
+                   record->field_04f + corners->v[3][1],
+                   record->field_08f + corners->v[3][2]);
+    GXColor1u32(record->field_30);
+    GXTexCoord2u8(0, 0);
 }
 
 // (us-802b6990): same quad emitter as hikariEmitQuad0 but gated by
@@ -828,45 +809,29 @@ void hikariEmitQuad1(CfHikariItemRecord* record, const CfHikariQuadCorners* corn
         return;
     }
 
-    f32 x0 = record->field_00f + corners->v[0][0];
-    f32 y0 = record->field_04f + corners->v[0][1];
-    f32 z0 = corners->v[0][2] + record->field_08f;
-    WGPIPE.f = x0;
-    WGPIPE.f = y0;
-    WGPIPE.f = z0;
-    WGPIPE.ui = record->field_34;
-    WGPIPE.uc = 1;
-    WGPIPE.uc = 0;
+    GXPosition3f32(record->field_00f + corners->v[0][0],
+                   record->field_04f + corners->v[0][1],
+                   record->field_08f + corners->v[0][2]);
+    GXColor1u32(record->field_34);
+    GXTexCoord2u8(1, 0);
 
-    f32 x1 = record->field_00f + corners->v[1][0];
-    f32 y1 = record->field_04f + corners->v[1][1];
-    f32 z1 = record->field_08f + corners->v[1][2];
-    WGPIPE.f = x1;
-    WGPIPE.f = y1;
-    WGPIPE.f = z1;
-    WGPIPE.ui = record->field_34;
-    WGPIPE.uc = 1;
-    WGPIPE.uc = 1;
+    GXPosition3f32(record->field_00f + corners->v[1][0],
+                   record->field_04f + corners->v[1][1],
+                   record->field_08f + corners->v[1][2]);
+    GXColor1u32(record->field_34);
+    GXTexCoord2u8(1, 1);
 
-    f32 x2 = record->field_00f + corners->v[2][0];
-    f32 y2 = record->field_04f + corners->v[2][1];
-    f32 z2 = record->field_08f + corners->v[2][2];
-    WGPIPE.f = x2;
-    WGPIPE.f = y2;
-    WGPIPE.f = z2;
-    WGPIPE.ui = record->field_34;
-    WGPIPE.uc = 0;
-    WGPIPE.uc = 1;
+    GXPosition3f32(record->field_00f + corners->v[2][0],
+                   record->field_04f + corners->v[2][1],
+                   record->field_08f + corners->v[2][2]);
+    GXColor1u32(record->field_34);
+    GXTexCoord2u8(0, 1);
 
-    f32 x3 = record->field_00f + corners->v[3][0];
-    f32 y3 = record->field_04f + corners->v[3][1];
-    f32 z3 = record->field_08f + corners->v[3][2];
-    WGPIPE.f = x3;
-    WGPIPE.f = y3;
-    WGPIPE.f = z3;
-    WGPIPE.ui = record->field_34;
-    WGPIPE.uc = 0;
-    WGPIPE.uc = 0;
+    GXPosition3f32(record->field_00f + corners->v[3][0],
+                   record->field_04f + corners->v[3][1],
+                   record->field_08f + corners->v[3][2]);
+    GXColor1u32(record->field_34);
+    GXTexCoord2u8(0, 0);
 }
 
 // (us-802b6aac): sparkle-streak emitter for the C20 draw pass.  For each

@@ -2620,10 +2620,10 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, void* c, u32 d) {
     s32 idx = sThreeColLen;
     for (s32 i = 0; i < 4; i++) {
         char* col1 = sThreeColColumnA;
-        char* col3 = sThreeColColumnC;
         char* col2 = sThreeColColumnB;
         int ch = 0x31 + i;
         col1[idx] = ch;
+        char* col3 = sThreeColColumnC;
         col2[idx] = ch;
         col3[idx] = ch;
         u32 id = getBdatStringColumnValue(c, col1, a);
@@ -2661,10 +2661,10 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
     s32 idx = sThreeColAltLen;
     for (s32 i = 0; i < 4; i++) {
         char* col1 = sThreeColAltColumnA;
-        char* col3 = sThreeColAltColumnC;
         char* col2 = sThreeColAltColumnB;
         int ch = 0x31 + i;
         col1[idx] = ch;
+        char* col3 = sThreeColAltColumnC;
         col2[idx] = ch;
         col3[idx] = ch;
         u32 id = getBdatStringColumnValue(c, col1, a);

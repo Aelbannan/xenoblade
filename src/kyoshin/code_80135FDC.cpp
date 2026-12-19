@@ -450,20 +450,14 @@ void LayoutSetTextBoxText(
 
     if (result != 0) {
         wcscpy(reinterpret_cast<wchar_t*>(buf),
-               reinterpret_cast<const wchar_t*>(&gSjisTablePtr));
+               reinterpret_cast<const wchar_t*>(gSjisTablePtr));
     } else {
-        // Pointer + counter scan (same loop shape as Utf8ToWcsCopyFix): retail
-        // keeps len in a saved reg, walks buf with a pointer, and stores
-        // the terminator via a zero register before the loop.
+        int i;
         int len = (int)destLen;
-        u16* p = buf;
-        p[len] = 0;
-        int i = 0;
-        while (*p != 0 && i < len) {
-            if (*p == 0x40u)
-                *p = 0x0Au;
-            p++;
-            i++;
+        buf[len] = 0;
+        for (i = 0; buf[i] != 0 && i < len; i++) {
+            if (buf[i] == 0x40u)
+                buf[i] = 0x0Au;
         }
     }
 
@@ -2164,7 +2158,8 @@ u16 LookupRelateValue(u16 arg1, u16 arg2) {
         }
         int a = v1 + 0xFF91;
         int b = v2 + 0xFF91;
-        if (((u16)a == arg1 && (u16)b == arg2) || ((u16)a == arg2 && (u16)b == arg1)) {
+        if (((int)(u16)a == (int)arg1 && (int)(u16)b == (int)arg2) ||
+            ((int)(u16)a == (int)arg2 && (int)(u16)b == (int)arg1)) {
             result = (s16)CtrlRemote_TouchBitByArg(i + 0x28);
             break;
         }
@@ -2207,12 +2202,12 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
         int a = v1 + 0xFF91;
         int b = v2 + 0xFF91;
         if (((u16)a == arg1 && (u16)b == arg2) || ((u16)a == arg2 && (u16)b == arg1)) {
-            u8 idx = i + 0x28;
+            int idx = i + 0x28;
             s16 v = (s16)CtrlRemote_TouchBitByArg(idx);
-            s16 nv = (s16)(v + (s8)delta);
-            if (nv < 0) nv = 0;
-            if (nv > 0x1388) nv = 0x1388;
-            CtrlRemote_SetSharedBit(idx, (s32)nv);
+            v += (s8)delta;
+            if (v < 0) v = 0;
+            if (v > 0x1388) v = 0x1388;
+            CtrlRemote_SetSharedBit(idx, v);
             break;
         }
     }

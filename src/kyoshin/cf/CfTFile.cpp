@@ -131,8 +131,7 @@ u32 CfTFile_TestField828(u8* fileBytes) {
 cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* file) {
     cf::CfTFileData* data = &file->mData;
     if (data != 0) {
-        u16 count = data->mCount3;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < data->mCount3; i++) {
             if (data->mEntries3[i].mField00 != 0) {
                 return &data->mEntries3[i];
             }
@@ -147,10 +146,7 @@ cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* file) {
 cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* file, int key) {
     u16 count;
     cf::CfTFileData* data = &file->mData;
-    if (data == 0) {
-        return 0;
-    }
-    if (key != 0) {
+    if (data != 0 && key != 0) {
         count = data->mCount0;
         for (int i = 0; i < count; i++) {
             if (key == data->mEntries0[i].mKey) return &data->mEntries0[i];

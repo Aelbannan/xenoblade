@@ -854,6 +854,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
     this->mField_78 = 3;
     this->hideKeyAssignPanes();
 
+    int idx;
     const char* name = "fileID_1";
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         name = "fileID_2";
@@ -866,10 +867,10 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
         } else if (i == 3) {
             mapped = 5;
         }
-        u8 idx = i + 3;
+        idx = i + 3;
         u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, idx);
-        ml::FixStr<32> str(true);
         char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
+        ml::FixStr<32> str(true);
         str.format("%s.tpl", texName);
         nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
         TPLPalette* tex = (TPLPalette*)acc->GetResource(0x74696d67, str.mString, NULL);

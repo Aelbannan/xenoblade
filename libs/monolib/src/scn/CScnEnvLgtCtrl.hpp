@@ -700,11 +700,20 @@ struct CScnEnvLgtCtrlWorkBlob {
 // Float view over the work blob's +0x0C/+0x10/+0x14 words: retail stages the
 // loop-2/loop-4 vec3s through these slots as floats before the byte-wise copy
 // into the destination rows.
+struct CScnLgtVec3 {
+    u8 data[12];
+};
+
 struct CScnEnvLgtCtrlWorkBlobF {
     u8 _00[0x0C];
-    f32 field_0x0C;
-    f32 field_0x10;
-    f32 field_0x14;
+    union {
+        struct {
+            f32 field_0x0C;
+            f32 field_0x10;
+            f32 field_0x14;
+        };
+        CScnLgtVec3 mDir;
+    };
     u8 _18[8];
 };
 
@@ -713,20 +722,30 @@ struct CScnEnvLgtCtrlWorkDst40 {
     // slots as floats while the row builders copy them as words, so each slot
     // is a word/float union of its own.
     union {
-        u32 field_0x00;  // +0x00
-        f32 mF00;
+        struct {
+            union {
+                u32 field_0x00;  // +0x00
+                f32 mF00;
+            };
+            union {
+                u32 field_0x04;
+                f32 mF04;
+            };
+            union {
+                u32 field_0x08;
+                f32 mF08;
+            };
+        };
+        CScnLgtVec3 mPos;
     };
     union {
-        u32 field_0x04;
-        f32 mF04;
+        struct {
+            u32 field_0x0C;      // +0x0C float bits (direction x)
+            u32 field_0x10;
+            u32 field_0x14;
+        };
+        CScnLgtVec3 mDir;
     };
-    union {
-        u32 field_0x08;
-        f32 mF08;
-    };
-    u32 field_0x0C;      // +0x0C float bits (direction x)
-    u32 field_0x10;
-    u32 field_0x14;
     union {
         u32 field_0x18;  // position/scale words copied from the item front
         f32 mF18;
@@ -796,9 +815,7 @@ struct CScnEnvLgtCtrlWorkItem50 {
     u8 _08[0x16];
     u16 field_0x1E;
     u8 _20[0x10];
-    u32 field_0x30;      // +0x30 pos words -> dst +0x00..0x08
-    u32 field_0x34;
-    u32 field_0x38;
+    CScnLgtVec3 mPos;    // +0x30 pos -> dst +0x00..0x08
     u8 _3C[8];
     u32 field_0x44;      // -> dst +0x34
     f32 field_0x48;      // -> dst +0x28
@@ -810,9 +827,7 @@ struct CScnEnvLgtCtrlWorkItem64 {
     u8 _08[0x16];
     u16 field_0x1E;
     u8 _20[0x10];
-    u32 field_0x30;      // -> dst +0x00..0x08
-    u32 field_0x34;
-    u32 field_0x38;
+    CScnLgtVec3 mPos;    // -> dst +0x00..0x08
     u8 _3C[8];
     f32 field_0x44;      // -> dst +0x0C
     f32 field_0x48;      // -> dst +0x10

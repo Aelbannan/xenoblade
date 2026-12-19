@@ -1078,7 +1078,7 @@ void CfSoundRecord::setSoundVolume(u32 soundId, u32 fadeFrames,
     while (searching && p != end) {
         searching = 0;
         while (searching == 0) {
-            if (id == p->mId && p->mHandle.IsAttachedSound()) {
+            if (id == p->mId) {
                 p->mHandle.SetVolume(volume, (int)frames);
             }
             searching = 1;
@@ -1210,7 +1210,7 @@ void CfSoundRecord::setSoundPan(u32 soundId, float pan) {
     while (searching && p != end) {
         searching = 0;
         while (searching == 0) {
-            if (soundId == p->mId && p->mHandle.IsAttachedSound()) {
+            if (soundId == p->mId) {
                 p->mHandle.SetPan(pan);
             }
             searching = 1;

@@ -190,28 +190,12 @@ extern "C" void ScnCamShiftBy(CScnItemCamera* self, const ml::CVec3* v) {
 void ScnCamPlaceAt(CScnItemCamera* self, const ml::CVec3* v) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
-    // Stack slots mirror retail: kernel-out@sp+0x08, dir@sp+0x14.
-    // The subtract kernel writes the LOW buffer and PSVECMag consumes the
-    // HIGH buffer, so both addresses escape into calls and stay live
-    // across each other like retail's two base registers.
-    ml::CVec3 dir;
-    ml::CVec3 work;
-
     // Raw bit copy of v into mTransform.mPos (0x54).
     cam->mPosX = *(const u32*)&v->x;
     cam->mPosY = *(const u32*)&v->y;
     cam->mPosZ = *(const u32*)&v->z;
 
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&work,
-                        (const nw4r::math::VEC3*)&self->mCamParam0,
-                        (const nw4r::math::VEC3*)v);
-
-    // Member-wise float copy - matches the retail lfs/stfs temporaries.
-    // Read all three components from memory like retail (lfs/stfs pair).
-    ml::CVec3& vwork = work;
-    dir.x = vwork.x;
-    dir.y = vwork.y;
-    dir.z = vwork.z;
+    ml::CVec3 dir = *(const ml::CVec3*)&self->mCamParam0 - *v;
     self->mUnk1F4 = PSVECMag((const Vec*)&dir);
 
     self->rebuild();

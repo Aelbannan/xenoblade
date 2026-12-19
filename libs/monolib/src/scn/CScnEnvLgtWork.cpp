@@ -621,10 +621,8 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
             f32 vx = pB->field_0x30;
             wf->field_0x10 = vy;
             wf->field_0x0C = vx;
-            d->field_0x10 = f32bits_ref(wf->field_0x10);
             wf->field_0x14 = vz;
-            d->field_0x0C = f32bits_ref(wf->field_0x0C);
-            d->field_0x14 = f32bits_ref(wf->field_0x14);
+            d->mDir = wf->mDir;
             scnLgtSolveRowDirection(blob, d, (const CScnEnvLgtCtrlWorkItemHead*)pB,
                           kLgtFadeOne);
         }
@@ -635,11 +633,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
         if (pC->field_0x04 & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
                 (CScnEnvLgtCtrlWorkDst40*)(dst + pC->field_0x1E * 0x40);
-            u32 w30 = pC->field_0x30;
-            u32 w34 = pC->field_0x34;
-            d->field_0x00 = w30;
-            d->field_0x04 = w34;
-            d->field_0x08 = pC->field_0x38;
+            d->mPos = pC->mPos;
             d->field_0x28 = pC->field_0x48;
             d->field_0x2C = pC->field_0x4C;
             d->field_0x34 = pC->field_0x44;
@@ -655,19 +649,15 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
     while (j < data->mCountD) {
         if (pD->field_0x04 & 0x8000) {
             f32 vz = pD->field_0x4C;
-            f32 vx = pD->field_0x44;
             f32 vy = pD->field_0x48;
+            f32 vx = pD->field_0x44;
             CScnEnvLgtCtrlWorkDst40* d =
                 (CScnEnvLgtCtrlWorkDst40*)(dst + pD->field_0x1E * 0x40);
             wf->field_0x0C = vx;
             wf->field_0x10 = vy;
             wf->field_0x14 = vz;
-            d->field_0x00 = pD->field_0x30;
-            d->field_0x04 = pD->field_0x34;
-            d->field_0x08 = pD->field_0x38;
-            d->field_0x10 = f32bits_ref(wf->field_0x10);
-            d->field_0x0C = f32bits_ref(wf->field_0x0C);
-            d->field_0x14 = f32bits_ref(wf->field_0x14);
+            d->mPos = pD->mPos;
+            d->mDir = wf->mDir;
             d->field_0x28 = pD->field_0x54;
             d->field_0x2C = pD->field_0x58;
             d->field_0x30 = pD->field_0x60;
@@ -676,8 +666,8 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
             scnLgtSolveRowDirection(blob, d, (const CScnEnvLgtCtrlWorkItemHead*)pD,
                           kLgtNegOne);
         }
-        pD++;
         j++;
+        pD++;
     }
 }
 

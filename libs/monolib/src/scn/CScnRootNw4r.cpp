@@ -483,30 +483,23 @@ void CScnRootNw4r::DrawDispatch(int flag) {
 // into the group at the child-array tail, bumping the attach counter.
 void CScnRootNw4r::AttachQueued() {
     // Signed loop compare (retail emits cmpw/blt against the queue count).
-    for (u32 i = 0; i < mIdCount; i++) {
+    for (int i = 0; i < (int)mIdCount; i++) {
         CScnCamLayout* cam = (CScnCamLayout*)mIds[i];
 
         if (mpScn->unk_3E8 == 0) {
             // Not ready yet: push back onto the queue and retry next frame.
-            u32 n = mIdCount;
-            mIds[n] = (u32)cam;
-            mIdCount = n + 1;
+            mIds[mIdCount++] = (u32)cam;
             continue;
         }
 
+        nw4r::g3d::ScnRoot* root = mScnRoot;
         s16 idx = cam->field_0x16C0;
-        if ((u32)idx >= mScnRoot->Size()) {
+        if ((u32)idx >= root->Size()) {
             nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
         }
 
-        nw4r::g3d::ScnObj* obj = (*(mScnRoot))[(u32)idx];
-        // Keep only ScnGroup-derived objs (inlined DynamicCast against the
-        // pooled ScnGroup type-name data).
-        bool isGroup =
-            obj != NULL &&
-            obj->IsDerivedFrom(nw4r::g3d::ScnGroup::GetTypeObjStatic());
         nw4r::g3d::ScnGroup* group =
-            isGroup ? static_cast<nw4r::g3d::ScnGroup*>(obj) : NULL;
+            nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*root)[(u32)idx]);
 
         if (cam->field_0x1470 != NULL) {
             if (group->Insert(group->Size(), cam->field_0x1470)) {

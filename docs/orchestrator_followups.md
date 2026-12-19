@@ -6152,3 +6152,15 @@ start() and setupFollowCam() share an inlined manager reset (field_0x40 = 0, fla
 shake-table resets 0.5f/0.0f/0.0f, field_0x3E = state); as a header inline `resetState()` start()
 compiles byte-exact. Land it together with the unified shake-state type
 (CfCamEventShakeTable / CfCamEventShakeUnit / CfCamShakeState are three views of one 0x178 struct).
+
+## 2026-12-20 CPSWSTR: .rodata split repair (CfResTboxImpl / CPartyStateWin / CModelDisp)
+
+- The US .rodata split gave CPartyStateWin 0x80507C60..CE8. Retail references show that
+  0x80507C60 ("cf::CfResTboxImpl", the RTTI name used by `__RTTI__Q22cf13CfResTboxImpl`) belongs to
+  CfResTboxImpl, and that 0x80507CD0/CDC are referenced only from CModelDisp. The JP splits already
+  had the right boundaries; US now mirrors them (C60..C78 / C78..CD0 / CD0..D08).
+- The three `{0x10, 0x100000, 0x200000}` tables are local aggregate initialisers
+  (`u32 names[3] = {...}`, as in CItemBoxGrid/CEquipItemBox), not hand `src++` copies of extern
+  arrays. The pool label is `@stringBase0` (0x36, data:string_table) and the strings are literals.
+  Hexdiff's linked view drops the weak IWorkEvent/IScnRender RTTI names, so the pool lands at
+  retail 0x80507C94 only with the corrected split start.

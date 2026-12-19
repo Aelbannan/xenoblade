@@ -58,8 +58,6 @@ public:
 // kyoshin/menu/parts/CModelDispEquip.hpp, pulled in via harness_catalog.hpp)
 
 // Filter-word tables copied to the stack by the retail rebind scan (.rodata).
-extern u32 lbl_eu_80507CDC[];
-extern u32 lbl_eu_80507CD0[];
 
 // Overlay view of CActParamHolder words the shared view does not expose:
 // the owner back-pointers at +0x10/+0x40 and the act-param flag word at

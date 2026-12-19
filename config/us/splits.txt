@@ -1601,13 +1601,14 @@ kyoshin/cf/CfResTboxImpl.cpp:
 	.sbss        start:0x80664660 end:0x80664668
 	.sdata2        start:0x806681d0 end:0x806681d8
 	.sdata      start:0x80662710 end:0x80662718
+	.rodata        start:0x80507c60 end:0x80507c78
 kyoshin/CPartyStateWin.cpp:
 	extab       start:0x80012500 end:0x80012798
 	extabindex  start:0x8002C860 end:0x8002CA04
 	.text       start:0x801FAF94 end:0x801FDA84
 
 	.data        start:0x80535288 end:0x80535390
-	.rodata        start:0x80507c60 end:0x80507ce8
+	.rodata        start:0x80507c78 end:0x80507cd0
 	.sdata        start:0x80662718 end:0x80662720
 	.sdata2        start:0x806681d8 end:0x806681e8
 kyoshin/CModelDisp.cpp:
@@ -1616,7 +1617,7 @@ kyoshin/CModelDisp.cpp:
 	.text       start:0x801FDA84 end:0x801FEB2C
 
 	.data        start:0x80535390 end:0x805353c8
-	.rodata        start:0x80507ce8 end:0x80507d08
+	.rodata        start:0x80507cd0 end:0x80507d08
 	.sdata        start:0x80662720 end:0x80662728
 	.sdata2        start:0x806681e8 end:0x80668218
 kyoshin/CPartyState.cpp:

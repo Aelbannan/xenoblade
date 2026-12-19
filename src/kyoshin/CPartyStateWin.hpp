@@ -263,7 +263,6 @@ void ModelDispStartFadeIn(CModelDisp*);
 
 // String-pool lookup helper (retail unmangled; also declared in
 // CMenuKizunagram.hpp) and the string pool it indexes.
-extern char lbl_eu_80507C94[];
 
 // C-linkage CSysWin helper imports (retail unmangled names, defined in
 // CSysWin.cpp / CEquipChange-adjacent units).

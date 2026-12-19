@@ -32,10 +32,6 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-// 3-word item-filter enum table used by CPartyStateWin::StateEquipRefresh.
-// name-guess: three enum ids passed to startEnumObjects in retail order.
-static const u32 sPartyStateWinEnumIds[3] = {0x10, 0x100000, 0x200000};
-
 CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
     : mArg1(arg1), mArg2(arg2), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
       mModelDispEquip(0, 0), mSysWin(0) {
@@ -345,6 +341,102 @@ void PartyStateWin_CopyEquipChange(CEquipChange* dstP,
 // PartyStateWin_CopySlotRec is the weak implicit CEIBCur::operator=, emitted
 // here after its first use in PartyStateWin_CopyEquipChange.
 
+// Factory for the party-state window. Builds the child work-thread view,
+// sizes the client rect from the shared window object, allocates the scene,
+// then constructs each embedded sub-object through a stack temp + copy
+// helper + temp-dtor sequence.
+void CPartyStateWin::OpenWindow() {
+    // Locals declared in retail stack-frame order (displacements are encoded
+    // in the instructions): mem@0x08, quad@0x10, vec4 tmp@0x18, CSysWin
+    // temp@0x28, CTitleAHelp temp@0x68, gauge record@0xa0, CPartyState
+    // temp@0xc8, CEquipChange temp@0x120, CModelDispEquip temp@0x2b78,
+    // CModelDisp temp@0x3c38.
+    CPartyStateWinMem mem;
+    CPartyStateS16Quad quad;
+    u32 sysWinTmp[0x10];
+    u32 titleTmp[0x18];
+    PartyGaugeRecord gauge;
+    u32 partyStateTmp[0x16];
+    u32 equipChangeTmp[0xA96];
+    u32 equipViewTmp[0x430];
+    u32 modelDispTmp[0xBFE];
+
+    CTaskGame* game = CTaskGame::getInstance();
+    CWorkThread* work =
+        reinterpret_cast<CWorkThread*>(PartyStateWin_GetGameWorkThread(reinterpret_cast<u8*>(game)));
+    CProc* proc = reinterpret_cast<CProc*>(PartyStateWin_GetGameProc(reinterpret_cast<u8*>(game)));
+    mWork14 = proc->pssCreateView("CPartyStateWin", work, 0);
+
+    PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
+    mWork14->setRect(
+        *reinterpret_cast<ml::CRect16*>(&quad));
+
+    f32 c = 0.0f;
+    ml::CCol4 quadTmp(c, c, c, c);
+    PartyStateWin_StoreVec4Quad(this, reinterpret_cast<const u32*>(&quadTmp));
+    PartyStateWin_PushRingRecord(reinterpret_cast<CPartyStateWinRing*>(mWork14), 0);
+
+    PartyStateWin_InitMemCounters(&mem);
+    PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
+    mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x09000000);
+
+    // cast: CScnNw4r is a distinct class here, but this page stores the scene
+    // as a plain CScn* (same retail word).
+    CScn* scn = (CScn*)create__8CScnNw4rFv(CTaskManager::GetRootProcScn(),
+                                    "CPartyStateScn", 0x09000000,
+                                    handle, &gauge);
+    mScene = scn;
+    scn->swapViewParam(mWork14, 0);
+    registerEffScene(scn);
+    scnVlInitLights2(getField5C(scn));
+    mtl::MemManager::setOptimalAlloc(true);
+
+    char* titleName =
+        BdatTouchStringCell("MNU_party", "name", 1);
+    __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(titleTmp), titleName, 0x10);
+    __as__11CTitleAHelpFRC11CTitleAHelp(&mTitleHelp,
+                  reinterpret_cast<CTitleAHelp*>(titleTmp));
+    __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(titleTmp), -1);
+    mTitleHelp.CTitleAHelp_load();
+
+    __ct__10CModelDispFPUc(reinterpret_cast<CModelDisp*>(modelDispTmp), (u32)scn);
+    PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
+                  reinterpret_cast<CPartyStateWinCopy*>(modelDispTmp));
+    __dt__10CModelDispFv(reinterpret_cast<CModelDisp*>(modelDispTmp), -1);
+    ModelDispInitPoseSlots(&mModelDisp);
+
+    __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp));
+    PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&mPartyState),
+                  reinterpret_cast<CPartyStateWinBlob58*>(partyStateTmp));
+    __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp), -1);
+    loadPartyLayoutArc(&mPartyState);
+
+    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquip*>(equipViewTmp),
+                          (u32)scn, 0);
+    PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&mModelDispEquip),
+                  reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));
+    __dt__15CModelDispEquipFv(
+        reinterpret_cast<CModelDispEquip*>(equipViewTmp), -1);
+    mModelDispEquip.SyncScalePose();
+
+    __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(equipChangeTmp));
+    PartyStateWin_CopyEquipChange(&mEquipChange,
+                  reinterpret_cast<CEquipChange*>(equipChangeTmp));
+    reinterpret_cast<CEquipChange*>(equipChangeTmp)->CEquipChange::~CEquipChange();
+    mEquipChange.LoadFiles();
+
+    __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(sysWinTmp), 0);
+    mSysWin = *reinterpret_cast<const CSysWin*>(reinterpret_cast<const u8*>(sysWinTmp));
+    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(sysWinTmp), -1);
+
+    // Retail dispatches vtable slot +0x88 on the embedded CSysWin.
+    CSysWinSlot88* vt88 =
+        *reinterpret_cast<CSysWinSlot88**>(&mSysWin);
+    vt88->slot88(&mSysWin);
+
+    scn->addRenderCB(this, 0xd, 0);
+}
+
 // us-801fbf10 | CPartyStateWin::TeardownWindow Window teardown: wait for the draw
 // callback, switch the mem allocator off the optimal path, unregister the owning
 // scene's render callback, destroy the six embedded sub-objects, flag the scene bytes
@@ -623,7 +715,7 @@ void CPartyStateWin::StateRefresh() {
         mSysWin.isReady()) {
         ModelDispTeardownAll(&mModelDisp);
         char* name =
-            BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x6b);
+            BdatTouchStringCell("MNU_item", "name", 0x6b);
         mTitleHelp.setNameText(name);
         mTitleHelp.layoutHelpRow(0x15);
         mModelDispEquip.SetEquipSlot((u8)mPartyState.getPartySelectIndex());
@@ -671,7 +763,7 @@ void CPartyStateWin::StateEquipInput() {
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
                 (u8)mEquipChange.MapCursorToCat() == 3) {
-                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x85)), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -686,7 +778,7 @@ void CPartyStateWin::StateEquipInput() {
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
                 (u8)mEquipChange.MapCursorToCat() == 3) {
-                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x85)), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -702,14 +794,14 @@ void CPartyStateWin::StateEquipInput() {
                 field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x84)), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.GetBoxTailByte() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x8A)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -746,7 +838,7 @@ void CPartyStateWin::StateEquipInput() {
                     mModelDispEquip.StartFadeIn();
                     field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x84)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -754,7 +846,7 @@ void CPartyStateWin::StateEquipInput() {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                        mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x8A)), 0);
                         mSysWin.applyKind(1);
                         mSysWin.openPhase1();
                         field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -792,7 +884,7 @@ void CPartyStateWin::StateEquipInput() {
             if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
                 if (mEquipChange.CheckBoxOpen() != 0 &&
                     (u8)mEquipChange.MapCursorToCat() == 3) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x85)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -804,7 +896,7 @@ void CPartyStateWin::StateEquipInput() {
             } else if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
                 if (mEquipChange.CheckBoxOpen() != 0 &&
                     (u8)mEquipChange.MapCursorToCat() == 3) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x85)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x85)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -821,14 +913,14 @@ void CPartyStateWin::StateEquipInput() {
                 field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x84)), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.GetBoxTailByte() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x8A)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -865,7 +957,7 @@ void CPartyStateWin::StateEquipInput() {
                     mModelDispEquip.StartFadeIn();
                     field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
-                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x84)), 0);
+                    mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x84)), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
                     field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -873,7 +965,7 @@ void CPartyStateWin::StateEquipInput() {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x8A)), 0);
+                        mSysWin.setKindContent(reinterpret_cast<char*>(BdatTouchStringCell("MNU_item", "name", 0x8A)), 0);
                         mSysWin.applyKind(1);
                         mSysWin.openPhase1();
                         field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
@@ -917,7 +1009,7 @@ void CPartyStateWin::StateRebuild() {
         mModelDispEquip.GetState20() &&
         mEquipChange.IsActiveFlag()) {
         ModelDispEquip_ResetDisplay(&mModelDispEquip);
-        char* name = BdatTouchStringCell(&lbl_eu_80507C94[0x1e], &lbl_eu_80507C94[0x28], 1);
+        char* name = BdatTouchStringCell("MNU_party", "name", 1);
         mTitleHelp.setNameText(name);
         RefreshTitleHelp();
         mTitleHelp.reopenFromClose();
@@ -973,14 +1065,7 @@ void CPartyStateWin::StateEquipRefresh() {
         u32 v = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)v);
         if ((u8)mModelDispEquip.GetEquipSlot() < 3) {
-            u32 names[3];
-            // Post-increment loads fold the base materialization into the
-            // first access (retail: lis + lwzu + +4/+8 displacements) - same
-            // trick as btm_sco_init in MWCC_CASES.
-            const u32* src = sPartyStateWinEnumIds;
-            names[0] = *src++;
-            names[1] = *src++;
-            names[2] = *src++;
+            u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
             if (holder.get()->mObjList.mCount >= 1) {
@@ -1189,101 +1274,6 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
 CPartyStateWin::~CPartyStateWin() {}
 
 
-// Factory for the party-state window. Builds the child work-thread view,
-// sizes the client rect from the shared window object, allocates the scene,
-// then constructs each embedded sub-object through a stack temp + copy
-// helper + temp-dtor sequence.
-void CPartyStateWin::OpenWindow() {
-    // Locals declared in retail stack-frame order (displacements are encoded
-    // in the instructions): mem@0x08, quad@0x10, vec4 tmp@0x18, CSysWin
-    // temp@0x28, CTitleAHelp temp@0x68, gauge record@0xa0, CPartyState
-    // temp@0xc8, CEquipChange temp@0x120, CModelDispEquip temp@0x2b78,
-    // CModelDisp temp@0x3c38.
-    CPartyStateWinMem mem;
-    CPartyStateS16Quad quad;
-    u32 sysWinTmp[0x10];
-    u32 titleTmp[0x18];
-    PartyGaugeRecord gauge;
-    u32 partyStateTmp[0x16];
-    u32 equipChangeTmp[0xA96];
-    u32 equipViewTmp[0x430];
-    u32 modelDispTmp[0xBFE];
-
-    CTaskGame* game = CTaskGame::getInstance();
-    CWorkThread* work =
-        reinterpret_cast<CWorkThread*>(PartyStateWin_GetGameWorkThread(reinterpret_cast<u8*>(game)));
-    CProc* proc = reinterpret_cast<CProc*>(PartyStateWin_GetGameProc(reinterpret_cast<u8*>(game)));
-    mWork14 = proc->pssCreateView(lbl_eu_80507C94, work, 0);
-
-    PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
-    mWork14->setRect(
-        *reinterpret_cast<ml::CRect16*>(&quad));
-
-    f32 c = 0.0f;
-    ml::CCol4 quadTmp(c, c, c, c);
-    PartyStateWin_StoreVec4Quad(this, reinterpret_cast<const u32*>(&quadTmp));
-    PartyStateWin_PushRingRecord(reinterpret_cast<CPartyStateWinRing*>(mWork14), 0);
-
-    PartyStateWin_InitMemCounters(&mem);
-    PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
-    mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x09000000);
-
-    // cast: CScnNw4r is a distinct class here, but this page stores the scene
-    // as a plain CScn* (same retail word).
-    CScn* scn = (CScn*)create__8CScnNw4rFv(CTaskManager::GetRootProcScn(),
-                                    &lbl_eu_80507C94[0xf], 0x09000000,
-                                    handle, &gauge);
-    mScene = scn;
-    scn->swapViewParam(mWork14, 0);
-    registerEffScene(scn);
-    scnVlInitLights2(getField5C(scn));
-    mtl::MemManager::setOptimalAlloc(true);
-
-    char* titleName =
-        BdatTouchStringCell(&lbl_eu_80507C94[0x1e], &lbl_eu_80507C94[0x28], 1);
-    __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(titleTmp), titleName, 0x10);
-    __as__11CTitleAHelpFRC11CTitleAHelp(&mTitleHelp,
-                  reinterpret_cast<CTitleAHelp*>(titleTmp));
-    __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(titleTmp), -1);
-    mTitleHelp.CTitleAHelp_load();
-
-    __ct__10CModelDispFPUc(reinterpret_cast<CModelDisp*>(modelDispTmp), (u32)scn);
-    PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
-                  reinterpret_cast<CPartyStateWinCopy*>(modelDispTmp));
-    __dt__10CModelDispFv(reinterpret_cast<CModelDisp*>(modelDispTmp), -1);
-    ModelDispInitPoseSlots(&mModelDisp);
-
-    __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp));
-    PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&mPartyState),
-                  reinterpret_cast<CPartyStateWinBlob58*>(partyStateTmp));
-    __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp), -1);
-    loadPartyLayoutArc(&mPartyState);
-
-    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquip*>(equipViewTmp),
-                          (u32)scn, 0);
-    PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&mModelDispEquip),
-                  reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));
-    __dt__15CModelDispEquipFv(
-        reinterpret_cast<CModelDispEquip*>(equipViewTmp), -1);
-    mModelDispEquip.SyncScalePose();
-
-    __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(equipChangeTmp));
-    PartyStateWin_CopyEquipChange(&mEquipChange,
-                  reinterpret_cast<CEquipChange*>(equipChangeTmp));
-    reinterpret_cast<CEquipChange*>(equipChangeTmp)->CEquipChange::~CEquipChange();
-    mEquipChange.LoadFiles();
-
-    __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(sysWinTmp), 0);
-    mSysWin = *reinterpret_cast<const CSysWin*>(reinterpret_cast<const u8*>(sysWinTmp));
-    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(sysWinTmp), -1);
-
-    // Retail dispatches vtable slot +0x88 on the embedded CSysWin.
-    CSysWinSlot88* vt88 =
-        *reinterpret_cast<CSysWinSlot88**>(&mSysWin);
-    vt88->slot88(&mSysWin);
-
-    scn->addRenderCB(this, 0xd, 0);
-}
 // us-801fb358 | PartyStateWin_BuildRectQuad
 // Content rect for a window row: offset the embedded frame rect by the frame's
 // content origin, then copy the offset pair + the stored pair out as a 4x s16

@@ -222,15 +222,8 @@ __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
 // controller vtable chain, (re)builds the display model + two animation
 // objects, applies per-slot colors, and rearms the slot timer (150 frames).
 __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
-    // The four slot names are adjacent NUL-terminated literals in retail
-    // .rodata, in BBB / FFF / AAA / core order.
-    u32 names[3];
-    // Post-increment loads fold the base materialization into the first
-    // access (retail: lis + lwzu + +4/+8 displacements).
-    const u32* src = lbl_eu_80507CD0;
-    names[0] = *src++;
-    names[1] = *src++;
-    names[2] = *src++;
+    // Scene enum ids for the three party slots.
+    u32 names[3] = {0x10, 0x100000, 0x200000};
     for (u8 i = 0; i < 3; i++) {
         CActParamHolder* h = (CActParamHolder*)&self->mSubs[i];
         CfEnumListHolder holder;
@@ -436,13 +429,7 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &this->mSubs[i];
         if (sub->mpController == param->modelPtr) {
-            u32 names[3];
-            // Post-increment loads fold the base materialization into the
-            // first access (retail: lis + lwzu + +4/+8 displacements).
-            const u32* src = lbl_eu_80507CDC;
-            names[0] = *src++;
-            names[1] = *src++;
-            names[2] = *src++;
+            u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[i], 0);
             if (holder.get()->mObjList.mCount >= 1) {

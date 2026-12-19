@@ -327,26 +327,14 @@ class CTaskGame;
 // Sub-object render helpers taking a DrawInfo (retail unmangled).
 void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
 
-// Embedded sub-object destructors (retail C++-mangled names, defined in the
-// owning TUs: CSysWin.cpp / CEquipChange.cpp / CModelDispEquip.cpp /
-// CPartyState.cpp / CModelDisp.cpp / CTitleAHelp.cpp). Declared under C
-// linkage with the literal retail names so CPartyStateWin's dtor emits the
-// exact call relocs (same pattern as __dt__6CCur22Fv in CPartyState.hpp).
-extern "C" void __dt__7CSysWinFv(void*, int);
-extern "C" CModelDispEquip* __dt__15CModelDispEquipFv(CModelDispEquip*, int);
-extern "C" CPartyState* __dt__11CPartyStateFv(CPartyState*, int);
-extern "C" CModelDisp* __dt__10CModelDispFv(CModelDisp*, int);
-extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp*, int);
 
-// Embedded sub-object constructors (retail unmangled ctor names, defined in
-// the owning TUs; same scheme as the dtor declarations above).
+
+// CTitleAHelp temp + weak operator= (emitted in CMenuItemExchange.cpp):
+// called out of line here, but the implicit operator= is auto-inlined in this
+// TU, so the ctor / operator= / dtor are named directly.
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp*, char* name, u8 arg);
-extern "C" void __ct__10CModelDispFPUc(CModelDisp*, u32 arg);
-extern "C" void __ct__11CPartyStateFv(CPartyState*);
-extern "C" void __ct__15CModelDispEquipFUll(CModelDispEquip*, u32 arg1, u32 arg2);
-extern "C" void __ct__12CEquipChangeFv(CEquipChange*);
-extern "C" void __ct__7CSysWinFUc(void*, int arg);
-
+extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src);
+extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp*, int);
 
 // 2x s16 pair / 4x s16 quad views for PartyStateWin_BuildS16Quad (retail lha/sth copy).
 struct CPartyStateS16Pair { s16 x, y; };
@@ -633,7 +621,6 @@ struct PartyGaugeRecord {
 // Factory imports (retail unmangled names; the embedded sub-object headers
 // cannot be included here - see the forward-decl note at the top).
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src); // weak CTitleAHelp::operator= (interim until CPartyStateWin is a real class)
 void ModelDispInitPoseSlots(CModelDisp* self);
 void loadPartyLayoutArc(CPartyState* self);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);

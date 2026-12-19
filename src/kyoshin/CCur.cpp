@@ -349,7 +349,7 @@ void CCur22::HighlightPane(u8 index) {
         if (i == index) {
             visible = true;
         }
-        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80534828[i], true);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[i], true);
         setPaneVisible(pane, visible);
     }
 }
@@ -362,7 +362,7 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     if (index == 4) {
         SetPaneTranslate(mpLayout->GetRootPane(), trans);
     } else {
-        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80534828[index], true);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
         SetPaneTranslate(pane, trans);
     }
 }
@@ -374,7 +374,7 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
 // ============================================================================
 void CCur22::ShowPane(u8 index, u8) {
     if (index >= 4) return;
-    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80534828[index], true);
+    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
     setPaneVisible(pane, 1);
 }
 
@@ -501,6 +501,6 @@ char lbl_eu_80505DE8[0x408] =
 // this merges with the header's extern "C" declaration; combining
 // __declspec(section) with an explicit linkage spec is a syntax error).
 __declspec(section ".data") __attribute__((used, aligned(8)))
-const char* lbl_eu_80534828[4] = {
+const char* sCurPaneNameTable[4] = {
     lbl_eu_80505DB8, lbl_eu_80505DC4, lbl_eu_80505DD0, lbl_eu_80505DDC,
 };

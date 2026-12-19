@@ -12,7 +12,7 @@ extern "C" void* memcpy(void* dest, const void* src, size_t count);
 // sdata2 float constants used by CBattleState_enterStatusEntry
 #pragma push
 #pragma section sdata_type ".sdata" ".sdata"
-extern "C" u8 lbl_eu_80662248[8] = {0};
+u8 sBattleStateParamBlock[8] = {0};
 #pragma pop      // .sdata object; CBattleState_UnkVirtualFunc3 returns its address
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
@@ -1182,7 +1182,7 @@ void cf::CBattleState::CBattleState_addStatusBits4(u32 flags) {
 void cf::CBattleState::CBattleState_addStatusBits6(u32 flags) {
     unk6 = (u16)(unk6 | flags);
 }
-void* cf::CBattleState::CObjectParam_getParamPtr() { return &lbl_eu_80662248; }
+void* cf::CBattleState::CObjectParam_getParamPtr() { return &sBattleStateParamBlock; }
 void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
 
 // Batch 2026-08: battlestate-vfunc4 owns CBattleState_setBattleParam

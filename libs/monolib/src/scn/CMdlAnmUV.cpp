@@ -2,8 +2,8 @@
 // Node / material name prefixes for UVAnm_RegisterPairs. Defined before
 // the nw4r headers so the .sdata pointers precede the __FUNCTION__
 // strings created by the ResNode/ResMat inline asserts (retail order).
-const char* lbl_eu_80663C70 = "JUview";
-const char* lbl_eu_80663C74 = "mtIris";
+const char* sJuViewName = "JUview";
+const char* sMtIrisMatName = "mtIris";
 
 #include <harness_catalog.h>
 #include "monolib/math/MathConstants.hpp"
@@ -30,8 +30,8 @@ CMdlAnmUV::CMdlAnmUV() {
 
 CMdlAnmUV::~CMdlAnmUV() {}
 
-// retail: lwz r3, lbl_eu_80663C74; blr
-const char* mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }
+// retail: lwz r3, sMtIrisMatName; blr
+const char* mdlAnmUVGetGlobal74() { return sMtIrisMatName; }
 
 // Name-driven node/material registration (draft from asm packet; iterate
 // against hexdiff). "pc06"-prefixed models flag name-mode and bail;
@@ -53,10 +53,10 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
 
     // Base pair, stage -1: the prefix node and the base material.
     nw4r::g3d::ResNode baseNode =
-        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(lbl_eu_80663C70);
+        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sJuViewName);
     if (baseNode.IsValid()) {
         nw4r::g3d::ResMat baseMat =
-            nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(lbl_eu_80663C74);
+            nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(sMtIrisMatName);
         if (baseMat.IsValid()) {
             self->field_08[self->field_38] = baseNode.GetID();
             self->field_18[self->field_38] = baseMat.GetID();
@@ -69,14 +69,14 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
 
     // Every node "<prefix>NN" pairs with the material "<base>NN" (same two
     // trailing digits); NN becomes the stage.
-    const u32 sfxOfs = strlen(lbl_eu_80663C70) + 2;
-    const u32 matLen = strlen(lbl_eu_80663C74) + 2;
+    const u32 sfxOfs = strlen(sJuViewName) + 2;
+    const u32 matLen = strlen(sMtIrisMatName) + 2;
     ml::FixStr<16> expect;
     const u32 nNodes = nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries();
     for (u32 i = 0; i < nNodes; i++) {
         nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(i);
         const char* nodeName = node.GetName();
-        if (nodeName != strstr(nodeName, lbl_eu_80663C70)) {
+        if (nodeName != strstr(nodeName, sJuViewName)) {
             continue;
         }
         if (strlen(nodeName) < sfxOfs) {
@@ -88,13 +88,13 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
         if (nodeName[sfxOfs - 1] < '0' || nodeName[sfxOfs - 1] > '9') {
             continue;
         }
-        expect.format("%s%d%d", lbl_eu_80663C74, nodeName[sfxOfs - 2] - '0', nodeName[sfxOfs - 1] - '0');
+        expect.format("%s%d%d", sMtIrisMatName, nodeName[sfxOfs - 2] - '0', nodeName[sfxOfs - 1] - '0');
 
         const u32 nMats = nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
         for (u32 j = 0; j < nMats; j++) {
             const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(j);
             const char* matName = mat.ofs_to_ptr<char>(mat.ref().name);
-            if (matName != strstr(matName, lbl_eu_80663C74)) {
+            if (matName != strstr(matName, sMtIrisMatName)) {
                 continue;
             }
             if (strlen(matName) < matLen) {

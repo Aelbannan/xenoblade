@@ -66,7 +66,7 @@ extern "C" u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s3
 // External data (retail linker symbols)
 extern "C" u32 sCtrlRemoteSharedBuf[];
 extern "C" u8 sCtrlRemoteBufInitialized;
-extern "C" u32 lbl_eu_80661C70[2];
+extern u32 sCtrlRemoteHalfMasks[2];
 extern "C" u32 sCtrlRemoteByteMasks[4];
 extern "C" u32 sCtrlRemoteBitMasks[32];
 

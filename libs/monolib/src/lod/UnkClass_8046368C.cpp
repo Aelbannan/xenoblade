@@ -6,7 +6,7 @@
 // passes extra registers even on Fv names; data tables reference the short
 // names).
 //
-// The unit manages a large BSS state object (lbl_eu_80657FB0) holding basis
+// The unit manages a large BSS state object (sLodGlobalVecA) holding basis
 // vectors and transform matrices, plus a bank of sbss pointer/flag globals
 // shared with the neighbouring LOD translation units.
 
@@ -64,7 +64,7 @@ typedef union LodMtxCopy {
     u32 words[12];
 } LodMtxCopy;
 
-extern LodGlobal lbl_eu_80657FB0;
+extern LodGlobal sLodGlobalVecA;
 
 // ---------------------------------------------------------------------------
 // Retail dispatch tables (.data).
@@ -179,7 +179,7 @@ f32 LOD::UnkClass_8046368C::getLodCacheObject(s32 index) {
 void LOD::UnkClass_8046368C::setupLodFrame(
     const Mtx* input, u8* records78, u8* records84, u8* texBase70,
     u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88) {
-    LodGlobal* g = &lbl_eu_80657FB0;
+    LodGlobal* g = &sLodGlobalVecA;
 
     LodDrawRecords18 = (u8*)records78;
     *(LodMtxCopy*)g->mtx28 = *(const LodMtxCopy*)input;
@@ -281,7 +281,7 @@ void LOD::UnkClass_8046368C::setupLodFrame(
 // ===========================================================================
 void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
-    LodGlobal* g = &lbl_eu_80657FB0;
+    LodGlobal* g = &sLodGlobalVecA;
 
     if (!(LodStateFlags & 0x4)) {
         goto update;

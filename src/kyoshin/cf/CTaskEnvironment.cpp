@@ -44,9 +44,9 @@ void copyWord4Offset(u32* dst, const u32* src);
 
 // .data: NW4R assert strings.
 __attribute__((aligned(8))) __attribute__((used))
-char lbl_eu_80526354[] = "NW4R:Failed assertion !((u32)p & 0x1f)";
+char sNw4rAssertAlign32Msg[] = "NW4R:Failed assertion !((u32)p & 0x1f)";
 __attribute__((used))
-char lbl_eu_8052637C[] = "g3d_resfile_ac.h";
+char sG3dResfileAcFileName[] = "g3d_resfile_ac.h";
 
 // .sbss: global environment manager pointer (CTaskManager.cpp precedent:
 // the zero initializer makes this the definition, zero-fill -> .sbss).
@@ -203,13 +203,13 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
         &ml::CVec4(FC0, FC0, FC0, FAC), &ml::CVec3(FC4, FC8, FC4));
     self->mLgtB8 =
         scnVlCreateAmb(self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_4C,
-                      &lbl_eu_80570830[9]);
+                      &sCTaskEnvLightPresets[9]);
     self->mLgtBC = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
         &ml::CVec4(FAC, FAC, FAC, FAC));
 
     // Sun colour/direction pair built from the sdata table scaled by FC0.
-    const float* sunTable = &lbl_eu_80570830[3].x;
+    const float* sunTable = &sCTaskEnvLightPresets[3].x;
     self->mLgtC0 = scnVlDirFromVec(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
         &ml::CVec4(sunTable[0] * FC0, sunTable[1] * FC0, sunTable[2] * FC0,
@@ -288,7 +288,7 @@ void CTaskEnvironment::Term() {
 // available), advances the sun-angle/colour factors and blends the per-hour
 // light presets from the sdata table into the two CTimeLightGrp groups.
 void CTaskEnvironment::Move() {
-    u8* tbl = reinterpret_cast<u8*>(lbl_eu_80570830);
+    u8* tbl = reinterpret_cast<u8*>(sCTaskEnvLightPresets);
     u16 hourArg, minuteArg;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         // Live clock from the game manager: (hour, minute) out-params plus a
@@ -818,7 +818,7 @@ template<> void CTTask<CTaskEnvironment>::Draw() {
 // Retail .bss light-preset table (dynamic init: each element runs the
 // ml::CVec4 ctor in the TU's __sinit). Rows 3 (sun colour) and 9 (ambient
 // colour) are read directly by Env_BuildLights.
-ml::CVec4 lbl_eu_80570830[10] = {
+ml::CVec4 sCTaskEnvLightPresets[10] = {
     ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
     ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
     ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f),

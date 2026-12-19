@@ -28,8 +28,8 @@ struct CGradEntry {
     float base;
     float slope;
 };
-extern CGradEntry lbl_eu_80660038[360]; // sin table
-extern CGradEntry lbl_eu_80660B78[360]; // cos table
+extern CGradEntry sGradSinTable[360]; // sin table
+extern CGradEntry sCosTable[360]; // cos table
 
 // External helpers (other monolib TUs).
 
@@ -479,8 +479,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
         float gfbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
         float ax = alpha * (size->x / gfbW);
         float ay = alpha * (size->y / gfbH);
-        tex[0].x = tex[0].x + size->x * (ax * gradLookup(lbl_eu_80660038, deg)) / gfbW;
-        tex[0].y = tex[0].y + size->y * (ay * gradLookup(lbl_eu_80660B78, deg)) / gfbH;
+        tex[0].x = tex[0].x + size->x * (ax * gradLookup(sGradSinTable, deg)) / gfbW;
+        tex[0].y = tex[0].y + size->y * (ay * gradLookup(sCosTable, deg)) / gfbH;
         if (tex[0].x < 0.0f) {
             tex[0].x = 0.0f;
         } else if (1.0f < tex[0].x) {
@@ -617,8 +617,8 @@ void buildMarkerFan(ml::CVec3* verts) {
             float deg = (float)(i - 1) * 45.0f;
             float rad = 0.017453292f * deg;
             float angle = 57.29578f * rad;
-            verts[i].x = gradLookup(lbl_eu_80660B78, angle);
-            verts[i].y = gradLookup(lbl_eu_80660038, angle);
+            verts[i].x = gradLookup(sCosTable, angle);
+            verts[i].y = gradLookup(sGradSinTable, angle);
             verts[i].z = 0.0f;
         } else {
             verts[i] = verts[1];

@@ -114,7 +114,7 @@ extern char lbl_eu_804FA890[];
 // Error-window singleton creator: ErrWin_Create, declared by CUIErrMesWin.hpp.
 
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
-extern u32 lbl_eu_80664C28;
+extern u32 sErrMesWinActiveFlag;
 
 // Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /
@@ -284,7 +284,7 @@ void createGameEffTask(CProcess* parent, CScn* scene);
 void __dt__8047BFA8();
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
-extern char* lbl_eu_80661908;
+extern char* sTaskGameSceneName;
 extern const f32 lbl_eu_80665D70;
 int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();

@@ -18,9 +18,6 @@
 // Forward decl: CfGameManager.hpp's `static cf::CfGameManager* init(...)` relies
 // on the class name being declared before its include chain is entered.
 namespace cf { class CfGameManager; }
-// getPlayer__Q22cf13CfGameManagerFi needs no guard: all headers in this
-// TU's chain now share the extern "C" void*(int) form (CfObjectImplMove.hpp
-// was converted from C++ linkage).
 // Shield-clearing note (H3): the enum-list helper family (__ct__16CfEnumListHolderFv /
 // get__16CfEnumListHolderFv / getObjectAt / __dt__16CfEnumListHolderFv / startEnumObjects) carries
 // ONE identical extern "C" void* form on every header in this TU's include
@@ -130,7 +127,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 extern "C" void cfCam_copySavedState(int id);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
-extern "C" int getAnimGate(void);
 u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
@@ -971,7 +967,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     if (obj->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
-    if (getAnimGate() != 0) {
+    if (CActParamAnim::getAnimGate() != 0) {
         return 0;
     }
     if (CBattleManager::getInstance()->isChainActive()) {

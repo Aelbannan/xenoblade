@@ -131,10 +131,7 @@ namespace cf {
         virtual void CfObject_updateMoveRate();                         //0x64
         virtual void CfObject_releaseMoveTargets();                     //0x68
         virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
-        // Body is the extern "C" CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv
-        // in CfObjectMove.cpp: retail tail-calls the +0xB0 impl's int query,
-        // which a bool member cannot reproduce without a conversion.
-        virtual bool CfObject_isMoveActiveNow();                        //0x74
+        virtual int CfObject_isMoveActiveNow();                        //0x74
         virtual void CfObject_forwardSubObject();                       //0x78
         virtual void CfObject_refreshSubB0();                           //0x80
         virtual int CfObject_queryTargetState();                        //0x84

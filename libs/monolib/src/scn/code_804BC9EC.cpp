@@ -68,18 +68,18 @@ struct SceneCullElem {
 
 // Float constants from SDA2
 // extern const f32 0.33333334f;
-extern const f32 lbl_eu_80663AD0;  // 50.0f (pass-A cull margin)
-extern const f32 lbl_eu_80663AD4;  // 20.0f (pass-B/C cull margin) // 1/3
+extern const f32 sScnCullMarginA;  // 50.0f (pass-A cull margin)
+extern const f32 sScnCullMarginB;  // 20.0f (pass-B/C cull margin) // 1/3
 // extern const f32 0.0f; // 0.0f
 // extern const f32 255.0f; // 255.0f
 
 // String constants for warning
 
-extern u32 lbl_eu_80665968[2];
-extern u8 lbl_eu_8065F418[0x10];
+extern u32 sScnHandleObj[2];
+extern u8 sScnRmObjRegBlock[0x10];
 
 
-void* getScnHandle() { return &lbl_eu_80665968; }
+void* getScnHandle() { return &sScnHandleObj; }
 
 // Compiled without the IR optimizer (per-case entry address, lhzx switch,
 // i + byte-offset induction pair): the aligned CColiMoverState::field_0x20
@@ -291,7 +291,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
 
             f32 dcamX = CAMX - cen.x, dcamY = CAMY - cen.y, dcamZ = CAMZ - cen.z;
             f32 dist2 = dcamX * dcamX + dcamY * dcamY + dcamZ * dcamZ;
-            f32 thresh = radius + lbl_eu_80663AD0;  // 50.0f pool constant
+            f32 thresh = radius + sScnCullMarginA;  // 50.0f pool constant
             thresh = thresh * thresh;
 
             u32 flags = flagTable[tri->flags];
@@ -356,7 +356,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
         magIn.y = *(f32*)(rec + 0x68);
         magIn.z = *(f32*)(rec + 0x6C);
         f32 mag = PSVECMag(&magIn);
-        f32 thresh = lbl_eu_80663AD4 + mag;
+        f32 thresh = sScnCullMarginB + mag;
         thresh = thresh * thresh;
         if (dist2 > thresh) {
             continue;
@@ -428,7 +428,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
             magIn.y = *(f32*)(rec + 0xD0);
             magIn.z = *(f32*)(rec + 0xDC);
             f32 mag = PSVECMag(&magIn);
-            f32 thresh = lbl_eu_80663AD4 + mag;
+            f32 thresh = sScnCullMarginB + mag;
             thresh = thresh * thresh;
             if (dist2 > thresh) {
                 sub += 0x3C;
@@ -473,11 +473,11 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 void sinit_804BD8A0() {
-    lbl_eu_80665968[0] = 0;
+    sScnHandleObj[0] = 0;
     sColiMoverState.initColiMover();
-    u32* const obj = lbl_eu_80665968;
+    u32* const obj = sScnHandleObj;
     void* (*const dtor)(ScnRmObj*, s32) = &__dt__804BD8E8;
-    u8* const reg = lbl_eu_8065F418;
+    u8* const reg = sScnRmObjRegBlock;
     __register_global_object(obj, dtor, reg);
 }
 
@@ -490,12 +490,14 @@ void sinit_804BD8A0() {
 // so the align half of this section is currently unreachable from source;
 // cf. kyoshin/cf/CfCam.o, whose retail .bss is likewise align 4.
 CColiMoverState sColiMoverState;
-ColiQueryVec lbl_eu_8065F3F0;
+ColiQueryVec sColiQueryVec;
 ColiQueryBounds sColiQueryBounds;
 
 // [.sbss] 0x80665968-0x8066597C (0x14, align 8).
-__declspec(align(8)) u32 lbl_eu_80665968[2];
-extern "C" { u32 lbl_eu_80665970; u32 lbl_eu_80665974; u32 lbl_eu_80665978; }
+__declspec(align(8)) u32 sScnHandleObj[2];
+u32 sScnResRefPosPtr;
+u32 sScnIndexCount;
+u32 sScnRmObjCounter;
 
 // (.data 0x8056F940 onward: the falloff curve is code_804BF59C.cpp's, the
 //  CLight vtable CLight.cpp's, the reslist<IScnEnvCtl*> tables CScnEnvLgtCtrl.cpp's.)

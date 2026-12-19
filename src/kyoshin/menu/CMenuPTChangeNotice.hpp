@@ -85,5 +85,5 @@ extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* sce
 u32 PTNotice_IsActive_3C10();
 
 // Arc path of the notice layout (.sdata pointer to the .rodata literal).
-extern const char* lbl_eu_80662AF8;
+extern const char* sPtChangeNoticeArcPath;
 

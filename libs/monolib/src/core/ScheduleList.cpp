@@ -43,8 +43,8 @@ typedef ScheduleList SLList;
 // ============================================================================
 extern "C" SLList* sMainScheduleList = 0;
 extern "C" SLList* sAlternateScheduleList = 0;
-extern "C" void*   lbl_eu_80665A58 = 0;
-extern "C" char    lbl_eu_80665A5C = 0;
+void*   sScheduleListPending = 0;
+char    sScheduleListModeFlag = 0;
 
 // Global schedule-list mode flag (bit 12 selects the alternate list) packed
 // with the mem-manager allocation handle at +2 / +4. Defined in another TU;

@@ -66,7 +66,7 @@ namespace cf {
         // Slot 0x70 replaces the +0x38 driver impl (Model/Eff: reset and
         // delete the old one, store and bind the new one).
         virtual void CfObject_setImpl(CfObjectImpl* impl) = 0;  //0x70
-        virtual bool CfObject_isMoveActiveNow() { return true; } //0x74
+        virtual int CfObject_isMoveActiveNow() { return true; } //0x74
         virtual void CfObject_forwardSubObject() { CfObject_isMoveActiveNow(); } //0x78
         virtual int CfObject_notifyMemberRemoved() { return field_0x6C & 1; } //0x7C
         virtual void CfObject_refreshSubB0() {} //0x80 (was UnkVirtualFunc12)

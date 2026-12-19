@@ -2,14 +2,7 @@
 // release, destructor; the destructor is the key function, so its vtable is
 // emitted here).
 
-// CfObjectMove.hpp redeclares cf::CfGameManager::getPlayer with extern "C",
-// which conflicts with the static member declaration in CfGameManager.hpp
-// (MWCC err 10505) when both headers land in one TU. Rename the stale
-// declaration away for this TU only - nothing here calls it and the retail
-// symbol is unaffected.
-#define getPlayer__Q22cf13CfGameManagerFi getPlayer_staleDecl_CfObjectImplTbox
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#undef getPlayer__Q22cf13CfGameManagerFi
 
 #include "kyoshin/harness_catalog.hpp"
 

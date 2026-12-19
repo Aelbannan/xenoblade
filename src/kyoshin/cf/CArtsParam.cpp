@@ -151,9 +151,9 @@ extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int ind
         reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);
 }
 
-// name-guess: retail lbl_eu_80573D88 (.bss, constructed by this TU's
+// name-guess: retail sArtsParamDefaultRec (.bss, constructed by this TU's
 // __sinit): the record lookupArtsParamById returns when no id matches.
-cf::CArtsParam lbl_eu_80573D88;
+cf::CArtsParam sArtsParamDefaultRec;
 
 extern "C" void* lookupArtsParamById(void* artsSet, int id) {
     unsigned char* outer = reinterpret_cast<unsigned char*>(artsSet);
@@ -177,7 +177,7 @@ extern "C" void* lookupArtsParamById(void* artsSet, int id) {
         row++;
         outer += 0x460;
     } while (row < 3);
-    return &lbl_eu_80573D88;
+    return &sArtsParamDefaultRec;
 }
 
 namespace cf {

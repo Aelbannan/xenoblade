@@ -481,8 +481,8 @@ extern const f64 lbl_eu_8066A8F0;
 
 // PlayPolicy assert strings (.data): file / format for the
 // AnmScnRes::SetPlayPolicy address-range check.
-extern char lbl_eu_8056E03C[];
-extern char lbl_eu_8056E008[];
+extern char sG3dAnmobjFileName[];
+extern char sNw4rPointerErrorMsg[];
 
 // Node-name pointer (.sdata) the ctor resolves with ResMdl::GetResNode(PCc)
 // for the +0x14A0 node index / frame-table setup.
@@ -523,20 +523,20 @@ extern "C" CScnItemModel* __dt__13CScnItemModelFv(CScnItemModel* self,
 
 // scnImN4UpdateMatFade material/tev assert strings (.data) + varargs (.sdata) and
 // the 255.0f alpha constant (.sdata2).
-extern char lbl_eu_8056E0D0[];   // tev null assert file
- extern char lbl_eu_8056E0B0[];
- extern char lbl_eu_8056E0A0[];  // pix misaligned assert file
- extern "C" u32 lbl_eu_8056E078[];
-extern char lbl_eu_806638F4;     // tev null vararg (.sdata)
- extern char lbl_eu_806638FC;
+extern char sTevNullAssertFilePath[];   // tev null assert file
+ extern char sScnTevNullPanicFmt[];
+ extern char sPixAlignFileName[];  // pix misaligned assert file
+ extern u32 sNw4rAccessorAssertMsgs[];
+extern char sTevNullAssertVarargs;     // tev null vararg (.sdata)
+ extern char sScnTevNullPanicVararg;
 extern const float lbl_eu_8066A8E4;   // 255.0f (scnImN4UpdateMatFade alpha scale)
 // scnImN4UpdateVis fade clamp minimum (.sdata2).
-extern char lbl_eu_8056E130[];   // panic file path (.data)
-extern char lbl_eu_8056E110[];   // panic format string (.data)
-extern char lbl_eu_80663900;     // panic vararg string (.sdata, @sda21)
-extern char lbl_eu_80663908;     // panic vararg string (.sdata, @sda21)
+extern char sScnItemModelFileName[];   // panic file path (.data)
+extern char sScnItemModelGetNameFmt[];   // panic format string (.data)
+extern char sScnItemPanicVararg1;     // panic vararg string (.sdata, @sda21)
+extern char sShadowPanicArgB;     // panic vararg string (.sdata, @sda21)
 
-extern char lbl_eu_8066390C;     // panic vararg string (.sdata, @sda21)
+extern char sItemModelPanicArgC;     // panic vararg string (.sdata, @sda21)
 
 
 // scnImN4ScanUserData searched user-data item name (.sdata pointer; the string it
@@ -587,8 +587,8 @@ extern const float lbl_eu_8066A924;  // quaternion dot fallback threshold
 extern const float lbl_eu_8066A928;  // half-angle scale for the quaternion w
 
 // scnImN4CreateModel ResFile-alignment panic strings (.data).
-extern char lbl_eu_8052637C[];
-extern char lbl_eu_80526354[];
+extern char sG3dResfileAcFileName[];
+extern char sNw4rAssertAlign32Msg[];
 
 // ===========================================================================
 // Constructor cross-TU callees. extern "C" keeps the call-site reloc names

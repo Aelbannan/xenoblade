@@ -272,7 +272,7 @@ bool CfScript::LoadScript(const char* name) {
 
     // Backward search for the extension separator (inlined FixStr::rfind).
     int length = (*(ml::FixStr<128>*)pathStorage).mLength;
-    int index = (*(ml::FixStr<128>*)pathStorage).rfind(lbl_eu_80661AD0, -1);
+    int index = (*(ml::FixStr<128>*)pathStorage).rfind(sExtensionSeparator, -1);
 
     // Strip the extension so only the bare filename remains.
     if ((u32)(index + 1) > 1u) {
@@ -414,17 +414,17 @@ extern "C" void __ct__Q22cf8CfScriptFv(CfScript* self);
 extern "C" void __dt__Q22cf8CfScriptFv(CfScript* self, s16 flags);
 
 CfScriptManager* CfScriptManager::getInstance() {
-    if (!lbl_eu_80663D88) {
-        CfScriptManager* mgr = (CfScriptManager*)lbl_eu_80570918;
+    if (!sCfScriptManagerInitFlag) {
+        CfScriptManager* mgr = (CfScriptManager*)sCfScriptManagerStorage;
         // Construct the 3-script array in place at the static manager address
         // (retail emits __construct_array with CfScript ctor/dtor, size 0x58, count 3).
         __construct_array(mgr->mScripts, (void*)__ct__Q22cf8CfScriptFv,
                           (void*)__dt__Q22cf8CfScriptFv, 0x58, 3);
         mgr->init();
-        lbl_eu_80663D88 = 1;
+        sCfScriptManagerInitFlag = 1;
     }
 
-    return (CfScriptManager*)lbl_eu_80570918;
+    return (CfScriptManager*)sCfScriptManagerStorage;
 }
 
 // CfScript constructor - the IWorkEvent base installs the retail vptr.
@@ -563,7 +563,7 @@ __declspec(section ".sdata") __attribute__((used))
 
 // (retail sh_size 0x18 over 0x12 content; same tail-fill idiom as
 // CfGimmickItem's rodata pad). Auditor is offset-only; the gate needs.
-char lbl_eu_80661AD0[8] = ".";
+char sExtensionSeparator[8] = ".";
 
 // --- .data (retail 0xB0) ---
 // PMF dispatch pair selected by mWaitCount (retail bytes {0,-1,func} x2).
@@ -582,7 +582,7 @@ cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoa
 // constructed from spDirPointer by the TU's __sinit.
 ml::FixStr<64> cf::CfScriptManager::sPathBuffer(cf::CfScriptManager::spDirPointer);
 __attribute__((used))
-char lbl_eu_80570918[0x108];
+char sCfScriptManagerStorage[0x108];
 // Camera-default vector (copied as 3 words into CfCam's 80570A2C).
 __attribute__((used, aligned(8)))
 f32 sCameraDefaults[3];
@@ -591,7 +591,7 @@ f32 sCameraDefaults[3];
 // The file-static sort experiment showed MWCC emits sbss statics ahead of
 // globals, so the fill is a plain global (source order kept, offset 0 kept).
 __attribute__((used))
-s8 lbl_eu_80663D88;
+s8 sCfScriptManagerInitFlag;
 // MWCC 4-aligns sbss items: this lands at +4 (bytes +1..+3 are alignment
 // fill) and closes the section at exactly 0x8.
 __attribute__((used))

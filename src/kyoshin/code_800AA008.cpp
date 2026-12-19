@@ -17,10 +17,10 @@ struct FormatEntry {
 
 extern "C" {
 extern FormatEntry sTokFormatTable[0x1F]; // token format table (.data)
-extern char lbl_eu_80661A40;
+extern char sExtSeparatorChar;
 }
 
-ml::FixStr<64> lbl_eu_80572C80;
+ml::FixStr<64> sTokFormatResBuf;
 
 static inline char* fixstr_buf(ml::FixStr<64>& buf) {
     return const_cast<char*>(buf.c_str());
@@ -168,11 +168,11 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 }
 
 // Forward the arg into the FixStr formatter, then return the buffer address
-// (retail re-materializes r3 = &lbl_eu_80572C80 after the call; dispatch-table
+// (retail re-materializes r3 = &sTokFormatResBuf after the call; dispatch-table
 // slot, so the result is consumed by a caller).
 extern "C" ml::FixStr<64>* Tok_FormatRes(void* arg) {
-    Tok_FormatStr(lbl_eu_80572C80, (u32)arg, 0, 1);
-    return &lbl_eu_80572C80;
+    Tok_FormatStr(sTokFormatResBuf, (u32)arg, 0, 1);
+    return &sTokFormatResBuf;
 }
 
 u32 Tok_GetPrefix(const char* str) {
@@ -195,7 +195,7 @@ u32 Tok_ParseFile(const char* path) {
     const char* file = ml::CPathUtil::getFilePtrFromPath(path);
     ml::FixStr<64> name;
     name = file;
-    int dot = name.rfind(&lbl_eu_80661A40, -1);
+    int dot = name.rfind(&sExtSeparatorChar, -1);
     if (dot + 1 > 1u) {
         name = ml::FixStr<64>(name, 0, dot);
     }

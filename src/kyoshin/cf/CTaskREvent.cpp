@@ -219,7 +219,7 @@ struct CTaskREventPathBuf {
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
     CTaskREventNameBuf sb;
     const char* base;
-    const char* const* pSuf = lbl_eu_80530710;
+    const char* const* pSuf = sEvtCmdWordSuffixTable;
     int idx = -1;
     u32 i;
     base = lbl_eu_80503008;
@@ -250,7 +250,7 @@ int evtLookupEntryWord(const char* key, int slot) {
     CTaskREventNameBuf sb;
     const char* base;
     const char* entry;
-    const char* const* pSuf = lbl_eu_80530710;
+    const char* const* pSuf = sEvtCmdWordSuffixTable;
     int idx = -1;
     base = lbl_eu_80503008;
     for (u32 i = 0; i < 0x20; i++, pSuf++) {
@@ -368,7 +368,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
         }
         const char* base;
         const char* entry;
-        const char* const* pSuf = lbl_eu_80530710;
+        const char* const* pSuf = sEvtCmdWordSuffixTable;
         base = lbl_eu_80503008;
         for (u32 i = 0; i < 0x20; i++, pSuf++) {
             sb.len = strlen(base);
@@ -473,13 +473,13 @@ void evtUpdateSequenceKick() {
 }
 
 // Builds the 0x1400-byte string table: 0xAE entries of 0x14 bytes, each
-// "lbl_eu_80503008" + suffix from lbl_eu_80530458. The entry index lives in
+// "lbl_eu_80503008" + suffix from sCTaskREventNameSuffixes. The entry index lives in
 // mIdx (reloaded per use - the calls may clobber memory).
 void cf::CTaskREvent::Init() {
     this->mBuf = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1400, 4);
     for (u32 i = 0; i < 0xAE; i++) {
         strcpy((char*)(this->mBuf + this->mIdx * 0x14), lbl_eu_80503008);
-        strcat((char*)(this->mBuf + this->mIdx * 0x14), lbl_eu_80530458[i]);
+        strcat((char*)(this->mBuf + this->mIdx * 0x14), sCTaskREventNameSuffixes[i]);
         this->mIdx++;
     }
 }
@@ -607,7 +607,7 @@ void cf::CTaskREvent::Term() {
 // per-subtitle floats and derives the scroll rate from the +8/+C words.
 static inline void evtSubtitleSetup(cf::CTaskREvent* self) {
     u32* entry = reinterpret_cast<u32*>(
-        lbl_eu_80530300 + lbl_eu_80530300[0x130 + self->field_0x1D8] * 4);
+        sCTaskREventSubtitleTable + sCTaskREventSubtitleTable[0x130 + self->field_0x1D8] * 4);
     double d0 = (double)(u32)entry[0];
     self->field_0x1EC = 0;
     self->field_0x1E8 = 0.0f;
@@ -679,8 +679,8 @@ void cf::CTaskREvent::Move() {
                 strcat(this->mNameBuf, mid);
                 this->field_0x1B4 += midLen;
                 const char* suf = *(const char**)(
-                    lbl_eu_80530300 + 0x98 +
-                    lbl_eu_80530300[0x130 + this->field_0x1D4] * 4);
+                    sCTaskREventSubtitleTable + 0x98 +
+                    sCTaskREventSubtitleTable[0x130 + this->field_0x1D4] * 4);
                 s32 sufLen = strlen(suf);
                 strcat(this->mNameBuf, suf);
                 this->field_0x1B4 += sufLen;
@@ -688,7 +688,7 @@ void cf::CTaskREvent::Move() {
                 strcat(this->mNameBuf, lbl_eu_80503008);
                 this->field_0x1B4 += strlen(lbl_eu_80503008);
                 const char* suf = *(const char**)(
-                    lbl_eu_80530300 + 0x158 + this->field_0x1D4 * 4);
+                    sCTaskREventSubtitleTable + 0x158 + this->field_0x1D4 * 4);
                 s32 sufLen = strlen(suf);
                 strcat(this->mNameBuf, suf);
                 this->field_0x1B4 += sufLen;
@@ -702,7 +702,7 @@ void cf::CTaskREvent::Move() {
                 if (next >= 0x26) {
                     // Wrap the byte-table index and reshuffle odd slots.
                     gEventMgr->field_0x1D4 = 0;
-                    u8* tbl = lbl_eu_80530300 + 0x130;
+                    u8* tbl = sCTaskREventSubtitleTable + 0x130;
                     for (u32 i = 0; i < 0x26; i++, tbl++) {
                         if ((i & 1) != 0) {
                             u8 v = *tbl;

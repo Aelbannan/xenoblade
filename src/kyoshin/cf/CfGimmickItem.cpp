@@ -46,18 +46,18 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     LoadBdatAreaRotation(&this->field_10.x, mgr, &bdat);
 
     // Column name buffers "A_Item"/"A_Lost" get the slot letter written in
-    // (the table pointer holds them at lbl_eu_806627B8[0]/[1]).
+    // (the table pointer holds them at sGimmickBdatColumnNames[0]/[1]).
     BdatCol c66;
     c66.w = getBdatStringColumnValue(bdat, "rectype", rowId);
     this->field_66 = c66.b;
     for (int i = 0; i < 3; ++i) {
-        char* lostColumn = lbl_eu_806627B8[1];
+        char* lostColumn = sGimmickBdatColumnNames[1];
         char c = (char)('A' + i);
-        char* itemColumn = lbl_eu_806627B8[0];
+        char* itemColumn = sGimmickBdatColumnNames[0];
         itemColumn[0] = lostColumn[0] = c;
         BdatCol cid;
         cid.w = getBdatStringColumnValue(bdat, itemColumn, rowId);
-        lostColumn = lbl_eu_806627B8[1];
+        lostColumn = sGimmickBdatColumnNames[1];
         this->field_84[i] = cid.h;
         BdatCol clost;
         clost.w = getBdatStringColumnValue(bdat, lostColumn, rowId);
@@ -387,7 +387,7 @@ __declspec(section ".sdata2") __attribute__((used, aligned(1)))
 char lbl_eu_80668440[8] = "A_Lost";
 // .sdata column-name buffer pointers (the compiler appends the RTTI record).
 __declspec(section ".sdata") __attribute__((used, aligned(8)))
-char* lbl_eu_806627B8[2] = { lbl_eu_80668438, lbl_eu_80668440 };
+char* sGimmickBdatColumnNames[2] = { lbl_eu_80668438, lbl_eu_80668440 };
 // .sdata2 float pool as four named non-const scalars (header declares them
 // extern f32, so const would collide with 10563). Non-const cannot fold and
 // __declspec(section) pins them to .sdata2; MWCC keeps the two 0.0f slots

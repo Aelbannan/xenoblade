@@ -121,7 +121,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // ResFile wrapper (alignment-panics on the raw data pointer).
     nw4r::g3d::ResFile resFile(resFileData);
     if ((u32)resFile.ptr() & 0x1F) {
-        nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354);
+        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
     }
 
     // MEMAllocator adapter at +0x16A4: an 8-byte funcs table (alloc/free)
@@ -252,7 +252,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
               (policyAddr & 0xFF800000) == 0x41000000 ||
               (policyAddr & 0xF8000000) == 0x50000000 ||
               (policyAddr & 0xFFFFC000) == 0x60000000)) {
-            nw4r::db::Panic(lbl_eu_8056E03C, 0x5F, lbl_eu_8056E008,
+            nw4r::db::Panic(sG3dAnmobjFileName, 0x5F, sNw4rPointerErrorMsg,
                             &nw4r::g3d::PlayPolicy_Loop);
         }
         ((nw4r::g3d::FrameCtrl*)((u8*)anmScnRes + 0xC))
@@ -461,7 +461,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             bool kColorPath = true;
             nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
             if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
+                nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
             }
             _GXBlendMode blendMode;
             _GXBlendFactor srcFac, dstFac;
@@ -472,8 +472,8 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             }
             nw4r::g3d::ResTev tevEx = access.GetResTevEx();
             if (tev.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_8056E0D0, 0x25, lbl_eu_8056E0B0,
-                                &lbl_eu_806638F4, &lbl_eu_806638FC);
+                nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
+                                &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
             }
             nw4r::g3d::ResTev tevExCopy = tevEx;
             u8 numStages = ((const u8*)tev.ptr())[0xC];
@@ -1794,7 +1794,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileDat
     }
     nw4r::g3d::ResFile resFile(resFileData);
     if ((u32)resFile.ptr() & 0x1F) {
-        nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354);
+        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
     }
     if (resFile.ptr() == 0) {
         return 0;
@@ -1851,7 +1851,7 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileD
     }
     nw4r::g3d::ResFile resFile(resFileData);
     if ((u32)resFileData & 0x1F) {
-        nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354);
+        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
     }
     if (resFile.ptr() == 0) {
         return 0;
@@ -2048,15 +2048,15 @@ void CScnItemModelNw4r::vfunc48(float param) {
                     nw4r::g3d::ResMdl(this->field_0x146C).GetResTev(i);
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
                 if (tev.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E0D0, 0x25, lbl_eu_8056E0B0,
-                                    &lbl_eu_806638F4, &lbl_eu_806638FC);
+                    nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
+                                    &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
                 }
                 genMode.GXSetNumTevStages(tev.GetNumTevStages());
                 nw4r::g3d::ResMatPix pix =
                     access.GetResMatIndMtxAndScaleEx();
                 nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
                 if (((u32)resPix.ptr() & 0x1F) != 0) {
-                    nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
+                    nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
                 }
                 GXBlendMode blendMode;
                 GXBlendFactor srcFactor, dstFactor;
@@ -2096,7 +2096,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
             // Live DL pix block; retail asserts its 32-byte alignment.
             nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
             if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
+                nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
             }
             // Read the material's current blend state back.
             GXBlendMode blendMode;
@@ -2108,8 +2108,8 @@ void CScnItemModelNw4r::vfunc48(float param) {
                 // force the standard translucent blend setup.
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
                 if (tev.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E0D0, 0x25, lbl_eu_8056E0B0,
-                                    &lbl_eu_806638F4, &lbl_eu_806638FC);
+                    nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
+                                    &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
                 }
                 genMode.GXSetNumTevStages(tev.GetNumTevStages() + 1);
                 nw4r::g3d::ResMatPix pix2 =
@@ -2470,10 +2470,10 @@ nw4r::math::MTX34* CScnItemModelNw4r::vfunc40(u32 index) {
 }
 
 // Node/shadow assert + warning strings (.data).
-extern char lbl_eu_8056E100[];
-extern char lbl_eu_8056E0E0[];
-extern char lbl_eu_8056E168[];
-extern char lbl_eu_8056E140[];
+extern char sCScnItemModelNw4rFileName[];
+extern char sShadowNodeFuncName[];
+extern char sCScnItemModelNw4rFileNameAlt[];
+extern char sShadowPosAlignMsg[];
 
 // scnImN4UpdateShadowPos: shadow-node world-position refresh. Copies the six floats
 // at ResMdlData+0x74 into the +0x2EC table (with null/alignment asserts),
@@ -2488,12 +2488,12 @@ void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
     }
     const nw4r::g3d::ResMdlData* mdl = self->field_0x146C;
     if (mdl == 0) {
-        nw4r::db::Panic(lbl_eu_8056E100, 0x78, lbl_eu_8056E0E0,
-                        &lbl_eu_80663900, &lbl_eu_80663908);
+        nw4r::db::Panic(sCScnItemModelNw4rFileName, 0x78, sShadowNodeFuncName,
+                        &sScnItemPanicVararg1, &sShadowPanicArgB);
     }
     const nw4r::g3d::ResMdlInfoData* info = &mdl->info;
     if ((u32)info & 3) {
-        nw4r::db::Panic(lbl_eu_8056E168, 0x39, lbl_eu_8056E140);
+        nw4r::db::Panic(sCScnItemModelNw4rFileNameAlt, 0x39, sShadowPosAlignMsg);
     }
     self->value2EC = info->volume_min.x;
     self->value2F0 = info->volume_min.y;
@@ -2809,8 +2809,8 @@ void CScnItemModelNw4r::vfunc7C() {
 const char* CScnItemModelNw4r::getName() {
     nw4r::g3d::ResMdlData* data = this->field_0x146C;
     if (data == 0) {
-        nw4r::db::Panic(lbl_eu_8056E130, 0x78, lbl_eu_8056E110,
-                        &lbl_eu_80663900, &lbl_eu_8066390C);
+        nw4r::db::Panic(sScnItemModelFileName, 0x78, sScnItemModelGetNameFmt,
+                        &sScnItemPanicVararg1, &sItemModelPanicArgC);
     }
     s32 name = data->name;
     if (name != 0) {
@@ -2825,14 +2825,14 @@ const char* CScnItemModelNw4r::getName() {
 
 // FrameCtrl::SetPlayPolicy's NW4R_ASSERT_PTR strings (g3d_anmobj.h), still
 // hand data until the anmobj pointer check is real inline code.
-char lbl_eu_8056E008[] = "NW4R:Pointer Error\nfunc(=%p) is not valid pointer.";
-char lbl_eu_8056E03C[] = "g3d_anmobj.h";
+char sNw4rPointerErrorMsg[] = "NW4R:Pointer Error\nfunc(=%p) is not valid pointer.";
+char sG3dAnmobjFileName[] = "g3d_anmobj.h";
 
 // 0x8056E04C-0x8056E078 and 0x8056E178-0x8056E1E0 are the ResMat/ResNode
 // accessor assertion strings, emitted by the compiler from g3d_resmat_ac.h /
 // g3d_resnode_ac.h (weak, so they land at the end of this .data until the
 // other g3d accessor checks below are real inline code too).
-extern "C" u32 lbl_eu_8056E078[64] = {
+u32 sNw4rAccessorAssertMsgs[64] = {
     0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E202128,
     0x28753332, 0x29702026, 0x20307831, 0x66290000, 0x6733645F, 0x7265736D,
     0x61745F61, 0x632E6800, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E,
@@ -2846,7 +2846,7 @@ extern "C" u32 lbl_eu_8056E078[64] = {
     0x6733645F, 0x7265736D, 0x646C5F61, 0x632E6800,
 };
 
-extern "C" u32 lbl_eu_8056E1E0[170] = {
+u32 sNw4rFailedIsValidMsg[170] = {
     0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E204973,
     0x56616C69, 0x64282900, 0x6733645F, 0x7265736E, 0x6F64655F, 0x61632E68,
     0x00000000, 0x52657355, 0x73657244, 0x61746100, 0x25733A3A, 0x25733A20,

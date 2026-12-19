@@ -65,15 +65,15 @@ extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src,
 // Light-preset tables (.bss, constructed by the TU's __sinit): the
 // per-hour presets read by Move; rows 3/9 are the sun/ambient colours read
 // by Env_BuildLights.
-extern ml::CVec4 lbl_eu_80570830[10];
+extern ml::CVec4 sCTaskEnvLightPresets[10];
 
 // Retail CTaskEnvironment vtables (.data): interim CTask<CTaskEnvironment>
 // vtable written right after the raw CProcess base ctor, then the final one.
 // Defined as u32 word arrays in CTaskEnvironment.cpp (CTaskManager.cpp
 // precedent); the ctor takes their addresses, so the element type is
 // codegen-neutral here.
-extern "C" u32 lbl_eu_805263D8[9];
-extern "C" u32 lbl_eu_80526390[9];
+extern u32 sCTaskEnvWordTable9[9];
+extern u32 sCTaskEnvironmentTable[9];
 
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];

@@ -552,10 +552,10 @@ void CException::setGlobalMessage(const char* message) {
 extern "C" {
 IException* sRegisteredExceptions[16];   // 0x40
 wchar_t sExceptionMessageBuffer[0x200];  // UTF-16 conversion of the message drawn by drawExceptionText
-u32  lbl_eu_80657F90[8];           // 0x20
-u32  lbl_eu_80657FB0[3];           // 0xC
-u32  lbl_eu_80657FBC[3];           // 0xC
-u32  lbl_eu_80657FC8[4];           // 0x10
+u32  sTplTexObjBuf[8];           // 0x20
+u32  sLodGlobalVecA[3];           // 0xC
+u32  sLodVec3Scratch[3];           // 0xC
+u32  sLodCameraEyePos[4];           // 0x10
 }
 
 // [.sbss] 0x806656C0-0x806656D0 (0x10, align 8): small global state.

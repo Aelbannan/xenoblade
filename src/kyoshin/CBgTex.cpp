@@ -38,28 +38,28 @@ void CBgTex::BgTex_SetupRegion_3A24() {
 
     u8 regionId = static_cast<u8>(gCurFldMapRow);
     if (regionId == 0x19) {
-        buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg06.brlyt");
+        buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg06.brlyt");
     } else if (regionId == 0x1A) {
-        buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg07.brlyt");
+        buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg07.brlyt");
     } else {
         switch (MapValueToRank6(regionId)) {
         case 1:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg01.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg01.brlyt");
             break;
         case 2:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg02.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg02.brlyt");
             break;
         case 3:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg03.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg03.brlyt");
             break;
         case 4:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg04.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg04.brlyt");
             break;
         case 5:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg05.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg05.brlyt");
             break;
         case 0:
-            buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg01.brlyt");
+            buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg01.brlyt");
             break;
         default:
             break;
@@ -76,9 +76,9 @@ void CBgTex::BgTex_SetupRegion_3A24() {
 }
 
 bool CBgTex::BgTex_Acquire_3C14() {
-    nw4r::lyt::ArcResourceAccessor* accessor = lbl_eu_80664464;
-    s32 count = lbl_eu_80664460;
-    lbl_eu_80664460 = count + 1;
+    nw4r::lyt::ArcResourceAccessor* accessor = sCbgTexArcAccessor;
+    s32 count = sBgTexRefCount;
+    sBgTexRefCount = count + 1;
     if (accessor != nullptr) {
         return true;
     }
@@ -133,7 +133,7 @@ void CBgTex::BgTex_Draw_3D7C(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CBgTex::BgTex_Release_3D9C() {
-    lbl_eu_80664460 -= 1;
+    sBgTexRefCount -= 1;
     closeFileHandle(&mFileHandle);
     mLayoutReady = false;
     CDeviceVI::waitForDrawDone();
@@ -141,9 +141,9 @@ void CBgTex::BgTex_Release_3D9C() {
         delete mLayout;
         mLayout = nullptr;
     }
-    if (lbl_eu_80664460 <= 0) {
-        releaseArcResourceAccessor(lbl_eu_80664464);
-        lbl_eu_80664464 = nullptr;
+    if (sBgTexRefCount <= 0) {
+        releaseArcResourceAccessor(sCbgTexArcAccessor);
+        sCbgTexArcAccessor = nullptr;
     }
     mMemRegion.deleteRegion();
 }
@@ -165,7 +165,7 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
         u8* pArchive = static_cast<u8*>(mFileHandle->getData());
         nw4r::lyt::ArcResourceAccessor* accessor =
             CLibLayout::createArcResourceAccessor();
-        lbl_eu_80664464 = accessor;
+        sCbgTexArcAccessor = accessor;
         accessor->Attach(pArchive, "arc");
         mFileHandle = nullptr;
         this->BgTex_SetupRegion_3A24();
@@ -176,6 +176,6 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
 
 // .sbss pair (retail NOBITS 0x8): definitions match the header decls
 // exactly (s32 counter, accessor pointer); zero-init keeps them in .sbss.
-s32 lbl_eu_80664460 = 0;
-nw4r::lyt::ArcResourceAccessor* lbl_eu_80664464 = 0;
+s32 sBgTexRefCount = 0;
+nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor = 0;
 // ----- end retail data -----

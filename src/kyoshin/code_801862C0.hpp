@@ -54,7 +54,7 @@ extern "C" void* memset(void*, int, unsigned long);
 
 // Imported data symbols (other splits) referenced by ArtsSelect_GetContainer
 // One-time init guard flag in SDA.
-extern s8 lbl_eu_806642C8;
+extern s8 sArtsContainerInitFlag;
 
 // Game-state flag words (CUICfManager .sbss) read by ArtsSelect_SyncRows.
 extern u32 gmGameFlags;

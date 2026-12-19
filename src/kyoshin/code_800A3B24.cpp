@@ -16,23 +16,23 @@
 // Retail data and string labels referenced by the PS math helpers below.
 // nw4r FSqrt assert source-file string + message.
 // random-angle offset table; element 0 is never written.
-extern float lbl_eu_80572AA0[4];
+extern float sRandomAngleOffsetTable[4];
 // Reference directions used by the facing-matrix builder: (0,1,0) up and
 // (1,0,1); each lazily initialized once (.data).
-extern ml::CVec3 lbl_eu_80572AB0;
-extern ml::CVec3 lbl_eu_80572ABC;
-extern s8 lbl_eu_80663E92;
-extern s8 lbl_eu_80663E93;
+extern ml::CVec3 sFacingRefUpVec;
+extern ml::CVec3 sRefDirection;
+extern s8 sRefDirInitFlag;
+extern s8 sVecMathBasisInitDone;
 // Scene/view globals consumed by the debug-draw setup helper.
 class CScn;
 class CView;
 extern CView* gmCurrentView;
 // random-angle table index / one-time init flag (.sbss bytes)
-extern u8 lbl_eu_80663E90;
-extern s8 lbl_eu_80663E91;
+extern u8 sRandAngleTableIdx;
+extern s8 sRandomAngleTableInit;
 // Box-face offset table {1.0f, 1.7f, 0.1f, 0.0f} - Y raise
 // offsets probed by the segment-vs-capsule helper VecMath_SegSphereProbe.
-extern float lbl_eu_80528178[4];
+extern float sVecMathBoxFaceOffsets[4];
 
 
 // parameters: the retail call site in VecMath_GroundProbeDown only sets r3-r6 and f1
@@ -59,18 +59,18 @@ public:
 
 void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {
     // Lazily fill the random-angle offset table (element 0 stays untouched).
-    if (lbl_eu_80663E91 == 0) {
-        lbl_eu_80572AA0[1] = ml::pi;
-        lbl_eu_80572AA0[2] = ml::halfpi;
-        lbl_eu_80572AA0[3] = 3.0f * ml::halfpi;
-        lbl_eu_80663E91 = 1;
+    if (sRandomAngleTableInit == 0) {
+        sRandomAngleOffsetTable[1] = ml::pi;
+        sRandomAngleOffsetTable[2] = ml::halfpi;
+        sRandomAngleOffsetTable[3] = 3.0f * ml::halfpi;
+        sRandomAngleTableInit = 1;
     }
     ml::MTRand* rand = ml::MTRand::getInstance();
     // Random angle in [0, 8066A200) plus one of the four table offsets.
-    float angle = ml::halfpi * rand->randFloat() + lbl_eu_80572AA0[lbl_eu_80663E90];
+    float angle = ml::halfpi * rand->randFloat() + sRandomAngleOffsetTable[sRandAngleTableIdx];
     float rnd = rand->randFloat1();
     float fseed = (float)seed;
-    lbl_eu_80663E90 = (lbl_eu_80663E90 + 1) & 3;
+    sRandAngleTableIdx = (sRandAngleTableIdx + 1) & 3;
     // Radius scaled by the caller's seed; the point lies on the XZ plane.
     float radius = fseed * rnd;
     out->x = radius * nw4r::math::CosFIdx(40.743664f * angle);
@@ -246,28 +246,28 @@ void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::
     }
 
     // Lazily initialize the reference directions (0,1,0) and (1,0,1).
-    if (lbl_eu_80663E92 == 0) {
-        lbl_eu_80572AB0.x = 0.0f;
-        lbl_eu_80572AB0.y = 1.0f;
-        lbl_eu_80572AB0.z = 0.0f;
-        lbl_eu_80663E92 = 1;
+    if (sRefDirInitFlag == 0) {
+        sFacingRefUpVec.x = 0.0f;
+        sFacingRefUpVec.y = 1.0f;
+        sFacingRefUpVec.z = 0.0f;
+        sRefDirInitFlag = 1;
     }
-    if (lbl_eu_80663E93 == 0) {
-        lbl_eu_80572ABC.x = 1.0f;
-        lbl_eu_80572ABC.y = 0.0f;
-        lbl_eu_80572ABC.z = 1.0f;
-        lbl_eu_80663E93 = 1;
+    if (sVecMathBasisInitDone == 0) {
+        sRefDirection.x = 1.0f;
+        sRefDirection.y = 0.0f;
+        sRefDirection.z = 1.0f;
+        sVecMathBasisInitDone = 1;
     }
 
     if (ml::math::abs(1.0f - ml::math::abs(norm.y)) <= ml::epsilon) {
         // Near-vertical direction: derive from (1, 0, 1).
-        ml::CVec3::cross(copyA, norm, lbl_eu_80572ABC);
+        ml::CVec3::cross(copyA, norm, sRefDirection);
         axis = copyA;
         ml::CVec3::cross(copyB, axis, norm);
         xAxis = copyB;
     } else {
         // Use world up (0, 1, 0).
-        ml::CVec3::cross(copyC, lbl_eu_80572AB0, norm);
+        ml::CVec3::cross(copyC, sFacingRefUpVec, norm);
         xAxis = copyC;
         ml::CVec3::cross(copyD, norm, xAxis);
         axis = copyD;
@@ -408,7 +408,7 @@ extern "C" int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, co
     bool cond = false;
     float t;
     for (u32 i = 0; i < 3; i++) {
-        d.y = baseY + lbl_eu_80528178[i];
+        d.y = baseY + sVecMathBoxFaceOffsets[i];
         float dist2 = VecMath_ClosestPtSeg(a, b, d, &t, &closest);
         cond = dist2 <= R2;
         if (cond) break;

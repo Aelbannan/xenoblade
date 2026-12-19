@@ -584,7 +584,7 @@ extern "C" void func_800AC450(void* gmObj, unsigned long a, unsigned long b);
 extern u16 gCfNandRestoredEventFlag;
 // Fade/reset float pair written with the shared zero constant.
 extern float gmFieldCountdown;
-extern float lbl_eu_80663EDC;
+extern float sFieldResetFloat;
 
 // --- func_8007C8C8 imports ---
 extern u32 gCfTEventFrameCounter;

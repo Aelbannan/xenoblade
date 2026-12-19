@@ -12,7 +12,7 @@
 // Imported linker symbols (data).  At global scope MWCC does not mangle
 // variable names, so plain extern declarations emit the retail symbol.
 // ---------------------------------------------------------------------
-extern char*       lbl_eu_80662C98[2]; // voice path template pair (path, null)
+extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
 
 // ---------------------------------------------------------------
 // Imported functions from other TUs.  The retail symbol names are
@@ -76,7 +76,7 @@ extern "C" void attachOwner(cf::CCharVoice* voice, cf::CfObjectModel* owner)
 
         if (posType == 8) posType = 3;
 
-        char* vp = lbl_eu_80662C98[0];
+        char* vp = sVoicePathTemplates[0];
         voice->mFileNameLen = strlen(vp);
         strcpy(voice->mFileName, vp);
 
@@ -106,7 +106,7 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
     }
 
     // Copy the template and store its length.
-    char* src = lbl_eu_80662C98[0];
+    char* src = sVoicePathTemplates[0];
     *(u32*)(buffer + 0x20) = strlen(src);
     strcpy(buffer, src);
 
@@ -348,4 +348,4 @@ void cf::CVS_THREAD::voiceNoop()
 // .sdata2 (0x10): archive-voice coefficients (10.0, 40.0, 0.5) and the 0.0
 // silence level. Non-const decls (above) keep them as loads.
 __attribute__((aligned(8))) extern const char lbl_eu_805106A8[0x1C] = "snd/ahx/pc01/pc01_01_01.ahx";
-char* lbl_eu_80662C98[2] = { (char*)lbl_eu_805106A8, 0 };
+char* sVoicePathTemplates[2] = { (char*)lbl_eu_805106A8, 0 };

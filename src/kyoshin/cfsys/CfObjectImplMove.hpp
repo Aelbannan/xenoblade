@@ -272,9 +272,6 @@ void Warning(const char* file, int line, const char* fmt, ...);
 } // namespace db
 } // namespace nw4r
 
-// cf::CfGameManager::getPlayer(int) - extern "C" keeps MWCC from
-// re-mangling the pre-mangled retail name (CPartsChange.hpp convention).
-extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 
 // Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this pointer
 // (retail keeps the load), so the compiler must not elide it.

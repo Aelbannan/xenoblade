@@ -128,7 +128,7 @@ void CTitleAHelp::setNameText(char* arg) {
 void CTitleAHelp::layoutHelpRow(u8 arg) {
     if (mLayout == nullptr) return;
 
-    HelpRow* row = &lbl_eu_80533E60[arg];
+    HelpRow* row = &sTitleAHelpRowTable[arg];
     char buf1[0x20];
     char buf2[0x20];
 
@@ -257,16 +257,16 @@ void CTitleAHelp::setActive(u8 arg) {
 
 // Retail passes the shared name string plus the .sbss color pairs directly;
 // the four GXColorS10 scratch colors live in this TU's .sbss.
-CColorS10 lbl_eu_80664468(0xa8, 0x52, 0x08, 0x00);
-CColorS10 lbl_eu_80664470(0xa8, 0x52, 0x08, 0xff);
-CColorS10 lbl_eu_80664478(0x05, 0x80, 0xa6, 0x00);
-CColorS10 lbl_eu_80664480(0x05, 0x80, 0xa6, 0xff);
+CColorS10 sTitleAHelpTevColorA(0xa8, 0x52, 0x08, 0x00);
+CColorS10 sCTitleAHelpColorScratch(0xa8, 0x52, 0x08, 0xff);
+CColorS10 sTitleAPaneTevColorB(0x05, 0x80, 0xa6, 0x00);
+CColorS10 sTitleHelpTevColorAltB(0x05, 0x80, 0xa6, 0xff);
 void CTitleAHelp::applyPaneTevColors() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&lbl_eu_80664468, (const GXColorS10*)&lbl_eu_80664470);
+    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&sTitleAHelpTevColorA, (const GXColorS10*)&sCTitleAHelpColorScratch);
 }
 
 void CTitleAHelp::applyPaneTevColorsAlt() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&lbl_eu_80664478, (const GXColorS10*)&lbl_eu_80664480);
+    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&sTitleAPaneTevColorB, (const GXColorS10*)&sTitleHelpTevColorAltB);
 }
 
 void CTitleAHelp::stepOpenAnim() {

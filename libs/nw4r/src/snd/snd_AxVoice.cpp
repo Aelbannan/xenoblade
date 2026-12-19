@@ -11,7 +11,7 @@
 
 // Retail per-channel biquad coefficient provider objects. Indexed by the
 // raw biquad selector; NULL entries mean "no provider -> clear the filter".
-extern void* lbl_eu_80637C20[];
+extern void* sBiquadCoefProviderTable[];
 
 // IsNeedNextUpdate is a real const member declared in snd_AxVoice.h.
 namespace nw4r {
@@ -870,7 +870,7 @@ void nw4r::snd::detail::AxVoice::SetBiquad(u8 biquad, f32 value) {
 
     // Sequential availability checks clear the flag; either failure routes
     // to the "filter off" path.
-    void* pProvider = lbl_eu_80637C20[biquad];
+    void* pProvider = sBiquadCoefProviderTable[biquad];
     bool enable = true;
     if (biquad == 0) {
         enable = false;

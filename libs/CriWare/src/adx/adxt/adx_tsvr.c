@@ -485,7 +485,7 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
         tsvr->state = 6;
     }
 }
-extern u32 lbl_eu_805E26DC;
+extern u32 adxt_tlk_tick_count;
 
 /**
  * State 2 handler: prepare playback.
@@ -517,7 +517,7 @@ void adxt_stat_prep(ADXT_Tsvr* self) {
             if (self->flag_0x72 == 0) {
                 ADXRNA_SetPlaySw(rna, 1);
                 self->field_0x9C = 0;
-                self->field_0xA0 = lbl_eu_805E26DC;
+                self->field_0xA0 = adxt_tlk_tick_count;
             }
             self->state = 3;
         }

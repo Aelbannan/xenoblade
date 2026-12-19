@@ -2998,7 +2998,7 @@ extern "C" void CItem_openAreaEventBox(s32 kind, u32 row) {
     u32 item2 = ItemColByte(handle, "drop_rar", row);
     u32 item3 = ItemColByte(handle, "drop_spr", row);
     u32 mode = ItemColByte(handle, "named", row);
-    CItemFour* block = &lbl_eu_80573E18;
+    CItemFour* block = &sItemFourBlock;
     block->mCount = 0;
     // Retail computes the (mode == 2) boolean once (subi/cntlzw/srwi) and
     // reuses it in both the kind==2 and kind==3 branches.
@@ -3016,7 +3016,7 @@ extern "C" void CItem_openAreaEventBox(s32 kind, u32 row) {
 }
 
 void CItem_clearSharedBox() {
-    lbl_eu_80573EEC.mCount = 0;
+    sCItemFourSharedBlock.mCount = 0;
 }
 
 // Roll one item-box entry (type 1: fixed pick via CItem_rollForced, type 2:
@@ -3024,7 +3024,7 @@ void CItem_clearSharedBox() {
 // into the shared four-record block, gated on three non-zero BDAT columns
 // and a free slot. Returns whether the block's record count changed.
 extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row) {
-    CItemFour* blk = &lbl_eu_80573EEC;
+    CItemFour* blk = &sCItemFourSharedBlock;
     u32 oldCount = blk->mCount;
     if (oldCount >= 4) return 0;
     BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
@@ -3063,7 +3063,7 @@ extern "C" s32 CItem_createBoxContents(u32 id) {
         u32 v;
         u16 h[2];
     } t2;                   // 0x08
-    CItemFour* block = &lbl_eu_80573E18;
+    CItemFour* block = &sItemFourBlock;
     block->mCount = 0;
     CItemExt scratch;       // 0x20
     memset(&scratch, 0, 0x34);
@@ -3085,7 +3085,7 @@ extern "C" s32 CItem_createBoxContents(u32 id) {
             }
             // Tail re-materialises the block address from the global (retail
             // emits lis/addi pairs instead of reusing the cached pointer).
-            CItemFour* box = &lbl_eu_80573E18;
+            CItemFour* box = &sItemFourBlock;
             box->refreshFourRec();
             UIWin_CreateB4790Win(box, 0);
             return block->mCount != 0;
@@ -3305,5 +3305,5 @@ u32 cf::ItemDummyImpl::getSize() { return 8; }
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // Retail sinit_8015B9D8: the two shared CItemFour blocks have non-trivial
 // constructors, so the compiler emits this static initializer for them.
-CItemFour lbl_eu_80573E18;
-CItemFour lbl_eu_80573EEC;
+CItemFour sItemFourBlock;
+CItemFour sCItemFourSharedBlock;

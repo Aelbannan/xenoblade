@@ -61,12 +61,12 @@ void selectLodTexCoord(s32 value) {
 // ---------------------------------------------------------------------------
 
 // Panic message strings (nw4r asserts inside the texture loader).
-extern const char lbl_eu_8052CF10[];
-extern const char lbl_eu_8052CEF4[];
-extern const char lbl_eu_8052CF6C[];
-extern const char lbl_eu_8052CF50[];
-extern const char lbl_eu_80661E98[];
-extern const char lbl_eu_80661EA8[];
+extern const char sTexPaletteFileName[];
+extern const char sNw4rTexLoaderFileName[];
+extern const char sNw4rAssertTexLoaderMsg[];
+extern const char sSymbolMarkPanicFunc[];
+extern const char sNw4rPanicFileStr[];
+extern const char sPanicRefStr[];
 
 
 // reloadChildGxLights is a real LOD::LODG3dMgr member (UnkClass_8046D144.hpp).
@@ -170,7 +170,7 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
     v.x = 10000.0f;
     v.y = 10000.0f;
     v.z = 0.0f;
-    PSMTXMultVec(lbl_eu_80657FD8.m, &v, &v);
+    PSMTXMultVec(sLodFixedViewMatrix.m, &v, &v);
 
     sLodLightMask0 = obj->field_0x410;
     sLodLightMask1 = obj->field_0x69C;
@@ -339,8 +339,8 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         tex = nw4r::g3d::ResFile((void*)LodCurrentResFile).GetResTex(idxA);
     }
     if (tex.ptr() == NULL) {
-        nw4r::db::Panic(lbl_eu_8052CF10, 0x26, lbl_eu_8052CEF4,
-                        lbl_eu_80661E98, "ref");
+        nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName,
+                        sNw4rPanicFileStr, "ref");
     }
 
     GXTexObj texObj;
@@ -372,18 +372,18 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         u32 tlutName = (ciFmt == GX_TF_C14X2) ? 0x10 : 0;
 
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF6C, 0x2a, lbl_eu_8052CF50,
-                            lbl_eu_80661EA8, "ref");
+            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
+                            sPanicRefStr, "ref");
         }
         u16 numEntries = pltt.ref().numEntries;
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF6C, 0x2a, lbl_eu_8052CF50,
-                            lbl_eu_80661EA8, "ref");
+            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
+                            sPanicRefStr, "ref");
         }
         GXTlutFmt tlutFmt = pltt.ref().fmt;
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF6C, 0x2a, lbl_eu_8052CF50,
-                            lbl_eu_80661EA8, "ref");
+            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
+                            sPanicRefStr, "ref");
         }
 
         GXTlutObj tlutObj;

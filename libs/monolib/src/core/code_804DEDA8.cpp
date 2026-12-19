@@ -562,7 +562,7 @@ extern "C" s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 
 // array, the 0xC-byte node array and the element count.
 //
 // 0x14-stride schedule element: one per schedule key, chained into the global
-// priority list (lbl_eu_80665A30) and holding its own sorted list of 0xC-stride
+// priority list (sSchedElemArray) and holding its own sorted list of 0xC-stride
 // nodes, one per effect object (SchedElem_ClaimNode builds these lists).
 struct CSchedNodeC;
 struct CSchedElem14 {
@@ -581,7 +581,7 @@ struct CSchedNodeC {
     CEffectObj* mObj;   // 0x08
 };
 
-CSchedElem14* lbl_eu_80665A30;
+CSchedElem14* sSchedElemArray;
 CSchedElem14* spSchedElemArray;
 CSchedNodeC* spSchedNodeArray;
 s32 sSchedElemCount;
@@ -592,7 +592,7 @@ s32 sSchedNodeCount;
 // fits the region's max alloc size (else NULL). Records the count in
 // sSchedElemCount and clears the live counter first.
 extern "C" void SchedRes_AllocElemTables(u32 count) {
-    lbl_eu_80665A30 = 0;
+    sSchedElemArray = 0;
     u32 s1 = count * 0x14;
     if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.mHandle)) {
         spSchedElemArray =
@@ -614,7 +614,7 @@ extern "C" void SchedRes_AllocElemTables(u32 count) {
 // Release the schedule-resource arrays (element dtor).
 void __dt__804DF744() {
     CSchedElem14* p1 = spSchedElemArray;
-    lbl_eu_80665A30 = 0;
+    sSchedElemArray = 0;
     if (p1) {
         operator delete[](p1);
         spSchedElemArray = NULL;
@@ -713,13 +713,13 @@ struct EffObject {
 // Re-initialize the schedule resource tables: clear both element arrays and
 // reset the pool counters.
 void SchedRes_ReinitTables() {
-    lbl_eu_80665A30 = 0;
+    sSchedElemArray = 0;
     memset(spSchedElemArray, 0, (u32)sSchedElemCount * 0x14);
     memset(spSchedNodeArray, 0, (u32)sSchedElemCount * 0xC);
     sSchedNodeCount = 0;
 }
 
-void SchedRes_ClearLiveCount() { lbl_eu_80665A30 = 0; }
+void SchedRes_ClearLiveCount() { sSchedElemArray = 0; }
 
 static void SchedElem_BindFree(s32 i, CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta);
 static void SchedElem_AddNode(s32 i, s32 prio, CEffectObj* obj);
@@ -755,7 +755,7 @@ static void SchedElem_BindFree(s32 i, CSchedule* sched, s32 prio, CEffectObj* ob
     node->mNext = NULL;
     node->mPrio = prio;
     node->mObj = obj;
-    CSchedElem14* head = lbl_eu_80665A30;
+    CSchedElem14* head = sSchedElemArray;
     if (head != NULL) {
         CSchedElem14* cur = head;
         CSchedElem14* prev = NULL;
@@ -775,11 +775,11 @@ static void SchedElem_BindFree(s32 i, CSchedule* sched, s32 prio, CEffectObj* ob
             prev->mNext = elem;
         } else {
             elem->mNext = head;
-            lbl_eu_80665A30 = elem;
+            sSchedElemArray = elem;
         }
     } else {
         elem->mNext = NULL;
-        lbl_eu_80665A30 = elem;
+        sSchedElemArray = elem;
     }
     sSchedNodeCount++;
 }
@@ -2400,8 +2400,8 @@ void CSchedAnimItem::HsvToRgb(AnimVec3* out, const AnimVec3* hsv, f32 mul) {
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x80660038-0x80661748 (0x1710 = 5904B) zero-fill
-u8 lbl_eu_80660038[2880];
-u8 lbl_eu_80660B78[2880];
+u8 sGradSinTable[2880];
+u8 sCosTable[2880];
 CTexLoadCacheEntry sTexLoadCache[8];
 CScheduleItemPool sScheduleItemPool;
 CEffectPool sEffectPool;

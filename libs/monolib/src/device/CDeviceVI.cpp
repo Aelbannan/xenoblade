@@ -62,10 +62,10 @@ GXRenderModeObj* CDeviceVI::renderModes[] = {
     &GXMpal480Prog,
     &GXMpal480ProgSoft
 };
-// lbl_eu_8056BE38 at 0x40 (0x3C) - GXRenderMode-like table
+// sRenderModePalTable at 0x40 (0x3C) - GXRenderMode-like table
 // keep as u32 for dissolved retail bytes; header declares as u32[15]
 // will be reinterpreted via memcpy in updateMainRenderModeStruct
-extern "C" u32 lbl_eu_8056BE38[15] = {
+u32 sRenderModePalTable[15] = {
     0x00000004, 0x028001C8, 0x021E0013, 0x001002AA, 0x021E0000,
     0x00000001, 0x00000606, 0x06060606, 0x06060606, 0x06060606,
     0x06060606, 0x06060606, 0x06060808, 0x0A0C0A08, 0x08000000
@@ -364,7 +364,7 @@ bool CDeviceVI::updateMainRenderModeStruct(){
 
         bool isPal = VIGetTvFormat() == VI_TVFORMAT_PAL;
         if(isPal && temp != 2){
-            memcpy(&mMainRenderMode, lbl_eu_8056BE38, sizeof(GXRenderModeObj));
+            memcpy(&mMainRenderMode, sRenderModePalTable, sizeof(GXRenderModeObj));
         }else{
             GXAdjustForOverscan(&mBaseRenderMode, &mMainRenderMode, unk2A0.x, unk2A0.y);
         }

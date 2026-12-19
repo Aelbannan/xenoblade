@@ -30,8 +30,8 @@ struct CESinCosEntry {
     f32 value;
     f32 slope;
 };
-extern CESinCosEntry lbl_eu_80660038[360]; // sin table
-extern CESinCosEntry lbl_eu_80660B78[360]; // cos table
+extern CESinCosEntry sGradSinTable[360]; // sin table
+extern CESinCosEntry sCosTable[360]; // cos table
 
 
 // Uniform random in [0, 1).
@@ -48,7 +48,7 @@ static inline f32 sinTbl(f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    CESinCosEntry* entry = &lbl_eu_80660038[idx];
+    CESinCosEntry* entry = &sGradSinTable[idx];
     return entry->value + (deg - (f32)i) * entry->slope;
 }
 
@@ -59,7 +59,7 @@ static inline f32 cosTbl(f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    CESinCosEntry* entry = &lbl_eu_80660B78[idx];
+    CESinCosEntry* entry = &sCosTable[idx];
     return entry->value + (deg - (f32)i) * entry->slope;
 }
 

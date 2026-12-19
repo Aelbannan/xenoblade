@@ -1334,14 +1334,14 @@ struct CScnEnvLgtCtrlGrad16Entry {
 };
 
 // Panic assert strings referenced by scnLgtPushFogNone (retail .data symbols).
-extern char lbl_eu_8056EC00[];
-extern char lbl_eu_8056EBE0[];
+extern char sCScnEnvLgtCtrlFogPanicFile[];
+extern char sScnFogManFileName[];
 
 // Panic strings referenced by scnLgtPushFogView0 / scnLgtPushFogView1 (retail .data).
-extern char lbl_eu_8056EC60[];
-extern char lbl_eu_8056EC40[];
-extern char lbl_eu_8056EC30[];
-extern char lbl_eu_8056EC10[];
+extern char sScnFogColorFileName[];
+extern char sScnEnvLgtFogNameB[];
+extern char sScnFogManFileName2[];
+extern char sScnEnvLgtFogNameA[];
 
 // Panic strings referenced by scnLgtRefreshLightMan's fog block (retail .data).
 extern char sLgtAssertFile[];

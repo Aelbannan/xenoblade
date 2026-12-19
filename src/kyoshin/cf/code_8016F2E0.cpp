@@ -429,7 +429,7 @@ void runReloadMain(const ml::CVec3* pos) {
 
 // Weather column names read by updateReloadP1 for reload type 0, indexed by
 // the frame-count dispatch slot (the short literals land in .sdata2).
-const char* lbl_eu_80531068[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
+const char* sWeatherColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
 
 // Refreshes the reload param 1 global (sReloadParam1) from the field map list
 // BDAT when it is loaded; the column is selected by sReloadType (0 -> weather
@@ -440,7 +440,7 @@ static inline void readReloadParam1(void* bdat, u16 row) {
         u16 p = sReloadType;
         if (p == 0) {
             sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(
-                bdat, lbl_eu_80531068[(u16)CfT_DispatchFrameCounts()], row));
+                bdat, sWeatherColumnNames[(u16)CfT_DispatchFrameCounts()], row));
         } else if (p == 1) {
             sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(bdat, "wind_WA", row));
         } else if (p == 2) {

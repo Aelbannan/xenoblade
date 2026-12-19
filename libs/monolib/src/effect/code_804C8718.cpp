@@ -81,7 +81,7 @@ struct EffectRoot {
 // Registered-effect list used by the render passes: one node type is shared by
 // both levels. Outer nodes chain by 0x00 with the child list head at 0x04;
 // inner nodes chain by 0x00 with the effect object at 0x08.
-// lbl_eu_80665A30 is the outer head.
+// sSchedElemArray is the outer head.
 struct EffectListNode {
     EffectListNode* next;       // 0x00
     EffectListNode* field_0x04; // 0x04 (child list head on outer nodes)
@@ -236,7 +236,7 @@ void SchedList_FindBoth(CScn* scene);
 
 struct CScnRootEnv;
 extern CScnRootEnv* sActiveSceneRoot;
-extern bool lbl_eu_80663B3C; // scene-is-active-root flag (bool store: cntlzw/srwi)
+extern bool sSceneIsActiveRoot; // scene-is-active-root flag (bool store: cntlzw/srwi)
 extern const GXColor sEffectAmbientColor;
 
 // u16 -> float.
@@ -288,7 +288,7 @@ u32 SchedItem_AllocPool(u32 p, u32 size);
 u32 SchedFx_AllocPool(u32 p, u32 size);
 u32 SchedRes_FindEntryValue(u32* outC, CScheduleEntryData** out8, u32 a, u32 c);
 
-extern EffectListNode* lbl_eu_80665A30;
+extern EffectListNode* sSchedElemArray;
 // Only the two mixed float/double expressions below still need the named pool
 // slots; writing a float literal there makes MWCC emit an extra 0.0/1.0 double.
 
@@ -601,7 +601,7 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
             if (a != 0 && b != 0) {
                 SchedRes_ReinitTables();
                 SchedList_FindBoth((CScn*)scene);
-                lbl_eu_80663B3C = (scene == sActiveSceneRoot);
+                sSceneIsActiveRoot = (scene == sActiveSceneRoot);
                 DbgCopyCamProj(&self->field_0x08, scene);
                 f32 h = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->efbHeight);
                 f32 w = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->fbWidth);
@@ -618,12 +618,12 @@ extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
 // then run EffRender_PassBase over every registered effect.
 void EffRender_PassFirst(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
-    if (lbl_eu_80665A30 == 0) return;
+    if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
     DbgPushPerspective(&root->field_0x08);
     EffectListNode* c;
     EffectListNode* n;
-    for (n = lbl_eu_80665A30; n != 0; n = n->next) {
+    for (n = sSchedElemArray; n != 0; n = n->next) {
         for (c = n->field_0x04; c != 0; c = c->next) {
             EffRender_PassBase(c->obj);
         }
@@ -649,12 +649,12 @@ void EffRender_PassBase(EffectRoot* root) {
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
 extern "C" void EffRender_PassFilteredA(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
-    if (lbl_eu_80665A30 == 0) return;
+    if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
-    for (n = lbl_eu_80665A30; n != 0; n = n->next) {
+    for (n = sSchedElemArray; n != 0; n = n->next) {
         if (n->field_0x10 == 0) continue;
         for (c = n->field_0x04; c != 0; c = c->next) {
             (c->obj)->EffRender_PassNoHide();
@@ -668,12 +668,12 @@ extern "C" void EffRender_PassFilteredA(EffectRoot* root) {
 // first, orthographic at 0x08 last).
 void EffRender_PassSecond(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
-    if (lbl_eu_80665A30 == 0) return;
+    if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
-    for (n = lbl_eu_80665A30; n != 0; n = n->next) {
+    for (n = sSchedElemArray; n != 0; n = n->next) {
         for (c = n->field_0x04; c != 0; c = c->next) {
             EffRender_PassFlag5(c->obj);
         }
@@ -697,12 +697,12 @@ void EffRender_PassFlag5(EffectRoot* root) {
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
 extern "C" void EffRender_PassFilteredB(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
-    if (lbl_eu_80665A30 == 0) return;
+    if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(&root->field_0x48);
     EffectListNode* c;
     EffectListNode* n;
-    for (n = lbl_eu_80665A30; n != 0; n = n->next) {
+    for (n = sSchedElemArray; n != 0; n = n->next) {
         if (n->field_0x10 == 0) continue;
         for (c = n->field_0x04; c != 0; c = c->next) {
             (c->obj)->EffRender_PassHideSet();

@@ -20,17 +20,17 @@ struct CArtsSelectSrc {
 
 // Returned singleton object backing ArtsSelect_GetContainer's accessor.
 // Sized to land in normal .bss (not SDA) so its address materializes as lis+addi.
-u8 lbl_eu_80574090[0x1708];
-s8 lbl_eu_806642C8;
+u8 sArtsContainerStorage[0x1708];
+s8 sArtsContainerInitFlag;
 cf::CfMapObjList* cf::CfMapObjList::spInstance;
 
 /* One-time init guard: set the SDA flag on first call, then hand out the
    singleton object's address. Sign-extension in retail matches a signed byte. */
 void* ArtsSelect_GetContainer(void) {
-    if (lbl_eu_806642C8 == 0) {
-        lbl_eu_806642C8 = 1;
+    if (sArtsContainerInitFlag == 0) {
+        sArtsContainerInitFlag = 1;
     }
-    return &lbl_eu_80574090;
+    return &sArtsContainerStorage;
 }
 
 /* Clears the whole arts-select container: all 16 hash buckets (46 slots of

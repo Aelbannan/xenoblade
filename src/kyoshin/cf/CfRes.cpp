@@ -1305,7 +1305,7 @@ void CfRes_vcall38(void* self) {
 
 
 // CfRes_stripExtension: copy src into dest, then strip the file extension: scan
-// backward from the end of the string for the last '.' (the lbl_eu_80661A40
+// backward from the end of the string for the last '.' (the sExtSeparatorChar
 // key) and cut everything from it onward so only the bare name remains.
 // Returns 1 when an extension was removed, 0 when the string is empty, has
 // no '.', or the '.' sits at index 0.

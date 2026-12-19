@@ -2692,7 +2692,7 @@ u32 EvtSeqIsSlotIndexFour() {
 void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {
     // Filename-strip + byte cipher. The path's file portion is copied into a
     // local key buffer with its extension stripped (searching for the
-    // lbl_eu_806623C0 marker), then `buf`'s data area
+    // sDotExtStr marker), then `buf`'s data area
     // (buf[0 .. buf->field_0x10 + 0x800)) is XOR-encrypted byte by byte:
     // byte = seed ^ ~(byte ^ key[keyIdx]), seed++ per byte; keyIdx wraps at
     // the key length (and at 256). The first 132 bytes go through a fixed
@@ -2722,11 +2722,11 @@ void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {
     if (extLen == 0) {
         extOff = -1;
     } else {
-        dotLen = strlen(lbl_eu_806623C0);
+        dotLen = strlen(sDotExtStr);
         p = (nameBuf - 1) + extLen;
         pEnd = nameBuf - 1;
         while (p != pEnd) {
-            if (strncmp(p, lbl_eu_806623C0, dotLen) == 0) {
+            if (strncmp(p, sDotExtStr, dotLen) == 0) {
                 extOff = (int)(p - nameBuf);
                 goto found_ext;
             }

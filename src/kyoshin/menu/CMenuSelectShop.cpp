@@ -107,7 +107,7 @@ void CMenuSelectShop::Term() {
     mSelShop.teardownShopWin();
     mCursor.cleanup();
     mMemRegion.deleteRegion();
-    lbl_eu_806642E8 = 0;
+    spCMenuSelectShopInstance = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -292,19 +292,19 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
 // `parent`. Returns 0 when the singleton already exists.
 // ---------------------------------------------------------------------------
 CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id) {
-    if (lbl_eu_806642E8 != 0)
+    if (spCMenuSelectShopInstance != 0)
         return 0;
 
     CMenuSelectShop* obj =
         new (CWorkThreadSystem::getWorkMem())
             CMenuSelectShop(pScene, id);
-    lbl_eu_806642E8 = (u32)obj;
+    spCMenuSelectShopInstance = (u32)obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
-    return (CMenuSelectShop*)lbl_eu_806642E8;
+    return (CMenuSelectShop*)spCMenuSelectShopInstance;
 }
 
-u32 ShopSel_GetSingleton() { return (u32)lbl_eu_806642E8; }
+u32 ShopSel_GetSingleton() { return (u32)spCMenuSelectShopInstance; }
 
 // .sbss singleton; retail's slice is 8 bytes (pad word keeps the size).
-u32 lbl_eu_806642E8 = 0;
+u32 spCMenuSelectShopInstance = 0;
 u32 selectShop_sbss_padEC = 0;

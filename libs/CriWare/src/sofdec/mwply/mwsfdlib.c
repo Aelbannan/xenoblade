@@ -129,10 +129,10 @@ typedef struct {
 /* External symbols                                                    */
 /* ------------------------------------------------------------------ */
 
-extern MWSFDGlobal lbl_eu_805FF398;
-extern MWSFDLibWork lbl_eu_805FF3A8;
+extern MWSFDGlobal mwsfd_global;
+extern MWSFDLibWork sMwsfdLibWork;
 
-extern u32 lbl_eu_806029F4;
+extern u32 mwsfd_tick_count_b;
 extern MWSFDSfxPrmTbl lbl_eu_8051AAA8;
 extern MWSFDTraceRec sTraceInitSfdFx;
 
@@ -176,14 +176,14 @@ void MWSFLIB_SfdErrFunc(u32 hndl, u32 err);
 /* Functions (in retail address order)                                 */
 /* ------------------------------------------------------------------ */
 
-void* MWSFLIB_GetLibWorkPtr(void) { return &lbl_eu_805FF3A8; }
+void* MWSFLIB_GetLibWorkPtr(void) { return &sMwsfdLibWork; }
 
 void mwsflib_LscErrFunc(void* context, int code) { MWSFSVM_Error((const char*)code); }
 
 /* Initialize the Sofdec movie playback system. Called once (refcounted via
  * the control block); the prm supplies the frame rate and SFD init fields. */
 void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
-    MWSFDGlobal* g = &lbl_eu_805FF398;
+    MWSFDGlobal* g = &mwsfd_global;
     MWSFDSfxPrmTbl* tbl = &lbl_eu_8051AAA8;
     MWSFDINITPRM initPrm;
     s32 v;
@@ -222,7 +222,7 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
             MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
         }
         mwsflib_InitLibWork(pInit);
-        lbl_eu_806029F4 = 0;
+        mwsfd_tick_count_b = 0;
         v = (s32)(tbl->f_320 * initPrm.fps + tbl->f_31C);
         if (mwPlySfdInit((void*)v) != 0) {
             MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
@@ -247,7 +247,7 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
 }
 
 void mwsflib_InitLibWork(MWSFDINITPRM *prm) {
-    MWSFDLibWork *w = &lbl_eu_805FF3A8;
+    MWSFDLibWork *w = &sMwsfdLibWork;
     memset(w, 0, 0x34F8);
     MWSFSVR_SetMwsfdSvrFlg(0);
     w->_5C = 0;
@@ -269,17 +269,17 @@ void mwsflib_InitLibWork(MWSFDINITPRM *prm) {
 }
 
 u32 MWSFD_GetUsePicUsr(void) {
-    return lbl_eu_805FF3A8.usePicUsr;
+    return sMwsfdLibWork.usePicUsr;
 }
 
 u32 MWSFD_GetPauseBdr(void) {
-    return lbl_eu_805FF3A8.pauseBdr;
+    return sMwsfdLibWork.pauseBdr;
 }
 
 u32 MWSFLIB_SetErrCode(u32 code) {
     u32 lz = __cntlzw(code);
     u32 bit = (lz >> 5) & 1;
-    lbl_eu_805FF3A8.errCode = code;
+    sMwsfdLibWork.errCode = code;
     return code & ~(0 - bit);
 }
 
@@ -301,11 +301,11 @@ s32 mwPlySfdInit(void* self) {
         return -1;
     }
     if (criware_803C0D94(0, MWSFLIB_SfdErrFunc, 0) != 0) {
-        lbl_eu_805FF3A8.errCode = -303;
+        sMwsfdLibWork.errCode = -303;
         return -303;
     }
     if (fn_803C3320(&cfg) != 0) {
-        lbl_eu_805FF3A8.errCode = -301;
+        sMwsfdLibWork.errCode = -301;
         return -301;
     }
     return 0;
@@ -314,7 +314,7 @@ s32 mwPlySfdInit(void* self) {
 /* SFD error callback: records the error in the ring buffer and formats a
  * message (per error code) for the SVM error hook. */
 void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
-    MWSFDGlobal* g = &lbl_eu_805FF398;
+    MWSFDGlobal* g = &mwsfd_global;
     MWSFDHndl* h = (MWSFDHndl*)hndl;
     u32 c;
     void* sfdhn;

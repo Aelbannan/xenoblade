@@ -11,7 +11,7 @@ struct HelpRow {
     u16 cell[7];
 };
 
-extern HelpRow lbl_eu_80533E60[];
+extern HelpRow sTitleAHelpRowTable[];
 
 // Global (retail-unmangled) helper returning the UI layout resource accessor.
 

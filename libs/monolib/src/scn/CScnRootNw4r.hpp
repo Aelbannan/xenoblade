@@ -92,8 +92,8 @@ bool FogManIsFogEnabled(CScnFogMan* self);
 
 
 // Panic strings for the ScnGroup bounds check (same file/format as CScnMem).
-extern char lbl_eu_8056E720[];
-extern char lbl_eu_8056E6F8[];
+extern char sCScnRootNw4rFilePath[];
+extern char sNw4rAssertGroupChildIdxMsg[];
 
 // Bloom post-effect owned at CScnRootNw4r::field_0x14.
 class CScnBloomView;

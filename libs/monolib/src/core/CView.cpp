@@ -37,16 +37,12 @@ void render__10CViewFrameFv(CViewFrame* frame);
 // lbl_eu_8056B6CC and the __RTTI__ typeinfos to lbl_eu_80663588 / 80663590 /
 // 80663580.
 //
-// NOTE: data_vtables.hpp is NOT included here. Under this TU's flags
-// (-ipa file -RTTI on, set in configure.py) the header's global-scope
-// `extern "C" void* __RTTI__10IWorkEvent` / `__RTTI__11CWorkThread` collide
-// with MWCC's RTTI name table once CDeviceBase.hpp's inline ctor is in scope
-// (MWCC error 10322 "illegal name overloading"); CProc/CProcRoot/CTaskManager
-// avoid it with -RTTI off, which this TU cannot use. The same C-linkage
-// symbols are declared inside a namespace instead (MWCC does not mangle
-// extern "C" names, so the emitted reloc name is still exactly
-// `__RTTI__10IWorkEvent` / `__RTTI__11CWorkThread`), and the remaining
-// function externs are declared locally.
+// Under this TU's flags (-ipa file -RTTI on) global-scope
+// `extern "C" void* __RTTI__10IWorkEvent` / `__RTTI__11CWorkThread`
+// declarations collide with MWCC's RTTI name table once CDeviceBase.hpp's
+// inline ctor is in scope (MWCC error 10322 "illegal name overloading"), so
+// they are declared inside a namespace (MWCC does not mangle extern "C"
+// names; the emitted reloc name is unchanged).
 namespace RTTIExterns {
 extern "C" void* __RTTI__10IWorkEvent;
 extern "C" void* __RTTI__11CWorkThread;

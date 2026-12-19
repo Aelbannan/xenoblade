@@ -13,7 +13,7 @@ extern void ADXCRS_Unlock(void);
 extern void ADXERR_CallErrFunc1_(const char*);
 extern const char adxt_mes[];
 
-extern u8 lbl_eu_805E26E8[];
+extern u8 adxt_handle_table[];
 
 extern void ADXSTM_ReleaseFileNw(void*);
 extern void ADXSTM_SetBufSize(void*, u32, u32);
@@ -60,13 +60,13 @@ extern void ADXRNA_SetTransSw(void*, s32);
 extern void ADXRNA_SetPlaySw(void*, s32);
 extern void ADXRNA_SetOutVol(void*, s32);
 extern void ADXRNA_SetOutPan(void*, s32, s32);
-extern u32 lbl_eu_805E26D4;
+extern u32 adxt_default_pan_disabled;
 extern void ADXRNA_ExecServer(void);
 extern u32 ADXT_ExecHndl(void*);
 extern void SJ_SplitChunk(void*, u32, void*, void*);
 extern u32 __cvt_fp2unsigned(float);
-extern u32 lbl_eu_805E26DC;
-extern void (*lbl_eu_805E4F20)();
+extern u32 adxt_tlk_tick_count;
+extern void (*ahxlink_detach_fn)();
 extern void (*ADXT_DestroyFunc)(void*);
 extern u32 ADXT_TimeGuard[2];
 extern u32 ADXT_DefSvrFreq;
@@ -91,7 +91,7 @@ void* adxt_Create(s32 numChan, void* work, s32 workEnd);
 /* Signed-int -> float conversions are plain casts; MWCC emits its own
  * conversion constant. */
 
-/* Full adxt handle (0xC4 bytes, table at lbl_eu_805E26E8) */
+/* Full adxt handle (0xC4 bytes, table at adxt_handle_table) */
 
 typedef struct SJ_CHUNK_ {
     u8* ptr;
@@ -124,7 +124,7 @@ void* adxt_Create(s32 numChan, void* work, s32 workEnd) {
         return NULL;
     }
     {
-        ADXT_OBJ_* tbl = (ADXT_OBJ_*)lbl_eu_805E26E8;
+        ADXT_OBJ_* tbl = (ADXT_OBJ_*)adxt_handle_table;
         for (idx = 0; idx < 16; idx++) {
             if ((s8)tbl[idx].active == 0) {
                 break;
@@ -243,7 +243,7 @@ void adxt_Destroy(void* self) {
     }
     {
         /* u32-local copy keeps the @ha base out of r3 like retail */
-        u32 fn = *(u32*)&lbl_eu_805E4F20;
+        u32 fn = *(u32*)&ahxlink_detach_fn;
         if (fn != 0) {
             ((void (*)(void))fn)();
         }
@@ -342,7 +342,7 @@ void ADXT_DestroyAll() {
     s32 i;
     u8* p;
     ADXCRS_Enter();
-    p = lbl_eu_805E26E8;
+    p = adxt_handle_table;
     for (i = 0; i < 16; i++) {
         if ((s8)*p == 1) {
             adxt_Destroy(p);
@@ -372,7 +372,7 @@ void adxt_start_sj(ADXT_OBJ_* self, void* sj) {
     self->f90 = (u32)-1;
     self->time = 0;
     self->fA4 = 0;
-    self->tick = lbl_eu_805E26DC;
+    self->tick = adxt_tlk_tick_count;
     self->lpStartOfs = 0;
     if ((s8)((u8*)self)[2] == 4) {
         ADXCRS_Enter();
@@ -551,7 +551,7 @@ void adxt_GetTime(void* self_, u32* time, u32* sfreq) {
         /* decode-ahead extrapolation against the server clock */
         if ((s8)self[0x72] == 0) {
             *time = *(u32*)(self + 0x9C) +
-                    (lbl_eu_805E26DC - *(u32*)(self + 0xA0)) * 100;
+                    (adxt_tlk_tick_count - *(u32*)(self + 0xA0)) * 100;
         } else {
             *time = *(u32*)(self + 0x9C);
         }
@@ -571,7 +571,7 @@ void adxt_GetTime(void* self_, u32* time, u32* sfreq) {
             *(u32*)(self + 0x9C) = __cvt_fp2unsigned(
                 (f32)(s32)(ADXT_SvrFreqTable[0].u) *
                 ((f32)(s32)(time2) / (f32)(s32)(sfreq2)));
-            *(u32*)(self + 0xA0) = lbl_eu_805E26DC;
+            *(u32*)(self + 0xA0) = adxt_tlk_tick_count;
         }
     } else if ((s8)((u8*)self)[1] == 5) {
         /* note: locals here are intentionally spilled to stack in retail */
@@ -679,7 +679,7 @@ void adxt_SetOutPan(ADXT_OBJ_* self, s32 ch, s32 pan) {
     } else {
         defpan = 0;
     }
-    if (lbl_eu_805E26D4 == 0) {
+    if (adxt_default_pan_disabled == 0) {
         if (pan == -128) {
             if ((s32)ADXSJD_GetNumChan(*(void**)((u8*)self + 4)) == 2) {
                 outpan = (ch == 0) ? -15 : 15;
@@ -860,7 +860,7 @@ void adxt_ExecServer(void) {
     }
     ADXSJD_ExecServer();
     ADXT_TimeGuard[1] = 2;
-    p = lbl_eu_805E26E8;
+    p = adxt_handle_table;
     for (i = 0; i < 16; i++) {
         if ((s8)*p == 1) {
             ADXT_ExecHndl(p);
@@ -1015,11 +1015,11 @@ void adxt_Pause(ADXT_OBJ_* self, int pause) {
         if ((s8)((u8*)self)[0x72] == 0) {
             ADXRNA_SetPlaySw(rna, 1);
             ((u8*)self)[0x73] = 0;
-            self->tick = lbl_eu_805E26DC;
+            self->tick = adxt_tlk_tick_count;
         }
     } else {
         ADXRNA_SetPlaySw(self->rna, 1);
-        self->tick = lbl_eu_805E26DC;
+        self->tick = adxt_tlk_tick_count;
     }
 update_time:
     /* refresh the sample-position estimate against the server clock */
@@ -1075,7 +1075,7 @@ s32 ADXT_DiscardSmpl(ADXT_OBJ_* self, u32 num) {
         ADXT_TimeGuard[0] = savedLock;
         self->time = __cvt_fp2unsigned(
             (float)(s32)time / (float)(s32)sfreq * (float)(s32)ADXT_SvrFreqTable[0].u);
-        self->tick = lbl_eu_805E26DC;
+        self->tick = adxt_tlk_tick_count;
     }
     ADXCRS_Leave();
     return result;
@@ -1199,7 +1199,7 @@ s32 ADXT_InsertSilence(void* self, s32 ch, s32 smpl) {
 /* .bss: reverse retail order for MWCC emission. */
 ADXT_F32U32_ ADXT_SvrFreqTable[0x12];
 void (*ADXT_DestroyFunc)(void*);
-void (*lbl_eu_805E4F20)();
+void (*ahxlink_detach_fn)();
 u32 ADXT_SvrFreq;
 u32 ADXT_DefSvrFreq;
 u32 ADXT_TimeGuard[2];

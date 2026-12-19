@@ -8029,7 +8029,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         s32 chosen = 0;                                // r15
         s32 i = 0;                                     // r17 start index
         s32 f15F0 = acc->unk15F0;              // lwz r0,0x15f0(r24)
-        if ((f15F0 != 2 && f15F0 != 0) || lbl_eu_80573EEC.mCount >= 4) {
+        if ((f15F0 != 2 && f15F0 != 0) || sCItemFourSharedBlock.mCount >= 4) {
             i = 3;                                     // .L_800F2F00
         }
         if ((s32)(acc->CActorParam_getActorLevel() - pc->CActorParam_getActorLevel()) > 10) i = 5;   // subf; cmpwi 0xa
@@ -8735,7 +8735,7 @@ void cf::CBattleManager::refreshChainEnum() {
 // Checks various battle state flags and performs cleanup.
 void cf::CBattleManager::onActorsEmpty() {
     struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
-    if (lbl_eu_80573EEC.mCount == 0) return;
+    if (sCItemFourSharedBlock.mCount == 0) return;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
         if (!cf::CfGameManager::getInstance()->checkFlags_48000()) {
@@ -8751,7 +8751,7 @@ void cf::CBattleManager::onActorsEmpty() {
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {
-                        UIWin_CreateB4790Win((u32)(uintptr_t)&lbl_eu_80573EEC, 0);
+                        UIWin_CreateB4790Win((u32)(uintptr_t)&sCItemFourSharedBlock, 0);
 
                         CItem_clearSharedBox();
 

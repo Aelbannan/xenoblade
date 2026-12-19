@@ -3,8 +3,8 @@
 #include "monolib/core/CProcRoot.hpp"
 
 // CLibVM login/logout callbacks, set via CLibVM::setCallbacks().
-extern void (*lbl_eu_80665724)();
-extern void (*lbl_eu_80665728)();
+extern void (*sLibVmLoginCallback)();
+extern void (*sCLibVMLogoutCallback)();
 
 CLibVM::CLibVM(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 0) {
     spInstance = this;
@@ -59,13 +59,13 @@ merged:
 }
 
 void CLibVM::setCallbacks(void (*pLogin)(), void (*pLogout)()) {
-    lbl_eu_80665724 = pLogin;
-    lbl_eu_80665728 = pLogout;
+    sLibVmLoginCallback = pLogin;
+    sCLibVMLogoutCallback = pLogout;
 }
 
 bool CLibVM::wkStandbyLogin() {
     if (CDeviceGX::isInitialized()) {
-        if (lbl_eu_80665724) lbl_eu_80665724();
+        if (sLibVmLoginCallback) sLibVmLoginCallback();
         return CWorkThread::wkStandbyLogin();
     }
     return false;
@@ -73,11 +73,11 @@ bool CLibVM::wkStandbyLogin() {
 
 bool CLibVM::wkStandbyLogout() {
     if (mChildren.empty() && CProcRoot::getInstance() == nullptr) {
-        if (lbl_eu_80665728) lbl_eu_80665728();
+        if (sCLibVMLogoutCallback) sCLibVMLogoutCallback();
         return CWorkThread::wkStandbyLogout();
     }
     return false;
 }
-void (*lbl_eu_80665724)();   // +4
-void (*lbl_eu_80665728)();   // +8
+void (*sLibVmLoginCallback)();   // +4
+void (*sCLibVMLogoutCallback)();   // +8
 void (*lbl_eu_8066572C)();   // +0xC (2nd word of the 8B retail 80665728 label)

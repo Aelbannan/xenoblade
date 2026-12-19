@@ -62,7 +62,7 @@ struct CArcItemDestroyHook {
 
 // Work-system singleton pointer (.sbss).
 // Pack work-memory region handle (.sdata) and pack string table (.rodata).
-extern u32 lbl_eu_80663BC8[2];
+extern u32 sWorkPackMemHandle[2];
 extern const char lbl_eu_80524714[];
 
 
@@ -277,8 +277,8 @@ bool CWorkSystemPack::wkStandbyLogin() {
         node = node->mNext;
     }
 
-    if (lbl_eu_80663BC8[0] == 0xFFFFFFFF) {
-        lbl_eu_80663BC8[0] = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), 0x12000, lbl_eu_80524714);
+    if (sWorkPackMemHandle[0] == 0xFFFFFFFF) {
+        sWorkPackMemHandle[0] = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), 0x12000, lbl_eu_80524714);
     }
 
     PackItemListNode* pnode = mPackList.mStartNodePtr->mNext;
@@ -324,7 +324,7 @@ bool CWorkSystemPack::wkStandbyLogout() {
     mArcList.destroyList();
     mPackList.destroyList();
 
-    mtl::MemManager::erase(lbl_eu_80663BC8[0]);
+    mtl::MemManager::erase(sWorkPackMemHandle[0]);
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogout();
 }
 
@@ -421,7 +421,7 @@ void CWorkSystemPack::wkUpdate() {
 }
 
 // [.sdata] 0x80663BC8-0x80663BD0 (8B): pack work-memory region handle.
-extern "C" u32 lbl_eu_80663BC8[2] = { 0xFFFFFFFF, 0x00000000 };
+u32 sWorkPackMemHandle[2] = { 0xFFFFFFFF, 0x00000000 };
 
 // [.sbss] 0x80665A10-0x80665A20 (16B).
 CWorkSystemPack* sWorkSystemPackInstance;

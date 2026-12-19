@@ -23,9 +23,9 @@ struct MPFDrawVtC_2 {
 // .sdata2 constants / bitmask-table pointer / warning strings referenced by
 // mpfCullMarkLayers (retail names kept so the relocs match).
 extern const f32 lbl_eu_8066A864;
-extern const f32 lbl_eu_80665880;
-extern const f32 lbl_eu_80665884;
-extern u32* lbl_eu_80665864;
+extern const f32 sBillboardProbeScaleA;
+extern const f32 sBillboardProbeScaleB;
+extern u32* sMpfDispListBitMaskTable;
 
 struct UnkSceneDataObj;
 

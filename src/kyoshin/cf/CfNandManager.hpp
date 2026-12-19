@@ -333,7 +333,7 @@ struct CfNandSaveBuf {
 
 // 0x80-stride per-player table whose entry address is written into pushed
 // events by NandTitleFile (.data).
-extern u8 lbl_eu_80576AC0[];
+extern u8 sNandDirEntryBuffer[];
 
 // --- imports used only by NandPackEntry ---
 extern "C" void KizunagramPackChart(u8* dst, const u8* src);   // kizuna compaction

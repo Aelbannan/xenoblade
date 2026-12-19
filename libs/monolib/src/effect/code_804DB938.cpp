@@ -24,8 +24,8 @@ struct CESinCosEntry {
 };
 
 extern "C" {
-extern CESinCosEntry lbl_eu_80660038[360]; // sin table
-extern CESinCosEntry lbl_eu_80660B78[360]; // cos table
+extern CESinCosEntry sGradSinTable[360]; // sin table
+extern CESinCosEntry sCosTable[360]; // cos table
 }
 
 // Retail sdata2 literal (named from the EU map): the zero comparison must
@@ -47,8 +47,8 @@ static void CERotTrigIdxFirst(Mtx m, f32 rad, char axis) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, axis);
 }
@@ -63,8 +63,8 @@ static void CERotTrigIdxFirstZ(Mtx m, f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, 'z');
 }
@@ -79,8 +79,8 @@ static void CERotTrigIdxFirstY(Mtx m, f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, 'y');
 }
@@ -95,8 +95,8 @@ static void CERotTrigIdxFirstX(Mtx m, f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, 'x');
 }
@@ -326,8 +326,8 @@ void CERotXMatrix(Mtx mtx, f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(mtx, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, 'x');
 }
@@ -342,8 +342,8 @@ static void CERotTrigY(Mtx m, f32 rad) {
     if (idx < 0) {
         idx += 360;
     }
-    const CESinCosEntry* cosE = &lbl_eu_80660B78[idx];
-    const CESinCosEntry* sinE = &lbl_eu_80660038[idx];
+    const CESinCosEntry* cosE = &sCosTable[idx];
+    const CESinCosEntry* sinE = &sGradSinTable[idx];
     PSMTXRotTrig(m, frac * sinE->delta + sinE->value,
                  frac * cosE->delta + cosE->value, 'y');
 }
@@ -400,17 +400,17 @@ void CEBuildSinCos(void) {
     f32 prevCos;
     int i;
     for (i = 0; i < 360; i++) {
-        lbl_eu_80660038[i].value = (f32)sin(0.017453292f * (f32)i);
-        lbl_eu_80660B78[i].value = (f32)cos(0.017453292f * (f32)i);
+        sGradSinTable[i].value = (f32)sin(0.017453292f * (f32)i);
+        sCosTable[i].value = (f32)cos(0.017453292f * (f32)i);
         if (i != 0) {
-            lbl_eu_80660038[i - 1].delta = lbl_eu_80660038[i].value - prevSin;
-            lbl_eu_80660B78[i - 1].delta = lbl_eu_80660B78[i].value - prevCos;
+            sGradSinTable[i - 1].delta = sGradSinTable[i].value - prevSin;
+            sCosTable[i - 1].delta = sCosTable[i].value - prevCos;
         }
-        prevSin = lbl_eu_80660038[i].value;
-        prevCos = lbl_eu_80660B78[i].value;
+        prevSin = sGradSinTable[i].value;
+        prevCos = sCosTable[i].value;
     }
-    lbl_eu_80660038[359].delta = lbl_eu_80660038[0].value - prevSin;
-    lbl_eu_80660B78[359].delta = lbl_eu_80660B78[0].value - prevCos;
+    sGradSinTable[359].delta = sGradSinTable[0].value - prevSin;
+    sCosTable[359].delta = sCosTable[0].value - prevCos;
 }
 
 // ---------------------------------------------------------------------------

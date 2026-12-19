@@ -12,4 +12,4 @@ class CBaseCur;
 // isPaneVisible is declared once in kyoshin/CQuestWindow_Pane.hpp.
 
 
-extern const char* lbl_eu_80534828[];
+extern const char* sCurPaneNameTable[];

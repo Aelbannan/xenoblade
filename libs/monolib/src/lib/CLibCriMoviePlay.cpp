@@ -17,10 +17,10 @@ using namespace ml;
 
 // CRI Sofdec player API (mwPly*) declarations live in CLibCriMoviePlay.hpp.
 
-// Singleton instance pointer (sbss: lbl_eu_806656E0). Alias keeps the human
+// Singleton instance pointer (sbss: spCLibCriMoviePlayInstance). Alias keeps the human
 // name in source while MWCC emits the retail linker symbol.
-#define sInstance lbl_eu_806656E0
-CLibCriMoviePlay* lbl_eu_806656E0 = nullptr;
+#define sInstance spCLibCriMoviePlayInstance
+CLibCriMoviePlay* spCLibCriMoviePlayInstance = nullptr;
 
 
 // External globals from sdata2

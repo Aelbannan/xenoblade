@@ -175,8 +175,8 @@ struct CActParamAnimGameListNode {
 extern const float lbl_eu_80666040;   // sdata2: 0.0f (field4F8 initializer)
 extern const float lbl_eu_80666044;   // sdata2: 1.0f (field500 / field508 initializer)
 extern const float lbl_eu_80666048;   // sdata2: field50C / field504 initializer
-extern const float lbl_eu_806619FC;   // sdata2: normal-refine scale (refineHitNorm)
-extern const float lbl_eu_806619F8;   // sdata2: step-contact radius (probeGroundAt)
+extern const float sRefineHitNormScale;   // sdata2: normal-refine scale (refineHitNorm)
+extern const float sStepContactRadius;   // sdata2: step-contact radius (probeGroundAt)
 // sEneColiProbe is declared once in monolib/coli/code_804B2FF0.hpp.
 
 // C++-mangled retail helper (actor id -> action source), used by

@@ -298,7 +298,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
 extern "C" __declspec(align(4)) const char lbl_eu_8052481C[0x14] = "JUspA\0JUhead\0move";
 
 // [.sdata] 0x80663CA8-0x80663CB0 (after the RTTI record)
-extern "C" u32 lbl_eu_80663CA8[0x1] = { 0x72656600 };
-extern "C" u32 lbl_eu_80663CAC[0x1] = { 0x72656600 };
+u32 sMdlLookRefWord[0x1] = { 0x72656600 };
+u32 sMdlLookRefStrB[0x1] = { 0x72656600 };
 
 

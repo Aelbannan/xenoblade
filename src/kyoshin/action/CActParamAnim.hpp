@@ -187,6 +187,9 @@ class CActParamAnim : public IActParamShift {
 public:
     CActParamAnim();
     virtual ~CActParamAnim();
+    static void clrAnimGate();
+    static int getAnimGate();
+    static void setAnimGate();
     virtual float getAttachedAnimTime();
     virtual float getAttachedAnimScale();
     virtual float getAttachedAnimRate();
@@ -429,10 +432,10 @@ public:
 // flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern "C" void setAnimCount(CActParamAnim* anim, u32 value);
-extern "C" u8 lbl_eu_80663D4C;
+extern u8 sAnimGateFlag;
 // sdata2 tuning constants passed by initAnimBlendVectors (kept as labels
 // until steerAnimHead's pool residual is fixed).
-extern float lbl_eu_80663D48; // (sbss anim gate, dynamic-init + stepAnimState)
+extern float sAnimGateThreshold; // (sbss anim gate, dynamic-init + stepAnimState)
 extern float lbl_eu_80665F6C;
 extern float lbl_eu_80665F70;
 

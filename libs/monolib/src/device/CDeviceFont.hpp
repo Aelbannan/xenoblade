@@ -120,7 +120,7 @@ public:
 };
 
 // UTF-16 render buffer (wchar_t[0x200]) filled by wkRender.
-extern wchar_t lbl_eu_80657750[512];
+extern wchar_t sDeviceFontUtf16Buf[512];
 
 // Unmangled C-linkage import used by wkUpdate: the SC language query.
 

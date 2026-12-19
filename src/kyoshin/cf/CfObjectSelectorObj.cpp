@@ -12,12 +12,12 @@
 #include "monolib/util/MemManager.hpp"
 class CScn;
 
-extern f32 lbl_eu_80661DB0;
+extern f32 sObjSelectorConeRange;
 
 // Retail keeps these in split1.s (.sbss 0x80663F10/0x80663F14); declare
 // extern so this TU emits no local storage.
-extern f32 lbl_eu_80663F10;
-extern cf::CfObjectSelectorData* lbl_eu_80663F14;
+extern f32 sObjSelectorConeAngle;
+extern cf::CfObjectSelectorData* spCfObjectSelectorDataInstance;
 
 
 // Player aux block whose radius widens the distance threshold.
@@ -54,7 +54,7 @@ void cf::CfObjectSelectorData::setRequestParams(unsigned int a, unsigned int b, 
 }
 
 cf::CfObjectSelectorData* Selector_GetInstance() {
-    return lbl_eu_80663F14;
+    return spCfObjectSelectorDataInstance;
 }
 
 // Common selector-request sequence: make the primary unit active (mFlags low
@@ -238,7 +238,7 @@ void cf::CfObjectSelectorObj::runRequest() {
 // Re-initialises the selector state when the singleton exists.
 // ---------------------------------------------------------------------
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
-    if (lbl_eu_80663F14 == NULL) return;
+    if (spCfObjectSelectorDataInstance == NULL) return;
 
     u32 zero = 0;
     u32 v608C = 0x80000004;
@@ -255,10 +255,10 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mSecondary.mScene = scene;
     mSecondary.mRange = 0.0f;
     mSecondary.mFlags = zero;
-    mPrimary.mConeRange = lbl_eu_80661DB0;
-    mSecondary.mConeRange = lbl_eu_80661DB0;
-    mPrimary.mConeAngle = lbl_eu_80663F10;
-    mSecondary.mConeAngle = lbl_eu_80663F10;
+    mPrimary.mConeRange = sObjSelectorConeRange;
+    mSecondary.mConeRange = sObjSelectorConeRange;
+    mPrimary.mConeAngle = sObjSelectorConeAngle;
+    mSecondary.mConeAngle = sObjSelectorConeAngle;
     mPrimary.mOwner = owner;
     mSecondary.mOwner = owner;
     mScene = scene;
@@ -279,8 +279,8 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
 // builds the two candidate lists and both selector units.
 // ---------------------------------------------------------------------
 void cf::CfObjectSelectorObj::create() {
-    if (lbl_eu_80663F14 == NULL) {
-        lbl_eu_80663F14 = new (mtl::MemManager::getHandleMEM2()) cf::CfObjectSelectorData;
+    if (spCfObjectSelectorDataInstance == NULL) {
+        spCfObjectSelectorDataInstance = new (mtl::MemManager::getHandleMEM2()) cf::CfObjectSelectorData;
     }
 }
 
@@ -290,13 +290,13 @@ void cf::CfObjectSelectorObj::create() {
 // destructors inlined) then clear the singleton pointer.
 // ---------------------------------------------------------------------
 void cf::CfObjectSelectorObj::destroy() {
-    cf::CfObjectSelectorData* obj = lbl_eu_80663F14;
+    cf::CfObjectSelectorData* obj = spCfObjectSelectorDataInstance;
     if (obj != NULL) {
         // Fully implicit destructor chain: delete expands to the two leading
         // obj guards (skip-to-clear), the four generated member teardowns,
         // then __dl__FPv.
         delete obj;
-        lbl_eu_80663F14 = NULL;
+        spCfObjectSelectorDataInstance = NULL;
     }
 }
 
@@ -306,7 +306,7 @@ void cf::CfObjectSelectorObj::destroy() {
 // resource lists (walk + free + reset capacity) when the singleton exists.
 // ---------------------------------------------------------------------
 void cf::CfObjectSelectorData::resetState() {
-    if (lbl_eu_80663F14 != NULL) {
+    if (spCfObjectSelectorDataInstance != NULL) {
         mPrimary.reset();
         mSecondary.reset();
         mList1.destroyList();
@@ -405,7 +405,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
     }
 
     {
-        cf::CfObjectSelectorData* sel = lbl_eu_80663F14;
+        cf::CfObjectSelectorData* sel = spCfObjectSelectorDataInstance;
         cf::CfObject* obj = static_cast<cf::CfObject*>(
             findObjectById((int)sel->mPrimary.mResult));
         u32 f180 = mFlags;
@@ -418,9 +418,9 @@ void cf::CfObjectSelectorData::frameUpdate() {
         mList2.startEnumObjects(0x1000, 2);
         ml::CVec3* pos = mOwner->CfObject_getPosVector();
         f32 facing = mOwner->CfObject_getMoveHeadAngle();
-        mList1.rebuildByDistanceCone(pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
+        mList1.rebuildByDistanceCone(pos, 0, sObjSelectorConeRange, sObjSelectorConeAngle, facing);
         pos = mOwner->CfObject_getPosVector();
-        mList2.filterInRange(pos, 0, lbl_eu_80661DB0);
+        mList2.filterInRange(pos, 0, sObjSelectorConeRange);
         mList1.appendEnumEntries(&mList2);
         pos = mOwner->CfObject_getPosVector();
         mList1.sortEntriesByDistance(pos);
@@ -442,7 +442,7 @@ l_fee90:
             findObjectById(mList1.getObjectIdAt(0)))->unk64;
         if ((fl & (0x8 | 0x100 | 0x4000)) || (fl & 0x8000)) {
             // Tear down pending request state on the singleton.
-            cf::CfObjectSelectorData* s = lbl_eu_80663F14;
+            cf::CfObjectSelectorData* s = spCfObjectSelectorDataInstance;
             if (s->mPrimary.mResult != 0) {
                 u32 c = s->mFlags;
                 s->mFlags = ((c & 0xFFFFFF00) | 1) & 0xFFFFF0FF;
@@ -476,7 +476,7 @@ l_fee90:
 l_ffeff4:
     // Scan the rebuilt candidates for the currently highlighted entry.
     {
-        void* target = findObjectById((int)lbl_eu_80663F14->mPrimary.mResult);
+        void* target = findObjectById((int)spCfObjectSelectorDataInstance->mPrimary.mResult);
         u32 found = 0;
         for (u32 i = 0; i < mList1.mObjList.mCount; i++) {
             cf::CfObject* o = static_cast<cf::CfObject*>(
@@ -522,5 +522,5 @@ l_end:
 }
 
 void sinit_800FEA14() {
-    lbl_eu_80663F10 = 14.0f * (ml::pi / 18.0f);
+    sObjSelectorConeAngle = 14.0f * (ml::pi / 18.0f);
 }

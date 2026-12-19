@@ -34,8 +34,8 @@ int SFMPS_Seek(SfdHandle* self);
 // External symbols
 extern void* gpSfdCoreTraceCb;
 extern u32 sTraceSfmpsExecServer[];
-extern u32 lbl_eu_80607AF0;
-extern u8 lbl_eu_80607160[];
+extern u32 sfd_mps_underrun_count;
+extern u8 sfmps_work_buf[];
 typedef int (*SfmpsCopyPketFn)(); /* name-guess */
 extern const SfmpsCopyPketFn sfmps_CopyPketFn[4];
 extern s32 (*SFPLY_SetPtsInfo)(void*, void*);
@@ -101,11 +101,11 @@ int SFD_SetElementOutSj(SfdHandle* self, s32 idx, s32 data, s32 arg3, s32 arg4) 
 }
 
 int SFMPS_Init(void) {
-    int ret = MPS_Init(8, lbl_eu_80607160);
+    int ret = MPS_Init(8, sfmps_work_buf);
     if (ret) {
         return fn_803C34F8(0, 0xff000d01);
     }
-    lbl_eu_80607AF0 = 0;
+    sfd_mps_underrun_count = 0;
     return 0;
 }
 
@@ -631,7 +631,7 @@ int sfmps_CopyPketData(SfdHandle* self, s32 buf, s32 size, s32* out_size, s32* o
                     MEM_Copy((void*)buf, t2.p, t2.n);
                     (*(void (**)(void*, s32, void*))((u8*)*(void**)sj + 0x20))(sj, 1, &t2);
                     if (t2.n != copied) {
-                        lbl_eu_80607AF0++; /* global underrun counter */
+                        sfd_mps_underrun_count++; /* global underrun counter */
                     }
                 }
                 copied = 1;
@@ -846,7 +846,7 @@ int sfmps_CopyUsrSj(SfdHandle* self, s32 src, s32 dst, s32 size) {
                 MEM_Copy(t2.p, (void*)dst, t2.n);
                 (*(void (**)(void*, s32, void*))((u8*)*(void**)sj + 0x20))(sj, 1, &t2);
                 if (t2.n != size)
-                    lbl_eu_80607AF0++; /* global underrun counter */
+                    sfd_mps_underrun_count++; /* global underrun counter */
             }
 
             dst = 1;

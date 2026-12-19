@@ -43,9 +43,9 @@ extern "C" char sScnRefAnm80496[4] = "ref"; // name-guess: adjacent "ref" Panic 
 // 2-byte linker gaps between them (retail layout). Retail loads these via
 // lis/addi @ha/@l at the Panic call sites, which is exactly what MWCC
 // emits for locally-defined .data objects.
-extern "C" __declspec(align(4)) char lbl_eu_8056E9A8[0xA] = "ResAnmChr";
-extern "C" __declspec(align(4)) char lbl_eu_8056E9B4[0x1A] = "%s::%s: Object not valid.";
-extern "C" __declspec(align(4)) char lbl_eu_8056E9D0[0x13] = "g3d_resanmchr_ac.h";
+__declspec(align(4)) char sResAnmChrClassName[0xA] = "ResAnmChr";
+__declspec(align(4)) char sScnItemAnimNotValidFmt[0x1A] = "%s::%s: Object not valid.";
+__declspec(align(4)) char sG3dResanmchrAcFileName[0x13] = "g3d_resanmchr_ac.h";
 
 // Default-constructible stand-in with nw4r::g3d::ResCommon's exact layout
 // (single data pointer). Used so a ResDic home can be declared without an
@@ -521,8 +521,8 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, nw4r:
     // fetch; the later block reloads +0x2C (the flag stores force it).
     nw4r::g3d::ResAnmChrData* data = pAnmObj->GetResAnm().ptr();
     if (data == NULL) {
-        nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
-                        lbl_eu_8056E9A8, sScnRefAnm80496);
+        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
+                        sResAnmChrClassName, sScnRefAnm80496);
     }
     rec->field_0x1C = (f32)(s16)data->info.numFrame;
     rec->field_0x2 = 0;
@@ -534,8 +534,8 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, nw4r:
     rec->field_0x24 = 0.0f;
 
     if (data == NULL) {
-        nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
-                        lbl_eu_8056E9A8, sScnRefAnm80496);
+        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
+                        sResAnmChrClassName, sScnRefAnm80496);
     }
     if (data->info.policy == nw4r::g3d::ANM_POLICY_LOOP) {
         rec->field_0x2 |= 2;
@@ -846,8 +846,8 @@ extern "C" nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const
     if (node != 0) {
         nw4r::g3d::ResAnmChr anm = node->field_0x10->GetResAnm();
         if (!anm.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
-                            lbl_eu_8056E9A8, sScnRefAnm80496);
+            nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
+                            sResAnmChrClassName, sScnRefAnm80496);
         }
         s32 idx = anm.ofs_to_obj<nw4r::g3d::ResDic>(anm.ref().toChrDataDic)
                       .GetIndex(name);

@@ -1419,8 +1419,8 @@ void NandFlushEvts(void* manager) {
             nand.loadBanner(buf, ev.mTag);
         } else if (type == 17) {
             gNandDirEntryCount = 0;
-            mgr->mPending.mPayload = (u32)lbl_eu_80576AC0;
-            nand.readdir((char*)lbl_eu_80576AC0, 0x200, (u32*)&gNandDirEntryCount);
+            mgr->mPending.mPayload = (u32)sNandDirEntryBuffer;
+            nand.readdir((char*)sNandDirEntryBuffer, 0x200, (u32*)&gNandDirEntryCount);
         } else if (type == 3 || type == 18) {
             nand.load(fileName.c_str(), (void*)mgr->mPending.mPayload, ev.mTag);
         } else if (type == 32) {
@@ -1649,7 +1649,7 @@ int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     int result = 0;
     for (u8 slot = 1; slot <= 3; slot++) {
         result = gpCfNandManager->queueEvent(
-            (u32)cb, 0x80, (u32)(lbl_eu_80576AC0 + (slot - 1) * 0x80),
+            (u32)cb, 0x80, (u32)(sNandDirEntryBuffer + (slot - 1) * 0x80),
             0x12, slot, 0);
 
     }

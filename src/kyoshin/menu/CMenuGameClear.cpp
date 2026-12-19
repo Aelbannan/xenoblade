@@ -67,7 +67,7 @@ namespace cf { class CfHikariItemManager; }
 CMenuGameClear* CMenuGameClear::sInstance;
 // Hikari manager singleton, published by cf::CfHikariItemManager's ctor
 // (retail .sbss storage lives in this TU; extern in CfHikariItemManager.hpp).
-cf::CfHikariItemManager* lbl_eu_80664C10;
+cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 
 /*
  * Complete-object destructor. CCur18 and the region are destroyed by the
@@ -668,5 +668,5 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
 }
 
 cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
-    return lbl_eu_80664C10;
+    return spCfHikariItemManagerInstance;
 }

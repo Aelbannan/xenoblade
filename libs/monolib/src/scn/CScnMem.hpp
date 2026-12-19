@@ -7,8 +7,8 @@
 // String/data labels this TU references (declared here so they resolve as
 // properly-typed imports; no local extern "C" needed at global scope).
 // Panic file path / format string for getScnGroupChild's bounds check.
-extern char lbl_eu_8056E720[];
-extern char lbl_eu_8056E6F8[];
+extern char sCScnRootNw4rFilePath[];
+extern char sNw4rAssertGroupChildIdxMsg[];
 
 // Minimal layout of the CScnRootNw4r object pointed to by CScn::mRoot.
 // Only the +0x10 scene-root slot is touched by this TU.

@@ -85,7 +85,7 @@ extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pSce
 // int so the caller's `!= 0` emits a plain cmpi (no u8 zero-extend).
 
 // Select-shop singleton pointer (.sbss) cleared by Term.
-extern u32 lbl_eu_806642E8;
+extern u32 spCMenuSelectShopInstance;
 
 // Menu/gate and cursor helper imports (retail C-ABI symbols; keep un-mangled).
 int ShopBuy_HasInstance();

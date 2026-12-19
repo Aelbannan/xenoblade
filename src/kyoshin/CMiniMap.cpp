@@ -1430,7 +1430,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
     const nw4r::lyt::Material* matC = (const nw4r::lyt::Material*)mat;
 
     if (((mat->field_3C >> 24) & 0xF) == 0) {
-        nw4r::db::Panic((const char*)lbl_eu_8052CBC0, 0x9C, (const char*)lbl_eu_8052CB8C);
+        nw4r::db::Panic((const char*)sMiniMapFileName, 0x9C, (const char*)sMiniMapPanicFuncName);
     }
 
     // Snapshot the map material's texture SRT and TexMap into locals; the SRT
@@ -1438,7 +1438,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
     nw4r::lyt::TexSRT srt = *matC->GetTexSRTAry();
 
     if ((mat->field_3C >> 28) == 0) {
-        nw4r::db::Panic((const char*)lbl_eu_8052CB80, 0x79, (const char*)lbl_eu_8052CB4C);
+        nw4r::db::Panic((const char*)sMiniMapPanicFileB, 0x79, (const char*)sCMiniMapAssertField3C28Msg);
     }
     nw4r::lyt::TexMap tmap = *matC->GetTexMapAry();
     nw4r::lyt::Size tsize = tmap.GetSize();
@@ -1467,7 +1467,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
     s32 thi = (s32)tsize.height;
 
     if (((mat->field_3C >> 4) & 0xF) == 0) {
-        nw4r::db::Panic((const char*)lbl_eu_8052CC00, 0xA2, (const char*)lbl_eu_8052CBCC);
+        nw4r::db::Panic((const char*)sMiniMapPanicFileA, 0xA2, (const char*)sCMiniMapAssertField3C4Msg);
     }
     srt.translate.x =
         (1.0f / tsize.width *

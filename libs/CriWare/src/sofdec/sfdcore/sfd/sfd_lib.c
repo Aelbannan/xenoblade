@@ -208,9 +208,9 @@ SfdTrcRecIn sSfdTimTraceData = {
     { 0, 3, { { NULL, 0xB, sTrArg_sfdhn }, { NULL, 0x4, sTrArg_vtime }, { NULL, 0x4, sTrArg_vtunit } } },
 };
 
-extern u32 lbl_eu_80606E20[];
+extern u32 sfd_lib_ctx_table[];
 extern SfdSys sSfdGlob;
-extern void* lbl_eu_8060715C;
+extern void* sfd_last_check_handle;
 
 s32 SFLIB_SetErr(s32 val, u32 err_code);
 s32 SFLIB_CheckHn(void* h);
@@ -221,7 +221,7 @@ u32 SFD_IsVersionCompatible(void* self, u32 version) {
 }
 
 s32 fn_803C3320(void* cfg) {
-    u32* ctx = lbl_eu_80606E20;
+    u32* ctx = sfd_lib_ctx_table;
     s32 result;
 
     /* Notify listener object (virtual call: vtable method at +0x24) with event block */
@@ -327,13 +327,13 @@ s32 SFLIB_SetErr(s32 val, u32 err_code) {
 
     if (val == 0) {
         u32 err = err_code;
-        if (lbl_eu_80606E20[2] == 0) {
-            lbl_eu_80606E20[2] = err;
+        if (sfd_lib_ctx_table[2] == 0) {
+            sfd_lib_ctx_table[2] = err;
         }
         if (err != 0) {
-            void (*cb)(u32, u32) = (void (*)(u32, u32))lbl_eu_80606E20[0];
+            void (*cb)(u32, u32) = (void (*)(u32, u32))sfd_lib_ctx_table[0];
             if (cb != NULL) {
-                cb(lbl_eu_80606E20[1], err);
+                cb(sfd_lib_ctx_table[1], err);
             }
         }
     } else {
@@ -362,7 +362,7 @@ s32 SFLIB_SetErr(s32 val, u32 err_code) {
 s32 SFLIB_CheckHn(void* h) {
     if (h == NULL) return -1;
     if (((SfdHandle*)h)->errorState == 0) return -1;
-    lbl_eu_8060715C = h;
+    sfd_last_check_handle = h;
     return 0;
 }
 
@@ -370,8 +370,8 @@ s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg) {
     SfdHandle* h = (SfdHandle*)handle;
 
     if (h == NULL) {
-        lbl_eu_80606E20[0] = (u32)errFn;
-        lbl_eu_80606E20[1] = errArg;
+        sfd_lib_ctx_table[0] = (u32)errFn;
+        sfd_lib_ctx_table[1] = errArg;
     } else {
         s32 ret = SFLIB_CheckHn(h);  // inlined by the compiler
         if (ret != 0)

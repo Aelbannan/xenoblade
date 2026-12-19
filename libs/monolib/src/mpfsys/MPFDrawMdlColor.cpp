@@ -75,7 +75,7 @@ struct MPFDrawMdlGroupPairList {
 
 extern "C" {
 
-extern u8* lbl_eu_80665840;                      // model data arena base
+extern u8* sMpfDrawDataBase;                      // model data arena base
 extern MPFDrawMdlData* sLastBillDrawData;          // last draw data handed to the unit
 
 } // extern "C"
@@ -103,8 +103,8 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     u32 i;
     s32 j;
 
-    polys = (const MPFDrawMdlPolyNoColor*)(lbl_eu_80665840 + data->polyListOff);
-    mats = (const MPFDrawMdlMat*)(lbl_eu_80665840 + data->matListOff);
+    polys = (const MPFDrawMdlPolyNoColor*)(sMpfDrawDataBase + data->polyListOff);
+    mats = (const MPFDrawMdlMat*)(sMpfDrawDataBase + data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(3);
 
@@ -138,9 +138,9 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
                 mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
-            GXSetArray(GX_VA_TEX0, lbl_eu_80665840 + poly->texOff, 8);
-            GXCallDisplayList(lbl_eu_80665840 + poly->dlOff, poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
+            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
+            GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
         }
     }
 
@@ -161,8 +161,8 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     s32 i;
     s32 j;
 
-    polys = (const MPFDrawMdlPolyNoColor*)(lbl_eu_80665840 + data->polyListOff);
-    mats = (const MPFDrawMdlMat*)(lbl_eu_80665840 + data->matListOff);
+    polys = (const MPFDrawMdlPolyNoColor*)(sMpfDrawDataBase + data->polyListOff);
+    mats = (const MPFDrawMdlMat*)(sMpfDrawDataBase + data->matListOff);
     GXSetCurrentMtx(3);
     sLastBillDrawData = data;
 
@@ -193,9 +193,9 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
                 mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
-            GXSetArray(GX_VA_TEX0, lbl_eu_80665840 + poly->texOff, 8);
-            GXCallDisplayList(lbl_eu_80665840 + poly->dlOff, poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
+            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
+            GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
         }
     }
 
@@ -216,8 +216,8 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     u32 i;
     s32 j;
 
-    polys = (const MPFDrawMdlPolyColor*)(lbl_eu_80665840 + data->polyListOff);
-    mats = (const MPFDrawMdlMat*)(lbl_eu_80665840 + data->matListOff);
+    polys = (const MPFDrawMdlPolyColor*)(sMpfDrawDataBase + data->polyListOff);
+    mats = (const MPFDrawMdlMat*)(sMpfDrawDataBase + data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(3);
 
@@ -251,10 +251,10 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
                 mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
-            GXSetArray(GX_VA_CLR0, lbl_eu_80665840 + poly->clrOff, 3);
-            GXSetArray(GX_VA_TEX0, lbl_eu_80665840 + poly->texOff, 8);
-            GXCallDisplayList(lbl_eu_80665840 + poly->dlOff, poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
+            GXSetArray(GX_VA_CLR0, sMpfDrawDataBase + poly->clrOff, 3);
+            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
+            GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
         }
     }
 
@@ -275,8 +275,8 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     s32 i;
     s32 j;
 
-    polys = (const MPFDrawMdlPolyColor*)(lbl_eu_80665840 + data->polyListOff);
-    mats = (const MPFDrawMdlMat*)(lbl_eu_80665840 + data->matListOff);
+    polys = (const MPFDrawMdlPolyColor*)(sMpfDrawDataBase + data->polyListOff);
+    mats = (const MPFDrawMdlMat*)(sMpfDrawDataBase + data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(3);
 
@@ -307,10 +307,10 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
                 mpfsys::UnkClass_80471EC8::resetAmbient();
             }
             mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, lbl_eu_80665840 + poly->posOff, 12);
-            GXSetArray(GX_VA_CLR0, lbl_eu_80665840 + poly->clrOff, 3);
-            GXSetArray(GX_VA_TEX0, lbl_eu_80665840 + poly->texOff, 8);
-            GXCallDisplayList(lbl_eu_80665840 + poly->dlOff, poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
+            GXSetArray(GX_VA_CLR0, sMpfDrawDataBase + poly->clrOff, 3);
+            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
+            GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
         }
     }
 

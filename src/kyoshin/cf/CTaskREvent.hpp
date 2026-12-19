@@ -170,7 +170,7 @@ extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
 // Event-name table blob (retail .data:0x80530300): byte table at +0x130
 // indexes the pointer table at +0x98; the +0x158 pointer table is indexed
 // directly by the event id.
-extern u8 lbl_eu_80530300[];
+extern u8 sCTaskREventSubtitleTable[];
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 extern u32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
 // Frame-target word: getTargetFramerate() * 300 (ctor + evtSyncBusyDimming/80166150).
@@ -178,9 +178,9 @@ extern u32 gEventFrameCounter[2];
 extern u32 gmPauseFlags; // event flag word (bit7 tested by isEventPending)
 extern const char lbl_eu_80503008[];  // Init: base string copied into each entry
 // Init: 0xAE suffix strings appended to each entry (walked by pointer).
-extern const char* lbl_eu_80530458[];
+extern const char* sCTaskREventNameSuffixes[];
 // Event-name suffix table walked by evtLookupEntryWord (32 const char* entries).
-extern const char* lbl_eu_80530710[];
+extern const char* sEvtCmdWordSuffixTable[];
 // 0x26-byte array shuffled by evtBeginShuffledSeq (retail .data:0x80530430).
 extern u8 gEventShuffleOrder[];
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

@@ -120,26 +120,9 @@ public:
     s32 mField90;                   // 0x90: state word
 };
 
-// C-ABI imports (retail pre-mangled symbols keep C linkage). CProcess is
-// abstract (pure virtuals) so its ctor cannot be placement-new'd; the raw
-// C-ABI calls reproduce the retail call shapes (CMenuGetItem idiom).
-// CScn.hpp's broken work.hpp umbrella is bypassed the same way as
-// CMenuBattleEnd.hpp.
-extern "C" {
-void __ct__8CProcessFv(CProcess* self);
-void __dt__8CProcessFv(CProcess* self, int flags);
-void __ct__17UnkClass_8045F564Fv(u8* self);
-void __dt__17UnkClass_8045F564Fv(u8* self, int flags);
-void removeRenderCB__4CScnFP10IScnRender(CScn* self, IScnRender* cb);
-void addRenderCB__4CScnFP10IScnRenderUlUl(void* self, void* cb,
-                                          u32 prio, u32 flag);
-// Battle actor helpers (unmangled retail symbols).
-// Shared ARC resource accessor / message manager.
 // CDeviceFont font handle (retail called with a single argument; the second
 // layout parameter is left unset at this call site).
-IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
-// Battle/party presence check (retail passes -1).
-}
+extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)

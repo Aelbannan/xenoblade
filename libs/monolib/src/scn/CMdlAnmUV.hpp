@@ -5,8 +5,8 @@
 
 // .sdata pointer constants referenced by UVAnm_RegisterPairs (node/material name
 // prefixes for the UV-animation registration scan).
-extern const char* lbl_eu_80663C70;
-extern const char* lbl_eu_80663C74;
+extern const char* sJuViewName;
+extern const char* sMtIrisMatName;
 
 class CScnItemModelNw4r;
 namespace nw4r {

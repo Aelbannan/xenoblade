@@ -6,8 +6,8 @@
 /* Sub-record offsets inside the SVM trace records the server writes. */
 /* One player-server handle slot inside the library work area. */
 /* Owned elsewhere in the Sofdec .data pool; this TU only references them. */
-extern u8 lbl_eu_80566C70[];
-extern u8 lbl_eu_80567094[];
+extern u8 mwply_svm_handle_block[];
+extern u8 mwsfdsvr_player_server_slot[];
 
 extern s32 SFD_GetHnStat(void* self);
 extern s32 MWSST_GetStat(void* sst);
@@ -154,11 +154,11 @@ extern void* gpMwPlyTraceCb;
 extern u8 sTraceMainThrd[];
 extern u8 sTraceDecodeServer[];
 extern u8 sTraceIdleThrd[];
-extern s32 lbl_eu_805FF39C;
+extern s32 mwply_vsync_enabled;
 extern void mwPlyExecInfiniteLoopHandle(void* h);
 extern void mwPlyExecRequestServer(void* self);
-extern u32 lbl_eu_806029F0;
-extern u32 lbl_eu_806029F4;
+extern u32 mwsfsvr_tick_a;
+extern u32 mwsfd_tick_count_b;
 extern s32 MWSFSVM_TestAndSet(void* p);
 extern void SFD_VbIn(void);
 
@@ -229,22 +229,22 @@ s32 MWSFSVR_VsyncThrdProc(void) {
     h = gpMwPlyTraceCb;
     if (h != NULL) {
         /* Handle object: method table slot 9 dispatches a player callback. */
-        ((VtableFn)(*(void***)h)[9])(h, lbl_eu_80566C70 + 0x04);
+        ((VtableFn)(*(void***)h)[9])(h, mwply_svm_handle_block + 0x04);
     }
     local = 0;
     h = gpMwPlyTraceCb;
     if (h != NULL) {
-        ((VtableFn)(*(void***)h)[9])(h, lbl_eu_80567094 + 4);
+        ((VtableFn)(*(void***)h)[9])(h, mwsfdsvr_player_server_slot + 4);
     }
     {
         /* Per-frame tick counters; the vsync lock guards SFD_VbIn re-entry. */
         MWSFLibWork* w;
         /* Non-short-circuit &: both sides always evaluate, so the tick
            counters update every frame while the body runs only on vsync. */
-        if ((lbl_eu_805FF39C == 1) & (lbl_eu_806029F0++, lbl_eu_806029F4++, 1)) {
+        if ((mwply_vsync_enabled == 1) & (mwsfsvr_tick_a++, mwsfd_tick_count_b++, 1)) {
             w = MWSFLIB_GetLibWorkPtr();
             if (MWSFSVM_TestAndSet(&w->vsyncLock) == 1) {
-                if (lbl_eu_805FF39C == 1)
+                if (mwply_vsync_enabled == 1)
                     SFD_VbIn();
                 w->vsyncLock = 0;
             }
@@ -252,13 +252,13 @@ s32 MWSFSVR_VsyncThrdProc(void) {
     }
     h = gpMwPlyTraceCb;
     if (h != NULL) {
-        ((VtableFn)(*(void***)h)[9])(h, lbl_eu_80567094 + 0x6C);
+        ((VtableFn)(*(void***)h)[9])(h, mwsfdsvr_player_server_slot + 0x6C);
     }
     local = 0;
     h = gpMwPlyTraceCb;
     if (h != NULL) {
-        *(void**)(lbl_eu_80566C70 + 0x74) = &local;
-        ((VtableFn)(*(void***)h)[9])(h, lbl_eu_80566C70 + 0x6c);
+        *(void**)(mwply_svm_handle_block + 0x74) = &local;
+        ((VtableFn)(*(void***)h)[9])(h, mwply_svm_handle_block + 0x6c);
     }
     return local;
 }
@@ -279,7 +279,7 @@ s32 MWSFSVR_MainThrdProc(void* self) {
             gpMwPlyTraceCb, sTraceMainThrd + 0x04);
     }
     local_c = 0;
-    if (lbl_eu_805FF39C == 1) {
+    if (mwply_vsync_enabled == 1) {
         MWSFLibWork* wk = MWSFLIB_GetLibWorkPtr();
         if (MWSFLIB_GetLibWorkPtr()->prohibitFlag != 1) {
             h = (MwPlySvrHndl*)wk->svrHndls;
@@ -303,7 +303,7 @@ s32 MWSFSVR_MainThrdProc(void* self) {
             }
         }
     }
-    if (lbl_eu_805FF39C == 1) {
+    if (mwply_vsync_enabled == 1) {
         MWSFLibWork* wk = MWSFLIB_GetLibWorkPtr();
         if (MWSFLIB_GetLibWorkPtr()->prohibitFlag != 1) {
             h = (MwPlySvrHndl*)wk->svrHndls;
@@ -384,7 +384,7 @@ s32 mwsfsvr_DecodeServer(void* self) {
     s32 i;
     s32 found;
 
-    if ((s32)lbl_eu_805FF39C != 1) return 0;
+    if ((s32)mwply_vsync_enabled != 1) return 0;
     w = MWSFLIB_GetLibWorkPtr();
     if (MWSFSVM_TestAndSet(&w->serverLock) != 1) return 0;
     {
@@ -433,7 +433,7 @@ extern s32 mwsfd_ExecSvrHndl(MwPlySvrHndl* self);
 
 s32 mwply_ExecSvrHndl(void* self) {
     MwPlySvrHndl* ply = (MwPlySvrHndl*)self;
-    if ((s32)lbl_eu_805FF39C != 1) return 0;
+    if ((s32)mwply_vsync_enabled != 1) return 0;
     if (self == NULL) {
         MWSFSVM_Error("E1071901 mwPlyExecSvrHndl: NULL handle.");
         return 0;
@@ -458,7 +458,7 @@ s32 mwply_ExecSvrHndl(void* self) {
     }
 }
 
-extern void* lbl_eu_806029F8;
+extern void* mwply_last_sfd_server;
 extern s32 SFD_ExecOne(void* self);
 extern s32 SJUNI_GetNumChunk(void* self, s32 mode);
 extern void MWSFSET_ExecSetCyclicFrameOutput(void* self);
@@ -483,7 +483,7 @@ s32 mwsfd_ExecSvrHndl(MwPlySvrHndl* self) {
         return 0;
     }
     hn = self->hn;
-    lbl_eu_806029F8 = self;
+    mwply_last_sfd_server = self;
     self->sfdFlag = 1;
     SFD_ExecOne(hn);
     if (self->obj != NULL) {
@@ -656,7 +656,7 @@ void mwPlyExecRequestServer(void* self) {
     s32 i;
     (void)self;
 
-    if ((s32)lbl_eu_805FF39C != 1) return;
+    if ((s32)mwply_vsync_enabled != 1) return;
     w = (u8*)MWSFLIB_GetLibWorkPtr();
     if (*(s32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34F0) == 1) return;
     h = w + 0x70;

@@ -1066,7 +1066,7 @@ void updateParamFloats(CActParamData* paramData, float arg1, float arg2) {
         paramData->mSubB.mField58 = 0;
     }
     if (paramData->mSubA.mField00 & 0x1000000) {
-        setAnimGate();
+        CActParamAnim::setAnimGate();
     }
 }
 // Step to the next record in the chain.

@@ -60,7 +60,7 @@ struct UnkClass_8047E064 {
 // they keep their exact retail mangled names via extern "C" (§17.6).
 // ------------------------------------------------------------------
 
-extern u8 lbl_eu_80658560[]; // scene manager (bss)
+extern u8 sUnkSceneMgrBlock[]; // scene manager (bss)
 
 extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u32 val);
 
@@ -89,7 +89,7 @@ void UnkClass_8047CD0C::initFromConfig(u8* config) {
     }
     config += sizeof(ScnWpoiHeader);
     mData = config;
-    ((UnkClass_8047E110*)lbl_eu_80658560)->init((WalkSpawnDesc*)config);
+    ((UnkClass_8047E110*)sUnkSceneMgrBlock)->init((WalkSpawnDesc*)config);
     sWalkTableLocator.configurePoolLayout((UnkClass_8047D02C*)mData);
     if (mField08 != 0) {
         i = 0;
@@ -340,7 +340,7 @@ void UnkClass_8047D02C::freeGlobalHeap() {
 // [.bss] 0x80658540-0x80658648 (0x108 = 264B): node-pool manager object
 // (0x20) + scene-manager block (0xA8) + two tail objects (0x30 / 0x10).
 UnkClass_8047D02C sWalkTableLocator;  // node pool (0x20)
-u8 lbl_eu_80658560[0xA8];           // scene manager (UnkClass_8047E110)
+u8 sUnkSceneMgrBlock[0xA8];           // scene manager (UnkClass_8047E110)
 u8 sWalkWaypointTable[0x30];
 f32 sMaruShadowCenter[4];
 // NOTE: retail's split carries no FORCEACTIVE functions for this TU, and

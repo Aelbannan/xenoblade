@@ -24,7 +24,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // mpfsys render-state globals (SDA-relative linker symbols). Plain
 // global-scope externs - MWCC does not mangle global-scope variable names,
 // so they emit the exact retail lbl_eu_* symbols without extern "C".
-extern u8* lbl_eu_80665844;
+extern u8* sDispListPtrTableBase;
 extern s32 MpfTevSetupState;
 extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;
@@ -60,20 +60,20 @@ extern const s32 MpfBillboardCount = 32;
 // code_8047BB54.cpp); func_80471FCC registers `this` here.
 extern void* sMpfsysDrawState;
 // Panic file-name / message strings (retail rodata).
-extern const char lbl_eu_8052637C[];
-extern const char lbl_eu_80526354[];
+extern const char sG3dResfileAcFileName[];
+extern const char sNw4rAssertAlign32Msg[];
 
 // Per-view render state shared by the layer draw path. MpfMapResFile holds
 // the active map ResFile handle table (indexed by texture slot),
 // sBillboardCornerTable the per-view display-list offset table (12-byte entries),
-// and lbl_eu_80658410 the scratch camera block used by pushLayerDraw.
-extern void* lbl_eu_80665840;
-extern u32 lbl_eu_80665864;
+// and sMpfProbeRefVec3 the scratch camera block used by pushLayerDraw.
+extern void* sMpfDrawDataBase;
+extern u32 sMpfDispListBitMaskTable;
 extern u32 sLastBillDrawData;
 extern u32 MpfSlotChainHead;
 extern u32 MpfDrawWalkConfig;
-extern f32 lbl_eu_80665880;
-extern u32 lbl_eu_80665884;
+extern f32 sBillboardProbeScaleA;
+extern u32 sBillboardProbeScaleB;
 // Active map ResFile handle (single 4-byte sbss object).
 extern void* MpfMapResFile;
 // Display-list base pointers for the view slots: 12-byte records whose
@@ -84,7 +84,7 @@ struct MpfsysViewEntry {
     u8 pad[8];
 };
 extern MpfsysViewEntry sBillboardCornerTable[2];
-extern u8 lbl_eu_80658410[];
+extern u8 sMpfProbeRefVec3[];
 extern ml::CMat34 sMpfIdentityMatrix; // identity matrix (defined at the bottom of this TU)
 
 // sdata2 constants used by the five functions below.
@@ -96,14 +96,14 @@ extern f32 sMpfJitterScale;
 extern const f64 lbl_eu_8066A7C8; // 2^32 (unsigned int -> double conversion)
 
 // nw4r assertion strings for setupMapTexture.
-extern const char lbl_eu_8052CF10[];
-extern const char lbl_eu_8052CEF4[];
-extern const char lbl_eu_8052CF6C[];
-extern const char lbl_eu_8052CF50[];
-extern const char lbl_eu_8052CF3C[];
-extern const char lbl_eu_8052CF20[];
-extern const char lbl_eu_80661E98[4];
-extern const char lbl_eu_80661EA8[4];
+extern const char sTexPaletteFileName[];
+extern const char sNw4rTexLoaderFileName[];
+extern const char sNw4rAssertTexLoaderMsg[];
+extern const char sSymbolMarkPanicFunc[];
+extern const char sMpfPlttFileName[];
+extern const char sPlttPanicFuncName[];
+extern const char sNw4rPanicFileStr[4];
+extern const char sPanicRefStr[4];
 extern char sMpfRefTag0[4];
 extern char sMpfRefTag1[4];
 extern char sMpfRefTag2[4];
@@ -207,7 +207,7 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
             nw4r::g3d::ResFile resFile((u8*)a4 + d->field_0x14);
             // ResFile data must be 32-byte aligned.
             if ((u32)resFile.ptr() & 0x1F) {
-                nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354);
+                nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
             }
             if (!resFile.CheckRevision()) {
                 return false;
@@ -488,7 +488,7 @@ struct MpfsysSimState {
 };
 
 // Scratch camera block layout used by pushLayerDraw/drawMapLayer (at
-// lbl_eu_80658410).
+// sMpfProbeRefVec3).
 struct MpfsysMtxWords {
     union {
         Mtx m;
@@ -958,7 +958,7 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
     nw4r::g3d::ResTex tex =
         ((nw4r::g3d::ResFile*)MpfMapResFile)->GetResTex(texIndex);
     if (tex.ptr() == NULL) {
-        nw4r::db::Panic(lbl_eu_8052CF10, 0x26, lbl_eu_8052CEF4, lbl_eu_80661E98,
+        nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName, sNw4rPanicFileStr,
                         sMpfRefTag0);
     }
 
@@ -968,7 +968,7 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
     u8 mipmap;
     if (tex.ref().flag & nw4r::g3d::ResTexData::FLAG_CIFMT) {
         if (tex.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF10, 0x26, lbl_eu_8052CEF4, lbl_eu_80661E98,
+            nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName, sNw4rPanicFileStr,
                             sMpfRefTag0);
         }
         // Palette name: relative offset resolved against the tex data (null
@@ -997,17 +997,17 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
         // Palette entries / format / data offset, each access guarded by an
         // assertion on the resolved ResPltt.
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF6C, 0x2A, lbl_eu_8052CF50, lbl_eu_80661EA8,
+            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2A, sSymbolMarkPanicFunc, sPanicRefStr,
                             sMpfRefTag2);
         }
         numEntries = pltt.ref().numEntries;
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF6C, 0x2A, lbl_eu_8052CF50, lbl_eu_80661EA8,
+            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2A, sSymbolMarkPanicFunc, sPanicRefStr,
                             sMpfRefTag2);
         }
         plttFmt = pltt.ref().fmt;
         if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8052CF3C, 0x2A, lbl_eu_8052CF20, lbl_eu_80661EA8,
+            nw4r::db::Panic(sMpfPlttFileName, 0x2A, sPlttPanicFuncName, sPanicRefStr,
                             sMpfRefTag1);
         }
         u32 tblOfs = pltt.ref().toPlttData;
@@ -1068,7 +1068,7 @@ void mpfsys::UnkClass_80471EC8::bindTexture(int texIndex, f32 texScale) {
 
 // Display-list entry table shape: { count, offset } pairs indexed by the
 // caller; the offset is relative to the UnkClass_80471EC8 instance held in
-// lbl_eu_80665840, and each item is a 4-byte record whose low s16 is a
+// sMpfDrawDataBase, and each item is a 4-byte record whose low s16 is a
 // texture index.
 struct MpfsysTevItem {
     u16 id;
@@ -1088,7 +1088,7 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
     // The cached-index store above may alias the entry table, so the count
     // is re-read from the table rather than merged with the offset load.
     MpfsysTevItem* items =
-        (MpfsysTevItem*)((u8*)lbl_eu_80665840 +
+        (MpfsysTevItem*)((u8*)sMpfDrawDataBase +
                          ((MpfsysTevEntry*)&MpfTevEntryTable)[index].ofs);
     u32 count = ((MpfsysTevEntry*)&MpfTevEntryTable)[index].count;
     if (MpfTevSetupState != 1) {
@@ -1104,7 +1104,7 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
         GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
         GXSetVtxDesc((GXAttr)0xB, (GXAttrType)0x1);
         GXSetVtxDesc((GXAttr)0xD, (GXAttrType)0x2);
-        GXSetArray((GXAttr)0xD, lbl_eu_80665844, 0x8);
+        GXSetArray((GXAttr)0xD, sDispListPtrTableBase, 0x8);
         MpfGfxMode = 6;
         if (MpfTevZModeFlags & 0x10) {
             GXSetChanCtrl((GXChannelID)0, (GXBool)1, (GXColorSrc)0, (GXColorSrc)1, (GXLightID)1, (GXDiffuseFn)0, (GXAttnFn)2);
@@ -1124,7 +1124,7 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
 void mpfsys::UnkClass_80471EC8::drawMapLayer(
     UnkDesc8047BB54* self, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* a6,
     u8* a7, u32 swapMode, f32 fovScale) {
-    MpfsysCamBlock* cam = (MpfsysCamBlock*)lbl_eu_80658410;
+    MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
     MpfsysMtxWords* src = (MpfsysMtxWords*)srcMtx;
     // Sub-block pointers and leading source words are cached across the
     // PSMTXInverse / PSMTXMultVec calls; keeping these live matches the
@@ -1186,23 +1186,23 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
 
     GXSetCurrentMtx(0);
     GXLoadPosMtxImm(cam->inv.m, 0);
-    lbl_eu_80665840 = self;
+    sMpfDrawDataBase = self;
 
     f32 lenSq2 = axis->x * axis->x + axis->y * axis->y +
                  axis->z * axis->z;
 
     // Refresh the display-list pointer table via the two-level offset chase.
     u8* base = (u8*)self;
-    lbl_eu_80665844 = base + *(u32*)(base + *(u32*)(base + 0x1C));
+    sDispListPtrTableBase = base + *(u32*)(base + *(u32*)(base + 0x1C));
     sBillboardCornerTable[0].base = base + *(u32*)(base + *(u32*)(base + 0x24));
     sBillboardTexCoordTable = (u16*)(base + *(u32*)(base + *(u32*)(base + 0xC)));
     *(u32*)&MpfTevEntryTable = (u32)(base + *(u32*)(base + *(u32*)(base + 0x2C)));
-    lbl_eu_80665880 = 1.0f / lenSq2;
+    sBillboardProbeScaleA = 1.0f / lenSq2;
     // FOV: tan of the scaled half-angle; its scaled store lands right after
     // the call, ahead of GXClearVtxDesc (retail schedule).
     f32 t = (f32)tan(0.024543693f *
                      (40.743664f * (0.5f * (fovScale * ml::deg2rad))));
-    *(f32*)&lbl_eu_80665884 = 2.0f * t;
+    *(f32*)&sBillboardProbeScaleB = 2.0f * t;
 
     GXClearVtxDesc();
     GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
@@ -1274,7 +1274,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     *(u32*)&kColor = lbl_eu_8066A7A0;
     GXSetTevKColor(GX_KCOLOR0, kColor);
 
-    GXSetArray((GXAttr)0xD, lbl_eu_80665844, 8);
+    GXSetArray((GXAttr)0xD, sDispListPtrTableBase, 8);
     GXSetTevKColorSel(GX_TEVSTAGE0, (GXTevKColorSel)0xC);
     GXSetTevKColorSel(GX_TEVSTAGE1, (GXTevKColorSel)0xD);
     GXSetTevKAlphaSel(GX_TEVSTAGE0, (GXTevKAlphaSel)0x1C);
@@ -1312,7 +1312,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode0() {
     GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
     GXSetVtxDesc((GXAttr)0xB, (GXAttrType)0x1);
     GXSetVtxDesc((GXAttr)0xD, (GXAttrType)0x2);
-    GXSetArray((GXAttr)0xD, lbl_eu_80665844, 0x8);
+    GXSetArray((GXAttr)0xD, sDispListPtrTableBase, 0x8);
     MpfGfxMode = 0;
     if (MpfTevSetupState != 1) {
         GXSetNumTevStages(1);
@@ -1444,7 +1444,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode5() {
     GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2, (GXBool)1, (GXTevRegID)0);
     GXSetTevAlphaIn((GXTevStageID)0, (GXTevAlphaArg)0x7, (GXTevAlphaArg)0x6, (GXTevAlphaArg)0x4, (GXTevAlphaArg)0x7);
     GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
-    GXSetArray((GXAttr)0xD, lbl_eu_80665844, 0x8);
+    GXSetArray((GXAttr)0xD, sDispListPtrTableBase, 0x8);
     MpfGfxMode = 5;
     if (MpfTevSetupState != 1) {
         GXSetNumTevStages(1);
@@ -1565,7 +1565,7 @@ struct MpfsysCamView {
 void mpfsys::UnkClass_80471EC8::pushLayerDraw(
     void* viewMtx, void* a5, void* a6,
     f32 fovScale) {
-    MpfsysCamBlock* cam = (MpfsysCamBlock*)lbl_eu_80658410;
+    MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
     MpfsysMtxWords* src = (MpfsysMtxWords*)viewMtx;
     MpfsysMtxWords* inv = &cam->inv;
 
@@ -1651,11 +1651,11 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
                  cam->axis.z * cam->axis.z;
     f32 tanArg = 0.024543693f *
                  (40.743664f * (0.5f * (fovScale * ml::deg2rad)));
-    lbl_eu_80665880 = 1.0f / lenSq2;
+    sBillboardProbeScaleA = 1.0f / lenSq2;
     f32 t = (f32)tan(tanArg);
 
-    lbl_eu_80665840 = this;
-    *(f32*)&lbl_eu_80665884 = 2.0f * t;
+    sMpfDrawDataBase = this;
+    *(f32*)&sBillboardProbeScaleB = 2.0f * t;
 
     // Refresh the display-list pointer table via the two-level offset chase:
     // field_0x24 points at a header whose entries are offsets from the object
@@ -1665,7 +1665,7 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
         (MpfsysDlHead*)(obj + ((MpfsysDrawSrc*)obj)->field_0x24);
     sBillboardCornerTable[0].base = obj + head->field_0x0;
     sBillboardTexCoordTable = (u16*)(obj + head->field_0xC);
-    lbl_eu_80665864 = (u32)((u8*)sMpfsysDrawState + 0x2D00);
+    sMpfDispListBitMaskTable = (u32)((u8*)sMpfsysDrawState + 0x2D00);
 }
 
 void mpfsys::UnkClass_80471EC8::loadTevKColor() {
@@ -1790,12 +1790,12 @@ ml::CMat34 sMpfIdentityMatrix; // name-guess: (empty inline ctor -> empty TU sta
 
 // [.sbss] 0x80665860-0x80665888 (0x28 = 40B) zero-fill
 u32 sLastBillDrawData;
-u32 lbl_eu_80665864;
+u32 sMpfDispListBitMaskTable;
 u32 MpfTevEntryTable;
 u32 MpfTevZModeFlags;
 u32 MpfSlotChainHead;
 u32 MpfDrawWalkConfig;
 GXColor sMpfAmbientColor0; // name-guess: first GXColor output of getLayerColors, pushed by resetAmbient
 GXColor sMpfAmbientColor1; // name-guess: second GXColor output of getLayerColors, pushed by applyAmbient
-f32 lbl_eu_80665880;
-u32 lbl_eu_80665884;
+f32 sBillboardProbeScaleA;
+u32 sBillboardProbeScaleB;

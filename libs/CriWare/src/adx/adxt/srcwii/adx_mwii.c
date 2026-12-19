@@ -116,7 +116,7 @@ extern u32 adxm_setup_cnt;               /* 0x805F3A54 setup-thread refcount */
 extern OSThread* adxm_cur_thr;           /* 0x805FBA78 current thread */
 extern s32 adxm_cur_prio;                /* 0x805FBA7C saved thread priority */
 extern s32 adxm_state;                   /* 0x805FDD9C framework state word */
-extern u32 lbl_eu_805E26DC;              /* vsync counter (another unit) */
+extern u32 adxt_tlk_tick_count;              /* vsync counter (another unit) */
 
 void ADXM_WaitVsync(void) { VIWaitForRetrace(); }
 
@@ -206,9 +206,9 @@ void adxm_vsync_proc(void) {
         u32 b;
         VIWaitForRetrace();
         /* counters: read both before either store (retail shape) */
-        b = lbl_eu_805E26DC + 1;
+        b = adxt_tlk_tick_count + 1;
         a = base->field_0x4C + 1;
-        lbl_eu_805E26DC = b;
+        adxt_tlk_tick_count = b;
         base->field_0x4C = a;
         SVM_ExecSvrVsync();
         /* independent derivation keeps this pointer out of base's value graph */

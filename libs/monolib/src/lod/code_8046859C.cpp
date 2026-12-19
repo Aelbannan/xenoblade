@@ -6,9 +6,9 @@
 #include "libs/monolib/src/lod/code_80468434.hpp"
 
 extern "C" {
-extern ml::CVec3 lbl_eu_80657FB0;
-extern ml::CVec3 lbl_eu_80657FBC;
-extern ml::CVec3 lbl_eu_80657FC8;
+extern ml::CVec3 sLodGlobalVecA;
+extern ml::CVec3 sLodVec3Scratch;
+extern ml::CVec3 sLodCameraEyePos;
 }
 
 namespace LOD {
@@ -49,9 +49,9 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* self, LodDrawObj* ob
     refreshLodView();
 
     ml::CVec3 v[5];
-    nw4r::math::VEC3Scale(v[0], lbl_eu_80657FB0, obj->field_0x30 * self->field_0x0C);
-    nw4r::math::VEC3Scale(v[4], lbl_eu_80657FBC, obj->field_0x34 * self->field_0x10);
-    nw4r::math::VEC3Scale(v[1], lbl_eu_80657FBC, obj->field_0x34 * self->field_0x18);
+    nw4r::math::VEC3Scale(v[0], sLodGlobalVecA, obj->field_0x30 * self->field_0x0C);
+    nw4r::math::VEC3Scale(v[4], sLodVec3Scratch, obj->field_0x34 * self->field_0x10);
+    nw4r::math::VEC3Scale(v[1], sLodVec3Scratch, obj->field_0x34 * self->field_0x18);
 
     nw4r::math::VEC3Sub(v[2], v[1], v[0]);
     nw4r::math::VEC3Add(v[1], v[1], v[0]);
@@ -67,12 +67,12 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* self, LodDrawObj* ob
             const LodMatEntry* mat = (const LodMatEntry*)LodMatrixDataTable;
             mat += ((u16*)LodMatrixIndexTable)[LodMatrixSlotBias];
             ml::CVec3 matPos = mat->mtx.getTranslation();
-            nw4r::math::VEC3Sub(dir, lbl_eu_80657FC8, matPos);
+            nw4r::math::VEC3Sub(dir, sLodCameraEyePos, matPos);
             dir.normalizeSub();
             nw4r::math::VEC3Scale(drawPos, dir, self->field_0x14);
             nw4r::math::VEC3Add(drawPos, drawPos, matPos);
         } else {
-            nw4r::math::VEC3Sub(dir, lbl_eu_80657FC8, obj->pos);
+            nw4r::math::VEC3Sub(dir, sLodCameraEyePos, obj->pos);
             dir.normalizeSub();
             nw4r::math::VEC3Scale(drawPos, dir, self->field_0x14);
             nw4r::math::VEC3Add(drawPos, drawPos, obj->pos);

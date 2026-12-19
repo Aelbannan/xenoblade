@@ -1902,8 +1902,8 @@ void cf::CfObjectMove::setSubB0FieldE(short val) {
 
 namespace cf {
 
-extern "C" void CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(cf::CfObjectMove* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->ResObj_IsInUse_C860();
+int cf::CfObjectMove::CfObject_isMoveActiveNow() {
+    return reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->ResObj_IsInUse_C860();
 }
 } // namespace cf
 

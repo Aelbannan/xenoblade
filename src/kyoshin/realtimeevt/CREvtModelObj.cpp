@@ -44,8 +44,8 @@ extern u32 getScnCounter__Fv(void);
 extern int labs(int);
 
 // Shared strings owned by other units.
-extern char lbl_eu_8052637C[];   // nw4r assert file
-extern char lbl_eu_80526354[];   // nw4r assert message
+extern char sG3dResfileAcFileName[];   // nw4r assert file
+extern char sNw4rAssertAlign32Msg[];   // nw4r assert message
 }
 extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
 extern int EvtSeqGetStateBit14(void);
@@ -358,7 +358,7 @@ void CREvtModelObj::stepLoad() {
         mFlags |= 2;
         ml::FixStr<32> base(true);
         base = resName;
-        int sep = base.rfind(lbl_eu_806623C0, -1);
+        int sep = base.rfind(sDotExtStr, -1);
         if (sep != -1 && sep != 0) {
             base = ml::FixStr<32>(base, 0, sep);
         }
@@ -485,7 +485,7 @@ void CREvtModelObj::stepSetup() {
             }
 
             if ((u32)data & 0x1F) {
-                nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354);
+                nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
             }
 
             if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {

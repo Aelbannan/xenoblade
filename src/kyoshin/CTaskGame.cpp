@@ -217,7 +217,7 @@ void CTaskGame::Init(){
     param.arr[9] = 3;
     param.field22 = 0x100;
 
-    unk74 = CScnNw4r::create(CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000,
+    unk74 = CScnNw4r::create(CTaskManager::GetRootProcScn(), sTaskGameSceneName, 0x440000,
                              mtl::MemManager::getHandleMEM1(), &param);
     unk74->swapViewParam(unk70, 0);
     CfRes_setScene(unk74);
@@ -600,11 +600,11 @@ void CTaskGame::moveSelectErrWin() {
     }
 }
 // Retail CTaskGame::moveClrErrWin: when no error-message window is active
-// (lbl_eu_80664C28 == 0), mark save/load reset-invalid, clear the
+// (sErrMesWinActiveFlag == 0), mark save/load reset-invalid, clear the
 // 0x2000/0x8000/0x10000 unk68 flags, switch the move hook to
 // &CTaskGame::moveNandChkFc, and reset unkF8.
 void CTaskGame::moveClrErrWin() {
-    if (lbl_eu_80664C28 == 0) {
+    if (sErrMesWinActiveFlag == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         unk68 &= 0xFFFE5FFF;
         mMoveFunc = &CTaskGame::moveNandChkFc;
@@ -830,10 +830,10 @@ void CTaskGame::moveHook24() {
     }
 }
 // Target us-800420d8: when no error-message window is active
-// (lbl_eu_80664C28 == 0), mark save/load reset-invalid and switch the
+// (sErrMesWinActiveFlag == 0), mark save/load reset-invalid and switch the
 // move hook to &CTaskGame::moveShowTitle.
 void CTaskGame::moveClrErrWin2() {
-    if (lbl_eu_80664C28 == 0) {
+    if (sErrMesWinActiveFlag == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }

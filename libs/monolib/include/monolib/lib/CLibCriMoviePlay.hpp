@@ -10,10 +10,10 @@ namespace ml {
 struct CRect16;
 }
 
-// Singleton instance pointer (retail .sbss: lbl_eu_806656E0).
+// Singleton instance pointer (retail .sbss: spCLibCriMoviePlayInstance).
 // Declared at global scope so MWCC emits the unmangled retail name.
 class CLibCriMoviePlay;
-extern CLibCriMoviePlay* lbl_eu_806656E0;
+extern CLibCriMoviePlay* spCLibCriMoviePlayInstance;
 
 // Forward declarations for CRI movie player API
 struct MovieEntry;
@@ -125,7 +125,7 @@ public:
     static bool renderMovie(int id, const ml::CRect16& rect);
     static int getMovieWorkSize();
 
-    static CLibCriMoviePlay* getInstance() { return lbl_eu_806656E0; }
+    static CLibCriMoviePlay* getInstance() { return spCLibCriMoviePlayInstance; }
 
     // Fields kept public (retail-verified offsets); the retail-name wrappers
     // below are free functions and need direct access.

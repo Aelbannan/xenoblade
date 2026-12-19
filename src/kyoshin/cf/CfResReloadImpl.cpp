@@ -28,7 +28,7 @@
 // mangling, which a real member ctor cannot reproduce (MWCC would emit
 // __ct__Q22cf15CfResReloadImplF...); names starting with "__" are emitted
 // verbatim, so the literal name is used (same as the CREvtObj precedent).
-extern "C" CfResReloadImplPMF lbl_eu_80530FC0[4] = {
+CfResReloadImplPMF sCfResReloadImplStepTable[4] = {
     &cf::CfResReloadImpl::runReloadDrive,
     &cf::CfResReloadImpl::advanceReload,
     &cf::CfResReloadImpl::tickReloadState,
@@ -628,12 +628,12 @@ void cf::CfResReloadImpl::resetReloadIfFlagged() {
 }
 
 // PMTF dispatch: u16 field_08 selects one of the 4 member pointers in
-// lbl_eu_80530FC0; MWCC lowers the call to mulli/lis/addi + `bl __ptmf_scall`.
+// sCfResReloadImplStepTable; MWCC lowers the call to mulli/lis/addi + `bl __ptmf_scall`.
 void cf::CfResReloadImpl::ResObj_DispatchState_CCE0() {
     cf::CfResReloadImpl* reloadImpl = this;
     u16 idx = reloadImpl->field_08;
     if (idx < 4) {
-        (reloadImpl->*lbl_eu_80530FC0[idx])();
+        (reloadImpl->*sCfResReloadImplStepTable[idx])();
     }
 }
 

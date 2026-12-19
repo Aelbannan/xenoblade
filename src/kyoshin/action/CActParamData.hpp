@@ -214,8 +214,8 @@ struct ActParamNode94 {
 // Any future slot additions belong on CActParamAnim, not on this view.
 // The former ActParamObjView declaration occupied these same line positions.
 
-// Retail EU-side helper (unmangled symbol).
-extern "C" void setAnimGate();
+
+// setAnimGate is CActParamAnim::setAnimGate (CActParamAnim.hpp).
 extern "C" int evalParamRecord(CActParamData* obj, void* data, int sel, u32 gate);
 extern "C" void updateParamFloats(CActParamData* obj, float arg1, float arg2);
 extern "C" int walkParamContext(CActParamData* obj, void* ctx);

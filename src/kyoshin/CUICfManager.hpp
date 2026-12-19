@@ -89,8 +89,8 @@ IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // __ct__16CfEnumListHolderFUlUl takes the holder itself (declared in the .cpp next to the
 // CUICfEnumListHolder type).
 // .sdata slot-list format strings (4-byte entries, sda21 li loads).
-extern char lbl_eu_806621EC[4];
-extern char lbl_eu_806621E8[4];
+extern char sSlotFmtStrE6[4];
+extern char sUICfSlotFmtB[4];
 
 // 0x40-byte string buffer inside a swap record (struct assignment makes
 

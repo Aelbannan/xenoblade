@@ -7,7 +7,7 @@
 #include "monolib/math/CMat34.hpp"
 
 // Foreign .sdata/.sdata2 float constants referenced by this TU.
-extern float lbl_eu_80663964;
+extern float sMaruShadowGlobalFloat;
 extern const float lbl_eu_8066A994;
 extern const float lbl_eu_8066A9CC;
 
@@ -43,11 +43,11 @@ void* simGetLeafActData(void* object);
 extern int ScnData_FwdBC9A0();
 
 // String / key globals referenced by the shadow setup.
-extern const char* lbl_eu_8066395C; // user-data dictionary key A
-extern const char* lbl_eu_80663960; // user-data dictionary key B
-extern const char lbl_eu_80663968[];
-extern const char lbl_eu_8066396C[];
-extern const char lbl_eu_80663970[];
+extern const char* sShadowUserDataKeyA; // user-data dictionary key A
+extern const char* sShadowUserDataKeyB; // user-data dictionary key B
+extern const char sShadowUserDataKeyC[];
+extern const char sShadowUserDataKeyD[];
+extern const char sMaruShadowStrC[];
 
 // Extra string/data labels referenced by the shadow functions.
 extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table

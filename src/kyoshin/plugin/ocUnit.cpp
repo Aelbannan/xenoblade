@@ -2058,9 +2058,9 @@ extern "C" OcUnitPluginArea ocUnitPluginArea = {
 // Registers all OC unit plugin functions
 // Register the OC unit: init contexts then vmOCRegist each of the five
 // OCData records in the plugin area.
-extern char lbl_eu_80524E50[];
+extern char sOcUnitPluginArea[];
 void ocUnitRegist() {
-    OcUnitPluginArea* area = (OcUnitPluginArea*)lbl_eu_80524E50;
+    OcUnitPluginArea* area = (OcUnitPluginArea*)sOcUnitPluginArea;
     ArtsSelect_Clear(ArtsSelect_GetContainer());
     vmOCRegist(&area->d0);
     vmOCRegist(&area->d1);

@@ -64,7 +64,7 @@ extern "C" char sMineItemNameScratch[8];            // sdata: scratch name buffe
 extern "C" u8 sMineRangeBounds[8];              // sdata: range-pair table
 extern "C" u32 sMineLotteryBias[2];             // sdata: lottery bias table
 extern "C" char lbl_eu_80508424[];              // rodata: bdat column names
-extern "C" char lbl_eu_80535720[];              // data: scratch name buffer 2
+extern char sMineItemNameScratch2[];              // data: scratch name buffer 2
 extern "C" const f64 sMineZeroD;           // rodata: 0.0 double literal
 
 // ---------------------------------------------------------------------------

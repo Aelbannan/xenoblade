@@ -58,7 +58,7 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* 
     const char* n1 = node->GetName();
     if (strlen(n1) >= 5) {
         const char* n2 = node->GetName();
-        if (memcmp(n2, lbl_eu_80663A18, strlen(lbl_eu_80663A18)) == 0) {
+        if (memcmp(n2, sEffectActNodeTagPrefix, strlen(sEffectActNodeTagPrefix)) == 0) {
             u32 flag = 1;
             for (u32 i = 2; i < 5; i++) {
                 if (node->GetName()[i] < '0' || node->GetName()[i] > '9') {

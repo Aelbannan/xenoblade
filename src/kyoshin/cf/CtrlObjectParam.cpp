@@ -1266,7 +1266,7 @@ cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getBattleParams() {
 
 // absorb: split1 retail data sections
 // (typed .rodata/.sdata2 live at the top of this file)
-const void* lbl_eu_805280D8[4] = {
+const void* sCtrlObjParamStatNames[4] = {
     (void*)"hp_lv99",
     (void*)lbl_eu_804FBC28,
     (void*)lbl_eu_804FBC34,
@@ -1294,7 +1294,7 @@ void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
     // conversions below are real (f32) casts; MWCC emits its own TU-local
     // conversion doubles and converts the float result back with
     // __cvt_fp2unsigned.
-    pCol = reinterpret_cast<const char* const*>(lbl_eu_805280D8);
+    pCol = reinterpret_cast<const char* const*>(sCtrlObjParamStatNames);
     statBdat = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
     i = 0;
     do {

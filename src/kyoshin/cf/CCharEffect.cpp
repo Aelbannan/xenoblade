@@ -38,7 +38,7 @@ static const s8 sCharEffTypeAction[0x30] = {
 };
 
 // Default target used when registerSlot is given none.
-extern cf::CfObjectModel* lbl_eu_80664228;
+extern cf::CfObjectModel* sDefaultCfObjectModel;
 
 extern "C" void schedSetStepIntervals(CSchedule* sched, f32 interval, f32 scale);
 
@@ -186,7 +186,7 @@ void CCharEffect::registerSlot(u32 idx, CfObjectModel* target, s16 id, u16 inter
     *release &= ~bit;
     *kill &= ~bit;
     if (target == NULL) {
-        target = lbl_eu_80664228;
+        target = sDefaultCfObjectModel;
     }
     mTargets[idx] = target;
     mEffectIds[idx] = id;

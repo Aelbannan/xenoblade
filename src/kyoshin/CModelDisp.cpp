@@ -11,10 +11,8 @@
 // Rename the typed decl out of the way for the include; call sites below then
 // bind to the canonical void* form (same retail name).
 #define startEnumObjects dispEnumListFill_typed
-#define getPlayer__Q22cf13CfGameManagerFi dispGetPlayer_typed
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #undef startEnumObjects
-#undef getPlayer__Q22cf13CfGameManagerFi
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"

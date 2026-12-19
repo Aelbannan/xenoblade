@@ -10,11 +10,11 @@
 // linker names; global-scope names are not mangled by MWCC). The sdata2 arg
 // string is sized so MWCC emits sda21 addressing, matching the retail call
 // sites.
-extern char lbl_eu_8052637C[];          // file (ResFile alignment assert, line 0x3c)
-extern char lbl_eu_80526354[];          // fmt
-extern const char lbl_eu_8056E9D0[];    // file (chr-anm data assert, line 0x27)
-extern const char lbl_eu_8056E9B4[];    // fmt
-extern const char lbl_eu_8056E9A8[];    // arg
+extern char sG3dResfileAcFileName[];          // file (ResFile alignment assert, line 0x3c)
+extern char sNw4rAssertAlign32Msg[];          // fmt
+extern const char sG3dResanmchrAcFileName[];    // file (chr-anm data assert, line 0x27)
+extern const char sScnItemAnimNotValidFmt[];    // fmt
+extern const char sResAnmChrClassName[];    // arg
 
 // nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
 // constructor asserts 32-byte alignment (line 60), which the repo's release
@@ -22,7 +22,7 @@ extern const char lbl_eu_8056E9A8[];    // arg
 class ResFileAC : public nw4r::g3d::ResFile {
 public:
     explicit ResFileAC(void* p) : nw4r::g3d::ResFile(p) {
-        (void)(!((u32)p & 0x1f) || (nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354), 0));
+        (void)(!((u32)p & 0x1f) || (nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg), 0));
     }
 };
 
@@ -30,7 +30,7 @@ public:
 // then the embedded name.
 inline const char* ResAnmChrName(nw4r::g3d::ResAnmChr chr) {
     if (chr.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4, lbl_eu_8056E9A8, "ref");
+        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt, sResAnmChrClassName, "ref");
     }
     return chr.ofs_to_ptr<char>(chr.ref().name);
 }

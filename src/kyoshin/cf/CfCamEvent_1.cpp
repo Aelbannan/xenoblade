@@ -44,7 +44,7 @@ CamEventTableEntry cfCamEventWeightTable[12] = {
     { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 1.0f, 0.0f, 4.0f, {0x3F,0x80,0x00,0x00, 0x3D,0x8F,0x5C,0x29} },
 };
 // Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
-__attribute__((used)) char lbl_eu_80527638[0xA] = "cam_name1";
+__attribute__((used)) char sCfCamEventCamName1[0xA] = "cam_name1";
 __declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) char cfCamEventSdaFloat[8] = "rate1";
 extern "C" { CfCamDataTable cfCamEventDataTable; }
 
@@ -1085,7 +1085,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, CamEve
 
     row = (int)Bdat_GetRowBase_B41C(g);
     rowEnd = row + (int)Bdat_GetMaxRow_B1EC(g);
-    buf2 = (char*)lbl_eu_80527638;
+    buf2 = (char*)sCfCamEventCamName1;
     colBase = (const char*)cfCamEventAssertStrings;
     digitBuf = cfCamEventSdaFloat;
     for (; row < rowEnd; row++) {

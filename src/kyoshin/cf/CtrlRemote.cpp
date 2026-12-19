@@ -1849,7 +1849,7 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
             if (value > 0xFFFF) {
                 value = 0xFFFF;
             }
-            mask = lbl_eu_80661C70[idx & 1];
+            mask = sCtrlRemoteHalfMasks[idx & 1];
             shift = (idx & 1) << 4;
             break;
         case 2:
@@ -1904,7 +1904,7 @@ extern "C" u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index)
 		shift = 0;
 		break;
 	case 3:
-		mask = lbl_eu_80661C70[idx & 1];
+		mask = sCtrlRemoteHalfMasks[idx & 1];
 		shift = (idx & 1) << 4;
 		break;
 	case 2:

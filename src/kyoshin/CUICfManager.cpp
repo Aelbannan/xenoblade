@@ -36,7 +36,7 @@ CUICfManager* CUICfManager::spInstance;
 
 
 extern "C" {
-const char* lbl_eu_806621A8;
+const char* sUICfArcPath;
 u32 __ptmf_null[3];
 void __ct__8CProcessFv(CProcess*);
 // CProcess's deleting destructor is declared by CProcess.hpp itself.
@@ -70,7 +70,7 @@ void __ct__Q34nw4r2ut10PackedFontFv(void*);
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 
 extern "C" {
-int lbl_eu_80664050;
+int sQuestBdatRowOffset;
 int CMenuGetItem_CreateMulti(void*, u32, u8, int);
 // Menu factories used by the CUICfManager_queueQuestLogMenu-family create helpers below.
 u32 createOptionMenu(CProcess*, u32, u32);
@@ -570,8 +570,8 @@ inline CUICfSwapSlot::CUICfSwapSlot(const CUICfSwapSlot& other) {
     mItemIds[4] = other.mItemIds[4];
     mQuest.id = other.mQuest.id;
     mQuest.state = other.mQuest.state;
-    sprintf(strE6.b, lbl_eu_806621EC, other.strE6.b);
-    sprintf(str126.b, lbl_eu_806621E8, other.str126.b);
+    sprintf(strE6.b, sSlotFmtStrE6, other.strE6.b);
+    sprintf(str126.b, sUICfSlotFmtB, other.str126.b);
 }
 
 // ---------------------------------------------------------------------------
@@ -671,7 +671,7 @@ CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
 CUICfManager::~CUICfManager() {}
 
 void CUICfManager::Init() {
-    mFileHandle = CDeviceFile::readFile(unk118, lbl_eu_806621A8, static_cast<IWorkEvent*>(this), 0, 0);
+    mFileHandle = CDeviceFile::readFile(unk118, sUICfArcPath, static_cast<IWorkEvent*>(this), 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
 
     CTest* test = new (CWorkThreadSystem::getWorkMem()) CTest;
@@ -1344,23 +1344,23 @@ ge312c:
 range_221_607: {
     u32 check = (u32)(a1 - 0xfe);
     int off = id - 0x220;
-    lbl_eu_80664050 = off;
+    sQuestBdatRowOffset = off;
     if (check > 1) {
         goto end;
     }
 
     int idx = SearchThresholdIdx(off);
     void* tableVal = gQuestBdatTables[idx];
-    u8 res = (u8)BdatGetU8Direct((const void*)tableVal, (char*)lbl_eu_805000A8 + 0x43, lbl_eu_80664050);
+    u8 res = (u8)BdatGetU8Direct((const void*)tableVal, (char*)lbl_eu_805000A8 + 0x43, sQuestBdatRowOffset);
     if (res == 2) {
         goto end;
     }
 
-    UIWin_CreateQuestWin(lbl_eu_80664050, 1, 0);
+    UIWin_CreateQuestWin(sQuestBdatRowOffset, 1, 0);
 
     idTable = *(const CUICfIdTable*)lbl_eu_804FFFDC;
     {
-        int target = lbl_eu_80664050;
+        int target = sQuestBdatRowOffset;
         u8 i = 0;
         goto id_check;
     id_body:

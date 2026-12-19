@@ -239,11 +239,11 @@ void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
 int testObj68bit6(void* p);
 int reslistCount(void* list);
-extern float lbl_eu_80663EDC;
+extern float sFieldResetFloat;
 void resetSubManagers(UnkClass_805764CC* mgr) {
     // const decl lets MWCC hoist the sdata2 load above the frame stores.
     extern const float lbl_eu_806669D8;
-    lbl_eu_80663EDC = lbl_eu_806669D8;
+    sFieldResetFloat = lbl_eu_806669D8;
     if (mgr->field_0xCA0 != 0) {
         mgr->field_0xCA0->DispatchChangeList();
     }
@@ -877,8 +877,8 @@ if (mgr->listHasValue((unsigned int)obj) != 0) {
 }
 void init_4D84(){}
 u32 shift_u32_hi8_alt3(u32 val){return (val >> 16) & 0xFF;}
-extern u16 lbl_eu_8066408C;
-unsigned short gvar_get408C(){return lbl_eu_8066408C;}
+extern u16 sUiWinTimer;
+unsigned short gvar_get408C(){return sUiWinTimer;}
 u16 getGlobalU16_4314(){extern u16 sPartsChangeLoadState; return sPartsChangeLoadState;}
 void init_4F6C(){}
 void init_4F80(){}
@@ -1011,8 +1011,8 @@ void list_removeNode(void* out_prev, void* unused, void* list_ptr){
     *(void**)entry = NULL; *(void**)out_prev = prev;
 }
 void init_7410(){}
-unsigned short gvar_get408C_alt1(){return lbl_eu_8066408C;}
-unsigned short gvar_get408C_alt2(){return lbl_eu_8066408C;}
+unsigned short gvar_get408C_alt1(){return sUiWinTimer;}
+unsigned short gvar_get408C_alt2(){return sUiWinTimer;}
 void UnkClass_805764CC::maskField_6C(u32 mask, int enable){
     u32* field = &field_0x20.field_0x4C;
     if (enable) { *field |= mask; } else { *field &= ~mask; }
@@ -1190,7 +1190,7 @@ void tboxIterStep(void* a, void* b, int c);
 void copyWordAt4(void* a, void* b);
 int iterWordsDiffer(void* a, void* b);
 
-extern float lbl_eu_80663EDC;
+extern float sFieldResetFloat;
 extern u32 sBecListNodeCount;
 // us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
 // state, then walk the C48 reslist nulling each entry.
@@ -1212,7 +1212,7 @@ void clearAllReslists(UnkClass_805764CC* mgr) {
     mgr->field_0xD0E = 0;
     mgr->field_0xD10 = 0;
     mgr->field_0xD04 = 0;
-    lbl_eu_80663EDC = lbl_eu_806669D8;
+    sFieldResetFloat = lbl_eu_806669D8;
     sBecListNodeCount = 0;
     // Iterator slots as an array (retail sp+0x8 / sp+0xC / sp+0x10): A=iter[2],
     // B=iter[0], C=iter[1].
@@ -3441,8 +3441,8 @@ s32 scanBattleObjects() {
         return 1;
     }
     float dt = CfT_PlayRateGet();
-    float accum = lbl_eu_80663EDC + dt;
-    lbl_eu_80663EDC = accum;
+    float accum = sFieldResetFloat + dt;
+    sFieldResetFloat = accum;
     if (accum > 180.0f) {
         return 1;
     }

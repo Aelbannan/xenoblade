@@ -48,7 +48,7 @@ struct LodDirEntry {
 }  // namespace LOD
 extern "C" {
 // [.bss]
-extern ml::CMat34 lbl_eu_80657FD8;          // fixed LOD view matrix
+extern ml::CMat34 sLodFixedViewMatrix;          // fixed LOD view matrix
 extern ml::CMat34 LodViewMatrix;            // shared view matrix
 extern f32 LodFadeScalars[4];               // per-group fade scalars
 extern f32 LodMatrixWorkArea[8][3][4];      // per-record matrix work area

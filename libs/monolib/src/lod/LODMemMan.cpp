@@ -50,7 +50,7 @@ using LOD::LODG3dSlot;
 // MWCC in this TU (the out-of-line virtual dtor makes it the key function).
 // ---------------------------------------------------------------------------
 // .data: Panic file-name string.
-extern "C" char lbl_eu_8056DAF8[16] __attribute__((aligned(8))) = "g3d_resmat_ac.h";
+char sG3dResmatAcFileNameB[16] __attribute__((aligned(8))) = "g3d_resmat_ac.h";
 
 
 // .sdata: sentinel pair {0xFFFF, 0}, 90.0f divisor, three "ref" strings,
@@ -63,10 +63,10 @@ extern "C" __declspec(section ".sdata") f32 sLodScaleDivisor = 90.0f;
 // local .sdata object in TU order; an inline-ctor "" literal is emitted weak
 // at the section tail instead (see MWCC_CASES LODMemMan note).
 // (Declared as a zero word: a zero-initialized char array is moved to .sbss.)
-extern "C" __declspec(section ".sdata") const u32 lbl_eu_80663834 = 0;
-extern "C" __declspec(section ".sdata") const char lbl_eu_80663838[4] = {'r', 'e', 'f', '\0'};
-extern "C" __declspec(section ".sdata") const char lbl_eu_8066383C[4] = {'r', 'e', 'f', '\0'};
-extern "C" __declspec(section ".sdata") const char lbl_eu_80663840[4] = {'r', 'e', 'f', '\0'};
+extern __declspec(section ".sdata") const u32 sEmptyCString = 0;
+extern __declspec(section ".sdata") const char sRefStrLodA[4] = {'r', 'e', 'f', '\0'};
+extern __declspec(section ".sdata") const char sLodRefStr[4] = {'r', 'e', 'f', '\0'};
+extern __declspec(section ".sdata") const char sLodPanicRefStr3[4] = {'r', 'e', 'f', '\0'};
 extern "C" __declspec(section ".sdata") const u32 gap_09_80663844_sdata = 0;
 
 // .sbss 0x80665828..0x80665830: cached scale / flag byte (the persistent
@@ -94,17 +94,17 @@ extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 // allocSecondaryBuffers / adjustBufferOffsets are LOD::LODMemMan members (header).
 
 // refreshPaletteBinding assert strings (.data) + .sdata varargs.
-extern const char lbl_eu_8056DA30[];
-extern const char lbl_eu_8056DA10[];
-extern const char lbl_eu_8056D9C0[];
-extern const char lbl_eu_8056DA78[];
-extern const char lbl_eu_8056DA48[];
-extern const char lbl_eu_8056D9F8[];
-extern const char lbl_eu_8056D9D8[];
-extern const char lbl_eu_8056DAB8[];
-extern const char lbl_eu_8056DA90[];
-extern const char lbl_eu_8056DAD8[];
-extern const char lbl_eu_8056DAC8[];
+extern const char sG3dRestexpltinfoAcFileName[];
+extern const char sLodObjectNotValidFmt[];
+extern const char sResTexPlttInfoOffsetStr[];
+extern const char sG3dRestexplttinfoAcFileName[];
+extern const char sLodMemInfoNullMsg[];
+extern const char sG3dRestexplttinfoAcFileNameB[];
+extern const char sLodMemPanicFuncName[];
+extern const char sG3dResmatAcFileName[];
+extern const char sLodMemManAlign4AssertMsg[];
+extern const char sObjectNotValidFmt[];
+extern const char sLodMemPanicMsgB[];
 
 // Node of the scene model list walked by refreshPaletteBinding (+0x00 next link,
 // +0x08 the registered scene item).
@@ -491,7 +491,7 @@ inline LOD::LODMemMan::LODMemMan() : mName(true) {
     mSecondaryData = 0;
     mFlags = 0;
     mFile = 0;
-    mName = (const char*)&lbl_eu_80663834;
+    mName = (const char*)&sEmptyCString;
 }
 
 LOD::UnkClass_8046D144::UnkClass_8046D144() : field_0x0(0) {
@@ -750,7 +750,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     if (bh->field_0x44 != 0) {
         u8* resBuf = field_0x5C + bh->field_0x40;
         if ((u32)resBuf & 0x1F) {
-            nw4r::db::Panic(lbl_eu_8052637C, 60, lbl_eu_80526354);
+            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
         }
         field_0x5C = resBuf;
         *(nw4r::g3d::ResFile*)this = nw4r::g3d::ResFile(resBuf);
@@ -2126,19 +2126,19 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
                 nw4r::g3d::ResTexPlttInfo info =
                     resMdl.GetResTexPlttInfoOffsetFromTexName(j);
                 if (info.ptr() == NULL)
-                    nw4r::db::Panic(lbl_eu_8056DA30, 0x20, lbl_eu_8056DA10,
-                                    lbl_eu_8056D9C0, &lbl_eu_8066383C);
+                    nw4r::db::Panic(sG3dRestexpltinfoAcFileName, 0x20, sLodObjectNotValidFmt,
+                                    sResTexPlttInfoOffsetStr, &sLodRefStr);
                 if (*(u32*)info.ptr() == 0)
-                    nw4r::db::Panic(lbl_eu_8056DA78, 0x26, lbl_eu_8056DA48);
+                    nw4r::db::Panic(sG3dRestexplttinfoAcFileName, 0x26, sLodMemInfoNullMsg);
                 if (info.ptr() == NULL)
-                    nw4r::db::Panic(lbl_eu_8056D9F8, 0x20, lbl_eu_8056D9D8,
-                                    lbl_eu_8056D9C0, &lbl_eu_80663838);
+                    nw4r::db::Panic(sG3dRestexplttinfoAcFileNameB, 0x20, sLodMemPanicFuncName,
+                                    sResTexPlttInfoOffsetStr, &sRefStrLodA);
                 // Follow the palette offset (+0x08); result must stay aligned.
                 u8* tex = (u8*)info.ptr();
                 if (*(u32*)(tex + 8) != 0) {
                     tex += *(u32*)(tex + 8);
                     if ((u32)tex & 3)
-                        nw4r::db::Panic(lbl_eu_8056DAB8, 0x230, lbl_eu_8056DA90);
+                        nw4r::db::Panic(sG3dResmatAcFileName, 0x230, sLodMemManAlign4AssertMsg);
                 } else {
                     tex = 0;
                 }
@@ -2146,8 +2146,8 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
                 // re-reads the base for the null check).
                 ((u32*)field_0xB0)[outIdx] = (u32)tex;
                 if (((u32*)field_0xB0)[outIdx] == 0)
-                    nw4r::db::Panic(lbl_eu_8056DAF8, 0x230, lbl_eu_8056DAD8,
-                                    lbl_eu_8056DAC8, &lbl_eu_80663840);
+                    nw4r::db::Panic(sG3dResmatAcFileNameB, 0x230, sObjectNotValidFmt,
+                                    sLodMemPanicMsgB, &sLodPanicRefStr3);
                 const char* texName =
                     tex ? (const char*)(tex + *(u32*)tex) : 0;
                 if (strcmp(texName, name) == 0) break;
@@ -2706,7 +2706,7 @@ void LOD::LODG3dMgr::initSceneGroup(u8* resBuf, CScn* scene) {
     if (resBuf != 0) {
         // The resource base must be 32-byte aligned.
         if ((u32)resBuf & 0x1F) {
-            nw4r::db::Panic(lbl_eu_8052637C, 60, lbl_eu_80526354);
+            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
         }
         mResFile = nw4r::g3d::ResFile(resBuf);
         mResFile.Init();
@@ -2777,7 +2777,7 @@ s32 LOD::LODMemMan::acquireResFileSlot(
                 arr.mSlots[j].field_0x12 |= 1;
                 u32 end = (u32)block + ((LODPoolBlock*)block)->field_0x14;
                 if (end & 0x1F) {
-                    nw4r::db::Panic(lbl_eu_8052637C, 0x3c, lbl_eu_80526354);
+                    nw4r::db::Panic(sG3dResfileAcFileName, 0x3c, sNw4rAssertAlign32Msg);
                 }
                 arr.mSlots[j].field_0x8 = end;
                 ((nw4r::g3d::ResFile*)&arr.mSlots[j].field_0x8)->Init();

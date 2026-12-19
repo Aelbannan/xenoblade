@@ -24,8 +24,8 @@
 extern s32 sColiHitCount;
 
 // Scene-resource registration bitmask / counters (sbss).
-extern u32 lbl_eu_8066598C;
-extern u32 lbl_eu_80665990;
+extern u32 sColiHitMask;
+extern u32 sSceneResRegMaskCounts;
 
 
 // The query manager and the aliased workspace views live in
@@ -824,7 +824,7 @@ void CColiMoverState::resolveHitBwd(CColiMover* tri) {
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(diff, mgr->rayOrigin, pos);
             if (ml::CVec3::dot(diff, diff) < mgr->acceptanceRadiusSq) {
-                lbl_eu_8066598C |= 1u << sColiHitCount;
+                sColiHitMask |= 1u << sColiHitCount;
                 (this->*field_0x94)(&pos, &mgr->sampledNormal);
                 return;
             }
@@ -1244,8 +1244,8 @@ extern "C" void beginLinkPass(CColiMoverState* state, const Vec* offset, u32 fla
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1343,8 +1343,8 @@ extern "C" void segVolumePass(CColiMoverState* state, const Vec* data, const Vec
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1454,8 +1454,8 @@ extern "C" void segVolumeFrontPass(CColiMoverState* state, const Vec* data, cons
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1582,8 +1582,8 @@ extern "C" void updownRayPass(CColiMoverState* state, const Vec* pos, u32 filter
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1718,8 +1718,8 @@ extern "C" void updownRayFlag(CColiMoverState* state, const Vec* pos, u32 filter
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1841,8 +1841,8 @@ extern "C" void beginColiPass(CColiMoverState* state, const Vec* offset, u32 fla
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1915,8 +1915,8 @@ extern "C" void obbVolumePass(CColiMoverState* state, void* ctx, const Mtx mtx, 
     DCZeroRange(spColiSeenBits,
                 (((s32)(state->field_0x6C + state->field_0x70) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     mgr->registeredIdxCount = 0;
     mgr->secondMtxPtr = 0;
     mgr->volumeIndexPlus1 = 0;
@@ -1953,7 +1953,7 @@ extern "C" void obbVolumePass(CColiMoverState* state, void* ctx, const Mtx mtx, 
     }
     if (state->field_0x78 != 0) {
         // Seed the query AABB from the shared collision query box.
-        mgr->aabbMax = reinterpret_cast<const ml::CVec3&>(lbl_eu_8065F3F0);
+        mgr->aabbMax = reinterpret_cast<const ml::CVec3&>(sColiQueryVec);
         mgr->aabbMin = reinterpret_cast<const ml::CVec3&>(sColiQueryBounds.max);
         for (int i = 0; i < (int)state->field_0x78; i++) {
             CColiOutEntry* out = &state->field_0x60[i];
@@ -2066,8 +2066,8 @@ extern "C" u32 scanVertQuery(CColiMoverState* self, Vec* src, Vec* dst, f32* ang
         self->field_0xAC = &CColiMoverState::regSeenListCb;
     }
     sColiHitCount = 0;
-    lbl_eu_8066598C = 0;
-    lbl_eu_80665990 = 0;
+    sColiHitMask = 0;
+    sSceneResRegMaskCounts = 0;
     self->field_0x7C = &CColiMoverState::sampleCastRay;
     self->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
     self->field_0xA0 = &CColiMoverState::regScnHitVert;

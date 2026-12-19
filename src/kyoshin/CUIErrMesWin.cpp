@@ -64,7 +64,7 @@ void CUIErrMesWin::Init() {
 void CUIErrMesWin::Term() {
     mScene->removeRenderCB(this);
     mSysWin.termLayout();
-    lbl_eu_80664C28 = 0;
+    sErrMesWinActiveFlag = 0;
 }
 
 // CUIErrMesWin::cbRenderBefore (us-802b7804) - disable Z testing and draw
@@ -82,14 +82,14 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
 // (inlined) constructor and registers it under `parent`. Regist is called even
 // when the allocation failed, matching retail.
 CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind) {
-    if (lbl_eu_80664C28 != 0) {
+    if (sErrMesWinActiveFlag != 0) {
         return 0;
     }
     CUIErrMesWin* obj =
         new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(reinterpret_cast<CScn*>(scene), msgId, kind);
-    lbl_eu_80664C28 = (u32)obj;
+    sErrMesWinActiveFlag = (u32)obj;
     obj->Regist(parent, false);
-    return (CUIErrMesWin*)lbl_eu_80664C28;
+    return (CUIErrMesWin*)sErrMesWinActiveFlag;
 }
 
 void CUIErrMesWin::setState1() { field_0x9C = 1; }

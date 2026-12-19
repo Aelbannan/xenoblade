@@ -52,8 +52,8 @@ public:
 
 // Panic() arguments: retail keeps these assert strings in this TU's .data
 // (the AxManager bus-range assertion inlined into applyFxSlotEffect).
-char lbl_eu_80533D48[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
-char lbl_eu_80533D80[] = "AxManager.h";
+char sAxManagerBusBoundsFmt[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
+char sAxManagerFileName[] = "AxManager.h";
 
 
 namespace {
@@ -151,7 +151,7 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
         busOk = true;
     }
     if (!busOk) {
-        nw4r::db::Panic(lbl_eu_80533D80, 0x6e, lbl_eu_80533D48, busId, 0, 3);
+        nw4r::db::Panic(sAxManagerFileName, 0x6e, sAxManagerBusBoundsFmt, busId, 0, 3);
     }
     if (!mgr.mAuxFadeVolume[busId].IsFinished()) {
         return 0;

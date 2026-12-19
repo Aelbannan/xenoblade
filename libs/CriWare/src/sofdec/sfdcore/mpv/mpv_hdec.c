@@ -153,7 +153,7 @@ extern void fn_803AFDB0(void);
 extern void fn_803AFFB4(void);
 extern void fn_803B00B8(void);
 extern void fn_803B01BC(void);
-extern u32 lbl_eu_80602A90[];
+extern u32 mpvhdec_func_tbl[];
 extern u32 mpvbdec_zigzag_idct[];
 
 /* MPV header-decode work table: five contiguous function-pointer blocks
@@ -167,7 +167,7 @@ typedef struct MpvHdecTbl {
 } MpvHdecTbl;
 
 void MPVHDEC_Init(void) {
-    MpvHdecTbl* tbl = (MpvHdecTbl*)lbl_eu_80602A90;
+    MpvHdecTbl* tbl = (MpvHdecTbl*)mpvhdec_func_tbl;
     void (**a)(void) = tbl->a;
     void (**b)(void) = tbl->b;
     void (**c)(void) = tbl->c;
@@ -399,7 +399,7 @@ extern void UTY_MemsetDword(void* dst, u32 val, s32 n);
 
 /* Decode the picture start-code (PSC) header. */
 s32 mpvhdec_DecPscSj(void* selfp, void* sj) {
-    MpvHdecTbl* tbl = (MpvHdecTbl*)lbl_eu_80602A90;
+    MpvHdecTbl* tbl = (MpvHdecTbl*)mpvhdec_func_tbl;
     MpvHdec* self = (MpvHdec*)selfp;
     MpvSjChunk rest;
     u32 p, base;

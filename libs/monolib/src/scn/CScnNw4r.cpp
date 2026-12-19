@@ -22,7 +22,7 @@ nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
     nw4r::g3d::ScnGroup* group = ((CScnRootNw4rLayout*)scn->mRoot)->mRootGroup;
 
     if (idx >= group->Size()) {
-        nw4r::db::Panic(lbl_eu_8056E720, 0x22b, (const char*)lbl_eu_8056E6F8);
+        nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, (const char*)sNw4rAssertGroupChildIdxMsg);
     }
 
     nw4r::g3d::ScnObj* obj = group->Begin()[idx];
@@ -57,7 +57,7 @@ MEMAllocator* getScnRootSel47C(CScn* scn) { return static_cast<CScnRootNw4r*>(sc
 MEMAllocator* getScnRoot49C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc5(); }
 
 // NW4R assert strings for getScnGroupChild (retail .data tail of this TU).
-extern "C" __declspec(align(8)) char lbl_eu_8056E6F8[0x38] = {
+__declspec(align(8)) char sNw4rAssertGroupChildIdxMsg[0x38] = {
     0x4E,0x57,0x34,0x52,0x3A,0x46,0x61,0x69,0x6C,0x65,0x64,0x20,0x61,0x73,0x73,0x65,
     0x72,0x74,0x69,0x6F,0x6E,0x20,0x69,0x64,0x78,0x20,0x3C,0x20,0x6D,0x4E,0x75,0x6D,
     0x53,0x63,0x6E,0x4F,0x62,0x6A,0x00,0x00,

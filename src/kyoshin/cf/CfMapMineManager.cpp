@@ -671,10 +671,10 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     // of the scratch name buffers ('1'..'4'); roll against the rate column.
     for (;;) {
         sMineItemNameScratch[nameLen] = attempts + '1';
-        lbl_eu_80535720[nameLen] = attempts + '1';
+        sMineItemNameScratch2[nameLen] = attempts + '1';
         u16 itemId = getBdatStringColumnValue(file, sMineItemNameScratch,
                                               pt->mFlags >> 22);
-        u8 rateRaw = getBdatStringColumnValue(file, lbl_eu_80535720,
+        u8 rateRaw = getBdatStringColumnValue(file, sMineItemNameScratch2,
                                               pt->mFlags >> 22);
         u16 effRate = rateRaw;
         if (*outFlag != 0 && rateRaw != 0) {

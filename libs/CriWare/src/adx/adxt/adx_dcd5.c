@@ -2,7 +2,7 @@
 
 /* Signed-nibble table: tbl[n] = n for 0..7, n-16 for 8..15 */
 extern const s32 adxdcd_nibble_table[];
-extern s32 lbl_eu_805F2AF0;
+extern s32 adxdcd_ste4_fallback_flag;
 
 /* ADX version 4 mono decoder
  * in:   input block stream
@@ -306,7 +306,7 @@ int ADX_DecodeSte4(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
                    s16 *out2, s16 *prev2, s16 c1, s16 c2,
                    s16 *hist, s16 v1, s16 v2)
 {
-    if (lbl_eu_805F2AF0 == 0) {
+    if (adxdcd_ste4_fallback_flag == 0) {
         return ADX_DecodeSte4AsSte(in, nblocks, out1, prev1,
             out2, prev2, c1, c2, hist, v1, v2);
     } else {

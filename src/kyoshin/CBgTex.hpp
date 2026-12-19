@@ -10,8 +10,8 @@
 
 // SDA globals (retail names; defined in common/sbss splits).
 extern u32 gCurFldMapRow;
-extern s32 lbl_eu_80664460;
-extern nw4r::lyt::ArcResourceAccessor* lbl_eu_80664464;
+extern s32 sBgTexRefCount;
+extern nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor;
 
 // Background layout texture widget; receives archive completion through IWorkEvent.
 struct CBgTex : public IWorkEvent {

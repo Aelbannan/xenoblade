@@ -37,7 +37,7 @@
 // Naturally-mangled retail import (findObjectById__Fi).
 void* findObjectById(int id);
 extern u32 sSymbolMarkStrings[];
-extern u32 lbl_eu_8052CCA8[];
+extern u32 sQuestLogMarkerNames[];
 extern u32 gQuestBdatTables[];
 
 
@@ -49,8 +49,8 @@ void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
     nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
 // Panic/format string blobs.
-extern u8 lbl_eu_8052637C[];
-extern u8 lbl_eu_80526354[];
+extern u8 sG3dResfileAcFileName[];
+extern u8 sNw4rAssertAlign32Msg[];
 
 
 // Zero-body stubs for matching
@@ -159,7 +159,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     // Archive/table setup only when the current map id owns a menu-table row.
     u32 mapId = gCurFldMapRow;
     u32 mapIdx = mapId - 1;
-    if (lbl_eu_8052CCA8[mapIdx] != 0) {
+    if (sQuestLogMarkerNames[mapIdx] != 0) {
         Bdat_GetTable_AA34();
         mArchiveFP = (u8*)getFP(S + 0x39);
         Bdat_GetTable_AA34();
@@ -1620,16 +1620,16 @@ CTTask<CArrow3D>::~CTTask() {}
 // Render-gate imports.
 
 // Warning/Panic string blobs.
-extern u8 lbl_eu_8052CF10[];
-extern u8 lbl_eu_8052CEF4[];
-extern u8 lbl_eu_8052CF6C[];
-extern u8 lbl_eu_8052CF50[];
-extern u8 lbl_eu_8052CF3C[];
-extern u8 lbl_eu_8052CF20[];
+extern u8 sTexPaletteFileName[];
+extern u8 sNw4rTexLoaderFileName[];
+extern u8 sNw4rAssertTexLoaderMsg[];
+extern u8 sSymbolMarkPanicFunc[];
+extern u8 sMpfPlttFileName[];
+extern u8 sPlttPanicFuncName[];
 // Panic vararg module-name globals (addresses only).
-extern u32 lbl_eu_80661E98;
+extern u32 sNw4rPanicFileStr;
 extern u32 sPanicArgA0;
-extern u32 lbl_eu_80661EA8;
+extern u32 sPanicRefStr;
 extern u32 sPanicArgB0;
 extern u32 sPanicArgB4;
 // Chan-mat color seed word + view matrix pair (wide/normal).
@@ -1637,7 +1637,7 @@ extern u32 sArrowChanMatSeed;
 extern const f32 lbl_eu_804FE6D8[12];
 // Current scene pointer (also used by Term/Init).
 // Light color floats (rgb triple) used by both light and chan setup.
-extern const f32 lbl_eu_8052CD38[8];
+extern const f32 sMenuLightColorTable[8];
 // Retail ml statics (retail .sdata/.rodata labels; owning TU or extern).
 // zero__Q22ml5CVec3 provided by CfObjectModel.hpp
 extern u32 identity__Q22ml6CMat34[12];
@@ -1840,7 +1840,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
                       (GXLightID)1, (GXDiffuseFn)2, (GXAttnFn)2);
         // Light color: scaled rgb triple + full alpha.
         {
-            const f32* lc = &lbl_eu_8052CD38[0];
+            const f32* lc = &sMenuLightColorTable[0];
             float k = sArrowLightScale;
             GXLightObj lightBuf;
             u32 col;
@@ -1894,7 +1894,7 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
         }
         // Channel material color: seeded word with scaled rgb bytes patched in.
         {
-            const f32* lc = &lbl_eu_8052CD38[0];
+            const f32* lc = &sMenuLightColorTable[0];
             float k = sArrowLightScale;
             u32 matCol = sArrowChanMatSeed;
             ((u8*)&matCol)[0] = (u8)(s32)(k * lc[3]);
@@ -1923,9 +1923,9 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
                 nw4r::g3d::ResFile resFile(mAlignedData);
                 nw4r::g3d::ResTex tex = resFile.GetResTex((int)dl->texIdx);
                 if (tex.ptr() == 0) {
-                    nw4r::db::Panic((const char*)lbl_eu_8052CF10, 0x26,
-                                    (const char*)lbl_eu_8052CEF4,
-                                    &lbl_eu_80661E98, &sPanicArgA0);
+                    nw4r::db::Panic((const char*)sTexPaletteFileName, 0x26,
+                                    (const char*)sNw4rTexLoaderFileName,
+                                    &sNw4rPanicFileStr, &sPanicArgA0);
                 }
                 GXTexObj texObj;
                 if (tex.ref().flag & 1) {
@@ -1944,21 +1944,21 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
                         tmem = 0x10;
                     }
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)lbl_eu_8052CF6C, 0x2a,
-                                        (const char*)lbl_eu_8052CF50,
-                                        &lbl_eu_80661EA8, &sPanicArgB4);
+                        nw4r::db::Panic((const char*)sNw4rAssertTexLoaderMsg, 0x2a,
+                                        (const char*)sSymbolMarkPanicFunc,
+                                        &sPanicRefStr, &sPanicArgB4);
                     }
                     u16 entries = pltt.ref().numEntries;
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)lbl_eu_8052CF6C, 0x2a,
-                                        (const char*)lbl_eu_8052CF50,
-                                        &lbl_eu_80661EA8, &sPanicArgB4);
+                        nw4r::db::Panic((const char*)sNw4rAssertTexLoaderMsg, 0x2a,
+                                        (const char*)sSymbolMarkPanicFunc,
+                                        &sPanicRefStr, &sPanicArgB4);
                     }
                     u32 fmtWord = (u32)pltt.ref().fmt;
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)lbl_eu_8052CF3C, 0x2a,
-                                        (const char*)lbl_eu_8052CF20,
-                                        &lbl_eu_80661EA8, &sPanicArgB0);
+                        nw4r::db::Panic((const char*)sMpfPlttFileName, 0x2a,
+                                        (const char*)sPlttPanicFuncName,
+                                        &sPanicRefStr, &sPanicArgB0);
                     }
                     void* pltImg = pltt.ref().toPlttData != 0
                                        ? (void*)((u8*)&pltt.ref() +
@@ -2070,8 +2070,8 @@ void CArrow3D::Init() {
     if (sd->dataOffset != 0) {
         u8* aligned = handle + sd->dataOffset;
         if ((u32)aligned & 0x1F) {
-            nw4r::db::Panic((const char*)lbl_eu_8052637C, 0x3c,
-                            (const char*)lbl_eu_80526354, 0);
+            nw4r::db::Panic((const char*)sG3dResfileAcFileName, 0x3c,
+                            (const char*)sNw4rAssertAlign32Msg, 0);
         }
         mAlignedData = aligned;
     }

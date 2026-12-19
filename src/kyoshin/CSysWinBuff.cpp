@@ -15,7 +15,7 @@
 // (decl was via CTaskGame.hpp; kept local after IWorkEvent decouple.)
 extern u32 gmPauseFlags;
 // Singleton/word single defs (pre-code so no forwards are needed).
-CSysWinBuff* lbl_eu_806648E0 = 0;
+CSysWinBuff* spCSysWinBuffInstance = 0;
 // name-guess: getFP("MNU_buff") result, used by Move for the two BDAT lookups
 u32 sBuffMenuBdat = 0;
 // CBdat / CfGameManager callees: mangled names as extern "C" (declared in
@@ -74,7 +74,7 @@ void CSysWinBuff::Term() {
     mSysWin.termLayout();
     CBdat::getEntry(2);
     sBuffMenuBdat = 0;
-    lbl_eu_806648E0 = 0;
+    spCSysWinBuffInstance = 0;
     IScnRender* render = this;
     mScene->removeRenderCB(render);
     DecMenuCounter64080();
@@ -165,16 +165,16 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
 // allocation failed, matching retail.
 // ---------------------------------------------------------------------------
 CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg) {
-    if (lbl_eu_806648E0 != 0)
+    if (spCSysWinBuffInstance != 0)
         return 0;
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinBuff(scene, arg);
-    lbl_eu_806648E0 = obj;
+    spCSysWinBuffInstance = obj;
     ((CProcess*)obj)->Regist(registerParent, false);
-    return lbl_eu_806648E0;
+    return spCSysWinBuffInstance;
 }
 
-CSysWinBuff* CSysWinBuff::getInstance() { return lbl_eu_806648E0; }
+CSysWinBuff* CSysWinBuff::getInstance() { return spCSysWinBuffInstance; }
 
 // ---------------------------------------------------------------------------
 // CSysWinBuff::OnFileEvent

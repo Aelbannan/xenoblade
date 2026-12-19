@@ -284,7 +284,7 @@ s32 CScnRootNw4r::AttachCamOne(CScnCamLayout* cam) {
     s16 idx = cam->field_0x16C0;
     nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
-        nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
+        nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
     }
 
     nw4r::g3d::ScnObj* obj = (*scnRoot)[(u32)idx];
@@ -317,7 +317,7 @@ s32 CScnRootNw4r::DetachCamChild(CScnCamLayout* cam) {
     s16 idx = cam->field_0x16C0;
     nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
-        nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
+        nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
     }
 
     nw4r::g3d::ScnObj* obj = (*scnRoot)[(u32)idx];
@@ -495,7 +495,7 @@ void CScnRootNw4r::AttachQueued() {
         nw4r::g3d::ScnRoot* root = mScnRoot;
         s16 idx = cam->field_0x16C0;
         if ((u32)idx >= root->Size()) {
-            nw4r::db::Panic(lbl_eu_8056E720, 0x22b, lbl_eu_8056E6F8);
+            nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
         }
 
         nw4r::g3d::ScnGroup* group =
@@ -612,15 +612,15 @@ u32 CScnRootNw4r::getAllocHandle() {
 }
 
 extern "C" u32 getScnCounter__Fv(void) {
-    extern u32 lbl_eu_806639A8;
-    return lbl_eu_806639A8;
+    extern u32 sScnTexWorkMemHandle;
+    return sScnTexWorkMemHandle;
 }
 
 extern "C" void updateScnCounter__FUl(u32 param) {
-    extern u32 lbl_eu_806658FC;
+    extern u32 sScnTexWorkBusyCount;
     if (param) {
-        lbl_eu_806658FC += 1;
+        sScnTexWorkBusyCount += 1;
     } else {
-        lbl_eu_806658FC -= 1;
+        sScnTexWorkBusyCount -= 1;
     }
 }

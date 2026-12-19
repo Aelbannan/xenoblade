@@ -24,7 +24,7 @@ typedef struct ADXT_ {
 } ADXT_;
 
 // AHX link callbacks registered by ADXT_AttachAhx.
-extern void (*lbl_eu_805E4F20)(ADXT_*);          /* detach */
+extern void (*ahxlink_detach_fn)(ADXT_*);          /* detach */
 extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
 extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
 extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
@@ -73,8 +73,8 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
     }
 
     ADXT_Stop(adxt);
-    if (lbl_eu_805E4F20 != NULL) {
-        lbl_eu_805E4F20(adxt);
+    if (ahxlink_detach_fn != NULL) {
+        ahxlink_detach_fn(adxt);
     }
 
     AHXSJD_Init();
@@ -88,7 +88,7 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
 
     ADXM_Lock();
     ahx->ainf = sjd;
-    lbl_eu_805E4F20 = AHXLINK_DetachAhx;
+    ahxlink_detach_fn = AHXLINK_DetachAhx;
     adxb_ahx_exec_one = AHXLINK_ExecOneAhx;
     adxb_ahx_term_supply = AHXLINK_TermSupply;
     adxb_ahx_dec_smpl = AHXLINK_SetDecSmpl;
@@ -100,8 +100,8 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
 
 // Forward the detach to the currently-registered AHX link detach callback.
 void ADXT_DetachAhx(ADXT_* adxt) {
-    if (lbl_eu_805E4F20 != NULL) {
-        lbl_eu_805E4F20(adxt);
+    if (ahxlink_detach_fn != NULL) {
+        ahxlink_detach_fn(adxt);
     }
 }
 

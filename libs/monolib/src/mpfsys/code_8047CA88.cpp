@@ -12,17 +12,15 @@ struct SFlag_806658C0 {
     u8 pad[7];    // 0x01..0x07
 };
 
-extern "C" {
-    struct SFlag_806658C0 lbl_eu_806658C0;
-    u8 lbl_eu_80658518[sizeof(UnkClass_8047CA88)];
-    extern float lbl_eu_80665884;
-}
+struct SFlag_806658C0 sUnkSingletonInitFlag;
+u8 sUnkClass8047CA88Storage[sizeof(UnkClass_8047CA88)];
+extern float sBillboardProbeScaleB;
 
 UnkClass_8047CA88* UnkClass_8047CA88::getInstance(){
-    if(!lbl_eu_806658C0.flag){
-        lbl_eu_806658C0.flag = 1;
+    if(!sUnkSingletonInitFlag.flag){
+        sUnkSingletonInitFlag.flag = 1;
     }
-    return (UnkClass_8047CA88*)&lbl_eu_80658518;
+    return (UnkClass_8047CA88*)&sUnkClass8047CA88Storage;
 }
 
 void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
@@ -33,7 +31,7 @@ void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
     nw4r::math::VEC3Scale(&tmp, &field_08, t);
     nw4r::math::VEC3Add(&tmp, field_04, &tmp);
 
-    f32 radius = field_18 * (t * lbl_eu_80665884) + node->radius;
+    f32 radius = field_18 * (t * sBillboardProbeScaleB) + node->radius;
 
     nw4r::math::VEC3Sub(&tmp, &node->pos, &tmp);
     if (nw4r::math::VEC3Dot(&tmp, &tmp) < radius * radius) {

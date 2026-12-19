@@ -39,7 +39,7 @@ struct UnkClass_805764CC;
 // ============================================================================
 extern "C" {
     extern unsigned long gmPauseFlags;  // game state flags 2
-    extern float lbl_eu_80663EDC;          // wait pop timer
+    extern float sFieldResetFloat;          // wait pop timer
 
     void CTaskGame_setLoadScreen(int, int);
 
@@ -1778,7 +1778,7 @@ int clearPartyGauge(VMThread* vmThread) {
 int waitPop(VMThread* vmThread) {
     if (!scanBattleReady()) {
         if (!(gmPauseFlags & 0x10)) {
-            lbl_eu_80663EDC = 0.0f;
+            sFieldResetFloat = 0.0f;
         }
         gmPauseFlags |= 0x10;
         vmWaitModeSet(vmThread);
@@ -1993,6 +1993,6 @@ unsigned long setFieldVision() {
 
 void pluginCfsRegist(){
     extern char lbl_eu_804FB040[];
-    extern PluginFuncData lbl_eu_80525F98[];
-    vmPluginRegist(&lbl_eu_804FB040[6], lbl_eu_80525F98);
+    extern PluginFuncData sPluginCfsFuncDataTable[];
+    vmPluginRegist(&lbl_eu_804FB040[6], sPluginCfsFuncDataTable);
 }

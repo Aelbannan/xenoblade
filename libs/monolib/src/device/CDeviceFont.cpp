@@ -634,8 +634,8 @@ void CDeviceFont::wkRender() {
 
     // Convert the shared UTF-8 source into the UTF-16 render buffer.
     u32 destLen = 0x200;
-    memset(lbl_eu_80657750, 0, 0x400);
-    if (ENCConvertStringUtf8ToUtf16((u16*)lbl_eu_80657750, &destLen,
+    memset(sDeviceFontUtf16Buf, 0, 0x400);
+    if (ENCConvertStringUtf8ToUtf16((u16*)sDeviceFontUtf16Buf, &destLen,
                                     (const u8*)spDeviceFontSharedText,
                                     (u32*)NULL) != ENC_OK) {
         return;
@@ -692,26 +692,26 @@ void CDeviceFont::wkRender() {
 
     writer.SetCursor(scaledW - 1.0f, scaledH - 1.0f,
                      -1.0f);
-    writer.Print(lbl_eu_80657750);
+    writer.Print(sDeviceFontUtf16Buf);
 
     writer.SetCursor(scaledW + 1.0f, scaledH - 1.0f,
                      -1.0f);
-    writer.Print(lbl_eu_80657750);
+    writer.Print(sDeviceFontUtf16Buf);
 
     writer.SetCursor(scaledW - 1.0f, scaledH + 1.0f,
                      -1.0f);
-    writer.Print(lbl_eu_80657750);
+    writer.Print(sDeviceFontUtf16Buf);
 
     writer.SetCursor(scaledW + 1.0f, scaledH + 1.0f,
                      -1.0f);
-    writer.Print(lbl_eu_80657750);
+    writer.Print(sDeviceFontUtf16Buf);
 
     // Center pass: gray level and alpha both follow the fade ramp.
     u8 gray = static_cast<u8>(255.0f * fade);
     writer.SetTextColor(nw4r::ut::Color(gray, gray, gray, 255));
 
     writer.SetCursor(scaledW, scaledH, 0.0f);
-    writer.Print(lbl_eu_80657750);
+    writer.Print(sDeviceFontUtf16Buf);
 }
 
 // ---- wkStandbyLogin (0x804570FC) ----

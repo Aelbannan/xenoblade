@@ -363,20 +363,20 @@ void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
             ((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner))
                 ->GetFog(0x1e);
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->type = GX_FOG_NONE;
         }
         GXColor colParam = col;
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->color = colParam;
         }
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
+            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->startz = kLgtFogNearDefault;
@@ -436,7 +436,7 @@ void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
             (nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner);
         nw4r::g3d::Fog fog = root->GetFog(0);
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->type = GX_FOG_NONE;

@@ -475,7 +475,7 @@ void Chain_EmitThresholdEvents(cf::CChainFlag* flagObj) {
         if (v >= 0x3e8) {
             SysWinLog_QueueEvent(0x32);
         }
-        lbl_eu_80662A80 = 1;
+        sChainActorEventCount = 1;
     }
 }
 
@@ -499,11 +499,11 @@ void Chain_EmitTallyEvents(unsigned int param) {
 
 void Chain_EmitCountEvents(cf::CChainFlag* flagObj) {
     if (flagObj->field_0x3F00 & 2) {
-        lbl_eu_80662A80++;
-        if (lbl_eu_80662A80 >= 4) {
+        sChainActorEventCount++;
+        if (sChainActorEventCount >= 4) {
             SysWinLog_QueueEvent(0x36);
         }
-        if (lbl_eu_80662A80 >= 5) {
+        if (sChainActorEventCount >= 5) {
             SysWinLog_QueueEvent(0x37);
         }
     }
@@ -915,13 +915,13 @@ __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A70[2] = { 
 __declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf10CChainTemp[2] = { (void*)&"cf::CChainTemp"[0], 0 };
 // .sdata event counter (retail initial value 1; the trailing 4 bytes to
 // A88 are MWCC's alignment pad for the 8-byte pair that follows).
-extern "C" __declspec(section ".sdata") int lbl_eu_80662A80 = 1;
+__declspec(section ".sdata") int sChainActorEventCount = 1;
 
 // .rodata tuning tables, emitted after the compiler-pooled name literals.
 __declspec(section ".rodata") __attribute__((used)) unsigned short lbl_eu_8050EDD0[8] = { 0, 15, 20, 25, 30, 0, 0, 0 };
 extern "C" __declspec(section ".rodata") __attribute__((used)) float lbl_eu_8050EDE0[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
 __declspec(section ".rodata") __attribute__((used)) char lbl_eu_8050EDF0[0x20] = "cf::Flusher<cf::CfObjectActor>";
-__declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A88[2] = { lbl_eu_8050EDF0, 0 };
+__declspec(section ".sdata") __attribute__((used)) void* sFlusherTypeNameRef[2] = { lbl_eu_8050EDF0, 0 };
 
 

@@ -354,13 +354,8 @@ void CPartyStateWin::OpenWindow() {
     // CModelDisp temp@0x3c38.
     CPartyStateWinMem mem;
     CPartyStateS16Quad quad;
-    u32 sysWinTmp[0x10];
     u32 titleTmp[0x18];
     PartyGaugeRecord gauge;
-    u32 partyStateTmp[0x16];
-    u32 equipChangeTmp[0xA96];
-    u32 equipViewTmp[0x430];
-    u32 modelDispTmp[0xBFE];
 
     CTaskGame* game = CTaskGame::getInstance();
     CWorkThread* work =
@@ -397,35 +392,34 @@ void CPartyStateWin::OpenWindow() {
     __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(titleTmp), -1);
     mTitleHelp.CTitleAHelp_load();
 
-    __ct__10CModelDispFPUc(reinterpret_cast<CModelDisp*>(modelDispTmp), (u32)scn);
-    PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
-                  reinterpret_cast<CPartyStateWinCopy*>(modelDispTmp));
-    __dt__10CModelDispFv(reinterpret_cast<CModelDisp*>(modelDispTmp), -1);
+    {
+        CModelDisp tmp((u8*)scn);
+        PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
+                      reinterpret_cast<CPartyStateWinCopy*>(&tmp));
+    }
     ModelDispInitPoseSlots(&mModelDisp);
 
-    __ct__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp));
-    PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&mPartyState),
-                  reinterpret_cast<CPartyStateWinBlob58*>(partyStateTmp));
-    __dt__11CPartyStateFv(reinterpret_cast<CPartyState*>(partyStateTmp), -1);
+    {
+        CPartyState tmp;
+        PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&mPartyState),
+                      reinterpret_cast<CPartyStateWinBlob58*>(&tmp));
+    }
     loadPartyLayoutArc(&mPartyState);
 
-    __ct__15CModelDispEquipFUll(reinterpret_cast<CModelDispEquip*>(equipViewTmp),
-                          (u32)scn, 0);
-    PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&mModelDispEquip),
-                  reinterpret_cast<CPartyStateWinBlob10C0*>(equipViewTmp));
-    __dt__15CModelDispEquipFv(
-        reinterpret_cast<CModelDispEquip*>(equipViewTmp), -1);
+    {
+        CModelDispEquip tmp((u32)scn, 0);
+        PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&mModelDispEquip),
+                      reinterpret_cast<CPartyStateWinBlob10C0*>(&tmp));
+    }
     mModelDispEquip.SyncScalePose();
 
-    __ct__12CEquipChangeFv(reinterpret_cast<CEquipChange*>(equipChangeTmp));
-    PartyStateWin_CopyEquipChange(&mEquipChange,
-                  reinterpret_cast<CEquipChange*>(equipChangeTmp));
-    reinterpret_cast<CEquipChange*>(equipChangeTmp)->CEquipChange::~CEquipChange();
+    {
+        CEquipChange tmp;
+        PartyStateWin_CopyEquipChange(&mEquipChange, &tmp);
+    }
     mEquipChange.LoadFiles();
 
-    __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(sysWinTmp), 0);
-    mSysWin = *reinterpret_cast<const CSysWin*>(reinterpret_cast<const u8*>(sysWinTmp));
-    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(sysWinTmp), -1);
+    mSysWin = CSysWin(0);
 
     // Retail dispatches vtable slot +0x88 on the embedded CSysWin.
     CSysWinSlot88* vt88 =

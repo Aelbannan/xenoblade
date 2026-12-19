@@ -51,7 +51,7 @@ bool IntersectionCapsule(const CAPSULE* pCapsule0, const CAPSULE* pCapsule1);
 }  // namespace nw4r
 
 // Global window-active flags cleared by the Term functions (.sbss words).
-extern u32 lbl_eu_80664C28;
+extern u32 sErrMesWinActiveFlag;
 
 // Sub-object embedded at CErrMesEntry +0x09, managed by the
 // ErrWin_ClearSubIfActive / ErrWin_UpdateSub_515C /

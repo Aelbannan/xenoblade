@@ -65,7 +65,7 @@ extern "C" {
 // A qualified base-dtor call changes registers / adds an EH record, so the
 // pre-mangled C-ABI dtor import remains here.
 CUIWindowManager* CUIWindowManager::spInstance;
-s16 lbl_eu_8066408C;
+s16 sUiWinTimer;
 
 // C-ABI helpers used by the retail dtor/free-function shapes below.
 extern void __dt__8CProcessFv(void* obj, s32 flags);
@@ -117,7 +117,7 @@ void CUIWindowManager::Move() {
                 timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
-                lbl_eu_8066408C = (s16)timer;
+                sUiWinTimer = (s16)timer;
                 break;
             }
         }
@@ -133,7 +133,7 @@ void CUIWindowManager::Move() {
                 timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
-                lbl_eu_8066408C = (s16)timer;
+                sUiWinTimer = (s16)timer;
                 break;
             }
         }
@@ -254,10 +254,10 @@ void UIWin_SweepQueue(int mode) {
 }
 extern "C" unsigned short UIWin_GetTimer()
 {
-    return lbl_eu_8066408C;
+    return sUiWinTimer;
 }
 extern "C" void UIWin_ClearTimer() {
-    lbl_eu_8066408C = 0;
+    sUiWinTimer = 0;
 }
 // Bulk window-list control (retail UIWin_ControlWindowLists). With arg1 set, marks every
 // window on both queues with the flag selected by arg2 (0x66 when set, 0x65
@@ -396,7 +396,7 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     resetQuestWindow();
     GetItemMulti_ClearDoneLatch();
     TalkWin_ClearFlag_BDD0();
-    lbl_eu_8066408C = 0;
+    sUiWinTimer = 0;
 }
 // Retail dtor of the CTTask<CUIWindowManager> base (flat retail mangling):
 // run the CProcess base dtor behind a null guard, then free the object when

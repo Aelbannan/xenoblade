@@ -139,7 +139,7 @@ int CVS_THREAD_ORDER::GetPriority() {
 
 // Config table for requestOrderConfigVoice: {key (sub-state id), voice
 // selector index, voice id}, zero-terminated (retail 0x8053B840).
-OrderConfigEntry lbl_eu_8053B840[8] = {
+OrderConfigEntry sOrderConfigTable[8] = {
     { 0x1E, 1, 0xFA1 },
     { 0x1F, 1, 0xFA1 },
     { 0x3D, 2, 0xFA1 },
@@ -156,7 +156,7 @@ OrderConfigEntry lbl_eu_8053B840[8] = {
 // entry's voice. Returns 0 unconditionally.
 // Look up the order-config row keyed by the object's +0x3F28 id.
 static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
-    for (OrderConfigEntry* e = lbl_eu_8053B840; e->key != 0; e++) {
+    for (OrderConfigEntry* e = sOrderConfigTable; e->key != 0; e++) {
         if (e->key == obj->unk8C_3) {
             return e;
         }

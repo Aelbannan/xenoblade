@@ -31,7 +31,7 @@ namespace homebutton { namespace gui { class __declspec(novtable) EventHandler; 
  * reloc. */
 extern "C" const u32 lbl_805186C8[2] = {0x000000FF, 0x00000000};
 
-/* Retail names the pooled "bar_00" pane string lbl_eu_80549D1C (symbols.txt
+/* Retail names the pooled "bar_00" pane string sBar00PaneName (symbols.txt
  * .data:0x80549D1C); update_controller's FindPaneByName("bar_00") emits a
  * reloc against it. Pin the name via an undefined extern declaration (resolved
  * at link time from symbols.txt) so the reloc matches without adding a .data
@@ -1875,7 +1875,7 @@ void HomeButton::update_controller(int id) {
         if ((pController->trig & WPAD_BUTTON_HOME) && isActive()) {
             if (mSequence == eSeq_Control) {
                 mpLayout->GetRootPane()
-                    ->FindPaneByName(lbl_eu_80549D1C, true)
+                    ->FindPaneByName(sBar00PaneName, true)
                     ->SetVisible(true);
 
                 mpPaneManager->update(id, 0.0f, -180.0f, 0, 0, 0, NULL);

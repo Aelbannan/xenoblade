@@ -36,8 +36,8 @@ struct FogState {
     u32 m_28;
     u32 m_2C;
 };
-FogState lbl_eu_8065FCA0;
-FogState lbl_eu_8065FCD0;
+FogState sTrailFogBackup;
+FogState sTrailFogCur;
 
 struct CScnFogEnv {
     u8 m_pad00[0x24];
@@ -48,9 +48,9 @@ struct CScnRootEnv {
     CScnFogEnv* m_fogEnv; // 0x78
 };
 extern CScnRootEnv* sActiveSceneRoot;
-extern s32 lbl_eu_80663B38;
-extern "C" s32 lbl_eu_806659BC;
-extern u8 lbl_eu_80663B3C[4];
+extern s32 sTrailFogIndex;
+extern s32 sFogFadeFrames;
+extern u8 sSceneIsActiveRoot[4];
 }
 
 struct CLight; // local layout below; LightCtlSetEnable is a real C++ function
@@ -192,47 +192,48 @@ void Trail_SnapFog(CScnRootEnv* scene) {
     // -1 stays live in a register across both lookups; 0 is rematerialized.
     s32 invalid = -1;
     sActiveSceneRoot = scene;
-    lbl_eu_80663B38 = invalid;
-    lbl_eu_806659BC = 0;
-    lbl_eu_80663B3C[0] = 1;
+    sTrailFogIndex = invalid;
+    sFogFadeFrames = 0;
+    sSceneIsActiveRoot[0] = 1;
 
     nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(scene);
-    *(FogData*)&lbl_eu_8065FCA0 = *root->GetFog(0);
+    *(FogData*)&sTrailFogBackup = *root->GetFog(0);
 
     // Retail re-reads the global for the second lookup.
     nw4r::g3d::ScnRoot* root2 = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);
-    *(FogData*)&lbl_eu_8065FCD0 = *root2->GetFog(0);
+    *(FogData*)&sTrailFogCur = *root2->GetFog(0);
 }
 
 // ---------------------------------------------------------------------------
 // Trail_RestoreFog: per-frame fog restore
 // ---------------------------------------------------------------------------
 void Trail_RestoreFog(void) {
-    s32 saved = lbl_eu_80663B38;
+    s32 saved = sTrailFogIndex;
     s32 cur = sActiveSceneRoot->m_fogEnv->m_index;
 
     if (saved == -1) {
-        lbl_eu_8065FCA0 = lbl_eu_8065FCD0;
-        lbl_eu_806659BC = 0;
-        lbl_eu_80663B38 = cur;
+        sTrailFogBackup = sTrailFogCur;
+        sFogFadeFrames = 0;
+        sTrailFogIndex = cur;
         saved = cur;
     }
 
     if (saved != cur) {
-        lbl_eu_8065FCA0 = lbl_eu_8065FCD0;
-        lbl_eu_806659BC = 30;
-        lbl_eu_80663B38 = cur;
+        sTrailFogBackup = sTrailFogCur;
+        sFogFadeFrames = 30;
+        sTrailFogIndex = cur;
     }
 
-    if (lbl_eu_806659BC > 0) {
-        lbl_eu_806659BC = lbl_eu_806659BC - 1;
+    if (sFogFadeFrames > 0) {
+        sFogFadeFrames = sFogFadeFrames - 1;
     }
 }
 
 // [.sbss] 0x806659BC-0x806659C8 (12B): fog fade counter + override fog color.
-extern "C" __declspec(align(4)) s32 lbl_eu_806659BC = 0;
-extern "C" __declspec(align(4)) u32 lbl_eu_806659C0 = 0;
+__declspec(align(4)) s32 sFogFadeFrames = 0;
+__declspec(align(4)) u32 sFogOverrideColor = 0;
 extern "C" __declspec(align(4)) u32 lbl_eu_806659C4 = 0;
 
 // [.sdata] 0x80663B38-0x80663B40: current fog index + fog-active flag.
-extern "C" { s32 lbl_eu_80663B38 = -1; u8 lbl_eu_80663B3C[4] = { 1, 0, 0, 0 }; }  // 3B zero tail shares the initialized word (PROGBITS .sdata)
+s32 sTrailFogIndex = -1;
+u8 sSceneIsActiveRoot[4] = { 1, 0, 0, 0 };  // 3B zero tail shares the initialized word (PROGBITS .sdata)

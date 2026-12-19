@@ -1427,7 +1427,7 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
     // the lifted position (x/z only).
     if (!((hit.x - vecEC.x) * (hit.x - vecEC.x) +
               (hit.z - vecEC.z) * (hit.z - vecEC.z) <=
-          lbl_eu_806619F8 * lbl_eu_806619F8)) {
+          sStepContactRadius * sStepContactRadius)) {
         return false;
     }
     // Fetch the wall normal, then re-probe along the facing dir with the
@@ -1456,9 +1456,9 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
     }
     // Refine the ground point along the wall normal, re-aim the actor,
     // then record the validated step destination at +0x514.
-    vecEC.x = -norm.x * lbl_eu_806619F8 + hit.x;
+    vecEC.x = -norm.x * sStepContactRadius + hit.x;
     vecEC.y = self->field3AC + 0.5f;
-    vecEC.z = -norm.z * lbl_eu_806619F8 + hit.z;
+    vecEC.z = -norm.z * sStepContactRadius + hit.z;
     setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     if (ScnRes_VertRayForward_E398(&vecEC, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
@@ -1518,7 +1518,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     f32 dz = land.z - self->field3B0;
     f32 d2 = dz * dz;
     d2 = dx * dx + d2;
-    if (!(d2 <= lbl_eu_806619FC * lbl_eu_806619FC)) {
+    if (!(d2 <= sRefineHitNormScale * sRefineHitNormScale)) {
         return false;
     }
     ml::CVec3 norm;
@@ -1526,9 +1526,9 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     // Re-aim along the ground normal's yaw.
     setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Retail reuses the dead 'base' slot for the retarget point.
-    base.x = -norm.x * lbl_eu_806619FC + land.x;
+    base.x = -norm.x * sRefineHitNormScale + land.x;
     base.y = self->field3AC + lbl_eu_80666044;
-    base.z = -norm.z * lbl_eu_806619FC + land.z;
+    base.z = -norm.z * sRefineHitNormScale + land.z;
     if (ScnRes_VertRayForward_E398(&base, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
         ScnRes_CopyEntryHead(&self->vec514, 0);

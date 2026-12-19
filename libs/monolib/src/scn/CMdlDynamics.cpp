@@ -2313,6 +2313,6 @@ extern "C" __declspec(align(4)) const char lbl_eu_80524870[0x18] = {
 // [.sdata] 0x80663CB0-0x80663CD0 (32B): RTTI locator + "ref" param strings.
 // The first two "ref" strings are ResNode::ref()'s __FUNCTION__ (emitted by
 // the compiler); the rest are still hand-placed.
-extern char lbl_eu_80663CC0[4] = { 'r','e','f',0 };
-extern char lbl_eu_80663CC4[4] = { 'r','e','f',0 };
-extern char lbl_eu_80663CC8[4] = { 'r','e','f',0 };
+extern char sRefParamString[4] = { 'r','e','f',0 };
+extern char sRefStrMdlDyn[4] = { 'r','e','f',0 };
+extern char sMdlDynamicsRefStr[4] = { 'r','e','f',0 };

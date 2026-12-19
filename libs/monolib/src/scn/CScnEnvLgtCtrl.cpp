@@ -1362,7 +1362,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         u32 fogType = self->mFog.mType[0];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->type = (GXFogType)fogType;
@@ -1370,7 +1370,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) {
         union { u32 u; GXColor c; } cv;
         cv.u = self->mFog.mColor[0];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->color = cv.c;
@@ -1380,7 +1380,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) {
         end = self->mFog.mEnd[0];
         start = self->mFog.mStart[0];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
+            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->startz = start;
@@ -1399,7 +1399,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         u32 fogType = self->mFog.mType[1];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->type = (GXFogType)fogType;
@@ -1407,7 +1407,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) {
         union { u32 u; GXColor c; } cv;
         cv.u = self->mFog.mColor[1];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->color = cv.c;
@@ -1417,7 +1417,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) {
         end = self->mFog.mEnd[1];
         start = self->mFog.mStart[1];
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
+            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->startz = start;
@@ -1466,7 +1466,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
             type = self->mFog.mType[0];
         }
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->type = (GXFogType)type;
@@ -1498,7 +1498,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
         cv.c.g = (u8)g;
         cv.c.b = (u8)b;
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->color = cv.c;
@@ -1507,7 +1507,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
         f32 fa = self->mFog.mStart[0] * f + self->mFog.mStart[1] * t;
         f32 fb = self->mFog.mEnd[0] * f + self->mFog.mEnd[1] * t;
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
+            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->startz = fa;
@@ -2268,7 +2268,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
         col.b = (u8)(int)(scale * row->mColor.b);
         col.a = 0xff;
         if (*(u32*)&col == 0) {
-            nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
+            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->color = col;
@@ -2276,7 +2276,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
         f32 endz = row->field_0x10;
         f32 startz = row->field_0x0C;
         if (fog.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
+            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
         }
         if (fog.ptr() != NULL) {
             fog.ptr()->startz = startz;
@@ -2290,7 +2290,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
         } else {
             void* saved = (void*)row->field_0x14;
             if (fog.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_8056EC00, 0x41, lbl_eu_8056EBE0);
+                nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
             }
             if (fog.ptr() != NULL) {
                 *(void**)fog.ptr() = saved;

@@ -14,7 +14,7 @@ struct ResMdlData;
 
 // Tag prefix the effect-act node names are matched against (pointer held in
 // .sdata, retail linker name).
-extern const char* lbl_eu_80663A18;
+extern const char* sEffectActNodeTagPrefix;
 
 class CScnItemModelNw4r;
 

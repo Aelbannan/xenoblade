@@ -37,7 +37,7 @@ extern const u32 sCtrlObjectParamPermTableB[8];   // arts-learn offset table A (
 extern const u32 sCtrlObjectParamPermTableA[8];   // arts-learn offset table B (.rodata, CtrlObjectParam_LearnArtsSlots)
 extern f32 sReslistGaugeA;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
 extern char lbl_eu_805280E8[];  // vtable-like pointer stored at entry+0x34FC (work-buffer ctor); array type forces lis/addi @ha/@l (retail relocs are ADDR16_HA/LO)
-extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
+extern const void* sCtrlObjParamStatNames[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
 
 // C-ABI imports for the func_* stubs in CtrlObjectParam.cpp (defining TUs:
 // CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the

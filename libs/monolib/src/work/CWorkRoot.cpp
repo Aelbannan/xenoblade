@@ -63,7 +63,7 @@ namespace {
 // CWorkRoot's exception storage; sExitMode below is the real private static
 // declared in CWorkRoot.hpp.
 CWorkRoot::ExitMode CWorkRoot::sExitMode;
-CException* lbl_eu_80665610[2];
+CException* sWorkRootExceptionHooks[2];
 
 //Exit mode value that determines what to do when exit is called
 //Unused in release
@@ -253,8 +253,8 @@ void CWorkRoot::renderWork(){
             CViewRoot::renderView();
         }
 
-        if(lbl_eu_80665610[0] != nullptr){
-            lbl_eu_80665610[0]->wkRender();
+        if(sWorkRootExceptionHooks[0] != nullptr){
+            sWorkRootExceptionHooks[0]->wkRender();
         }
     }
 
@@ -360,10 +360,10 @@ void CWorkRoot::preRetraceCallback(u32 retraceCount){
 
 void CWorkRoot::setException(CException* pException){
     //Why not just = pException??
-    lbl_eu_80665610[0] = pException != nullptr ? pException : nullptr;
+    sWorkRootExceptionHooks[0] = pException != nullptr ? pException : nullptr;
 }
 
 CException* CWorkRoot::getException(){
-    return lbl_eu_80665610[0];
+    return sWorkRootExceptionHooks[0];
 }
 

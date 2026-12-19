@@ -25,23 +25,23 @@ extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* obj, u8* image, u16 w,
                                           u8* p6);
 
 // Texture-work memory-pool state (retail .sdata/.sbss).
-extern u32 lbl_eu_806639A8;       // memory handle (owned by auto_09 .sdata split)
+extern u32 sScnTexWorkMemHandle;       // memory handle (owned by auto_09 .sdata split)
 extern u32 sTexWorkMemPoolSize;   // memory-pool size (owned by auto_09 .sdata split)
 s32 sTexWorkInstanceCount = 0;    // live-instance count (retail bgt: signed)
 u32 sTexWorkRegionBase = 0;       // allocatable-region base
 u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
-u32 lbl_eu_806658FC = 0;          // busy/reference counter
+u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
 u32 sTexWorkLastObject = 0;       // last allocated texture-work object
 
 CScnTexWorkMan::CScnTexWorkMan(u32 param1, u32 param2, u32 param3) {
     this->field_0x4 = param1;
     sTexWorkInstanceCount++;
-    if (lbl_eu_806639A8 == mtl::INVALID_HANDLE) {
-        lbl_eu_806639A8 = mtl::MemManager::create(param2, param3, "CScnTexWorkMan");
+    if (sScnTexWorkMemHandle == mtl::INVALID_HANDLE) {
+        sScnTexWorkMemHandle = mtl::MemManager::create(param2, param3, "CScnTexWorkMan");
         sTexWorkMemPoolSize = param2;
-        sTexWorkMaxAllocSize = mtl::MemManager::getMaxAllocSize(lbl_eu_806639A8);
-        sTexWorkRegionBase = (u32)mtl::MemManager::getMaxAllocData(lbl_eu_806639A8);
+        sTexWorkMaxAllocSize = mtl::MemManager::getMaxAllocSize(sScnTexWorkMemHandle);
+        sTexWorkRegionBase = (u32)mtl::MemManager::getMaxAllocData(sScnTexWorkMemHandle);
         sTexWorkAllocCursor = sTexWorkRegionBase;
         CDeviceVI::entryCb(this);
     }
@@ -50,15 +50,15 @@ CScnTexWorkMan::CScnTexWorkMan(u32 param1, u32 param2, u32 param3) {
 CScnTexWorkMan::~CScnTexWorkMan() {
     sTexWorkInstanceCount--;
     if (sTexWorkInstanceCount <= 0) {
-        mtl::MemManager::erase(lbl_eu_806639A8);
-        lbl_eu_806639A8 = mtl::INVALID_HANDLE;
+        mtl::MemManager::erase(sScnTexWorkMemHandle);
+        sScnTexWorkMemHandle = mtl::INVALID_HANDLE;
         CDeviceVI::removeCb(this);
     }
 }
 
 // Reserve texture-work memory from the pool and build a texture-work object.
 extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 fmt) {
-    if (lbl_eu_806658FC != 0) {
+    if (sScnTexWorkBusyCount != 0) {
         return 0;
     }
     u32 size = GXGetTexBufferSize(w, h, fmt, 0, 0);
@@ -87,7 +87,7 @@ extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 f
 // cursor; then delete the object when non-null (retail tail-calls
 // ~ExtendedTexObj). Object is the second parameter (r4; r3 work unused).
 extern "C" void TexMan_ReleaseArg_02D8(CScnTexWorkMan* work, ExtendedTexObj* obj) {
-    if (lbl_eu_806658FC != 0) return;
+    if (sScnTexWorkBusyCount != 0) return;
     if (sTexWorkLastObject == (u32)obj) {
         sTexWorkAllocCursor = obj->mField28;
     }
@@ -101,13 +101,13 @@ void CScnTexWorkMan::viAfterDrawDone() {}
 int sTexWorkSavedCursor;
 
 extern "C" void TexMan_SnapCursor_0314() {
-    if (lbl_eu_806658FC == 0) {
+    if (sScnTexWorkBusyCount == 0) {
         sTexWorkSavedCursor = sTexWorkAllocCursor;
     }
 }
 
 extern "C" void TexMan_RestoreCursor_032C() {
-    if (lbl_eu_806658FC != 0) return;
+    if (sScnTexWorkBusyCount != 0) return;
     sTexWorkAllocCursor = sTexWorkSavedCursor;
     sTexWorkSavedCursor = 0;
 }

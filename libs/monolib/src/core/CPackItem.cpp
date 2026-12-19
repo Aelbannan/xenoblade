@@ -11,8 +11,8 @@
 #include <cstring>
 
 extern const char lbl_eu_80524714[];
-extern u32 lbl_eu_80663BC8;
-extern const char lbl_eu_806623C0[];
+extern u32 sWorkPackMemHandle;
+extern const char sDotExtStr[];
 
 // optimize_for_size on: retail prologue saves r29-r31 via stmw, not stw
 CPackItem::CPackItem(const char* name, int partitionId, int langOverride) :
@@ -80,7 +80,7 @@ void CPackItem::update(){
                 DevFile_SetLangOverride(field_0x68);
             }
             
-            mFileHandle = CDeviceFile::readFile(lbl_eu_80663BC8, mFilePath, this, 0, 0);
+            mFileHandle = CDeviceFile::readFile(sWorkPackMemHandle, mFilePath, this, 0, 0);
             CDeviceFile::setHandleParam(mFileHandle, mtl::MemManager::getHandleMEM2());
             
             if((s32)field_0x68 >= 0){
@@ -97,7 +97,7 @@ void CPackItem::update(){
         mPkbFilename = mFilePath;
 
         // Find last '.' in the filename
-        dotPos = mPkbFilename.rfind(lbl_eu_806623C0, -1);
+        dotPos = mPkbFilename.rfind(sDotExtStr, -1);
 
         // Truncate at extension if found
         if((u32)(dotPos + 1) > 1){

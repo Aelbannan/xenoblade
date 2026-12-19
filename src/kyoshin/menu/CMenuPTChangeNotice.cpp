@@ -35,7 +35,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 // Arc holding the notice layout and its in animation.
-const char* lbl_eu_80662AF8 = "menu/jp/PtChangeNotice.arc";
+const char* sPtChangeNoticeArcPath = "menu/jp/PtChangeNotice.arc";
 
 CMenuPTChangeNotice* CMenuPTChangeNotice::sInstance;
 
@@ -60,7 +60,7 @@ CMenuPTChangeNotice::~CMenuPTChangeNotice() {
 // Start loading the notice arc; OnFileEvent builds the layout once it lands.
 void CMenuPTChangeNotice::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), lbl_eu_80662AF8, this, 0, 0);
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), sPtChangeNoticeArcPath, this, 0, 0);
 }
 
 void CMenuPTChangeNotice::Term() {

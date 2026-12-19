@@ -33,7 +33,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
 
-extern const char* lbl_eu_80663958;   // texture resource name
+extern const char* sMaruShadowTexName;   // texture resource name
 
 
 
@@ -102,10 +102,10 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
         float minLod;
         void* imgPtr;
         if (((u32)resFile.ptr() & 0x1F) != 0) {
-            nw4r::db::Panic(lbl_eu_8052637C, 60, lbl_eu_80526354);
+            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
         }
         resFile.Init();
-        nw4r::g3d::ResTex resTex = resFile.GetResTex(lbl_eu_80663958);
+        nw4r::g3d::ResTex resTex = resFile.GetResTex(sMaruShadowTexName);
         resTex.GetTexObjParam(
             &imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
 
@@ -390,7 +390,7 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
 // billboard path depending on shadow->field_0x28 bit 0x10.
 void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float f1, float f2, u32 unk) {
     u32 flags = shadow->field_0x28;
-    float shadowScale = lbl_eu_80663964;
+    float shadowScale = sMaruShadowGlobalFloat;
     u8* recBase = reinterpret_cast<u8*>(ctx->field_0x147C->GetWldMtxArray());
     u8* rec = recBase + (flags & 0x10);
 
@@ -516,7 +516,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx,
     // Frame layout (scalars reverse-per-class ascending, aggregates forward):
     // posX@8 posY@12 posZ@16 angPitch@20 angYaw@24 pitch@28,
     // concatOut@32 rotTilt@80 rotYaw@128 copyDst@176 rotPitch@224.
-    float scl = lbl_eu_80663964;  // first FP local -> f31 (Rule A)
+    float scl = sMaruShadowGlobalFloat;  // first FP local -> f31 (Rule A)
     ml::CVec3* dir = (ml::CVec3*)(void*)shadow->field_0x50;
     ml::CVec3* anchor = (ml::CVec3*)(void*)shadow->field_0x4c;
 
@@ -621,7 +621,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
         }
 
         // Per-node shadow scale (F32), up to eight entries.
-        nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(lbl_eu_8066395C);
+        nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(sShadowUserDataKeyA);
         if (scale.IsValid()) {
             shadow->entries[count].nodeId = node.GetMtxID();
             shadow->entries[count].scaleQ = (u16)(s32)(baseScale * scale.GetValueF32Array()[0]);
@@ -631,7 +631,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
         }
 
         // Per-node flag bits (S32).
-        nw4r::g3d::ResUserDataItem flags = userData.GetResUserDataItem(lbl_eu_80663960);
+        nw4r::g3d::ResUserDataItem flags = userData.GetResUserDataItem(sShadowUserDataKeyB);
         if (flags.IsValid()) {
             u32 v = flags.GetValueS32Array()[0];
             if ((v & 1) != 0) {
@@ -649,13 +649,13 @@ done:
 
 // us-80492aac: MaruShadowStoreGlobalFloat (0x8 bytes) -- stores float to sda21 global
 void MaruShadowStoreGlobalFloat(float v){
-    lbl_eu_80663964 = v;
+    sMaruShadowGlobalFloat = v;
 }
 
 // us-80492ab4: MaruShadowLoadGlobalFloat (0x8 bytes) -- loads float from sda21 global
 float MaruShadowLoadGlobalFloat()
 {
-    return lbl_eu_80663964;
+    return sMaruShadowGlobalFloat;
 }
 
 // us-80492abc: MaruShadowSetFlag80Store (0x2C bytes) -- sets/clears flag 0x80 in halfword + stores float

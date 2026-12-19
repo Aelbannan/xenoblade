@@ -38,22 +38,22 @@ namespace {
 }
 // File-scope C-linkage declaration: an anon-namespace declaration of this name
 // makes MWCC emit/reference the @unnamed-mangled symbol instead of the retail
-// lbl_eu_80665654 (reloc-name drift).
-extern "C" CDeviceException* lbl_eu_80665654;
+// spCDeviceExceptionInstance (reloc-name drift).
+extern CDeviceException* spCDeviceExceptionInstance;
 namespace {
     class CDeviceException;
     //size: 0x1c8
     class CDeviceException : public CWorkThread {
     public:
         CDeviceException(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, MAX_CHILD) {
-            lbl_eu_80665654 = this;
+            spCDeviceExceptionInstance = this;
         }
-        ~CDeviceException(){ lbl_eu_80665654 = nullptr; }
+        ~CDeviceException(){ spCDeviceExceptionInstance = nullptr; }
         virtual bool wkStandbyLogout() {
             if (mChildren.empty() == false) return false;
             return CWorkThread::wkStandbyLogout();
         }
-        static CDeviceException* getInstance(){ return lbl_eu_80665654; }
+        static CDeviceException* getInstance(){ return spCDeviceExceptionInstance; }
 
         DECL_WORKTHREAD_CREATE(CDeviceException);
 
@@ -63,7 +63,7 @@ namespace {
 
     private:
         static const int MAX_CHILD = 64;
-        // static CDeviceException* spInstance; -> extern "C" lbl_eu_80665654 below
+        // static CDeviceException* spInstance; -> extern "C" spCDeviceExceptionInstance below
     };
 }
 // Retail .sbss run, in address order: CDevice::spInstance and
@@ -71,7 +71,7 @@ namespace {
 CDevice* CDevice::spInstance;
 // Defined at file scope with C linkage (was anon-namespace -> MWCC mangled the
 // symbol as lbl_eu_80665654__21@unnamed@CDevice_cpp@, drifting the reloc name).
-extern "C" CDeviceException* lbl_eu_80665654 = nullptr;
+CDeviceException* spCDeviceExceptionInstance = nullptr;
 
 // Names of the two device heap regions (MEM1 / MEM2). The strings are
 // explicit arrays (retail keeps them out of the string pool, 8-aligned at the

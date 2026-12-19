@@ -42,12 +42,12 @@ extern "C" float sClockFrameBase;
 // const .sdata2 symbols so MWCC's constant pool reuses the retail names for
 // the (f32) casts instead of emitting TU-local @N labels.
 // Panic file/format strings used by MiniMapUpdateMapView (u8 pools).
-extern u8 lbl_eu_8052CBC0[];
-extern u8 lbl_eu_8052CB8C[];
-extern u8 lbl_eu_8052CB80[];
-extern u8 lbl_eu_8052CB4C[];
-extern u8 lbl_eu_8052CC00[];
-extern u8 lbl_eu_8052CBCC[];
+extern u8 sMiniMapFileName[];
+extern u8 sMiniMapPanicFuncName[];
+extern u8 sMiniMapPanicFileB[];
+extern u8 sCMiniMapAssertField3C28Msg[];
+extern u8 sMiniMapPanicFileA[];
+extern u8 sCMiniMapAssertField3C4Msg[];
 // BDAT row-filter helper defined in code_80135FDC.cpp (extern "C" there too).
 
 // Global data imports (MWCC does not mangle global-scope data names).

@@ -385,17 +385,17 @@ struct MPFDrawProto {
 // mangled by MWCC, so plain extern declarations emit the retail symbols).
 // ---------------------------------------------------------------------------
 extern MPFDrawSlot* MpfSlotChainHead;                // global slot-chain head (.sbss)
-extern ml::CVec3 lbl_eu_80658410;                   // probe reference vector (.bss)
-extern ml::CVec3 lbl_eu_8065841C;                   // probe coefficient vector (.bss)
+extern ml::CVec3 sMpfProbeRefVec3;                   // probe reference vector (.bss)
+extern ml::CVec3 sColiProbeCoefVec;                   // probe coefficient vector (.bss)
 extern u32 MpfTevZModeFlags;                         // shared TEV/Z-mode flag state
 // Draw-data arena base (MPFDrawMdlColor / UnkClass_80471EC8 declare the same).
-extern u8* lbl_eu_80665840;
+extern u8* sMpfDrawDataBase;
 extern MPFDrawCfg* MpfDrawWalkConfig;                 // display-list walk config
 extern MPFDrawGlobal* sMpfsysDrawState;              // global draw state (current cell index)
-extern u32* lbl_eu_80665864;                        // global bit-mask table
+extern u32* sMpfDispListBitMaskTable;                        // global bit-mask table
 extern Mtx sBillboardViewMatrix;                        // shared billboard matrix
-extern f32 lbl_eu_80665880;                        // billboard probe scale A
-extern f32 lbl_eu_80665884;                        // billboard probe scale B
+extern f32 sBillboardProbeScaleA;                        // billboard probe scale A
+extern f32 sBillboardProbeScaleB;                        // billboard probe scale B
 
 namespace mpfsys {
 
@@ -696,8 +696,8 @@ bool mpfsys::MPFDrawDisplayList::checkProbeRange() {
     MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     ml::CVec3 diff;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&d->field_0x14,
-                       (const nw4r::math::VEC3*)&lbl_eu_80658410);
-    f32 val = lbl_eu_8065841C.x * diff.x + lbl_eu_8065841C.z * diff.z;
+                       (const nw4r::math::VEC3*)&sMpfProbeRefVec3);
+    f32 val = sColiProbeCoefVec.x * diff.x + sColiProbeCoefVec.z * diff.z;
     if (val <= 0.0f) {
         f32 d2 = diff.x * diff.x + diff.z * diff.z;
         f32 sel;
@@ -1035,7 +1035,7 @@ void mpfsys::MPFDrawDisplayList::drawPlainList() {
     // count, i, entry.
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
     MPFDrawNode* chain = ((MPFDrawMgrLayout*)this)->field_0x4;
-    u8* base = lbl_eu_80665840;
+    u8* base = sMpfDrawDataBase;
     u32 off;
     u32 posOff;
     u32 clrOff;
@@ -1093,7 +1093,7 @@ void mpfsys::MPFDrawDisplayList::drawColoredList() {
     s32 flags;
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
     MPFDrawNode* chain = ((MPFDrawMgrLayout*)this)->field_0x4;
-    u8* base = lbl_eu_80665840;
+    u8* base = sMpfDrawDataBase;
     flags = cfg->field_0x8;
     u32 off;
     u32 posOff;
@@ -1161,7 +1161,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
     s32 prevLayer = -1;
     // Retail keeps the item base in a stack home (sp+0x3c) across the
     // outer loop iterations.
-    MPFBillItem* itemBase = (MPFBillItem*)(lbl_eu_80665840 + node->field_0x0);
+    MPFBillItem* itemBase = (MPFBillItem*)(sMpfDrawDataBase + node->field_0x0);
     Vec* arena = (Vec*)Coli_GetBitTable_5A68();
     s32 countB = 0;
     s32 countA = 8;
@@ -1175,14 +1175,14 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
     f32 f31 = 0.0f;
     f32 f30 = lbl_eu_8066A7F0;
     f32 f20 = 255.0f;
-    const nw4r::math::VEC3* ref = (const nw4r::math::VEC3*)&lbl_eu_80658410;
-    const nw4r::math::VEC3* coeff = (const nw4r::math::VEC3*)&lbl_eu_8065841C;
+    const nw4r::math::VEC3* ref = (const nw4r::math::VEC3*)&sMpfProbeRefVec3;
+    const nw4r::math::VEC3* coeff = (const nw4r::math::VEC3*)&sColiProbeCoefVec;
 
     while (slot != 0) {
         if (((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange()) {
             s32 layer = slot->field_0xc;
             MPFBillItem* item = (MPFBillItem*)&itemBase[layer]; 
-            if (!(lbl_eu_80665864[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31)))) {
+            if (!(sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31)))) {
                 f32 f1 = item->field_0x30;
                 f32 f26;
                 if (f28 > f1) {
@@ -1231,8 +1231,8 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             if (dot <= f31) {
                                 probe->counter = 0;
                             } else {
-                                f32 f5 = dot * lbl_eu_80665880;
-                                f32 rad = f5 * lbl_eu_80665884 + f21;
+                                f32 f5 = dot * sBillboardProbeScaleA;
+                                f32 rad = f5 * sBillboardProbeScaleB + f21;
                                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
                                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                 f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
@@ -1257,8 +1257,8 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                     probe->counter = 15;
                                     goto nextProbe;
                                 }
-                                f32 f5 = dot * lbl_eu_80665880;
-                                f32 rad = f5 * lbl_eu_80665884 + f21;
+                                f32 f5 = dot * sBillboardProbeScaleA;
+                                f32 rad = f5 * sBillboardProbeScaleB + f21;
                                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
                                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                 f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
@@ -1293,8 +1293,8 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                 if (dot <= f31) {
                                     probe->counter = 0;
                                 } else {
-                                    f32 f5 = dot * lbl_eu_80665880;
-                                    f32 rad = f5 * lbl_eu_80665884 + f21;
+                                    f32 f5 = dot * sBillboardProbeScaleA;
+                                    f32 rad = f5 * sBillboardProbeScaleB + f21;
                                     nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
                                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                     f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
@@ -1426,13 +1426,13 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     f32* cell = (f32*)((u8*)g + 0x2d20 + index * 0xc);
     f32 oldx = cell[0];
     f32 oldz = cell[2];
-    cell[0] = lbl_eu_80658410.x;
-    s32 ix = (s32)lbl_eu_80658410.x;
-    s32 iz = (s32)lbl_eu_80658410.z;
+    cell[0] = sMpfProbeRefVec3.x;
+    s32 ix = (s32)sMpfProbeRefVec3.x;
+    s32 iz = (s32)sMpfProbeRefVec3.z;
     s32 step = 1;
     s32 ox = (s32)oldx;
     s32 oz = (s32)oldz;
-    cell[2] = lbl_eu_80658410.z;
+    cell[2] = sMpfProbeRefVec3.z;
 
     // Density-gate bits (2/3) in the shared TEV state, selected by mode.
     u32 flag = MpfTevZModeFlags & ~0xCu;
@@ -1507,8 +1507,8 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
         MPFDrawSlot* slot = MpfSlotChainHead;
         while (slot != 0) {
             if ((slot->field_0xe & 2) && slot->field_0xc == (u8)index) {
-                f32 dx = slot->field_0x1c - lbl_eu_80658410.z;
-                f32 dz = slot->field_0x14 - lbl_eu_80658410.x;
+                f32 dx = slot->field_0x1c - sMpfProbeRefVec3.z;
+                f32 dz = slot->field_0x14 - sMpfProbeRefVec3.x;
                 f32 rr = slot->field_0x24 + f27;
                 f32 d2 = dx * dx + dz * dz;
                 if (d2 <= rr * rr) {
@@ -1536,12 +1536,12 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
 
     for (s32 row = 0; row < gridDim; row++) {
         f32 f20 = s32ToF32_a808(row, &cvtA) * f26 + f24;
-        f32 f19 = f28 * f26 + f20 - lbl_eu_80658410.x;
+        f32 f19 = f28 * f26 + f20 - sMpfProbeRefVec3.x;
         s32 rowBase = bitBase;
         s32 vx = baseCellX + rowOff;
         for (s32 col = 0; col < gridDim; col++) {
             f32 f18 = s32ToF32_a808(col, &cvtB) * f26 + f23;
-            f32 dz = f28 * f26 + f18 - lbl_eu_80658410.z;
+            f32 dz = f28 * f26 + f18 - sMpfProbeRefVec3.z;
             s32 bitOff = col + rowBase;
             if (bits[bitOff >> 5] & (1u << (bitOff & 31))) {
                 goto nextCol;
@@ -1686,8 +1686,8 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     cvtA.w[0] = 0x43300000u;
     cvtB.w[0] = 0x43300000u;
     f32* cell = (f32*)((u8*)g + 0x2d20 + index * 0xc);
-    f32 refx = lbl_eu_80658410.x;
-    f32 refz = lbl_eu_80658410.z;
+    f32 refx = sMpfProbeRefVec3.x;
+    f32 refz = sMpfProbeRefVec3.z;
     f32 oldx = cell[0];
     f32 oldz = cell[2];
     cell[0] = refx;
@@ -1767,8 +1767,8 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                         bits[bit >> 5] |= 1u << (bit & 31);
                     }
                     // Probe the quad distance and clear the slot if inside.
-                    f32 dx = slot->field_0x1c - lbl_eu_80658410.z;
-                    f32 dz = slot->field_0x14 - lbl_eu_80658410.x;
+                    f32 dx = slot->field_0x1c - sMpfProbeRefVec3.z;
+                    f32 dz = slot->field_0x14 - sMpfProbeRefVec3.x;
                     f32 d2 = dx * dx + dz * dz;
                     f32 rr = slot->field_0x24 + f30;
                     if (d2 <= rr * rr) {
@@ -2220,15 +2220,15 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     count = 1;
     // Each region sits at arena-base + its node offset; the base global is
     // re-read per statement (retail emits one SDA reference each).
-    d->field_0x10 = (MPFDrawCol*)(lbl_eu_80665840 + node->field_0x14);
-    d->field_0x1C = (MPFDrawVert*)(lbl_eu_80665840 + node->field_0x28);
-    d->field_0x20 = (u32*)(lbl_eu_80665840 + node->field_0x20);
-    d->field_0x24 = (u16*)(lbl_eu_80665840 + node->field_0x1C);
-    d->field_0x30 = (MPFDrawEntry*)(lbl_eu_80665840 + node->field_0x8);
-    d->field_0x34 = (MPFDrawCell*)(lbl_eu_80665840 + node->field_0x18);
-    d->field_0x8 = (MPFDrawVert*)(lbl_eu_80665840 + node->field_0xC);
-    d->field_0xC = (MPFDrawTri*)(lbl_eu_80665840 + node->field_0x10);
-    d->field_0x18 = (MPFDrawItem*)(lbl_eu_80665840 + node->field_0x0);
+    d->field_0x10 = (MPFDrawCol*)(sMpfDrawDataBase + node->field_0x14);
+    d->field_0x1C = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0x28);
+    d->field_0x20 = (u32*)(sMpfDrawDataBase + node->field_0x20);
+    d->field_0x24 = (u16*)(sMpfDrawDataBase + node->field_0x1C);
+    d->field_0x30 = (MPFDrawEntry*)(sMpfDrawDataBase + node->field_0x8);
+    d->field_0x34 = (MPFDrawCell*)(sMpfDrawDataBase + node->field_0x18);
+    d->field_0x8 = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0xC);
+    d->field_0xC = (MPFDrawTri*)(sMpfDrawDataBase + node->field_0x10);
+    d->field_0x18 = (MPFDrawItem*)(sMpfDrawDataBase + node->field_0x0);
 
     // Multi-cell mode: open the gate.
     if (flagA != 0) {
@@ -2248,7 +2248,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
             // multi-cell mode (mask bit alone).
             if (cellIdx == (s32)k || flagA != 0) {
                 MPFDrawItem* item = d->field_0x18;
-                if (lbl_eu_80665864[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31))) {
+                if (sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31))) {
                     // Due for regeneration: advance the round-robin index.
                     s16 next = (s16)(sMpfsysDrawState->field_0x2E12 + 1);
                     if (next >= (s32)((MPFDrawNode*)d->field_0x4)->field_0x4) {

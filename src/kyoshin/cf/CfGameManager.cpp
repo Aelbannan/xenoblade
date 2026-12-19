@@ -32,10 +32,8 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
-#define getPlayer__Q22cf13CfGameManagerFi cfObjectMoveGetPlayer
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#undef getPlayer__Q22cf13CfGameManagerFi
 // CfObjectMap.hpp's import block declares Tok_FormatStr as int(char*,...)
 // clashing with the proper extern "C"
 // versions already in scope from CfObjectMove.hpp / IResInfo.hpp
@@ -66,12 +64,10 @@
 #define CItem_getNameIdFromFam cbattleFunc_80158018
 
 #define __dt__Q22cf16CfObjectImplMoveFv
-#define getPlayer__Q22cf13CfGameManagerFi cbattleGetPlayer
 #define lookupWorkAtAddr cbattleFunc_800B8920
 #define getReslistBE8 cbattleFunc_800B6C34
 #include "kyoshin/cf/CBattleManager.hpp"
 #undef __dt__Q22cf16CfObjectImplMoveFv
-#undef getPlayer__Q22cf13CfGameManagerFi
 #undef lookupWorkAtAddr
 #undef getReslistBE8
 
@@ -119,7 +115,6 @@ extern "C" void CfScript_ClearReq2();
 void CfScript_InitMgr();
 void CfScript_InitPath(int);
 void CmText_DispatchCallbacks();
-extern "C" void clrAnimGate();
 void MenuSnd_CanPlayGate_9450();
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
 extern "C" void UIWin_SweepQueue(u32 value);
@@ -581,8 +576,6 @@ struct Unk80EE4Data {
 
 
 
-extern "C" bool CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(
-    cf::CfObjectMove* player);
 // The +0xC4 move target (a cf::CActParamAnimGame).
 extern "C" void* cfCam_loadUnkC4(cf::CfObjectMove* player);
 extern "C" u32 testAnimMoveBit(const CActParamAnim* gmObj);
@@ -886,7 +879,6 @@ extern "C" cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
                                              u32 third, u32 fourth, u32 fifth,
                                              u32 sixth, u32 seventh);
 
-extern "C" void loadMapBdatFileDataPointers__Q22cf6CfBdatFii(u32 first, u32 second);
 cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
 
 int CfRes_acquireSlot(int id, int incRef, int incCount);
@@ -905,7 +897,6 @@ extern "C" void triggerFadeMenu(UnkClass_80113E1C* object);
 extern "C" void evtStartSeqFromPath(ml::FixStr<64>* text, u32 second, u32 third);
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
-extern "C" cf::CfObjectMove* getPlayer__Q22cf13CfGameManagerFi(s32 index);
 extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
 void CfRes_callFunc_68110(u32 value);
 extern "C" float lbl_eu_8066656C;
@@ -1895,7 +1886,7 @@ void cf::CfGameManager::prepareTextBuffer() {
 
 
 // CfObjectMap slot 0x74 (map ready); retail emits it here, after its first virtual caller.
-bool cf::CfObjectMap::CfObject_isMoveActiveNow() {
+int cf::CfObjectMap::CfObject_isMoveActiveNow() {
     return field_0x8E >= 2;
 }
 
@@ -2380,7 +2371,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
 
 void cf::CfGameManager::loadPlayerResources(u32 first, u32 second) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    loadMapBdatFileDataPointers__Q22cf6CfBdatFii(first, second);
+    cf::CfBdat::loadMapBdatFileDataPointers(first, second);
     cf::CfGameManager::isFieldDataReady(first, second);
     if (manager->unkA8 != nullptr) {
         manager->unkA8->fill();
@@ -2886,7 +2877,7 @@ void cf::CfGameManager::func_8007F9C4() {
         CfScript_UpdateMgr();
     }
     CmText_DispatchCallbacks();
-    clrAnimGate();
+    CActParamAnim::clrAnimGate();
 
     CfObjectMove* player = getPlayer(0);
     ml::CVec3 prevPos(0.0f, 0.0f, 0.0f);
@@ -4110,7 +4101,7 @@ bool cf::CfGameManager::isPlayerInEventRange() {
         return false;
     }
     if (actor != nullptr &&
-        CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(&static_cast<cf::CfObjectMove&>(*actor)) &&
+        static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::CfObject_isMoveActiveNow() &&
         static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
         cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
             cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
@@ -4136,7 +4127,7 @@ bool cf::CfGameManager::func_80083118(int playerIndex) {
     cf::CfObjectActor* actor =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(playerIndex));
     if (actor != nullptr &&
-        CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(&static_cast<cf::CfObjectMove&>(*actor)) &&
+        static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::CfObject_isMoveActiveNow() &&
         static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
         cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
             cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
@@ -4897,7 +4888,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     gmPauseFlags &= ~0x100000;
     gmEventQueue.clear();
     gmFieldCountdown = 0.0f;
-    lbl_eu_80663EDC = 0.0f;
+    sFieldResetFloat = 0.0f;
     mineResetAll();
     evtTeardownActive();
     resetHelpManager(cf::CHelpManager::sInstance);
@@ -5174,7 +5165,7 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     gmGameFlags |= 0x40000;
     gmPauseFlags |= 1;
     storeScaleSquare(lbl_eu_8066653C);
-    cf::CfObjectMove* player = getPlayer__Q22cf13CfGameManagerFi(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
     CfRes_callFunc_68110(0);
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
@@ -5259,7 +5250,7 @@ void cf::CfGameManager::processFieldLoad() {
     gmWalkByName(0);
     gmEnabledPadFlags |= 0x600230;
     storeScaleSquare(lbl_eu_8066656C);
-    cf::CfObjectMove* player = getPlayer__Q22cf13CfGameManagerFi(0);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
     CfRes_callFunc_68110(0);
     gmGameFlags |= 0x2000000;

@@ -11,7 +11,7 @@
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 u32 UIWin_GetInstance();
 extern "C" void UIWin_Create6F8B0Win(int);
-extern "C" int lbl_eu_80662A80;
+extern int sChainActorEventCount;
 extern "C" float lbl_eu_8050EDE0[4];
 // Retail .sdata2 zero-float pair (this TU defines it); code reads element [0].
 extern float lbl_eu_80668A80[2];

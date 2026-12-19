@@ -12,20 +12,20 @@ __declspec(section ".rodata") __attribute__((aligned(8))) char DCT_version_str[0
     0x75,0x6C,0x32,0x30,0x30,0x38,0x50,0x61,0x74,0x63,0x68,0x30,
     0x34,0x0A,0x00,0x00
 };
-__attribute__((aligned(4))) u32 lbl_eu_80606DC8;
-__attribute__((aligned(4))) u32 lbl_eu_80606DCC;
+__attribute__((aligned(4))) u32 dct_version_word0;
+__attribute__((aligned(4))) u32 dct_ver_second_word;
 // Two 4-byte slots (symbols.txt size 0x8 data:4byte): [0] is the version
 // string pointer, [1] is zero. Plain align(4) so MWCC keeps retail's
 // declaration order (DC8, DCC, DD0); an aligned(8) here would sort DD0
 // first and shrink the section to 0xC.
-void* lbl_eu_80606DD0[2];
+void* dct_ver_str_table[2];
 
 
 char* DCT_GetVerStr(void) {
-    return lbl_eu_80606DD0[0] = DCT_version_str;
+    return dct_ver_str_table[0] = DCT_version_str;
 }
 
 void fn_803BDF3C(u32 a, u32 b) {
-    lbl_eu_80606DC8 = a;
-    lbl_eu_80606DCC = b;
+    dct_version_word0 = a;
+    dct_ver_second_word = b;
 }

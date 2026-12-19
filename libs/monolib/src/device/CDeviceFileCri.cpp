@@ -792,7 +792,7 @@ extern "C" const char* sCriFilePathC[2] = { "", NULL };
 
 // [.bss] 0x806576C8-0x80657B50 (0x488 = 1160B): file-cri state block.
 u8 sFileCriState[136];
-u8 lbl_eu_80657750[1024];
+u8 sDeviceFontUtf16Buf[1024];
 
 // [.sbss] 0x80665668-0x80665670 (8B): singleton pointer + pad.
 CDeviceFileCri* CDeviceFileCri::sInstance;

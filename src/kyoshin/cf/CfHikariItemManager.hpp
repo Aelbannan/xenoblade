@@ -19,7 +19,7 @@ public:
     ~CfHikariItemManager();
     void cbRenderBefore(CScn* scene);
 
-    /* 0x00 */ u32 field_00;                        // manual vptr (lbl_eu_8053AE90)
+    /* 0x00 */ u32 field_00;                        // manual vptr (sHikariResFileBuf)
     /* 0x04 */ ::CfHikariItemRecord* records[0x40]; // 0x40 record pointers
     /* 0x104 */ u8 unk104[0x1104 - 0x104];
     /* 0x1104 */ u32 mActiveSlotBits[4];             // name-guess: 0x80-slot liveness bitfield (slot>>5 index)
@@ -64,7 +64,7 @@ extern const float lbl_eu_80668F54;
 extern const float lbl_eu_80668F60;
 
 // .sbss manager singleton published by the ctor (retail stw + sda21).
-extern cf::CfHikariItemManager* lbl_eu_80664C10;
+extern cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 
 // Current view / game-state flags (retail globals defined in CfGameManager).
 class CView;
@@ -75,8 +75,8 @@ extern CView* gmCurrentView;
 cf::CfHikariItemManager* ClearMenu_GetGlobal10();
 
 // .data Panic strings (file + format) for the ctor's ResFile alignment check.
-extern char lbl_eu_80526354[];
-extern char lbl_eu_8052637C[];
+extern char sNw4rAssertAlign32Msg[];
+extern char sG3dResfileAcFileName[];
 
 // sdata2/.data gradient keyframe tables for hikariGradColor (2*count floats:
 // count thresholds then count blend weights) - hikariUpdateRecord passes these.

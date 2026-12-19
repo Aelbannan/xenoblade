@@ -141,8 +141,8 @@ extern "C" CScn* Scn_GetCurrentScene();
 // Embedded subobject pointer cache (this+0x24) written by initMpfDrawBuffer.
 extern void* sMpfsysDrawState;
 // Draw-description VEC3 buffers handed to mpfRunDescQuery (retail .bss).
-extern f32 lbl_eu_80658410[3];
-extern f32 lbl_eu_8065841C[3];
+extern f32 sMpfProbeRefVec3[3];
+extern f32 sColiProbeCoefVec[3];
 
 
 // Scene-root child lookup defined in monolib/src/scn/CScnMem.cpp; retail kept
@@ -261,10 +261,10 @@ struct MPFDrawVtC_2 {
 
 // .sdata2 constants / bitmask-table pointer / warning strings used below.
 extern const f32 lbl_eu_8066A864;
-extern f32 lbl_eu_80665880;
-extern f32 lbl_eu_80665884;
+extern f32 sBillboardProbeScaleA;
+extern f32 sBillboardProbeScaleB;
 extern f32 sMpfCullHeightScale[2];  // defined in this TU (.sdata, dissolved monolibdata2)
-extern u32* lbl_eu_80665864;
+extern u32* sMpfDispListBitMaskTable;
 
 // --- Target 1: us-8047fb24 ---------------------------------------------------
 // Map-attach entry: tear down the previous state, ask the embedded
@@ -315,7 +315,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
     for (int i = 0; i < (s32)count; i++) {
         UnkDrawEntry* entry = &obj->field_0x10[view->field_0x0];
         u8 group = entry->field_0x1C;
-        if (lbl_eu_80665864[group >> 5] & (1u << (group & 0x1F))) continue;
+        if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
 
         const nw4r::math::VEC3* elems = (const nw4r::math::VEC3*)(
             obj->field_0xC + (u32)view->field_0x4 * 0xC);
@@ -336,16 +336,16 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
 
         for (int j = 0; j < numElems; j++) {
             nw4r::math::VEC3Sub(&diff, &elems[j],
-                                (const nw4r::math::VEC3*)lbl_eu_80658410);
+                                (const nw4r::math::VEC3*)sMpfProbeRefVec3);
             f32 dist2 = nw4r::math::VEC3Dot(&diff, &diff);
             if (dist2 > radiusSq) {
                 f32 dot = nw4r::math::VEC3Dot(
-                    &diff, (const nw4r::math::VEC3*)lbl_eu_8065841C);
+                    &diff, (const nw4r::math::VEC3*)sColiProbeCoefVec);
                 if (dot < lbl_eu_8066A864) continue;
-                f32 t = dot * lbl_eu_80665880;
+                f32 t = dot * sBillboardProbeScaleA;
                 nw4r::math::VEC3Scale(
-                    &scratch, (const nw4r::math::VEC3*)lbl_eu_8065841C, t);
-                f32 delta = t * lbl_eu_80665884;
+                    &scratch, (const nw4r::math::VEC3*)sColiProbeCoefVec, t);
+                f32 delta = t * sBillboardProbeScaleB;
                 f32 radSq = (entry->field_0xC + delta) *
                             (entry->field_0xC + delta);
                 nw4r::math::VEC3Sub(&scratch, &diff, &scratch);
@@ -537,7 +537,7 @@ void UnkClass_8047BB54::mpfDrawLayerOpa(
     }
     UnkClass_8047CA88::getInstance()->mpfRunDescQuery(
         (u8*)obj->field_0x0,
-        (nw4r::math::VEC3*)lbl_eu_80658410, (nw4r::math::VEC3*)lbl_eu_8065841C, slot->field_0x10);
+        (nw4r::math::VEC3*)sMpfProbeRefVec3, (nw4r::math::VEC3*)sColiProbeCoefVec, slot->field_0x10);
     if (desc->field_0x10) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
         dl->setPlainDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + desc->field_0x10));

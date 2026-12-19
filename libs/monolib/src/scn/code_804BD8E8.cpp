@@ -48,11 +48,11 @@ extern const f32 lbl_eu_8066AF24;
 extern const f32 lbl_eu_8066AF28;
 
 // [.sbss] state shared with the scn/coli managers.
-extern s32 lbl_eu_80665974;
-extern s32 lbl_eu_80665978;
+extern s32 sScnIndexCount;
+extern s32 sScnRmObjCounter;
 extern u32 sColiHitCount;
-extern u32 lbl_eu_8066598C;   // per-entry enable bitmask
-extern u32 lbl_eu_80665970;  // pointer to the current reference position
+extern u32 sColiHitMask;   // per-entry enable bitmask
+extern u32 sScnResRefPosPtr;  // pointer to the current reference position
 extern f32 ScnResHeightThreshold;
 extern u8 ScnResGroundCrossFlag;
 extern u8 ScnResCrossNotifyFlag;
@@ -185,7 +185,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         }
         s32 count = 0;
         for (s32 j = 0; j < (s32)sColiHitCount; ++j) {
-            if (!((1 << j) & lbl_eu_8066598C)) {
+            if (!((1 << j) & sColiHitMask)) {
                 continue;
             }
             // Distance from the tracked point to entry j's position.
@@ -218,7 +218,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
 
     // Pass 2: resolve remaining collisions against the recorded history.
     for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
-        if (!((1 << i) & lbl_eu_8066598C)) {
+        if (!((1 << i) & sColiHitMask)) {
             continue;
         }
         ScnResourceEntry* e = &w->entries[i];
@@ -642,12 +642,12 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
     ml::CVec3 diff;
     ml::CVec3* pos = (ml::CVec3*)(&w->entries[0] + idx);
     s32 mask = 1 << idx;
-    mask &= lbl_eu_8066598C;
+    mask &= sColiHitMask;
     ref = pos;
 
     if (mask != 0) {
         crossing = 1;
-        ml::CVec3* cur = (ml::CVec3*)lbl_eu_80665970;
+        ml::CVec3* cur = (ml::CVec3*)sScnResRefPosPtr;
         const f32 zeroChk = 0.0f;
         ml::CVec3* dchk = &diff;
         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)cur, (const nw4r::math::VEC3*)pos);
@@ -676,27 +676,27 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
                 if (flat <= 0.040000003f) {
                     ScnResFlatCrossFlag = 1;
                 } else {
-                    lbl_eu_80665978++;
+                    sScnRmObjCounter++;
                 }
             } else {
-                lbl_eu_80665978++;
+                sScnRmObjCounter++;
                 if (ref->y >= 0.98f) {
                     return 0;
                 }
             }
         } else {
             if (ref->y < 0.5f) {
-                lbl_eu_80665978++;
+                sScnRmObjCounter++;
             }
         }
 
         if (ScnResFlatCrossFlag != 0) {
-            if (lbl_eu_80665974 >= 1) {
+            if (sScnIndexCount >= 1) {
                 return 1;
             }
         }
 
-        s32 n = lbl_eu_80665974;
+        s32 n = sScnIndexCount;
         Rec12* slot = &w->recs[n];
         slot->x = ref->x;
         slot->z = ref->z;
@@ -705,15 +705,15 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
         f32 scale = 1.0f / inv;
         slot->x *= scale;
         slot->z *= scale;
-        if (lbl_eu_80665978 != 0) {
-            for (s32 i = 0; i < lbl_eu_80665978; ++i) {
+        if (sScnRmObjCounter != 0) {
+            for (s32 i = 0; i < sScnRmObjCounter; ++i) {
                 if (slot->x * w->recs[i].x + slot->z * w->recs[i].z <
                     -0.4f) {
                     return 1;
                 }
             }
         }
-        lbl_eu_80665974++;
+        sScnIndexCount++;
     }
 
     if (ScnResGroundCrossFlag == 0) {
@@ -745,12 +745,12 @@ s32 ScnRes_RecordCrossing(s32 index) {
     f32 y = e->mid.y;
     if (y >= thrMin) {
         if (y >= 0.5f) {
-            lbl_eu_80665978++;
+            sScnRmObjCounter++;
         }
         // Upper-threshold flag is captured before the walk; the loop picks
         // the comparison limit based on the crossing counter.
         bool geUpper = y >= 0.1f;
-        s32 n = lbl_eu_80665974;
+        s32 n = sScnIndexCount;
         Rec12* slot = &w->recs[n];
         // The projection math rounds the coordinates to single precision
         // while the history record keeps the raw field values.
@@ -758,7 +758,7 @@ s32 ScnRes_RecordCrossing(s32 index) {
         double zd = e->mid.z;
         slot->x = e->mid.x;
         slot->z = e->mid.z;
-        s32 cnt = lbl_eu_80665978;
+        s32 cnt = sScnRmObjCounter;
         const f32 limHi = -0.79f;
         const f32 limLo = -0.4f;
         const Rec12* it = w->recs;
@@ -773,7 +773,7 @@ s32 ScnRes_RecordCrossing(s32 index) {
             }
             ++it;
         }
-        lbl_eu_80665974++;
+        sScnIndexCount++;
     }
     if (ScnResGroundCrossFlag == 0 && e->mid.y < ScnResHeightThreshold) {
         f32 t = w->anchor[2] * e->mid.z + w->anchor[0] * e->mid.x;
@@ -858,7 +858,7 @@ void sinit_804BF540() {
 u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
 
 // [.bss] 0x8065F418-0x8065FA40 (0x628 = 1576B) zero-fill
-u8 lbl_eu_8065F418[16];
+u8 sScnRmObjRegBlock[16];
 u8 sColiHitList[1152];
 u8 ScnResAnchorArray[24];
 u8 ScnResHistoryRecords[384];
@@ -873,8 +873,8 @@ u8 ScnResValidateCrossingEnabled;
 f32 ScnResHeightThreshold;
 u32 ScnResMoveThreshold;
 u32 sColiHitCount;
-u32 lbl_eu_8066598C;
-u32 lbl_eu_80665990;
+u32 sColiHitMask;
+u32 sSceneResRegMaskCounts;
 u32 lbl_eu_80665994;
 u32 sScnEnvLgtFalloffIdx;
 u32 lbl_eu_8066599C;

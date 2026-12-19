@@ -1267,7 +1267,7 @@ int CActParamAnim::stepAnimState(u32 param) {
         f32 gap = field488 - field3AC;
         BOOL stop = FALSE;
         BOOL cond = FALSE;
-        if (field3DC < lbl_eu_80663D48 && field3C4 <= -3.0f) {
+        if (field3DC < sAnimGateThreshold && field3C4 <= -3.0f) {
             cond = TRUE;
         }
         if (cond) {
@@ -2517,11 +2517,11 @@ extern "C" u32 getAnimTick(ActParamData388* obj) {
     return view->field4B4;
 }
 
-extern "C" void clrAnimGate() { lbl_eu_80663D4C = 0; }
+void CActParamAnim::clrAnimGate() { sAnimGateFlag = 0; }
 
-extern "C" u8 getAnimGate() { return lbl_eu_80663D4C; }
+int CActParamAnim::getAnimGate() { return sAnimGateFlag; }
 
-extern "C" void setAnimGate() { lbl_eu_80663D4C = 1; }
+void CActParamAnim::setAnimGate() { sAnimGateFlag = 1; }
 
 bool CActParamAnim::isAnimBlendActive() { return false; }
 
@@ -2545,7 +2545,7 @@ bool CActParamAnim::isAnimFrameActive() { return false; }
 
 // [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
 // from the shared sdata2 constant by the TU's __sinit.
-float lbl_eu_80663D48 = lbl_eu_8066AF20;
+float sAnimGateThreshold = lbl_eu_8066AF20;
 
 extern "C" u32 getAnimEff(CActParamAnim* anim) {
     return anim->field4C0;

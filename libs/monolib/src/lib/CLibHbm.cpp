@@ -12,11 +12,11 @@
 
 // HOME Menu archive paths (.sdata pointers; the default and the alternate
 // picked by console language in loadHbmArcFile).
-const char* lbl_eu_806637B8 = "hbm/jp/hbm.arc";
-const char* lbl_eu_806637BC = "hbm/nd/hbm.arc";
+const char* sHbmArcPathJp = "hbm/jp/hbm.arc";
+const char* sHbmArcPathNd = "hbm/nd/hbm.arc";
 int CLibHbm::sCurWpadChannel = -1;
-#define sTplTexObj lbl_eu_80657F90
-extern "C" GXTexObj lbl_eu_80657F90; // storage defined in CException.cpp's .bss slice
+#define sTplTexObj sTplTexObjBuf
+extern GXTexObj sTplTexObjBuf; // storage defined in CException.cpp's .bss slice
 
 // [.sbss] 0x806656F8-0x80665708, declaration order = retail order.
 CLibHbm* CLibHbm::spInstance;
@@ -160,9 +160,9 @@ void CLibHbm::loadHbmArcFile(){
     }
 
     // Pick the archive path by console language (6 = Japanese).
-    const char* pArcFile = lbl_eu_806637B8;
+    const char* pArcFile = sHbmArcPathJp;
     if(CDeviceSC::getLanguage() == 6){
-        pArcFile = lbl_eu_806637BC;
+        pArcFile = sHbmArcPathNd;
     }
 
     if(CDeviceFile::getFileSize(pArcFile, 1) > 0){

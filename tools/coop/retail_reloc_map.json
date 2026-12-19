@@ -1,5 +1,5 @@
 {
-  "count": 4474,
+  "count": 4475,
   "entries": {
     "BTU_str_cmd_timeout": {
       "R_PPC_ADDR16_HA": {
@@ -36473,7 +36473,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/chain/CChainCombo@12147": {
+    "main/kyoshin/cf/chain/CChainCombo@12146": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51601,7 +51601,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6806": {
+    "main/monolib/src/scn/CScnCameraMan@6805": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51615,7 +51615,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6812": {
+    "main/monolib/src/scn/CScnCameraMan@6811": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51629,7 +51629,21 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6840": {
+    "main/monolib/src/scn/CScnCameraMan@6818": {
+      "R_PPC_EMB_SDA21": {
+        "addend_delta": 0,
+        "alternatives": [],
+        "count": 1,
+        "kind": "data",
+        "retail_addend": 0,
+        "retail_symbol": "lbl_eu_8066AB6C",
+        "scoped": true,
+        "units": [
+          "main/monolib/src/scn/CScnCameraMan"
+        ]
+      }
+    },
+    "main/monolib/src/scn/CScnCameraMan@6839": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52085,7 +52099,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6308": {
+    "main/monolib/src/scn/CScnItemCamera@6312": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52099,7 +52113,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6309": {
+    "main/monolib/src/scn/CScnItemCamera@6313": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52113,7 +52127,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6310": {
+    "main/monolib/src/scn/CScnItemCamera@6314": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52127,7 +52141,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6311": {
+    "main/monolib/src/scn/CScnItemCamera@6315": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52141,7 +52155,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6312": {
+    "main/monolib/src/scn/CScnItemCamera@6316": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52155,7 +52169,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6313": {
+    "main/monolib/src/scn/CScnItemCamera@6317": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52169,7 +52183,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6318": {
+    "main/monolib/src/scn/CScnItemCamera@6322": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52183,7 +52197,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6325": {
+    "main/monolib/src/scn/CScnItemCamera@6329": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52197,7 +52211,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6326": {
+    "main/monolib/src/scn/CScnItemCamera@6330": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52211,7 +52225,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6327": {
+    "main/monolib/src/scn/CScnItemCamera@6331": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52225,7 +52239,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6328": {
+    "main/monolib/src/scn/CScnItemCamera@6332": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52239,7 +52253,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6409": {
+    "main/monolib/src/scn/CScnItemCamera@6415": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -52253,7 +52267,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnItemCamera@6468": {
+    "main/monolib/src/scn/CScnItemCamera@6474": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -60743,7 +60757,7 @@
     }
   },
   "function_pairs": 18303,
-  "generated": "2026-12-19T08:50:18.584874",
+  "generated": "2026-12-19T09:05:03.982867",
   "region": "us",
   "units_scanned": 1160,
   "version": 1

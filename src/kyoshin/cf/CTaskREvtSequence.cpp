@@ -3019,33 +3019,24 @@ void EvtSeqClearStateBit9() {
 }
 
 int UnkEvtListEntry::SeqCheckRunGate() {
-    // Event-run gate: if bit 11 of the state flag word is set, run the walk
-    // over type-2 entries whose packed token (name object +0x20) unpacks to a
-    // 3/8 payload id (return 1), otherwise set bit 0x800 and stop.
-    // Open (Chaitin residual): retail colors st/i into r7/r6 and
-    // byteoff/base into r4/r5; every shape tried lands the mirrored pair
-    // (st=r6, i=r7, byteoff=r5, base=r4). Ruled out: declaration order
-    // variants, statement orders, obj inlining, check placement. 17 pure
-    // reg-swaps, structure exact.
-    UnkState_80664268* st;
-    u32 end;
-    u32 limit;
-    UnkStateC4Obj* obj;
-    u32 i;
+    // Event-run gate: if the 0x800 flag is set, the walk is already armed.
+    // Otherwise walk the realtime event list for a type-2 entry (other than
+    // this) whose packed name token unpacks to payload id 3 or 8; any other
+    // type-2 entry sets the 0x800 flag on the shared state and stops the walk.
+    // The walk bounds come from the loaded sequence view at +0xC4 and are
+    // clamped to the state limit at +0xA8.
     if (spEvtSeqState->field_0x5C & 0x800) {
         return 1;
     }
-    st = spEvtSeqState;
-    limit = st->field_0xA8;
-    obj = reinterpret_cast<UnkStateC4Obj*>(st->field_0xC4);
-    i = obj->field_0x28;
-    end = i + obj->field_0x20;
-    if (end > limit) {
-        end = limit;
+    UnkStateC4Obj* obj =
+        reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4);
+    u32 end = obj->field_0x28 + obj->field_0x20;
+    if (end > spEvtSeqState->field_0xA8) {
+        end = spEvtSeqState->field_0xA8;
     }
-    for (; i < end; i++) {
+    for (u32 i = obj->field_0x28; i < end; i++) {
         UnkEvtListEntry* entry =
-            reinterpret_cast<UnkEvtListEntry*>(st->field_0xA4[i]);
+            reinterpret_cast<UnkEvtListEntry*>(spEvtSeqState->field_0xA4[i]);
         if (entry->field_0x14 == 2 && entry != this) {
             u32 out0, out1, out2, out3;
             Tok_Unpack(
@@ -3054,8 +3045,6 @@ int UnkEvtListEntry::SeqCheckRunGate() {
             if (out1 == 3 || out1 == 8) {
                 return 1;
             }
-            // Retail reloads the global pointer here (the call may have
-            // changed it), hence the direct lbl access instead of st.
             spEvtSeqState->field_0x5C |= 0x800;
             break;
         }

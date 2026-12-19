@@ -22,7 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN-named params | 16 |
 | goto | 2117 |
 | member functions written as free `Owner_name(Owner*)` functions | 365 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4881 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4879 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804A7878.cpp | 768 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 399 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
 | src/kyoshin/code_800B06A4.cpp | 373 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
@@ -439,7 +439,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CTaskEnvironment.cpp | 2 | 2 | 1 | 5 | 2 | 2 | 0 | 0 | 8 | 4 | 44 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 353 | 0 | 0 | 0 | 82 | 7 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 351 | 0 | 0 | 0 | 82 | 7 |
 | src/kyoshin/cf/CVision.cpp | 5 | 0 | 1 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfAward.cpp | 16 | 3 | 0 | 1 | 2 | 0 | 0 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4666,7 +4666,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 4,
   "ptr_sites": 82,
   "ptr_sites_accepted": 7,
-  "reinterpret_cast": 353,
+  "reinterpret_cast": 351,
   "schedule_pragma": 0,
   "void_ptr": 25
  },

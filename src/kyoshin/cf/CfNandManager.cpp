@@ -146,8 +146,7 @@ struct CfNandSaveImage_Local {
     u8 optdBlob[0x40];
 };
 
-// Version-0x70001 (and the 0x60002 apply path): larger ITEM region, tail
-// shifted to 0x27740+.
+// Version-0x60002 tail: larger ITEM region, tail shifted to 0x27740+.
 struct CfNandSaveImageV1 {
     u32 magic;
     u32 totalSize;
@@ -174,18 +173,19 @@ struct CfNandSaveImageV1 {
     u8 pad11F40[0x10];
     CfNandSaveTagBlock itemTag;
     u8 itemBlob[0x157D0];
+    u8 itemPad[0x10];
     CfNandSaveTagBlock wthrTag;
     CfNandWthrBlock wthrBlock;
     u8 pad27760[0x10];
     CfNandSaveTagBlock sndTag;
     CfNandSndArea sndArea;
-    u8 pad277A0[0x10];
+    u8 pad27790[0x10];
     CfNandSaveTagBlock mineTag;
     u8 mineRegion[0x384];
-    u8 pad27B44[0x1C];
+    u8 pad27B34[0x1C];
     CfNandSaveTagBlock tboxTag;
     CfNandSaveNameTable names;
-    u8 pad27F34[0x1CC];
+    u8 pad27D94[0x1CC];
     CfNandSaveTagBlock optdTag;
     u8 optdBlob[0x40];
 };
@@ -379,6 +379,172 @@ inline static void restoreNameTable(CfNandSaveNameTable* names) {
         rec += 0x1C;
         recF += 0x1C;
     }
+}
+
+// Validate the CRC chain of an on-media save image. Returns 1 when every
+// region checksum matches.
+int NandCheckSave(UNKTYPE* block) {
+    typedef int (*NandFixedSizeFn)();  // DEBT(callcast): retail call sites pass no r3 argument
+    if (block == nullptr) {
+        return 0;
+    }
+    int result = 1;
+    CfNandSaveImage_Local* image = (CfNandSaveImage_Local*)block;
+    u32 version = image->version;
+    if (!(version == 0x70002 || version == 0x70001 || version == 0x60002)) {
+        return 0;
+    }
+    u32 magic = image->magic;
+    if (magic != 0x444D4D59 && magic != 0x55535244) {
+        return 0;
+    }
+    u16 crc;
+    if (version == 0x70002) {
+        crc = OSCalcCRC16(image->slot, 0x9C80);
+        if (crc != image->slotTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16(image->flagData, ((NandFixedSizeFn)CtrlRemote_GetFixedSize1214)());
+        if (crc != image->flagTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16(image->workHead, 0x6C28);
+        if (crc != image->gameTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->progress, 0xC);
+        if (crc != image->timeTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->snapshot, 0x34);
+        if (crc != image->partyTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->camBlock, 0x10);
+        if (crc != image->camTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16(image->itemBlob, 0x12120);
+        if (crc != image->itemTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->wthrBlock, 0x10);
+        if (crc != image->wthrTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->sndArea, 0x10);
+        if (crc != image->sndTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16(image->mineRegion, 0x384);
+        if (crc != image->mineTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16((const u8*)&image->names, 0x234);
+        if (crc != image->tboxTag.crc) {
+            result = 0;
+        }
+        crc = OSCalcCRC16(image->optdBlob, 0x40);
+        if (crc != image->optdTag.crc) {
+            result = 0;
+        }
+    } else if (version == 0x70001) {
+        crc = mtl::MemManager::calculateCrc(image->slot, 0x9C80);
+        if (crc != image->slotTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(image->flagData, ((NandFixedSizeFn)CtrlRemote_GetFixedSize1214)());
+        if (crc != image->flagTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(image->workHead, 0x6C28);
+        if (crc != image->gameTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->progress, 0xC);
+        if (crc != image->timeTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->snapshot, 0x34);
+        if (crc != image->partyTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->camBlock, 0x10);
+        if (crc != image->camTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(image->itemBlob, 0x12120);
+        if (crc != image->itemTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->wthrBlock, 0x10);
+        if (crc != image->wthrTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->sndArea, 0x10);
+        if (crc != image->sndTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(image->mineRegion, 0x384);
+        if (crc != image->mineTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&image->names, 0x234);
+        if (crc != image->tboxTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(image->optdBlob, 0x40);
+        if (crc != image->optdTag.crc) {
+            result = 0;
+        }
+    } else {
+        CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;
+        crc = mtl::MemManager::calculateCrc(v1->flagData, ((NandFixedSizeFn)CtrlRemote_GetFixedSize1214)());
+        if (crc != v1->flagTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(v1->workHead, 0x6C28);
+        if (crc != v1->gameTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->progress, 0xC);
+        if (crc != v1->timeTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->snapshot, 0x34);
+        if (crc != v1->partyTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->camBlock, 0x10);
+        if (crc != v1->camTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(v1->itemBlob, 0x157D0);
+        if (crc != v1->itemTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->wthrBlock, 0x10);
+        if (crc != v1->wthrTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->sndArea, 0x10);
+        if (crc != v1->sndTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(v1->mineRegion, 0x384);
+        if (crc != v1->mineTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->names, 0x234);
+        if (crc != v1->tboxTag.crc) {
+            result = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(v1->optdBlob, 0x40);
+        if (crc != v1->optdTag.crc) {
+            result = 0;
+        }
+    }
+    return result;
 }
 
 // Apply a NAND save image back into live game state (load/teardown path).

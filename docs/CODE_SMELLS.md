@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3926 |
-| extern "C" declarations (non-lbl_*, imports) | 1203 |
+| extern "C" (total lines) | 3934 |
+| extern "C" declarations (non-lbl_*, imports) | 1205 |
 | extern "C" definitions (forced names) | 842 |
-| `self`/register-style params | 1044 |
-| `void*` (params + locals) | 3055 |
+| `self`/register-style params | 1046 |
+| `void*` (params + locals) | 3056 |
 | raw pointer offset arithmetic | 683 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13176 | 2063140 |
-| **clean** | 5480 | 895664 |
+| accepted | 13177 | 2064736 |
+| **clean** | 5481 | 897260 |
 | accepted but dirty | 2122 | 446444 |
 | accepted, body unlocated | 5574 | 721032 |
 
@@ -202,7 +202,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODMemMan.cpp | 9 | 1 | 0 | 14 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 25 | 8 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 8 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 6 | 6 |
-| libs/monolib/src/lod/code_804645CC.cpp | 3 | 2 | 0 | 2 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/lod/code_804645CC.cpp | 5 | 2 | 2 | 3 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/lod/code_80468434.cpp | 7 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
 | libs/monolib/src/lod/code_8046A530.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -1432,7 +1432,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/lod/code_804645CC.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_decl": 5,
   "extern_c_nonlbl_def": 2,
   "goto_count": 7,
   "init_side_effect": 0,
@@ -1441,7 +1441,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "void_ptr": 2
+  "self_params": 2,
+  "void_ptr": 3
  },
  "libs/monolib/src/lod/code_80468434.cpp": {
   "asm_insn_shim": 0,

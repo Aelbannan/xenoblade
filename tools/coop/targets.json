@@ -383301,8 +383301,8 @@
       "size": "0xD0",
       "unit": "CriWare/src/adx/mfci/mfci",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-802bc028",
@@ -383317,8 +383317,8 @@
       "abi_helper_calls": [],
       "source": "libs/CriWare/src/adx/mfci/mfci.c",
       "declared_return": "i32",
-      "instruction_match": 89.846,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {

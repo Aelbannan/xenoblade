@@ -33111,7 +33111,7 @@
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 34,
+        "count": 37,
         "kind": "data",
         "retail_addend": 14463,
         "retail_symbol": "@21558",
@@ -33123,7 +33123,7 @@
       "R_PPC_ADDR16_LO": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 34,
+        "count": 37,
         "kind": "data",
         "retail_addend": 18432,
         "retail_symbol": "@21558",
@@ -33133,7 +33133,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@32672": {
+    "main/kyoshin/cf/CfGameManager@32669": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33147,7 +33147,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@32673": {
+    "main/kyoshin/cf/CfGameManager@32670": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33161,7 +33161,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@32927": {
+    "main/kyoshin/cf/CfGameManager@32924": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33175,7 +33175,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@32978": {
+    "main/kyoshin/cf/CfGameManager@32975": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33189,7 +33189,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@33104": {
+    "main/kyoshin/cf/CfGameManager@33101": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33203,7 +33203,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@33294": {
+    "main/kyoshin/cf/CfGameManager@33291": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33217,7 +33217,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@33295": {
+    "main/kyoshin/cf/CfGameManager@33292": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33231,7 +33231,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@33537": {
+    "main/kyoshin/cf/CfGameManager@33534": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33245,7 +33245,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@33538": {
+    "main/kyoshin/cf/CfGameManager@33535": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -33259,7 +33259,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfGameManager@34163": {
+    "main/kyoshin/cf/CfGameManager@34160": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36473,7 +36473,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/chain/CChainCombo@12142": {
+    "main/kyoshin/cf/chain/CChainCombo@12147": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51601,7 +51601,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6809": {
+    "main/monolib/src/scn/CScnCameraMan@6806": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51615,7 +51615,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6815": {
+    "main/monolib/src/scn/CScnCameraMan@6812": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -51629,7 +51629,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CScnCameraMan@6843": {
+    "main/monolib/src/scn/CScnCameraMan@6840": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -60742,8 +60742,8 @@
       }
     }
   },
-  "function_pairs": 18301,
-  "generated": "2026-12-19T08:37:23.266215",
+  "function_pairs": 18303,
+  "generated": "2026-12-19T08:50:18.584874",
   "region": "us",
   "units_scanned": 1160,
   "version": 1

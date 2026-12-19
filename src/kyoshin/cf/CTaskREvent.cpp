@@ -179,43 +179,17 @@ void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
 }
 
 // Initializes the 32-slot event data table: each slot's u16 id is set to
-// 0xC00, its u8 flag cleared, and each of its two sub-slot pairs filled
-// (words zeroed, bytes set to 1), interleaved in retail store order.
-// NOTE: the inner walk stays a pointer-inequality loop so MWCC keeps the
-// two-iteration walk rolled instead of unrolling it.
+// 0xC00, its u8 flag cleared, and each of its 8 rows zeroed (word) and set
+// to 1 (5 bytes).
 void evtInitDataTable(CEventDataTable* self) {
     for (int i = 0; i < 0x20; i++) {
         self->mIds920[i] = 0xC00;
         self->mFlags900[i] = 0;
-        CEventDataTable::WordSlot* w = &self->mWords[i][0];
-        CEventDataTable::ByteSlot* b = &self->mBytes[i][0];
-        while (b != &self->mBytes[i + 1][0]) {
-            w->data[0] = 0;
-            b->data[0] = 1;
-            b->data[1] = 1;
-            b->data[2] = 1;
-            b->data[3] = 1;
-            b->data[4] = 1;
-            w->data[1] = 0;
-            b->data[5] = 1;
-            b->data[6] = 1;
-            b->data[7] = 1;
-            b->data[8] = 1;
-            b->data[9] = 1;
-            w->data[2] = 0;
-            b->data[10] = 1;
-            b->data[11] = 1;
-            b->data[12] = 1;
-            b->data[13] = 1;
-            b->data[14] = 1;
-            w->data[3] = 0;
-            b->data[15] = 1;
-            b->data[16] = 1;
-            b->data[17] = 1;
-            b->data[18] = 1;
-            b->data[19] = 1;
-            w++;
-            b++;
+        for (int k = 0; k < 8; k++) {
+            self->mWords[i][k] = 0;
+            for (int n = 0; n < 5; n++) {
+                self->mBytes[i][k][n] = 1;
+            }
         }
     }
 }

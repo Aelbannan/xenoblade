@@ -76,7 +76,7 @@ void cerandTransposeObjCC(Mtx mtx, const CScnCameraItem* obj) {
 
 // cerandAimMatrix: build an orientation matrix whose Z axis is the third row
 // of the camera item's view matrix, then transpose it.
-void cerandAimMatrix(Mtx mtx, const CScnCameraItem* obj) {
+void cerandAimMatrix(Mtx mtx, CScnCameraItem* obj) {
     *(ml::CMat34*)mtx = ml::CMat34::identity;
     mtx[2][0] = obj->mMtx[2][0];
     mtx[2][1] = 0.0f;

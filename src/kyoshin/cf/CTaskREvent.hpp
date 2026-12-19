@@ -43,18 +43,12 @@ struct CEventMgrB0 {
     u8 field_0x39;          // +0x39 byte flag
 };
 
-// 32-slot event data table filled by evtInitDataTable: byte slots at +0x00
-// (0x28 each, 20-byte sub-slots set to 1) and word slots at +0x500 (0x20
-// each, 16-byte sub-slots zeroed), plus per-slot u8/u16 flags.
+// 32-slot event data table filled by evtInitDataTable: 8 rows of 5 bytes at
+// +0x000 (32 x 0x28, set to 1) and 8 words at +0x500 (32 x 0x20, zeroed),
+// plus per-slot u8/u16 flags.
 struct CEventDataTable {
-    struct ByteSlot {
-        u8 data[0x14];
-    };
-    struct WordSlot {
-        u32 data[4];
-    };
-    ByteSlot mBytes[32][2];  // +0x000 (32 x 0x28)
-    WordSlot mWords[32][2];  // +0x500 (32 x 0x20)
+    u8 mBytes[32][8][5];     // +0x000 (32 x 0x28)
+    u32 mWords[32][8];       // +0x500 (32 x 0x20)
     u8 mFlags900[32];        // +0x900
     u16 mIds920[32];         // +0x920
 };

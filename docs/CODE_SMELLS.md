@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3920 |
+| extern "C" (total lines) | 3925 |
 | extern "C" declarations (non-lbl_*, imports) | 1203 |
 | extern "C" definitions (forced names) | 841 |
 | `self`/register-style params | 1044 |
@@ -49,10 +49,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13160 | 2057264 |
+| accepted | 13161 | 2057464 |
 | **clean** | 5472 | 892016 |
 | accepted but dirty | 2118 | 445072 |
-| accepted, body unlocated | 5570 | 720176 |
+| accepted, body unlocated | 5571 | 720376 |
 
 - Clean TUs (every target clean): **74** / 672
 

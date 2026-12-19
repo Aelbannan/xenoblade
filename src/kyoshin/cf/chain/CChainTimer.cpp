@@ -406,24 +406,24 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
 // cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
 // otherwise only fail while the chain state is still in state 2.
 int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) {
-    if (field_0 == 0) return 0;
-
-    int res = 0;
-    if (flag == 0) {
-        if (cnt >= 0) {
-            if (cnt < 8) {
+    if (field_0 != 0) {
+        int res;
+        if (flag == 0) {
+            if (0 > cnt || cnt >= 8) {
+                res = 0;
+            } else {
                 cf::CAttackParam* artsParam =
                     (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), cnt);
-                if (checkArtsFull(artsParam, obj, -2) == 0)
-                    res = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
-                else
+                if (checkArtsFull(artsParam, obj, -2) != 0)
                     res = 0;
+                else
+                    res = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
             }
+            if (res != 0) return 1;
         }
-        if (res != 0) return 1;
+        if (field_0 != 2) return 1;
     }
-    if (field_0 == 2) return 0;
-    return 1;
+    return 0;
 }
 
 // Chain-start usability gate: only allow starting a chain on obj when it

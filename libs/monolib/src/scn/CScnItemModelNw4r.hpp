@@ -550,31 +550,6 @@ extern char lbl_eu_80663908;     // panic vararg string (.sdata, @sda21)
 extern char lbl_eu_8066390C;     // panic vararg string (.sdata, @sda21)
 
 
-// scnImN4ScanUserData nw4r ResUserData accessor assert strings (.data) + varargs
-// (.sdata, @sda21) + the searched name pointer (.sdata).
-extern const char lbl_eu_80530D18[];   // user-data null assert file
- extern const char lbl_eu_80530CFC[];
- extern const char lbl_eu_80530CF0[];
-extern char lbl_eu_8066391C;     // user-data null assert vararg
- extern const char lbl_eu_80530F08[];   // dic misaligned assert file
- extern const char lbl_eu_80530EE0[];
-extern const char lbl_eu_8056E43C[];   // dic null assert file (bounds path)
- extern const char lbl_eu_8056E420[];
-extern const char lbl_eu_80663928[4]; // dic null assert vararg ("ref")
- extern char lbl_eu_80663930;
-extern const char lbl_eu_8056E3D0[];   // idx-out-of-range assert file
- extern const char lbl_eu_8056E398[];
-extern const char lbl_eu_80530D54[];   // item misaligned assert file (0x26)
- extern const char lbl_eu_80530D2C[];
-extern const char lbl_eu_80530DC4[];   // item null assert file #1
- extern const char lbl_eu_80530DA8[];
- extern const char lbl_eu_80530D68[];
-extern char lbl_eu_80663924;     // item null assert vararg #1
- extern const char lbl_eu_80530E1C[];   // valueType assert file (0x36)
- extern const char lbl_eu_80530DD8[];
-extern const char lbl_eu_80530D94[];   // item null assert file #2
- extern const char lbl_eu_80530D78[];
-extern char lbl_eu_80663920;     // item null assert vararg #2
 // scnImN4ScanUserData searched user-data item name (.sdata pointer; the string it
 // points to is .data). Loaded with lwz @sda21, passed to strcmp.
 extern const char* spScnImN4UserDataItemName;

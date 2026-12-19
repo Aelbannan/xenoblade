@@ -3,7 +3,7 @@
 
 namespace nw4r {
 namespace g3d {
-void* ResAnmChr::GetResUserData() { return ofs_to_ptr<void>(ref().toResUserData); }
+ResUserData ResAnmChr::GetResUserData() { return ResUserData(ofs_to_ptr<void>(ref().toResUserData)); }
 namespace {
 
 /******************************************************************************

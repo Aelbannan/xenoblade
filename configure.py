@@ -776,7 +776,7 @@ config.libs = [
             Object(Matching, "kyoshin/CLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CNandData.cpp"),
             Object(NonMatching, "kyoshin/ErrMesData.cpp", shift_jis = False, extra_cflags=["-enc UTF8"]), #JP only
-            Object(NonMatching, "kyoshin/CErrMes.cpp"), #EU/US only
+            Object(NonMatching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
             Object(Matching, "kyoshin/plugin/pluginHelp.cpp"),
             Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),

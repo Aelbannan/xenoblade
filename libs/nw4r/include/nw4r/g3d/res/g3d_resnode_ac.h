@@ -156,7 +156,7 @@ public:
         return ofs_to_obj<ResNode>(ref().toPrevSibling);
     }
 
-    void* GetResUserData();
+    ResUserData GetResUserData();
 
     void EndEdit() {}
 };

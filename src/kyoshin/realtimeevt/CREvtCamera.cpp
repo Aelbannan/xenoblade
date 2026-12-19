@@ -258,10 +258,10 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
             self->mField20 = (u32)taskObj;
             simBindChrAnim((CScnItemModel*)self->mField1C, (CScnItemAnim*)taskObj, 0, 0, 0, 1, -1);
             self->mField43C = (s32)(u32)simGetLeafAnimDist2((CScnItemModel*)self->mField1C);
-            EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 4, (s32*)&self->mField98);
-            EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 15, (s32*)&self->mField9C);
-            EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 23, (s32*)&self->mFieldA0);
-            EvtSeqResolveAnmChr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 30, (s32*)&self->mField2B0);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 4, (s32*)&self->mField98);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 15, (s32*)&self->mField9C);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 23, (s32*)&self->mFieldA0);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 30, (s32*)&self->mField2B0);
 
             if (!CREvtCamera::sInstance->mFieldA5) {
                 ((CREvtCamTaskEvent*)(uintptr_t)evtGetManagerAddr())->field_1B8 = 1;
@@ -270,7 +270,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
             const char* timeStr;
             u32* taskBuf;
             s32 taskCount;
-            if (EvtSeqFindResAddr((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 38, (s32*)&timeStr)) {
+            if (EvtSeqFindResAddr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 38, (s32*)&timeStr)) {
                 int val = atoi(timeStr);
                 u16 v = (u16)val;
                 if ((u32)(u16)(v / 100) == 99 && (u32)(u16)(v % 100) == 99) {
@@ -283,14 +283,14 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
 
             // The two task-id lists reuse the same stack locals (retail
             // reloads taskBuf/taskCount from 8(sp)/12(sp) for both loops).
-            if (EvtSeqResolveAnmChr2((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 43, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 43, (s32*)&taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
                     self->mTaskArrayA6[self->mTaskCount2A8] = (s16)taskBuf[i];
                     self->mTaskCount2A8++;
                 }
             }
 
-            if (EvtSeqResolveAnmChr2((u8*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 51, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 51, (s32*)&taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
                     self->mTaskArray1A6[self->mTaskCount2AC] = (s16)taskBuf[i];
                     self->mTaskCount2AC++;

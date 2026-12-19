@@ -1,13 +1,13 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfHikariItemManager
-// Replace stubs with high-level C/C++ during decomp.
+#include "monolib/math/CMat44.hpp"
 
 #include "kyoshin/harness_catalog.hpp"
 extern unsigned long sHikariQuadCount0;
 extern unsigned long sHikariQuadCount1;
 extern unsigned long sHikariSparkleCount;
 extern unsigned long sHikariGradQuadCount;
-extern u32 sHikariStateData[0xD0 / 4];
-extern f32 sHikariGradientRows[0x40 / 4];
+extern u32 sHikariStateData[4];
+extern ml::CMat44 sHikariGradientRows;
 extern char lbl_eu_8053AE90[];
 extern const char lbl_eu_80513580[];
 #include "monolib/scn/CScn.hpp"
@@ -1033,7 +1033,7 @@ __declspec(noinline) s32 hikariUpdateSlotRecord(CfHikariItemRecord* record,
 void hikariEmitGradQuad(CfHikariItemRecord* record, const CfHikariQuadCorners* corners) {
     u32 color = hikariGradColor(
         &record->field_18,
-        (const f32*)&sHikariGradientRows[(s16)record->field_1C_h[1] * 8],
+        (const f32*)&sHikariGradientRows.m[0][0] + (s16)record->field_1C_h[1] * 8,
         sHikariGradQuadColorStops, 2);
 
     // Gradient-driven size: linear ramp up to table[0], ramp down after.
@@ -1102,89 +1102,29 @@ void hikariEmitGradQuad(CfHikariItemRecord* record, const CfHikariQuadCorners* c
     WGPIPE.uc = 0;
 }
 
-// (us-802b7150): static-init the .bss gradient table.  Four
-// 16-float rows at +0x10/+0x50/+0x90/+0xd0 of sHikariStateData (hikariUpdateRecord
-// reads the first three rows indexed by field_40).  Constants are read
-// directly from sdata2 so MWCC CSEs one lfs per value up-front and colours
-// them exactly like retail (f27-f31 for {F70,F74,F78,F7C,F80}, volatiles
-// f13..f0 descending by first use).  Row bases are declared in the retail
-// addi order; element 0 of each row goes through the block base.
-void sinit_802B46E0() {
-    f32* t = (f32*)sHikariStateData;
-
-    f32* row50 = t + 0x50 / 4;
-    f32* rowD0 = t + 0xD0 / 4;
-    f32* row10 = t + 0x10 / 4;
-    f32* row90 = t + 0x90 / 4;
-
-    t[0x10 / 4] = 255.0f;
-    row10[1] = 102.0f;
-    row10[2] = 114.0f;
-    row10[3] = 155.0f;
-    row10[4] = 255.0f;
-    row10[5] = 149.0f;
-    row10[6] = 157.0f;
-    row10[7] = 155.0f;
-    row10[8] = 32.0f;
-    row10[9] = 170.0f;
-    row10[10] = 255.0f;
-    row10[11] = 100.0f;
-    row10[12] = 64.0f;
-    row10[13] = 200.0f;
-    row10[14] = 255.0f;
-    row10[15] = 100.0f;
-
-    t[0x50 / 4] = 255.0f;
-    row50[1] = 196.0f;
-    row50[2] = 200.0f;
-    row50[3] = 255.0f;
-    row50[4] = 255.0f;
-    row50[5] = 215.0f;
-    row50[6] = 218.0f;
-    row50[7] = 255.0f;
-    row50[8] = 150.0f;
-    row50[9] = 255.0f;
-    row50[10] = 255.0f;
-    row50[11] = 255.0f;
-    row50[12] = 200.0f;
-    row50[13] = 255.0f;
-    row50[14] = 255.0f;
-    row50[15] = 255.0f;
-
-    t[0x90 / 4] = 255.0f;
-    row90[1] = 102.0f;
-    row90[2] = 114.0f;
-    row90[3] = 0.0f;
-    row90[4] = 255.0f;
-    row90[5] = 102.0f;
-    row90[6] = 114.0f;
-    row90[7] = 250.0f;
-    row90[8] = 32.0f;
-    row90[9] = 170.0f;
-    row90[10] = 255.0f;
-    row90[11] = 0.0f;
-    row90[12] = 32.0f;
-    row90[13] = 170.0f;
-    row90[14] = 255.0f;
-    row90[15] = 250.0f;
-
-    t[0xD0 / 4] = 255.0f;
-    rowD0[1] = 96.0f;
-    rowD0[2] = 100.0f;
-    rowD0[3] = 0.0f;
-    rowD0[4] = 255.0f;
-    rowD0[5] = 215.0f;
-    rowD0[6] = 218.0f;
-    rowD0[7] = 255.0f;
-    rowD0[8] = 32.0f;
-    rowD0[9] = 190.0f;
-    rowD0[10] = 255.0f;
-    rowD0[11] = 0.0f;
-    rowD0[12] = 200.0f;
-    rowD0[13] = 250.0f;
-    rowD0[14] = 255.0f;
-    rowD0[15] = 255.0f;
-}
+// (us-802b7150): compiler-generated static initialization of the Hikari
+// gradient matrices (the four CMat44 objects at +0x10/+0x50/+0x90/+0xd0).
+u32 sHikariStateData[4];
+static ml::CMat44 sHikariRow10(
+    255.0f, 102.0f, 114.0f, 155.0f,
+    255.0f, 149.0f, 157.0f, 155.0f,
+    32.0f, 170.0f, 255.0f, 100.0f,
+    64.0f, 200.0f, 255.0f, 100.0f);
+static ml::CMat44 sHikariRow50(
+    255.0f, 196.0f, 200.0f, 255.0f,
+    255.0f, 215.0f, 218.0f, 255.0f,
+    150.0f, 255.0f, 255.0f, 255.0f,
+    200.0f, 255.0f, 255.0f, 255.0f);
+static ml::CMat44 sHikariRow90(
+    255.0f, 102.0f, 114.0f, 0.0f,
+    255.0f, 102.0f, 114.0f, 250.0f,
+    32.0f, 170.0f, 255.0f, 0.0f,
+    32.0f, 170.0f, 255.0f, 250.0f);
+ml::CMat44 sHikariGradientRows(
+    255.0f, 96.0f, 100.0f, 0.0f,
+    255.0f, 215.0f, 218.0f, 255.0f,
+    32.0f, 190.0f, 255.0f, 0.0f,
+    200.0f, 250.0f, 255.0f, 255.0f);
 
 // absorb: retail data (generated)
 __declspec(section ".rodata") char lbl_eu_80513568[0x18] = {0x63, 0x66, 0x3a, 0x3a, 0x43, 0x66, 0x48, 0x69, 0x6b, 0x61, 0x72, 0x69, 0x49, 0x74, 0x65, 0x6d, 0x4d, 0x61, 0x6e, 0x61, 0x67, 0x65, 0x72, 0x00};
@@ -1206,5 +1146,3 @@ unsigned long sHikariQuadCount1 = 0;
 unsigned long sHikariSparkleCount = 0;
 unsigned long sHikariGradQuadCount = 0;
 // .bss scratch buffers (plain zero-init; MWCC auto-routes large arrays to .bss).
-u32 sHikariStateData[0xD0 / 4];
-f32 sHikariGradientRows[0x40 / 4];

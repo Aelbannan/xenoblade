@@ -49,22 +49,6 @@ extern const char* lbl_eu_80663960; // user-data dictionary key B
 extern const char lbl_eu_80663968[];
 extern const char lbl_eu_8066396C[];
 extern const char lbl_eu_80663970[];
-extern const char lbl_eu_80530CF0[];
-extern const char lbl_eu_80530CFC[];
-extern const char lbl_eu_80530D18[];
-extern const char lbl_eu_80530D2C[];
-extern const char lbl_eu_80530D54[];
-extern const char lbl_eu_80530D68[];
-extern const char lbl_eu_80530D78[];
-extern const char lbl_eu_80530D94[];
-extern const char lbl_eu_80530DA8[];
-extern const char lbl_eu_80530DC4[];
-extern const char lbl_eu_80530DD8[];
-extern const char lbl_eu_80530E1C[];
-extern const char lbl_eu_80530E30[];
-extern const char lbl_eu_80530E74[];
-extern const char lbl_eu_80530EE0[];
-extern const char lbl_eu_80530F08[];
 
 // Extra string/data labels referenced by the shadow functions.
 extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table

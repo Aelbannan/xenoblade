@@ -14,10 +14,10 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Single definitions of this TU's retail .sbss globals.
 extern "C" void* sKizunaTalkBdatData = nullptr;
-GXColorS10 sKizunaTalkRowColorNeutralA;
-GXColorS10 sKizunaTalkRowColorNeutralB;
-GXColorS10 sKizunaTalkRowColorSelectedA;
-GXColorS10 sKizunaTalkRowColorSelectedB;
+CColorS10 sKizunaTalkRowColorNeutralA(0x8c, 0x8c, 0x8c, 0);
+CColorS10 sKizunaTalkRowColorNeutralB(0x8c, 0x8c, 0x8c, 0xff);
+CColorS10 sKizunaTalkRowColorSelectedA(0x48, 0x3a, 0x21, 0);
+CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
 
 // Retail-unmangled helper (canonical spelling from the calling TUs).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -702,12 +702,6 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     return 0;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-void sinit_80274458() {
-    setGXColorS10(&sKizunaTalkRowColorNeutralA, 0x8c, 0x8c, 0x8c, 0);
-    setGXColorS10(&sKizunaTalkRowColorNeutralB, 0x8c, 0x8c, 0x8c, 0xff);
-    setGXColorS10(&sKizunaTalkRowColorSelectedA, 0x48, 0x3a, 0x21, 0);
-    setGXColorS10(&sKizunaTalkRowColorSelectedB, 0x48, 0x3a, 0x21, 0xff);
-}
+
 
 

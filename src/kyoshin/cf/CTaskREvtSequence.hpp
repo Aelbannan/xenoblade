@@ -57,8 +57,8 @@ extern u32 gEventSequenceFlags;
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
-// ResAnmChr is returned by value (single pointer word) by ItemAnim_GetChr_E708.
 #include "nw4r/g3d/res/g3d_resanmchr.h"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
 // Move-callback ptmf table copied into CTaskREvtSequence::field_0x3C by Init
 // (retail .data:0x80530AF4, size 0x18; only the first 3 words are read).
@@ -124,9 +124,6 @@ extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
 void* EneSt_GetSingleton();
-// Character-anim resource lookup (CScnItemAnim.cpp): returns a single-word
-// ResAnmChr wrapper; EvtSeqResolveAnmChr / EvtSeqFindResAddr walk it.
-extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(u8* data, int index);
 // ResFile entry-count getter called on the raw file base + 0xC (retail emits
 // addi+bl with no ResFile object spill; CREvtModel precedent).
 
@@ -149,33 +146,9 @@ extern u32 sSetupObjCallbacks1[3];
 extern u32 lbl_eu_80530BF4[];
 extern u32 lbl_eu_80530B0C[];
 
-// Panic file/format strings used by EvtSeqResolveAnmChr / EvtSeqFindResAddr
-// (retail .data:0x80530C..).
-extern char lbl_eu_80530D18[];
-extern char lbl_eu_80530CFC[];
-extern char lbl_eu_80530CF0[];
-extern char lbl_eu_80530F08[];
-extern char lbl_eu_80530EE0[];
-extern char lbl_eu_80530D54[];
-extern char lbl_eu_80530D2C[];
-extern char lbl_eu_80530DC4[];
-extern char lbl_eu_80530DA8[];
-extern char lbl_eu_80530D68[];
-extern char lbl_eu_80530ECC[];
-extern char lbl_eu_80530E88[];
-extern char lbl_eu_80530E1C[];
-extern char lbl_eu_80530DD8[];
-extern char lbl_eu_80530E74[];
-extern char lbl_eu_80530E30[];
 // .sdata string extension marker used by EvtSeqXorSeqBuffer's filename strip
 // (retail .sdata:0x806623C0, size 2).
 extern char lbl_eu_806623C0[2];
-extern char lbl_eu_80530D94[];
-extern char lbl_eu_80530D78[];
-// .sbss type-name strings passed as nw4r Panic varargs (fixed size keeps the
-// SDA21 reloc, CfBdat.hpp precedent).
-extern char lbl_eu_806623C4[4];
-extern char lbl_eu_806623C8[4];
 extern char lbl_eu_806623CC[4];
 
 // .sbss event-window halfword toggled by EvtSeqPumpCxStream (bit 0).
@@ -605,21 +578,6 @@ struct EvtSeqHandle8 {
     u32 field_0x8;
 };
 
-// ResDic lookup result view (EvtSeqResolveAnmChr / EvtSeqResolveAnmChr2 / EvtSeqFindResAddr):
-// data offset at +0x4, a word at +0x8 (published by EvtSeqResolveAnmChr2 into its
-// second output) and the entry-type word at +0xC.
-struct EvtSeqResEntry {
-    u8 gap00[0x04];
-    u32 field_0x4;   // +0x4: relative offset to the entry data
-    u32 field_0x8;   // +0x8: word stored to *out2 by EvtSeqResolveAnmChr2
-    u32 field_0xC;   // +0xC: entry type word
-};
-
-// Word loaded through the resolved entry data by EvtSeqResolveAnmChr.
-struct EvtSeqIdWord {
-    u32 field_0x0;
-};
-
 // Buffer encrypted in place by EvtSeqXorSeqBuffer (retail arg1): the cipher writes
 // bytes at [buf, buf->field_0x10 + 0x800).
 struct EvtC450Buf {
@@ -717,7 +675,7 @@ void EvtSeqBeginFileRead(cf::CTaskREvtSequence* obj);
 // Sibling in this TU (retail EvtSeqResolveAnmChr, unmangled): resolve a name
 // string from a data object into `out`; returns 1 on a hit. C linkage
 // (retail unmangled name).
-extern "C" int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out);
+extern "C" int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 // Region-code helper (CTaskEnvironment.cpp): 0/1/2 region code.
 // The owning header clashes with this TU's local Env_* views, so keep the
 // real C++ identity here.
@@ -742,9 +700,9 @@ extern "C" int EvtSeqCheckRegionStatus(u8* data);
 // (memberized: EvtSeqCheckRunGate -> UnkEvtListEntry::SeqCheckRunGate; declaration moved into class UnkEvtListEntry)
 extern "C" void EvtSeqRefreshEventLod(cf::CTaskREvtSequence* obj);
 extern "C" bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* obj, EvtSeqFileEvent* ev);
-extern "C" int EvtSeqFindResAddr(u8* data, const char* name, s32* out);
-extern "C" int EvtSeqResolveAnmChr2(u8* data, const char* name, s32* out, s32* out2);
-extern "C" int EvtSeqFindResFloat(u8* data, const char* name, f32* out);
+extern "C" int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);
+extern "C" int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
+extern "C" int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
 extern "C" void EvtSeqUpdateSequence(cf::CTaskREvtSequence* obj);
 extern "C" void EvtSeqDispatchObjs(cf::CTaskREvtSequence* obj);
 extern "C" void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* obj);

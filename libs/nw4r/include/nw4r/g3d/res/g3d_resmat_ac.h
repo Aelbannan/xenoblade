@@ -696,7 +696,7 @@ public:
     }
 
     ResMatFur GetResMatFur();
-    void* GetResUserData();
+    ResUserData GetResUserData();
 };
 
 } // namespace g3d

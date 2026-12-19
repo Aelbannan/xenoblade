@@ -14,8 +14,8 @@ struct CfResBuffer {
     ~CfResBuffer();
     void clear();
 
-    int pushRec(u8 key, u32 cmd, u32 data, u32* args, int count);
-    int pushBackwards(u8 key, u32 cmd, u32 data, u32* args, int count);
+    int pushRec(u8 key, u32 cmd, u32 data, const u32* args, int count);
+    int pushBackwards(u8 key, u32 cmd, u32 data, const u32* args, int count);
     bool markKey(u32 key);
     bool findKey(u32 key);
     int popRecord(u32* headerOut, u32* dataOut);
@@ -70,7 +70,7 @@ struct CfResBuffer {
 
     u8 buffer[0x400]; // 0x400-byte ring (indexed as u32 words)
     u32 field_400;    // ring read index (byte 0-255)
-    u32 field_404;    // remaining word count
+    int field_404;    // remaining word count
     cf::CfGameManager* mManager; // 0x408
 };
 

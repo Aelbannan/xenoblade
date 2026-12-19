@@ -8,7 +8,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
-#include <nw4r/g3d/res/g3d_resuserdata.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <nw4r/db/db_assert.h>
 #include <revolution/GX.h>
@@ -19,37 +18,6 @@ extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 size);
 void* scnImN4PoolAlloc(void* owner, u32 size);
 
 
-
-// .sdata "ref" Panic args (defined at the bottom of this TU, after the RTTI
-// locator, to keep the retail .sdata order). Retail: __FUNCTION__ statics of
-// the inlined asserting nw4r ResCommon<T>::ref() accessors; they become
-// compiler-emitted once the nw4r g3d headers carry their asserts.
-extern char sResUserDataRefFn[4];
-extern char sResUserDataItemRefFn2[4];
-extern char sResUserDataItemRefFn[4];
-extern char sResDicRefFn[4];
-
-// Assertion strings emitted by the inlined nw4r ResUserData/ResDict accessors
-// (declared here at global scope; C++ does not mangle global variable names,
-// so these emit the raw lbl_* symbols).
-extern const char lbl_eu_80530D18[];
-extern const char lbl_eu_80530CFC[];
-extern const char lbl_eu_80530CF0[];
-extern const char lbl_eu_80530F08[];
-extern const char lbl_eu_80530EE0[];
-extern const char lbl_eu_80530D54[];
-extern const char lbl_eu_80530D2C[];
-extern const char lbl_eu_80530DC4[];
-extern const char lbl_eu_80530DA8[];
-extern const char lbl_eu_80530D68[];
-extern const char lbl_eu_80530E1C[];
-extern const char lbl_eu_80530DD8[];
-extern const char lbl_eu_80530D94[];
-extern const char lbl_eu_80530D78[];
-extern const char lbl_eu_8056E43C[];
-extern const char lbl_eu_8056E420[];
-extern const char lbl_eu_8056E3D0[];
-extern const char lbl_eu_8056E398[];
 
 // Node user-data keys owned by this TU (.sdata pointers to short literals).
 const char* sMatCullModeKey = "Hide";
@@ -69,67 +37,6 @@ extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx);
 
 
 
-
-// ---------------------------------------------------------------------------
-// Inlined nw4r g3d ResUserData accessors (retail debug asserts).
-// The retail g3d_resuser_ac.h / g3d_resdict_ac.h accessors carry assertion
-// panics that were inlined at every use site; reproducing them keeps the
-// panic call sites byte-identical.
-// ---------------------------------------------------------------------------
-
-// GetNumData(): null + alignment asserts, then the item count.
-static inline u32 ResUserDataNumData(const void* ud, ResUserDataDic* dic) {
-    if (ud == NULL) {
-        nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                        lbl_eu_80530CF0, sResUserDataRefFn);
-    }
-    if (reinterpret_cast<u32>(dic) & 3) {
-        nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-    }
-    return (dic != NULL) ? dic->numData : 0;
-}
-
-// operator[](int): null + bounds asserts, then resolve the item pointer.
-static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
-                                                 ResUserDataDic* dic,
-                                                 s32 idx) {
-    if (ud == NULL) {
-        nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                        lbl_eu_80530CF0, sResUserDataRefFn);
-    }
-    if (reinterpret_cast<u32>(dic) & 3) {
-        nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-    }
-
-    ResUserDataItem* item = NULL;
-
-    if (dic != NULL) {
-        if (idx >= 0 && idx <= static_cast<s32>(dic->numData) - 1) {
-            item = reinterpret_cast<ResUserDataItem*>(1);  // valid marker
-        }
-        if (item == NULL) {
-            if (dic == NULL) {
-                nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                                lbl_eu_80663928, sResDicRefFn);
-            }
-            nw4r::db::Panic(lbl_eu_8056E3D0, 0x2A, lbl_eu_8056E398, idx, 0,
-                            static_cast<s32>(dic->numData) - 1);
-        }
-        if (dic == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                            lbl_eu_80663928, sResDicRefFn);
-        }
-        s32 refOff = dic->refs[idx].dataOffset;
-        if (refOff != 0) {
-            item = reinterpret_cast<ResUserDataItem*>(
-                reinterpret_cast<u8*>(dic) + refOff);
-        } else {
-            item = NULL;
-        }
-    }
-
-    return item;
-}
 
 // =============================================================================
 // CMdlMaterial constructor
@@ -190,9 +97,9 @@ extern "C" void setupFromModel(CMdlMaterial* self, CScnItemModelNw4r* arg) {
             resMdl.GetResMatNumEntries() * 16, handle);
     }
 
-    u32 counter = 0;
-
-    for (u32 matIdx = 0; matIdx < resMdl.GetResMatNumEntries(); matIdx++) {
+    u32 counter;
+    u32 matIdx;
+    for (matIdx = 0, counter = 0; matIdx < resMdl.GetResMatNumEntries(); matIdx++) {
         nw4r::g3d::ResMat resMat = resMdl.GetResMat(matIdx);
         nw4r::g3d::ScnMdl::CopiedMatAccess access(
             arg->field_0x147C,
@@ -212,49 +119,12 @@ extern "C" void setupFromModel(CMdlMaterial* self, CScnItemModelNw4r* arg) {
 
         // Scan the material's user-data block for an item matching the target
         // name; accumulate its S32 value into the 16-bit table.
-        void* ud = resMat.GetResUserData();
-
-        if (ud != NULL) {
-            ResUserDataDic* dic =
-                reinterpret_cast<ResUserDataDic*>(reinterpret_cast<u8*>(ud) + 4);
-
-            for (u32 i = 0; i < ResUserDataNumData(ud, dic); i++) {
-                ResUserDataItem* item =
-                    ResUserDataItemAt(ud, dic, static_cast<s32>(i));
-
-                if (reinterpret_cast<u32>(item) & 3) {
-                    nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-                }
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                    lbl_eu_80530D68, sResUserDataItemRefFn);
-                }
-
-                const char* name = (item->nameOffset != 0)
-                    ? reinterpret_cast<const char*>(
-                          reinterpret_cast<const u8*>(item) + item->nameOffset)
-                    : NULL;
-
-                if (strcmp(name, sMatCullModeKey) == 0) {
-                    if (item == NULL) {
-                        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                        lbl_eu_80530D68, sResUserDataItemRefFn);
-                    }
-                    if (item->valueType != 0) {
-                        nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-                    }
-                    if (item == NULL) {
-                        nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                                        lbl_eu_80530D68, sResUserDataItemRefFn2);
-                    }
-
-                    u8* data = (item->dataOffset != 0)
-                        ? reinterpret_cast<u8*>(item) + item->dataOffset
-                        : NULL;
-
-                    self->field_0x18[self->field_0x34] =
-                        (u16)(counter + *reinterpret_cast<const u32*>(data));
-                    self->field_0x34++;
+        nw4r::g3d::ResUserData userData = resMat.GetResUserData();
+        if (userData.IsValid()) {
+            for (u32 i = 0; i < userData.GetNumData(); i++) {
+                nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(i);
+                if (strcmp(item.GetName(), sMatCullModeKey) == 0) {
+                    self->field_0x18[self->field_0x34++] = counter + item.GetValueS32Array()[0];
                     break;
                 }
             }
@@ -271,78 +141,26 @@ extern "C" void setupFromModel(CMdlMaterial* self, CScnItemModelNw4r* arg) {
 extern "C" void scanNodeUserData(CMdlMaterial* self, nw4r::g3d::ResNode* node,
                                  nw4r::math::MTX34* /*mtx*/) {
 
-    // Pass the node handle straight through (no stack temporary).
-    void* ud = node->GetResUserData();
-
-    if (ud == NULL) {
+    nw4r::g3d::ResUserData userData = node->GetResUserData();
+    if (!userData.IsValid()) {
         return;
     }
 
-    ResUserDataDic* dic =
-        reinterpret_cast<ResUserDataDic*>(reinterpret_cast<u8*>(ud) + 4);
-
-    for (u32 i = 0; i < ResUserDataNumData(ud, dic); i++) {
-        ResUserDataItem* item = ResUserDataItemAt(ud, dic, static_cast<s32>(i));
-
-        if (reinterpret_cast<u32>(item) & 3) {
-            nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-        }
-        if (item == NULL) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, sResUserDataItemRefFn);
-        }
-
-        const char* name = (item->nameOffset != 0)
-            ? reinterpret_cast<const char*>(
-                  reinterpret_cast<const u8*>(item) + item->nameOffset)
-            : NULL;
-
-        if (strcmp(name, sMatGroupIdKey) == 0) {
-            // Group id: last char of the owner's vtable+0x18 string, when the
-            // string is 8 chars and ends in a digit. Retail re-issues the
-            // virtual call for each use.
-            const char* s1 = self->field_0x04->getName();
-            if (strlen(s1) == 8) {
-                const char* s2 = self->field_0x04->getName();
-                char c = s2[7];
-                if (c >= '0') {
-                    if (c <= '9') {
-                        const char* s3 = self->field_0x04->getName();
-                        self->field_0x14 = s3[7] - '0';
-                    }
-                }
+    for (u32 i = 0; i < userData.GetNumData(); i++) {
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(i);
+        if (strcmp(item.GetName(), sMatGroupIdKey) == 0) {
+            // Group id: last char of the owner's name, when the name is 8
+            // chars and ends in a digit. Retail re-issues the virtual call for
+            // each use.
+            if (strlen(self->field_0x04->getName()) == 8 &&
+                self->field_0x04->getName()[7] >= '0' &&
+                self->field_0x04->getName()[7] <= '9') {
+                self->field_0x14 = self->field_0x04->getName()[7] - '0';
             }
-        } else {
-            // Second compare re-resolves the name pointer.
-            const char* name2 = (item->nameOffset != 0)
-                ? reinterpret_cast<const char*>(
-                      reinterpret_cast<const u8*>(item) + item->nameOffset)
-                : NULL;
-            if (strcmp(name2, sMatCullModeKey) != 0) {
-                continue;
-            }
-
+        } else if (strcmp(item.GetName(), sMatCullModeKey) == 0) {
             // Append every S32 value of the item to the byte flag table.
-            for (u32 j = 0; j < item->field_0x08; j++) {
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                    lbl_eu_80530D68, sResUserDataItemRefFn);
-                }
-                if (item->valueType != 0) {
-                    nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-                }
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                                    lbl_eu_80530D68, sResUserDataItemRefFn2);
-                }
-
-                u8* data = (item->dataOffset != 0)
-                    ? reinterpret_cast<u8*>(item) + item->dataOffset
-                    : NULL;
-
-                self->field_0x28[self->field_0x30] =
-                    static_cast<u8>(*reinterpret_cast<const u32*>(data));
-                self->field_0x30++;
+            for (u32 j = 0; j < item.GetNumData(); j++) {
+                self->field_0x28[self->field_0x30++] = item.GetValueS32Array()[j];
             }
         }
     }
@@ -482,15 +300,3 @@ extern "C" void notifyGroupChain(CMdlMaterial* material, u32 param, CScnItemMode
         }
     }
 }
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sdata] after sMatCullModeKey/sMatGroupIdKey and the weak RTTI: the
-// "ref" Panic args.
-
-// name-guess: __FUNCTION__ of the inlined ResCommon<T>::ref() accessors of
-// ResUserData, ResUserDataItem (x2) and ResDic, named after the class-name
-// string each is paired with at its Panic call sites. ResMat's two come first
-// and are compiler-emitted (g3d_resmat_ac.h).
-char sResUserDataRefFn[4] = "ref";
-char sResUserDataItemRefFn2[4] = "ref";
-char sResUserDataItemRefFn[4] = "ref";
-char sResDicRefFn[4] = "ref";

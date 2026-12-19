@@ -93,6 +93,7 @@ public:
 // nw4r g3d resource walk used by EvtSeqResolveAnmChr / EvtSeqFindResAddr.
 #include "nw4r/g3d/res/g3d_resfile.h"
 #include "nw4r/g3d/res/g3d_resdict.h"
+#include "nw4r/g3d/res/g3d_resuser.h"
 #include "nw4r/db/db_assert.h"
 // CX streaming-uncompression context (EvtSeqOnFileEvent / EvtSeqPumpCxStream).
 #include "revolution/cx/CXStreamingUncompression.h"
@@ -2301,247 +2302,82 @@ cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name) {
     return obj;
 }
 
-int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out) {
-    // Walk the ResFile's character-animation entries and resolve `name`
-    // through the entry's user-data dictionary; the first hit publishes the
-    // resolved entry data's first word into `out` and returns 1. Each guard
-    // is written positive-form (`if (p != NULL) { ... }`) with a dead
-    // negative assert inside so MWCC fuses the compare and emits the retail
-    // beq-past / bne-over-panic pair.
-    int numAnmChr;
-    numAnmChr =
-        reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
+int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
+    // Walk the ResFile's character animations and look `name` up in each
+    // animation's user data; the first hit publishes its first S32 value.
+    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
-        u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
-        if (userData == 0) {
+        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
+        if (!userData.IsValid()) {
             continue;
-        } else if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                            lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = userData + 4;
-        nw4r::g3d::ResDic resDic(dic);
-        if ((reinterpret_cast<u32>(dic) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-        }
-        u8* result = reinterpret_cast<u8*>(resDic[name]);
-        if ((reinterpret_cast<u32>(result) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-        }
-#define EVTSEQ_ASSERT_RES_PTR(p)                                               \
-    if ((p) == 0) {                                                            \
-        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,                \
-                        lbl_eu_80530D68, lbl_eu_806623CC);                     \
-    }
-        if (result != 0) {
-            EVTSEQ_ASSERT_RES_PTR(result);
-        } else {
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+        if (!item.IsValid()) {
             break;
         }
-        EVTSEQ_ASSERT_RES_PTR(result);
-        EVTSEQ_ASSERT_RES_PTR(result);
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC != 0) {
-            nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        u32 addr;
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
-            addr = reinterpret_cast<u32>(result) +
-                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
-        } else {
-            addr = 0;
-        }
-        *out = *reinterpret_cast<s32*>(addr);
+        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+        u32 numData = item.GetNumData();
+        *out = item.GetValueS32Array()[0];
         return 1;
     }
     return 0;
 }
 
-int EvtSeqResolveAnmChr2(u8* data, const char* name, s32* out, s32* out2) {
-    // Same ResFile walk as EvtSeqResolveAnmChr, but with a second output: the
-    // resolved entry's +0x8 word is published into `out2` (between the dead
-    // null-check and the entry-type check), then the resolved data pointer
-    // (or 0 when field_0x4 is null) goes into `out`. `userData` is reused for
-    // the dictionary result so MWCC keeps both in one callee-saved register
-    // (retail reuses r31).
-    int numAnmChr;
-    numAnmChr =
-        reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
+int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2) {
+    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
-        u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
-        if (userData == 0) {
+        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
+        if (!userData.IsValid()) {
             continue;
-        } else if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                            lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = userData + 4;
-        nw4r::g3d::ResDic resDic(dic);
-        if ((reinterpret_cast<u32>(dic) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-        }
-        u8* result = reinterpret_cast<u8*>(resDic[name]);
-        if ((reinterpret_cast<u32>(result) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-        }
-        if (result != 0) {
-            EVTSEQ_ASSERT_RES_PTR(result);
-        } else {
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+        if (!item.IsValid()) {
             break;
         }
-        EVTSEQ_ASSERT_RES_PTR(result);
-        *out2 = reinterpret_cast<EvtSeqResEntry*>(result)->field_0x8;
-        EVTSEQ_ASSERT_RES_PTR(result);
-#undef EVTSEQ_ASSERT_RES_PTR
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC != 0) {
-            nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        u32 addr;
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
-            addr = reinterpret_cast<u32>(result) +
-                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
-        } else {
-            addr = 0;
-        }
-        *out = static_cast<s32>(addr);
+        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+        *out2 = item.GetNumData();
+        *out = reinterpret_cast<s32>(item.GetValueS32Array());
         return 1;
     }
     return 0;
 }
 
-int EvtSeqFindResFloat(u8* data, const char* name, f32* out) {
-    // Same ResFile walk as EvtSeqFindResAddr, but the matched entry must be a
-    // type-1 user-data record and the resolved data's first float is
-    // published into `out`. Locals follow EvtSeqFindResAddr's register plan.
-    int numAnmChr;
-    numAnmChr =
-        reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
+int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
+    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
-        u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
-        if (userData == 0) {
+        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
+        if (!userData.IsValid()) {
             continue;
-        } else if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                            lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = userData + 4;
-        nw4r::g3d::ResDic resDic(dic);
-        if ((reinterpret_cast<u32>(dic) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-        }
-        u8* result = reinterpret_cast<u8*>(resDic[name]);
-        if ((reinterpret_cast<u32>(result) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-        }
-        if (result != 0) {
-            if (result == 0) {
-                nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                lbl_eu_80530D68, lbl_eu_806623CC);
-            }
-        } else {
-            // Breaks to the shared loop-exit return (retail beq-to-tail).
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+        if (!item.IsValid()) {
             break;
         }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        // Signed compare: retail emits cmpi (not cmpli) against type 1.
-        if (static_cast<s32>(
-                reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC) != 1) {
-            nw4r::db::Panic(lbl_eu_80530E74, 0x3D, lbl_eu_80530E30);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                            lbl_eu_80530D68, lbl_eu_806623C8);
-        }
-        // Float payload: field_0x4 is a self-relative offset.
-        u32 addr;
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
-            addr = reinterpret_cast<u32>(result) +
-                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
-        } else {
-            addr = 0;
-        }
-        *out = *reinterpret_cast<f32*>(addr);
+        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+        u32 numData = item.GetNumData();
+        *out = item.GetValueF32Array()[0];
         return 1;
     }
     return 0;
 }
 
-int EvtSeqFindResAddr(u8* data, const char* name, s32* out) {
-    // Same ResFile walk as EvtSeqResolveAnmChr, but the matched entry must be a
-    // type-2 user-data record and the resolved data pointer (not its first
-    // word) is published into `out`. Locals follow EvtSeqResolveAnmChr's register
-    // plan (numAnmChr/i hoisted, userData/result declared in-loop -> r31).
-    // Decl order drives MWCC's callee-saved coloring: i -> r29, numAnmChr
-    // -> r30, in-loop userData/result -> r31.
-    int numAnmChr;
-    numAnmChr =
-        reinterpret_cast<const nw4r::g3d::ResFile*>(data + 0xC)->GetResAnmChrNumEntries();
+int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out) {
+    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(data, i));
-        u8* userData = reinterpret_cast<u8*>(anmChr.GetResUserData());
-        if (userData == 0) {
+        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
+        if (!userData.IsValid()) {
             continue;
-        } else if (userData == 0) {
-            nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                            lbl_eu_80530CF0, lbl_eu_806623C4);
         }
-        u8* dic = userData + 4;
-        nw4r::g3d::ResDic resDic(dic);
-        if ((reinterpret_cast<u32>(dic) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-        }
-        u8* result = reinterpret_cast<u8*>(resDic[name]);
-        if ((reinterpret_cast<u32>(result) & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-        }
-        if (result != 0) {
-            if (result == 0) {
-                nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                lbl_eu_80530D68, lbl_eu_806623CC);
-            }
-        } else {
-            // Breaks to the shared loop-exit return (retail beq-to-tail).
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+        if (!item.IsValid()) {
             break;
         }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        // Signed compare: retail emits cmpi (not cmpli) against type 2.
-        // Signed compare: retail emits cmpi (not cmpli) against type 2.
-        if (static_cast<s32>(
-                reinterpret_cast<EvtSeqResEntry*>(result)->field_0xC) != 2) {
-            nw4r::db::Panic(lbl_eu_80530ECC, 0x44, lbl_eu_80530E88);
-        }
-        if (result == 0) {
-            nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                            lbl_eu_80530D68, lbl_eu_806623CC);
-        }
-        u32 addr;
-        if (reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4 != 0) {
-            addr = reinterpret_cast<u32>(result) +
-                   reinterpret_cast<EvtSeqResEntry*>(result)->field_0x4;
-        } else {
-            addr = 0;
-        }
-        *out = static_cast<s32>(addr);
+        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+        *out = reinterpret_cast<s32>(item.GetValueString());
         return 1;
     }
     return 0;
@@ -2557,7 +2393,7 @@ int EvtSeqCheckRegionStatus(u8* data) {
     s32 out = 0;
     const char* name = (const char*)lbl_eu_80503098;
     // Cast keeps MWCC from inlining the empty sibling stub (tiny body).
-    ((void(*)(u8*, const char*, s32*))EvtSeqResolveAnmChr)(data, name + 0x5D, &out);
+    ((void(*)(CScnItemAnim*, const char*, s32*))EvtSeqResolveAnmChr)((CScnItemAnim*)data, name + 0x5D, &out);
     getGlobalSda();
     int v = (int)Env_RegionCode();
     switch (out) {

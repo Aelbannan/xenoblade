@@ -13,8 +13,8 @@ class CScn;
  *  - Its virtuals are inline: derived dtors inline the empty ~CScnItem (no
  *    call), and each TU that emits a vtable naming a default emits a weak
  *    copy (the linker keeps CScnItemCameraNw4r's calcView/getResData and
- *    CScnItemId's update/apply). Retail also keeps the weak ~CScnItem in
- *    CScnItemCameraNw4r, which no reference in that TU explains yet.
+ *    CScnItemId's update/apply). The linker keeps CScnItemId's weak ~CScnItem
+ *    (emitted right after the dead-stripped out-of-line CScnItemId ctor).
  *  - getName (slot 0x18) is pure: CScnItemModel leaves the slot 0.
  *  - The RTTI base list of every scene item names CScnItem.
  *

@@ -172,8 +172,8 @@ void ResNode::CalcChrAnmResult(ChrAnmResult* pResult) const {
 namespace nw4r {
 namespace g3d {
 
-void* ResNode::GetResUserData() {
-    return ofs_to_ptr<void>(ref().toResUserData);
+ResUserData ResNode::GetResUserData() {
+    return ResUserData(ofs_to_ptr<void>(ref().toResUserData));
 }
 
 } // namespace g3d

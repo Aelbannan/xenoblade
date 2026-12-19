@@ -67,9 +67,8 @@
 #define NW4R_G3D_ASSERT_VALID_OBJ(TCLS) ((void)0)
 #else
 #define NW4R_G3D_ASSERT_VALID_OBJ(TCLS)                                        \
-    if (!IsValid())                                                            \
-    nw4r::db::Panic(__FILE__, __LINE__, "%s::%s: Object not valid.",            \
-                    ResClassName(), __FUNCTION__)
+    (void)(IsValid() || (nw4r::db::Panic(__FILE__, __LINE__, "%s::%s: Object not valid.", \
+                    ResClassName(), __FUNCTION__), 0))
 #endif
 
 #define NW4R_G3D_RESOURCE_FUNC_DEF_AC(TCLS, ALIGN)                             \

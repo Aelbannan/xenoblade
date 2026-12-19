@@ -9,6 +9,11 @@
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 
+CScnItemId::CScnItemId(CScn* pParent, const char* name, UNKTYPE* data)
+    : CScnItem(pParent, 5), mName(name), mResData(data) {
+    Coli_ParseChunks(getScnHandle(), data);
+}
+
 CScnItemId::~CScnItemId() {
     resetScnData(getScnHandle());
 }

@@ -5,6 +5,7 @@
 #include <nw4r/g3d/res/g3d_resanm.h>
 #include <nw4r/g3d/res/g3d_rescommon.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
+#include <nw4r/g3d/res/g3d_resuser.h>
 
 #include <nw4r/math.h>
 
@@ -285,7 +286,7 @@ public:
         return ref().info.policy;
     }
 
-    void* GetResUserData();
+    ResUserData GetResUserData();
 };
 
 } // namespace g3d

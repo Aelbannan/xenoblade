@@ -1918,7 +1918,7 @@ kyoshin/CArtsInfo.cpp:
 	.text       start:0x80237600 end:0x8023DE1C
 	.ctors      start:0x804FA070 end:0x804FA074
 
-	.data        start:0x805369a0 end:0x80536b2c
+	.data        start:0x805369a0 end:0x80536b20
 	.rodata        start:0x8050b000 end:0x8050b440
 	.sbss        start:0x80664748 end:0x80664768
 	.sdata        start:0x806628b8 end:0x806628C0
@@ -1930,7 +1930,7 @@ kyoshin/cf/CfNandManager.cpp:
 	.ctors      start:0x804FA074 end:0x804FA078
 
 	.bss        start:0x80576cc0 end:0x80576cf8
-	.data        start:0x80536b2c end:0x80536cf8
+	.data        start:0x80536b20 end:0x80536cf8
 	.rodata        start:0x8050b440 end:0x8050b488
 	.sbss        start:0x80664768 end:0x80664788
 	.sdata        start:0x806628C0 end:0x806628d8
@@ -2651,7 +2651,7 @@ kyoshin/CErrMes.cpp:
 	.text       start:0x802B12DC end:0x802B1634
 
 	.data        start:0x8053a420 end:0x8053a498
-	.rodata        start:0x80510e18 end:0x80513458
+	.rodata        start:0x80513420 end:0x80513458
 	.sbss        start:0x80664bf8 end:0x80664c00
 	.sdata2     start:0x80668e00 end:0x80668ea8
 kyoshin/plugin/pluginHelp.cpp:
@@ -6581,17 +6581,19 @@ monolib/src/scn/UnkClass_8047E110.cpp:
 	.text	start:0x804820E0 end:0x80485E3C
 	.sdata2     start:0x8066a890 end:0x8066a8c0
 monolib/src/scn/CScnItemCameraNw4r.cpp:
-	extab       start:0x8001E35C end:0x8001E384
-	extabindex  start:0x80036490 end:0x800364CC
-	.text       start:0x80485E3C end:0x80486064
+	extab       start:0x8001E35C end:0x8001E37C
+	extabindex  start:0x80036490 end:0x800364C0
+	.text       start:0x80485E3C end:0x80486024
 	.data       start:0x8056DC90 end:0x8056DCD8
 	.rodata     start:0x80523E70 end:0x80523E98
 	.sdata      start:0x806638A8 end:0x806638B8
 
 monolib/src/scn/CScnItemId.cpp:
+	extab       start:0x8001E37C end:0x8001E3D0
+	extabindex  start:0x800364C0 end:0x800364E4
 	.data	start:0x8056DCD8 end:0x8056DD08
 	.rodata	start:0x80523E98 end:0x80523EA8
-	.text	start:0x80486064 end:0x80486270
+	.text	start:0x80486024 end:0x80486270
 	.sdata      start:0x806638B8 end:0x806638C0
 monolib/src/scn/CScnItemLight.cpp:
 	.data	start:0x8056DD08 end:0x8056DD70

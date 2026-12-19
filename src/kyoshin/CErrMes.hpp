@@ -28,7 +28,7 @@ struct ErrMesLangEntry {
 };
 
 // Array of bdat table pointers selectable by language (split-1 .data).
-extern u32 lbl_eu_8053A420[];
+extern const u8* lbl_eu_8053A420[];
 
 // Extended language-entry pointer tables (split-1 .data). Each element points
 // to an 8-byte .sdata2 string whose +4..+6 bytes are rewritten by

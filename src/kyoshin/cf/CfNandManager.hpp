@@ -172,6 +172,10 @@ namespace cf{
         /* 0x186 */ u16 field_186;
         /* 0x188 */ void (CfNandManager::*mMoveHook)(); // 12-byte ptmf hook (dispatched by Move)
 
+        // Move hook: while the queue is idle, retire the pending event and
+        // flush the ring (installed into mMoveHook by the ctor).
+        void NandFileEvent();
+
         // Push one 0x10-byte request onto the manager's event ring.
         // Returns false when the manager has not been created yet.
         int queueEvent(u32 word, u32 tag, u32 payload, u16 type, u8 subtype, u8 flag) {

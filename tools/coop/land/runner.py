@@ -434,6 +434,9 @@ class Repo:
         n = ledger.record(
             hashes,
             task=",".join(p.task for p in group),
+            # used allowances go in the reason, as `land check` writes them, so the
+            # checkpoint report-compare can honour ledgered `lost:` allowances
+            reason="; ".join(f"{x.unit} {x.kind}:{x.key} +{x.amount} -- {x.reason}" for x in verdict.used_allowances),
             ledger=self.ledger_path,
             root=self.work_root,
             blobs_dir=self.blobs_dir,

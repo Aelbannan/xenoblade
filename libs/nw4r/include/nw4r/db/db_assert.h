@@ -38,6 +38,14 @@ namespace nw4r
             (void)((exp) || (nw4r::db::Panic(__FILE__, __LINE__, "NW4R:Failed assertion " #exp), 0))
         #endif
 
+        // Range assert (retail message "<var> is out of bounds(%d)\n%d <= <var> <= %d not satisfied.").
+        #ifdef NDEBUG
+        #define NW4R_ASSERT_MINMAX(var, minValue, maxValue) ((void)0)
+        #else
+            #define NW4R_ASSERT_MINMAX(var, minValue, maxValue) \
+    (void)(((minValue) <= (var) && (var) <= (maxValue)) || (nw4r::db::Panic(__FILE__, __LINE__, #var " is out of bounds(%d)\n%d <= " #var " <= %d not satisfied.", (int)(var), (int)(minValue), (int)(maxValue)), 0))
+        #endif
+
         // Pointer assert (retail message "NW4R:Pointer must not be NULL (<p>)").
         #ifdef NDEBUG
         #define NW4R_ASSERT_PTR(p) ((void)0)

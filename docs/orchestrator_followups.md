@@ -5988,3 +5988,34 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   `lbl_eu_8066A5F0` / `lbl_eu_80657FB0|FBC|FC8` LOD constants; `code_804645CC.cpp` remains 137.
   New-TU smell baselines registered with the single required static-member `self_params` count.
   Regain by naming the existing LOD data pools canonically across owning TUs.
+- RESUSER (2026-12-20): real nw4r `ResUserData`/`ResUserDataItem`/`ResDic` API
+  (`g3d_resuser.h`, `g3d_resuser_ac.h`, `g3d_resdict_ac.h`; fake `g3d_resuserdata.h` emptied)
+  used by CMdlMaterial, CScnItemModelNw4r, CScnMaruShadowNw4r, CScn_80496B0C, CREvt*,
+  CTaskREvtSequence and CMdlDynamics. 26 hand assert-string labels were renamed to their weak
+  `@STRING@<func>[@0]` names in all regions (weak dedup needs the retail name). Retail-faithful
+  choices: `ResUserData` is returned by value (one-word class, r3); assert macros use the
+  `(void)(IsValid() || (Panic(..), 0))` form. The `_AC` macro member order stays
+  ResClassName, ctor, `ref() const`, `ref()`: the reverse order matches CScnUtilNw4r's own .data
+  but breaks weak dedup ✓ there, and it did not fix CTaskREvtSequence.
+  Allowed losses, to regain as unit jobs:
+  CTaskREvtSequence's 4 resolvers ✓→◇ (local `__FUNCTION__` slots sit before the missing
+  RTTI-first `.sdata`; needs the real `cf::CTaskREvtSequence` class/vtable), and CMdlDynamics
+  InitDictHolder ✗ plus GetEntry*/SetRotXYZ ◇. Retail BuildElem calls the nw4r inlines out of
+  line (weak copies: IsValid, ResUserDataItem(void*), GetResUserDataItem, GetValueF32/S32Array,
+  GetNumData, copy ctor, operator=), consistent with BuildElem exhausting the MWCC per-function
+  inline budget. It is NOT TU-wide `-inline off`: tested, it out-of-lines MTX34's empty ctor in
+  AddMatrix, which retail inlines.
+- Land runner fix (2026-12-20): `runner.py` now writes used allowances into the ledger `reason`,
+  as `land check` does; otherwise the checkpoint report-compare cannot see `lost:` allowances.
+  The RESUSER entries for CMdlDynamics.cpp/CTaskREvtSequence.cpp were backfilled by hand with
+  their queue allowances. Allowance keys must use the PRE-rename symbol names.
+- SMELLFIX1/2 (2026-12-20): cleared checkpoint reds left by B90B-ABSENTB2 and a stale
+  CScnFilterMan.cpp (an NM-BATCH4-era copy had dropped the e844d50b2 `extern "C"` fix; restored).
+  CfNandManager: the 12-byte `{0,-1,fn}` at us 0x80536B20 is the PTMF constant for
+  `&CfNandManager::NandFileEvent` (jp already splits it as the first CfNandManager .data
+  object, lbl_8053A2D8). Resplit us CArtsInfo/CfNandManager .data at 0x80536B20, made
+  `NandFileEvent` a member (`NandFileEvent__Q22cf13CfNandManagerFv`), and moved the ctor to the
+  head of the file (retail emits it first), so the PTMF is the first .data object and
+  NandResolveOp's jump table links again. CfHikariItemManager's sinit uses float literals
+  instead of 18 extern sdata2 labels; sinit ✓→◇ is allowed until the TU's scrambled sdata2
+  pool is fixed (src 0xE4 vs retail 0xF0). CErrMes's bdat table is typed `const u8*`.

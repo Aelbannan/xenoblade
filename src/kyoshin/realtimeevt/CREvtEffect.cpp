@@ -413,8 +413,8 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
             // mMaterial for each call rather than keeping a local alive).
             mTime = 0;
             mType = 0;
-            EvtSeqResolveAnmChr((u8*)mMaterial, &lbl_eu_80503800[4], &mTime);
-            EvtSeqResolveAnmChr((u8*)mMaterial, &lbl_eu_80503800[0xF], &mType);
+            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, &lbl_eu_80503800[4], &mTime);
+            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, &lbl_eu_80503800[0xF], &mType);
         }
     }
 

@@ -1768,8 +1768,8 @@ inline void ResTexPlttInfo::Release(ResTexObj texObj, ResTlutObj tlutObj) {
 }
 
 
-void* ResMat::GetResUserData() {
-    return ofs_to_ptr<void>(ref().toResUserData);
+ResUserData ResMat::GetResUserData() {
+    return ResUserData(ofs_to_ptr<void>(ref().toResUserData));
 }
 
 

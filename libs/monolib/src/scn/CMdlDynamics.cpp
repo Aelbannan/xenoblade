@@ -7,6 +7,7 @@
 #include <nw4r/math/math_types.h>
 #include <nw4r/db/db_assert.h>
 #include <nw4r/g3d/res/g3d_resdict.h>
+#include <nw4r/g3d/res/g3d_resuser.h>
 
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
@@ -20,32 +21,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/scn/CMdlDynamics.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-
-// --- Cross-TU retail data imports (global scope: plain extern, no extern "C") ---
-extern const char lbl_eu_80530D54[]; // panic file name
-// --- panic message ---
-extern const char lbl_eu_80530D2C[];
-
-// --- panic strings for the getters below (retail names) ---
-// Fixed-size externs for the .sdata strings: MWCC addresses small (<=8B)
-// extern arrays via sda21 (`li rN, sym@sda21`); incomplete arrays get lis/addi.
-extern const char lbl_eu_80530DC4[];  // panic file name (MdlDyn_GetEntryCount)
-extern const char lbl_eu_80530DA8[];  // panic message
-extern const char lbl_eu_80530D68[];  // panic format arg
-extern char lbl_eu_80663CC8[4]; // panic format arg (.sdata, sda21)
-extern const char lbl_eu_80530D18[];  // panic file name (MdlDyn_FindDictEntry)
-extern const char lbl_eu_80530CFC[];  // panic message (MdlDyn_FindDictEntry)
-extern const char lbl_eu_80530CF0[];  // panic message (MdlDyn_FindDictEntry)
-extern char lbl_eu_80663CC0[4]; // panic format arg (.sdata, sda21, MdlDyn_FindDictEntry)
-extern const char lbl_eu_80530F08[];  // panic file name (MdlDyn_FindDictEntry)
-extern const char lbl_eu_80530EE0[];  // panic message (MdlDyn_FindDictEntry)
-extern const char lbl_eu_80530E74[];  // panic file name (MdlDyn_GetEntryData)
-extern const char lbl_eu_80530E30[];  // panic message (MdlDyn_GetEntryData)
-extern const char lbl_eu_80530D94[];  // panic file name (MdlDyn_GetEntryData)
-extern const char lbl_eu_80530D78[];  // panic message (MdlDyn_GetEntryData)
-extern const char lbl_eu_80530E1C[];  // panic file name (MdlDyn_GetEntryDataUnchecked)
-extern const char lbl_eu_80530DD8[];  // panic message (MdlDyn_GetEntryDataUnchecked)
-extern char lbl_eu_80663CC4[4]; // panic format arg (.sdata, sda21, MdlDyn_GetEntryData)
 
 // --- FSqrt-style normalize warnings (MdlDyn_NormalizeMtx) and asin-domain warning
 // --- (MdlDyn_QuatToEuler); rodata strings addressed via lis/addi.
@@ -213,7 +188,7 @@ struct CMdlDynHolder {
     CMdlDynSub* field_0x0; // 0x0
 };
 
-u32 MdlDyn_HasDictEntry(void* dictData) { return *(u32*)dictData != 0; }
+bool MdlDyn_HasDictEntry(const nw4r::g3d::ResUserDataItem* item) { return item->IsValid(); }
 
 // 0x98-stride dynamic-model element driven by MdlDyn_SolveElem.
 struct CMdlDynElem98 {
@@ -471,15 +446,15 @@ struct CMdlDynElemRaw;
 // Resolved dictionary-entry scratch wrapper used while reading the shape
 // user-data dictionaries (entry pointer + typed accessors).
 u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder);
-u32 MdlDyn_IsDictPresent(u8* dictData);
-u8* MdlDyn_InitDictHolder(u8* holderData, u32 arg);
-u8* MdlDyn_FindDictEntry(const CMdlDynHolder* holder, const char* name);
-u8* MdlDyn_GetEntryData(CMdlDynHolder* holder);
-u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* holder);
-u32 MdlDyn_GetEntryCount(const CMdlDynHolder* holder);
-void MdlDyn_StoreDictHolder(u8* dictData, const void* src);
+bool MdlDyn_IsDictPresent(const nw4r::g3d::ResUserData* userData);
+nw4r::g3d::ResUserDataItem* MdlDyn_InitDictHolder(nw4r::g3d::ResUserDataItem* item, void* p);
+nw4r::g3d::ResUserDataItem MdlDyn_FindDictEntry(const nw4r::g3d::ResUserData* userData, const char* name);
+f32* MdlDyn_GetEntryData(nw4r::g3d::ResUserDataItem* item);
+s32* MdlDyn_GetEntryDataUnchecked(nw4r::g3d::ResUserDataItem* item);
+u32 MdlDyn_GetEntryCount(const nw4r::g3d::ResUserDataItem* item);
+void MdlDyn_StoreDictHolder(nw4r::g3d::ResUserData* dst, const nw4r::g3d::ResUserData* src);
 void MdlDyn_ClearElemBuffers(u8* elemData);
-void MdlDyn_StoreEntryPtr(u8* entryData, const void* src);
+void MdlDyn_StoreEntryPtr(nw4r::g3d::ResUserDataItem* dst, const nw4r::g3d::ResUserDataItem* src);
 u32 MdlDyn_GetShapeKind(const CMdlDynHolder* holder);
 void MdlDyn_AppendElem(CMdlDynList* list, const CMdlDynElemRaw* src);
 u8* MdlDyn_GetAnchorElem(u8* listData, u32 idx);
@@ -513,27 +488,27 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     nw4r::g3d::ResNode subNode;
     MdlDyn_StoreResRef((u8*)&subNode, &subData);
 
-    u8* udA = (u8*)resNode.GetResUserData();
-    CMdlDynHolder dictA;
-    MdlDyn_StoreDictHolder((u8*)&dictA, &udA);
-    u8* udB = (u8*)subNode.GetResUserData();
-    CMdlDynHolder dictB;
-    MdlDyn_StoreDictHolder((u8*)&dictB, &udB);
+    nw4r::g3d::ResUserData udA = resNode.GetResUserData();
+    nw4r::g3d::ResUserData dictA;
+    MdlDyn_StoreDictHolder(&dictA, &udA);
+    nw4r::g3d::ResUserData udB = subNode.GetResUserData();
+    nw4r::g3d::ResUserData dictB;
+    MdlDyn_StoreDictHolder(&dictB, &udB);
 
-    if (!MdlDyn_IsDictPresent((u8*)&dictA)) {
+    if (!MdlDyn_IsDictPresent(&dictA)) {
         return;
     }
 
     CMdlDynElem elem;
     MdlDyn_ClearElemBuffers((u8*)&elem); // zero both embedded buffers
-    CMdlDynHolder entry;
-    MdlDyn_InitDictHolder((u8*)&entry, 0);
+    nw4r::g3d::ResUserDataItem entry;
+    MdlDyn_InitDictHolder(&entry, NULL);
     zeroFirstWord(&elem.field_0x8C);
     elem.field_0x0 = MdlDyn_GetShapeKind(&holderNode);
 
     // Scalar tags from the node dictionary; absent entries read 0.
-    u8* found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0); // "Dwet"
-    MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+    nw4r::g3d::ResUserDataItem found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0); // "Dwet"
+    MdlDyn_StoreEntryPtr(&entry, &found);
     f32 val;
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
@@ -543,7 +518,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     elem.field_0x4 = val;
 
     found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 5); // "Ddmp"
-    MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+    MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
@@ -552,7 +527,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     elem.field_0x8 = val;
 
     found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0xa); // "Dsta"
-    MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+    MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
@@ -561,7 +536,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     elem.field_0xC = val;
 
     found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0xf); // "Dbld"
-    MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+    MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
@@ -577,13 +552,13 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     // 4-float record {flagX, flagY, boundX, boundY}. Non-zero flags set bits
     // in the element's flag word; when both flags of an axis are set the two
     // bounds are swapped so the smaller one comes first.
-    if (MdlDyn_IsDictPresent((u8*)&dictB)) {
+    if (MdlDyn_IsDictPresent(&dictB)) {
         f32* d;
         f32 sx;
         f32 sy;
 
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x14); // "Dlrx"
-        MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+        MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = (f32*)MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
@@ -605,7 +580,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
         }
 
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x19); // "Dlry"
-        MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+        MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = (f32*)MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
@@ -627,7 +602,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
         }
 
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x1e); // "Dlrz"
-        MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+        MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = (f32*)MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
@@ -673,7 +648,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     for (u32 j = 0; j < 3; j++) {
         const char* tagName = sMdlAnchorTagNames[j];
         found = MdlDyn_FindDictEntry(&dictA, tagName);
-        MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+        MdlDyn_StoreEntryPtr(&entry, &found);
         if (!MdlDyn_HasDictEntry(&entry)) {
             continue;
         }
@@ -684,7 +659,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
                  i < MdlDyn_GetAnchorCount((u8*)&model->buf18); i++) {
                 u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->buf18, i);
                 u32 elemId = *(u32*)e98;
-                u8* data = MdlDyn_GetEntryDataUnchecked(&entry);
+                u8* data = (u8*)MdlDyn_GetEntryDataUnchecked(&entry);
                 if (*(u32*)(data + off) == elemId) {
                     ids[matchCount++] = i;
                 }
@@ -719,7 +694,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     // dictionary to the newest element's link buffer (bufA0), recording the
     // destination buffer header for the append helper.
     found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0x23); // "Dlink"
-    MdlDyn_StoreEntryPtr((u8*)&entry, &found);
+    MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry) && MdlDyn_GetEntryCount(&entry) != 0) {
         u32 lastIdx = MdlDyn_GetListCount((u8*)list);
         CMdlDynElem* last =
@@ -731,12 +706,12 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
         MdlDyn_InitLinkBuffer((u8*)&last->bufA0, mem, cnt);
 
         found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0x29); // "Dllen"
-        CMdlDynHolder lens;
+        nw4r::g3d::ResUserDataItem lens;
         MdlDyn_StoreLensHolder((u8*)&lens, &found);
         u32 recIdx = 0; // third record word stays zero across the loop
         u32 rec[3];
         for (u32 i = 0; i < MdlDyn_GetEntryCount(&entry); i++) {
-            rec[0] = *(u32*)(MdlDyn_GetEntryDataUnchecked(&entry) + i * 4);
+            rec[0] = *(u32*)((u8*)MdlDyn_GetEntryDataUnchecked(&entry) + i * 4);
             rec[1] =
                 (u32)(unsigned long)*(f32*)((u8*)MdlDyn_GetEntryData(&lens) + i * 4);
             rec[2] = recIdx;
@@ -747,16 +722,14 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
     __dt__804EA0E8(&elem, -1);
 }
 
-u32 MdlDyn_IsDictPresent(u8* dictData) { return *(u32*)dictData != 0; }
+bool MdlDyn_IsDictPresent(const nw4r::g3d::ResUserData* userData) { return userData->IsValid(); }
 
-// Stores a value at holderData+0 and asserts it is 4-byte aligned (retail panics
-// with the same file/line/message as the nw4r ResDic alignment checks).
-u8* MdlDyn_InitDictHolder(u8* holderData, u32 arg) {
-    *(u32*)holderData = arg;
-    if ((arg & 3) != 0) {
-        nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-    }
-    return holderData;
+// The ResUserData/ResUserDataItem accessors below are the nw4r header inlines;
+// retail keeps the calls to them out of line in this TU, so each body is the
+// header inline itself.
+nw4r::g3d::ResUserDataItem* MdlDyn_InitDictHolder(nw4r::g3d::ResUserDataItem* item, void* p) {
+    *item = nw4r::g3d::ResUserDataItem(p);
+    return item;
 }
 
 // us-804ee5a4: deleting destructor of the 0xB0 dynamic-model element.
@@ -775,82 +748,23 @@ CMdlDynElem* __dt__804EA0E8(CMdlDynElem* elem, s32 freeIt) {
 
 
 
-// Looks up a named entry in the sub-object's embedded resource dictionary
-// (ResDic at sub+4) and returns the resolved data pointer (4-aligned).
-u8* MdlDyn_FindDictEntry(const CMdlDynHolder* holder, const char* name) {
-    if (!holder->field_0x0) {
-        nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC, lbl_eu_80530CF0,
-                        lbl_eu_80663CC0);
-    }
-    u8* pDic = (u8*)&holder->field_0x0->field_0x4;
-    nw4r::g3d::ResDic dic(pDic);
-    if (((u32)pDic & 3) != 0) {
-        nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-    }
-    u8* res = (u8*)dic[name];
-    if (((u32)res & 3) != 0) {
-        nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-    }
-    return res;
+nw4r::g3d::ResUserDataItem MdlDyn_FindDictEntry(const nw4r::g3d::ResUserData* userData, const char* name) {
+    return userData->GetResUserDataItem(name);
 }
 
-// Resolves the sub-object's embedded data pointer: asserts the dictionary is
-// present (two checks) and that its kind is not zero, then resolves the
-// offset at field_0x4 (same shape as MdlDyn_GetEntryData but the kind check is
-// `!= 0` with a different file/line/message).
-u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* holder) {
-    if (holder->field_0x0 == 0) {
-        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
-                        lbl_eu_80663CC8);
-    }
-    if (holder->field_0x0->field_0xC != 0) {
-        nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-    }
-    if (holder->field_0x0 == 0) {
-        nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78, lbl_eu_80530D68,
-                        lbl_eu_80663CC4);
-    }
-    CMdlDynSub* sub = holder->field_0x0;
-    u32 off = sub->field_0x4;
-    if (off != 0) {
-        return (u8*)sub + off;
-    }
-    return 0;
+f32* MdlDyn_GetEntryData(nw4r::g3d::ResUserDataItem* item) {
+    return item->GetValueF32Array();
 }
 
-// Returns the sub-object's embedded data pointer: asserts the dictionary
-// kind (field_0xC == 1) and resolves the offset at field_0x4.
-u8* MdlDyn_GetEntryData(CMdlDynHolder* holder) {
-    if (holder->field_0x0 == 0) {
-        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
-                        lbl_eu_80663CC8);
-    }
-    // retail compares the kind as signed (cmpi) here despite the u32 storage
-    if ((s32)holder->field_0x0->field_0xC != 1) {
-        nw4r::db::Panic(lbl_eu_80530E74, 0x3d, lbl_eu_80530E30);
-    }
-    if (holder->field_0x0 == 0) {
-        nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78, lbl_eu_80530D68,
-                        lbl_eu_80663CC4);
-    }
-    CMdlDynSub* sub = holder->field_0x0;
-    u32 off = sub->field_0x4;
-    if (off != 0) {
-        return (u8*)sub + off;
-    }
-    return 0;
+s32* MdlDyn_GetEntryDataUnchecked(nw4r::g3d::ResUserDataItem* item) {
+    return item->GetValueS32Array();
 }
 
-u32 MdlDyn_GetEntryCount(const CMdlDynHolder* holder) {
-    CMdlDynSub* sub = holder->field_0x0;
-    if (sub == 0) {
-        nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
-                        lbl_eu_80663CC8);
-    }
-    return holder->field_0x0->field_0x8;
+u32 MdlDyn_GetEntryCount(const nw4r::g3d::ResUserDataItem* item) {
+    return item->GetNumData();
 }
 
-void MdlDyn_StoreDictHolder(u8* dictData, const void* src) { *(u32*)dictData = *(const u32*)src; }
+void MdlDyn_StoreDictHolder(nw4r::g3d::ResUserData* dst, const nw4r::g3d::ResUserData* src) { *dst = *src; }
 
 void MdlDyn_ClearElemBuffers(u8* elemData) {
     CMdlDynElem* e = (CMdlDynElem*)elemData;
@@ -863,7 +777,7 @@ void MdlDyn_ClearElemBuffers(u8* elemData) {
     e->bufA0.field_0xC = -1;
 }
 
-void MdlDyn_StoreEntryPtr(u8* entryData, const void* src) { *(u32*)entryData = *(const u32*)src; }
+void MdlDyn_StoreEntryPtr(nw4r::g3d::ResUserDataItem* dst, const nw4r::g3d::ResUserDataItem* src) { *dst = *src; }
 
 // Raw 0xB0-byte element view used by the append-copy MdlDyn_AppendElem (retail
 // copies the head word + four floats, then the remaining 39 words raw).

@@ -109,14 +109,14 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 // bound to the retail names.
 // GXColorS10-style shared slot colours (4 s16 channels each); the alpha
 // channel is refreshed from the layout panes during file load.
-extern GXColorS10 sPane1Color0;
-extern GXColorS10 sPane1Color1;
-extern GXColorS10 sPane1Alpha0;
-extern GXColorS10 sPane1Alpha1;
-extern GXColorS10 sPane2Color0;
-extern GXColorS10 sPane2Color1;
-extern GXColorS10 sPane2Alpha0;
-extern GXColorS10 sPane2Alpha1;
+extern CColorS10 sPane1Color0;
+extern CColorS10 sPane1Color1;
+extern CColorS10 sPane1Alpha0;
+extern CColorS10 sPane1Alpha1;
+extern CColorS10 sPane2Color0;
+extern CColorS10 sPane2Color1;
+extern CColorS10 sPane2Alpha0;
+extern CColorS10 sPane2Alpha1;
 
 // Cross-TU imports with unmangled retail symbols (C linkage required so call
 // relocs bind to the retail names, not MWCC-mangled C++ forms).

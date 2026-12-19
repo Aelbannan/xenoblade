@@ -233,6 +233,43 @@ extern "C" void MenuSnd_SetMasterAndPush_9510(f32 v);
 char* sNandSaveFileStem = "monado";
 extern u8 gmVoiceFlag5D;
 
+// The retail constructor is emitted at the head of the unit; its flat name is
+// the MWCC spelling of CfNandManager().  Keep the member-initialization order
+// of the original: queue storage, ring metadata, pending event, status words,
+// the move hook, then the manager/capture globals.
+cf::CfNandManager::CfNandManager(void* arg)
+    : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
+      mImageBuf(0) {
+
+    mEventQueue.mRingBase = &mEventQueue.mFirst;
+    mEventQueue.mHead = 0;
+    mEventQueue.mTail = 0;
+    mEventQueue.mSize = 0x10;
+    mPending.mCb = 0;
+    mPending.mPayload = 0;
+    mPending.mType = 0;
+    mPending.mSubtype = 0;
+    mPending.mFlag = 0;
+    mCheckResult = 0;
+    field_184 = 0;
+    field_186 = 0;
+    typedef void (CfNandManager::*MoveHook)();
+    mMoveHook = *reinterpret_cast<MoveHook*>(__ptmf_null);
+    gpCfNandManager = this;
+    gCfNandFileEventPending = 0;
+    gNandTeardownByte = 0;
+    gCfNandCaptureState = NAND_CAPTURE_IDLE;
+    gNandTeardownFlag = 0;
+    gCfNandRestoredEventFlag = 0;
+    gpCfNandCaptureBuf = 0;
+    gpCfNandCaptureBufTail = 0;
+    gNandEventStatus = 0;
+    mMoveHook = &CfNandManager::NandFileEvent;
+    mPending.mType = 0;
+    mPending.mPayload = 0;
+    mPending.mFlag = 0;
+}
+
 #pragma inline_max_size(0x4000)
 #pragma inline_max_total_size(0x8000)
 inline static void expandWorkEntry(CfNandWorkEntrySrc* src, CfNandWorkEntryDst* dst) {
@@ -1500,14 +1537,14 @@ void NandFlushEvts(void* manager) {
 
 // File-event pump: while the queue is idle, retire the pending event and
 // flush the ring.
-void NandFileEvent(void* manager) {
+void cf::CfNandManager::NandFileEvent() {
     s32 busy = 0;
     if (nand.mHead != nand.mTail || gCfNandFileEventPending != 0) {
         busy = 1;
     }
     if (busy == 0) {
-        NandDispatchPendingEvent(manager);
-        NandFlushEvts(manager);
+        NandDispatchPendingEvent(this);
+        NandFlushEvts(this);
     }
 }
 
@@ -1742,45 +1779,6 @@ void NandTeardown() {
 // LLM-HARNESS-BEGIN: us-802427a8
 extern "C" void sinit_802405F0() {}
 // LLM-HARNESS-END: us-802427a8
-
-// The retail constructor is emitted at the head of the unit; its flat name is
-// the MWCC spelling of CfNandManager().  Keep the member-initialization order
-// of the original: queue storage, ring metadata, pending event, status words,
-// the move hook, then the manager/capture globals.
-extern u32 lbl_eu_80536B20[3];
-
-cf::CfNandManager::CfNandManager(void* arg)
-    : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
-      mImageBuf(0) {
-
-    mEventQueue.mRingBase = &mEventQueue.mFirst;
-    mEventQueue.mHead = 0;
-    mEventQueue.mTail = 0;
-    mEventQueue.mSize = 0x10;
-    mPending.mCb = 0;
-    mPending.mPayload = 0;
-    mPending.mType = 0;
-    mPending.mSubtype = 0;
-    mPending.mFlag = 0;
-    mCheckResult = 0;
-    field_184 = 0;
-    field_186 = 0;
-    typedef void (CfNandManager::*MoveHook)();
-    mMoveHook = *reinterpret_cast<MoveHook*>(__ptmf_null);
-    gpCfNandManager = this;
-    gCfNandFileEventPending = 0;
-    gNandTeardownByte = 0;
-    gCfNandCaptureState = NAND_CAPTURE_IDLE;
-    gNandTeardownFlag = 0;
-    gCfNandRestoredEventFlag = 0;
-    gpCfNandCaptureBuf = 0;
-    gpCfNandCaptureBufTail = 0;
-    gNandEventStatus = 0;
-    mMoveHook = *reinterpret_cast<MoveHook*>(lbl_eu_80536B20);
-    mPending.mType = 0;
-    mPending.mPayload = 0;
-    mPending.mFlag = 0;
-}
 
 // The retail virtual destructor unregisters the render callback, frees the
 // capture buffer and clears the manager's global state before the base-class

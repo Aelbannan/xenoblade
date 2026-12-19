@@ -28,17 +28,13 @@
 
 
 extern void* jumptable_eu_805369A0[];
+// Small data objects (.sbss, addressed via @sda21): zero-initialized color
+// scratch defined in this TU (retail .sbss storage, 8 bytes each).
+CColorS10 sArtsPaneTevColorA(0);
+CColorS10 sArtsPaneTevColorB(0);
+CColorS10 sArtsChangeColorA(0xff, 0xff, 0xfa, 0);
+CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
 
-// Float constants in small data area
-
-
-// Small data objects (.sdata, addressed via @sda21): declared as complete
-// 4-byte objects so MWCC emits EMB_SDA21 relocs like retail (an incomplete
-// char[] extern would force lis/addi absolute addressing).
-extern GXColorS10 sArtsPaneTevColorA;
-extern GXColorS10 sArtsPaneTevColorB;
-extern GXColorS10 sArtsChangeColorA;
-extern GXColorS10 sArtsChangeColorB;
 
 // Small data object (.sbss, addressed via @sda21): arts bdat file pointer.
 // void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
@@ -1605,39 +1601,7 @@ void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow21 - arts info text update. Formats
-// 1.0 + scale*(float)v1 + (float)v2*(level-1) into buf1, post-processes it
-// and pushes it onto layout 1. On level-up (< 0xA) the level grid is
-// recomputed (level instead of level-1, s32 magic) for layout 2; the
-// colour-pair helper runs when the two values differ.
-// Entry param-save-order wall (see CArtsInfo::FmtRow09).
-// Int->float conversions are plain casts (pooled u32/s32 magics).
-void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
-    char buf1[32]; // sprintf at +0x28
-    char buf2[32]; // sprintf at +0x8
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"st_val", field_0x55);
-    float fa = (float)v1;
-    u8 v2 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"grow_st_val", field_0x55);
-    float fb = (float)v2;
-    float cur = 1.0f + (0.1f * fa + fb * (float)(field_0x56 - 1));
-    sprintf(buf1, (char*)"%s%.1f%s", s1, cur, s2);
-    SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
-    sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        float nxt = 1.0f + (0.1f * fa + fb * (float)(int)field_0x56);
-        sprintf(buf1, (char*)"%s%.1f%s", s1, nxt, s2);
-        SjisDotToCommaEU(buf1);
-        DotToCommaDE(arg2, buf1);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
-        }
-    }
-}
+
 // CArtsInfo::FmtRow11 - arts info text update. Formats the arts skill name and a
 // byte-keyed table value (BdatGetU8ByTableKey) into buf1, the level string into
 // buf2, then pushes both onto the layouts (layout 2 only when field_0x56
@@ -1924,6 +1888,41 @@ void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
     LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
     if (field_0x56 < 0xA) {
         LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    }
+}
+
+
+// CArtsInfo::FmtRow21 - arts info text update. Formats
+// 1.0 + scale*(float)v1 + (float)v2*(level-1) into buf1, post-processes it
+// and pushes it onto layout 1. On level-up (< 0xA) the level grid is
+// recomputed (level instead of level-1, s32 magic) for layout 2; the
+// colour-pair helper runs when the two values differ.
+// Entry param-save-order wall (see CArtsInfo::FmtRow09).
+// Int->float conversions are plain casts (pooled u32/s32 magics).
+void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
+    char buf1[32]; // sprintf at +0x28
+    char buf2[32]; // sprintf at +0x8
+    char* s1 = GetSkill20C(arg2);
+    char* s2 = GetSkillStr(arg2);
+    u8 v1 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"st_val", field_0x55);
+    float fa = (float)v1;
+    u8 v2 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"grow_st_val", field_0x55);
+    float fb = (float)v2;
+    float cur = 1.0f + (0.1f * fa + fb * (float)(field_0x56 - 1));
+    sprintf(buf1, (char*)"%s%.1f%s", s1, cur, s2);
+    SjisDotToCommaEU(buf1);
+    DotToCommaDE(arg2, buf1);
+    sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
+    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
+    if (field_0x56 < 0xA) {
+        float nxt = 1.0f + (0.1f * fa + fb * (float)(int)field_0x56);
+        sprintf(buf1, (char*)"%s%.1f%s", s1, nxt, s2);
+        SjisDotToCommaEU(buf1);
+        DotToCommaDE(arg2, buf1);
+        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        if (cur != nxt) {
+            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        }
     }
 }
 
@@ -2299,14 +2298,4 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         return 1;
     }
     return 0;
-}
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static constructor: initialise the arts font/colour small-data entries
-// (same shape as CItemBoxInfo's sinit_801EABC4).
-void sinit_8023BC8C() {
-    SplitU32ToS16s(&sArtsPaneTevColorA, 0);
-    SplitU32ToS16s(&sArtsPaneTevColorB, 0);
-    setGXColorS10(&sArtsChangeColorA, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&sArtsChangeColorB, 0x25, 0x8a, 0xce, 0);
 }

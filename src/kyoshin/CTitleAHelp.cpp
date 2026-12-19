@@ -257,10 +257,10 @@ void CTitleAHelp::setActive(u8 arg) {
 
 // Retail passes the shared name string plus the .sbss color pairs directly;
 // the four GXColorS10 scratch colors live in this TU's .sbss.
-GXColorS10 lbl_eu_80664468;
-GXColorS10 lbl_eu_80664470;
-GXColorS10 lbl_eu_80664478;
-GXColorS10 lbl_eu_80664480;
+CColorS10 lbl_eu_80664468(0xa8, 0x52, 0x08, 0x00);
+CColorS10 lbl_eu_80664470(0xa8, 0x52, 0x08, 0xff);
+CColorS10 lbl_eu_80664478(0x05, 0x80, 0xa6, 0x00);
+CColorS10 lbl_eu_80664480(0x05, 0x80, 0xa6, 0xff);
 void CTitleAHelp::applyPaneTevColors() {
     PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&lbl_eu_80664468, (const GXColorS10*)&lbl_eu_80664470);
 }
@@ -348,25 +348,10 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-/******************************************************************************
- *
- * Utility functions
- *
- ******************************************************************************/
-void sinit_801C4AE4() {
-    setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664468), 0xa8, 0x52, 0x08, 0x00);
-    setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664470), 0xa8, 0x52, 0x08, 0xff);
-
-    setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664478), 0x05, 0x80, 0xa6, 0x00);
-    setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664480), 0x05, 0x80, 0xa6, 0xff);
+inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
+    a = _a;
+    b = _b;
+    g = _g;
+    r = _r;
 }
-
-GXColorS10* setGXColorS10(GXColorS10* color, s16 r, s16 g, s16 b, s16 a) {
-    color->a = a;
-    color->b = b;
-    color->g = g;
-    color->r = r;
-    return color;
-}
-
 

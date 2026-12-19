@@ -23,7 +23,7 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
-#include <nw4r/g3d/res/g3d_resuserdata.h>
+#include <nw4r/g3d/res/g3d_resuser.h>
 
 #include "monolib/util/MemManager.hpp"
 
@@ -1986,148 +1986,32 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
     return removed;
 }
 
-// ResUserData layouts now come from the canonical nw4r g3d header;
-// the last-arg panic strings below remain this call site's own (.sdata) labels.
-// GetNumData(): null + alignment asserts, then the item count.
-// Called in the loop condition (retail re-runs the asserts each iteration).
-static inline u32 ResUserDataNumData(const void* ud, ResUserDataDic* dic) {
-    if (ud == NULL) {
-        nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                        lbl_eu_80530CF0, &lbl_eu_8066391C);
-    }
-    if (reinterpret_cast<u32>(dic) & 3) {
-        nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-    }
-    return (dic != NULL) ? dic->numData : 0;
-}
-
-// operator[](int): leading asserts, then a dic-null nest with the bounds
-// check; retail keeps THREE redundant dic-null panics inside the nest plus
-// the outer early-out to a NULL item.
-static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
-                                                  ResUserDataDic* dic,
-                                                  s32 idx) {
-    if (ud == NULL) {
-        nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC,
-                        lbl_eu_80530CF0, &lbl_eu_8066391C);
-    }
-    if (reinterpret_cast<u32>(dic) & 3) {
-        nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-    }
-
-    ResUserDataItem* item = NULL;
-
-    if (dic != NULL) {
-        s32 valid = 0;
-        if (idx >= 0) {
-            if (dic == NULL) {
-                nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                                lbl_eu_80663928, &lbl_eu_80663930);
-            }
-            if (idx <= (s32)dic->numData - 1) {
-                valid = 1;
-            }
-        }
-        if (valid == 0) {
-            if (dic == NULL) {
-                nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                                lbl_eu_80663928, &lbl_eu_80663930);
-            }
-            nw4r::db::Panic(lbl_eu_8056E3D0, 0x2A, lbl_eu_8056E398, idx, 0,
-                            (s32)dic->numData - 1);
-        }
-        if (dic == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E43C, 0x54, lbl_eu_8056E420,
-                            lbl_eu_80663928, &lbl_eu_80663930);
-        }
-        s32 refOff = dic->refs[idx].dataOffset;
-        item = (refOff != 0)
-                   ? reinterpret_cast<ResUserDataItem*>(
-                         reinterpret_cast<u8*>(dic) + refOff)
-                   : NULL;
-    }
-
-    return item;
-}
-
-
 // scnImN4ScanUserData: scan the +0x824 node table (walked by 4-byte entries against
 // a reloaded base+count*4 end, retail keeps the reloads). For every node, open
 // its nw4r ResUserData and scan the named items: an item whose name matches
 // the global spScnImN4UserDataItemName target raises the entry's +2 flag bit 1; when its
-// data slot (item+dataOffset) holds a non-zero first word, the +0x7A4 bit-2
-// flag is raised on the model.
+// first S32 value is non-zero, the +0x7A4 bit-2 flag is raised on the model.
 void scnImN4ScanUserData(CScnItemModelNw4r* self) {
     for (CScnItemModel824Entry* entry =
              (CScnItemModel824Entry*)self->member824.field_0;
          entry != (CScnItemModel824Entry*)((u8*)self->member824.field_0 +
                                            self->member824.field_4 * 4);
          entry++) {
-        // Retail keeps the ResMdl as a temporary argument (slot sp+8) and
-        // the ResNode result local (slot sp+12).
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(self->field_0x146C)
                 .GetResNode((u32)entry->field_0);
-        void* ud = node.GetResUserData();
-        if (ud == NULL) continue;
+        nw4r::g3d::ResUserData userData = node.GetResUserData();
+        if (!userData.IsValid()) continue;
 
-        // The accessor base sits 4 bytes into the user-data block.
-        ResUserDataDic* dic =
-            (ResUserDataDic*)(reinterpret_cast<u32>(ud) + 4);
-        // Count re-evaluated every iteration through the asserting getter
-        // (retail re-runs the asserts in the condition).
-        for (s32 i = 0; i < (s32)ResUserDataNumData(ud, dic); i++) {
-            ResUserDataItem* item = ResUserDataItemAt(ud, dic, i);
-            // GetName(): alignment assert, null assert, then the name.
-            if ((reinterpret_cast<u32>(item) & 3) != 0) {
-                nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
-            }
-            if (item == NULL) {
-                nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                lbl_eu_80530D68, &lbl_eu_80663924);
-            }
-            const char* name = (item->nameOffset != 0)
-                                   ? (const char*)item + item->nameOffset
-                                   : NULL;
-
-            if (strcmp(name, spScnImN4UserDataItemName) == 0) {
-                // GetData() is fully inlined TWICE by retail: once to pick
-                // the entry flag, once to dereference the value word.
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                    lbl_eu_80530D68, &lbl_eu_80663924);
-                }
-                if (item->valueType != 0) {
-                    nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-                }
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                                    lbl_eu_80530D68, &lbl_eu_80663920);
-                }
-                void* data = (item->dataOffset != 0)
-                                 ? (u8*)item + item->dataOffset
-                                 : NULL;
-                if (data != NULL) {
+        for (u32 i = 0; i < userData.GetNumData(); i++) {
+            nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(i);
+            if (strcmp(item.GetName(), spScnImN4UserDataItemName) == 0) {
+                if (item.GetValueS32Array() != NULL) {
                     entry->flags |= 2;
                 } else {
                     entry->flags &= ~2;
                 }
-
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8,
-                                    lbl_eu_80530D68, &lbl_eu_80663924);
-                }
-                if (item->valueType != 0) {
-                    nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-                }
-                if (item == NULL) {
-                    nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78,
-                                    lbl_eu_80530D68, &lbl_eu_80663920);
-                }
-                void* data2 = (item->dataOffset != 0)
-                                  ? (u8*)item + item->dataOffset
-                                  : NULL;
-                if (*(const u32*)data2 != 0) {
+                if (item.GetValueS32Array()[0] != 0) {
                     self->flags7A4 |= 4;
                 }
             }

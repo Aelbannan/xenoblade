@@ -17,7 +17,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include <monolib/scn/MaruShadowData.hpp>
 #include "monolib/math/CAttrTransform.hpp"
-#include <nw4r/g3d/res/g3d_resuserdata.h>
+#include <nw4r/g3d/res/g3d_resuser.h>
 #include <nw4r/g3d/res/g3d_resdict.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
@@ -610,90 +610,30 @@ void CScnMaruShadowNw4r::pickScale(int condition, float scale) {
 extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, CScnItemModelNw4r* ctx) {
     int count = 0;
     *flagAcc = 0;
-    nw4r::g3d::ResMdl mdl(ctx->field_0x146C);
-    int numNodes = mdl.GetResNodeNumEntries();
+    int numNodes = nw4r::g3d::ResMdl(ctx->field_0x146C).GetResNodeNumEntries();
     const float baseScale = 100.0;
-    MaruShadowEntry* cur = shadow->entries;
 
-    // Panic-site strings hoisted out of the loop by MWCC (lis/addi pairs).
-    const char* f57File = lbl_eu_80530D18;
-    const char* f57Fmt = lbl_eu_80530CFC;
-    const char* f57Func = lbl_eu_80530CF0;
-    const char* alignFile = lbl_eu_80530F08;
-    const char* alignFmt = lbl_eu_80530EE0;
-    const char* dicFile = lbl_eu_80530D54;
-    const char* dicFmt = lbl_eu_80530D2C;
-    const char* assertFmt = lbl_eu_80530D68;
-
-    for (u32 i = 0; i < numNodes; i++) {
-        nw4r::g3d::ResNode node = mdl.GetResNode(i);
-        void* ud = node.GetResUserData();
-        if (ud == NULL) {
+    for (int i = 0; i < numNodes; i++) {
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(ctx->field_0x146C).GetResNode(i);
+        nw4r::g3d::ResUserData userData = node.GetResUserData();
+        if (!userData.IsValid()) {
             continue;
         }
 
-        // First lookup: per-node scale entry under key A.
-        const char* key = lbl_eu_8066395C;
-        if (key == NULL) {
-            nw4r::db::Panic(f57File, 0x57, f57Fmt, f57Func, lbl_eu_80663968);
-        }
-        nw4r::g3d::ResDic dic;
-        dic = nw4r::g3d::ResDic((char*)ud + 4);
-        if (((u32)dic.ptr() & 3) != 0) {
-            nw4r::db::Panic(alignFile, 0x54, alignFmt);
-        }
-        ResUserDataItem* entry = static_cast<ResUserDataItem*>(dic[key]);
-        if (((u32)entry & 3) != 0) {
-            nw4r::db::Panic(dicFile, 0x26, dicFmt);
-        }
-        if (entry != NULL) {
-            cur->nodeId = node.GetMtxID();
-            if (entry == NULL) {
-                nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, assertFmt, lbl_eu_80663970);
-            }
-            if (entry->valueType != 1) {
-                nw4r::db::Panic(lbl_eu_80530E74, 0x3D, lbl_eu_80530E30);
-            }
-            if (entry == NULL) {
-                nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78, assertFmt, lbl_eu_8066396C);
-            }
-            u32 off = entry->dataOffset;
-            void* data = off != 0 ? (char*)entry + off : 0;
-            float f = *(float*)data;
-            count++;
-            cur->scaleQ = (u16)(s32)(baseScale * f);
-            cur++;
-            if (count >= 8) {
+        // Per-node shadow scale (F32), up to eight entries.
+        nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(lbl_eu_8066395C);
+        if (scale.IsValid()) {
+            shadow->entries[count].nodeId = node.GetMtxID();
+            shadow->entries[count].scaleQ = (u16)(s32)(baseScale * scale.GetValueF32Array()[0]);
+            if (++count >= 8) {
                 goto done;
             }
         }
 
-        // Second lookup: per-node flag bits under key B (always executed).
-        if (ud == NULL) {
-            nw4r::db::Panic(f57File, 0x57, f57Fmt, f57Func, lbl_eu_80663968);
-        }
-        nw4r::g3d::ResDic dic2;
-        dic2 = nw4r::g3d::ResDic((char*)ud + 4);
-        if (((u32)dic2.ptr() & 3) != 0) {
-            nw4r::db::Panic(alignFile, 0x54, alignFmt);
-        }
-        ResUserDataItem* entry2 = static_cast<ResUserDataItem*>(dic2[lbl_eu_80663960]);
-        if (((u32)entry2 & 3) != 0) {
-            nw4r::db::Panic(dicFile, 0x26, dicFmt);
-        }
-        if (entry2 != NULL) {
-            if (entry2 == NULL) {
-                nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, assertFmt, lbl_eu_80663970);
-            }
-            if (entry2->valueType != 0) {
-                nw4r::db::Panic(lbl_eu_80530E1C, 0x36, lbl_eu_80530DD8);
-            }
-            if (entry2 == NULL) {
-                nw4r::db::Panic(lbl_eu_80530D94, 0x26, lbl_eu_80530D78, assertFmt, lbl_eu_8066396C);
-            }
-            u32 off2 = entry2->dataOffset;
-            void* data2 = off2 != 0 ? (char*)entry2 + off2 : 0;
-            u32 v = *(u32*)data2;
+        // Per-node flag bits (S32).
+        nw4r::g3d::ResUserDataItem flags = userData.GetResUserDataItem(lbl_eu_80663960);
+        if (flags.IsValid()) {
+            u32 v = flags.GetValueS32Array()[0];
             if ((v & 1) != 0) {
                 shadow->field_0x28 |= 0x20;
             }

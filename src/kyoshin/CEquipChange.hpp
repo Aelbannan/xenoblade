@@ -155,13 +155,13 @@ struct CPaneScaleView {
 };
 
 
-// Color/sound palette entries initialised by sinit_802059E8 (sdata2).
-extern GXColorS10 sEquipCursorSrcColorA;
-extern GXColorS10 sEquipCursorSrcColorB;
-extern GXColorS10 sEquipCursorColorA0;
-extern GXColorS10 sEquipCursorColorB0;
-extern GXColorS10 sEquipCursorColorA1;
-extern GXColorS10 sEquipCursorColorB1;
+// Color/sound palette entries initialised by __sinit_\CEquipChange_cpp.
+extern CColorS10 sEquipCursorSrcColorA;
+extern CColorS10 sEquipCursorSrcColorB;
+extern CColorS10 sEquipCursorColorA0;
+extern CColorS10 sEquipCursorColorB0;
+extern CColorS10 sEquipCursorColorA1;
+extern CColorS10 sEquipCursorColorB1;
 
 // Global equip-page flag (sdata), cleared by CEquipChange::CleanupFiles.
 extern u32 sEquipChangeAccessor;

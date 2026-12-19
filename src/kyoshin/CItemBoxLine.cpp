@@ -51,20 +51,20 @@ extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
 extern u32 gItemBoxLineMnuItemMesATable;
 extern u32 gItemBoxLineMnuItemMesBTable;
 extern u32 gItemBoxLineMnuSkillTable;
-extern GXColorS10 itemBoxLine_tabLabelNeutralTop;
-extern GXColorS10 itemBoxLine_tabLabelNeutralBottom;
-extern GXColorS10 itemBoxLine_tabLabelSelectedTop;
-extern GXColorS10 itemBoxLine_tabLabelSelectedBottom;
-extern GXColorS10 itemBoxLine_tabValueNeutralTop;
-extern GXColorS10 itemBoxLine_tabValueNeutralBottom;
-extern GXColorS10 itemBoxLine_tabValueSelectedTop;
-extern GXColorS10 itemBoxLine_tabValueSelectedBottom;
-extern GXColorS10 itemBoxLine_pageLabelNeutralTop;
-extern GXColorS10 itemBoxLine_pageLabelNeutralBottom;
-extern GXColorS10 itemBoxLine_pageLabelSelectedTop;
-extern GXColorS10 itemBoxLine_pageLabelSelectedBottom;
-extern GXColorS10 itemBoxLine_pageValueSelectedTop;
-extern GXColorS10 itemBoxLine_pageValueSelectedBottom;
+extern CColorS10 itemBoxLine_tabLabelNeutralTop;
+extern CColorS10 itemBoxLine_tabLabelNeutralBottom;
+extern CColorS10 itemBoxLine_tabLabelSelectedTop;
+extern CColorS10 itemBoxLine_tabLabelSelectedBottom;
+extern CColorS10 itemBoxLine_tabValueNeutralTop;
+extern CColorS10 itemBoxLine_tabValueNeutralBottom;
+extern CColorS10 itemBoxLine_tabValueSelectedTop;
+extern CColorS10 itemBoxLine_tabValueSelectedBottom;
+extern CColorS10 itemBoxLine_pageLabelNeutralTop;
+extern CColorS10 itemBoxLine_pageLabelNeutralBottom;
+extern CColorS10 itemBoxLine_pageLabelSelectedTop;
+extern CColorS10 itemBoxLine_pageLabelSelectedBottom;
+extern CColorS10 itemBoxLine_pageValueSelectedTop;
+extern CColorS10 itemBoxLine_pageValueSelectedBottom;
 
 int sprintf(char*, const char*, ...);
 
@@ -1620,21 +1620,18 @@ static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name
 
 void CItemBoxLine::RefreshTabPanes() {
     CIBLTab* tabs = &unk3A4;
-    GXColorS10 normalName0, normalName1, normalValue0, normalValue1;
-    GXColorS10 lockedName0, lockedName1, lockedValue0, lockedValue1;
-    GXColorS10 name0, name1, value0, value1;
-    setGXColorS10(&normalName0, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&normalName1, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&normalValue0, 0x48, 0x3a, 0x21, 0);
-    setGXColorS10(&normalValue1, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&lockedName0, 0xb7, 0xe, 0xe, 0);
-    setGXColorS10(&lockedName1, 0xb7, 0xe, 0xe, 0);
-    setGXColorS10(&lockedValue0, 0x28, 0x5, 0x5, 0);
-    setGXColorS10(&lockedValue1, 0xf7, 0x8e, 0x8e, 0);
-    setGXColorS10(&name0, 0, 0, 0, 0);
-    setGXColorS10(&name1, 0, 0, 0, 0);
-    setGXColorS10(&value0, 0, 0, 0, 0);
-    setGXColorS10(&value1, 0, 0, 0, 0);
+    CColorS10 normalName0(0xff, 0xff, 0xfa, 0);
+    CColorS10 normalName1(0xff, 0xff, 0xfa, 0);
+    CColorS10 normalValue0(0x48, 0x3a, 0x21, 0);
+    CColorS10 normalValue1(0xff, 0xff, 0xfa, 0);
+    CColorS10 lockedName0(0xb7, 0xe, 0xe, 0);
+    CColorS10 lockedName1(0xb7, 0xe, 0xe, 0);
+    CColorS10 lockedValue0(0x28, 0x5, 0x5, 0);
+    CColorS10 lockedValue1(0xf7, 0x8e, 0x8e, 0);
+    CColorS10 name0(0, 0, 0, 0);
+    CColorS10 name1(0, 0, 0, 0);
+    CColorS10 value0(0, 0, 0, 0);
+    CColorS10 value1(0, 0, 0, 0);
     for (u8 i = 0; i < 7; i++) {
         if (tabs->getTabEntryLock((u16)(unk38E + i)) != 0) {
             name0 = lockedName0;
@@ -2732,43 +2729,19 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
     return false;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// ============================================================================
-// sinit_801F32EC: static initializer for the fourteen 8-byte .sbss color
-// objects at 0x806645D8..0x80664640 - reset via SplitU32ToS16s(ptr, 0) or set
-// the RGBA via setGXColorS10(ptr, r, g, b, 0), in retail call order.
-// ============================================================================
-void sinit_801F32EC() {
-    SplitU32ToS16s(&itemBoxLine_tabLabelNeutralTop, 0);
-    SplitU32ToS16s(&itemBoxLine_tabLabelNeutralBottom, 0);
-    setGXColorS10(&itemBoxLine_tabLabelSelectedTop, 0x80, 0x80, 0x80, 0);
-    setGXColorS10(&itemBoxLine_tabLabelSelectedBottom, 0x80, 0x80, 0x80, 0);
-    SplitU32ToS16s(&itemBoxLine_tabValueNeutralTop, 0);
-    SplitU32ToS16s(&itemBoxLine_tabValueNeutralBottom, 0);
-    setGXColorS10(&itemBoxLine_tabValueSelectedTop, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&itemBoxLine_tabValueSelectedBottom, 0x80, 0x80, 0x80, 0);
-    SplitU32ToS16s(&itemBoxLine_pageLabelNeutralTop, 0);
-    SplitU32ToS16s(&itemBoxLine_pageLabelNeutralBottom, 0);
-    setGXColorS10(&itemBoxLine_pageLabelSelectedTop, 0x12, 0xa3, 0xe7, 0);
-    setGXColorS10(&itemBoxLine_pageLabelSelectedBottom, 0xff, 0xff, 0xff, 0);
-    setGXColorS10(&itemBoxLine_pageValueSelectedTop, 0xb3, 0x9, 0xc0, 0);
-    setGXColorS10(&itemBoxLine_pageValueSelectedBottom, 0xff, 0xff, 0xff, 0);
-}
-
-
 // .sbss UI colour objects owned by this TU (retail 0x806645D8..0x80664640),
-// declared in retail address order at the top of this TU.
-GXColorS10 itemBoxLine_tabLabelNeutralTop;
-GXColorS10 itemBoxLine_tabLabelNeutralBottom;
-GXColorS10 itemBoxLine_tabLabelSelectedTop;
-GXColorS10 itemBoxLine_tabLabelSelectedBottom;
-GXColorS10 itemBoxLine_tabValueNeutralTop;
-GXColorS10 itemBoxLine_tabValueNeutralBottom;
-GXColorS10 itemBoxLine_tabValueSelectedTop;
-GXColorS10 itemBoxLine_tabValueSelectedBottom;
-GXColorS10 itemBoxLine_pageLabelNeutralTop;
-GXColorS10 itemBoxLine_pageLabelNeutralBottom;
-GXColorS10 itemBoxLine_pageLabelSelectedTop;
-GXColorS10 itemBoxLine_pageLabelSelectedBottom;
-GXColorS10 itemBoxLine_pageValueSelectedTop;
-GXColorS10 itemBoxLine_pageValueSelectedBottom;
+// declared in retail address order.
+CColorS10 itemBoxLine_tabLabelNeutralTop(0);
+CColorS10 itemBoxLine_tabLabelNeutralBottom(0);
+CColorS10 itemBoxLine_tabLabelSelectedTop(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_tabLabelSelectedBottom(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_tabValueNeutralTop(0);
+CColorS10 itemBoxLine_tabValueNeutralBottom(0);
+CColorS10 itemBoxLine_tabValueSelectedTop(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxLine_tabValueSelectedBottom(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_pageLabelNeutralTop(0);
+CColorS10 itemBoxLine_pageLabelNeutralBottom(0);
+CColorS10 itemBoxLine_pageLabelSelectedTop(0x12, 0xa3, 0xe7, 0);
+CColorS10 itemBoxLine_pageLabelSelectedBottom(0xff, 0xff, 0xff, 0);
+CColorS10 itemBoxLine_pageValueSelectedTop(0xb3, 0x9, 0xc0, 0);
+CColorS10 itemBoxLine_pageValueSelectedBottom(0xff, 0xff, 0xff, 0);

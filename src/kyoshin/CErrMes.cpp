@@ -5,7 +5,22 @@
 #include "monolib/device/CDeviceSC.hpp"
 
 void* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
-extern u8 lbl_eu_80513420[];  // string pool kept: literals lose getErrMesText01 100%->81.67% (+4B) and loadErrMesTable reloc pairing
+
+extern const u8 lbl_eu_80510E18[];
+extern const u8 lbl_eu_805115A4[];
+extern const u8 lbl_eu_80511AF0[];
+extern const u8 lbl_eu_805121AC[];
+extern const u8 lbl_eu_805127C8[];
+extern const u8 lbl_eu_80512DB4[];
+
+const u8* lbl_eu_8053A420[6] = {
+    lbl_eu_80510E18,
+    lbl_eu_805115A4,
+    lbl_eu_80511AF0,
+    lbl_eu_805121AC,
+    lbl_eu_805127C8,
+    lbl_eu_80512DB4,
+};
 
 // Loads the error-screen bdat table for the current (clamped) language, adds
 // it to CBdat index 6, and caches the table pointer for the column getters.
@@ -15,39 +30,39 @@ void loadErrMesTable() {
         lang = 1;
     }
     CBdat::setBdatEntry(6, (void*)lbl_eu_8053A420[lang]);
-    sErrMesBdatData = CBdat::getFP((const char*)lbl_eu_80513420);
+    sErrMesBdatData = CBdat::getFP("code_mes");
 }
 
 void touchErrMesEntry() { CBdat::getEntry(6); }
 
 // Error-screen bdat string getters: forward the column index to the shared
-// bdat helper (bdat data from sErrMesBdatData, column "???" at +9 of 0x80513420).
+// bdat helper (bdat data from sErrMesBdatData, column "name").
 void getErrMesText02() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 2);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 2);
 }
 
 void getErrMesText03() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 3);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 3);
 }
 
 void getErrMesText04() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 4);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 4);
 }
 
 void getErrMesText05() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 5);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 5);
 }
 
 void getErrMesText06() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 6);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 6);
 }
 
 void getErrMesText07() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 7);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 7);
 }
 
 void getErrMesText08() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 8);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 8);
 }
 
 
@@ -59,39 +74,39 @@ void getErrMesText08() {
 
 
 void getErrMesText09() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 9);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 9);
 }
 
 void getErrMesText10() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 10);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 10);
 }
 
 void getErrMesText12() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 12);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 12);
 }
 
 void getErrMesText13() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 13);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 13);
 }
 
 void getErrMesText14() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 14);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 14);
 }
 
 void getErrMesText15() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 15);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 15);
 }
 
 void getErrMesText16() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 16);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 16);
 }
 
 void getErrMesText19() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 19);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 19);
 }
 
 void getErrMesText20() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 20);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 20);
 }
 
 // name-guess: retail table has no real name in any region symbols.txt.
@@ -123,9 +138,9 @@ extern "C" void setErrMesLanguage(s32 lang) {
     }
 
     // Pick the two-char language code ('en' or 'jp') from the argument.
-    char c0 = lang == 0 ? 'e' : 'j';
-    char c1 = lang == 0 ? 'n' : 'p';
-
+    char c0 = 'e';
+    char c1 = 'n';
+    if (lang != 0) { c0 = 'j'; c1 = 'p'; }
     bool changed = false;
     for (i = 1; i < 7; i++) {
         sErrMesLangTable0[i]->mLang0 = c0;
@@ -141,14 +156,14 @@ extern "C" void setErrMesLanguage(s32 lang) {
     }
 
     if (changed) {
-        removePackFile("ahx/jp/ahx.pkh");
-        removePackFile("jp/ahx.pkh");
-        s32 flag = lang == 0 ? 1 : 0;
-        registerPackFile("ahx.pkh", flag);
-        registerPackFile("chr.pkh", flag);
+        removePackFile("ahx");
+        removePackFile("chr");
+        s32 flag = (lang == 0);
+        registerPackFile("ahx/jp/ahx.pkh", flag);
+        registerPackFile("chr/jp/chr.pkh", flag);
     }
 }
 
 void getErrMesText01() {
-    getBdatStringColumnValue(sErrMesBdatData, (char*)&lbl_eu_80513420[9], 1);
+    getBdatStringColumnValue(sErrMesBdatData, "name", 1);
 }

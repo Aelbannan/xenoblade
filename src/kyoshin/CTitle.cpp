@@ -221,8 +221,6 @@ CTitleMenu::CTitleMenu() {
 // -O4,s forces the retail [stmw]/lmw r29-r31 block frame.
 #pragma optimize_for_size on
 __declspec(noinline) void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
-    GXColorS10 colorB;
-    GXColorS10 colorA;
     mAccessor = arcResAcc;
     buildLayout(&mLayout, mAccessor, "mf99_title01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, "mf99_title01_anykey_in.brlan");
@@ -233,10 +231,9 @@ __declspec(noinline) void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcR
     bindLayoutAnimTransform(mLayout, &mAnimTrans5, mAccessor, "mf99_title01_out.brlan");
     mLayout->UnbindAllAnimation();
     if ((gmPauseFlags & 0x40000000) != 0) {
-        // MWCC evaluates args right-to-left: colorA is built first.
         PaneMatSetTevColorsByName(mLayout, "pic_menu01_00",
-                      setGXColorS10(&colorB, 0x80, 0x80, 0x80, 0x00),
-                      setGXColorS10(&colorA, 0x80, 0x80, 0x80, 0xff));
+            &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0x00)),
+            &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0xff)));
     }
 }
 #pragma optimize_for_size off

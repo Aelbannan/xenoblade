@@ -4805,14 +4805,14 @@ monolib/src/scn/UnkClass_8047E110.cpp:
 	.ctors      start:0x804FA158 end:0x804FA15C
 
 monolib/src/scn/CScnItemCameraNw4r.cpp:
-	extab       start:0x8001E35C end:0x8001E384
-	extabindex  start:0x80036490 end:0x800364CC
-	.text       start:0x80485E3C end:0x80486064
+	extab       start:0x8001E35C end:0x8001E37C
+	extabindex  start:0x80036490 end:0x800364C0
+	.text       start:0x80485E3C end:0x80486024
 
 monolib/src/scn/CScnItemId.cpp:
-	extab       start:0x8001E384 end:0x8001E3D0
-	extabindex  start:0x800364CC end:0x800364E4
-	.text       start:0x80486064 end:0x80486270
+	extab       start:0x8001E37C end:0x8001E3D0
+	extabindex  start:0x800364C0 end:0x800364E4
+	.text       start:0x80486024 end:0x80486270
 
 monolib/src/scn/CScnItemLight.cpp:
 	extab       start:0x8001E3D0 end:0x8001E404

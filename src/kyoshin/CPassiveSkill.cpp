@@ -2551,15 +2551,13 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 // them distinct stack slots (retail r1+0x20/0x18 vs
                 // r1+0x10/0x8).
                 if (word == 0) {
-                    GXColorS10 c1, c2;
-                    GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(field_8, buf, col2, col1);
+                    CColorS10 c1(0xf0, 0xf0, 0xeb, fs3.a);
+                    CColorS10 c2(0xf0, 0xf0, 0xeb, fs1.a);
+                    PaneMatSetTevColorsByName(field_8, buf, &c2, &c1);
                 } else {
-                    GXColorS10 c1, c2;
-                    GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(field_8, buf, col2, col1);
+                    CColorS10 c1(0x2a, 0x22, 0x18, fs3.a);
+                    CColorS10 c2(0x2a, 0x22, 0x18, fs1.a);
+                    PaneMatSetTevColorsByName(field_8, buf, &c2, &c1);
                 }
             }
             sprintf(buf, "pic_msk_sl%02d_%02d", rowP1, i);
@@ -2765,15 +2763,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
                 GXColorS10 fs3 = fs2;
-                GXColorS10 c1, c2;
                 if (word == 0) {
-                    GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(field_8, bufB, col2, col1);
+                    CColorS10 c1(0xf0, 0xf0, 0xeb, fs3.a);
+                    CColorS10 c2(0xf0, 0xf0, 0xeb, fs1.a);
+                    PaneMatSetTevColorsByName(field_8, bufB, &c2, &c1);
                 } else {
-                    GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(field_8, bufB, col2, col1);
+                    CColorS10 c1(0x2a, 0x22, 0x18, fs3.a);
+                    CColorS10 c2(0x2a, 0x22, 0x18, fs1.a);
+                    PaneMatSetTevColorsByName(field_8, bufB, &c2, &c1);
                 }
             }
             sprintf(bufB, "pic_msk_sl%02d_%02d", rowP1, i);
@@ -2795,10 +2792,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     GXColorS10 fs1 = fs0;
                     GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
                     GXColorS10 fs3 = fs2;
-                    GXColorS10 c1, c2;
-                    GXColorS10* col1 = setGXColorS10(&c1, 0, 0, 0, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0, 0, 0, fs1.a);
-                    PaneMatSetTevColors(pane2, col2, col1);
+                    CColorS10 c1(0, 0, 0, fs3.a);
+                    CColorS10 c2(0, 0, 0, fs1.a);
+                    PaneMatSetTevColors(pane2, &c2, &c1);
                     pane2->SetAlpha(0xa0);
                 }
             }
@@ -2826,10 +2822,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     TPLPalette* res5 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
                     if (res5 != 0) {
                         PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res5)));
-                        GXColorS10 c1, c2;
-                        GXColorS10* col1 = setGXColorS10(&c1, 0xff, 0xff, 0xfa, 0xff);
-                        GXColorS10* col2 = setGXColorS10(&c2, 0x48, 0x3a, 0x21, 0);
-                        PaneMatSetTevColors(pane5, col2, col1);
+                        CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
+                        CColorS10 c2(0x48, 0x3a, 0x21, 0);
+                        PaneMatSetTevColors(pane5, &c2, &c1);
                     }
                 } else {
                     u32 sum = 0;
@@ -2857,10 +2852,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                             TPLPalette* res6 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
                             if (res6 != 0) {
                                 PaneSetTexPalette(pane6b, (TPLPalette*)(reinterpret_cast<u32>(res6)));
-                                GXColorS10 c1, c2;
-                                GXColorS10* col1 = setGXColorS10(&c1, 0xff, 0xff, 0xfa, 0xff);
-                                GXColorS10* col2 = setGXColorS10(&c2, 0xff, 0xff, 0xfa, 0);
-                                PaneMatSetTevColors(pane6b, col2, col1);
+                                CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
+                                CColorS10 c2(0xff, 0xff, 0xfa, 0);
+                                PaneMatSetTevColors(pane6b, &c2, &c1);
                             }
                             field_104[row * 5 + i - 1] = 1;
                         }
@@ -2868,10 +2862,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                         TPLPalette* res7 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
                         if (res7 != 0) {
                             PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res7)));
-                            GXColorS10 c1, c2;
-                            GXColorS10* col1 = setGXColorS10(&c1, 0xff, 0xff, 0xfa, 0xff);
-                            GXColorS10* col2 = setGXColorS10(&c2, 0xaa, 0x19, 0x19, 0);
-                            PaneMatSetTevColors(pane5, col2, col1);
+                            CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
+                            CColorS10 c2(0xaa, 0x19, 0x19, 0);
+                            PaneMatSetTevColors(pane5, &c2, &c1);
                         }
                     }
                 }
@@ -2978,15 +2971,14 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_18, buf, 1);
                 GXColorS10 fs3 = fs2;
-                GXColorS10 c1, c2;
                 if ((slotPtr->byte14 & 1) == 0) {
-                    GXColorS10* col1 = setGXColorS10(&c1, 0xf0, 0xf0, 0xeb, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0xf0, 0xf0, 0xeb, fs1.a);
-                    PaneMatSetTevColorsByName(field_18, buf, col2, col1);
+                    CColorS10 c1(0xf0, 0xf0, 0xeb, fs3.a);
+                    CColorS10 c2(0xf0, 0xf0, 0xeb, fs1.a);
+                    PaneMatSetTevColorsByName(field_18, buf, &c2, &c1);
                 } else {
-                    GXColorS10* col1 = setGXColorS10(&c1, 0x2a, 0x22, 0x18, fs3.a);
-                    GXColorS10* col2 = setGXColorS10(&c2, 0x2a, 0x22, 0x18, fs1.a);
-                    PaneMatSetTevColorsByName(field_18, buf, col2, col1);
+                    CColorS10 c1(0x2a, 0x22, 0x18, fs3.a);
+                    CColorS10 c2(0x2a, 0x22, 0x18, fs1.a);
+                    PaneMatSetTevColorsByName(field_18, buf, &c2, &c1);
                 }
             }
             if (s > 1 && (slotPtr->byte14 & 1) != 0) {

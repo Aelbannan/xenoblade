@@ -31,8 +31,6 @@ struct CScnItemAnim {
 // global-scope names are not mangled by MWCC). The sdata2 ones are
 // sized so MWCC emits sda21 addressing, matching the retail call sites.
 extern "C" char sScnRefAnm80496[4] = "ref"; // name-guess: adjacent "ref" Panic vararg at the chr-anm asserts
-extern const char lbl_eu_80530F08[];   // file (ResDic alignment assert, line 0x54)
-extern const char lbl_eu_80530EE0[];   // fmt
 
 // ===== .data owned by this TU =====
 // [.data] 0x8056E9A8-0x8056E9E8 (0x40): the chr-anm panic strings. (The
@@ -846,29 +844,13 @@ extern "C" nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const
     }
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) {
-        // Declared first: MWCC gives the first local the higher sp slot, and
-        // retail frames the dictionary at sp+0xc with the anm object below
-        // it at sp+0x8. The stand-in avoids an initializer store.
-        ResDicSlot dicSlot;
         nw4r::g3d::ResAnmChr anm = node->field_0x10->GetResAnm();
         if (!anm.IsValid()) {
             nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4,
                             lbl_eu_8056E9A8, sScnRefAnm80496);
         }
-        u32 ofs = anm.ref().toChrDataDic;
-        nw4r::g3d::ResDicData* pDicData;
-        if (ofs != 0) {
-            u8* pDic = (u8*)anm.ptr() + ofs;
-            if (((u32)pDic & 3) != 0) {
-                nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0);
-            }
-            pDicData = (nw4r::g3d::ResDicData*)pDic;
-        } else {
-            pDicData = NULL;
-        }
-        dicSlot.mpData = pDicData;
-        s32 idx =
-            ((nw4r::g3d::ResDic*)&dicSlot)->GetIndex(name);
+        s32 idx = anm.ofs_to_obj<nw4r::g3d::ResDic>(anm.ref().toChrDataDic)
+                      .GetIndex(name);
         anm.GetAnmResult((nw4r::g3d::ChrAnmResult*)self->field_0x180, idx,
                          frame);
     }

@@ -6667,17 +6667,17 @@ monolib/src/scn/UnkClass_8047E110.cpp:
 	.sdata2     start:0x8066D050 end:0x8066D080
 
 monolib/src/scn/CScnItemCameraNw4r.cpp:
-	extab       start:0x8001E210 end:0x8001E238
-	extabindex  start:0x80036194 end:0x800361D0
-	.text       start:0x80481E6C end:0x80482094
+	extab       start:0x8001E210 end:0x8001E230
+	extabindex  start:0x80036194 end:0x800361C4
+	.text       start:0x80481E6C end:0x80482054
 	.rodata     start:0x80527798 end:0x805277C0
 	.data       start:0x805714D8 end:0x80571520
 	.sdata      start:0x806661C8 end:0x806661D8
 
 monolib/src/scn/CScnItemId.cpp:
-	extab       start:0x8001E238 end:0x8001E284
-	extabindex  start:0x800361D0 end:0x800361E8
-	.text       start:0x80482094 end:0x804822A0
+	extab       start:0x8001E230 end:0x8001E284
+	extabindex  start:0x800361C4 end:0x800361E8
+	.text       start:0x80482054 end:0x804822A0
 	.rodata     start:0x805277C0 end:0x805277D0
 	.data       start:0x80571520 end:0x80571550
 	.sdata      start:0x806661D8 end:0x806661E0

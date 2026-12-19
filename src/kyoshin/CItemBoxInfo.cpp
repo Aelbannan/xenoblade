@@ -66,30 +66,30 @@ static const char itemBoxRankS[] = "percent_S";
 // Plain GXColorS10s: MWCC already gives .sbss 8-byte alignment. An explicit
 // aligned(8) here makes MWCC lower the SetupDetail slot switches to jump
 // tables, which retail does not have.
-__attribute__((used)) GXColorS10 itemBoxInfo_labelNeutralTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelNeutralBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelUpTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelUpBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelDownTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelDownBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelSpecialTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_labelSpecialBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueNeutralTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueNeutralBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueUpTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueUpBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueDownTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueDownBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueSpecialTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_valueSpecialBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_slotLabelTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_slotLabelBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_slotValueTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_slotValueBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_nameLabelTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_nameLabelBottom;
-__attribute__((used)) GXColorS10 itemBoxInfo_nameValueTop;
-__attribute__((used)) GXColorS10 itemBoxInfo_nameValueBottom;
+CColorS10 itemBoxInfo_labelNeutralTop(0);
+CColorS10 itemBoxInfo_labelNeutralBottom(0);
+CColorS10 itemBoxInfo_labelUpTop(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_labelUpBottom(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_labelDownTop(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_labelDownBottom(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_labelSpecialTop(0x1f, 0xb0, 0x1a, 0);
+CColorS10 itemBoxInfo_labelSpecialBottom(0x1f, 0xb0, 0x1a, 0);
+CColorS10 itemBoxInfo_valueNeutralTop(0);
+CColorS10 itemBoxInfo_valueNeutralBottom(0);
+CColorS10 itemBoxInfo_valueUpTop(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueUpBottom(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_valueDownTop(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueDownBottom(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_valueSpecialTop(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueSpecialBottom(0x1f, 0xa6, 0x1a, 0);
+CColorS10 itemBoxInfo_slotLabelTop(0);
+CColorS10 itemBoxInfo_slotLabelBottom(0);
+CColorS10 itemBoxInfo_slotValueTop(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxInfo_slotValueBottom(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxInfo_nameLabelTop(0);
+CColorS10 itemBoxInfo_nameLabelBottom(0);
+CColorS10 itemBoxInfo_nameValueTop(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_nameValueBottom(0x80, 0x80, 0x80, 0);
 
 
 
@@ -6159,29 +6159,4 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
 }
 
 
-void sinit_801EABC4() {
-    SplitU32ToS16s(&itemBoxInfo_labelNeutralTop, 0);
-    SplitU32ToS16s(&itemBoxInfo_labelNeutralBottom, 0);
-    setGXColorS10(&itemBoxInfo_labelUpTop, 0x25, 0x8a, 0xce, 0);
-    setGXColorS10(&itemBoxInfo_labelUpBottom, 0x25, 0x8a, 0xce, 0);
-    setGXColorS10(&itemBoxInfo_labelDownTop, 0xd2, 0x28, 0x14, 0);
-    setGXColorS10(&itemBoxInfo_labelDownBottom, 0xd2, 0x28, 0x14, 0);
-    setGXColorS10(&itemBoxInfo_labelSpecialTop, 0x1f, 0xb0, 0x1a, 0);
-    setGXColorS10(&itemBoxInfo_labelSpecialBottom, 0x1f, 0xb0, 0x1a, 0);
-    SplitU32ToS16s(&itemBoxInfo_valueNeutralTop, 0);
-    SplitU32ToS16s(&itemBoxInfo_valueNeutralBottom, 0);
-    setGXColorS10(&itemBoxInfo_valueUpTop, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&itemBoxInfo_valueUpBottom, 0x25, 0x8a, 0xce, 0);
-    setGXColorS10(&itemBoxInfo_valueDownTop, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&itemBoxInfo_valueDownBottom, 0xd2, 0x28, 0x14, 0);
-    setGXColorS10(&itemBoxInfo_valueSpecialTop, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&itemBoxInfo_valueSpecialBottom, 0x1f, 0xa6, 0x1a, 0);
-    SplitU32ToS16s(&itemBoxInfo_slotLabelTop, 0);
-    SplitU32ToS16s(&itemBoxInfo_slotLabelBottom, 0);
-    setGXColorS10(&itemBoxInfo_slotValueTop, 0x80, 0x80, 0x80, 0);
-    setGXColorS10(&itemBoxInfo_slotValueBottom, 0x80, 0x80, 0x80, 0);
-    SplitU32ToS16s(&itemBoxInfo_nameLabelTop, 0);
-    SplitU32ToS16s(&itemBoxInfo_nameLabelBottom, 0);
-    setGXColorS10(&itemBoxInfo_nameValueTop, 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&itemBoxInfo_nameValueBottom, 0x80, 0x80, 0x80, 0);
-}
+

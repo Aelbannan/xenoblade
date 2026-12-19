@@ -31,10 +31,7 @@ struct CScnItemIdListSlot {
  */
 class CScnItemId : public CScnItem {
 public:
-    CScnItemId(CScn* pParent, const char* name, void* data)
-        : CScnItem(pParent, 5), mName(name), mResData(data) {
-        Coli_ParseChunks(getScnHandle(), data);
-    }
+    CScnItemId(CScn* pParent, const char* name, UNKTYPE* data);
     virtual ~CScnItemId();
 
     virtual const char* getName() { return mName.c_str(); } // 0x18

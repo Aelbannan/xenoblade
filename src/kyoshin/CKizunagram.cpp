@@ -1900,24 +1900,21 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// sinit_8025D304: init the 14-color kizuna line palette via setGXColorS10.
-void sinit_8025D304() {
-    setGXColorS10(&kizLineTevColorRank01First, 0x21, 0x1c, 0x15, 0x0);
-    setGXColorS10(&kizLineTevColorRank01Second, 0xb5, 0xb1, 0xab, 0xff);
-    setGXColorS10(&kizLineTevColorRank2First, 0x21, 0x1e, 0x15, 0x0);
-    setGXColorS10(&kizLineTevColorRank2Second, 0xb5, 0xb1, 0xab, 0xff);
-    setGXColorS10(&kizLineTevColorRank3First, 0x17, 0x21, 0x15, 0x0);
-    setGXColorS10(&kizLineTevColorRank3Second, 0xb3, 0xaf, 0x97, 0xff);
-    setGXColorS10(&kizLineTevColorRank4First, 0x1c, 0x24, 0x2d, 0x0);
-    setGXColorS10(&kizLineTevColorRank4Second, 0xb5, 0xb1, 0xab, 0xff);
-    setGXColorS10(&kizLineTevColorRank5First, 0x1c, 0x20, 0x31, 0x0);
-    setGXColorS10(&kizLineTevColorRank5Second, 0xb5, 0xb1, 0xab, 0xff);
-    setGXColorS10(&kizLineTevColorRegion19First, 0x1c, 0x2c, 0x1a, 0x0);
-    setGXColorS10(&kizLineTevColorRegion19Second, 0xe5, 0xea, 0xde, 0xff);
-    setGXColorS10(&kizLineTevColorRegion1AFirst, 0x21, 0x1e, 0x15, 0x0);
-    setGXColorS10(&kizLineTevColorRegion1ASecond, 0xb5, 0xb1, 0xab, 0xff);
-}
+// 14-color kizuna line palette (.sbss 0x806647e8..0x80664858).
+CColorS10 kizLineTevColorRank01First(0x21, 0x1c, 0x15, 0x0);
+CColorS10 kizLineTevColorRank01Second(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank2First(0x21, 0x1e, 0x15, 0x0);
+CColorS10 kizLineTevColorRank2Second(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank3First(0x17, 0x21, 0x15, 0x0);
+CColorS10 kizLineTevColorRank3Second(0xb3, 0xaf, 0x97, 0xff);
+CColorS10 kizLineTevColorRank4First(0x1c, 0x24, 0x2d, 0x0);
+CColorS10 kizLineTevColorRank4Second(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank5First(0x1c, 0x20, 0x31, 0x0);
+CColorS10 kizLineTevColorRank5Second(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRegion19First(0x1c, 0x2c, 0x1a, 0x0);
+CColorS10 kizLineTevColorRegion19Second(0xe5, 0xea, 0xde, 0xff);
+CColorS10 kizLineTevColorRegion1AFirst(0x21, 0x1e, 0x15, 0x0);
+CColorS10 kizLineTevColorRegion1ASecond(0xb5, 0xb1, 0xab, 0xff);
 
 // Position the kizuna line panes: scale the +0x14 Vec2 by (const - the +0x10
 // pane's scale) into the "line" pane's size, then scale the +0x0C pane's

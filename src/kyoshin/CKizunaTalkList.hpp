@@ -153,9 +153,11 @@ public:
     };
 };
 
+#include "kyoshin/CItemBoxGrid_Color.hpp"
+
 // File-scope data owned by kyoshin/CKizunaTalkList.cpp (retail .sbss).
 extern "C" void* sKizunaTalkBdatData;
-extern GXColorS10 sKizunaTalkRowColorNeutralA;
-extern GXColorS10 sKizunaTalkRowColorNeutralB;
-extern GXColorS10 sKizunaTalkRowColorSelectedA;
-extern GXColorS10 sKizunaTalkRowColorSelectedB;
+extern CColorS10 sKizunaTalkRowColorNeutralA;
+extern CColorS10 sKizunaTalkRowColorNeutralB;
+extern CColorS10 sKizunaTalkRowColorSelectedA;
+extern CColorS10 sKizunaTalkRowColorSelectedB;

@@ -16,24 +16,14 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/g3d/res/g3d_resdict.h>
-#include <nw4r/g3d/res/g3d_resuserdata.h>
+#include <nw4r/g3d/res/g3d_resuser.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 extern "C" {
-
-
 extern u32  REvtCam_IsField98Set(void);
-
 extern void simMarkTree100000(void* model, int flag);
-
-
-
-
-extern void* __vc__Q34nw4r3g3d6ResDicCFPCc(void* self, const char* key);
-// nw4r panic file/format strings (shared .data pool of another unit).
 }
 void simMarkTree80000(CScnItemModel* self, u32 param);
 
@@ -180,16 +170,16 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
     model->flags7A4 |= 0x20000000;
     mField2C = 0;
     mField30 = 0;
-    { int tmp = 0; EvtSeqResolveAnmChr((u8*)newData, "Monochrome", (s32*)&tmp); mField2C = tmp; }
-    { int tmp = 0; EvtSeqResolveAnmChr((u8*)newData, "MonoRGB", (s32*)&tmp); mField30 = tmp; }
+    { int tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "Monochrome", (s32*)&tmp); mField2C = tmp; }
+    { int tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "MonoRGB", (s32*)&tmp); mField30 = tmp; }
     if (REvtCam_IsField98Set() == 0) {
         setVisible((mField2C - 1) == 0 ? 1 : 0);
     } else {
         setVisible((mField2C != 2) ? 1 : 0);
     }
-    int sv = 0; EvtSeqResolveAnmChr((u8*)newData, "noDynamics", (s32*)&sv);
+    int sv = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "noDynamics", (s32*)&sv);
     if (sv >= 1) { simMarkTree80000(model, 1); }
-    int sv2 = 1; EvtSeqResolveAnmChr((u8*)newData, "LgtID", (s32*)&sv2);
+    int sv2 = 1; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "LgtID", (s32*)&sv2);
     if (sv2 != 0) { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 |= 0x8; }
     else { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 &= ~0x8; }
     if (REvtCam_GetFieldA5Flag() == 0) { applyHideParts(newData, model, 0); }
@@ -207,11 +197,11 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     int type = 0;
     f32 radius = 0.9f;
     f32 pow = 0.35f;
-    EvtSeqResolveAnmChr((u8*)mData, "SdwType", (s32*)&type);
+    EvtSeqResolveAnmChr((CScnItemAnim*)mData, "SdwType", (s32*)&type);
     if (type > 0) {
         type--;
-        EvtSeqFindResFloat((u8*)mData, "SdwRadius", &radius);
-        EvtSeqFindResFloat((u8*)mData, "SdwPow", &pow);
+        EvtSeqFindResFloat((CScnItemAnim*)mData, "SdwRadius", &radius);
+        EvtSeqFindResFloat((CScnItemAnim*)mData, "SdwPow", &pow);
     } else { type = 1; }
     pModel->vfunc50(type == 0 ? 0 : 1);
     CScnMaruShadowNw4r* shadow =
@@ -226,25 +216,22 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
 }
 
 void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
-    void* resData = static_cast<CScnItemAnim*>(pAnim)->mResFile.ptr();
-    nw4r::g3d::ResFile resFile(resData);
-    int numAnmChr = resFile.GetResAnmChrNumEntries();
+    CScnItemAnim* anim = static_cast<CScnItemAnim*>(pAnim);
+    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        void* anmChrData = resFile.GetResAnmChr(i).ptr();
-        nw4r::g3d::ResAnmChr anmChr(anmChrData);
-        void* userData = anmChr.GetResUserData();
-        if (userData == 0) continue;
-        void* dic = (char*)userData + 4;
-        if ((u32)dic & 3) { nw4r::db::Panic(lbl_eu_80530F08, 0x54, lbl_eu_80530EE0); }
-        void* result = __vc__Q34nw4r3g3d6ResDicCFPCc(dic, "HidePT");
-        if ((u32)result & 3) { nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C); }
-        if (result == 0) continue;
-        ResUserDataItem* item = static_cast<ResUserDataItem*>(result);
-        if (item->valueType != 2) { nw4r::db::Panic(lbl_eu_80530ECC, 0x44, lbl_eu_80530E88); }
-        void* dataPtr = 0;
-        if (item->dataOffset != 0) { dataPtr = static_cast<char*>(result) + item->dataOffset; }
-        if (dataPtr != 0) {
-            pModel->vfunc28((const char*)dataPtr, flag);
+        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResUserData userData = anmChr.GetResUserData();
+        if (!userData.IsValid()) {
+            continue;
+        }
+        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem("HidePT");
+        if (!item.IsValid()) {
+            continue;
+        }
+        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+        const char* parts = item.GetValueString();
+        if (parts != NULL) {
+            pModel->vfunc28(parts, flag);
         }
     }
     if (flag == 0) {

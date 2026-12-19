@@ -34,90 +34,87 @@ void CfRes_vcall38(void* self);
 // indexing / explicit holes); every address computation still compiles to a
 // plain addi and every field access to a single d-form lwz/stw.
 
-// Two-word ring record built on the caller's frame by CfRes_pushRec; both
-// members stay memory-resident in retail (header at 0x8(sp), data at 0xC(sp)).
+// Two-word ring record built on the caller's frame; both members stay
+// memory-resident in retail (header at 0x8(sp), data at 0xC(sp)).
+
+struct CfResRingHeader {
+    union {
+        struct {
+            u32 key : 8;
+            u32 count : 4;
+            u32 marked : 1;
+            u32 pad : 3;
+            u32 halfword : 16;
+        };
+        u32 raw;
+    };
+    u32 data;
+
+    CfResRingHeader() {
+        count = 0;
+    }
+};
 
 // Append a header/data record to the ring buffer. Each stored word lands at
 // ring offset (field_400 + field_404) words and advances field_404 by one.
 // Returns 0 when the record would overflow the 0x100-word budget.
-#pragma push
-#pragma optimization_level 1
-int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, u32* src, int count) {
-    if (field_404 + count + 2 >= 0x100) {
+int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
+    if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
 
-    // Stores index through a u32 view of the buffer; the potential aliasing
-    // with the record pair below (and field_400/field_404) keeps everything
-    // memory-resident in retail.
     u32* words = (u32*)buffer;
+    CfResRingHeader rec;
+    rec.data = dataVal;
+    rec.key = byte1;
+    rec.halfword = halfword;
+    rec.marked = 0;
+    rec.count = count;
 
-    // Header/data record (retail frame slots 0x8/0xC). The header's previous
-    // contents are unspecified (retail reads the raw frame slot).
-    u32 rec[2];
-    rec[1] = dataVal;
-
-    words[field_400 + field_404] =
-        rec[0] = (((rec[0] & 0xFFFFF0FFu) | ((u32)byte1 << 24) | (u32)halfword) &
-                  0xFFFFEFFFu) |
-                 (((u32)count << 20) & 0xF00u); // key byte, halfword, count nibble
+    words[(field_400 + field_404) & 0xFF] = rec.raw;
     field_404 = field_404 + 1;
-    words[field_400 + field_404] = rec[1];
+    words[(field_400 + field_404) & 0xFF] = rec.data;
     field_404 = field_404 + 1;
 
-    for (int j = 0; j < count; j++) {
-        words[field_400 + field_404] = src[j];
+    for (unsigned int j = 0; j < (unsigned int)count; j++) {
+        words[(field_400 + field_404) & 0xFF] = src[j];
         field_404 = field_404 + 1;
     }
     return 1;
 }
-#pragma pop
 
 // Backward-write variant of CfRes_pushRec: the record ends at the current
 // field_400, so the write index walks backwards (field_400 - count - 2).
-// Header layout: key byte at bits 24-31, payload halfword at bits 16-31,
-// count nibble at bits 8-11; bits 12-19 of the scratch header word
-// and survive. Each ring store indexes through the u32* view, whose potential
-// aliasing with field_400 forces retail to reload it for every word.
-#pragma push
-#pragma optimization_level 1
-int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, u32* src, int count) {
-    unsigned int total = field_404 + count + 2;
-    if (total >= 0x100) {
+int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
+    if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
+    int total = count + 2;
 
     u32* words = (u32*)buffer;
-    u32 rec[2]; // header/data pair kept memory-resident (retail slots 0x8/0xC)
+    field_400 = (field_400 - total) & 0xFF;
 
-    field_400 = (field_400 - (count + 2)) & 0xFF;
+    CfResRingHeader rec;
+    rec.data = dataVal;
+    rec.key = byte1;
+    rec.halfword = halfword;
+    rec.marked = 0;
+    rec.count = count;
 
-    // Scratch header word is intentionally uninitialized (retail reads the
-    // raw frame slot); overlay the key byte, payload halfword, count nibble.
-    rec[0] &= 0xFFFFF0FFu;                     // clear count nibble (bits 8-11)
-    rec[0] |= (u32)byte1 << 24;                // key byte
-    rec[0] = (rec[0] & 0xFFFF0000u) | (u32)halfword; // payload halfword
-    rec[0] &= 0xFFF00FFFu;                     // clear bits 12-19
-    rec[0] |= (count << 20) & 0xF00u;          // count nibble -> bits 8-11
-    rec[1] = dataVal;
+    unsigned int off = 0;
+    words[(field_400 + off) & 0xFF] = rec.raw;
+    off++;
+    words[(field_400 + off) & 0xFF] = rec.data;
+    off++;
 
-    words[field_400] = rec[0];
-    words[(field_400 + 1) & 0xFF] = rec[1];
-
-    if (count != 0) {
-        unsigned int i = 0;
-        unsigned int off = 2;
-        while (i < (unsigned int)count) {
-            words[(field_400 + off) & 0xFF] = src[i];
-            i++;
-            off++;
-        }
+    for (unsigned int i = 0; i < (unsigned int)count; i++) {
+        words[(field_400 + off) & 0xFF] = src[i];
+        off++;
     }
 
-    field_404 = field_404 + count + 2;
+    field_404 = field_404 + total;
     return 1;
 }
-#pragma pop
 
 // CfResBuf_popRecord: pop a header word pair plus `count` data words off the
 // CfResBuffer ring (mod-0x100 index); the popped header's bits 8-11 hold the

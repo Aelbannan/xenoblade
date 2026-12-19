@@ -377,30 +377,30 @@ u16 CItemBlock_getFlag120EC(int);
 // the 3rd/4th args are .sbss colour-table pairs referenced via sda21.
 // .sbss colour-table initialisers used by sinit_8028DAB0 (retail plain names).
 
-extern GXColorS10 equipItemBox_sortMenuColorSrcTop;
-extern GXColorS10 equipItemBox_sortMenuColorSrcBottom;
-extern GXColorS10 equipItemBox_sortMenuTabNeutralTop;
-extern GXColorS10 equipItemBox_sortMenuTabNeutralBottom;
-extern GXColorS10 equipItemBox_sortMenuTabSelectedTop;
-extern GXColorS10 equipItemBox_sortMenuTabSelectedBottom;
-extern GXColorS10 equipItemBox_sortMenuTabColor2Top;
-extern GXColorS10 equipItemBox_sortMenuTabColor2Bottom;
-extern GXColorS10 equipItemBox_sortMenuTabColor3Top;
-extern GXColorS10 equipItemBox_sortMenuTabColor3Bottom;
-extern GXColorS10 equipItemBox_cellLabelNeutralTop;
-extern GXColorS10 equipItemBox_cellLabelNeutralBottom;
-extern GXColorS10 equipItemBox_cellLabelMutedTop;
-extern GXColorS10 equipItemBox_cellLabelMutedBottom;
-extern GXColorS10 equipItemBox_kind48LabelNeutralTop;
-extern GXColorS10 equipItemBox_kind48LabelNeutralBottom;
-extern GXColorS10 equipItemBox_kind48LabelMutedTop;
-extern GXColorS10 equipItemBox_kind48LabelMutedBottom;
-extern GXColorS10 equipItemBox_sortOptionLabelNeutralTop;
-extern GXColorS10 equipItemBox_sortOptionLabelNeutralBottom;
-extern GXColorS10 equipItemBox_sortOptionLabelSelectedTop;
-extern GXColorS10 equipItemBox_sortOptionLabelSelectedBottom;
-extern GXColorS10 equipItemBox_sortOptionLabelAltTop;
-extern GXColorS10 equipItemBox_sortOptionLabelAltBottom;
+extern CColorS10 equipItemBox_sortMenuColorSrcTop;
+extern CColorS10 equipItemBox_sortMenuColorSrcBottom;
+extern CColorS10 equipItemBox_sortMenuTabNeutralTop;
+extern CColorS10 equipItemBox_sortMenuTabNeutralBottom;
+extern CColorS10 equipItemBox_sortMenuTabSelectedTop;
+extern CColorS10 equipItemBox_sortMenuTabSelectedBottom;
+extern CColorS10 equipItemBox_sortMenuTabColor2Top;
+extern CColorS10 equipItemBox_sortMenuTabColor2Bottom;
+extern CColorS10 equipItemBox_sortMenuTabColor3Top;
+extern CColorS10 equipItemBox_sortMenuTabColor3Bottom;
+extern CColorS10 equipItemBox_cellLabelNeutralTop;
+extern CColorS10 equipItemBox_cellLabelNeutralBottom;
+extern CColorS10 equipItemBox_cellLabelMutedTop;
+extern CColorS10 equipItemBox_cellLabelMutedBottom;
+extern CColorS10 equipItemBox_kind48LabelNeutralTop;
+extern CColorS10 equipItemBox_kind48LabelNeutralBottom;
+extern CColorS10 equipItemBox_kind48LabelMutedTop;
+extern CColorS10 equipItemBox_kind48LabelMutedBottom;
+extern CColorS10 equipItemBox_sortOptionLabelNeutralTop;
+extern CColorS10 equipItemBox_sortOptionLabelNeutralBottom;
+extern CColorS10 equipItemBox_sortOptionLabelSelectedTop;
+extern CColorS10 equipItemBox_sortOptionLabelSelectedBottom;
+extern CColorS10 equipItemBox_sortOptionLabelAltTop;
+extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 
 // Same-TU grid helpers used by the equip-slot checks (defined in this .cpp;
 // retail plain names). Return u32 (lbz zero-extends; avoids call-site masks).

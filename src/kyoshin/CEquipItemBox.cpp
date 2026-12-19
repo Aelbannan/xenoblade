@@ -4155,60 +4155,29 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     return 0;
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static initialiser: reset/set the 24 .sbss colour-table entries used by the
-// sort-menu page rebuild (PaneMatSetTevColorsByName pairs). SplitU32ToS16s clears a table,
-// setGXColorS10 sets its RGBA values.
-extern "C" void sinit_8028DAB0() {
-    SplitU32ToS16s(&equipItemBox_sortMenuColorSrcTop, 0);
-    SplitU32ToS16s(&equipItemBox_sortMenuColorSrcBottom, 0);
-    setGXColorS10(&equipItemBox_sortMenuTabNeutralTop, 0x79, 0x49, 0x7, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabNeutralBottom, 0xed, 0xcd, 0x83, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabSelectedTop, 0x1a, 0x43, 0x53, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabSelectedBottom, 0xc4, 0xe8, 0xeb, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabColor2Top, 0x74, 0x54, 0x1d, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabColor2Bottom, 0xd5, 0xb9, 0x78, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabColor3Top, 0x3d, 0x68, 0x78, 0x0);
-    setGXColorS10(&equipItemBox_sortMenuTabColor3Bottom, 0xc4, 0xe8, 0xeb, 0x0);
-    SplitU32ToS16s(&equipItemBox_cellLabelNeutralTop, 0);
-    SplitU32ToS16s(&equipItemBox_cellLabelNeutralBottom, 0);
-    setGXColorS10(&equipItemBox_cellLabelMutedTop, 0x80, 0x80, 0x80, 0x0);
-    setGXColorS10(&equipItemBox_cellLabelMutedBottom, 0x80, 0x80, 0x80, 0x0);
-    SplitU32ToS16s(&equipItemBox_kind48LabelNeutralTop, 0);
-    SplitU32ToS16s(&equipItemBox_kind48LabelNeutralBottom, 0);
-    setGXColorS10(&equipItemBox_kind48LabelMutedTop, 0xff, 0xff, 0xfa, 0x0);
-    setGXColorS10(&equipItemBox_kind48LabelMutedBottom, 0x80, 0x80, 0x80, 0x0);
-    SplitU32ToS16s(&equipItemBox_sortOptionLabelNeutralTop, 0);
-    SplitU32ToS16s(&equipItemBox_sortOptionLabelNeutralBottom, 0);
-    setGXColorS10(&equipItemBox_sortOptionLabelSelectedTop, 0x12, 0xa3, 0xe7, 0x0);
-    setGXColorS10(&equipItemBox_sortOptionLabelSelectedBottom, 0xff, 0xff, 0xff, 0x0);
-    setGXColorS10(&equipItemBox_sortOptionLabelAltTop, 0xb3, 0x9, 0xc0, 0x0);
-    setGXColorS10(&equipItemBox_sortOptionLabelAltBottom, 0xff, 0xff, 0xff, 0x0);
-}
-
 // .sbss 0x80664920: the 24 sort-menu colour quads owned by this TU,
-// in retail address order. Appended so earlier functions keep their line numbers.
-GXColorS10 equipItemBox_sortMenuColorSrcTop;
-GXColorS10 equipItemBox_sortMenuColorSrcBottom;
-GXColorS10 equipItemBox_sortMenuTabNeutralTop;
-GXColorS10 equipItemBox_sortMenuTabNeutralBottom;
-GXColorS10 equipItemBox_sortMenuTabSelectedTop;
-GXColorS10 equipItemBox_sortMenuTabSelectedBottom;
-GXColorS10 equipItemBox_sortMenuTabColor2Top;
-GXColorS10 equipItemBox_sortMenuTabColor2Bottom;
-GXColorS10 equipItemBox_sortMenuTabColor3Top;
-GXColorS10 equipItemBox_sortMenuTabColor3Bottom;
-GXColorS10 equipItemBox_cellLabelNeutralTop;
-GXColorS10 equipItemBox_cellLabelNeutralBottom;
-GXColorS10 equipItemBox_cellLabelMutedTop;
-GXColorS10 equipItemBox_cellLabelMutedBottom;
-GXColorS10 equipItemBox_kind48LabelNeutralTop;
-GXColorS10 equipItemBox_kind48LabelNeutralBottom;
-GXColorS10 equipItemBox_kind48LabelMutedTop;
-GXColorS10 equipItemBox_kind48LabelMutedBottom;
-GXColorS10 equipItemBox_sortOptionLabelNeutralTop;
-GXColorS10 equipItemBox_sortOptionLabelNeutralBottom;
-GXColorS10 equipItemBox_sortOptionLabelSelectedTop;
-GXColorS10 equipItemBox_sortOptionLabelSelectedBottom;
-GXColorS10 equipItemBox_sortOptionLabelAltTop;
-GXColorS10 equipItemBox_sortOptionLabelAltBottom;
+// in retail address order.
+CColorS10 equipItemBox_sortMenuColorSrcTop(0);
+CColorS10 equipItemBox_sortMenuColorSrcBottom(0);
+CColorS10 equipItemBox_sortMenuTabNeutralTop(0x79, 0x49, 0x7, 0x0);
+CColorS10 equipItemBox_sortMenuTabNeutralBottom(0xed, 0xcd, 0x83, 0x0);
+CColorS10 equipItemBox_sortMenuTabSelectedTop(0x1a, 0x43, 0x53, 0x0);
+CColorS10 equipItemBox_sortMenuTabSelectedBottom(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor2Top(0x74, 0x54, 0x1d, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor2Bottom(0xd5, 0xb9, 0x78, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor3Top(0x3d, 0x68, 0x78, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor3Bottom(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_cellLabelNeutralTop(0);
+CColorS10 equipItemBox_cellLabelNeutralBottom(0);
+CColorS10 equipItemBox_cellLabelMutedTop(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_cellLabelMutedBottom(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_kind48LabelNeutralTop(0);
+CColorS10 equipItemBox_kind48LabelNeutralBottom(0);
+CColorS10 equipItemBox_kind48LabelMutedTop(0xff, 0xff, 0xfa, 0x0);
+CColorS10 equipItemBox_kind48LabelMutedBottom(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_sortOptionLabelNeutralTop(0);
+CColorS10 equipItemBox_sortOptionLabelNeutralBottom(0);
+CColorS10 equipItemBox_sortOptionLabelSelectedTop(0x12, 0xa3, 0xe7, 0x0);
+CColorS10 equipItemBox_sortOptionLabelSelectedBottom(0xff, 0xff, 0xff, 0x0);
+CColorS10 equipItemBox_sortOptionLabelAltTop(0xb3, 0x9, 0xc0, 0x0);
+CColorS10 equipItemBox_sortOptionLabelAltBottom(0xff, 0xff, 0xff, 0x0);

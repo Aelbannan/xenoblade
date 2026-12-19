@@ -3,6 +3,17 @@
 #include <types.h>
 #include <revolution/gx/GXTypes.h>
 
+// S10 TEV colour wrapper used by UI pane-colour globals and locals.
+struct CColorS10 : public GXColorS10 {
+    CColorS10() {}
+    CColorS10(u32 rgba);
+    CColorS10(s16 _r, s16 _g, s16 _b, s16 _a);
+    CColorS10& operator=(const GXColorS10& rhs) {
+        GXColorS10::operator=(rhs);
+        return *this;
+    }
+};
+
 // Lean public header for the colour helper defined in kyoshin/CItemBoxGrid.cpp.
 // Single canonical declaration -- do NOT re-declare it anywhere else (C
 // linkage: a second declaration with different parameter types is a hard

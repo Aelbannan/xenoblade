@@ -7,6 +7,7 @@
 #include <nw4r/lyt.h>
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include <revolution/gx/GXTypes.h>
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -469,21 +470,21 @@ struct UnkKizunaLineBuild;
 
 // setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
 
-// sinit_8025D304 color table (14 GXColorS10 entries, 8-byte stride).
-extern GXColorS10 kizLineTevColorRank01First;
-extern GXColorS10 kizLineTevColorRank01Second;
-extern GXColorS10 kizLineTevColorRank2First;
-extern GXColorS10 kizLineTevColorRank2Second;
-extern GXColorS10 kizLineTevColorRank3First;
-extern GXColorS10 kizLineTevColorRank3Second;
-extern GXColorS10 kizLineTevColorRank4First;
-extern GXColorS10 kizLineTevColorRank4Second;
-extern GXColorS10 kizLineTevColorRank5First;
-extern GXColorS10 kizLineTevColorRank5Second;
-extern GXColorS10 kizLineTevColorRegion19First;
-extern GXColorS10 kizLineTevColorRegion19Second;
-extern GXColorS10 kizLineTevColorRegion1AFirst;
-extern GXColorS10 kizLineTevColorRegion1ASecond;
+// __sinit_\CKizunagram_cpp color table (14 CColorS10 entries, 8-byte stride).
+extern CColorS10 kizLineTevColorRank01First;
+extern CColorS10 kizLineTevColorRank01Second;
+extern CColorS10 kizLineTevColorRank2First;
+extern CColorS10 kizLineTevColorRank2Second;
+extern CColorS10 kizLineTevColorRank3First;
+extern CColorS10 kizLineTevColorRank3Second;
+extern CColorS10 kizLineTevColorRank4First;
+extern CColorS10 kizLineTevColorRank4Second;
+extern CColorS10 kizLineTevColorRank5First;
+extern CColorS10 kizLineTevColorRank5Second;
+extern CColorS10 kizLineTevColorRegion19First;
+extern CColorS10 kizLineTevColorRegion19Second;
+extern CColorS10 kizLineTevColorRegion1AFirst;
+extern CColorS10 kizLineTevColorRegion1ASecond;
 
 // Tag-context string helpers (CTagProcessor.cpp) and buildInfoLayout's font
 // result source.

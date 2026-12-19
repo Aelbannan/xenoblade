@@ -30,12 +30,12 @@ extern const float lbl_eu_806682A8;
 static const u32 sEquipSceneNameTags[3] = { 0x10, 0x100000, 0x200000 };
 
 // .sbss 0x30: the six cursor colour quads owned by this TU, in retail order.
-GXColorS10 sEquipCursorSrcColorA;
-GXColorS10 sEquipCursorSrcColorB;
-GXColorS10 sEquipCursorColorA0;
-GXColorS10 sEquipCursorColorB0;
-GXColorS10 sEquipCursorColorA1;
-GXColorS10 sEquipCursorColorB1;
+CColorS10 sEquipCursorSrcColorA(0);
+CColorS10 sEquipCursorSrcColorB(0);
+CColorS10 sEquipCursorColorA0(0x12, 0xa3, 0xe7, 0);
+CColorS10 sEquipCursorColorB0(0xff, 0xff, 0xff, 0);
+CColorS10 sEquipCursorColorA1(0xb3, 0x9, 0xc0, 0);
+CColorS10 sEquipCursorColorB1(0xff, 0xff, 0xff, 0);
 
 CEquipChange::~CEquipChange() {}
 
@@ -1326,14 +1326,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // Target us-802077c8: static init - build the six equip-change colour/state
 // palette entries (sdata2) used by the item box UI.
-void sinit_802059E8() {
-    SplitU32ToS16s(&sEquipCursorSrcColorA, 0);
-    SplitU32ToS16s(&sEquipCursorSrcColorB, 0);
-    setGXColorS10(&sEquipCursorColorA0, 0x12, 0xa3, 0xe7, 0);
-    setGXColorS10(&sEquipCursorColorB0, 0xff, 0xff, 0xff, 0);
-    setGXColorS10(&sEquipCursorColorA1, 0xb3, 0x9, 0xc0, 0);
-    setGXColorS10(&sEquipCursorColorB1, 0xff, 0xff, 0xff, 0);
-}
+
 
 // --- function definitions kept at end of TU so earlier callers emit `bl` ----
 

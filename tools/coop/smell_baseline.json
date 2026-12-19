@@ -494,10 +494,10 @@
    "extern_c_nonlbl_decl": 28,
    "extern_c_nonlbl_def": 2,
    "goto_count": 2,
-   "pseudo_member": 24,
+   "pseudo_member": 19,
    "ptr_arith": 3,
    "reinterpret_cast": 4,
-   "void_ptr": 27
+   "void_ptr": 24
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -507,9 +507,8 @@
   "libs/monolib/src/scn/CMdlMaterial.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 7,
-   "reinterpret_cast": 21,
    "self_params": 3,
-   "void_ptr": 5
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CMdlMouth.cpp": {},
   "libs/monolib/src/scn/CScn.cpp": {
@@ -618,9 +617,9 @@
    "extern_c_nonlbl_def": 4,
    "goto_count": 6,
    "ptr_arith": 5,
-   "reinterpret_cast": 8,
+   "reinterpret_cast": 2,
    "self_params": 14,
-   "void_ptr": 15
+   "void_ptr": 10
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -636,9 +635,9 @@
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
    "extern_c_nonlbl_def": 3,
    "goto_count": 1,
-   "ptr_arith": 8,
+   "ptr_arith": 6,
    "reinterpret_cast": 1,
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnMem.cpp": {},
   "libs/monolib/src/scn/CScnNw4r.cpp": {
@@ -855,9 +854,7 @@
   "libs/nw4r/src/g3d/res/g3d_resanm.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmamblight.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmcamera.cpp": {},
-  "libs/nw4r/src/g3d/res/g3d_resanmchr.cpp": {
-   "void_ptr": 1
-  },
+  "libs/nw4r/src/g3d/res/g3d_resanmchr.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmclr.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmfog.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmlight.cpp": {},
@@ -875,12 +872,10 @@
   },
   "libs/nw4r/src/g3d/res/g3d_reslightset.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resmat.cpp": {
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "libs/nw4r/src/g3d/res/g3d_resmdl.cpp": {},
-  "libs/nw4r/src/g3d/res/g3d_resnode.cpp": {
-   "void_ptr": 1
-  },
+  "libs/nw4r/src/g3d/res/g3d_resnode.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resshp.cpp": {
    "void_ptr": 2
   },
@@ -1180,7 +1175,6 @@
    "void_ptr": 24
   },
   "src/kyoshin/CEquipItemBox.cpp": {
-   "extern_c_nonlbl_def": 1,
    "goto_count": 10,
    "reinterpret_cast": 2,
    "void_ptr": 24
@@ -1251,7 +1245,7 @@
    "extern_c_nonlbl_def": 1,
    "goto_count": 9,
    "pseudo_member": 1,
-   "ptr_arith": 8
+   "ptr_arith": 6
   },
   "src/kyoshin/CMapSel.cpp": {
    "void_ptr": 4
@@ -1267,7 +1261,7 @@
   },
   "src/kyoshin/CModelDisp.cpp": {
    "deref_arith": 1,
-   "ptr_arith": 4,
+   "ptr_arith": 3,
    "reinterpret_cast": 25,
    "self_params": 13,
    "void_ptr": 8
@@ -1420,7 +1414,6 @@
   },
   "src/kyoshin/CTitleAHelp.cpp": {
    "ptr_arith": 3,
-   "reinterpret_cast": 4,
    "void_ptr": 1
   },
   "src/kyoshin/CTutorial.cpp": {
@@ -1572,7 +1565,7 @@
    "extern_c_nonlbl_decl": 2,
    "goto_count": 2,
    "ptr_arith": 4,
-   "reinterpret_cast": 351,
+   "reinterpret_cast": 314,
    "void_ptr": 25
   },
   "src/kyoshin/cf/CVision.cpp": {
@@ -1693,8 +1686,8 @@
    "extern_c_nonlbl_def": 4,
    "goto_count": 1,
    "ptr_arith": 28,
-   "reinterpret_cast": 4,
-   "void_ptr": 19
+   "reinterpret_cast": 3,
+   "void_ptr": 18
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2247,7 +2240,6 @@
    "void_ptr": 24
   },
   "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 3
   },
@@ -2591,11 +2583,11 @@
   "src/kyoshin/realtimeevt/CREvtMem.cpp": {},
   "src/kyoshin/realtimeevt/CREvtModel.cpp": {
    "deref_arith": 3,
-   "extern_c_nonlbl_decl": 3,
-   "ptr_arith": 4,
+   "extern_c_nonlbl_decl": 2,
+   "ptr_arith": 3,
    "reinterpret_cast": 2,
-   "self_params": 2,
-   "void_ptr": 15
+   "self_params": 1,
+   "void_ptr": 8
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "extern_c_nonlbl_decl": 7,

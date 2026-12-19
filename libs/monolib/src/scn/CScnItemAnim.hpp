@@ -56,6 +56,8 @@ public:
     nw4r::g3d::ResFile mResFileCopy; // 0x54
 }; // 0x58
 
+extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int index);
+
 // Scene-item pool helpers (retail reloc names are unmangled short forms, so
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
 extern "C" void CScnItemPool_forEachSetLeafAnimTag(void* pPool, void* pItem);

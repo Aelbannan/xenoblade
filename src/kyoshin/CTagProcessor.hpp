@@ -20,126 +20,6 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-/* Table copies used by TagWriterColorBlock's color-tag writer: 55 value dwords and
- * 56 name pointers copied from retail .data (0x804FEFB8 / 0x804FF488) onto
- * the stack as struct assignments (MWCC emits the mtctr/bdnz copy loop for
- * these sizes - 220 and 224 bytes). */
-struct TagColorValues {
-    u32 values[55];  // +0x00 (220 bytes)
-};
-struct TagColorNames {
-    const wchar_t* names[56];  // +0x00 (224 bytes)
-};
-// The 55-value table (retail .rodata:0x804FEFB8) is a real object defined in
-// CTagProcessor.cpp as sTagColorValues; only the name table remains imported.
-extern const TagColorNames lbl_eu_804FF488;
-
-/* int->float conversion scratch (retail tag-proc idiom): seed hi with
- * 0x43300000 once, store (w ^ 0x80000000) into lo per use, then
- * (f32)(d - lbl_eu_80667200). Big-endian: hi word sits at +0. */
-union TagConvTemp {
-    f64 d;
-    struct {
-        u32 hi;
-        u32 lo;
-    } w;
-};
-
-/* 6-byte color-tag scratch used by TagWriterColorBlock: the write side seeds it
- * from the sdata2 color constants (u32 + u16), the read side (loop matches +
- * final pack) sees three s16 slots. */
-union TagColorOut {
-    s16 s[3];  // read side (lha)
-    struct {
-        u32 c1;  // covers s[0..1]
-        u16 c2;  // covers s[2]
-    } w;  // write side
-};
-
-// sdata2 float constant used by the tag-param init functions
-// (retail: .sdata2:0x806671F0).
-extern const f32 lbl_eu_806671F0;
-
-// sdata2 float constant used by the tag-writer family (TagWriterCharSpacePP sets
-// the TextWriter font size from it; retail: .sdata2:0x80667260).
-extern const f32 lbl_eu_80667260;
-
-// sdata2 float constants used by the tag-writer family
-// (retail .sdata2:0x806671F8..0x80667258). Only the still-referenced entries
-// are declared here; the unused imports were dead declarations.
-extern const f32 lbl_eu_8066721C;
-
-// f64 magic constant (0x4330000080000000 = 2^52 + 2^31) used by
-// TagWriterParseColonParam's long->float conversion (retail .sdata2:0x80667200).
-extern const f64 lbl_eu_80667200;
-
-// sdata2 color defaults used by TagWriterColorBlock's color-tag writer
-// (retail .sdata2:0x80667188 / 0x8066718C).
-extern const u32 lbl_eu_80667188;
-extern const u16 lbl_eu_8066718C;
-
-// sdata2 float used by TagWriterMeasureStrings's scratch-writer scale setup
-// (retail .sdata2:0x80667264).
-extern const f32 lbl_eu_80667264;
-
-// BDAT-style value table used by TagWriterCode2Lookup's tag-2 lookup chain
-// (retail .rodata:0x804FFC48, 0x50 bytes): BdatGetS16ByTableKey(lbl_eu_804FFC48,
-// &lbl_eu_804FFC48[0xc], idx) maps a name index to an s16 value.
-extern char lbl_eu_804FFC48[];
-
-// nw4r db Panic file/message strings used by the tag-writer accessors
-// (retail .data:0x8052DBAC..0x8052DF60). First symbol of each pair is the
-// Panic(file, ...) argument, second is the message (Panic(..., fmt) arg).
-extern char lbl_eu_8052DBAC[];  // TagWriterGetWidthLimit message
-extern char lbl_eu_8052DBE0[];  // TagWriterGetWidthLimit file
-extern char lbl_eu_8052DF2C[];  // TagWriterGetCursorY message
-extern char lbl_eu_8052DF60[];  // TagWriterGetCursorY file
-extern char lbl_eu_8052DEE8[];  // TagWriterGetCursorX message
-extern char lbl_eu_8052DF1C[];  // TagWriterGetCursorX file
-extern char lbl_eu_8052DB64[];  // TagWriterGetCharSpace message
-extern char lbl_eu_8052DB98[];  // TagWriterGetCharSpace file
-extern char lbl_eu_8052DC3C[];  // TagWriterSetFontSize message
-extern char lbl_eu_8052DC70[];  // TagWriterSetFontSize file
-extern char lbl_eu_8052DD94[];  // TagWriterGetScaleX message
-extern char lbl_eu_8052DDC8[];  // TagWriterGetScaleX file
-extern char lbl_eu_8052DDD8[];  // TagWriterGetScaleY message
-extern char lbl_eu_8052DE0C[];  // TagWriterGetScaleY file
-extern char lbl_eu_8052DB50[];  // TagWriterSetWidthLimit file
-extern char lbl_eu_8052DB1C[];  // TagWriterSetWidthLimit message
-extern char lbl_eu_8052DC28[];  // TagWriterSetCharSpace file
-extern char lbl_eu_8052DBF4[];  // TagWriterSetCharSpace message
-extern char lbl_eu_8052DED8[];  // TagWriterAdvanceCursorX file
-extern char lbl_eu_8052DEA4[];  // TagWriterAdvanceCursorX message
-extern char lbl_eu_8052DD84[];  // TagWriterSetScale file
-extern char lbl_eu_8052DD50[];  // TagWriterSetScale message
-extern char lbl_eu_8052DE1C[];  // TagWriterSetCursorPos message
-extern char lbl_eu_8052DE50[];  // TagWriterSetCursorPos file
-extern char lbl_eu_8052DD40[];  // TagWriterApplyColor chain-1 file
-extern char lbl_eu_8052DD0C[];  // TagWriterApplyColor chain-1 message
-extern char lbl_eu_8052DCFC[];  // TagWriterApplyColor chain-2 file
-extern char lbl_eu_8052DCC8[];  // TagWriterApplyColor chain-2 message
-extern char lbl_eu_8052DCB8[];  // TagWriterMeasureScratch chain-1 file
-extern char lbl_eu_8052DC84[];  // TagWriterMeasureScratch chain-1 message
-extern char lbl_eu_8052DE94[];  // TagWriterMeasureScratch chain-2 file
-extern char lbl_eu_8052DE60[];  // TagWriterMeasureScratch chain-2 message
-extern char lbl_eu_8052DB08[];  // TagWriterJustifyPair chain-1 file
-extern char lbl_eu_8052DAD4[];  // TagWriterJustifyPair chain-1 message
-extern char lbl_eu_8052DAC0[];  // TagWriterJustifyPair chain-2 file
-extern char lbl_eu_8052DA8C[];  // TagWriterJustifyPair chain-2 message
-
-
-/* 0x68-byte view of the nw4r TextWriterBase used by TagWriterCopyBlock's copy
- * and the tag-writer scratch writers (TagWriterMeasureStrings / TagWriterMeasureScratch). */
-struct TagCopyBlock {
-    u32 w00, w04, w08, w0C, w10, w14, w18, w1C;
-    u32 w20, w24, w28, w2C, w30, w34, w38, w3C;
-    u16 h40;
-    u8 b42, b43;
-    f32 f44;
-    u32 w48;   // CharWriter mFont (+0x48)
-    f32 f4C, f50, f54;
-    u32 w58, w5C, w60;
-};
 
 /* Tag-processor message object (retail tag-proc layout, 0x858 heap block):
  * 1024-wchar message buffer at +0x00, then u16 state fields. The tag-writer
@@ -175,14 +55,6 @@ struct CTagProcMsg {
 struct TagVec3 {
     f32 v[3];
 };
-/* Icon-flag tables copied to the stack by the icon-tag handlers
- * (retail .rodata:0x804FF608 / 0x804FF6E0, 0x1B x 8 bytes each; MWCC
- * emits the mtctr/bdnz copy loop for these sizes). */
-struct TagFlagTable {
-    u32 v[54];  // +0x00
-};
-extern const TagFlagTable lbl_eu_804FF608;
-extern const TagFlagTable lbl_eu_804FF6E0;
 
 /* Party-member object (TagProcStepMessage's r29->field_98): the +0x58 virtual
  * toggles the member's auto-follow/emphasis state (called with (this, on, 0)). */
@@ -263,33 +135,6 @@ struct TagTalkSrc {
 
 
 
-/* Char-space/position context updated by the tag-writer family
- * (TagWriterCharSpacePP writes field_04/field_08, addToCharSpace reads field_04
- * and writes field_0c). */
-struct TagCharContext {
-    f32 field_00;  // +0x00
-    f32 field_04;  // +0x04
-    f32 field_08;  // +0x08
-    f32 field_0c;  // +0x0C
-};
-
-/* Holder for the active nw4r text writer (TagWriterCharSpacePP reads field_00
- * twice - once into a local, once for the TagWriterGetCursorY argument;
- * TagWriterMeasureStrings also reads field_04/field_10 and rewrites field_04). */
-struct TagWriterHolder {
-    nw4r::ut::TextWriterBase<wchar_t>* field_00;  // +0x00
-    const u8* field_04;                           // +0x04 tag string buffer
-    u8 pad_08[0x8];                               // +0x08
-    u32 field_10;                                 // +0x10 flags
-};
-
-/* Arg block for the color-tag writer TagWriterApplyColor: the target CharWriter
- * and the source color. The writer's current alpha is preserved (the merge
- * writes src.a = writer.mVertexColor.a before the out-of-line assign). */
-struct TagColorArg {
-    nw4r::ut::CharWriter* field_00;  // +0x00
-    nw4r::ut::Color* field_04;       // +0x04
-};
 
 
 // C-ABI imports used by the tag-writer family. These retail symbols are
@@ -352,26 +197,6 @@ void __ct__CTagCodeExchange(void* self);
 void __ct__CTagCodeShop(void* self);
 void __ct__CTagCodeMakeCrystal(void* self);
 
-// Tag-writer family entries (unmangled retail names; the arg-taking members
-// must stay C-linkage or MWCC appends a __F<argtypes> suffix to the emitted
-// reloc names - MWCC_CASES core pattern 2).
-float TagWriterGetWidthLimit(nw4r::ut::TextWriterBase<wchar_t>* tw);
-void TagWriterSetWidthLimit(nw4r::ut::TextWriterBase<wchar_t>* tw, float v);
-void TagWriterAdvanceCursorX(nw4r::ut::TextWriterBase<wchar_t>* tw, float v);
-float TagWriterGetCursorY(nw4r::ut::TextWriterBase<wchar_t>* tw);
-float TagWriterGetCursorX(nw4r::ut::TextWriterBase<wchar_t>* tw);
-// Same nw4r-pointer-validation accessor family (GetScale-ish / GetCharSpace
-// / font-size store wrappers; unmangled retail names).
-float TagWriterGetScaleX(nw4r::ut::TextWriterBase<wchar_t>* tw);
-float TagWriterGetScaleY(nw4r::ut::TextWriterBase<wchar_t>* tw);
-float TagWriterGetCharSpace(nw4r::ut::TextWriterBase<wchar_t>* tw);
-void TagWriterSetFontSize(nw4r::ut::TextWriterBase<wchar_t>* tw, u32 value);
-void TagWriterSetCharSpace(nw4r::ut::TextWriterBase<wchar_t>* tw, float v);
-void TagWriterSetScale(nw4r::ut::TextWriterBase<wchar_t>* tw, float x, float y);
-// Tag-param writer: split the arg string on ':', map the first token to a
-// tag index, and init/copy a 1-tag-param block (numeric value when a second
-// token exists, else the fixed f32 fallback). Returns the r4 arg.
-void* TagWriterParseColonParam(void* unused, void* ret, wchar_t* str, TagParam* dst);
 // Text-position measurement for the tag-writer position clamp (TagProcCalcPageLayout):
 // out = (x, y) computed from the message context + string.
 void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf);
@@ -379,51 +204,20 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf);
 // it, clamp/snap the y position to the fixed step table, and write the
 // resulting VEC2 to out->field_4C.
 void TagProcCalcPageLayout(void* unused, nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
-int TagWriterCharSpacePP(void* unused, TagCharContext* ctx, void* unused2,
-                  TagWriterHolder* holder);
-void* TagWriterSelectParam8b(void* unused, void* ret, wchar_t* str, TagParam* dst);
-// Tag-writer cursor setter: validate the writer, then store mCursorPos.x/y
-// (CharWriter +0x2C/+0x30). Same pointer validation as TagWriterGetWidthLimit.
-void TagWriterSetCursorPos(nw4r::ut::TextWriterBase<wchar_t>* tw, float x, float y);
 // Tag-writer helper: max line width + font height of a string (uses the
 // TextBox's font height getter and char-width getter).
 void TagMeasureTextWidth(f32* out, void* unused,
                                         nw4r::lyt::TextBox* textbox,
                    const wchar_t* str);
-// Color-tag writer: match tokens against the copied name table and pack the
-// result block. Returns the position after the block.
-u16* TagWriterColorBlock(void* unused, u16* dst, wchar_t* str);
-// Tag-code writer (code 8, name selection): map the string to a value 1..9.
-void* TagWriterSelectParam8a(void* unused, void* ret, wchar_t* str, TagParam* dst);
-// Tag-writer line layout: measure two adjacent strings from the tag buffer
-// into a scratch writer, advance the buffer pointer, return 2.
-int TagWriterMeasureStrings(void* unused, nw4r::ut::Rect* out, void* unused2,
-                  TagWriterHolder* holder);
-// Tag-writer two-string layout: measure the first string in a scratch
-// writer, distribute any excess width of the real writer's copy as char
-// space, print both strings, and advance the buffer pointer. Returns 2.
-int TagWriterJustifyPair(void* unused, void* unused2, TagWriterHolder* holder);
-u16* TagWriterCode1List(void* unused, u16* dst, wchar_t* str);
-u16* TagWriterCode5Value(void* unused, u16* dst, wchar_t* str);
-// Tag-code writer (code 0xB): split the arg string on ':', map token 0 to a
-// 1..2 tag id and tokens 1..4 to numeric values (tag 2 via the BDAT s16
-// lookup chain), write the 6-u16 block, return the advanced position.
-u16* TagWriterCode2Lookup(void* unused, u16* out, wchar_t* str);
-u16* TagWriterCode7List(void* unused, u16* dst, wchar_t* str);
-u16* TagWriterCode6List(void* unused, u16* dst, wchar_t* str);
 // String splitter (code_80135FDC.cpp): split src on delim into outTokens,
 // returns the token count.
 // BDAT s16-keyed lookup (code_80135FDC.cpp): maps a key into the table pair
-// to an s16 value (TagWriterCode2Lookup's tag-2 name chain).
+// to an s16 value (the Trust tag's name chain).
 // Talk-open text setup (TagProcStartMessage's callee): build the display string from
 // the message buffer (or the caller's string) and lay out the pane.
 
 // Color-name tag writer: map the uppercased string to a packed RGB value.
 u16* TagParseColor(void* unused, u16* out, wchar_t* str);
-// Color-tag writer: apply the source color to the CharWriter (alpha kept).
-u32 TagWriterApplyColor(void* unused, void* ret, TagColorArg* arg);
-// Tag-writer: print a marker into a scratch writer and advance the cursor.
-int TagWriterMeasureScratch(void* unused, void* unused2, TagWriterHolder* holder);
 // Accumulated pane translate (code_80135FDC.cpp).
 
 // TagProcStepMessage's C-ABI imports: flat (or pre-mangled) retail names.
@@ -444,7 +238,6 @@ void copyVEC2(float* dst, const float* src);
 }
 void copyTagParam(u8* dst, const u8* src);  // 12-byte tag-param copy
 int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
-void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src);
 const wchar_t* getContextStr(u8* self);
 const wchar_t** getContextStrPtr(u8* self);
 

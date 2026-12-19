@@ -1,6 +1,7 @@
 #ifndef NW4R_UT_CHAR_WRITER_H
 #define NW4R_UT_CHAR_WRITER_H
 #include <nw4r/types_nw4r.h>
+#include <nw4r/db/db_assert.h>
 
 #include <nw4r/ut/ut_Color.h>
 
@@ -33,6 +34,19 @@ public:
     void EnableLinearFilter(bool atSmall, bool atLarge);
     f32 Print(u16 ch);
 
+    void SetFont(const Font& font) {
+#line 65 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        NW4R_ASSERT_VALID_PTR(& font);
+        mFont = &font;
+    }
+
+    const Font* GetFont() const {
+#line 71 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mFont;
+    }
+
     void SetColorMapping(Color min, Color max) {
         mColorMapping.min = min;
         mColorMapping.max = max;
@@ -43,6 +57,8 @@ public:
     }
 
     void SetTextColor(Color start) {
+#line 135 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mTextColor.start = start;
         UpdateVertexColor();
     }
@@ -58,61 +74,91 @@ public:
         UpdateVertexColor();
     }
 
-    f32 GetScaleH() const {
-        return mScale.x;
-    }
-    f32 GetScaleV() const {
-        return mScale.y;
+    Color GetTextColor() const {
+#line 152 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mTextColor.start;
     }
 
     void SetScale(f32 x, f32 y) {
+#line 171 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mScale.x = x;
         mScale.y = y;
     }
 
-    f32 GetCursorX() const {
-        return mCursorPos.x;
-    }
-    void SetCursorX(f32 x) {
-        mCursorPos.x = x;
+    f32 GetScaleH() const {
+#line 184 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mScale.x;
     }
 
-    f32 GetCursorY() const {
-        return mCursorPos.y;
-    }
-    void SetCursorY(f32 y) {
-        mCursorPos.y = y;
+    f32 GetScaleV() const {
+#line 189 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mScale.y;
     }
 
     void SetCursor(f32 x, f32 y) {
+#line 249 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mCursorPos.x = x;
         mCursorPos.y = y;
     }
+
     void SetCursor(f32 x, f32 y, f32 z) {
+#line 258 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mCursorPos.x = x;
         mCursorPos.y = y;
         mCursorPos.z = z;
     }
 
+    void SetCursorX(f32 x) {
+#line 286 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        mCursorPos.x = x;
+    }
+
+    void SetCursorY(f32 y) {
+        mCursorPos.y = y;
+    }
+
     void MoveCursorX(f32 dx) {
+#line 301 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mCursorPos.x += dx;
     }
+
     void MoveCursorY(f32 dy) {
         mCursorPos.y += dy;
+    }
+
+    f32 GetCursorX() const {
+#line 316 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mCursorPos.x;
+    }
+
+    f32 GetCursorY() const {
+#line 321 "CharWriter.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mCursorPos.y;
     }
 
     void SetAlpha(u8 alpha) {
         mAlpha = alpha;
         UpdateVertexColor();
     }
+
     u8 GetAlpha() const {
         return mAlpha;
     }
-    Color GetTextColor() const { return mTextColor.start; }
 
     void EnableFixedWidth(bool enable) {
         mIsWidthFixed = enable;
     }
+
     bool IsWidthFixed() const {
         return mIsWidthFixed;
     }
@@ -120,15 +166,9 @@ public:
     void SetFixedWidth(f32 width) {
         mFixedWidth = width;
     }
+
     f32 GetFixedWidth() const {
         return mFixedWidth;
-    }
-
-    void SetFont(const Font& rFont) {
-        mFont = &rFont;
-    }
-    const Font* GetFont() const {
-        return mFont;
     }
 
     void SetFontSize(f32 width, f32 height);

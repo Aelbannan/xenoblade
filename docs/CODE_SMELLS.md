@@ -11,18 +11,18 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3905 |
-| extern "C" declarations (non-lbl_*, imports) | 1198 |
+| extern "C" (total lines) | 3877 |
+| extern "C" declarations (non-lbl_*, imports) | 1196 |
 | extern "C" definitions (forced names) | 842 |
 | `self`/register-style params | 1045 |
-| `void*` (params + locals) | 3016 |
+| `void*` (params + locals) | 3014 |
 | raw pointer offset arithmetic | 668 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2113 |
+| goto | 2112 |
 | member functions written as free `Owner_name(Owner*)` functions | 361 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4786 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4787 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5480 | 896928 |
+| **clean** | 5467 | 893196 |
 | accepted but dirty | 2106 | 444348 |
-| accepted, body unlocated | 5593 | 726608 |
+| accepted, body unlocated | 5606 | 730340 |
 
 - Clean TUs (every target clean): **75** / 674
 
@@ -149,7 +149,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/coli/code_804B59C8.cpp | 9 | 13 | 19 | 7 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 5 | 55 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/core/CException.cpp | 11 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/core/CException.cpp | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CFontLayer.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPackItem.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -408,7 +408,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CSysWinSave.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSysWinScenarioLog.cpp | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSystemWindow.cpp | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 9 | 1 |
+| src/kyoshin/CTagProcessor.cpp | 1 | 2 | 0 | 8 | 9 | 1 | 0 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 9 | 1 |
 | src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 31 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTaskGame.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 3 | 55 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTaskGameEff.cpp | 3 | 3 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 | 0 | 0 | 6 | 4 |
@@ -539,7 +539,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802405F4.cpp | 0 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 3 | 1 |
-| src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 2 | 1 | 0 | 0 | 0 | 338 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/code_8025FB10.cpp | 3 | 4 | 0 | 2 | 1 | 0 | 0 | 0 | 337 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B9064.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
@@ -780,14 +780,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CException.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 11,
+  "extern_c_nonlbl_decl": 9,
   "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 1,
   "reinterpret_cast": 2,
-  "schedule_pragma": 0,
-  "void_ptr": 2
+  "schedule_pragma": 0
  },
  "libs/monolib/src/core/CFontLayer.cpp": {
   "asm_insn_shim": 0,
@@ -4283,7 +4282,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 9,
   "ptr_sites": 9,
   "ptr_sites_accepted": 1,
-  "reinterpret_cast": 0,
+  "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "void_ptr": 8
  },
@@ -5849,7 +5848,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 3,
   "extern_c_nonlbl_def": 4,
-  "goto_count": 338,
+  "goto_count": 337,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,

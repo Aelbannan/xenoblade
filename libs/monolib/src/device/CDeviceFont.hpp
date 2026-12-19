@@ -119,35 +119,8 @@ public:
     static GXRenderModeObj* getRenderModeObj();
 };
 
-// nw4r assertion hook used by the wkRender pointer-validation macros.
-namespace nw4r {
-namespace db {
-void Panic(const char* file, int line, const char* message, ...);
-} // namespace db
-} // namespace nw4r
-
 // UTF-16 render buffer (wchar_t[0x200]) filled by wkRender.
 extern wchar_t lbl_eu_80657750[512];
-
-// rodata file/message strings passed to nw4r::db::Panic by wkRender.
-extern char lbl_eu_8052DC70[];
-extern char lbl_eu_8052DC3C[];
-extern char lbl_eu_8052DD84[];
-extern char lbl_eu_8052DD50[];
-extern char lbl_eu_8052DC28[];
-extern char lbl_eu_8052DBF4[];
-extern char lbl_eu_8053785C[];
-extern char lbl_eu_80537828[];
-extern char lbl_eu_80537818[];
-extern char lbl_eu_805377E0[];
-extern char lbl_eu_8052DCFC[];
-extern char lbl_eu_8052DCC8[];
-extern char lbl_eu_805378A0[];
-extern char lbl_eu_8053786C[];
-extern char lbl_eu_80537734[];
-extern char lbl_eu_80537700[];
-extern char lbl_eu_805376EC[];
-extern char lbl_eu_805376B8[];
 
 // Unmangled C-linkage import used by wkUpdate: the SC language query.
 

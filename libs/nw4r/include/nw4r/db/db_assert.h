@@ -54,6 +54,24 @@ namespace nw4r
             (void)((p) != NULL || (nw4r::db::Panic(__FILE__, __LINE__, "NW4R:Pointer must not be NULL (" #p ")"), 0))
         #endif
 
+        // Pointer validity assert (retail message
+        // "NW4R:Pointer Error\n<p>(=%p) is not valid pointer."): accepts MEM1
+        // (cached/uncached), MEM2 and the locked-cache window.
+        #define NW4R_IS_VALID_PTR(p) \
+            ((((unsigned long)(p) & 0xFF000000) == 0x80000000) || \
+             (((unsigned long)(p) & 0xFF800000) == 0x81000000) || \
+             (((unsigned long)(p) & 0xF8000000) == 0x90000000) || \
+             (((unsigned long)(p) & 0xFF000000) == 0xC0000000) || \
+             (((unsigned long)(p) & 0xFF800000) == 0xC1000000) || \
+             (((unsigned long)(p) & 0xF8000000) == 0xD0000000) || \
+             (((unsigned long)(p) & 0xFFFFC000) == 0xE0000000))
+        #ifdef NDEBUG
+        #define NW4R_ASSERT_VALID_PTR(p) ((void)0)
+        #else
+        #define NW4R_ASSERT_VALID_PTR(p) \
+            (void)(NW4R_IS_VALID_PTR(p) || (nw4r::db::Panic(__FILE__, __LINE__, "NW4R:Pointer Error\n" #p "(=%p) is not valid pointer.", (p)), 0))
+        #endif
+
         /* DECL_WEAK */ void VPanic(const char* file, int line, const char* fmt, std::va_list vlist, bool halt);
         /* DECL_WEAK */ void Panic(const char* file, int line, const char* fmt, ...);
         /* DECL_WEAK */ void VWarning(const char* file, int line, const char* fmt, std::va_list vlist);

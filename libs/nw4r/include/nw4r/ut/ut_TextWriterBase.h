@@ -1,6 +1,7 @@
 #ifndef NW4R_UT_TEXT_WRITER_BASE_H
 #define NW4R_UT_TEXT_WRITER_BASE_H
 #include <nw4r/types_nw4r.h>
+#include <nw4r/db/db_assert.h>
 
 #include <nw4r/ut/ut_CharWriter.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
@@ -51,49 +52,72 @@ public:
     TextWriterBase();
     ~TextWriterBase();
 
-    f32 GetWidthLimit() const {
-        return mWidthLimit;
-    }
-    void SetWidthLimit(f32 limit) {
-        mWidthLimit = limit;
-    }
-    void ResetWidthLimit() {
-        mWidthLimit = NW4R_MATH_FLT_MAX;
+    void SetLineSpace(f32 space) {
+#line 93 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        mLineSpace = space;
     }
 
-    f32 GetCharSpace() const {
-        return mCharSpace;
-    }
     void SetCharSpace(f32 space) {
+#line 98 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
         mCharSpace = space;
     }
 
     f32 GetLineSpace() const {
         return mLineSpace;
     }
-    void SetLineSpace(f32 space) {
-        mLineSpace = space;
+
+    f32 GetCharSpace() const {
+#line 108 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mCharSpace;
+    }
+
+    void SetTabWidth(int width) {
+        mTabWidth = width;
     }
 
     int GetTabWidth() const {
         return mTabWidth;
     }
-    void SetTabWidth(int width) {
-        mTabWidth = width;
+
+    void SetWidthLimit(f32 limit) {
+#line 123 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        mWidthLimit = limit;
+    }
+
+    void ResetWidthLimit() {
+        SetWidthLimit(NW4R_MATH_FLT_MAX);
+    }
+
+    f32 GetWidthLimit() const {
+#line 132 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        return mWidthLimit;
+    }
+
+    void SetDrawFlag(u32 flag) {
+#line 139 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        mDrawFlag = flag;
     }
 
     u32 GetDrawFlag() const {
+#line 144 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
         return mDrawFlag;
-    }
-    void SetDrawFlag(u32 flag) {
-        mDrawFlag = flag;
     }
 
     TagProcessorBase<T>* GetTagProcessor() const {
         return mTagProcessor;
     }
-    void SetTagProcessor(TagProcessorBase<T>* pProcessor) {
-        mTagProcessor = pProcessor;
+    void SetTagProcessor(TagProcessorBase<T>* tagProcessor) {
+#line 151 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        NW4R_ASSERT_VALID_PTR(tagProcessor);
+        mTagProcessor = tagProcessor;
     }
     void ResetTagProcessor() {
         mTagProcessor = &mDefaultTagProcessor;
@@ -108,6 +132,12 @@ public:
     int VSNPrintf(T* buffer, u32 count, const T* pStr, std::va_list args);
     f32 VPrintf(const T* pStr, std::va_list args);
     f32 Print(const T* pStr, int len);
+    f32 Print(const T* str) {
+#line 256 "TextWriterBase.h"
+        NW4R_ASSERT_VALID_PTR(this);
+        NW4R_ASSERT_VALID_PTR(str);
+        return Print(str, StrLen(str));
+    }
     f32 PrintMutable(const T* pStr, int len);
 
     static T* GetBuffer() {
@@ -132,6 +162,13 @@ private:
                                          DRAWFLAG_MASK_ALIGN_V;
 
 private:
+    static int StrLen(const char* str) {
+        return static_cast<int>(std::strlen(str));
+    }
+    static int StrLen(const wchar_t* str) {
+        return static_cast<int>(std::wcslen(str));
+    }
+
     bool IsDrawFlagSet(u32 mask, u32 flag) const {
         return (mDrawFlag & mask) == flag;
     }

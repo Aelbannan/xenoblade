@@ -84,10 +84,9 @@
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CException.cpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 9,
    "extern_c_nonlbl_def": 3,
-   "reinterpret_cast": 2,
-   "void_ptr": 2
+   "reinterpret_cast": 2
   },
   "libs/monolib/src/core/CFontLayer.cpp": {
    "void_ptr": 1
@@ -1371,6 +1370,7 @@
    "extern_c_nonlbl_def": 2,
    "goto_count": 8,
    "ptr_arith": 9,
+   "reinterpret_cast": 1,
    "void_ptr": 8
   },
   "src/kyoshin/CTalkWindow.cpp": {
@@ -2173,7 +2173,7 @@
   "src/kyoshin/code_8025FB10.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 4,
-   "goto_count": 338,
+   "goto_count": 337,
    "ptr_arith": 1,
    "reinterpret_cast": 1,
    "void_ptr": 2
@@ -3900,6 +3900,14 @@
    "to": 1,
    "date": "2026-12-19",
    "reason": "sinit_8021BBC4 is the compiler-generated static-initializer symbol for this TU (retail target us-8021da1c); the flat C symbol name requires extern C linkage on the existing definition. Bytes/relocs/size already match 100% FULL_MATCH; required symbol linkage."
+  },
+  {
+   "tu": "src/kyoshin/CTagProcessor.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-20",
+   "reason": "TAGASSERT: CTagCodeCol::Process reads the packed RGBA tag argument (written by CTagCodeCol::v14 as two wchar_t halves) as nw4r::ut::Color via reinterpret_cast, the nw4r TagProcessor idiom; replaces the TagColorArg view-struct overlay. A C-style cast would only hide the same reinterpretation from the metric."
   }
  ]
 }

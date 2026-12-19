@@ -585,52 +585,6 @@ void CDeviceFont::wkUpdate() {
 }
 
 
-// Pointer-validation macros mirroring the nw4r db asserts inlined by retail
-// (same shapes as src/kyoshin/code_8025FB10.cpp).
-#define VALIDATE_NW4R_POINTER(pointer, file, line, message)                    \
-    {                                                                         \
-        bool validMem1 = true;                                                \
-        bool validMem2 = true;                                                \
-        bool validIo = true;                                                  \
-        bool validIo2 = true;                                                 \
-        bool validRegs = true;                                                \
-        u32 address = (u32)(pointer);                                         \
-        if ((address & 0xFF000000) != 0x80000000) {                           \
-            validMem1 = false;                                                \
-        }                                                                     \
-        if (!validMem1 && (address & 0xFF800000) != 0x81000000) {              \
-            validMem2 = false;                                                \
-        }                                                                     \
-        if (!validMem2 && (address & 0xF8000000) != 0x90000000) {              \
-            validIo = false;                                                  \
-        }                                                                     \
-        if (!validIo && (address & 0xFF000000) != 0xC0000000) {                \
-            validIo2 = false;                                                 \
-        }                                                                     \
-        if (!validIo2 && (address & 0xFF800000) != 0xC1000000) {               \
-            validRegs = false;                                                \
-        }                                                                     \
-        if (!validRegs) {                                                     \
-            nw4r::db::Panic(file, line, message, pointer);                    \
-        }                                                                     \
-    }
-
-#define VALIDATE_NW4R_POINTER_FLAG(pointer, region, file, line, message)       \
-    {                                                                         \
-        bool valid = false;                                                   \
-        if (region == 0x80000000 ||                                           \
-            ((u32)(pointer) & 0xFF800000) == 0x81000000 ||                     \
-            ((u32)(pointer) & 0xF8000000) == 0x90000000 ||                     \
-            region == 0xC0000000 ||                                           \
-            ((u32)(pointer) & 0xFF800000) == 0xC1000000) {                     \
-            valid = true;                                                     \
-        }                                                                     \
-        if (!valid) {                                                         \
-            nw4r::db::Panic(file, line, message, pointer);                    \
-        }                                                                     \
-    }
-
-typedef nw4r::ut::TextWriterBase<wchar_t> WideTextWriter;
 
 // ---- wkRender (0x80455D2C): draws the exception-layer text ---------------
 // While this device owns the work-root exception, fade in a centered UTF-16
@@ -638,12 +592,12 @@ typedef nw4r::ut::TextWriterBase<wchar_t> WideTextWriter;
 // center pass) using an orthographic full-screen projection.
 
 void CDeviceFont::wkRender() {
-    // Exception handoff:
-    // exception, count frames; release the exception once the counter wraps
-    // negative (retail: addic./ble after the increment).
+    // Exception handoff: while this device holds the work-root exception,
+    // count frames and release the exception once the counter turns positive
+    // (retail: addic. then ble past the release).
     if (CDesktop::getInstance() != 0) {
         if (CWorkRoot::getException() == (CException*)this) {
-            if ((s32)++sDeviceFontInitCount < 1) {
+            if ((s32)++sDeviceFontInitCount > 0) {
                 CWorkRoot::setException(0);
             }
         }
@@ -689,22 +643,13 @@ void CDeviceFont::wkRender() {
         return;
     }
 
-    WideTextWriter writer;
+    nw4r::ut::WideTextWriter writer;
     writer.SetupGX();
-
-    u32 writerRegion = (u32)&writer & 0xFF000000;
-
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DC70, 139, lbl_eu_8052DC3C);
     writer.SetDrawFlag(0x110);
-
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DD84, 171, lbl_eu_8052DD50);
     writer.SetScale(1.0f, 1.2658228f);
-
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DC28, 98, lbl_eu_8052DBF4);
     writer.SetCharSpace(2.0f);
-
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DD84, 171, lbl_eu_8052DD50);
     writer.SetCharSpace(1.0f);
+    writer.SetScale(0.8f, 1.0126582f);
 
     // Fetch the bound font twice like retail (null check + use).
     nw4r::lyt::Layout* layout;  // unused second argument, uninitialized in retail
@@ -714,8 +659,6 @@ void CDeviceFont::wkRender() {
     const nw4r::ut::Font* font = static_cast<const nw4r::ut::Font*>(
         ((IDeviceFontInfo*)getFontInfo(0, layout))->getFont());
 
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8053785C, 65, lbl_eu_80537828);
-    VALIDATE_NW4R_POINTER(font, lbl_eu_80537818, 66, lbl_eu_805377E0);
     writer.SetFont(*font);
 
     GXRenderModeObj* rmo;
@@ -746,64 +689,31 @@ void CDeviceFont::wkRender() {
     GXSetProjection(mtx, GX_ORTHOGRAPHIC);
 
     // Shadow pass: four black copies around the final position.
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DCFC, 135, lbl_eu_8052DCC8);
     writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
 
-    const wchar_t* text = lbl_eu_80657750;
-    u32 textRegion = (u32)text & 0xFF000000;
 
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_805378A0, 258,
-                               lbl_eu_8053786C);
     writer.SetCursor(scaledW - 1.0f, scaledH - 1.0f,
                      -1.0f);
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_80537734, 256,
-                               lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER(text, lbl_eu_805376EC, 257, lbl_eu_805376B8);
-    writer.Print(text, static_cast<int>(wcslen(text)));
+    writer.Print(lbl_eu_80657750);
 
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_805378A0, 258,
-                               lbl_eu_8053786C);
     writer.SetCursor(scaledW + 1.0f, scaledH - 1.0f,
                      -1.0f);
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_80537734, 256,
-                               lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER_FLAG(text, textRegion, lbl_eu_805376EC, 257,
-                               lbl_eu_805376B8);
-    writer.Print(text, static_cast<int>(wcslen(text)));
+    writer.Print(lbl_eu_80657750);
 
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_805378A0, 258,
-                               lbl_eu_8053786C);
     writer.SetCursor(scaledW - 1.0f, scaledH + 1.0f,
                      -1.0f);
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_80537734, 256,
-                               lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER_FLAG(text, textRegion, lbl_eu_805376EC, 257,
-                               lbl_eu_805376B8);
-    writer.Print(text, static_cast<int>(wcslen(text)));
+    writer.Print(lbl_eu_80657750);
 
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_805378A0, 258,
-                               lbl_eu_8053786C);
     writer.SetCursor(scaledW + 1.0f, scaledH + 1.0f,
                      -1.0f);
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_80537734, 256,
-                               lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER_FLAG(text, textRegion, lbl_eu_805376EC, 257,
-                               lbl_eu_805376B8);
-    writer.Print(text, static_cast<int>(wcslen(text)));
+    writer.Print(lbl_eu_80657750);
 
     // Center pass: gray level and alpha both follow the fade ramp.
     u8 gray = static_cast<u8>(255.0f * fade);
-    VALIDATE_NW4R_POINTER(&writer, lbl_eu_8052DCFC, 135, lbl_eu_8052DCC8);
     writer.SetTextColor(nw4r::ut::Color(gray, gray, gray, 255));
 
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_805378A0, 258,
-                               lbl_eu_8053786C);
     writer.SetCursor(scaledW, scaledH, 0.0f);
-    VALIDATE_NW4R_POINTER_FLAG(&writer, writerRegion, lbl_eu_80537734, 256,
-                               lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER_FLAG(text, textRegion, lbl_eu_805376EC, 257,
-                               lbl_eu_805376B8);
-    writer.Print(text, static_cast<int>(wcslen(text)));
+    writer.Print(lbl_eu_80657750);
 }
 
 // ---- wkStandbyLogin (0x804570FC) ----

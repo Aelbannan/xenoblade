@@ -18,7 +18,6 @@
 #include <nw4r/lyt/lyt_layout.h>
 #include <cstring>
 #include <new>
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 extern "C" {
     // C++ delete helper for the extern "C" deleting dtor.
@@ -29,18 +28,6 @@ extern "C" {
     extern u32 sExceptionDrawCount;
     
     // Shared exception strings/data and external helpers.
-    extern char lbl_eu_8053785C[];
-    extern char lbl_eu_80537828[];
-    extern char lbl_eu_805378A0[];
-    extern char lbl_eu_8053786C[];
-    extern char lbl_eu_80537818[];
-    extern char lbl_eu_805377E0[];
-    extern char lbl_eu_80537734[];
-    extern char lbl_eu_80537700[];
-    extern char lbl_eu_805376EC[];
-    extern char lbl_eu_805376B8[];
-    extern char lbl_eu_8052DC70[];
-    extern char lbl_eu_8052DC3C[];
 
     // Imports whose retail prototype still needs an out-of-scope fix.
     nw4r::ut::TextWriterBase<wchar_t>* findFontByDevice__11CDeviceFontFv(u32 index);
@@ -52,8 +39,6 @@ extern "C" {
 
     // SetupGX is a CharWriter member (nw4r/ut/ut_CharWriter.h).
     // TextWriterBase::Print is declared by nw4r/ut/ut_TextWriterBase.h.
-    void TagWriterSetScale(void* writer, f32 a, f32 b);
-    void TagWriterSetCharSpace(void* writer, f32 a);
     CMsgParamEntry* getMessageQueueSlot__10CExceptionFv(CMsgParamRing<8>* ring, u32 value);
     void drawExceptionText__10CExceptionFv(const wchar_t* message);
     void setWriterCursor__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer, f32 x, f32 y, f32 z);
@@ -286,67 +271,6 @@ extern "C" void drawExceptionText__10CExceptionFv(const wchar_t* message) {
 // Set the nw4r TextWriter font pointer.
 extern "C" void setWriterFont__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
                                               const nw4r::ut::Font* font) {
-    // Validate the writer pointer against the Wii memory map (MEM1, MEM2,
-    // hardware IO registers); panic if it falls outside every known range.
-    bool writerRegs2 = true;
-    bool writerRegs = true;
-    bool writerIo2 = true;
-    bool writerIo = true;
-    bool writerMem2 = true;
-    bool writerMem1 = true;
-    u32 writerTop = (u32)writer & 0xFF000000;
-
-    if (writerTop != 0x80000000 || ((u32)writer & 0xFF800000) != 0x81000000) {
-        writerMem1 = false;
-    }
-    if (!writerMem1 && ((u32)writer & 0xF8000000) != 0x90000000) {
-        writerMem2 = false;
-    }
-    if (!writerMem2 && writerTop != 0xC0000000) {
-        writerIo = false;
-    }
-    if (!writerIo && ((u32)writer & 0xFF800000) != 0xC1000000) {
-        writerIo2 = false;
-    }
-    if (!writerIo2 && ((u32)writer & 0xF8000000) != 0xD0000000) {
-        writerRegs = false;
-    }
-    if (!writerRegs && ((u32)writer & 0xFFFFC000) != 0xE0000000) {
-        writerRegs2 = false;
-    }
-    if (!writerRegs2) {
-        nw4r::db::Panic(lbl_eu_8053785C, 0x41, lbl_eu_80537828, writer);
-    }
-
-    // Same range validation for the font pointer.
-    bool fontRegs2 = true;
-    bool fontRegs = true;
-    bool fontIo2 = true;
-    bool fontIo = true;
-    bool fontMem2 = true;
-    bool fontMem1 = true;
-    u32 fontTop = (u32)font & 0xFF000000;
-    if (fontTop != 0x80000000 || ((u32)font & 0xFF800000) != 0x81000000) {
-        fontMem1 = false;
-    }
-    if (!fontMem1 && ((u32)font & 0xF8000000) != 0x90000000) {
-        fontMem2 = false;
-    }
-    if (!fontMem2 && fontTop != 0xC0000000) {
-        fontIo = false;
-    }
-    if (!fontIo && ((u32)font & 0xFF800000) != 0xC1000000) {
-        fontIo2 = false;
-    }
-    if (!fontIo2 && ((u32)font & 0xF8000000) != 0xD0000000) {
-        fontRegs = false;
-    }
-    if (!fontRegs && ((u32)font & 0xFFFFC000) != 0xE0000000) {
-        fontRegs2 = false;
-    }
-    if (!fontRegs2) {
-        nw4r::db::Panic(lbl_eu_80537818, 0x42, lbl_eu_805377E0, font);
-    }
     writer->SetFont(*font);
 }
 
@@ -361,98 +285,13 @@ extern "C" void setExceptionColor__10CExceptionFv(u8* buffer, u8 r, u8 g, u8 b, 
 // Set a TextWriter cursor position.
 extern "C" void setWriterCursor__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
                                                  f32 x, f32 y, f32 z) {
-    u32 address = (u32)writer;
-    bool validMem1 = true;
-    bool validMem2 = true;
-    bool validIo = true;
-    bool validIo2 = true;
-    bool validRegs = true;
-    bool validRegs2 = true;
-    if ((address & 0xFF000000) != 0x80000000 &&
-        (address & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && (address & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && (address & 0xFF000000) != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && (address & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && (address & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && (address & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_805378A0, 0x102, lbl_eu_8053786C, writer);
-    }
     writer->SetCursor(x, y, z);
 }
 
 // Print a wide string through a TextWriter.
 extern "C" void printExceptionMessage__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
                                                        const wchar_t* text) {
-    bool writerRegs2 = true;
-    bool writerRegs = true;
-    bool writerIo2 = true;
-    bool writerIo = true;
-    bool writerMem2 = true;
-    bool writerMem1 = true;
-    u32 writerTop = (u32)writer & 0xFF000000;
-    if (writerTop != 0x80000000 && ((u32)writer & 0xFF800000) != 0x81000000) {
-        writerMem1 = false;
-    }
-    if (!writerMem1 && ((u32)writer & 0xF8000000) != 0x90000000) {
-        writerMem2 = false;
-    }
-    if (!writerMem2 && writerTop != 0xC0000000) {
-        writerIo = false;
-    }
-    if (!writerIo && ((u32)writer & 0xFF800000) != 0xC1000000) {
-        writerIo2 = false;
-    }
-    if (!writerIo2 && ((u32)writer & 0xF8000000) != 0xD0000000) {
-        writerRegs = false;
-    }
-    if (!writerRegs && ((u32)writer & 0xFFFFC000) != 0xE0000000) {
-        writerRegs2 = false;
-    }
-    if (!writerRegs2) {
-        nw4r::db::Panic(lbl_eu_80537734, 0x100, lbl_eu_80537700, writer);
-    }
-    bool textRegs2 = true;
-    bool textRegs = true;
-    bool textIo2 = true;
-    bool textIo = true;
-    bool textMem2 = true;
-    bool textMem1 = true;
-    u32 textTop = (u32)text & 0xFF000000;
-    if (textTop != 0x80000000 && ((u32)text & 0xFF800000) != 0x81000000) {
-        textMem1 = false;
-    }
-    if (!textMem1 && ((u32)text & 0xF8000000) != 0x90000000) {
-        textMem2 = false;
-    }
-    if (!textMem2 && textTop != 0xC0000000) {
-        textIo = false;
-    }
-    if (!textIo && ((u32)text & 0xFF800000) != 0xC1000000) {
-        textIo2 = false;
-    }
-    if (!textIo2 && ((u32)text & 0xF8000000) != 0xD0000000) {
-        textRegs = false;
-    }
-    if (!textRegs && ((u32)text & 0xFFFFC000) != 0xE0000000) {
-        textRegs2 = false;
-    }
-    if (!textRegs2) {
-        nw4r::db::Panic(lbl_eu_805376EC, 0x101, lbl_eu_805376B8, text);
-    }
-    writer->Print(text, (int)wcslen(text));
+    writer->Print(text);
 }
 
 // Login setup

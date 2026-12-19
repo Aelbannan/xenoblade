@@ -1,13 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/code_8025FB10
 // Replace stubs with high-level C/C++ during decomp.
 
-// Must come before any header that pulls in nw4r/ut (the hub headers do).
-#define private public
-#define protected public
-#include <nw4r/ut/ut_TextWriterBase.h>
-#undef private
-#undef protected
-
+#include <nw4r/ut/ut_WideTextWriter.h>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
@@ -26,7 +20,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CTagProcessor.hpp"
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 namespace {
 
@@ -35,58 +28,6 @@ struct GXCacheTextProjection {
     s16 width;
     s16 height;
 };
-
-// nw4r pointer validation (CTagProcessor-proven shape): flags declared in
-// reverse chain order so volatile GPRs color validRegs2=r4 .. validMem1=r9,
-// and masks recompute from the pointer each check so stack locals rematerialize
-// via addi from sp (retail) instead of CSE'ing a single address local.
-// `hi` is the caller's 0xFF000000 mask (retail r30), shared with compact checks.
-#define VALIDATE_NW4R_POINTER_HI(pointer, hi, file, line, message)             \
-    {                                                                         \
-        /* Forward decl → LIFO select colors validMem1=r9 .. validRegs2=r4   \
-         * (matches retail). Assign in reverse so the scheduler emits        \
-         * li r4..r9 (retail init order); combined = FULL_MATCH colors+order. */ \
-        bool validMem1;                                                        \
-        bool validMem2;                                                        \
-        bool validIo;                                                          \
-        bool validIo2;                                                         \
-        bool validRegs;                                                        \
-        bool validRegs2;                                                       \
-        validRegs2 = true;                                                     \
-        validRegs = true;                                                      \
-        validIo2 = true;                                                       \
-        validIo = true;                                                        \
-        validMem2 = true;                                                      \
-        validMem1 = true;                                                      \
-        if ((hi) != 0x80000000 &&                                              \
-            ((u32)(pointer) & 0xFF800000) != 0x81000000) {                     \
-            validMem1 = false;                                                 \
-        }                                                                      \
-        if (!validMem1 && ((u32)(pointer) & 0xF8000000) != 0x90000000) {       \
-            validMem2 = false;                                                 \
-        }                                                                      \
-        if (!validMem2 && (hi) != 0xC0000000) {                                \
-            validIo = false;                                                   \
-        }                                                                      \
-        if (!validIo && ((u32)(pointer) & 0xFF800000) != 0xC1000000) {         \
-            validIo2 = false;                                                  \
-        }                                                                      \
-        if (!validIo2 && ((u32)(pointer) & 0xF8000000) != 0xD0000000) {         \
-            validRegs = false;                                                 \
-        }                                                                      \
-        if (!validRegs && ((u32)(pointer) & 0xFFFFC000) != 0xE0000000) {        \
-            validRegs2 = false;                                                \
-        }                                                                      \
-        if (!validRegs2) {                                                     \
-            nw4r::db::Panic(file, line, message, pointer);          \
-        }                                                                      \
-    }
-
-#define VALIDATE_NW4R_POINTER(pointer, file, line, message)                    \
-    {                                                                         \
-        u32 hi = (u32)(pointer) & 0xFF000000;                                  \
-        VALIDATE_NW4R_POINTER_HI(pointer, hi, file, line, message);            \
-    }
 
 extern "C" {
 
@@ -97,122 +38,6 @@ s16* getSubRectPtr__8CGXCacheFv(void*);
 // textStateFontLayer / textStateTagProcessor are defined in this TU near
 // TextState_Init; they are not imported from another translation unit.
 
-extern char lbl_eu_805377CC[];
-extern char lbl_eu_80537798[];
-extern char lbl_eu_80537784[];
-extern char lbl_eu_80537748[];
-extern char lbl_eu_8053785C[];
-extern char lbl_eu_80537828[];
-extern char lbl_eu_80537818[];
-extern char lbl_eu_805377E0[];
-extern char lbl_eu_805378A0[];
-extern char lbl_eu_8053786C[];
-extern char lbl_eu_80537734[];
-extern char lbl_eu_80537700[];
-extern char lbl_eu_805376EC[];
-extern char lbl_eu_805376B8[];
-}
-
-#define _NW4R_CONCAT(a, b) a##b
-#define NW4R_CONCAT(a, b) _NW4R_CONCAT(a, b)
-
-#define VALIDATE_NW4R_POINTER_COMPACT(pointer, hi, file, line, message)        \
-    {                                                                         \
-        /* beq past masks when hi matches; nest m90 after m80 check so the   \
-         * rlwinm cannot hoist above retail's cmpli/bc (PLAN §17.6 goto). */  \
-        bool valid = false;                                                    \
-        if ((hi) != 0x80000000) {                                              \
-            u32 addr = (u32)(pointer);                                         \
-            u32 m80 = addr & 0xFF800000;                                       \
-            if (m80 != 0x81000000) {                                           \
-                u32 m90 = addr & 0xF8000000;                                   \
-                if (!(m90 == 0x90000000 ||                                     \
-                      (hi) == 0xC0000000 ||                                    \
-                      m80 == 0xC1000000 ||                                     \
-                      m90 == 0xD0000000 ||                                     \
-                      (addr & 0xFFFFC000) == 0xE0000000)) {                    \
-                    goto NW4R_CONCAT(nw4r_compact_check_, __LINE__);           \
-                }                                                              \
-            }                                                                  \
-        }                                                                      \
-        valid = true;                                                          \
-        NW4R_CONCAT(nw4r_compact_check_, __LINE__):                            \
-        if (!valid) {                                                          \
-            nw4r::db::Panic(file, line, message, pointer);          \
-        }                                                                      \
-    }
-
-#define VALIDATE_NW4R_POINTER_FLAG(pointer, region, file, line, message)       \
-    VALIDATE_NW4R_POINTER_COMPACT(pointer, region, file, line, message)
-
-typedef nw4r::ut::TextWriterBase<wchar_t> WideTextWriter;
-
-static inline void setTagProcessorChecked(
-    WideTextWriter* writer,
-    nw4r::ut::TagProcessorBase<wchar_t>* processor,
-    u32 writerHi) {
-    VALIDATE_NW4R_POINTER_HI(writer, writerHi, lbl_eu_805377CC, 151,
-                          lbl_eu_80537798);
-    VALIDATE_NW4R_POINTER(processor, lbl_eu_80537784, 152,
-                          lbl_eu_80537748);
-    writer->SetTagProcessor(processor);
-}
-
-static inline void setDrawFlagChecked(WideTextWriter* writer, u32 writerHi,
-                                      u32 flag) {
-    VALIDATE_NW4R_POINTER_COMPACT(writer, writerHi, lbl_eu_8052DC70, 139,
-                          lbl_eu_8052DC3C);
-    writer->SetDrawFlag(flag);
-}
-
-static inline void setScaleChecked(WideTextWriter* writer, u32 writerHi,
-                                   f32 x, f32 y) {
-    VALIDATE_NW4R_POINTER_COMPACT(writer, writerHi, lbl_eu_8052DD84, 171,
-                          lbl_eu_8052DD50);
-    writer->SetScale(x, y);
-}
-
-static inline void setCharSpaceChecked(WideTextWriter* writer, u32 writerHi,
-                                       f32 space) {
-    VALIDATE_NW4R_POINTER_COMPACT(writer, writerHi, lbl_eu_8052DC28, 98,
-                          lbl_eu_8052DBF4);
-    writer->SetCharSpace(space);
-}
-
-static inline void setFontChecked(WideTextWriter* writer, u32 writerHi,
-                                  const nw4r::ut::Font* font) {
-    VALIDATE_NW4R_POINTER_COMPACT(writer, writerHi, lbl_eu_8053785C, 65,
-                          lbl_eu_80537828);
-    VALIDATE_NW4R_POINTER(font, lbl_eu_80537818, 66,
-                          lbl_eu_805377E0);
-    writer->SetFont(*font);
-}
-
-static inline void setCursorChecked(WideTextWriter* writer, u32 writerRegion,
-                                    f32 x, f32 y, f32 z) {
-    VALIDATE_NW4R_POINTER_FLAG(writer, writerRegion, lbl_eu_805378A0, 258,
-                          lbl_eu_8053786C);
-    writer->SetCursor(x, y, z);
-}
-
-static inline void printCheckedInitial(WideTextWriter* writer,
-                                      u32 writerRegion,
-                                      const wchar_t* text,
-                                      u32 textRegion) {
-    VALIDATE_NW4R_POINTER_FLAG(writer, writerRegion, lbl_eu_80537734, 256,
-                          lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER(text, lbl_eu_805376EC, 257,
-                          lbl_eu_805376B8);
-    writer->Print(text, static_cast<int>(wcslen(text)));
-}
-
-static inline void printChecked(WideTextWriter* writer, u32 writerRegion,
-                                const wchar_t* text, u32 textRegion) {
-    VALIDATE_NW4R_POINTER_FLAG(writer, writerRegion, lbl_eu_80537734, 256,
-                          lbl_eu_80537700);
-    VALIDATE_NW4R_POINTER_FLAG(text, textRegion, lbl_eu_805376EC, 257,
-                          lbl_eu_805376B8);
-    writer->Print(text, static_cast<int>(wcslen(text)));
 }
 
 } // namespace
@@ -1619,14 +1444,12 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     }
     GXSetProjection(projection, GX_ORTHOGRAPHIC);
 
-    WideTextWriter writer;
+    nw4r::ut::WideTextWriter writer;
     writer.SetupGX();
-    u32 writerRegion = (u32)&writer & 0xFF000000;
-
-    setTagProcessorChecked(&writer, textStateTagProcessor, writerRegion);
-    setDrawFlagChecked(&writer, writerRegion, 0x110);
-    setScaleChecked(&writer, writerRegion, 1.0f, 1.2658228f);
-    setCharSpaceChecked(&writer, writerRegion, 0.0f);
+    writer.SetTagProcessor(textStateTagProcessor);
+    writer.SetDrawFlag(0x110);
+    writer.SetScale(1.0f, 1.2658228f);
+    writer.SetCharSpace(0.0f);
 
     // The text-state owner is a view; its CFontLayer base sits at +0x1C4
     // (retail adds the offset without CView's null-checked base cast).
@@ -1634,75 +1457,25 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         reinterpret_cast<CFontLayer*>(static_cast<u8*>(textStateFontLayer) + 0x1c4);
     const nw4r::ut::Font* font =
         static_cast<const nw4r::ut::Font*>(fontLayer->getFontSlotData(1));
-    setFontChecked(&writer, writerRegion, font);
-    {
-        // Color(valid,…) shares li r6,0; assign valid=(OR) so the false web
-        // dies after Color and mask remats color addr=r5 (if(OR) valid=true
-        // kept false live → addr=r3 vs retail r5).
-        bool valid = false;
-        nw4r::ut::Color color(valid, valid, valid, 255);
-        nw4r::ut::Color* colorKeep = &color;
-        valid = (writerRegion == 0x80000000 ||
-                 ((u32)&writer & 0xFF800000) == 0x81000000 ||
-                 ((u32)&writer & 0xF8000000) == 0x90000000 ||
-                 writerRegion == 0xC0000000 ||
-                 ((u32)&writer & 0xFF800000) == 0xC1000000 ||
-                 ((u32)&writer & 0xF8000000) == 0xD0000000 ||
-                 ((u32)&writer & 0xFFFFC000) == 0xE0000000);
-        if (!valid) {
-            nw4r::db::Panic(lbl_eu_8052DCFC, 135, lbl_eu_8052DCC8, &writer);
-        }
-        writer.mTextColor.start.r = colorKeep->r;
-        writer.mTextColor.start.g = colorKeep->g;
-        writer.mTextColor.start.b = colorKeep->b;
-        writer.mTextColor.start.a = colorKeep->a;
-        writer.UpdateVertexColor();
-    }
+    writer.SetFont(*font);
 
-    setCursorChecked(&writer, writerRegion, x - 1.0f,
-                     y - 1.0f, (-1.0f));
-    // textRegion is only needed for later FLAG checks; computing it before
-    // printCheckedInitial lets the FF000000 rlwinm hoist into setCursor.
-    printCheckedInitial(&writer, writerRegion, text, 0);
-    u32 textRegion = (u32)text & 0xFF000000;
-    setCursorChecked(&writer, writerRegion, 1.0f + x,
-                     y - 1.0f, (-1.0f));
-    printChecked(&writer, writerRegion, text, textRegion);
-    setCursorChecked(&writer, writerRegion, x - 1.0f,
-                     1.0f + y, (-1.0f));
-    printChecked(&writer, writerRegion, text, textRegion);
-    setCursorChecked(&writer, writerRegion, 1.0f + x,
-                     1.0f + y, (-1.0f));
-    printChecked(&writer, writerRegion, text, textRegion);
+    // Shadow pass: four black copies around the final position.
+    writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
+    writer.SetCursor(x - 1.0f, y - 1.0f, -1.0f);
+    writer.Print(text);
+    writer.SetCursor(1.0f + x, y - 1.0f, -1.0f);
+    writer.Print(text);
+    writer.SetCursor(x - 1.0f, 1.0f + y, -1.0f);
+    writer.Print(text);
+    writer.SetCursor(1.0f + x, 1.0f + y, -1.0f);
+    writer.Print(text);
 
-    {
-        bool valid = false;
-        nw4r::ut::Color color(255, 255, 255, 255);
-        nw4r::ut::Color* colorKeep = &color;
-        valid = (writerRegion == 0x80000000 ||
-                 ((u32)&writer & 0xFF800000) == 0x81000000 ||
-                 ((u32)&writer & 0xF8000000) == 0x90000000 ||
-                 writerRegion == 0xC0000000 ||
-                 ((u32)&writer & 0xFF800000) == 0xC1000000 ||
-                 ((u32)&writer & 0xF8000000) == 0xD0000000 ||
-                 ((u32)&writer & 0xFFFFC000) == 0xE0000000);
-        if (!valid) {
-            nw4r::db::Panic(lbl_eu_8052DCFC, 135, lbl_eu_8052DCC8, &writer);
-        }
-        writer.mTextColor.start.r = colorKeep->r;
-        writer.mTextColor.start.g = colorKeep->g;
-        writer.mTextColor.start.b = colorKeep->b;
-        writer.mTextColor.start.a = colorKeep->a;
-        writer.UpdateVertexColor();
-    }
-    setCursorChecked(&writer, writerRegion, x, y, 0.0f);
-    printChecked(&writer, writerRegion, text, textRegion);
-    setCursorChecked(&writer, writerRegion, x, y, 0.0f);
-    printChecked(&writer, writerRegion, text, textRegion);
-    setCursorChecked(&writer, writerRegion, x, y, 0.0f);
-    printChecked(&writer, writerRegion, text, textRegion);
+    writer.SetTextColor(nw4r::ut::Color(255, 255, 255, 255));
+    writer.SetCursor(x, y, 0.0f);
+    writer.Print(text);
+    writer.SetCursor(x, y, 0.0f);
+    writer.Print(text);
+    writer.SetCursor(x, y, 0.0f);
+    writer.Print(text);
 }
 
-#undef VALIDATE_NW4R_POINTER_FLAG
-#undef VALIDATE_NW4R_POINTER_COMPACT
-#undef VALIDATE_NW4R_POINTER

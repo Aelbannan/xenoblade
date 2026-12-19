@@ -8,15 +8,6 @@
 
 #include <wchar.h>  // wcstol (MSL, C-linkage)
 
-// name-guess: retail .rodata:0x804FEFB8, colour-tag value table (1..55).
-extern const TagColorValues sTagColorValues;
-const TagColorValues sTagColorValues = {
-    { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-      18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
-      33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
-      48, 49, 50, 51, 52, 53, 54, 55 }
-};
-
 /* Tag-code handler hierarchy.
  *
  * Retail .data carries 23 vtable + base-list pairs (0x8052D618..0x8052DA08)
@@ -259,6 +250,52 @@ CTagCodeExchange s_Exchange;
 CTagCodeShop s_Shop;
 CTagCodeMakeCrystal s_MakeCrystal;
 
+// Action tag <ACT=name:name:name>: look up each ':'-separated token in the
+// action-name table (null-terminated, at most 0x40 entries) and store its
+// id; unmatched slots keep 0xFF. Writes the block <8, (a0<<8)|a1, (a2<<8)|0xff>.
+u16* CTagCodeAct::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+    u16* dst = buf;
+    wchar_t* str = (wchar_t*)arg;
+    wchar_t* tokens[16];
+    int count = SplitWStringTrim((u16*)str, 0x3a, (u16**)tokens);
+    int ids[55] = {
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+        34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+        45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55
+    };
+    const wchar_t* names[56] = {
+        L"DEF", L"TALK1", L"EVT1", L"EVT2", L"EVT3", L"EVT4",
+        L"EVT5", L"EVT6", L"EVT7", L"EVT8", L"EVT_EXT1", L"EVT_EXT2",
+        L"EVT_EXT3", L"EVT_EXT4", L"EVT_EXT5", L"EVT_EXT6", L"EVT_EXT7", L"EVT_EXT8",
+        L"EVT_EXT9", L"EVT_EXT10", L"EVT_EXT11", L"EVT_EXT12", L"EVT_EXT13", L"EVT_EXT14",
+        L"EVT_EXT15", L"EVT_EXT16", L"EVT_EXT17", L"EVT_EXT18", L"EVT_EXT19", L"EVT_EXT20",
+        L"EVT_EXT21", L"EVT_EXT22", L"EVT_EXT23", L"EVT_EXT24", L"EVT_EXT25", L"EVT_EXT26",
+        L"EVT_EXT27", L"EVT_EXT28", L"EVT_EXT29", L"EVT_EXT30", L"EVT_EXT31", L"EVT_EXT32",
+        L"EVT_EXT33", L"EVT_EXT34", L"EVT_EXT35", L"EVT_EXT36", L"EVT_EXT37", L"EVT_EXT38",
+        L"EVT_EXT39", L"EVT_EXT40", L"EVT_EXT41", L"EVT_EXT42", L"EVT_EXT43", L"EVT_EXT44",
+        L"EVT_EXT45",
+        0
+    };
+    s16 out[3] = { 0xff, 0xff, 0xff };
+    for (int i = 0; i < count; i++) {
+        WcsToUpperInPlace((u16*)tokens[i]);
+        for (int j = 0; j < 0x40; j++) {
+            if (names[j] == 0)
+                break;
+            if (wcscmp(tokens[i], names[j]) == 0) {
+                out[i] = (s16)ids[j];
+                break;
+            }
+        }
+    }
+    dst[0] = 8;
+    dst[1] = (u16)(((u8)out[0] << 8) | (u8)out[1]);
+    dst[2] = (u16)(((u8)out[2] << 8) | 0xff);
+    return dst + 3;
+}
+
 struct TagTableEntry {
     u16 tag;              // +0x00 tag code
     const wchar_t* name;  // +0x04 tag name (<NAME=value>); null terminates
@@ -303,7 +340,7 @@ void TagParamClear(TagParam* p) {
     p->field_03 = 0;
     p->field_04 = 0;
     p->field_06 = 0;
-    p->field_08 = lbl_eu_806671F0;
+    p->field_08 = 0.0f;
 }
 
 // Init a tag-param block from a byte code and a u16 value.
@@ -326,7 +363,7 @@ void TagParamInitCodeU16(TagParam* p, u8 a, u16 b) {
     p->field_03 = 0;
     p->field_04 = b;
     p->field_06 = 0;
-    p->field_08 = lbl_eu_806671F0;
+    p->field_08 = 0.0f;
 }
 
 // Init a tag-param block with a byte code (field_00) only.
@@ -337,7 +374,7 @@ void TagParamInitCode(TagParam* p, u8 a) {
     p->field_03 = 0;
     p->field_04 = 0;
     p->field_06 = 0;
-    p->field_08 = lbl_eu_806671F0;
+    p->field_08 = 0.0f;
 }
 
 // Empty out-of-line destructor: auto-inlined at every local/temporary below,
@@ -351,8 +388,8 @@ TagParam::~TagParam() {}
 // retail does not have.
 CTagProcessorBase::CTagProcessorBase() {
     field_804 = 0;
-    field_808 = lbl_eu_806671F0;
-    field_80c = lbl_eu_806671F0;
+    field_808 = 0.0f;
+    field_80c = 0.0f;
     field_810 = 0;
     TagParamClear(&field_814);
     memset(mBuf, 0, sizeof(mBuf));
@@ -494,13 +531,8 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
 // permuting inner temps + the whole FPR map (lineH f30 vs f27 etc.). Proven inert
 // levers: declaration order/position, int-vs-unsigned counters (retail is signed:
 // srawi/addze ceil-div, cmpw loops), pointer temps, indexed writes, renames, explicit
-// loop-top pointer. 2. Conversion magic: retail references NAMED lbl_eu_80667200;
-// implicit casts emit private pooled literals (@7188). An explicit TagConvTemp union
-// (hi=0x43300000 seeded once, lo=w^0x80000000, then d - lbl_eu_80667200) names the
-// reloc but perturbed scheduling (+8B) when tried standalone - revisit after (1) is
-// solved. 3. Jump table: ours anchors a local object 32B below retail's
-// jumptable_eu_8052D5A4 despite equal size; likely follows from .data layout, may
-// resolve once (1) is fixed.
+// loop-top pointer. 2. Jump table: ours anchors a local object 32B below retail's
+// switch table despite equal size; likely follows from .data layout.
 void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
     u32 vals[16];
     const nw4r::ut::Font* font = msg->GetFont();
@@ -623,7 +655,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
 // CTagProcessor-specific fields. The 0x838 block is zeroed via memset.
 CTagProcessor::CTagProcessor() {
     field_820 = 0;
-    field_824 = lbl_eu_806671F0;
+    field_824 = 0.0f;
     field_828 = 0;
     field_82c = 0;
     field_830 = 0;
@@ -767,14 +799,8 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                     }
                     return 2;
                 }
-                // Retail int->float lowering: a two-word temp on the stack
-                // (hi = raw value, lo = (v << 16) ^ 0x80000000) minus the
-                // named magic double lbl_eu_80667200.
-                TagConvTemp conv;
-                conv.w.hi = (u32)(s32)v;
-                conv.w.lo = (((u32)v) << 16) ^ 0x80000000;
                 f32 speed = msg->field_824;
-                if (speed < (f32)(conv.d - lbl_eu_80667200)) {
+                if (speed < v) {
                     if (speed < 1.0f && member != 0)
                         member->v58(0, 0);
                     msg->field_824 += 1.0f;
@@ -1307,10 +1333,16 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                 // 0x1B-entry flag table into icon ids (startAnimSlot call or
                 // pending field_848/field_850 stores), then advance 3.
                 // Scoped here: only this case touches the 0xD8-byte table.
-                TagFlagTable flagTbl;
                 u32 vals[3];
                 s16 hdr[3];
-                flagTbl = lbl_eu_804FF608;
+                u32 flagTbl[54] = {
+                    0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+                    0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
+                    0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A,
+                    0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53,
+                    0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C,
+                    0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
+                };
                 hdr[0] = (s16)((msg->buf[msg->field_810 + 3] >> 8) & 0xff);
                 hdr[1] = (s16)(msg->buf[msg->field_810 + 3] & 0xff);
                 hdr[2] = (s16)((msg->buf[msg->field_810 + 4] >> 8) & 0xff);
@@ -1321,7 +1353,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                     s16 id = hdr[k];
                     if (id == 0xff)
                         break;
-                    u32 v = flagTbl.v[id];
+                    u32 v = flagTbl[id];
                     vals[k] = v;
                     if (k == 0) {
                         if (tsrc != 0)
@@ -1447,7 +1479,7 @@ extern "C" void copyVEC3(float* dst, const float* src) {
 // distribute positions/sizes across the message/name panes.
 //
 // MATCH STATUS (in progress): decomp 1112B vs retail 1116B; ALL relocs align
-// except a uniform -4 shift starting at the lbl_eu_8066721C load in the
+// except a uniform -4 shift starting at the 440.0f load in the
 // second x-clamp below. Exactly ONE instruction missing there: retail emits
 // `fcmpo; cror eq<-gt|eq; bne end` (merged FP compare) before the c21C load,
 // while every source form tried so far yields either a single direct branch
@@ -1580,9 +1612,8 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
         copyVEC3((f32*)&s, (f32*)&bVec);
         copyVEC2(pos2, (f32*)&bSize);
         // blend the b/c corners toward the measured box
-        const f32 kBlend = 0.5f;
-        f32 nx = dim[0] * kBlend + (s.x - pos2[0] * kBlend);
-        f32 ny = (s.y + pos2[1] * kBlend) - dim[1] * kBlend;
+        f32 nx = dim[0] * 0.5f + (s.x - pos2[0] * 0.5f);
+        f32 ny = (s.y + pos2[1] * 0.5f) - dim[1] * 0.5f;
         s.x = nx + 46.0f;
         s.y = ny - 44.0f;
         c->SetTranslate(s);
@@ -1621,43 +1652,6 @@ void TagProcCalcPageLayout(void* tagProc, nw4r::lyt::TextBox* msg, nw4r::lyt::Pa
     out->SetSize(*(const nw4r::lyt::Size*)xy);
 }
 
-// Tag-writer accessor: set CharWriter::mCursorPos (+0x2C/+0x30) with the
-// same nw4r pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-// Flags declared in reverse chain order, hi = 0xFF000000 mask reused by the
-// 0x80/0xC0 checks only - the retail flag/mask colors.
-void TagWriterSetCursorPos(nw4r::ut::TextWriterBase<wchar_t>* tw, float x, float y) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DE50, 0xf9, lbl_eu_8052DE1C, tw);
-    }
-    tw->SetCursorX(x);
-    tw->SetCursorY(y);
-}
-
 // Tag-writer helper: measure a string's max line width and the font height. The string
 // is copied into a scratch buffer (memset + wcscpy), then the ORIGINAL string is
 // walked accumulating (font->GetCharWidth(c) + 2) into a running sum; when the
@@ -1671,18 +1665,13 @@ void TagMeasureTextWidth(f32* out, void* unused,
     memset(buf, 0, sizeof(buf));
     wcscpy(buf, str);
     const nw4r::ut::Font* font = textbox->GetFont();
-    f32 sum = lbl_eu_806671F0;
+    f32 sum = 0.0f;
     u32 i = 0;
     // Separate init from the same constant: retail materializes max via fmr
     // from the sum register and KEEPS the trailing `sum > max` compare (FP
     // compares are not folded). Merging the update into the loop condition
     // rotates the loop into a do-while the retail does not have.
-    f32 max = lbl_eu_806671F0;
-    // Plain (f32)(int) casts: MWCC emits the 0x4330/xoris/lfd/fsubs idiom
-    // byte-identically. Hand-building the bit pattern against
-    // lbl_eu_80667200 would name the sdata2 reloc but adds a rounding insn
-    // and shifts regalloc - the builtin is the closest byte-identical state
-    // (see TagWriterParseColonParam note / MWCC_CASES 7i).
+    f32 max = 0.0f;
     f32 height = (f32)font->GetLineFeed();
     for (;;) {
         u16 c = str[i];
@@ -1718,7 +1707,7 @@ void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
 // base-construct, then the SE-specific fields (byte at +0x834, u32 at +0x838).
 CTagProcessorSE::CTagProcessorSE() {
     field_820 = 0;
-    field_824 = lbl_eu_806671F0;
+    field_824 = 0.0f;
     field_828 = 0;
     field_82c = 0;
     field_830 = 0;
@@ -1744,7 +1733,6 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
     CTagProcessorSE* msg = (CTagProcessorSE*)tag;
     nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(paneArg);
     u16 outbuf[0x100];      // 0xF8
-    TagFlagTable flagTbl;   // 0x1C
     u32 vals[3];            // 0x10
     s16 hdr[3];             // 0x08
 
@@ -1848,13 +1836,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
             }
             return 2;
         }
-        // General path: convert v with the retail sdata2 magic idiom
-        // (seed 0x43300000 hi, v^0x80000000 lo, subtract the shared
-        // 2^52+2^31 blob) and compare in double.
-        TagConvTemp conv;
-        conv.w.hi = 0x43300000;
-        conv.w.lo = (u32)v ^ 0x80000000;
-        if ((f64)msg->field_824 < conv.d - lbl_eu_80667200) {
+        if (msg->field_824 < v) {
             if (msg->field_824 < 1.0f && msg->field_804 != 0 &&
                 member != 0)
                 member->v58(0, 0);
@@ -1879,7 +1861,14 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
         hdr[1] = h0 & 0xff;
         hdr[2] = h1 >> 8;
         if (msg->field_804 != 0 && tsrc != 0) {
-            flagTbl = lbl_eu_804FF6E0;
+            u32 flagTbl[54] = {
+                0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+                0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
+                0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A,
+                0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53,
+                0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C,
+                0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
+            };
             vals[0] = 0;
             vals[1] = 0;
             vals[2] = 0;
@@ -1887,7 +1876,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
                 s16 id = hdr[k];
                 if (id == 0xff)
                     break;
-                u32 val = flagTbl.v[id];
+                u32 val = flagTbl[id];
                 vals[k] = val;
                 if (k == 0) {
                     TagC4Obj* w = tsrc->field_C4;
@@ -2064,7 +2053,7 @@ u16* CTagCodeMakeCrystal::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
 
 // Tag-writer variant with a numeric value: uppercase the value string, parse it
 // with wcstol, store tag-param code 6 plus the value, copy the block into the
-// output buffer, and thread the r4 arg through (same family as TagWriterCode7).
+// output buffer, and thread the r4 arg through (same family as Select2's writer).
 u16* CTagCodeShop::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
@@ -2075,7 +2064,7 @@ u16* CTagCodeShop::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     return buf;
 }
 
-// Same stmw/lmw save-merge + copy-order fix as TagWriterCode7.
+// Same stmw/lmw save-merge + copy-order fix as Select2's writer.
 u16* CTagCodeExchange::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     u8* dst = (u8*)prm;
     TagParam p;
@@ -2096,7 +2085,7 @@ u16* CTagCodeTailOff::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     return (u16*)ret;
 }
 
-// Same as TagWriterCode6Value but with tag-param code 4.
+// Same as the Shop writer but with tag-param code 4.
 u16* CTagCodePresent::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
@@ -2115,7 +2104,7 @@ u16* CTagCodeQstStart::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     return (u16*)arg2;
 }
 
-// Same stmw/lmw save-merge + copy-order fix as TagWriterCode7.
+// Same stmw/lmw save-merge + copy-order fix as Select2's writer.
 u16* CTagCodeInvisible::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     u8* dst = (u8*)prm;
     TagParam p;
@@ -2124,7 +2113,7 @@ u16* CTagCodeInvisible::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     return buf;
 }
 
-// Same as TagWriterCode6Value but with tag-param code 2.
+// Same as the Shop writer but with tag-param code 2.
 u16* CTagCodeQuest::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
@@ -2139,9 +2128,7 @@ u16* CTagCodeQuest::v14(u16* buf, const wchar_t* str, TagParam* prm) {
 // SplitWStringTrim, uppercase the first token and map it to a tag index via the
 // tag-string table (offsets +0x00/+0x08/+0x14 select 0..2), then init a tag-param
 // block: when a second token exists its decimal value is parsed with wcstol and
-// converted to float (builtin s32->f32, byte-identical to retail's
-// 0x4330/xoris/lfd/fsubs magic idiom - the magic pools to a TU-local @N label; retail
-// shares it as lbl_eu_80667200, see the inline note), else the fixed f32 fallback
+// converted to float, else the fixed f32 fallback
 // constant is used. The block is copied into dst and the r4 arg is returned (family
 // idiom). tokens[16]: retail's frame places the token array at +0x28 and the
 // conversion scratch at +0x68, which a 16-pointer array reproduces.
@@ -2161,12 +2148,6 @@ u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
         WcsToUpperInPlace((u16*)tokens[1]);
         wchar_t* endptr = 0;
         long val = wcstol(tokens[1], &endptr, 10);
-        // Builtin s32->f32 conversion: byte-identical to retail's
-        // lis/xoris/stw/lfd/fsubs magic idiom. The conversion's 2^52+2^31
-        // magic constant pools to a TU-local @N label; retail shares it as
-        // the named sdata2 blob lbl_eu_80667200 (MWCC_CASES 7i - the
-        // manual union form that names it breaks the schedule with an extra
-        // fsub+frsp, so the builtin is the closest byte-identical state).
         initTagParam((u8*)&p, TagParam::TAG_PARAM_CODE_FADE, idx, (f32)val);
         copyTagParam((u8*)dst, (const u8*)&p);
     } else {
@@ -2175,41 +2156,6 @@ u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
         copyTagParam((u8*)dst, (const u8*)&q);
     }
     return (u16*)ret;
-}
-
-// Color-tag writer: split the arg string on ':', copy the name/value tables from ROM
-// (220/224-byte struct assignments - MWCC's mtctr/bdnz copy loop), match each token
-// against the name table (max 0x40 entries, null-terminated) storing the matching
-// value into the 3-slot scratch (seeded with the sdata2 color defaults), then pack the
-// scratch into a 3-u16 block <8, (b<<8)|r, (a<<8)|0xff> and return the position after
-// the block.
-u16* CTagCodeAct::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    u16* dst = buf;
-    wchar_t* str = (wchar_t*)arg;
-    TagColorOut out;
-    wchar_t* tokens[16];
-    TagColorValues values;
-    TagColorNames names;
-    int count = SplitWStringTrim((u16*)str, 0x3a, (u16**)tokens);
-    values = sTagColorValues;
-    names = lbl_eu_804FF488;
-    out.w.c1 = lbl_eu_80667188;
-    out.w.c2 = lbl_eu_8066718C;
-    for (int i = 0; i < count; i++) {
-        WcsToUpperInPlace((u16*)tokens[i]);
-        for (int j = 0; j < 0x40; j++) {
-            if (names.names[j] == 0)
-                break;
-            if (wcscmp(tokens[i], names.names[j]) == 0) {
-                out.s[i] = (s16)values.values[j];
-                break;
-            }
-        }
-    }
-    dst[0] = 8;
-    dst[1] = (u16)(((u8)out.s[0] << 8) | (u8)out.s[1]);
-    dst[2] = (u16)(((u8)out.s[2] << 8) | 0xff);
-    return dst + 3;
 }
 
 // Tag-code writer (code 7): split the arg string on '/', record each token's length,
@@ -2238,7 +2184,7 @@ u16* CTagCodeSelect2::v14(u16* dst, const wchar_t* str, TagParam* prm) {
     return dst;
 }
 
-// Tag-code writer (code 6): same shape as TagWriterCode7List but with tag code 6.
+// Tag-code writer (code 6): same shape as Select2's writer but with tag code 6.
 u16* CTagCodeSelect::v14(u16* dst, const wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim((u16*)str, 0x2f, (u16**)tokens);
@@ -2261,159 +2207,126 @@ u16* CTagCodeSelect::v14(u16* dst, const wchar_t* str, TagParam* prm) {
     return dst;
 }
 
-// Tag-writer accessor: TextWriterBase::GetWidthLimit (+0x4C) with the nw4r
-// pointer validation used across the tag-writer family - the writer must live
-// in one of the game's known memory regions (MEM1 0x80..., MEM2 0x90..., I/O
-// 0xC0/0xC1..., 0xD0..., 0xE0...), otherwise nw4r::db::Panic. The cascading
-// flag chain (each region check gated on the previous one failing) is the
-// retail shape. Two regalloc levers made it byte-identical: flags declared in
-// REVERSE chain order (retail colors validRegs2=r5 .. validMem1=r10) and the
-// 0xFF000000 mask kept in a short-lived `hi` local (only the 0x80/0xC0 checks
-// use it - retail r11) while the other masks are recomputed from tw per check
-// so they die per-condition.
-inline float TagWriterGetWidthLimit(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    // nw4r pointer validation: panic unless the writer lives in one of the
-    // known memory regions. The cascading if-chain (each check gated on the
-    // previous one failing) is the retail shape. Flags are declared in
-    // reverse chain order (retail colors validRegs2=r5 .. validMem1=r10);
-    // hi is the 0xFF000000 mask reused by the 0x80/0xC0 checks only (retail
-    // keeps it in r11); the other masks are recomputed from tw so they die
-    // per-condition.
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DBE0, 0x84, lbl_eu_8052DBAC, tw);
-    }
-    return tw->GetWidthLimit();
+// Tag-writer line layout: copy-construct a local scratch TextWriter from the active
+// one, clear its draw flags, zero its char space, scale it by 0.6, measure two adjacent
+// strings from the tag buffer (lengths are the low/high bytes of the u16 header; the
+// second string starts 2*len2 bytes in), add the max width (plus the writer's char
+// space unless bit0 of field_10 is set) to the real writer's cursor, write
+// out->field_08, advance the buffer pointer past both strings, destroy the scratch,
+// and return 2.
+inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
+    const u8* buf = (const u8*)ctx->str;
+    nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
+    u16 h = *(const u16*)buf;
+    u32 lenHi = (h >> 8) & 0xFF;
+    u8 lenLo = h;
+    const wchar_t* s2 = (const wchar_t*)(buf + 2);
+    const wchar_t* s1 = s2 + ((h >> 8) & 0xFF);
+    nw4r::ut::TextWriterBase<wchar_t> local(*tw);
+    local.SetDrawFlag(0);
+    local.SetCharSpace(0.0f);
+    f32 yscale = 0.6f * local.GetScaleV();
+    f32 xscale = local.GetScaleH();
+    local.SetScale(0.6f * xscale, yscale);
+    local.ResetWidthLimit();
+    f32 wlimit = tw->GetWidthLimit();
+    tw->ResetWidthLimit();
+    // "no leading char space" flag, materialized before the width calls
+    u32 noSpace = (ctx->flags & 1) ^ 1;
+    f32 w1 = tw->CalcStringWidth(s1, lenLo);
+    f32 w2 = local.CalcStringWidth(s2, lenHi);
+    if (w1 < w2)
+        w1 = w2;
+    f32 cs;
+    if (noSpace != 0)
+        cs = tw->GetCharSpace();
+    else
+        cs = 0.0f;
+    w1 += cs;
+    tw->SetWidthLimit(wlimit);
+    tw->MoveCursorX(w1);
+    rect->right = rect->left + w1;
+    rect->SetHeight(tw->GetFontHeight());
+    ctx->str = (const wchar_t*)(s1 + lenLo);
+    return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
-// Tag-writer accessor: TextWriterBase::SetWidthLimit (+0x4C) with the same
-// nw4r pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-// Flags declared in reverse chain order, hi = 0xFF000000 mask reused by the
-// 0x80/0xC0 checks only - the retail flag/mask colors.
-inline void TagWriterSetWidthLimit(nw4r::ut::TextWriterBase<wchar_t>* tw, float v) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DB50, 0x7b, lbl_eu_8052DB1C, tw);
-    }
-    tw->SetWidthLimit(v);
-}
+// Tag-writer two-string layout: read the <lenHi|lenLo> header, validate the
+// active writer, then copy it into a scratch writer (zero font size + char
+// space, rescaled by the sdata2 factor). The first string (lenHi chars) is
+// measured on the scratch writer; if the real writer's copy of that string
+// is wider (excess > 0), the excess is distributed as scratch char space and
+// folded into the saved cursor x. Both strings are printed at the adjusted
+// cursor (y lifted by ascent+descent), the excess is walked back off the
+// real writer's cursor twice (once per print), and the buffer pointer
+// advances past both strings. Returns 2.
+inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
+    // Long-lived locals declared up front in MWCC's callee-saved priority
+    // order (first declared -> highest register); assigned in statement order
+    // below, matching the retail allocation map (r31..r25).
+    u8 lenLo;
+    u32 savedFontSize;
+    nw4r::ut::TextWriterBase<wchar_t>* msg;
+    u8 rubyLen;
+    const u16* s1;
+    const u16* s2;
+    msg = ctx->writer;
+    f32 savedWidth = msg->GetWidthLimit();
+    msg->SetWidthLimit(3.4028235e+38f);
+    // "no leading char space" flag: re-apply the current char space when set.
+    if ((ctx->flags & 1) == 0)
+        msg->MoveCursorX(msg->GetCharSpace());
 
-// Tag-writer accessor: add to CharWriter::mCursorPos.x (+0x2C) with the same
-// nw4r pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-inline void TagWriterAdvanceCursorX(nw4r::ut::TextWriterBase<wchar_t>* tw, float v) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DED8, 0x12d, lbl_eu_8052DEA4, tw);
-    }
-    tw->MoveCursorX(v);
-}
+    const u8* buf = (const u8*)ctx->str;
+    u32 h = ((const u16*)buf)[0];
+    s1 = (const u16*)(buf + 2);
+    rubyLen = h >> 8;
+    lenLo = h & 0xFF;
+    s2 = s1 + rubyLen;
 
-// Tag-writer accessor: CharWriter::GetCursorY (+0x30) with the same pointer
-// validation as TagWriterGetWidthLimit (different Panic site/strings). Flags declared
-// in reverse chain order, hi = 0xFF000000 mask reused by the 0x80/0xC0 checks
-// only - the retail flag/mask colors.
-inline float TagWriterGetCursorY(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
+    savedFontSize = msg->GetDrawFlag();
+    f32 cursorX = msg->GetCursorX();
+    f32 cursorY = msg->GetCursorY();
+// Retail source line of the rubyLen assert (Panic line argument 288).
+#line 288
+    NW4R_ASSERT(rubyLen > 0);
+
+    nw4r::ut::TextWriterBase<wchar_t> local(*msg);
+    local.SetDrawFlag(0x300);
+    local.SetCharSpace(0.0f);
+    local.SetLineSpace(0.0f);
+    f32 yscale = 0.6f * local.GetScaleV();
+    f32 xscale = local.GetScaleH();
+    local.SetScale(0.6f * xscale, yscale);
+
+    f32 wMsg = msg->CalcStringWidth((const wchar_t*)s1, rubyLen);
+    f32 wLocal = local.CalcStringWidth((const wchar_t*)s1, rubyLen);
+    f32 excess = wMsg - wLocal;
+    if (excess > 0.0f) {
+        // Distribute the excess width across rubyLen chars: fold one char
+        // space worth into the saved cursor x and give the scratch writer
+        // the per-char share.
+        f32 share = excess / (int)rubyLen;
+        cursorX += share * 0.5f;
+        local.SetCharSpace(share);
     }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
+
+    f32 descent = local.GetFontDescent();
+    f32 height = msg->GetFontAscent() + descent;
+    local.SetCursor(cursorX, cursorY - height);
+    local.Print((const wchar_t*)s1, rubyLen);
+    if (excess < 0.0f) {
+        msg->MoveCursorX(-excess * 0.5f);
     }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
+    msg->SetDrawFlag(0x300);
+    msg->Print((const wchar_t*)s2, lenLo);
+    msg->SetDrawFlag(savedFontSize);
+    if (excess < 0.0f) {
+        msg->MoveCursorX(-excess * 0.5f);
     }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DF60, 0x141, lbl_eu_8052DF2C, tw);
-    }
-    return tw->GetCursorY();
+    ctx->str = (const wchar_t*)(s2 + lenLo);
+    msg->SetWidthLimit(savedWidth);
+    return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
 // Converted to TagContext::addToCharSpace
@@ -2430,12 +2343,12 @@ u16* CTagCodeLine::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
 // and stores the result back into the char-space context. Returns 2.
 nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    f32 sp = TagWriterGetWidthLimit(tw);
-    TagWriterSetWidthLimit(tw, lbl_eu_80667260);
+    f32 sp = tw->GetWidthLimit();
+    tw->ResetWidthLimit();
     f32 w = tw->CalcStringWidth(L"──", 2);
-    TagWriterSetWidthLimit(tw, sp);
-    TagWriterAdvanceCursorX(tw, w);
-    f32 h = TagWriterGetCursorY(ctx->writer);
+    tw->SetWidthLimit(sp);
+    tw->MoveCursorX(w);
+    f32 h = ctx->writer->GetCursorY();
     rect->top = h;
     rect->right = rect->left + w;
     rect->SetHeight(tw->GetFontHeight());
@@ -2450,246 +2363,22 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4r::ut::
 // The scratch's dtor is emitted automatically at scope exit. Returns 2.
 nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    f32 x = TagWriterGetCursorX(tw);
-    f32 y = TagWriterGetCursorY(tw);
-    f32 sx = TagWriterGetScaleX(tw);
-    f32 sy = TagWriterGetScaleY(tw);
-    nw4r::ut::TextWriterBase<wchar_t> local;
-    TagWriterCopyBlock((TagCopyBlock*)&local, (const TagCopyBlock*)tw);
-    TagWriterSetFontSize(&local, 0x300);
-    TagWriterSetWidthLimit(&local, 3.4028235e+38f);
-    TagWriterSetScale(&local, 2.0f * sx, sy);
-    TagWriterSetCursorPos(&local, x, y);
+    f32 x = tw->GetCursorX();
+    f32 y = tw->GetCursorY();
+    f32 sx = tw->GetScaleH();
+    f32 sy = tw->GetScaleV();
+    nw4r::ut::TextWriterBase<wchar_t> local(*tw);
+    local.SetDrawFlag(0x300);
+    local.SetWidthLimit(3.4028235e+38f);
+    local.SetScale(2.0f * sx, sy);
+    local.SetCursor(x, y);
     local.Print(L"─", 1);
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)&local & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)&local & 0xFF800000) != 0x81000000)
-        validMem1 = false;
-    if (!validMem1 && ((u32)&local & 0xF8000000) != 0x90000000)
-        validMem2 = false;
-    if (!validMem2 && hi != 0xC0000000)
-        validIo = false;
-    if (!validIo && ((u32)&local & 0xFF800000) != 0xC1000000)
-        validIo2 = false;
-    if (!validIo2 && ((u32)&local & 0xF8000000) != 0xD0000000)
-        validRegs = false;
-    if (!validRegs && ((u32)&local & 0xFFFFC000) != 0xE0000000)
-        validRegs2 = false;
-    if (!validRegs2)
-        nw4r::db::Panic(lbl_eu_8052DCB8, 0x47, lbl_eu_8052DC84, &local);
     int fw = local.GetFont()->GetCharWidth(0x2500);
     f32 conv = (f32)(fw << 1);
-    TagWriterSetCursorPos(&local, x + conv, y);
-    f32 cx = TagWriterGetCursorX(&local);
-    bool validRegs2b = true;
-    bool validRegsb = true;
-    bool validIo2b = true;
-    bool validIob = true;
-    bool validMem2b = true;
-    bool validMem1b = true;
-    u32 hi2 = (u32)tw & 0xFF000000;
-    if (hi2 != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000)
-        validMem1b = false;
-    if (!validMem1b && ((u32)tw & 0xF8000000) != 0x90000000)
-        validMem2b = false;
-    if (!validMem2b && hi2 != 0xC0000000)
-        validIob = false;
-    if (!validIob && ((u32)tw & 0xFF800000) != 0xC1000000)
-        validIo2b = false;
-    if (!validIo2b && ((u32)tw & 0xF8000000) != 0xD0000000)
-        validRegsb = false;
-    if (!validRegsb && ((u32)tw & 0xFFFFC000) != 0xE0000000)
-        validRegs2b = false;
-    if (!validRegs2b)
-        nw4r::db::Panic(lbl_eu_8052DE94, 0x11e, lbl_eu_8052DE60, tw);
+    local.SetCursor(x + conv, y);
+    f32 cx = local.GetCursorX();
     tw->SetCursorX(cx);
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
-}
-
-// Tag-writer accessor: CharWriter::GetCursorX (+0x2C) with the same pointer
-// validation as TagWriterGetWidthLimit (different Panic site/strings). Flags declared
-// in reverse chain order, hi = 0xFF000000 mask reused by the 0x80/0xC0 checks
-// only - the retail flag/mask colors.
-inline float TagWriterGetCursorX(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DF1C, 0x13c, lbl_eu_8052DEE8, tw);
-    }
-    return tw->GetCursorX();
-}
-
-// Tag-writer accessor: CharWriter scale-x (+0x24) with the same nw4r
-// pointer validation as TagWriterGetWidthLimit (different Panic site/strings). Flags
-// declared in reverse chain order, hi = 0xFF000000 mask reused by the
-// 0x80/0xC0 checks only - the retail flag/mask colors.
-inline float TagWriterGetScaleX(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DDC8, 0xb8, lbl_eu_8052DD94, tw);
-    }
-    return tw->GetScaleH();
-}
-
-// Tag-writer accessor: CharWriter scale-y (+0x28) with the same nw4r
-// pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-inline float TagWriterGetScaleY(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DE0C, 0xbd, lbl_eu_8052DDD8, tw);
-    }
-    return tw->GetScaleV();
-}
-
-void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src) {
-    *dst = *src;
-}
-
-// Tag-writer accessor: store into TextWriterBase +0x5C (mFontSize.y region) with the
-// same nw4r pointer validation as TagWriterGetWidthLimit. This one keeps both tw and
-// value live across the Panic call, so MWCC saves r30/r31 (stmw prologue) instead of
-// just r31.
-inline void TagWriterSetFontSize(nw4r::ut::TextWriterBase<wchar_t>* tw, u32 value) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DC70, 0x8b, lbl_eu_8052DC3C, tw);
-    }
-    tw->SetDrawFlag(value);
-}
-
-// Tag-writer accessor: CharWriter scale set (+0x24/+0x28, mScale region)
-// with the same nw4r pointer validation as TagWriterGetWidthLimit (different Panic
-// site/strings).
-inline void TagWriterSetScale(nw4r::ut::TextWriterBase<wchar_t>* tw, float x, float y) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DD84, 0xab, lbl_eu_8052DD50, tw);
-    }
-    tw->SetScale(x, y);
 }
 
 // Tag-code writer (code 9): uppercase the arg string, compare it against the
@@ -2766,7 +2455,7 @@ u16* CTagCodeType::v14(u16* ret, const wchar_t* str, TagParam* dst) {
 // Tag-code writer (code 0xB): split the arg string on ':', uppercase token 0 and map
 // it to a 1..2 tag id via the tag-string table (+0xd8/+0xdc), parse token 1 as the
 // numeric value, then map token 2 through the 26-entry BDAT lookup chain (each match
-// yields BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], n)) or a wcstol
+// yields BdatGetS16ByTableKey("JNL_trustup", "trust_up", n)) or a wcstol
 // fallback. Tokens 3/4 (when present) are decimal values. Writes <0xb, (tag1<<8)|0xff,
 // val, tag2, tag3, tag4> when the split produced >= 3 tokens and returns the position
 // after the block.
@@ -2787,57 +2476,57 @@ u16* CTagCodeTrust::v14(u16* out, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)tokens[2]);
     int tag2;
     if (wcscmp(tokens[2], L"A") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 1);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 1);
     else if (wcscmp(tokens[2], L"B") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 2);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 2);
     else if (wcscmp(tokens[2], L"C") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 3);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 3);
     else if (wcscmp(tokens[2], L"D") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 4);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 4);
     else if (wcscmp(tokens[2], L"E") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 5);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 5);
     else if (wcscmp(tokens[2], L"F") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 6);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 6);
     else if (wcscmp(tokens[2], L"G") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 7);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 7);
     else if (wcscmp(tokens[2], L"H") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 8);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 8);
     else if (wcscmp(tokens[2], L"I") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 9);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 9);
     else if (wcscmp(tokens[2], L"J") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xa);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xa);
     else if (wcscmp(tokens[2], L"K") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xb);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xb);
     else if (wcscmp(tokens[2], L"L") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xc);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xc);
     else if (wcscmp(tokens[2], L"M") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xd);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xd);
     else if (wcscmp(tokens[2], L"N") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xe);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xe);
     else if (wcscmp(tokens[2], L"O") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0xf);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xf);
     else if (wcscmp(tokens[2], L"P") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x10);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x10);
     else if (wcscmp(tokens[2], L"Q") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x11);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x11);
     else if (wcscmp(tokens[2], L"R") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x12);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x12);
     else if (wcscmp(tokens[2], L"S") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x13);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x13);
     else if (wcscmp(tokens[2], L"T") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x14);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x14);
     else if (wcscmp(tokens[2], L"U") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x15);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x15);
     else if (wcscmp(tokens[2], L"V") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x16);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x16);
     else if (wcscmp(tokens[2], L"W") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x17);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x17);
     else if (wcscmp(tokens[2], L"X") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x18);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x18);
     else if (wcscmp(tokens[2], L"Y") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x19);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x19);
     else if (wcscmp(tokens[2], L"Z") == 0)
-        tag2 = BdatGetS16ByTableKey(lbl_eu_804FFC48, &lbl_eu_804FFC48[0xc], 0x1a);
+        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x1a);
     else {
         wchar_t* end2 = 0;
         tag2 = wcstol(tokens[2], &end2, 10);
@@ -2940,57 +2629,10 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeCol::CalcRect(nw4r
 // CharWriter::UpdateVertexColor, then the source pointer advances.
 // -O4,s save shape (stmw r30).
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeCol::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    // Retail keeps the context in its own callee-saved register (r31) ahead
-    // of the writer; binding it through the writer/color arg view reproduces
-    // that colouring (direct ctx-> accesses swap r30/r31, 85%).
-    nw4r::ut::CharWriter* w = ((TagColorArg*)ctx)->field_00;
-    TagColorArg* arg = (TagColorArg*)ctx;
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)w & 0xFF000000;
-    nw4r::ut::Color c = *arg->field_04;
-    if (hi != 0x80000000 && ((u32)w & 0xFF800000) != 0x81000000)
-        validMem1 = false;
-    if (!validMem1 && ((u32)w & 0xF8000000) != 0x90000000)
-        validMem2 = false;
-    if (!validMem2 && hi != 0xC0000000)
-        validIo = false;
-    if (!validIo && ((u32)w & 0xFF800000) != 0xC1000000)
-        validIo2 = false;
-    if (!validIo2 && ((u32)w & 0xF8000000) != 0xD0000000)
-        validRegs = false;
-    if (!validRegs && ((u32)w & 0xFFFFC000) != 0xE0000000)
-        validRegs2 = false;
-    if (!validRegs2)
-        nw4r::db::Panic(lbl_eu_8052DD40, 0x98, lbl_eu_8052DD0C, w);
-    c.a = w->GetTextColor().a;
-    validRegs2 = true;
-    validRegs = true;
-    validIo2 = true;
-    validIo = true;
-    validMem2 = true;
-    validMem1 = true;
-    hi = (u32)w & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)w & 0xFF800000) != 0x81000000)
-        validMem1 = false;
-    if (!validMem1 && ((u32)w & 0xF8000000) != 0x90000000)
-        validMem2 = false;
-    if (!validMem2 && hi != 0xC0000000)
-        validIo = false;
-    if (!validIo && ((u32)w & 0xFF800000) != 0xC1000000)
-        validIo2 = false;
-    if (!validIo2 && ((u32)w & 0xF8000000) != 0xD0000000)
-        validRegs = false;
-    if (!validRegs && ((u32)w & 0xFFFFC000) != 0xE0000000)
-        validRegs2 = false;
-    if (!validRegs2)
-        nw4r::db::Panic(lbl_eu_8052DCFC, 0x87, lbl_eu_8052DCC8, w);
-    w->SetTextColor(c);
-    arg->field_04++;
+    nw4r::ut::Color c = *reinterpret_cast<const nw4r::ut::Color*>(ctx->str);
+    c.a = ctx->writer->GetTextColor().a;
+    ctx->writer->SetTextColor(c);
+    ctx->str += 2;
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_DEFAULT;
 }
 
@@ -3016,269 +2658,8 @@ inline u16* CTagCodeRuby::v14(u16* dst, const wchar_t* str, TagParam* prm) {
     return dst;
 }
 
-// Tag-writer line layout: copy the active TextWriter into a local scratch writer (no
-// ctor - -ipa drops the dead __ct__ since TagWriterCopyBlock overwrites every byte),
-// zero its font-size field, scale it by the sdata2 factor, measure two adjacent
-// strings from the tag buffer (lengths are the low/high bytes of the u16 header; the
-// second string starts 2*len2 bytes in), add the max width (plus the writer's char
-// space unless bit0 of field_10 is set) to the real writer's cursor, write
-// out->field_08, advance the buffer pointer past both strings, destroy the scratch,
-// and return 2.
-inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    const u8* buf = (const u8*)ctx->str;
-    nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    u16 h = *(const u16*)buf;
-    u8 lenLo = h;
-    u32 lenHi = (h >> 8) & 0xFF;
-    const wchar_t* s2 = (const wchar_t*)(buf + 2);
-    const wchar_t* s1 = s2 + ((h >> 8) & 0xFF);
-    nw4r::ut::TextWriterBase<wchar_t> local;
-    TagWriterCopyBlock((TagCopyBlock*)&local, (const TagCopyBlock*)tw);
-    TagWriterSetFontSize(&local, 0);
-    TagWriterSetCharSpace(&local, 0.0f);
-    f32 yscale = lbl_eu_80667264 * TagWriterGetScaleY(&local);
-    f32 xscale = TagWriterGetScaleX(&local);
-    TagWriterSetScale(&local, lbl_eu_80667264 * xscale, yscale);
-    TagWriterSetWidthLimit(&local, lbl_eu_80667260);
-    f32 wlimit = TagWriterGetWidthLimit(tw);
-    TagWriterSetWidthLimit(tw, lbl_eu_80667260);
-    // "no leading char space" flag, materialized before the width calls
-    u32 noSpace = (ctx->flags & 1) ^ 1;
-    f32 w1 = tw->CalcStringWidth(s1, lenLo);
-    f32 w2 = local.CalcStringWidth(s2, lenHi);
-    if (w1 < w2)
-        w1 = w2;
-    f32 cs;
-    if (noSpace != 0)
-        cs = TagWriterGetCharSpace(tw);
-    else
-        cs = 0.0f;
-    w1 += cs;
-    TagWriterSetWidthLimit(tw, wlimit);
-    TagWriterAdvanceCursorX(tw, w1);
-    rect->right = rect->left + w1;
-    rect->SetHeight(tw->GetFontHeight());
-    ctx->str = (const wchar_t*)(s1 + lenLo);
-    return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
-}
 
-// Tag-writer accessor: TextWriterBase::SetCharSpace (+0x50) with the same
-// nw4r pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-inline void TagWriterSetCharSpace(nw4r::ut::TextWriterBase<wchar_t>* tw, float v) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DC28, 0x62, lbl_eu_8052DBF4, tw);
-    }
-    tw->SetCharSpace(v);
-}
-
-// Tag-writer accessor: TextWriterBase::GetCharSpace (+0x50) with the same
-// nw4r pointer validation as TagWriterGetWidthLimit (different Panic site/strings).
-inline float TagWriterGetCharSpace(nw4r::ut::TextWriterBase<wchar_t>* tw) {
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-    u32 hi = (u32)tw & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)tw & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)tw & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)tw & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)tw & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)tw & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DB98, 0x6c, lbl_eu_8052DB64, tw);
-    }
-    return tw->GetCharSpace();
-}
-
-// Tag-writer two-string layout: read the <lenHi|lenLo> header, validate the
-// active writer, then copy it into a scratch writer (zero font size + char
-// space, rescaled by the sdata2 factor). The first string (lenHi chars) is
-// measured on the scratch writer; if the real writer's copy of that string
-// is wider (excess > 0), the excess is distributed as scratch char space and
-// folded into the saved cursor x. Both strings are printed at the adjusted
-// cursor (y lifted by ascent+descent), the excess is walked back off the
-// real writer's cursor twice (once per print), and the buffer pointer
-// advances past both strings. Returns 2.
-inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    // Long-lived locals declared up front in MWCC's callee-saved priority
-    // order (first declared -> highest register); assigned in statement order
-    // below, matching the retail allocation map (r31..r25).
-    u8 lenLo;
-    u32 savedFontSize;
-    nw4r::ut::TextWriterBase<wchar_t>* msg;
-    u8 lenHi;
-    const u16* s1;
-    const u16* s2;
-    msg = ctx->writer;
-    f32 savedWidth = TagWriterGetWidthLimit(msg);
-    TagWriterSetWidthLimit(msg, 3.4028235e+38f);
-    // "no leading char space" flag: re-apply the current char space when set.
-    if ((ctx->flags & 1) == 0)
-        TagWriterAdvanceCursorX(msg, TagWriterGetCharSpace(msg));
-
-    // Validation-flag scratch: initialized before the header decode so the
-    // allocator pins them to the low volatile window (retail r4..r9).
-    bool validRegs2 = true;
-    bool validRegs = true;
-    bool validIo2 = true;
-    bool validIo = true;
-    bool validMem2 = true;
-    bool validMem1 = true;
-
-    const u8* buf = (const u8*)ctx->str;
-    u32 h = ((const u16*)buf)[0];
-    s1 = (const u16*)(buf + 2);
-    lenHi = h >> 8;
-    lenLo = h & 0xFF;
-    s2 = s1 + lenHi;
-
-    u32 hi = (u32)msg & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)msg & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)msg & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)msg & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)msg & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)msg & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DB08, 0x90, lbl_eu_8052DAD4, msg);
-    }
-
-    savedFontSize = msg->GetDrawFlag();
-    f32 cursorX = TagWriterGetCursorX(msg);
-    f32 cursorY = TagWriterGetCursorY(msg);
-    if (lenHi == 0) {
-        nw4r::db::Panic(&lbl_eu_804FFC48[0x27], 0x120,
-                        &lbl_eu_804FFC48[0x15]);
-    }
-
-    nw4r::ut::TextWriterBase<wchar_t> local;
-    TagWriterCopyBlock((TagCopyBlock*)&local, (TagCopyBlock*)msg);
-    TagWriterSetFontSize(&local, 0x300);
-    TagWriterSetCharSpace(&local, 0.0f);
-
-    validRegs2 = true;
-    validRegs = true;
-    validIo2 = true;
-    validIo = true;
-    validMem2 = true;
-    validMem1 = true;
-    hi = (u32)&local & 0xFF000000;
-    if (hi != 0x80000000 && ((u32)&local & 0xFF800000) != 0x81000000) {
-        validMem1 = false;
-    }
-    if (!validMem1 && ((u32)&local & 0xF8000000) != 0x90000000) {
-        validMem2 = false;
-    }
-    if (!validMem2 && hi != 0xC0000000) {
-        validIo = false;
-    }
-    if (!validIo && ((u32)&local & 0xFF800000) != 0xC1000000) {
-        validIo2 = false;
-    }
-    if (!validIo2 && ((u32)&local & 0xF8000000) != 0xD0000000) {
-        validRegs = false;
-    }
-    if (!validRegs && ((u32)&local & 0xFFFFC000) != 0xE0000000) {
-        validRegs2 = false;
-    }
-    if (!validRegs2) {
-        nw4r::db::Panic(lbl_eu_8052DAC0, 0x5d, lbl_eu_8052DA8C, &local);
-    }
-
-    local.SetDrawFlag(0);
-    f32 yscale = 0.6f * TagWriterGetScaleY(&local);
-    f32 xscale = TagWriterGetScaleX(&local);
-    TagWriterSetScale(&local, 0.6f * xscale, yscale);
-
-    f32 wMsg = msg->CalcStringWidth((const wchar_t*)s1, lenHi);
-    f32 wLocal = local.CalcStringWidth((const wchar_t*)s1, lenHi);
-    f32 excess = wMsg - wLocal;
-    if (excess > 0.0f) {
-        // Distribute the excess width across lenHi chars: fold one char
-        // space worth into the saved cursor x and give the scratch writer
-        // the per-char share. int->float via the retail magic-constant idiom.
-        // The union carries the int->float conversion bits directly, so
-        // the subtract stays a float operation rather than a library call.
-        TagConvTemp conv;
-        conv.w.lo = (u32)lenHi ^ 0x80000000;
-        conv.w.hi = 0x43300000;
-        f32 lenF = (f32)(conv.d - lbl_eu_80667200);
-        f32 share = excess / lenF;
-        cursorX += share * 0.5f;
-        TagWriterSetCharSpace(&local, share);
-    }
-
-    f32 descent = local.GetFontDescent();
-    f32 height = msg->GetFontAscent() + descent;
-    TagWriterSetCursorPos(&local, cursorX, cursorY - height);
-    local.Print((const wchar_t*)s1, lenHi);
-    if (excess < 0.0f) {
-        TagWriterAdvanceCursorX(msg, -excess * 0.5f);
-    }
-    TagWriterSetFontSize(msg, 0x300);
-    msg->Print((const wchar_t*)s2, lenLo);
-    TagWriterSetFontSize(msg, savedFontSize);
-    if (excess < 0.0f) {
-        TagWriterAdvanceCursorX(msg, -excess * 0.5f);
-    }
-    ctx->str = (const wchar_t*)(s2 + lenLo);
-    TagWriterSetWidthLimit(msg, savedWidth);
-    return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
-}
-
-// Tag-code writer (code 4): same shape as TagWriterCode9Switch, but the first match
+// Tag-code writer (code 4): same shape as the Mouth writer, but the first match
 // selects -1 and the second selects 0 (strings at +0x17e / +0x186).
 inline u16* CTagCodeDel::v14(u16* dst, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);

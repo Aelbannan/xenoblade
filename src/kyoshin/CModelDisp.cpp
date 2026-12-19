@@ -60,8 +60,8 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
     // Both .sdata2 floats are loaded into registers up front, then stored
     // after the flag-byte initialisation (retail load/store grouping).
     mFadeState = FADE_STATE_IDLE;
-    mDisplayAlpha = lbl_eu_806681E8;
-    mFadeOutTimer = lbl_eu_806681EC;
+    mDisplayAlpha = 1.0f;
+    mFadeOutTimer = 0.0f;
     mDoneFlag = 1;
 
     for (u8 i = 0; i < 3; i++) {
@@ -138,27 +138,37 @@ void ModelDispStartFadeIn(CModelDisp* disp) {
     }
 }
 
-// Advances mFadeOutTimer by lbl_eu_806681E8 each call. When it reaches
-// lbl_eu_806681F4, decrements mDisplayAlpha by lbl_eu_806681F8 (clamped to
-// lbl_eu_806681EC) and calls each sub-object's vmethod (+0x48).
+// Retail 0x801FBFD8: fetches the pose block for this display's init param,
+// builds two vec3 temps with writeVec3f, applies them to the pose via
+// ScnCamPointAt, then runs the fade-in state (ModelDispUpdateSlots).
+// optimize_for_size gives the retail _savegpr_29/_restgpr_29 helper frame
+// (-O4,p would emit individual stw/lwz pairs).
+#pragma push
+#pragma optimize_for_size on
+void ModelDispInitPoseSlots(CModelDisp* disp) {
+    f32 vecB[3]; // sp+0x14 in retail
+    f32 vecA[3]; // sp+0x08 in retail
+    // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
+    // pointer live across calls; the SECOND dest flows straight into arg3.
+    f32* pVecA;
+    CScnItemCamera* pose = disp->mInitParam->findCamera(-1);
+    f32* pVecB;
+    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], 0.0f, 1.0f, 0.0f));
+    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], 0.0f, 1.5f, 5.0f));
+    ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
+    ModelDispUpdateSlots(disp);
+}
+#pragma pop
+
+// Advances mFadeOutTimer by 1.0f each call. When it reaches
+// 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
+// 0.0f) and calls each sub-object's vmethod (+0x48).
 __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
-    // Inline .sdata2 constants give the retail f-register assignment:
-    // increment -> f1, threshold -> f0, timer -> f2.
-    f32 t = self->mFadeOutTimer + lbl_eu_806681E8;
-    self->mFadeOutTimer = t;
-    if (t >= lbl_eu_806681F4) {
-        // Named locals color in declaration order (f0, f1, f2):
-        // floor -> f0, dec -> f1, cur -> f2; cur is assigned before dec so
-        // the alpha load emits first (retail order).
-        f32 floorV = lbl_eu_806681EC;
-        f32 dec;
-        f32 cur;
-        cur = self->mDisplayAlpha;
-        dec = lbl_eu_806681F8;
-        f32 a = cur - dec;
-        self->mDisplayAlpha = a;
-        if (a < floorV) {
-            self->mDisplayAlpha = floorV;
+    self->mFadeOutTimer += 1.0f;
+    if (self->mFadeOutTimer >= 5.0f) {
+        self->mDisplayAlpha -= 0.2f;
+        if (self->mDisplayAlpha < 0.0f) {
+            self->mDisplayAlpha = 0.0f;
             self->mFadeState = CModelDisp::FADE_STATE_ACTIVE;
             self->mDoneFlag = 1;
         }
@@ -187,10 +197,10 @@ CModelDisp::~CModelDisp() {
 // value); once past it, clamps and calls each active slot's vmethod (+0x48)
 // with the current alpha.
 __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
-    self->mDisplayAlpha += lbl_eu_806681F8;
+    self->mDisplayAlpha += 0.2f;
     // lhs/right order matters for MWCC's fcmpo operand allocation
-    if (self->mDisplayAlpha > lbl_eu_806681E8) {
-        self->mDisplayAlpha = lbl_eu_806681E8;
+    if (self->mDisplayAlpha > 1.0f) {
+        self->mDisplayAlpha = 1.0f;
         self->mFadeState = CModelDisp::FADE_STATE_IDLE;
         self->mDoneFlag = 1;
     }
@@ -222,7 +232,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
     names[1] = *src++;
     names[2] = *src++;
     for (u8 i = 0; i < 3; i++) {
-        CActParamHolder* h = (CActParamHolder*)((u8*)self + i * 0xFF0 + 8);
+        CActParamHolder* h = (CActParamHolder*)&self->mSubs[i];
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(names[i], 0);
         if (holder.get()->mObjList.mCount == 0) {
@@ -299,9 +309,9 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             ((CDispHolderWordView*)h)->flags18 &= ~0x100;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
             // Per-slot color triple (f1 differs when the weapon id is 6).
-            f32 f0 = lbl_eu_806681EC;
-            f32 f1 = lbl_eu_806681EC;
-            f32 f2 = lbl_eu_806681EC;
+            f32 f0 = 0.0f;
+            f32 f1 = 0.0f;
+            f32 f2 = 0.0f;
             switch (i) {
             case 0:
                 f0 = -0.7f;
@@ -328,13 +338,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     break;
                 }
             }
-            // 4-element buffer (retail frame reserves 0x10 bytes here; only
-            // the RGB triple is stored).
-            f32 vec[4];
-            vec[0] = f0;
-            vec[1] = f1;
-            vec[2] = f2;
-            setAnimSubPos((CActParamAnim*)&h->actParam, (const CActParamAnimData3*)vec);
+            setAnimSubPos((CActParamAnim*)&h->actParam, (const CActParamAnimData3*)&ml::CVec3(f0, f1, f2));
             ((CDispHolderWordView*)h)->flags18 |= 0x160;
             ((CDispHolderWordView*)h)->owner10 = self;
             ((CDispHolderWordView*)h)->owner40 = self;
@@ -364,8 +368,8 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
+                        h->actParams[j].field378 = j;
                         ap = &h->actParams[j];
-                        ap->field378 = j;
                         AnimGame_SetStateFlags(ap);
                         ap->attachAnimObj(mp, h->unk_55C, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
                         startAnimSlot(ap, 1, 0, -1, 0);
@@ -385,28 +389,6 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             ModelDispTeardownSlot(self, h);
         }
     }
-}
-#pragma pop
-
-// Retail 0x801FBFD8: fetches the pose block for this display's init param,
-// builds two vec3 temps with writeVec3f, applies them to the pose via
-// ScnCamPointAt, then runs the fade-in state (ModelDispUpdateSlots).
-// optimize_for_size gives the retail _savegpr_29/_restgpr_29 helper frame
-// (-O4,p would emit individual stw/lwz pairs).
-#pragma push
-#pragma optimize_for_size on
-void ModelDispInitPoseSlots(CModelDisp* disp) {
-    f32 vecB[3]; // sp+0x14 in retail
-    f32 vecA[3]; // sp+0x08 in retail
-    // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
-    // pointer live across calls; the SECOND dest flows straight into arg3.
-    f32* pVecA;
-    CScnItemCamera* pose = disp->mInitParam->findCamera(-1);
-    f32* pVecB;
-    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], lbl_eu_806681EC, lbl_eu_806681E8, lbl_eu_806681EC));
-    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], lbl_eu_806681EC, lbl_eu_806681F0, lbl_eu_806681F4));
-    ScnCamPointAt(pose, lbl_eu_806681EC, pVecB, pVecA);
-    ModelDispUpdateSlots(disp);
 }
 #pragma pop
 

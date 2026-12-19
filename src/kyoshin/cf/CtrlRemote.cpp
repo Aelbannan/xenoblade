@@ -857,17 +857,10 @@ void cf::CtrlRemote::menuBattleSweep()
     if (actionSrc == NULL) {
         // No action source: gate the 0x4000 range purely on the vf37 words.
         if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) != 0) {
-            int keep = 1;
-            if ((getActivePad()->mTurboPressButtonFlags & PAD_MASK(8)) == 0) {
-                if ((getActivePad()->mTurboPressButtonFlags & PAD_MASK(9)) == 0) {
-                    keep = 0;
-                }
-            }
-            if (cf::CfGameManager::isClassicController(-1) == 0 && keep == 0) {
-                keep = 1;
-                if ((getActivePad()->mLongHoldButtonFlags & PAD_MASK(7)) == 0) {
-                    keep = 0;
-                }
+            int keep = (getActivePad()->mTurboPressButtonFlags & PAD_MASK(8)) != 0 ||
+                       (getActivePad()->mTurboPressButtonFlags & PAD_MASK(9)) != 0;
+            if (cf::CfGameManager::isClassicController(-1) == 0) {
+                keep = keep || (getActivePad()->mLongHoldButtonFlags & PAD_MASK(7)) != 0;
             }
             if (keep != 0 && player()->mSubObj38->hasAnyFlags(0x4000) == 0) {
                 flag31 = 1;
@@ -1275,13 +1268,15 @@ void cf::CtrlRemote::artsWindowDispatch()
 {
     // Declaration order drives MWCC's saved-GPR assignment
     // (fd=r26, sub=r27, bmFlag=r28, mode=r29 in retail).
+    CtrlRemoteSub374View* obj374;
+    u32 chainId;
+    u8* gaugeBase;
     int bmFlag;
     CtrlSub3ED4Remote* sub;
     Fd44State* fd;
     int mode;
     u32 mask;
     cf::CVisionSub* ea;
-    CtrlRemoteSub374View* obj374;
     s32 page;
     u32 gateVal;
 
@@ -1419,9 +1414,9 @@ void cf::CtrlRemote::artsWindowDispatch()
             return;
         }
         {
-            u8* gaugeBase =
+            gaugeBase =
                 (u8*)cf::CBattleManager::getInstance() + 0x219c;
-            u32 chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
+            chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
             if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
                     (cf::CfObjectActor*)player(), (cf::CfObjectActor*)obj374, chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);

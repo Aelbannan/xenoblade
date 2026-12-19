@@ -62710,7 +62710,7 @@
       "unit": "kyoshin/cf/CtrlObjectParam",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "STRUCTURAL",
+      "status": "HIGH_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8009e1cc",
@@ -62725,7 +62725,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/cf/CtrlObjectParam.cpp",
       "source_present": true,
-      "instruction_match": 67.294,
+      "instruction_match": 91.255,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {
@@ -65682,7 +65682,7 @@
       "unit": "kyoshin/code_800A3B24",
       "required_level": "EQUIVALENT_MATCH",
       "workflow_status": "ACTIVE",
-      "status": "COMPILES",
+      "status": "CODE_MATCH",
       "origin": "symbols.txt",
       "called_functions": [],
       "unresolved_called_functions": [],
@@ -65692,7 +65692,7 @@
       "abi_helper_calls": [],
       "source": "src/kyoshin/code_800A3B24.cpp",
       "source_present": true,
-      "instruction_match": 0.0,
+      "instruction_match": 99.434,
       "equivalence_status": "inconclusive_smt_disabled"
     },
     {

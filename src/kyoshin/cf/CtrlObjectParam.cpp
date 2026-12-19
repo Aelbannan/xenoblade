@@ -288,10 +288,10 @@ u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
 
 
 void cf::CtrlObjectParamEntry::removeEquipSlot(u32 index) {
-    // Remove the equip-slot entry: resolve the item instance, run the impl's
-    // 0x10 hook, then clear the two s16 fields and resync the owner state.
+    // Remove the equip-slot entry: resolve/clear the item, then resync owner state.
+    const s16* items = this->equip.items;
     void* inst = 0;
-    if (this->equip.items[index] > -1) {
+    if (items[index] > -1) {
         inst = CItem_kindPtr(index > 4 ? 2 : index + 4, this->equip.items[index]);
     }
     if (inst != 0) {

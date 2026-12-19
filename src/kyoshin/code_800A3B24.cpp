@@ -170,21 +170,7 @@ bool VecMath_IsTurnLeftXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec
 
 extern "C" void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t) {
     // Linear interpolation: out = a + (b - a) * t.
-    // The nw4r VEC3Sub/Scale/Add PS kernels emit the retail psq_l/ps_sub/
-    // ps_muls0/ps_add sequences; each result is copied out via set(), and the
-    // final *out = res is a struct copy (lwz/stw).
-    ml::CVec3 res;
-    ml::CVec3 scaled;
-    ml::CVec3 diff;
-    ml::CVec3 t1;
-    ml::CVec3 t2;
-    ml::CVec3 t3;
-    nw4r::math::VEC3Sub(t1, b, a);
-    diff.set(t1);
-    nw4r::math::VEC3Scale(t2, diff, t);
-    scaled.set(t2);
-    nw4r::math::VEC3Add(t3, a, scaled);
-    res.set(t3);
+    ml::CVec3 res = a + (b - a) * t;
     *out = res;
 }
 

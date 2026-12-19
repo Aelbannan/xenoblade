@@ -437,12 +437,11 @@ void cf::CfGimmickLock::Activate() {
             field_78->mFieldB0 = this;
             field_78->CfObject_setMoveHeadAngle(field_10.y);
             if (mCollider.kind - 3 <= 1) {
-                f32 diff = mCollider.extents[1] - mCollider.extents[2];
-                ml::CVec3 vec;
-                vec.z = mCollider.extents[3] / 30.0f;
-                vec.y = diff * 0.5f / 30.0f;
-                vec.x = mCollider.extents[0] / 30.0f;
-                field_78->CfObject_setMoveTargetVec(&vec);
+                ml::CVec3 vec(
+                    mCollider.extents[0] / 30.0f,
+                    (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
+                    mCollider.extents[3] / 30.0f);
+                field_78->CfObject_setMoveTargetVec(&field_04);
                 field_78->setChild34Sc_(&vec);
             } else {
                 field_78->CfObject_setMoveTargetVec(&field_04);
@@ -462,17 +461,13 @@ void cf::CfGimmickLock::Activate() {
         cf::CfObjectEff* mgr = field_78;
         if (mgr != 0) {
             if (mCollider.kind - 3 <= 1) {
-                f32 diff = mCollider.extents[1] - mCollider.extents[2];
-                ml::CVec3 vec;
-                vec.z = mCollider.extents[3] / 30.0f;
-                vec.y = diff * 0.5f / 30.0f;
-                vec.x = mCollider.extents[0] / 30.0f;
+                ml::CVec3 vec(
+                    mCollider.extents[0] / 30.0f,
+                    (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
+                    mCollider.extents[3] / 30.0f);
                 mgr->setChild34Sc_(&vec);
-            } else if (mCollider.kind - 1 <= 1) {
-                mgr->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
             } else {
-                // Out-of-range placement: skip the tail update entirely.
-                return;
+                mgr->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
             }
         }
     }

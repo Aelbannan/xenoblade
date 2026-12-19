@@ -576,15 +576,11 @@ void CLibCriMoviePlay::OnPauseTrigger(bool pause) {
 // Main update loop - processes movie playback state
 // ============================================================================
 void CLibCriMoviePlay::wkUpdate() {
-    const char* str;
-    const char* table = "\x92\xe2\x8e\x7e\x92\x86\x00\x8d\xc4\x90\xb6\x8f\x80\x94\xf5\x92\x86\x00\x8d\xc4\x90\xb6\x92\x86\x00\x8d\xc4\x90\xb6\x8f\x49\x97\xb9\x00\x83\x47\x83\x89\x81\x5b\x94\xad\x90\xb6\x00\x00\x00\x00\x00\x00\x00";
     bool hasActive = false;
     MovieEntry* entry = &mEntries[0];
     u32 i;
-    volatile u32 statusLen;
-    char statusBuf[0x40];
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++, entry++) {
         if (entry->mPlyHandle == nullptr) {
             // Entry not in use - free its saved texture buffers under the
             // memory-manager lock.
@@ -615,41 +611,28 @@ void CLibCriMoviePlay::wkUpdate() {
         int volume = mwPlyGetOutVol(entry->mPlyHandle);
 
         // Build status string for debug
-        statusLen = 0;
-        statusBuf[0] = '\0';
-
+        FixStr<0x40> status(true);
         switch (entry->mPlaybackState) {
         case 0:
-            str = table;
-            statusLen = strlen(str);
-            strcpy(statusBuf, str);
+            status = "\x92\xe2\x8e\x7e\x92\x86";
             break;
         case 1:
-            str = table + 7;
-            statusLen = strlen(str);
-            strcpy(statusBuf, str);
+            status = "\x8d\xc4\x90\xb6\x8f\x80\x94\xf5\x92\x86";
             hasActive = true;
             break;
         case 2:
-            str = table + 0x12;
-            statusLen = strlen(str);
-            strcpy(statusBuf, str);
+            status = "\x8d\xc4\x90\xb6\x92\x86";
             break;
         case 3:
-            str = table + 0x19;
-            statusLen = strlen(str);
-            strcpy(statusBuf, str);
+            status = "\x8d\xc4\x90\xb6\x8f\x49\x97\xb9";
             break;
         case 4:
-            str = table + 0x22;
-            statusLen = strlen(str);
-            strcpy(statusBuf, str);
+            status = "\x83\x47\x83\x89\x81\x5b\x94\xad\x90\xb6";
             break;
         }
 
         // Mute while a flow event is active (-960 selected via mask)
-        bool flowActive = CWorkControl::hasFlow();
-        mwPlySetOutVol(entry->mPlyHandle, flowActive ? -960 : 0);
+        mwPlySetOutVol(entry->mPlyHandle, CWorkControl::hasFlow() ? -960 : 0);
     }
 
     mPlaybackState = hasActive;
@@ -731,39 +714,34 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
 // (constant 0x220 offset per stage with the stride addi hoisted above cmpl).
 
 void CLibCriMoviePlay::stopMovie(int id) {
-        MovieEntry* entry;
-
-        if (sInstance == nullptr) {
-            return;
-        }
-
-        if ((u32)id + 0x10000 == 0xFFFF) {
-            entry = nullptr;
-        } else {
-            entry = &sInstance->mEntries[0];
-            if (entry->mPlayerId == (u32)id) goto stop;
-            if (entry[1].mPlayerId == (u32)id) {
-                entry++;
-                goto stop;
-            }
-            entry++;
-            if (entry[1].mPlayerId == (u32)id) {
-                entry++;
-                goto stop;
-            }
-            entry++;
-            if (entry[1].mPlayerId == (u32)id) {
-                entry++;
-                goto stop;
-            }
-            entry = nullptr;
-        }
-stop:
-        if (entry != nullptr) {
-            mwPlyStop(entry->mPlyHandle);
-            CLibCriMoviePlay::releaseMovieEntry(entry, 0);
-        }
+    if (sInstance == nullptr) {
+        return;
     }
+
+    MovieEntry* entry;
+    do {
+        if (sInstance == nullptr) {
+            entry = nullptr;
+            break;
+        }
+        if ((u32)id == 0xFFFFFFFFu) {
+            entry = nullptr;
+            break;
+        }
+        entry = sInstance->mEntries;
+        for (int i = 0; i < 4; i++, entry++) {
+            if (entry->mPlayerId == (u32)id) {
+                goto found;
+            }
+        }
+        entry = nullptr;
+    } while (0);
+found:
+    if (entry != nullptr) {
+        mwPlyStop(entry->mPlyHandle);
+        CLibCriMoviePlay::releaseMovieEntry(entry, 0);
+    }
+}
 
     void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
         if (sInstance == nullptr) return;

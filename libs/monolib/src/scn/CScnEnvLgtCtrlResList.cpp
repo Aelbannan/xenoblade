@@ -383,11 +383,12 @@ void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
         if (fog.ptr() != NULL) {
             fog.ptr()->type = GX_FOG_NONE;
         }
+        GXColor colParam = col;
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_8056EC60, 0x63, lbl_eu_8056EC40);
         }
         if (fog.ptr() != NULL) {
-            fog.ptr()->color = col;
+            fog.ptr()->color = colParam;
         }
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_8056EC30, 0x4b, lbl_eu_8056EC10);
@@ -473,19 +474,6 @@ void scnLgtScaleLgtRing(CScnEnvLgtCtrlResList* self, float f) {
     }
 }
 
-// distance-style walk over the light-item ring; taking the iterators by
-// value reproduces retail's four frame-spilled cursor slots.
-static inline u32 LgtRingDistance(
-    reslist<IScnEnvCtl*>::iterator last,
-    reslist<IScnEnvCtl*>::iterator first) {
-    u32 n = 0;
-    while (first != last) {
-        ++first;
-        n++;
-    }
-    return n;
-}
-
 // scnLgtCreateEnvController (us-804c5cfc): create a new env-light controller through the
 // 'STGL' factory (scnLgtFactoryCreate) on the scene owner's handle and attach it
 // to the +0x1C node array (0xc-stride ring nodes linked into the +0x0C
@@ -512,7 +500,7 @@ extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u3
         }
     }
     scnLgtResetLightState(self);
-    if (LgtRingDistance(list->end(), list->begin()) == 1) {
+    if (list->size() == 1) {
         for (CScnEnvLgtCtrlListNode* n = self->base.mStartNodePtr->mNext;
              n != self->base.mStartNodePtr; n = n->mNext) {
             n->mItem->scnLgtToggleItemBit(1);

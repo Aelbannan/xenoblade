@@ -411,7 +411,7 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
     dir.z = v.z;
 
     bool ret;
-    if (!(v.z >= -item->mNearZ)) {
+    if (v.z >= -item->mNearZ) {
         return false;
     }
     // Materializing the return flag up front lets MWCC hoist li r3,1 above
@@ -419,9 +419,9 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
     ret = true;
 
     f32 inv = 1.0f / v.z;
+    dir.z = inv;
     dir.x = v.x * inv;
     dir.y = v.y * inv;
-    dir.z = inv;
 
     // Three plane rows (dot with the z-divided camera-space point);
     // parentheses pin MWCC's multiply/fma association to retail's.
@@ -435,12 +435,10 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
     f32 aspect = item->mAspect;
     f32 sx = aspect * CDeviceVI::getWidthScale();
     out->x = out->x / sx;
+    out->y = item->mAspect * out->y;
 
-    f32 ny = item->mAspect * out->y;
-    out->y = ny;
-
-    out->x = 0.5f * (f32)(s16)item->mOffsetX * (1.0f - out->x);
-    out->y = (f32)(s16)item->mOffsetY * 0.5f * (1.0f + out->y);
+    out->x = (1.0f + (-out->x)) * (0.5f * (f32)(s16)item->mOffsetX);
+    out->y = (1.0f + out->y) * (0.5f * (f32)(s16)item->mOffsetY);
     return ret;
 }
 

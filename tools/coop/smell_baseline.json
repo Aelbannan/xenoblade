@@ -299,7 +299,7 @@
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "goto_count": 5,
+   "goto_count": 2,
    "reinterpret_cast": 2
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {

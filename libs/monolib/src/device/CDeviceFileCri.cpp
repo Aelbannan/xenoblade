@@ -157,6 +157,17 @@ int CDeviceFileCri::getFileSize(const char* pPath, int arg1) {
     struct NameEntry {
         char nameBuf[0x80];
         int nameLen;
+        int find(const char* str, int pos) const {
+            int strLen;
+            int i = pos;
+            strLen = strlen(str);
+            for (; i < nameLen; i++) {
+                if (strncmp(nameBuf + i, str, strLen) == 0) {
+                    return i;
+                }
+            }
+            return -1;
+        }
     } name;
     DVDFileInfo fileInfo;
 
@@ -179,28 +190,8 @@ int CDeviceFileCri::getFileSize(const char* pPath, int arg1) {
         strcpy(name.nameBuf, pPath);
     }
 
-    // Declaration order drives MWCC's register assignment here: ext->r31,
-    // i->r30, extLen->r29, then the scan pointer ->r28 and cached length
-    // ->r27, matching retail.
-    const char* ext = "/";
-    int i = 0;
-    int extLen = strlen(ext);
-    char* pName = name.nameBuf;
-    int curLen = name.nameLen;
-
-    // Find the extension; the scan index becomes -1 when the whole name is
-    // scanned without a match. MWCC hoists name.nameLen for the loop and
-    // re-reads it after. The increments live in the for-clause on purpose:
-    // retail bumps only on the "no match" edge and folds the exhausted edge
-    // straight to i = -1 (a `continue` body adds a redundant second compare).
-    int c;
-    for (; i < curLen; i++, pName++) {
-        c = strncmp(pName, ext, extLen);
-        if (c == 0) break;
-    }
-    if (i >= curLen) i = -1;
-
-    if (i != -1 && i < curLen) {
+    int i = name.find("/", 0);
+    if (i != -1 && i < name.nameLen) {
         name.nameBuf[i] = '\0';
         name.nameLen = i;
     }

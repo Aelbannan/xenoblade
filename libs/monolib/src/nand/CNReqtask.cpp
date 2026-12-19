@@ -5,9 +5,9 @@
 
 #include "monolib/core/CException.hpp"
 
-static const wchar_t* sGeneralErrorMessage = L"";
-static const wchar_t* sSaveErrorMessage = L"";
-static const wchar_t* sExtraErrorMessage = L"";
+static const char* sGeneralErrorMessage = "";
+static const char* sSaveErrorMessage = "";
+static const char* sExtraErrorMessage = "";
 
 bool CNReqtask::sBusy;
 s32 CNReqtask::sResult;
@@ -194,14 +194,14 @@ void CNReqtask::error(s32 code) {
     }
 }
 
-void setGeneralNandErrorMessage(const wchar_t* msg) {
+void setGeneralNandErrorMessage(const char* msg) {
     sGeneralErrorMessage = msg;
 }
 
-void setSaveNandErrorMessage(const wchar_t* msg) {
+void setSaveNandErrorMessage(const char* msg) {
     sSaveErrorMessage = msg;
 }
 
-void setExtraNandErrorMessage(const wchar_t* msg) {
+void setExtraNandErrorMessage(const char* msg) {
     sExtraErrorMessage = msg;
 }

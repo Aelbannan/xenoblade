@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CGame.hpp"
+#include "kyoshin/CErrMes.hpp"
 #include "monolib/math.hpp"
 #include "monolib/lib.hpp"
 #include "monolib/work.hpp"
@@ -23,10 +24,6 @@ extern "C" {
     // CfPadTask.hpp -> monolib/lib.hpp.
 
 }
-const wchar_t* getErrMesText04();
-const wchar_t* getErrMesText05();
-const wchar_t* getErrMesText06();
-const wchar_t* getErrMesText07();
 
 // The retail CfPadTask.o split object carries NO data sections -- the class
 // statics live in the retail data object (split1.s .sbss / .bss) and are

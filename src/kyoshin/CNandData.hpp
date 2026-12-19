@@ -1,14 +1,13 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/CErrMes.hpp"
 #include "monolib/nand/CNBanner.hpp"
 
 // BDAT string getters for the NAND save banner title/description
 // (defined in kyoshin/CErrMes.cpp with C linkage, matching the retail
 // flat relocs -- keep extern "C" so call sites emit unmangled names).
 
-const char* getErrMesText19();
-const char* getErrMesText20();
 
 
 // Module init routine that populates the NAND save banner singleton

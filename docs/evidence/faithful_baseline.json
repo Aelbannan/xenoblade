@@ -473,7 +473,7 @@
   "main/monolib/src/coli/code_804BAE10": 52,
   "main/monolib/src/core/CArcItem": 1,
   "main/monolib/src/core/CDesktop": 3,
-  "main/monolib/src/core/CException": 37,
+  "main/monolib/src/core/CException": 26,
   "main/monolib/src/core/CPackItem": 8,
   "main/monolib/src/core/CRsrc": 14,
   "main/monolib/src/core/CSchedule": 18,

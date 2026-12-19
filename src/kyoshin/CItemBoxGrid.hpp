@@ -438,8 +438,7 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 extern "C" void func_80043E88(void*, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
-char* getErrMesText16(void);
-char* getErrMesText15(void);
+#include "kyoshin/CErrMes.hpp"
 int IsSkillItem(void*);
 // Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"

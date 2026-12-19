@@ -35,7 +35,7 @@ const char* sMenuFontPath = (const char*)&lbl_eu_80522D7C; // name-guess: "font/
 // === .sbss size=0x10 align=8 (zero-fill) ===
 CDeviceFont* spDeviceFont = 0;
 u32 sDeviceFontInitCount = 0;
-u32 spDeviceFontSharedText = 0;
+const char* spDeviceFontSharedText = 0;
 u32 sDeviceFontFrameCount = 0;
 
 // ---- CDeviceFont constructor (0x80454FB0) ----
@@ -480,14 +480,14 @@ void* CDeviceFont::getFontInfo(u32 fontId,
 // returned 0). Returns the matching provider or null. The item pointer is
 // re-read from the node at every use (retail reloads node->mItem per vtable
 // call).
-IDeviceFontInfo* CDeviceFont::findFontByDevice() {
+IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
     CDeviceFont* font = spDeviceFont;
     if (font == 0) return 0;
 
     CDeviceFontInfoListNode* node = font->mInfoList.mStartNodePtr->mNext;
     while (node != spDeviceFont->mInfoList.mStartNodePtr) {
         if (node->mItem->isStateNonZero() == 0 &&
-            node->mItem->getFlags() == (s32)this) {
+            node->mItem->getFlags() == (s32)id) {
             return (IDeviceFontInfo*)node->mItem;
         }
         node = node->mNext;
@@ -635,8 +635,6 @@ void CDeviceFont::wkRender() {
     // Convert the shared UTF-8 source into the UTF-16 render buffer.
     u32 destLen = 0x200;
     memset(lbl_eu_80657750, 0, 0x400);
-    // spDeviceFontSharedText is the shared UTF-8 source text pointer (retail passes
-    // it as the converter's src argument, not a gate flag).
     if (ENCConvertStringUtf8ToUtf16((u16*)lbl_eu_80657750, &destLen,
                                     (const u8*)spDeviceFontSharedText,
                                     (u32*)NULL) != ENC_OK) {
@@ -773,7 +771,7 @@ logout_fail:
     return false;
 }
 
-extern "C" void CDeviceFont_SetSharedText(u32 val) {
-    extern u32 spDeviceFontSharedText; // sdata2: font device config/state value
-    spDeviceFontSharedText = val;
+// Sets the UTF-8 text wkRender draws (the disc-error message).
+void CDeviceFont::setSharedText(const char* text) {
+    spDeviceFontSharedText = text;
 }

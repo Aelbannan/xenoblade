@@ -31,9 +31,9 @@ struct CFileHandleLayout {
 
 CDeviceFileCri* CDeviceFileCri::getInstance() { return sInstance; }
 
-void CDeviceFileCri::setCriFilePathA(const wchar_t* pData) { sCriFilePathA = pData; }
-void CDeviceFileCri::setCriFilePathB(const wchar_t* pData) { sCriFilePathB = pData; }
-void CDeviceFileCri::setCriFilePathC(const wchar_t* pData) { sCriFilePathC[0] = pData; }
+void CDeviceFileCri::setCriFilePathA(const char* pData) { sCriFilePathA = pData; }
+void CDeviceFileCri::setCriFilePathB(const char* pData) { sCriFilePathB = pData; }
+void CDeviceFileCri::setCriFilePathC(const char* pData) { sCriFilePathC[0] = pData; }
 
 extern "C" void sinit_80450B2C() {
     sFileCriState[0] = 0;
@@ -105,7 +105,7 @@ bool CDeviceFileCri::checkDriveStatus() {
     if (status == -1) {
         // Fatal DVD error: raise the global exception handler, then fall
         // through to the shared "keep running" tail below.
-        CException::logExceptionMessage(reinterpret_cast<const wchar_t*>("FATAL"));
+        CException::logExceptionMessage("FATAL");
     } else if (status == 6) {
         // Recoverable DVD errors: only surface the message when an exception
         // is not already pending (flag or queued EVT_EXCEPTION), then stay
@@ -765,7 +765,7 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
 
     mRetryCounter++;
     if (mRetryCounter < maxRetries) {
-        ((CException*)sCriFilePathC[0])->setGlobalMessage();
+        CException::setGlobalMessage(sCriFilePathC[0]);
         return false;
     }
     
@@ -786,9 +786,9 @@ void CDeviceFileCri::onException() {
 
 // ===== Data owned by this TU =====
 // [.sdata] 0x806636C8-0x806636D8: the fatal-message string pointers.
-extern "C" const wchar_t* sCriFilePathA = L"";
-extern "C" const wchar_t* sCriFilePathB = L"";
-extern "C" const wchar_t* sCriFilePathC[2] = { L"", NULL };
+extern "C" const char* sCriFilePathA = "";
+extern "C" const char* sCriFilePathB = "";
+extern "C" const char* sCriFilePathC[2] = { "", NULL };
 
 // [.bss] 0x806576C8-0x80657B50 (0x488 = 1160B): file-cri state block.
 u8 sFileCriState[136];

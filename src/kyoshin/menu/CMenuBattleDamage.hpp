@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
+#include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
@@ -245,9 +246,6 @@ void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
 
 
 }
-const char* getErrMesText12();
-const char* getErrMesText13();
-const char* getErrMesText14();
 
 // C++-linkage imports (retail symbols are the Itanium-mangled forms).
 void* findObjectById(int id);  // findObjectById__Fi

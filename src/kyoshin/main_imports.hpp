@@ -21,7 +21,6 @@ extern "C" {
 
 // Device path/flag helpers (plain symbols exported by monolib device TUs).
 void func_eu_804520B0(const void* p);
-void CDeviceFont_SetSharedText(const wchar_t* msg);
 
 // §17.6 asm backend reference - mangled CDesktop::entryTable bl target
 // (defined as a member in libs/monolib/src/core/CDesktop.hpp).
@@ -30,12 +29,6 @@ void CDeviceFont_SetSharedText(const wchar_t* msg);
 const char* getErrMesLangTable0();
 const char* getErrMesLangTable1();
 const char* getErrMesLangTable2();
-const wchar_t* getErrMesText01();
-const wchar_t* getErrMesText02();
-const wchar_t* getErrMesText03();
-const wchar_t* getErrMesText08();
-const wchar_t* getErrMesText09();
-const wchar_t* getErrMesText10();
 void touchErrMesEntry();
 
 // Data imports - at global scope plain extern is sufficient (no mangling).

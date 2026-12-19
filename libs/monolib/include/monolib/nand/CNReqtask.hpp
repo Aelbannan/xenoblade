@@ -44,6 +44,6 @@ private:
     static void callback(s32 result, NANDCommandBlock* block);
 };
 
-void setGeneralNandErrorMessage(const wchar_t* msg);
-void setSaveNandErrorMessage(const wchar_t* msg);
-void setExtraNandErrorMessage(const wchar_t* msg);
+void setGeneralNandErrorMessage(const char* msg);
+void setSaveNandErrorMessage(const char* msg);
+void setExtraNandErrorMessage(const char* msg);

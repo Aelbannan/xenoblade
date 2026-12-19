@@ -17,6 +17,9 @@
 #include <revolution/enc/encunicode.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <cstring>
+#include <cwchar>
+#include <revolution/MTX.h>
+#include <revolution/GX.h>
 #include <new>
 
 extern "C" {
@@ -26,11 +29,14 @@ extern "C" {
     // Initializer-list calls use that real constructor.
     // No C-linkage constructor import remains.
     extern u32 sExceptionDrawCount;
+    extern wchar_t sExceptionMessageBuffer[0x200];
     
     // Shared exception strings/data and external helpers.
 
     // Imports whose retail prototype still needs an out-of-scope fix.
-    nw4r::ut::TextWriterBase<wchar_t>* findFontByDevice__11CDeviceFontFv(u32 index);
+    // CDeviceFont::getFontInfo takes only the font id (retail never sets r4);
+    // the shared declaration still carries a layout parameter.
+    IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 id);
     // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
     // The stack object uses the real declarations.
     //
@@ -40,9 +46,6 @@ extern "C" {
     // SetupGX is a CharWriter member (nw4r/ut/ut_CharWriter.h).
     // TextWriterBase::Print is declared by nw4r/ut/ut_TextWriterBase.h.
     CMsgParamEntry* getMessageQueueSlot__10CExceptionFv(CMsgParamRing<8>* ring, u32 value);
-    void drawExceptionText__10CExceptionFv(const wchar_t* message);
-    void setWriterCursor__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer, f32 x, f32 y, f32 z);
-    void printExceptionMessage__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer, const wchar_t* text);
 
     // CDevice::getException() is declared in CDevice.hpp.
 
@@ -116,7 +119,7 @@ bool CException::isFadedIn() {
 }
 
 // Static factory function
-CException* CException::createException(CWorkThread* pThread, const wchar_t* message,
+CException* CException::createException(CWorkThread* pThread, const char* message,
                                       u32 value) {
     CException* exception;
     if (CLibHbm::isHbmActive()) {
@@ -257,41 +260,182 @@ void CException::wkRender() {
     if (mAnimState >= 1 && (mFlags & 1) != 0) {
         return;
     }
-    drawExceptionText__10CExceptionFv(static_cast<const wchar_t*>(mMessage));
+    drawExceptionText(mMessage);
 }
 
-// Main exception text renderer.
-extern "C" void drawExceptionText__10CExceptionFv(const wchar_t* message) {
-    nw4r::ut::TextWriterBase<wchar_t>* writer = findFontByDevice__11CDeviceFontFv(0);
-    writer->SetupGX();
-    setWriterCursor__10CExceptionFv(writer, lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480);
-    printExceptionMessage__10CExceptionFv(writer, message);
-}
+// Fatal-error screen text. `message` is UTF-8: it is converted into the
+// UTF-16 line buffer, then drawn centred one line at a time ('&' ends a line,
+// '%' ends a line and makes the following lines blink). Every line gets a
+// black one-pixel shadow pass before the fading grey text.
+void CException::drawExceptionText(const char* message) {
+    if (spExceptionInstance == nullptr) {
+        return;
+    }
+    u32 len = 0x200;
+    memset(sExceptionMessageBuffer, 0, sizeof(sExceptionMessageBuffer));
+    if (ENCConvertStringUtf8ToUtf16(reinterpret_cast<u16*>(sExceptionMessageBuffer), &len,
+                                    reinterpret_cast<const u8*>(message), nullptr) != ENC_OK) {
+        return;
+    }
+    sExceptionDrawCount++;
 
-// Set the nw4r TextWriter font pointer.
-extern "C" void setWriterFont__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
-                                              const nw4r::ut::Font* font) {
-    writer->SetFont(*font);
-}
+    bool smallFont = CDeviceFont::findFontByDevice(0) != nullptr;
+    bool largeFont = false;
+    if (CDeviceFont::findFontByDevice(1) != nullptr &&
+        CDeviceFont::findFontByDevice(1)->getFont() != nullptr) {
+        largeFont = true;
+    }
+    if (largeFont && smallFont) {
+        smallFont = false;
+    }
 
-// RGBA setter
-extern "C" void setExceptionColor__10CExceptionFv(u8* buffer, u8 r, u8 g, u8 b, u8 a) {
-    buffer[0] = r;
-    buffer[1] = g;
-    buffer[2] = b;
-    buffer[3] = a;
-}
+    f32 alpha = 1.0f;
+    if (!CLibHbm::isHbmControlInitialized()) {
+        spExceptionInstance->mFrameCounter++;
+    }
+    CException* exception = spExceptionInstance;
+    if (exception->mFrameCounter >= CDeviceVI::getTargetFramerate() * 4) {
+        exception->mFrameCounter = 0;
+    } else if (spExceptionInstance->mFrameCounter >= CDeviceVI::getTargetFramerate() * 3) {
+        f32 rate = CDeviceVI::getTargetFramerate();
+        alpha = 0.5f + 0.5f * ((f32)(spExceptionInstance->mFrameCounter - CDeviceVI::getTargetFramerate() * 3) / rate);
+    } else if (spExceptionInstance->mFrameCounter >= CDeviceVI::getTargetFramerate() * 2) {
+        f32 rate = CDeviceVI::getTargetFramerate();
+        alpha = 1.0f - 0.5f * ((f32)(spExceptionInstance->mFrameCounter - CDeviceVI::getTargetFramerate() * 2) / rate);
+    }
+    if (alpha < 0.5f) {
+        alpha = 0.5f;
+    } else if (alpha > 1.0f) {
+        alpha = 1.0f;
+    }
 
-// Set a TextWriter cursor position.
-extern "C" void setWriterCursor__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
-                                                 f32 x, f32 y, f32 z) {
-    writer->SetCursor(x, y, z);
-}
+    if (!largeFont && !smallFont) {
+        return;
+    }
+    if (sExceptionState == 0) {
+        sExceptionState = 2;
+    }
+    if (sExceptionState != 2) {
+        return;
+    }
 
-// Print a wide string through a TextWriter.
-extern "C" void printExceptionMessage__10CExceptionFv(nw4r::ut::TextWriterBase<wchar_t>* writer,
-                                                       const wchar_t* text) {
-    writer->Print(text);
+    nw4r::ut::TextWriterBase<wchar_t> writer;
+    writer.SetupGX();
+    writer.SetDrawFlag(0x110);
+    writer.SetScale(1.0f, 1.2658228f);
+    writer.SetCharSpace(2.0f);
+    if (smallFont) {
+        writer.SetCharSpace(1.0f);
+        writer.SetScale(0.8f, 1.0126582f);
+        if (getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(0)->getFont() == nullptr) {
+            return;
+        }
+        writer.SetFont(*getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(0)->getFont());
+    } else {
+        writer.SetFont(*getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1)->getFont());
+    }
+
+    f32 width;
+    f32 centerX = 0.5f * CDeviceVI::getRenderModeObj()->fbWidth;
+    f32 centerY = 0.5f * CDeviceVI::getRenderModeObj()->efbHeight;
+    writer.SetupGX();
+    Mtx44 mtx;
+    PSMTXIdentity(mtx);
+    GXLoadPosMtxImm(mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    width = CDeviceVI::getRenderModeObj()->fbWidth;
+    C_MTXOrtho(mtx, 0.0f, CDeviceVI::getRenderModeObj()->efbHeight, 0.0f, width, 0.0f, -16777216.0f);
+    GXSetProjection(mtx, GX_ORTHOGRAPHIC);
+
+    int lineCount = 0;
+    const wchar_t* p = sExceptionMessageBuffer;
+    for (;;) {
+        const wchar_t* sep = p;
+        for (;;) {
+            if (*sep == L'&') {
+                break;
+            }
+            if (*sep == L'%') {
+                break;
+            }
+            if (*sep == 0) {
+                sep = nullptr;
+                break;
+            }
+            sep++;
+        }
+        p = sep == nullptr ? nullptr : sep + 1;
+        if (p == nullptr) {
+            break;
+        }
+        lineCount++;
+    }
+
+    wchar_t line[256];
+    const wchar_t* cur = sExceptionMessageBuffer;
+    u32 lineIdx;
+    bool blink = false;
+    lineIdx = 0;
+    f32 y = centerY - lineCount * 28 / 2;
+    for (;;) {
+        line[0] = 0;
+        const wchar_t* end = cur;
+        int lineLen = 0;
+        for (;;) {
+            if (*end == L'&') {
+                break;
+            }
+            if (*end == L'%') {
+                blink = true;
+                break;
+            }
+            if (*end == 0) {
+                end = nullptr;
+                break;
+            }
+            end++;
+            lineLen++;
+        }
+        if (end == nullptr) {
+            wcscpy(line, cur);
+            cur = nullptr;
+        } else {
+            wcsncpy(line, cur, ((u32)end - (u32)cur) / 2);
+            line[((u32)end - (u32)cur) / 2] = 0;
+            cur = end + 1;
+        }
+        if (lineLen <= 1) {
+            writer.SetScale(0.8f, 1.0126582f);
+        }
+        if (!blink || (blink && ((sExceptionDrawCount >> 7) & 1) == lineIdx)) {
+            writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
+            writer.SetCursor(centerX - 1.0f, y - 1.0f, -1.0f);
+            writer.Print(line);
+            writer.SetCursor(1.0f + centerX, y - 1.0f, -1.0f);
+            writer.Print(line);
+            writer.SetCursor(centerX - 1.0f, 1.0f + y, -1.0f);
+            writer.Print(line);
+            writer.SetCursor(1.0f + centerX, 1.0f + y, -1.0f);
+            writer.Print(line);
+            f32 grey = 255.0f * alpha;
+            writer.SetTextColor(nw4r::ut::Color(grey, grey, grey, 255));
+            writer.SetCursor(centerX, y, 0.0f);
+            writer.Print(line);
+            if (!smallFont) {
+                writer.SetCursor(centerX, y, 0.0f);
+                writer.Print(line);
+                writer.SetCursor(centerX, y, 0.0f);
+                writer.Print(line);
+            }
+        }
+        if (cur == nullptr) {
+            break;
+        }
+        if (!blink) {
+            y += 28.0f;
+        }
+        lineIdx++;
+    }
 }
 
 // Login setup
@@ -352,15 +496,14 @@ bool CException::wkStandbyLogout() {
 }
 
 // Infinite render loop
-void CException::logExceptionMessage(const wchar_t* message) {
+void CException::logExceptionMessage(const char* message) {
     int index = 0;
     while (index < (int)sExceptionCount) {
         IException* exception = sRegisteredExceptions[index];
         exception->onException();
         index++;
     }
-    // Retail tests only the first byte of the wide string.
-    if (message == nullptr || *reinterpret_cast<const char*>(message) == 0 ||
+    if (message == nullptr || *message == 0 ||
         CDeviceVI::getInstance() == nullptr) {
         for (;;) {}
     }
@@ -369,7 +512,7 @@ void CException::logExceptionMessage(const wchar_t* message) {
     for (;;) {
         CDeviceVI::endFrame();
         CDeviceVI::beginFrame();
-        drawExceptionText__10CExceptionFv(message);
+        drawExceptionText(message);
     }
 }
 
@@ -393,10 +536,10 @@ void CException::RemoveFromGlobalArray(IException* pException) {
     }
 }
 
-// Store this to global
-void CException::setGlobalMessage() {
+// Replace the message the active exception screen shows.
+void CException::setGlobalMessage(const char* message) {
     if (spExceptionInstance != nullptr) {
-        spExceptionInstance->mMessage = this;
+        spExceptionInstance->mMessage = message;
     }
 }
 
@@ -412,7 +555,7 @@ void CException::setGlobalMessage() {
 // [.bss] 0x80657B50-0x80657FD8 (0x488, align 8): exception array + work buffer.
 extern "C" {
 IException* sRegisteredExceptions[16];   // 0x40
-u8   sExceptionMessageBuffer[0x400];  // name-guess: UTF-16 conversion destination in drawExceptionText (0x8045C1D8-0x8045C204)
+wchar_t sExceptionMessageBuffer[0x200];  // UTF-16 conversion of the message drawn by drawExceptionText
 u32  lbl_eu_80657F90[8];           // 0x20
 u32  lbl_eu_80657FB0[3];           // 0xC
 u32  lbl_eu_80657FBC[3];           // 0xC
@@ -423,6 +566,6 @@ u32  lbl_eu_80657FC8[4];           // 0x10
 extern "C" {
 CException* spExceptionInstance;       // 0x0
 u32  sExceptionCount;              // 0x4
-u32  sExceptionState;              // 0x8
+s32  sExceptionState;              // 0x8
 u32  sExceptionDrawCount;          // name-guess: incremented after message conversion (0x8045C218), bit 7 read at 0x8045C7A0
 }

@@ -6052,3 +6052,45 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
 - `ResetWidthLimit()` calls `SetWidthLimit(FLT_MAX)` instead of writing the member directly. With that, plus defining CTagCodeRuby's inline `CalcRect`/`Process` before CTagCodeLine, the weak-copy text order and the `@STRING@` pool order in CTagProcessor match retail.
 - `$N` numbering: each new header inline costs one ID in every TU that includes ut.h. snd_SoundPlayer's `__arraydtor$6103` becomes `$6106`, so detail_SortPriorityList (✓→◇, name only) is allowed as lost. The base numbering already differs from retail in most TUs (snd_SoundSystem 9146 vs retail 9154, lyt_window 5490 vs 5521). Our snd headers include the `nw4r/ut.h` umbrella, so the old exact hit was a coincidence of composition. Fixing it properly means per-header ut includes in snd (ss shows specific ut headers).
 - CException: the retail functions `setWriterFont`/`setExceptionColor`/`setWriterCursor`/`printExceptionMessage__10CExceptionFv` are really the weak out-of-line copies of `CharWriter::SetFont`, a Color helper, `CharWriter::SetCursor(f32,f32,f32)` and `TextWriterBase<wchar_t>::Print(const wchar_t*)`, emitted after their first caller, drawExceptionText (0x7F0 in retail; ours is still a stub). That is the next CException TU.
+
+## 2026-12-20 CEXWEAK (monolib/core/CException)
+
+- Four "CException" functions were the TU's weak copies of nw4r inlines (retail keeps the first copy in
+  link order): `setWriterFont`→`CharWriter::SetFont`, `setExceptionColor`→`ut::Color(int,int,int,int)`,
+  `setWriterCursor`→`CharWriter::SetCursor(fff)`, `printExceptionMessage`→`TextWriterBase<wchar_t>::Print(const wchar_t*)`.
+  The wrappers are gone and the compiler emits the copies from the real headers.
+- `drawExceptionText` is `static void drawExceptionText(const char* message)` (UTF-8 → UTF-16 through
+  `ENCConvertStringUtf8ToUtf16` into a `wchar_t[0x200]` buffer). It is now written as real source: the
+  TextWriterBase writer, the line-separator scan helpers and a single Mtx44. It is size-exact
+  (0x7F0, 99.70%). What's left is only colouring: `exception` sits in r28 where retail has r29, and
+  centerX in f27 where retail has f30. The oracle says centerX needs a number above the statement temp
+  of `y += 28.0f`, which no declaration order can give. Parked.
+- `CDeviceFont::findFontByDevice(u32 id)` is static and takes an id (retail compares getFlags()
+  against r3). Retail callers of `getFontInfo` never set r4, so its real signature is a single
+  `getFontInfo(u32)`. That rename has ~68 callers, several in menu files that hold the other session's
+  unledgered edits, so it waits until those land. CException declares the current two-arg mangled
+  name as an interim.
+- Follow-up TU: retail passes the exception message as `const char*` (UTF-8). The
+  createException/logExceptionMessage callers still use `const wchar_t*`.
+- The CException split overflow (0x40) and the extab mismatch were already in the baseline:
+  createException is +0x14, wkStandbyLogin -0x30, and there is an extra weak `CMsgParamEntry::operator=`.
+
+## 2026-12-20 ERRMSG (exception/error message strings are UTF-8 `const char*`)
+
+- Every error-screen message is a UTF-8 `const char*`: it comes from a code_mes bdat "name" cell, and
+  CException::drawExceptionText converts it with ENCConvertStringUtf8ToUtf16. The old `const wchar_t*`
+  spelling forced `reinterpret_cast<const char*>` at each use. Retyped:
+  - CException::createException, logExceptionMessage and mMessage;
+  - CException::setGlobalMessage, now `static (const char*)` (it was a member called through a
+    `(CException*)` cast on the message pointer);
+  - CGame::registerControllerErrorEntry;
+  - CDeviceFileCri::setCriFilePathA/B/C and sCriFilePath*;
+  - the CNReqtask set*NandErrorMessage setters and statics;
+  - CDeviceFont_SetSharedText, now CDeviceFont::setSharedText(const char*).
+  Renamed (all regions) to the matching mangled names.
+- CErrMes getErrMesTextNN return `const char*` through one shared `getErrMesText(row)` inline
+  (the u32→pointer cell conversion lives there, behind a reviewed ceiling raise). Their declarations
+  now live only in CErrMes.hpp. Removed duplicates: main_imports.hpp, CfPadTask.cpp, CNandData.hpp,
+  CMenuBattleDamage.hpp, CItemBoxGrid.hpp and CEquipItemBox.hpp.
+- Still open: CMenuGetItemMulti.cpp keeps a local `char* getErrMesText15/16()` declaration. The other
+  session has unledgered edits in that file, so it waits.

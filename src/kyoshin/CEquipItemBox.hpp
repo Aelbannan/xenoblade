@@ -420,9 +420,7 @@ struct CEquipItemBoxF32Record {
 };
 extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-scale record copied by calcEIBCountKey
 
-// Item-name string providers (CErrMes TU, current hint/error strings).
-char* getErrMesText16(void);
-char* getErrMesText15(void);
+#include "kyoshin/CErrMes.hpp"
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).
 // Page-slot word-table accessors used by the grid-cursor scans.
 extern "C" u16 ArrayGet12(const u16*, u8);

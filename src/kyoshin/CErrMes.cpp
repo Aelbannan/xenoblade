@@ -35,79 +35,42 @@ void loadErrMesTable() {
 
 void touchErrMesEntry() { CBdat::getEntry(6); }
 
-// Error-screen bdat string getters: forward the column index to the shared
-// bdat helper (bdat data from sErrMesBdatData, column "name").
-void getErrMesText02() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 2);
+// Error-screen message N: the UTF-8 "name" cell of row N of the code_mes table.
+static inline const char* getErrMesText(s32 index) {
+    return reinterpret_cast<const char*>(getBdatStringColumnValue(sErrMesBdatData, "name", index));
 }
 
-void getErrMesText03() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 3);
-}
+const char* getErrMesText02() { return getErrMesText(2); }
 
-void getErrMesText04() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 4);
-}
+const char* getErrMesText03() { return getErrMesText(3); }
 
-void getErrMesText05() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 5);
-}
+const char* getErrMesText04() { return getErrMesText(4); }
 
-void getErrMesText06() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 6);
-}
+const char* getErrMesText05() { return getErrMesText(5); }
 
-void getErrMesText07() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 7);
-}
+const char* getErrMesText06() { return getErrMesText(6); }
 
-void getErrMesText08() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 8);
-}
+const char* getErrMesText07() { return getErrMesText(7); }
 
+const char* getErrMesText08() { return getErrMesText(8); }
 
+const char* getErrMesText09() { return getErrMesText(9); }
 
+const char* getErrMesText10() { return getErrMesText(10); }
 
+const char* getErrMesText12() { return getErrMesText(12); }
 
+const char* getErrMesText13() { return getErrMesText(13); }
 
+const char* getErrMesText14() { return getErrMesText(14); }
 
+const char* getErrMesText15() { return getErrMesText(15); }
 
+const char* getErrMesText16() { return getErrMesText(16); }
 
-void getErrMesText09() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 9);
-}
+const char* getErrMesText19() { return getErrMesText(19); }
 
-void getErrMesText10() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 10);
-}
-
-void getErrMesText12() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 12);
-}
-
-void getErrMesText13() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 13);
-}
-
-void getErrMesText14() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 14);
-}
-
-void getErrMesText15() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 15);
-}
-
-void getErrMesText16() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 16);
-}
-
-void getErrMesText19() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 19);
-}
-
-void getErrMesText20() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 20);
-}
+const char* getErrMesText20() { return getErrMesText(20); }
 
 // name-guess: retail table has no real name in any region symbols.txt.
 ErrMesLangEntry* sErrMesLangTable0[8] = { (ErrMesLangEntry*)"ime/jp1", (ErrMesLangEntry*)"ime/en2", (ErrMesLangEntry*)"ime/en3", (ErrMesLangEntry*)"ime/en4", (ErrMesLangEntry*)"ime/en5", (ErrMesLangEntry*)"ime/en6", (ErrMesLangEntry*)"ime/en7" };
@@ -164,6 +127,4 @@ extern "C" void setErrMesLanguage(s32 lang) {
     }
 }
 
-void getErrMesText01() {
-    getBdatStringColumnValue(sErrMesBdatData, "name", 1);
-}
+const char* getErrMesText01() { return getErrMesText(1); }

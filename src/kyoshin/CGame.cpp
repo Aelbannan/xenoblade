@@ -281,10 +281,10 @@ void CGame::GameMain() {
 // Register an exception entry for a controller-related error (e.g. disconnect).
 // Creates a CException attached to the CGame work thread if the game is in a
 // state that can handle it (not in a no-event state, no existing exception lock).
-// @param message  Wide-character error description
+// @param message  UTF-8 error description
 // @param handler  Callback interface invoked during exception retry
 // @param param    Opaque parameter forwarded to the handler
-void CGame::registerControllerErrorEntry(const wchar_t* message, IGameException* handler, u32 param) {
+void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 param) {
     if (spInstance != nullptr && CTaskGame::isFlag01Set() == nullptr && !spInstance->isNoEvent()) {
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {

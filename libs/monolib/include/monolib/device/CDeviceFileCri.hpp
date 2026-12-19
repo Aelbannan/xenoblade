@@ -41,9 +41,9 @@ public:
     bool advanceSector();
     bool copyTail();
 
-    static void setCriFilePathA(const wchar_t*);
-    static void setCriFilePathB(const wchar_t*);
-    static void setCriFilePathC(const wchar_t*);
+    static void setCriFilePathA(const char*);
+    static void setCriFilePathB(const char*);
+    static void setCriFilePathC(const char*);
 
 private:
     CDeviceFileJobReadDvd* getFirstCDeviceFileJobReadDvd();
@@ -66,9 +66,9 @@ private:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
 
-    extern const wchar_t* sCriFilePathA;
-    extern const wchar_t* sCriFilePathB;
-    extern const wchar_t* sCriFilePathC[2];
+    extern const char* sCriFilePathA;
+    extern const char* sCriFilePathB;
+    extern const char* sCriFilePathC[2];
     extern u8 sFileCriState[];
 }
 int DevFile_GetByteA9();

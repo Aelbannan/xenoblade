@@ -30,7 +30,7 @@ public:
     virtual ~CException();
     
     bool isFadedIn();
-    static CException* createException(CWorkThread* pThread, const wchar_t* message, u32 r5);
+    static CException* createException(CWorkThread* pThread, const char* message, u32 r5);
     CException* validateExceptionType();
     void* getMessageQueueSlot(u32 r4);
     virtual void wkRender();
@@ -38,10 +38,10 @@ public:
     virtual bool wkStandbyLogout();
     static void AddToGlobalArray(IException* pException);
     static void RemoveFromGlobalArray(IException* pException);
-    void setGlobalMessage();
+    static void setGlobalMessage(const char* message);
     // Renders every registered exception, then shows `message` forever
     // (halts outright when there is no message or no display).
-    static void logExceptionMessage(const wchar_t* message);
+    static void logExceptionMessage(const char* message);
 
     static CException* convertToException(CWorkThread* pThread){
          CException* exception;
@@ -61,7 +61,7 @@ public:
 
     //0x0-0x1EC: CProc
     s32 mExceptionCode;          //0x1EC
-    const void* mMessage;        //0x1F0
+    const char* mMessage;        //0x1F0
     float mAlphaStep;            //0x1F4
     float mAlpha;                //0x1F8
     s32 mAnimState;              //0x1FC
@@ -72,13 +72,13 @@ public:
     u8 mFlag210;                 //0x210
     u8 pad211[3];                //0x211
     u32 mMaxExceptions;          //0x214
-    void drawExceptionText();
+    static void drawExceptionText(const char* message);
 };
 
 // Global exception bookkeeping, defined in CException.cpp.
 extern "C" {
 extern CException* spExceptionInstance;
 extern u32 sExceptionCount;
-extern u32 sExceptionState;
+extern s32 sExceptionState;
 extern IException* sRegisteredExceptions[16];
 }

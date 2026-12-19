@@ -181,7 +181,7 @@ int main(){
     CWorkSystemPack::SavePkhFilenamesArrayPtr(sPkhFilenames);
     CActParamData::initParamStatics();
     CLibHbm::setHbmActiveFlag(true);
-    CDeviceFont_SetSharedText(getErrMesText03());
+    CDeviceFont::setSharedText(getErrMesText03());
     CWorkRoot::run();
     touchErrMesEntry();
 }

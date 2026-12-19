@@ -1357,6 +1357,8 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
     if (cf::CfGameManager::isSceneLoading() != 0) {
         return;
     }
+    u32 w0;
+    const u32* src;
     bool flag1;
     if (seq->field_0x5C & 0x8) {
         EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(seq->field_0xC4);
@@ -1368,8 +1370,8 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* seq) {
             gmScene->startFade(0,
                           ml::CCol4::black);
         }
-        const u32* src = &sUpdateSequenceCallbacks0[0];
-        u32 w0 = *src++;
+        src = &sUpdateSequenceCallbacks0[0];
+        w0 = *src++;
         seq->field_0x40 = *src++;
         seq->field_0x3C = w0;
         seq->field_0x44 = *src++;

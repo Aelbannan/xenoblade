@@ -982,11 +982,12 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
 
         u16 width;
         u16 height;
-        nw4r::g3d::ResFile parent = tex.GetParent();
-        nw4r::g3d::ResPltt pltt = parent.GetResPltt(plttName);
+        nw4r::g3d::ResPltt pltt = tex.GetParent().GetResPltt(plttName);
         tex.GetTexObjCIParam(&imgData, &width, &height, &ciFmt, &minLod,
                              &maxLod, &mipmap);
 
+        u16 numEntries;
+        GXTlutFmt plttFmt;
         // C14X2 entries use the 0x10-entry TLUT slot.
         u32 tlutName = 0;
         if (ciFmt == (GXCITexFmt)0xA) {
@@ -999,12 +1000,12 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
             nw4r::db::Panic(lbl_eu_8052CF6C, 0x2A, lbl_eu_8052CF50, lbl_eu_80661EA8,
                             sMpfRefTag2);
         }
-        u16 numEntries = pltt.ref().numEntries;
+        numEntries = pltt.ref().numEntries;
         if (pltt.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_8052CF6C, 0x2A, lbl_eu_8052CF50, lbl_eu_80661EA8,
                             sMpfRefTag2);
         }
-        GXTlutFmt plttFmt = pltt.ref().fmt;
+        plttFmt = pltt.ref().fmt;
         if (pltt.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_8052CF3C, 0x2A, lbl_eu_8052CF20, lbl_eu_80661EA8,
                             sMpfRefTag1);

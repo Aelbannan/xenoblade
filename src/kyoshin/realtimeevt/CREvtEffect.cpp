@@ -384,21 +384,21 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
             getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
                 &lbl_eu_80503800[0], &handle, 0);
 
-        mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
-            simSetLeafDist7B0((CScnItemModel*)mModel, 1.0f);
-            ((CLibLayoutModel*)mModel)->mFlags |= 4;
+            mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
+            simSetLeafDist7B0((CScnItemModel*)mModel, 0.0f);
+            ((CScnItemModel*)mModel)->flags7A8 |= 4;
 
             // Bind the three anim nodes by name.
-            mNodeB4 = ((void* (*)(CLibLayoutModel*, const char*))((void**)((CLibLayoutModel*)mModel)->vtable)[15])((CLibLayoutModel*)mModel, effAtr);
-            mNodeB8 = ((void* (*)(CLibLayoutModel*, const char*))((void**)((CLibLayoutModel*)mModel)->vtable)[15])((CLibLayoutModel*)mModel, eff);
-            mNodeBC = ((void* (*)(CLibLayoutModel*, const char*))((void**)((CLibLayoutModel*)mModel)->vtable)[15])((CLibLayoutModel*)mModel, effTgt);
+            mNodeB4 = ((CScnItemModel*)mModel)->vfunc3C(effAtr);
+            mNodeB8 = ((CScnItemModel*)mModel)->vfunc3C(eff);
+            mNodeBC = ((CScnItemModel*)mModel)->vfunc3C(effTgt);
 
             // Cache the anim node ids; retail keeps the model in a register
             // across all three calls.
-            CLibLayoutModel* animModel = (CLibLayoutModel*)mModel;
-            mNodeIdC0 = ((s32 (*)(CLibLayoutModel*, const char*))((void**)animModel->vtable)[17])(animModel, eff);
-            mNodeIdC4 = ((s32 (*)(CLibLayoutModel*, const char*))((void**)animModel->vtable)[17])(animModel, effAtr);
-            mNodeIdC8 = ((s32 (*)(CLibLayoutModel*, const char*))((void**)animModel->vtable)[17])(animModel, effTgt);
+            CScnItemModel* animModel = (CScnItemModel*)mModel;
+            mNodeIdC0 = animModel->vfunc44(eff);
+            mNodeIdC4 = animModel->vfunc44(effAtr);
+            mNodeIdC8 = animModel->vfunc44(effTgt);
 
             simSetFlag2000Chain(mModel, 1);
         }

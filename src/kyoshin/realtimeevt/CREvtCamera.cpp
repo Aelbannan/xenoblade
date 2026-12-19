@@ -17,7 +17,7 @@ extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
 
     u32 REvtCam_IsTaskListEmpty();
-    u8 REvtCam_GetFieldA5Flag();
+    u32 REvtCam_GetFieldA5Flag();
     u32 REvtCam_IsField98Set();
     u32 REvtCam_IsMode2B0Eq1();
     u32 REvtCam_IsMode2B0Eq2();
@@ -311,7 +311,7 @@ u32 REvtCam_IsTaskListEmpty() {
 // ============================================================================
 // REvtCam_GetFieldA5Flag (0x80181D50, size 0xC)
 // ============================================================================
-u8 REvtCam_GetFieldA5Flag() {
+u32 REvtCam_GetFieldA5Flag() {
     return CREvtCamera::sInstance->mFieldA5;
 }
 

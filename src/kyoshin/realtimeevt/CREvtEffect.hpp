@@ -127,7 +127,7 @@ struct ChrAnmResult;
 extern "C" u32 EvtSeqResolveListEntryAddr(int idx);
 void* EvtSeqFindEventByNameData(void* ptr);
 extern "C" u32 EvtSeqIsSlotIndexFour();
-extern "C" unsigned char REvtCam_GetFieldA5Flag();
+extern "C" u32 REvtCam_GetFieldA5Flag();
 extern "C" int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out);
 
 // Effect system

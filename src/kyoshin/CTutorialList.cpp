@@ -71,34 +71,31 @@ CTutorialIdTable::~CTutorialIdTable() {}
 void CTutorialIdTable::Rebuild(u16 target, int filter) {
     if (sTutorialListBdatData == 0) return;
     mCount = 0;
-    int i;
-    int j;
-    int id;
     void* table = sTutorialListBdatData;
+    int id;
     int total = Bdat_GetMaxRow_B1EC(table);
+    int cat = filter - 1;
     for (id = 1; id <= total; id++) {
         if (CtrlRemote_TouchBitByArg(id + 0x333f) == 0) continue;
         if (filter != 0 &&
-            BdatGetU8Direct(table, "type_cat", id) != filter - 1)
+            cat != BdatGetU8Direct(table, "type_cat", id))
             continue;
         mIds[mCount++] = id;
     }
     // Bubble-sort ascending by each entry's "order" column; stop as soon as
     // a full pass performs no swap.
-    for (i = 0; i < mCount; i++) {
+    for (int i = 0; i < mCount; i++) {
         int swapped = 0;
-        for (j = 0; j < (int)(mCount - 1 - i); j++) {
-            u16* p = &mIds[j];
+        for (int j = 0; j < (int)(mCount - 1 - i); j++) {
             u16 a = mIds[j];
-            u16 b = p[1];
+            u16 b = mIds[j + 1];
             u8 oa = BdatGetU8Direct(table, "order", a);
             u8 ob = BdatGetU8Direct(table, "order", b);
             if (oa > ob) {
                 swapped = 1;
-                const u16 x = p[1] ^ p[0];
-                const u16 nb = p[1] ^ x;
-                p[1] = nb;
-                p[0] = x ^ nb;
+                mIds[j] ^= mIds[j + 1];
+                mIds[j + 1] ^= mIds[j];
+                mIds[j] ^= mIds[j + 1];
             }
         }
         if (swapped == 0) break;
@@ -115,9 +112,8 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
         mSelRow = pos >= 10 ? 9 : pos;
         // Retail assigns the raw split then clamps negatives with a second
         // store (sth before the extsh. sign test).
-        s16 base = pos - 9;
-        mScrollBase = base;
-        if (base < 0) {
+        mScrollBase = pos - 9;
+        if ((s16)(pos - 9) < 0) {
             mScrollBase = 0;
         }
     }

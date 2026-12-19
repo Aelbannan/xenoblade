@@ -589,6 +589,21 @@ extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* artsInfo) {
         }                                                                        \
     } while (0)
 
+static void updateSubCursorPos(CMainMenu* menu) {
+    char buf[0x20];
+    sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
+    nw4r::lyt::Pane* pane1 =
+        menu->field_0x7C->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* pane2 =
+        menu->field_0x7C->GetRootPane()->FindPaneByName("nul_proportion", true);
+    nw4r::math::VEC3 vec;
+    ScalePaneWorldPos(&vec, pane1, pane2,
+                  menu->field_0x7C->GetRootPane());
+    menu->mSubCur.setRootPaneTranslate(&vec);
+}
+
+static void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7);
+
 // Per-frame main-menu input handler (state 2): scroll the main cursor,
 // open the selected sub-screen, or cancel back to the exit state.
 void CMainMenu::dispatchState() {
@@ -722,21 +737,7 @@ void CMainMenu::dispatchState() {
             playUISound(0x6b);
             return;
         case 1: {
-            // Retail: first three entries on, rest off (0x16c is OFF).
-            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            showSubBasePanes(menu, true, false, false, false, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -747,21 +748,7 @@ void CMainMenu::dispatchState() {
             return;
         }
         case 2: {
-            // Retail: 0x16c+0x17a on (page-2 pair), rest off.
-            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            showSubBasePanes(menu, false, true, false, false, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -772,21 +759,7 @@ void CMainMenu::dispatchState() {
             return;
         }
         case 4: {
-            // Retail: 0x188..0x1b2 on (four), rest off.
-            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            showSubBasePanes(menu, false, false, true, false, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -797,21 +770,7 @@ void CMainMenu::dispatchState() {
             return;
         }
         case 5: {
-            // Retail: 0x1c0+0x1ce on, rest off.
-            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 0, true);
+            showSubBasePanes(menu, false, false, false, true, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -822,21 +781,7 @@ void CMainMenu::dispatchState() {
             return;
         }
         case 6: {
-            // Retail: last three on (0x1dc..0x1f8); all FindPane recurse=true.
-            MENU_SET_PANE_FLAG(menu, "pic_base02_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base02_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base03_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_03", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base05_04", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_01", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base06_02", 0, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_01", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_02", 1, true);
-            MENU_SET_PANE_FLAG(menu, "pic_base07_03", 1, true);
+            showSubBasePanes(menu, false, false, false, false, true);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x8C, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
             menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -909,24 +854,11 @@ void CMainMenu::advanceIdle() {
         }
         if (cond != 0) idx = 0x16;
     }
-    char buf[0x20];
-    sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
-    // First two lookups go through the root-pane virtual; the fourth argument
-    // of ScalePaneWorldPos is the layout's raw +0x10 root pointer (no dispatch).
-    // Declaration order nudges MWCC's callee-saved coloring.
-    nw4r::lyt::Pane* pane1;
-    nw4r::lyt::Pane* pane2;
-    nw4r::lyt::Pane* root = *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10);
-    pane1 = root->FindPaneByName(buf, true);
-    pane2 = root->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 vec;
-    // Fourth argument reloads the raw root pointer (no dispatch).
-    ScalePaneWorldPos(&vec, pane1, pane2,
-                  *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
-    menu->mSubCur.setRootPaneTranslate(&vec);
+    updateSubCursorPos(menu);
     if (idx > 0) {
+        char* s2;
         char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
-        char* s2 = BdatTouchStringCell("MNU_main", "help", idx);
+        s2 = BdatTouchStringCell("MNU_main", "help", idx);
         LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
         LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
     } else {
@@ -936,6 +868,23 @@ void CMainMenu::advanceIdle() {
     menu->mMainCur.SetVisible(0);
     menu->mSubCur.SetVisible(1);
     menu->field_0xE0 = 6;
+}
+
+static inline void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7) {
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base02_01", true)->SetVisible(b2);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base02_02", true)->SetVisible(b2);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base02_03", true)->SetVisible(b2);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base03_01", true)->SetVisible(b3);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base03_02", true)->SetVisible(b3);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base05_01", true)->SetVisible(b5);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base05_02", true)->SetVisible(b5);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base05_03", true)->SetVisible(b5);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base05_04", true)->SetVisible(b5);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base06_01", true)->SetVisible(b6);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base06_02", true)->SetVisible(b6);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base07_01", true)->SetVisible(b7);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base07_02", true)->SetVisible(b7);
+    menu->field_0x7C->GetRootPane()->FindPaneByName("pic_base07_03", true)->SetVisible(b7);
 }
 
 void CMainMenu::handleSubInput() {
@@ -1151,8 +1100,9 @@ tail:
         break;
     }
     if (idx > 0) {
+        char* s2;
         char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
-        char* s2 = BdatTouchStringCell("MNU_main", "help", idx);
+        s2 = BdatTouchStringCell("MNU_main", "help", idx);
         LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
         LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
     } else {

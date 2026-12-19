@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 841 |
 | `self`/register-style params | 1046 |
 | `void*` (params + locals) | 3057 |
-| raw pointer offset arithmetic | 680 |
+| raw pointer offset arithmetic | 678 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -96,15 +96,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1479  |  inside accepted functions: **333**  |  unmatched: 1146
+- expression sites: 1474  |  inside accepted functions: **333**  |  unmatched: 1141
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 553 | 160 |
+| `cast_byte_ptr_arith` | 551 | 160 |
 | `ptr_offset_deref` | 338 | 66 |
 | `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 184 | 35 |
-| `subscript_on_cast` | 166 | 30 |
+| `subscript_on_cast` | 163 | 30 |
 | `cast_int_arith` | 14 | 9 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -385,7 +385,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CItemBoxLine.cpp | 6 | 0 | 3 | 11 | 0 | 0 | 0 | 0 | 9 | 1 | 48 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 4 | 2 | 10 | 15 | 0 | 0 | 4 | 10 | 3 | 0 | 43 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CMainMenu.cpp | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/CMainMenu.cpp | 6 | 1 | 0 | 0 | 6 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CMiniMap.cpp | 4 | 1 | 9 | 43 | 1 | 0 | 0 | 0 | 6 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CModelDisp.cpp | 0 | 0 | 13 | 8 | 3 | 1 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 6 | 1 |
@@ -612,7 +612,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/plugin/pluginUi.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginUnit.cpp | 9 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 5 | 1 |
 | src/kyoshin/realtimeevt/CREvtCamera.cpp | 7 | 0 | 2 | 3 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtLight.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 10 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 3 | 0 | 2 | 15 | 4 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 |
@@ -4025,8 +4025,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 9,
   "init_side_effect": 0,
   "pseudo_member": 1,
-  "ptr_arith": 8,
-  "ptr_sites": 9,
+  "ptr_arith": 6,
+  "ptr_sites": 7,
   "reinterpret_cast": 0,
   "schedule_pragma": 0
  },
@@ -6883,7 +6883,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_sites": 4,
+  "ptr_sites": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "void_ptr": 7

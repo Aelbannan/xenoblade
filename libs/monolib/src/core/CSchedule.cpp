@@ -171,11 +171,11 @@ void CSchedule::Update(f32 dt) {
     f32 step = dt * this->field_0x50 * this->field_0x10->getFrameDelta();
 
     u32 hasTranslation =
-        (this->mPos.x != lbl_eu_8066B2E4) || (this->mPos.y != lbl_eu_8066B2E4) || (this->mPos.z != lbl_eu_8066B2E4);
+        (lbl_eu_8066B2E4 != this->mPos.x) || (lbl_eu_8066B2E4 != this->mPos.y) || (lbl_eu_8066B2E4 != this->mPos.z);
     flags->b13 = hasTranslation;
 
     u32 hasRotation =
-        (this->mRot.x != lbl_eu_8066B2E4) || (this->mRot.y != lbl_eu_8066B2E4) || (this->mRot.z != lbl_eu_8066B2E4);
+        (lbl_eu_8066B2E4 != this->mRot.x) || (lbl_eu_8066B2E4 != this->mRot.y) || (lbl_eu_8066B2E4 != this->mRot.z);
     flags->b12 = hasRotation;
 
     u32 hasScale =
@@ -198,8 +198,11 @@ void CSchedule::Update(f32 dt) {
     }
 
     if (this->field_0x90 != lbl_eu_8066B2E4) {
+        int j;
+        s32 i;
+        s32 numer;
         s32 denom = (s32)this->field_0x94;
-        s32 numer = (s32)(step + this->field_0x90);
+        numer = (s32)(step + this->field_0x90);
         s32 count = numer / denom;
         s32 rem = numer - count * denom;
         step = (f32)rem;
@@ -207,11 +210,12 @@ void CSchedule::Update(f32 dt) {
             step = (f32)denom;
             count--;
         }
-        for (s32 i = 0; i < count; i++) {
+        for (i = 0; i < count; i++) {
             this->StepEntries((f32)denom);
             if (this->mEntryCount != 0) {
-                for (int j = 0; j < 32; j++) {
-                    CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[j]);
+                s16* h = (s16*)this;
+                for (j = 0; j < 32; j++, h++) {
+                    CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(h[76]);
                     if (item != NULL) {
                         item->ReleaseObjects();
                     }

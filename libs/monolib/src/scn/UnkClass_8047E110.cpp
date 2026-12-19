@@ -785,7 +785,7 @@ s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32
     if (count1 == 0)
         return 0;
     s32 count2 = buildCandidateList(
-        (u16*)(m.tableCursor + count1 * 2), p3, p4, 1);
+        (u16*)(m.tableCursor + (u32)count1 * 2), p3, p4, 1);
     if (count2 == 0)
         return 0;
     // scan list1 x list2 for the first shared entry
@@ -793,9 +793,8 @@ s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32
     const u16* list2 = list1 + count1;
     bool notFound;
     for (s32 i = 0; i < count1; i++) {
-        const u16* q = list2;
-        for (s32 j = 0; j < count2; j++, q++) {
-            if (list1[i] == *q) {
+        for (s32 j = 0; j < count2; j++) {
+            if (list1[i] == list2[j]) {
                 *outValue = list1[i];
                 notFound = false;
                 goto scanned;

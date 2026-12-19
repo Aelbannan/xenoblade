@@ -259,11 +259,11 @@ void CColiMoverState::sampleInFront(CColiMover* tri) {
     sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
     sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
     sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    f32 dot2 = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.rayDir,
-                                   (const nw4r::math::VEC3*)&sColiQueryState.sampledNormal);
-    if (dot2 == 0.0f) return;
-    f32 dot = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.sampledNormal,
-                                  (const nw4r::math::VEC3*)&sColiQueryState.rayOrigin);
+    f32 dot2 = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.sampledNormal,
+                              *(const ml::CVec3*)&sColiQueryState.rayDir);
+    if (!dot2) return;
+    f32 dot = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.sampledNormal,
+                             *(const ml::CVec3*)&sColiQueryState.rayOrigin);
     f32 t = (tri->field_0x00 - dot) / dot2;
     sColiQueryState.rayT = t;
     if (!(t > 0.0f)) return;
@@ -283,11 +283,11 @@ void CColiMoverState::sampleGateRay(CColiMover* tri) {
     sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
     sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
     if ((this->*field_0xB8)(sColiQueryState.sampledNormal.y) != 0) return;
-    f32 dot2 = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.sampledNormal,
-                                   (const nw4r::math::VEC3*)&sColiQueryState.rayDir);
-    if (dot2 == 0.0f) return;
-    f32 dot = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.sampledNormal,
-                                  (const nw4r::math::VEC3*)&sColiQueryState.rayOrigin);
+    f32 dot2 = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.sampledNormal,
+                              *(const ml::CVec3*)&sColiQueryState.rayDir);
+    if (!dot2) return;
+    f32 dot = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.sampledNormal,
+                             *(const ml::CVec3*)&sColiQueryState.rayOrigin);
     f32 t = (tri->field_0x00 - dot) / dot2;
     sColiQueryState.rayT = t;
     if (!(t >= 0.0f)) return;

@@ -137,9 +137,8 @@ namespace ml{
             
             int strLength = std::strlen(str);
 
-            char* string = (char*)mString + pos;
-
-            for (char* p = string + length; p != string; p--) {
+            const char* p = mString + pos;
+            for (p += length; p != mString + pos; p--) {
                 if (!std::strncmp(p, str, strLength)) {
                     return (int)(p - mString);
                 }

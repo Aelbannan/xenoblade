@@ -130,11 +130,9 @@ void CTaskCulling::clearOccFrustums(){
 
         // Cached after the last external call.
         ml::FixStr<64>* path = &spInstance->unkDC;
-        const char* sep = lbl_eu_80503F58;
-
         // Inlined FixStr path trim: find the last "/" and cut right after it
         // (the stored length keeps the trailing separator).
-        int index = path->rfind(sep, -1);
+        int index = path->rfind("/", -1);
         if(index != -1 && index + 1 < path->mLength){
             path->mString[index + 1] = '\0';
             path->mLength = index + 1;
@@ -142,14 +140,14 @@ void CTaskCulling::clearOccFrustums(){
 
         OccBufferHead* head = (OccBufferHead*)spInstance->unk94;
 
-        if(std::strcmp(head->magic, sep + 2) == 0){
+        if(std::strcmp(head->magic, "occ") == 0){
             OccFrustumEntry* entry = (OccFrustumEntry*)(head + 1); // entries at offset 0x10
 
-            for (int i = 0; i < head->count; i++) {
+            for (int i = 0; i < head->count; i++, entry++) {
+                u32 flags = entry->field_24;
                 if(spInstance != nullptr){
-                    spInstance->mOccCulling.addFrustum(entry->vec0, entry->vec1, entry->vec2, entry->field_24);
+                    spInstance->mOccCulling.addFrustum(entry->vec0, entry->vec1, entry->vec2, flags);
                 }
-                entry++;
             }
         }
     }

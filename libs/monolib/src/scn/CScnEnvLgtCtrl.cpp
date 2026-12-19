@@ -605,13 +605,11 @@ int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
 int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
                   CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
     u16 index = ctl->field_0x00;
-    u32* bits = self->field_0x28;
-    if (bits[index >> 5] & (1u << (index & 31))) {
+    if (self->field_0x28[index >> 5] & (1u << (index & 31))) {
         return 0;
     }
-    f32 scale = f1;
     if (index == self->lgt2.field_0xBC) {
-        scale = f1 * self->lgt2.field_0xB8;
+        f1 *= self->lgt2.field_0xB8;
     }
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
@@ -619,7 +617,7 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
             &self->field_0x20_ptr[ctl->field_0x1E];
         LightCtlSetAttnMode(view, 3);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * scale;
+        ml::CCol3 tmp = entry->mColor * f1;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         LightCtlSetColor(view, &col);
         LightCtlSetPos(view, (const ml::CVec3*)entry);
@@ -628,7 +626,7 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
         LightCtlSetEnable(view, 1);
         return 1;
     }
-    if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
+    if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
         out.a = 1.0f;
         LightCtlSetAttnMode(view, 3);
         LightCtlSetColor(view, &out);
@@ -648,20 +646,18 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
 int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
                   CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
     u16 index = ctl->field_0x00;
-    u32* bits = self->field_0x28;
-    if (bits[index >> 5] & (1u << (index & 31))) {
+    if (self->field_0x28[index >> 5] & (1u << (index & 31))) {
         return 0;
     }
-    f32 scale = f1;
     if (index == self->lgt2.field_0xBC) {
-        scale = f1 * self->lgt2.field_0xB8;
+        f1 *= self->lgt2.field_0xB8;
     }
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
         CScnEnvLgtCtrlLgtEntry40* entry = &self->field_0x20_ptr[ctl->field_0x1E];
         LightCtlSetAttnMode(view, 4);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * scale;
+        ml::CCol3 tmp = entry->mColor * f1;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         LightCtlSetColor(view, &col);
         LightCtlSetPos(view, (const ml::CVec3*)entry);
@@ -672,7 +668,7 @@ int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
         LightCtlSetEnable(view, 1);
         return 1;
     }
-    if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
+    if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
         out.a = 1.0f;
         LightCtlSetAttnMode(view, 4);
         LightCtlSetColor(view, &out);

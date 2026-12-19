@@ -613,10 +613,10 @@ CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
     self->field_0x5c = f;
     VEC3Sub(&self->field_0x68, &self->field_0x50, &self->field_0x44);
     self->field_0x68.y = 0.0f;
-    double sq = VEC3Dot(&self->field_0x68, &self->field_0x68);
-    self->field_0x308 = sq;
-    if ((f32)sq) {
-        self->field_0x308 = 1.0f / (f32)sq;
+    self->field_0x308 = ml::CVec3::dot(*(const ml::CVec3*)&self->field_0x68,
+                                       *(const ml::CVec3*)&self->field_0x68);
+    if (self->field_0x308) {
+        self->field_0x308 = 1.0f / self->field_0x308;
     }
     self->field_0x8c = 0;
     return self;
@@ -1654,21 +1654,23 @@ bool ColiTestCappedCone(CColiObject* self) {
             v.y = self->field_0x44.y;
         }
     }
-    VEC3 diff = v - self->field_0x44;
+    VEC3 diff;
+    VEC3Sub(&diff, &v, &self->field_0x44);
     f32 dist2 = VEC3LenSq(&diff);
     // Partner pointer re-read so it does not survive across the block.
     f32 r = ((CColiCylinder804ABA68*)self->field_0x00_obj)->field_0x10;
     if (r * r >= dist2) return true;
     f32 rs = r + self->field_0x5c;
-    if (rs * rs < dist2) return false;
-    // Split so the scale-constant load lands immediately after the
-    // Atan2FIdx call and the phase-offset load follows it (retail order).
-    f32 scaled = 0.024543693f *
-                 nw4r::math::Atan2FIdx(diff.x, diff.z);
-    f32 ang = scaled - self->field_0x64;
-    while (ml::pi <= ang) ang -= ml::tau;
-    while (ang < -ml::pi) ang += ml::tau;
-    if (-self->field_0x60 <= ang && ang <= self->field_0x60) return true;
+    if (rs * rs >= dist2) {
+        // Split so the scale-constant load lands immediately after the
+        // Atan2FIdx call and the phase-offset load follows it (retail order).
+        f32 scaled = 0.024543693f *
+                     nw4r::math::Atan2FIdx(diff.x, diff.z);
+        f32 ang = scaled - self->field_0x64;
+        while (ml::pi <= ang) ang -= ml::tau;
+        while (ang < -ml::pi) ang += ml::tau;
+        if (-self->field_0x60 <= ang && ang <= self->field_0x60) return true;
+    }
     return false;
 }
 

@@ -3,7 +3,7 @@
 
 extern const char lbl_eu_805183E8[];
 
-__attribute__((aligned(8))) const char *const lsc_build[2] = {
+__attribute__((aligned(8))) const char *const volatile lsc_build[2] = { // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)
     lbl_eu_805183E8, 0
 };
 

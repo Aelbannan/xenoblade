@@ -70,7 +70,20 @@ CfMapMineManager::~CfMapMineManager() {
 // mineResetAll - global reset via the singleton.
 // ---------------------------------------------------------------------------
 void mineResetAll() {
-    CfMapMineManager::reset();
+    if (sMineManagerInstance == nullptr) {
+        return;
+    }
+    sMineManagerInstance->mPoints.clear();
+    MineSoundTimer init;
+    MineMsgRing* msgs = &sMineManagerInstance->mMsgs;
+    msgs->mCount = init.mId;
+    msgs->mReadIdx = init.mId;
+    sMineManagerInstance->mTime = init.mTime;
+    MineSoundTimer* s = sMineManagerInstance->mSnd;
+    int n = 16;
+    while (n--) {
+        *s++ = init;
+    }
 }
 
 // ---------------------------------------------------------------------------

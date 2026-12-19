@@ -89,7 +89,6 @@ extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 void LightManInvokeLightV3(CScnLightMan* man);
 bool FogManIsFogEnabled(CScnFogMan* self);
 
-extern "C" void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 
 
 // Panic strings for the ScnGroup bounds check (same file/format as CScnMem).

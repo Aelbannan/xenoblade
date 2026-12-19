@@ -8,9 +8,6 @@
 #include <string.h>
 
 extern "C" {
-void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 a, u32 b, u32 c, u32 d, u32 e);
-void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
-void setAlphaBlend__8CGXCacheFv(CGXCache* cache, u32 a, u32 b);
 }
 
 // The scene that hosts the filter, as seen here: only the texture-work
@@ -48,10 +45,10 @@ void CScnBloom::drawFilter(CScnFilterHost* host) {
                            1.0f);
             GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
             GXSetCurrentMtx(0);
-            updateOrthoGX__8CGXCacheFv(cache);
+            cache->updateOrthoGX();
             cache->setZCompareMD(0, 0);
             cache->setZWriteMode(0, 0);
-            setAlphaBlend__8CGXCacheFv(cache, 0, 0);
+            cache->setAlphaBlend(0, 0);
             setupLightVtxFormat(0, 1);
             GXSetNumTexGens(1);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
@@ -89,10 +86,10 @@ void CScnBloom::drawFilter(CScnFilterHost* host) {
             rc.mSize.y = tileH;
             int count = extractBright(texWork, bufs, 10, &rc, 1);
 
-            updateCmd1Words__8CGXCacheFv(cache, 0, 4, 5, 0, 0);
+            cache->updateCmd1Words(0, 4, 5, 0, 0);
             GXLoadTexObj(tex, GX_TEXMAP0);
             drawTexturedQuad(&rect, &col2, &col3);
-            updateCmd1Words__8CGXCacheFv(cache, mUnk34, mUnk38,
+            cache->updateCmd1Words(mUnk34, mUnk38,
                                        mUnk3C, mUnk40, 0);
 
             // Blur step size: color alpha divided by the extracted-texture
@@ -131,7 +128,7 @@ void CScnBloom::drawFilter(CScnFilterHost* host) {
             TexMan_SnapCursor_0314(texWork);
             cache->setZCompareMD(1, 0);
             cache->setZWriteMode(1, 0);
-            setAlphaBlend__8CGXCacheFv(cache, 0, 0);
+            cache->setAlphaBlend(0, 0);
         }
     }
 }

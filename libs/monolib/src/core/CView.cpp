@@ -20,16 +20,13 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
-u32 getWhiteColor__8CGXCacheFv();
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
 
 
-void updateCmd2Color__8CGXCacheFv(CGXCache* cache, ml::CCol4* color, int flag);
 void getScissorRect1__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
 void getScissorRect2__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
 void pushScissorRects__9CViewRootFPvPv(void* viewRect, void* scissorRect, void* insetRect);
 void popScissorRects__9CViewRootFv();
-void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 
 
 void render__10CViewFrameFv(CViewFrame* frame);
@@ -1071,7 +1068,7 @@ renderView_after_cross:
         cacheColor.r = r;
         cacheColor.g = g;
         cacheColor.b = b;
-        updateCmd2Color__8CGXCacheFv(CDeviceGX::getCacheInstance(), &cacheColor, 0);
+        CDeviceGX::getCacheInstance()->updateCmd2Color(cacheColor, 0);
     }
 
 renderView_after_cache_color:
@@ -1463,7 +1460,7 @@ renderView_attach_wk_check:
     }
 
     sCurrentView = nullptr;
-    resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
+    CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     (static_cast<CFontLayer*>(this))->replayQueue(1);
 
@@ -1509,7 +1506,7 @@ renderView_attach_after_check:
     }
 
     sCurrentView = nullptr;
-    resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
+    CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     (static_cast<CFontLayer*>(this))->replayQueue(1);
 
@@ -1644,7 +1641,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     unk27C = 0;
     mName.clear();
 
-    mGXCacheId = getWhiteColor__8CGXCacheFv();
+    mGXCacheId = CDeviceGX::getCacheInstance()->getWhiteColor();
     mAlpha = 1.0f;
     unk45C = nullptr;
     unk460 = 0xb;

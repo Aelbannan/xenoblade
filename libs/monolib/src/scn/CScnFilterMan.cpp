@@ -31,8 +31,6 @@ void ScnFilterList_countNodes(CScnFilterListNode** cur, CScnFilterListNode** end
 
 // CGXCache helpers reached by their flat retail symbols (the member decls in
 // CGXCache.hpp are zero-param; updateCmd1Words actually lives on r4-r8).
-extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 w0, u32 w1, u32 w2,
-                                           u32 w3, int flag);
 u32 ScnFilterList_size(CScnFilterReslist* list);
 CGXCache* ScnFilterMan_getGXCache(void);
 
@@ -691,7 +689,7 @@ void CScnFilterMan::preRender() {
         return;
     }
     ScnFilterMan_getGXCache()->resetGXStateA();
-    updateCmd1Words__8CGXCacheFv(ScnFilterMan_getGXCache(), 1, 4, 5, 0, 1);
+    ScnFilterMan_getGXCache()->updateCmd1Words(1, 4, 5, 0, 1);
     sortByState();
 
     // Declaration order drives MWCC's reverse slot allocation (retail:

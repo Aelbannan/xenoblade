@@ -7,7 +7,7 @@
 
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CViewRoot.hpp"
-#include "monolib/device/CGXCache.hpp"
+#include "monolib/device/CDeviceGX.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
 #include <nw4r/lyt/lyt_drawInfo.h>   // nw4r::lyt::DrawInfo
@@ -1618,10 +1618,7 @@ CTTask<CArrow3D>::~CTTask() {}
 // model matrix, then replays the resource display lists twice (first with
 // color update off for the light pass, then normally).
 // Render-gate imports.
-extern "C" void makePerspProj__8CGXCacheFv(void* cache, void* proj, f32 a,
-                                           f32 b, f32 c);
 
-extern void* cacheInstance__9CDeviceGX;
 // Warning/Panic string blobs.
 extern u8 lbl_eu_8052CF10[];
 extern u8 lbl_eu_8052CEF4[];
@@ -1761,12 +1758,11 @@ void CArrow3D::cbRenderBefore(CScn*) {
             pitch *= sMarkSlideRate;
         }
         // Camera projection from the GX cache, then pick the view matrix.
-        void* cache = cacheInstance__9CDeviceGX;
-        ((CGXCache*)cache)->resetGXStateA();
-        f32 proj44[16];
-        makePerspProj__8CGXCacheFv(cache, &proj44[0], sMarkStep,
-                                   sArrowProjNear, sArrowProjFar);
-        GXSetProjection((const f32 (*)[4])&proj44[0], (GXProjectionType)0);
+        CGXCache* cache = CDeviceGX::getCacheInstance();
+        cache->resetGXStateA();
+        Mtx44 proj44;
+        cache->makePerspProj(proj44, sMarkStep, sArrowProjNear, sArrowProjFar);
+        GXSetProjection(proj44, GX_PERSPECTIVE);
         const f32* viewBase = &lbl_eu_804FE6D8[0];
         const f32* view = CDeviceVI::isWideAspectRatio() ? viewBase : viewBase + 3;
         // Model matrix: pitch, then yaw, then roll concatenations.
@@ -2012,7 +2008,7 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
         }
     }
 restore:
-    ((CGXCache*)cacheInstance__9CDeviceGX)->resetGXStateA();
+    CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     if (mLayout != 0) {
         nw4r::lyt::DrawInfo drawInfo;

@@ -6,6 +6,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
+#include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CFontLayer.hpp"
 
 #include "monolib/lib/CLibLayout.hpp"
@@ -23,17 +24,7 @@
 
 namespace {
 
-struct GXCacheTextProjection {
-    u8 padding[0x4bc];
-    s16 width;
-    s16 height;
-};
-
 extern "C" {
-
-extern void* cacheInstance__9CDeviceGX;
-int getAdjustFlag__8CGXCacheFv(void*);
-s16* getSubRectPtr__8CGXCacheFv(void*);
 
 // textStateFontLayer / textStateTagProcessor are defined in this TU near
 // TextState_Init; they are not imported from another translation unit.
@@ -1389,7 +1380,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     GXLoadPosMtxImm(identity, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
 
-    if (!getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX)) {
+    if (!CDeviceGX::getCacheInstance()->getAdjustFlag()) {
         f32 width = static_cast<f32>(CDeviceVI::getRenderModeObj()->fbWidth);
         f32 height = static_cast<f32>(CDeviceVI::getRenderModeObj()->efbHeight);
         C_MTXOrtho(projection, 0.0f, height,
@@ -1401,41 +1392,38 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         f32 renderWidth;
         f32 bottom;
         f32 left;
-        GXCacheTextProjection* cache =
-            static_cast<GXCacheTextProjection*>(cacheInstance__9CDeviceGX);
-        s16 cacheWidth = cache->width;
+        CGXCache* cache =
+            CDeviceGX::getCacheInstance();
+        s16 cacheWidth = cache->mScissorDeltaX;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->fbWidth);
-        s16* rect = getSubRectPtr__8CGXCacheFv(cache);
+        s16* rect = cache->getSubRectPtr();
         f32 rectRatio = static_cast<f32>(rect[2]) / renderWidth;
         f32 right = static_cast<f32>(cacheWidth) * rectRatio;
 
-        cache = static_cast<GXCacheTextProjection*>(
-            cacheInstance__9CDeviceGX);
-        cacheWidth = cache->width;
+        cache = CDeviceGX::getCacheInstance();
+        cacheWidth = cache->mScissorDeltaX;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->fbWidth);
-        rect = getSubRectPtr__8CGXCacheFv(cache);
+        rect = cache->getSubRectPtr();
         f32 rectRatioLeft = static_cast<f32>(rect[0]) / renderWidth;
         left = static_cast<f32>(cacheWidth) * rectRatioLeft;
 
         // Reload cacheInstance like the right→left transition so MWCC emits
         // the interleaved lwz r30 + lha height into the left float convert.
-        cache = static_cast<GXCacheTextProjection*>(
-            cacheInstance__9CDeviceGX);
-        s16 cacheHeight = cache->height;
+        cache = CDeviceGX::getCacheInstance();
+        s16 cacheHeight = cache->mScissorDeltaY;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->efbHeight);
-        rect = getSubRectPtr__8CGXCacheFv(cache);
+        rect = cache->getSubRectPtr();
         f32 rectRatioBottom = static_cast<f32>(rect[3]) / renderWidth;
         bottom = static_cast<f32>(cacheHeight) * rectRatioBottom;
 
-        cache = static_cast<GXCacheTextProjection*>(
-            cacheInstance__9CDeviceGX);
-        cacheHeight = cache->height;
+        cache = CDeviceGX::getCacheInstance();
+        cacheHeight = cache->mScissorDeltaY;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->efbHeight);
-        rect = getSubRectPtr__8CGXCacheFv(cache);
+        rect = cache->getSubRectPtr();
         f32 rectRatioTop = static_cast<f32>(rect[1]) / renderWidth;
         f32 top = static_cast<f32>(cacheHeight) * rectRatioTop;
 

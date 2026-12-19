@@ -34,7 +34,6 @@ extern CGradEntry lbl_eu_80660B78[360]; // cos table
 // External helpers (other monolib TUs).
 
 extern void* cacheInstance__9CDeviceGX;
-extern u32 getAdjustFlag__8CGXCacheFv(void* cache);
 extern void snapTexCursor(void* desktop);
 extern void restoreTexCursor(void* desktop);
 extern void initEffectDrawCtx(void* draw);
@@ -390,7 +389,7 @@ extern "C" u32 lytBindCanResolveTarget(CLytBind* bind) {
 extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const float* color,
                               const ml::CVec3* size, void* clampInfo, void* material,
                               CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha, float vertRot) {
-    if (getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX) != 0) {
+    if (CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
         return;
     }
 

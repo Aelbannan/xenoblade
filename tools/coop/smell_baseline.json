@@ -75,15 +75,14 @@
   },
   "libs/monolib/src/core/CArcItem.cpp": {},
   "libs/monolib/src/core/CDesktop.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 7,
-   "self_params": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CException.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 3
   },
@@ -167,18 +166,18 @@
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 16,
    "extern_c_nonlbl_def": 5,
    "ptr_arith": 3,
    "reinterpret_cast": 6,
-   "void_ptr": 27
+   "void_ptr": 26
   },
   "libs/monolib/src/core/code_804F0258.cpp": {
-   "extern_c_nonlbl_decl": 15,
+   "extern_c_nonlbl_decl": 13,
    "extern_c_nonlbl_def": 8,
    "reinterpret_cast": 70,
    "self_params": 2,
-   "void_ptr": 24
+   "void_ptr": 21
   },
   "libs/monolib/src/device/CDevice.cpp": {},
   "libs/monolib/src/device/CDeviceClock.cpp": {
@@ -231,13 +230,13 @@
   "libs/monolib/src/device/CDeviceVI.cpp": {},
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
   "libs/monolib/src/device/CGXCache.cpp": {
-   "extern_c_nonlbl_decl": 7,
-   "extern_c_nonlbl_def": 8,
+   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_def": 1,
    "goto_count": 20,
    "ptr_arith": 4,
    "reinterpret_cast": 1,
-   "self_params": 19,
-   "void_ptr": 20
+   "self_params": 9,
+   "void_ptr": 11
   },
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
@@ -292,7 +291,6 @@
    "void_ptr": 1
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "goto_count": 2,
    "reinterpret_cast": 2
   },
@@ -510,22 +508,16 @@
    "void_ptr": 2
   },
   "libs/monolib/src/scn/CScnBlend.cpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 1,
    "reinterpret_cast": 1,
    "self_params": 1,
    "void_ptr": 2
   },
-  "libs/monolib/src/scn/CScnBloom.cpp": {
-   "extern_c_nonlbl_decl": 3
-  },
-  "libs/monolib/src/scn/CScnBloomBase.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
-  "libs/monolib/src/scn/CScnBloomView.cpp": {
-   "extern_c_nonlbl_decl": 4
-  },
+  "libs/monolib/src/scn/CScnBloom.cpp": {},
+  "libs/monolib/src/scn/CScnBloomBase.cpp": {},
+  "libs/monolib/src/scn/CScnBloomView.cpp": {},
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2
@@ -553,7 +545,7 @@
   "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {
-   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_decl": 13,
    "extern_c_nonlbl_def": 12,
    "goto_count": 2,
    "pseudo_member": 15,
@@ -576,7 +568,7 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemCamera.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "self_params": 9,
    "void_ptr": 1
@@ -692,11 +684,9 @@
    "void_ptr": 8
   },
   "libs/monolib/src/scn/code_8049431C.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 3,
    "pseudo_member": 4,
-   "self_params": 2,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2161,12 +2151,12 @@
    "void_ptr": 1
   },
   "src/kyoshin/code_8025FB10.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 4,
    "goto_count": 337,
    "ptr_arith": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/code_8028130C.cpp": {
    "extern_c_nonlbl_def": 4,
@@ -2421,13 +2411,13 @@
   "src/kyoshin/menu/CMenuShopSell.cpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {},
   "src/kyoshin/menu/CMenuSymbolMark.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "goto_count": 12,
    "ptr_arith": 8,
    "reinterpret_cast": 11,
    "self_params": 8,
-   "void_ptr": 25
+   "void_ptr": 22
   },
   "src/kyoshin/menu/CMenuTitle.cpp": {},
   "src/kyoshin/menu/CMenuTutorial.cpp": {

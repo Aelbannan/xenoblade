@@ -72,7 +72,6 @@ extern "C" {
 
     // ~CProc is declared by CProc.hpp.
 
-    void updateCmd2Color__8CGXCacheFv(CGXCache* cache, const ml::CCol4* color, int flag);
     extern CGXCache* cacheInstance__9CDeviceGX;
 
     // Output rectangle/ring data helpers.
@@ -504,7 +503,7 @@ void CException::logExceptionMessage(const char* message) {
         CDeviceVI::getInstance() == nullptr) {
         for (;;) {}
     }
-    updateCmd2Color__8CGXCacheFv(cacheInstance__9CDeviceGX, &ml::CCol4::black, 1);
+    CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 1);
     sExceptionState = 0;
     for (;;) {
         CDeviceVI::endFrame();

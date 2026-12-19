@@ -16,6 +16,7 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/device/CDeviceVI.hpp"
+#include "monolib/device/CDeviceGX.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // === .sbss size=0x28 align=8 (zero-fill globals owned by this TU) ===
@@ -58,9 +59,6 @@ void blitEffectViewRect(void* draw, int a, const void* b);
 void SchedTexLoadCached(void* tex, int index, int cacheIndex, int wrap);
 
 
-extern void* cacheInstance__9CDeviceGX;
-extern u32 getAdjustFlag__8CGXCacheFv(void* cache);
-extern void* getSubRectPtr__8CGXCacheFv(void* cache);
 void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32* rgba,
                    s32 boundFlag, const void* mtxSrc, f32 alpha, f32 alphaMax);
 void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
@@ -96,20 +94,7 @@ struct CDrawCtxLocal {
 
 // GX cache device state: signed viewport extents at +0x4bc/+0x4be feed the
 // gradient aspect-ratio computation in emitGradQuad.
-struct CGXCacheDims {
-    u8 pad_0x00[0x4bc];
-    s16 field_0x4bc;
-    s16 field_0x4be;
-};
 
-// Cached texture-matrix source: the GX cache viewport rect read by
-// getProjMatrix / pushProjMtx / getTexMtx.
-struct CGXCacheView {
-    s16 field_0x0;
-    s16 field_0x2;
-    s16 field_0x4;
-    s16 field_0x6;
-};
 
 
 class CMarkerDistProvider;
@@ -1323,17 +1308,16 @@ extern "C" void DbgCopyCamProj(Mtx44 mtx, CScn* scene) {
 // GX cache has flushed, the shared texture-scale table is recomputed from the
 // cache view rectangle against the render mode dimensions.
 void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top) {
-    if (update != 0 && getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX) != 0) {
+    if (update != 0 && CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
         if (sCacheViewInitFlag == 0) sCacheViewInitFlag = 1;
-        const CGXCacheView* view = static_cast<const CGXCacheView*>(
-            getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
+        const s16* view = CDeviceGX::getCacheInstance()->getSubRectPtr();
         f32 fbW = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
-        f32 scaleX = fbW / (f32)(view->field_0x4 - view->field_0x0);
+        f32 scaleX = fbW / (f32)(view[2] - view[0]);
         f32 fbH = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
-        f32 scaleY = fbH / (f32)(view->field_0x6 - view->field_0x2);
+        f32 scaleY = fbH / (f32)(view[3] - view[1]);
         f32 ax = scaleX * ((f32)(CDeviceVI::getRenderModeObj()->fbWidth) /
-                           (f32)(view->field_0x0));
-        f32 ay = scaleY * ((f32)(view->field_0x2) /
+                           (f32)(view[0]));
+        f32 ay = scaleY * ((f32)(view[1]) /
                            (f32)(CDeviceVI::getRenderModeObj()->efbHeight));
         f32 nx = -ax;
         f32 ny = -ay;
@@ -1370,25 +1354,24 @@ ml::CMat34* getTexMtx(int update, TexScaleParam* params) {
         *m = ml::CMat34::identity;
         return m;
     }
-    if (getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX) == 0) {
+    if (CDeviceGX::getCacheInstance()->getAdjustFlag() == 0) {
         ml::CMat34* m = reinterpret_cast<ml::CMat34*>(sTexScaleMatrix);
         *m = ml::CMat34::identity;
         return m;
     }
     if (sCacheViewInitFlag == 0) sCacheViewInitFlag = 1;
-    const CGXCacheView* view =
-        static_cast<const CGXCacheView*>(getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
+    const s16* view = CDeviceGX::getCacheInstance()->getSubRectPtr();
 
     // Texture scale factors derived from the GX cache viewport rect.
     f32 scaleX = (f32)(CDeviceVI::getRenderModeObj()->fbWidth) /
-                 (f32)(view->field_0x4 - view->field_0x0);
+                 (f32)(view[2] - view[0]);
     f32 scaleY = (f32)(CDeviceVI::getRenderModeObj()->efbHeight) /
-                 (f32)(view->field_0x6 - view->field_0x2);
+                 (f32)(view[3] - view[1]);
     f32 ax = scaleX *
-             ((f32)(view->field_0x0) /
+             ((f32)(view[0]) /
               (f32)(CDeviceVI::getRenderModeObj()->fbWidth));
     sTexScaleOutput[0] = ax;
-    f32 t = (f32)(view->field_0x2) /
+    f32 t = (f32)(view[1]) /
             (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
     f32 ay = scaleY * t;
     f32 ny = -ay;
@@ -1594,10 +1577,10 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
         f32 depthTan = z * (f32)tan(3.14f * persp / 180.0f);
 
         // Aspect ratio of the GX cache viewport, scaled by device width scale.
-        CGXCacheDims* gx = static_cast<CGXCacheDims*>(cacheInstance__9CDeviceGX);
+        CGXCache* gx = CDeviceGX::getCacheInstance();
         f32 aspect = 0.947f *
-                     ((f32)(gx->field_0x4bc) /
-                      (f32)(gx->field_0x4be));
+                     ((f32)(gx->mScissorDeltaX) /
+                      (f32)(gx->mScissorDeltaY));
         aspect *= CDeviceVI::getWidthScale();
 
         // Split position: x measured against height, y against width.
@@ -1756,18 +1739,17 @@ void pushProjMtx(s32 update, f32 bottom, f32 top) {
         C_MTXOrtho(m, 0.0f, top, 0.0f, bottom, 0.0f,
                    -16777216.0f);
     } else {
-        if (getAdjustFlag__8CGXCacheFv(cacheInstance__9CDeviceGX) != 0) {
+        if (CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
             if (sCacheViewInitFlag == 0) sCacheViewInitFlag = 1;
-            const CGXCacheView* view = static_cast<const CGXCacheView*>(
-                getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
+            const s16* view = CDeviceGX::getCacheInstance()->getSubRectPtr();
             // Texture scale from the cache view rect vs the render mode size.
             f32 fbW = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
-            f32 scaleX = fbW / (f32)(view->field_0x4 - view->field_0x0);
+            f32 scaleX = fbW / (f32)(view[2] - view[0]);
             f32 fbH = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
-            f32 scaleY = fbH / (f32)(view->field_0x6 - view->field_0x2);
-            f32 ax = scaleX * ((f32)(view->field_0x0) /
+            f32 scaleY = fbH / (f32)(view[3] - view[1]);
+            f32 ax = scaleX * ((f32)(view[0]) /
                                (f32)(CDeviceVI::getRenderModeObj()->fbWidth));
-            f32 ay = scaleY * ((f32)(view->field_0x2) /
+            f32 ay = scaleY * ((f32)(view[1]) /
                                (f32)(CDeviceVI::getRenderModeObj()->efbHeight));
             sTexScaleOutput[0] = ax;
             sTexScaleOutput[2] = scaleX;

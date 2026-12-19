@@ -11,7 +11,6 @@
 extern "C" CView* getRootView__9CViewRootFP5CView(CView* view);
 // CGXCache ring command-2 cache update (retail updateCmd2Color__8CGXCacheFv);
 // the read-only CGXCache.hpp omits it.
-extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, const ml::CCol4& color, int flag);
 // CDeviceFile work-thread detach (retail setParent__11CDeviceFileFP11CWorkThread);
 // the read-only CDeviceFile.hpp only stubs a no-arg member form.
 
@@ -108,7 +107,7 @@ bool CDesktop::wkStandbyLogin(){
     // Seed the CGXCache color cache with a transparent-black CCol4, then tell
     // CDeviceFile that the desktop owns the file work threads.
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    updateCmd2Color__8CGXCacheFv(cache, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
+    cache->updateCmd2Color(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     CDeviceFile::setParent(this);
 
     // Create the desktop's view (named after the desktop itself), then give

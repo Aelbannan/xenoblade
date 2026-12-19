@@ -24,10 +24,6 @@ struct RectRegion;
 extern "C" void drawTexturedQuad(ml::CRect* rect, RectRegion* region,
                               ml::CCol4* col);
 extern "C" void drawFlatQuad(ml::CRect* rect, RectRegion* region);
-extern "C" void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
-extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 a, u32 b,
-                                           u32 c, u32 d, u32 e);
-extern "C" void setAlphaBlend__8CGXCacheFv(CGXCache* cache, u32 a, u32 b);
 
 // Owning scene view as seen here: only field 0x6C (texture work manager) read.
 struct CScnBlendView {
@@ -97,16 +93,15 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
     if (ths->mRect.h) {
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
         GXSetCurrentMtx(0);
-        updateOrthoGX__8CGXCacheFv(CDeviceGX::getCacheInstance());
+        CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-        setAlphaBlend__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 0);
+        CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
 
         if (!(ths->mFlags & 1)) {
             // Direct path: no texture, no texture matrix.
             setupLightVtxFormat(0, 0);
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(),
-                                       ths->field_0x5C,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60, ths->field_0x64,
                                        ths->field_0x68, 0);
             GXSetNumTexGens(0);
@@ -143,8 +138,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
             }
             TexObj_BlitViewRect(tex, (ths->mFlags >> 1) & 1, 0);
             setupLightVtxFormat(0, 1);
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(),
-                                       ths->field_0x5C,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60,
                                        ths->field_0x64,
                                        ths->field_0x68, 0);
@@ -188,6 +182,6 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
 
         CDeviceGX::getCacheInstance()->setZCompareMD(1, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(1, 0);
-        setAlphaBlend__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 0);
+        CDeviceGX::getCacheInstance()->setAlphaBlend(1, 0);
     }
 }

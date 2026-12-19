@@ -6,7 +6,6 @@
 #include <new>
 
 extern "C" {
-void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 a, u32 b, u32 c, u32 d, u32 e);
 }
 
 CScnBloomBase::CScnBloomBase() {
@@ -97,7 +96,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
                         (GXTevColorArg)0xc, (GXTevColorArg)0xf);
     }
 
-    updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 0, 2, 0, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 0, 2, 0, 0);
     GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
     GXLoadTexObj(tex, GX_TEXMAP0);
 
@@ -128,7 +127,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
 
         if (count == 0) {
             TexObj_BlitRect(*pBuf, &rc, 0, 0);
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 4, 5,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
             GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
                                (GXTexFilter)mUnk30);
@@ -137,7 +136,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
                           &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
             TexObj_BlitRect(*pBuf, &rc, 0, 0);
         } else {
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 4, 5,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
             // Draw the previous capture back over the tile before sampling.
             GXInitTexObjFilter(pBuf[-1], (GXTexFilter)mUnk2C,
@@ -147,7 +146,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
                           &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
         }
 
-        updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1, 0, 0);
+        CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
         GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
                            (GXTexFilter)mUnk30);
         GXLoadTexObj(*pBuf, GX_TEXMAP0);
@@ -161,17 +160,17 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
             drawTexturedQuad(&rc, &ml::CCol4(-sx, -sy, 1.0f - sx, 1.0f - sy), &cb2);
             TexObj_BlitRect(*pBuf, &rc, 0, 0);
 
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c1(sx, -sy, 1.0f + sx, 1.0f - sy);
             drawTexturedQuad(&rc, &c1, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
 
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c2(-sx, sy, 1.0f - sx, 1.0f + sy);
             drawTexturedQuad(&rc, &c2, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
 
-            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c3(sx, sy, 1.0f + sx, 1.0f + sy);
             drawTexturedQuad(&rc, &c3, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);

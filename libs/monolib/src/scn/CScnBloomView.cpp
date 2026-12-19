@@ -11,10 +11,6 @@
 #include <string.h>
 
 extern "C" {
-void updateCmd2Color__8CGXCacheFv(CGXCache* cache, ml::CCol4* color, int flag);
-void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 a, u32 b, u32 c, u32 d, u32 e);
-void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
-void setAlphaBlend__8CGXCacheFv(CGXCache* cache, u32 a, u32 b);
 }
 
 // The view as seen here: only the texture-work manager at +0x6C is read.
@@ -97,7 +93,7 @@ void CScnBloomView::renderFullRes() {
     if (mTexture != 0) {
         ml::CCol4* cacheColor = CDeviceGX::getCacheInstance()->getClearColor();
         mClearColor = *cacheColor;
-        updateCmd2Color__8CGXCacheFv(CDeviceGX::getCacheInstance(), &ml::CCol4::black, 0);
+        CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 0);
         TexObj_BlitRect(mTexture, &rect, 0, 1);
     }
 }
@@ -186,11 +182,11 @@ void CScnBloomView::renderCached() {
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     setupLightTevColor(0, 2, 0);
     setupLightTevAlpha(0, 0, 0);
-    updateOrthoGX__8CGXCacheFv(cache);
+    cache->updateOrthoGX();
     cache->setZCompareMD(0, 0);
     cache->setZWriteMode(0, 0);
-    setAlphaBlend__8CGXCacheFv(cache, 0, 0);
-    updateCmd1Words__8CGXCacheFv(cache, 0, 4, 5, 0, 0);
+    cache->setAlphaBlend(0, 0);
+    cache->updateCmd1Words(0, 4, 5, 0, 0);
     GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
     GXSetCurrentMtx(0);
     GXLoadTexObj(tex, GX_TEXMAP0);
@@ -215,11 +211,11 @@ void CScnBloomView::renderCached() {
     GXSetNumTevStages(1);
     setupLightTevColor(0, 2, 0);
     setupLightTevAlpha(0, 0, 0);
-    updateCmd1Words__8CGXCacheFv(cache, 0, 4, 5, 0, 0);
+    cache->updateCmd1Words(0, 4, 5, 0, 0);
     GXInitTexObjFilter(mTexture, (GXTexFilter)1, (GXTexFilter)1);
     GXLoadTexObj(mTexture, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
-    updateCmd1Words__8CGXCacheFv(cache, mUnk34, mUnk38, mUnk3C,
+    cache->updateCmd1Words(mUnk34, mUnk38, mUnk3C,
                                mUnk40, 0);
 
     ml::CCol4 col;
@@ -242,7 +238,7 @@ void CScnBloomView::renderCached() {
     TexMan_ReleaseArg_02D8(texWork, mTexture);
     TexMan_SnapCursor_0314(texWork);
     mTexture = NULL;
-    updateCmd2Color__8CGXCacheFv(cache, &mClearColor, 0);
+    cache->updateCmd2Color(mClearColor, 0);
 }
 
 // ============================================================================
@@ -253,7 +249,7 @@ void CScnBloomView::renderCached() {
 // ============================================================================
 void CScnBloomView::drawBlurPass(GXTexObj* tex, ml::CRect* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    updateCmd1Words__8CGXCacheFv(cache, mViewportX, mViewportY, mViewportW, mViewportH, 0);
+    cache->updateCmd1Words(mViewportX, mViewportY, mViewportW, mViewportH, 0);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
     if (mUnk34 != 3) {
@@ -333,10 +329,10 @@ void CScnBloomView::renderHalfRes() {
     if (tex != 0) {
         TexObj_BlitRect(tex, &rect, 1, 0);
         CDeviceGX::getCacheInstance()->resetGXStateA();
-        updateOrthoGX__8CGXCacheFv(CDeviceGX::getCacheInstance());
+        CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-        setAlphaBlend__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 0);
+        CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
         GXSetCurrentMtx(0);
         setupLightVtxFormat(0, 1);

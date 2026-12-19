@@ -31,7 +31,6 @@ extern "C" {
 // External function declarations
 extern "C" {
     // GX cache (typed like CScnBloom / CView -- void* erased at codegen)
-    void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
     // CGXCache::setBlendState / CGXCache::resetGXStateA are real members.
     //
 
@@ -318,7 +317,7 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         if (entry->mTexBufCbCr == nullptr) continue;
 
         // Flush GX cache and bind both movie textures
-        updateOrthoGX__8CGXCacheFv(cacheInstance__9CDeviceGX);
+        CDeviceGX::getCacheInstance()->updateOrthoGX();
 
         GXLoadTexObj(&entry->mTexObjY, GX_TEXMAP0);
         GXLoadTexObj(&entry->mTexObjCbCr, GX_TEXMAP1);

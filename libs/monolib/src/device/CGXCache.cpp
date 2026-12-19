@@ -10,6 +10,8 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/work/CMsgParam.hpp"
 #include "monolib/device/CDeviceVI.hpp"
+#include "monolib/device/CDeviceGX.hpp"
+#include "monolib/device/CGXCache.hpp"
 
 // .rodata and the .sdata tail hold the RTTI names / records MWCC emits for
 // CGXCache, CMsgParam<32> and IStateCache; .data holds the execGXCmd jump
@@ -270,103 +272,9 @@ static void FORCEACTIVE_CGXCache_top(void) {
     (void)sdata2_pool_CGXCache;
 }
 
-// GX state-cache interface. The ring below hands every changed command to
-// its owner through execGXCmd (vtable slot 3); the interface itself leaves
-// it pure (retail __vt__11IStateCache slot 3 is null). The ctor is defined
-// after CGXCache::CGXCache, so retail calls it out of line.
-class IStateCache {
-public:
-    IStateCache();
-    virtual ~IStateCache() {}
-    virtual void execGXCmd(u32 sel, void* data) = 0;
-};
 
-// CGXCache's command ring: a CMsgParam<32> queue plus the IStateCache it
-// dispatches to (0x498). Retail constructs it out of line from
-// CGXCache::CGXCache with the owning cache, and destroys it through the
-// inlined ~CMsgParam<32> / ring-clear chain. The class name is inferred;
-// its layout and ctor/dtor are retail.
-class CStateCacheMsg {
-public:
-    CStateCacheMsg(IStateCache* owner);
 
-    CMsgParam<32> mMsg;   //0x0
-    IStateCache* mOwner;  //0x498
-};
 
-class CGXCache : public IStateCache {
-public:
-    CGXCache();
-    virtual ~CGXCache();
-    virtual void execGXCmd(u32 sel, void* data);
-    void updateCmd2Color();
-    void setBlendState(int param1, int param2);
-    void updateCmd1Words();
-    void setZCompareMD(int param1, int param2);
-    void setZWriteMode(int param1, int param2);
-    void setAlphaBlend();
-    void setTevColorNo(const ml::CCol4& color, int flag);
-    void setTevColorTx(const ml::CCol4& color, int flag);
-    void setDirectColA(int param);
-    void setDirectColB(int param);
-    void cacheScissor(void* a, void* b, void* c);
-    bool bindTextureGX(GXTexObj* texObj, u16 w, u16 h);
-    void getClearColor();
-    void* getSubRectPtr();
-    u8 getAdjustFlag();
-    void clearStubFunc(u32 cmd);
-    void updateOrthoGX();
-    void setOrthoProj();
-    void setPerspProj(f32 fovy, f32 znear, f32 zfar);
-    void makePerspProj();
-    int scaleRingWidth(int param);
-    void getViewRectGX();
-    void* getWhiteColor();
-    void disableTexGen();
-    void resetMtxState();
-    void resetTevState();
-    void resetGXStateA();
-    void resetGXFull();
-
-    //0x0: vtable
-    //0x0-0x4: IStateCache
-    CStateCacheMsg unk4;      //0x4
-    s16 rect4A0[4];           //0x4A0..0x4A7 (scissor rect: x, y, w, h)
-    s16 rect4A8[4];           //0x4A8
-    s16 rect4B0[4];           //0x4B0
-    u8 unk4B8[0x4];           //0x4B8..0x4BB
-    s16 mScissorDeltaX;       //0x4BC
-    s16 mScissorDeltaY;       //0x4BE
-    Mtx44 mProjMtx;           //0x4C0..0x4FF
-    s16 unk500;               //0x500
-    s16 unk502;               //0x502..0x503
-    GXTexObj* unk504;         //0x504 (last texture bound by bindTextureGX)
-    u32 unk508;               //0x508..0x50B
-    u32 unk50C;               //0x50C
-    s16 mRectLeft;            //0x510 (sub-rect left edge)
-    s16 mRectTop;             //0x512 (sub-rect top edge)
-    s16 mRectRight;           //0x514 (sub-rect right edge)
-    s16 mRectBottom;          //0x516 (sub-rect bottom edge)
-    u8 mAdjustProj;           //0x518 (refit projection to sub-rect when set)
-    u8 unk519[3];             //0x519..0x51B
-};
-
-// Ring lookup used by getClearColor / getViewRectGX / scaleRingWidth. The
-// retail symbol is findRingEntry__8CGXCacheFv (zero-param mangling) even
-// though the body reads the message id from r4, so it is written as an
-// extern "C" free function with the exact retail name (same pattern as
-// dispatchCmdGX / getCmdPayload below).
-extern "C" u32* findRingEntry__8CGXCacheFv(CStateCacheMsg* ring, u32 id);
-
-// CDeviceGX::cacheInstance (retail .sbss sda symbol). The shared CDeviceGX
-// header cannot be included here (local CGXCache class), so the mangled
-// static is referenced by its literal name.
-extern CGXCache* cacheInstance__9CDeviceGX;
-
-// Ring command dispatcher (defined below); forward-declared here because the
-// ring cache-update functions above use it before its definition.
-// The unit's -ipa off policy keeps every ring setter's `bl` to it.
-extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd);
 
 // Retail .sdata2 imports (definitions live in the monolib shared data blob).
 // The magic doubles are referenced by name through the s32ToF/u16ToF helpers
@@ -391,10 +299,8 @@ CGXCache::~CGXCache() {}
 
 // Retail GX-state dispatcher: selects the GX command group by the u32 in r4
 // (blend, copy-clear, TEV, viewport or scissor) with the argument block in
-// r5. Retail symbol is Fv-mangled although r4/r5 are live register params
-// (same pattern as dispatchCmdGX / findRingEntry).
+// r5.
 extern "C" u32 VIGetNextField(void);
-extern "C" u32* getCmdPayload__8CGXCacheFv(CStateCacheMsg* ring, u32 cmd);
 
 static inline s32 minS32(s32 a, s32 b) { return a < b ? a : b; }
 static inline s32 maxS32(s32 a, s32 b) { return a > b ? a : b; }
@@ -465,7 +371,7 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
         // Copy-clear: color block in the data (floats scaled to 0-255), z
         // depth from ring command 3. Ring lookup runs first so the 255
         // scale is loaded after it into a volatile FPR (retail shape).
-        void* pz = getCmdPayload__8CGXCacheFv(&unk4, 3);
+        void* pz = unk4.getCmdPayload(3);
         // Single nested expression: MWCC reserves the outgoing color-temp
         // address first, evaluates the scaled color, then loads z.
         GXSetCopyClear(scaleColor255(255.0f, *(ml::CCol4*)data),
@@ -475,7 +381,7 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
     case 3: {
         // Copy-clear: color from ring command 2, z depth from the data word.
         // Mirror case 2's shape exactly: untyped void* local, cast at use.
-        void* pz = getCmdPayload__8CGXCacheFv(&unk4, 2);
+        void* pz = unk4.getCmdPayload(2);
         GXSetCopyClear(scaleColor255(255.0f, *(ml::CCol4*)pz), vu[0]);
         break;
     }
@@ -488,14 +394,14 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
     case 5: {
         // Z-mode: test enable from the data byte, compare func from ring cmd 6.
         u8 test = *(u8*)data;
-        GXSetZMode(1, (GXCompare)(*(u8*)getCmdPayload__8CGXCacheFv(&unk4, 6) ? GX_LEQUAL : GX_ALWAYS),
+        GXSetZMode(1, (GXCompare)(*(u8*)unk4.getCmdPayload(6) ? GX_LEQUAL : GX_ALWAYS),
                        (GXBool)test);
         break;
     }
     case 6:
         // Z-mode: compare func from the data byte, test enable from ring cmd 5.
         GXSetZMode(1, (GXCompare)(*(u8*)data ? GX_LEQUAL : GX_ALWAYS),
-                   (GXBool)*(u8*)getCmdPayload__8CGXCacheFv(&unk4, 5));
+                   (GXBool)*(u8*)unk4.getCmdPayload(5));
         break;
     case 7:
         GXSetColorUpdate((GXBool)*(u8*)data);
@@ -695,34 +601,31 @@ void CGXCache::setZWriteMode(int param1, int param2) {
         u32 idx2 = unk4.mMsg.mRing.mFront + i;
         u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
         *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x5);
+        unk4.dispatchCmdGX(0x5);
     }
 }
 
-// Ring command-8 cache update with a one-byte wid. Retail symbol is
-// setAlphaBlend__8CGXCacheFv (zero-param mangling) even though the body reads
-// (int param1, int param2) from r4/r5 (CScnBloom passes them like the other
-// ring setters), so it is written as an extern "C" free function with the
-// exact retail name (same pattern as dispatchCmdGX / findRingEntry below).
-extern "C" void setAlphaBlend__8CGXCacheFv(CGXCache* self, int param1, int param2) {
+// Ring command-8 cache update with a one-byte wid (same shape as
+// setZWriteMode).
+void CGXCache::setAlphaBlend(int param1, int param2) {
     u8 val = (u8)param1;
-    u32 i = ringFindIndex<0x8>(self);
+    u32 i = ringFindIndex<0x8>(this);
     if (param2 != 0) goto update;
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
-        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
-        *(u8*)&self->unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
-        dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x8);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
+        unk4.dispatchCmdGX(0x8);
     }
 end:
     ;
@@ -731,27 +634,26 @@ end:
 // Ring command-2 cache update carrying a 16-byte CCol4 payload by pointer.
 // Unless (flag == 0 && the entry's wid..unk10 already equal the color), the
 // entry is re-stamped (unk23 = 0xb, wid..unk10 = color) and command 2 is
-// dispatched. Retail name updateCmd2Color__8CGXCacheFv is zero-param mangled
-// although r4 (color) / r5 (flag) are live register params.
-extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, ml::CCol4* color, int flag) {
-    u32 i = ringFindIndex<0x2>(self);
+// dispatched.
+void CGXCache::updateCmd2Color(const ml::CCol4& color, int flag) {
+    u32 i = ringFindIndex<0x2>(this);
     if (flag != 0) goto update;
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, color, 0x10) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &color, 0x10) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xb;
-        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
-        CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
-        *(ml::CCol4*)&e->wid = *color;
-        dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x2);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xb;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        CMsgParamEntry* e = &unk4.mMsg.mRing.mArrayPtr[slot2];
+        *(ml::CCol4*)&e->wid = color;
+        unk4.dispatchCmdGX(0x2);
     }
 end:
     ;
@@ -760,34 +662,33 @@ end:
 // Ring command-1 cache update carrying a 16-byte payload by value in r4-r7.
 // The words are spilled to a stack array so memcmp can compare them; unless
 // (flag == 0 && the entry's wid..unk10 already match) the entry is re-stamped
-// (unk23 = 9, wid..unk10 = payload) and command 1 is dispatched. Retail name
-// updateCmd1Words__8CGXCacheFv is zero-param mangled although r4-r8 are live.
+// (unk23 = 9, wid..unk10 = payload) and command 1 is dispatched.
 // The four command words travel as one 16-byte block (compared with memcmp,
 // stored with a whole-block copy).
 struct CGXCmdWords {
     u32 w[4];
 };
 
-extern "C" void updateCmd1Words__8CGXCacheFv(CGXCache* self, u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
+void CGXCache::updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
     CGXCmdWords payload = {{w0, w1, w2, w3}};
-    u32 i = ringFindIndex<0x1>(self);
+    u32 i = ringFindIndex<0x1>(this);
     if (flag != 0) goto update;
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, &payload, 0x10) == 0);
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &payload, 0x10) == 0);
         if (same) goto end;
     }
 update:
     {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x9;
-        u32 idx2 = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot2 = idx2 % self->unk4.mMsg.mRing.mCapacity;
-        CMsgParamEntry* e = &self->unk4.mMsg.mRing.mArrayPtr[slot2];
+        u32 idx = unk4.mMsg.mRing.mFront + i;
+        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
+        unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x9;
+        u32 idx2 = unk4.mMsg.mRing.mFront + i;
+        u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
+        CMsgParamEntry* e = &unk4.mMsg.mRing.mArrayPtr[slot2];
         *(CGXCmdWords*)&e->wid = payload;
-        dispatchCmdGX__8CGXCacheFv(&self->unk4, 0x1);
+        unk4.dispatchCmdGX(0x1);
     }
 end:
     ;
@@ -833,7 +734,7 @@ update:
         u32 idx2 = unk4.mMsg.mRing.mFront + i;
         u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
         unk4.mMsg.mRing.mArrayPtr[slot2].wid = sTevColorNoWid;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
+        unk4.dispatchCmdGX(0x9);
     }
 end:
     {
@@ -862,7 +763,7 @@ update:
         u32 idx2 = unk4.mMsg.mRing.mFront + i;
         u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
         unk4.mMsg.mRing.mArrayPtr[slot2].wid = sTevColorTxWid;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
+        unk4.dispatchCmdGX(0x9);
     }
 end:
     {
@@ -944,7 +845,7 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     CMsgParamEntry* entry = &unk4.mMsg.mRing.mArrayPtr[slot];
     entry->wid = *(u32*)&stack[0];
     entry->unk8 = *(u32*)&stack[2];
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0xb);
+    unk4.dispatchCmdGX(0xb);
 
     i = ringFindIndex<0xc>(this);
     slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
@@ -954,7 +855,7 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     u32* pair = (u32*)insetPair;
     entry->wid = pair[0];
     entry->unk8 = pair[1];
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0xc);
+    unk4.dispatchCmdGX(0xc);
 }
 
 // Ring command-9 cache update (texture slot 0x6364C). Searches the ring for
@@ -973,7 +874,7 @@ void CGXCache::setDirectColA(int param) {
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     unk4.mMsg.mRing.mArrayPtr[slot2].wid = sDirectColAWid;
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
+    unk4.dispatchCmdGX(0x9);
 }
 
 // Same cache-update as setDirectColA but for texture slot 0x63650.
@@ -989,7 +890,7 @@ void CGXCache::setDirectColB(int param) {
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     unk4.mMsg.mRing.mArrayPtr[slot2].wid = sDirectColBWid;
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
+    unk4.dispatchCmdGX(0x9);
 }
 
 // Ring command-0 cache update. Same shape as setDirectColA: the entry's wid
@@ -1007,7 +908,7 @@ void CGXCache::setBlendState(int param1, int param2) {
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     unk4.mMsg.mRing.mArrayPtr[slot2].wid = param1;
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0x0);
+    unk4.dispatchCmdGX(0x0);
 }
 
 // Ring command-6 cache update with a one-byte wid. The byte value of param1
@@ -1025,7 +926,7 @@ void CGXCache::setZCompareMD(int param1, int param2) {
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val; // only the low byte is written
-    dispatchCmdGX__8CGXCacheFv(&unk4, 0x6);
+    unk4.dispatchCmdGX(0x6);
 }
 
 // Binds a texture to TEXMAP0 and installs the tex-gen matrix that maps a
@@ -1048,12 +949,12 @@ bool CGXCache::bindTextureGX(GXTexObj* texObj, u16 w, u16 h) {
     return true;
 }
 
-void CGXCache::getClearColor() { findRingEntry__8CGXCacheFv(&unk4, 2); }
+ml::CCol4* CGXCache::getClearColor() { return (ml::CCol4*)unk4.findRingEntry(2); }
 
 // Rebuild the ortho projection from the current scissor deltas and z depth:
 // t/l/n = lbl_eu_8066A378, b = deltaY, r = deltaX, f = -unk500 (retail FPRs).
 void CGXCache::updateOrthoGX() {
-    CGXCache* cache = cacheInstance__9CDeviceGX;
+    CGXCache* cache = CDeviceGX::getCacheInstance();
     f32 c = 0.0f;
     f32 far = s32ToF(-unk500);
     f32 right = s32ToF(cache->mScissorDeltaX);
@@ -1078,26 +979,26 @@ void CGXCache::setOrthoProj() {
         F64Cvt su, ss;
         su.w[0] = 0x43300000u;
         ss.w[0] = 0x43300000u;
-        s32 dx = cacheInstance__9CDeviceGX->mScissorDeltaX;
+        s32 dx = CDeviceGX::getCacheInstance()->mScissorDeltaX;
         f32 right, left, bottom, top;
         rmo = CDeviceVI::getRenderModeObj();
         f32 den = cvtU32Slot(&su, rmo->fbWidth);
         f32 num = cvtS32Slot(&ss, mRectRight);
         f32 del = cvtS32Slot(&su, dx);
         right = num / den * del;
-        dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->fbWidth);
         num = cvtS32Slot(&ss, mRectLeft);
         del = cvtS32Slot(&su, dx);
         left = num / den * del;
-        dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectBottom);
         del = cvtS32Slot(&su, dx);
         bottom = num / den * del;
-        dx = cacheInstance__9CDeviceGX->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectTop);
@@ -1111,8 +1012,8 @@ void CGXCache::setOrthoProj() {
         F64Cvt cs;
         cs.w[0] = 0x43300000u;
         f32 far = cvtS32Slot(&cs, -unk500);
-        f32 right = cvtS32Slot(&cs, cacheInstance__9CDeviceGX->mScissorDeltaX);
-        f32 bottom = cvtS32Slot(&cs, cacheInstance__9CDeviceGX->mScissorDeltaY);
+        f32 right = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->mScissorDeltaX);
+        f32 bottom = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->mScissorDeltaY);
         C_MTXOrtho(mProjMtx, 0.0f, bottom, 0.0f, right,
                    0.0f, far);
     }
@@ -1145,19 +1046,17 @@ void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
 
 // Same projection build as setPerspProj but writes into an external matrix
 // (used for camera items) instead of mProjMtx, and does not push the matrix
-// to GX. Retail symbol is Fv-mangled although the body reads
-// (CGXCache*, f32[4][4], f32 fovY, f32 nearZ, f32 farZ) from r3/r4/f1-f3
-// (same pattern as setAlphaBlend / dispatchCmdGX).
-extern "C" void makePerspProj__8CGXCacheFv(CGXCache* self, f32 projOut[4][4], f32 fovy, f32 nearZ, f32 farZ) {
+// to GX.
+void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
     // nearZ/farZ: retail passes float param 2 as C_MTXPerspective's near
     // plane and scales IT by lbl_eu_8066A39C; param 3 is the far plane.
-    f32 aspect = 0.947f * (s32ToF(self->mScissorDeltaX) / s32ToF(self->mScissorDeltaY));
+    f32 aspect = 0.947f * (s32ToF(mScissorDeltaX) / s32ToF(mScissorDeltaY));
     C_MTXPerspective(projOut, fovy, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
-    if (self->mAdjustProj) {
-        f32 r = s32ToF((s32)self->mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 l = s32ToF((s32)self->mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 t = s32ToF((s32)self->mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
-        f32 b = s32ToF((s32)self->mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+    if (mAdjustProj) {
+        f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 l = s32ToF((s32)mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 t = s32ToF((s32)mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 b = s32ToF((s32)mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
         projOut[0][2] = (r + l) / (r - l);
         // Overwrite the near plane in place: retail reuses the param's own
         // callee-save (fmuls f31,f0,f31) rather than giving the scaled copy
@@ -1166,10 +1065,10 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* self, f32 projOut[4][4], f3
         projOut[1][2] = (t + b) / (t - b);
         // Retail evaluates each ratio's getRenderModeObj() call before
         // touching the matrix diagonal, so hoist the ratios.
-        f32 xr = s32ToF((s32)self->mRectRight - (s32)self->mRectLeft) /
+        f32 xr = s32ToF((s32)mRectRight - (s32)mRectLeft) /
                  u32ToF(CDeviceVI::getRenderModeObj()->fbWidth);
         projOut[0][0] = nearZ / (nearZ / projOut[0][0] * xr);
-        f32 yr = s32ToF((s32)self->mRectBottom - (s32)self->mRectTop) /
+        f32 yr = s32ToF((s32)mRectBottom - (s32)mRectTop) /
                  u32ToF(CDeviceVI::getRenderModeObj()->efbHeight);
         projOut[1][1] = nearZ / (nearZ / projOut[1][1] * yr);
     }
@@ -1182,19 +1081,19 @@ int CGXCache::scaleRingWidth(int param) {
     // signed 2^52+2^31 magic, the width payload word is loaded only after the
     // conversion stores, and both param/width convert via the unsigned 2^52
     // magic before the single-precision mul/div.
-    f32 wid = (f32)*findRingEntry__8CGXCacheFv(&unk4, 3);
+    f32 wid = (f32)*unk4.findRingEntry(3);
     return (s32)((f32)unk500 * (f32)(u32)param / wid);
 }
 
-void CGXCache::getViewRectGX() { findRingEntry__8CGXCacheFv(&unk4, 11); }
+CGXCacheViewportRect* CGXCache::getViewRectGX() { return (CGXCacheViewportRect*)unk4.findRingEntry(11); }
 
 // The 0x510 sub-rect (x, y, w, h) and the "refit the projection" flag at
 // 0x518 are the two accessors CScnRoot/CViewRoot use to letterbox a view.
-void* CGXCache::getSubRectPtr() { return &mRectLeft; }
+s16* CGXCache::getSubRectPtr() { return &mRectLeft; }
 
-u8 CGXCache::getAdjustFlag() { return mAdjustProj; }
+BOOL CGXCache::getAdjustFlag() { return mAdjustProj; }
 
-void* CGXCache::getWhiteColor(void) { return (void*)0xFFFFFF; }
+u32 CGXCache::getWhiteColor(void) { return 0xFFFFFF; }
 
 // Retail is a pure tail call to resetGXFull (same-section `b`, no reloc).
 void CGXCache::resetGXStateA() {
@@ -1375,8 +1274,8 @@ void CGXCache::resetGXFull() {
     GXSetDispCopyGamma(cache->unk50C);
 
     // cmd 3 payload word is the clear z value; cmd 2 payload is the color.
-    zTex = *(u32*)getCmdPayload__8CGXCacheFv(&unk4, 3);
-    pCol = (ml::CCol4*)getCmdPayload__8CGXCacheFv(&unk4, 2);
+    zTex = *(u32*)unk4.getCmdPayload(3);
+    pCol = (ml::CCol4*)unk4.getCmdPayload(2);
     gxCol.r = (u8)(255.0f * pCol->r);
     gxCol.g = (u8)(255.0f * pCol->g);
     gxCol.b = (u8)(255.0f * pCol->b);
@@ -1419,56 +1318,56 @@ void CGXCache::resetGXFull() {
         C1FC_STAMP(0xD)
         e->wid = *(u32*)&deltaPair[0];
         e->unk8 = *(u32*)&deltaPair[2];
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0xB);
+        unk4.dispatchCmdGX(0xB);
     }
     {
         u32 i = c1fcFindEntry<0xD>(cache);
         C1FC_STAMP(0xD)
         e->wid = *(u32*)&stackScissor[0];
         e->unk8 = *(u32*)&stackScissor[2];
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0xC);
+        unk4.dispatchCmdGX(0xC);
     }
     {
         u32 i = c1fcFindEntry<3>(cache);
         C1FC_STAMP(3)
         e->wid = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x4);
+        unk4.dispatchCmdGX(0x4);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
         e->wid8 = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x5);
+        unk4.dispatchCmdGX(0x5);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
         e->wid8 = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x6);
+        unk4.dispatchCmdGX(0x6);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
         e->wid8 = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x7);
+        unk4.dispatchCmdGX(0x7);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
         e->wid8 = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x8);
+        unk4.dispatchCmdGX(0x8);
     }
     {
         u32 i = c1fcFindEntry<3>(cache);
         C1FC_STAMP(3)
         e->wid = 1;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x0);
+        unk4.dispatchCmdGX(0x0);
     }
     {
         u32 i = c1fcFindEntry<9>(cache);
         C1FC_STAMP(3)
         e->wid = sTevColorNoWid;
-        dispatchCmdGX__8CGXCacheFv(&unk4, 0x9);
+        unk4.dispatchCmdGX(0x9);
     }
 #undef C1FC_STAMP
 
@@ -1510,8 +1409,8 @@ static inline u32 gxCacheFindCmd(CStateCacheMsg* ring, u32 cmd) {
     return 0xFFFFFFFF;
 }
 
-extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd) {
-    CStateCacheMsg* ring = static_cast<CStateCacheMsg*>(self);
+void CStateCacheMsg::dispatchCmdGX(u32 cmd) {
+    CStateCacheMsg* ring = this;
     u32 i = gxCacheFindCmd(ring, cmd);
     // Statement order reproduces retail's schedule; the virtual-call syntax
     // pins the target object to r3 and pushes the ring copy into r9.
@@ -1522,20 +1421,20 @@ extern "C" void dispatchCmdGX__8CGXCacheFv(void* self, u32 cmd) {
     owner->execGXCmd(cmd, &entry->wid);
 }
 
-extern "C" u32* getCmdPayload__8CGXCacheFv(CStateCacheMsg* ring, u32 cmd) {
-    u32 i = msgRingFind(ring, cmd);
-    u32 idx = ring->mMsg.mRing.mFront + i;
-    u32 slot = idx % ring->mMsg.mRing.mCapacity;
-    return &ring->mMsg.mRing.mArrayPtr[slot].wid;
+u32* CStateCacheMsg::getCmdPayload(u32 cmd) {
+    u32 i = msgRingFind(this, cmd);
+    u32 idx = mMsg.mRing.mFront + i;
+    u32 slot = idx % mMsg.mRing.mCapacity;
+    return &mMsg.mRing.mArrayPtr[slot].wid;
 }
 // Find the ring entry whose command == id and return a pointer to its payload
 // word (wid). If not found, the slot is computed with i = -1 (wraps to the
 // last ring slot), mirroring retail's fallthrough li r8, -1.
-extern "C" u32* findRingEntry__8CGXCacheFv(CStateCacheMsg* ring, u32 id) {
-    u32 i = msgRingFind(ring, id);
-    u32 idx = ring->mMsg.mRing.mFront + i;
-    u32 slot = idx % ring->mMsg.mRing.mCapacity;
-    return &ring->mMsg.mRing.mArrayPtr[slot].wid;
+u32* CStateCacheMsg::findRingEntry(u32 id) {
+    u32 i = msgRingFind(this, id);
+    u32 idx = mMsg.mRing.mFront + i;
+    u32 slot = idx % mMsg.mRing.mCapacity;
+    return &mMsg.mRing.mArrayPtr[slot].wid;
 }
 
 // Ring search helper for CMsgParam<N> (inlined at every call site by

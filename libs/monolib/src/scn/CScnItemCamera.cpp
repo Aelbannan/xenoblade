@@ -51,7 +51,7 @@ struct CScnItemCameraLayout {
     f32 mDepthFarNear;          // 0x14C
     f32 mDepthFar;              // 0x150
     f32 mMtx154[4][4];          // 0x154 - depth-split projection matrix
-    f32 mProj[16];              // 0x194 - projection matrix (MTX44)
+    Mtx44 mProj;                // 0x194 - projection matrix
     u16 mViewportX;             // 0x1D4
     u16 mViewportY;             // 0x1D6
     u16 mViewportWidth;         // 0x1D8
@@ -87,8 +87,6 @@ CScnItemCamera::~CScnItemCamera() {}
 // artifact). The header is shared and read-only here, so C-linkage
 // declarations reproduce the exact retail reloc names.
 // CGXCache::getViewRectGX: member (monolib/device/CGXCache.hpp).
-extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
-                                           f32 fovY, f32 nearZ, f32 farZ);
 
 // Scene-item pool helpers (retail reloc names are unmangled short forms, so
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
@@ -126,7 +124,7 @@ CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
     f32 farZ = cam->mFarZ;
     f32 nearZ = cam->mNearZ;
     f32 fovY = cam->mFovY;
-    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
+    CDeviceGX::getCacheInstance()->makePerspProj(cam->mProj,
                                fovY, nearZ, farZ);
 }
 
@@ -462,7 +460,7 @@ void CScnItemCamera::apply() {
 
     cam->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
 
-    makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
+    CDeviceGX::getCacheInstance()->makePerspProj(cam->mProj,
                                fovY, nearZ, farZ);
 
     CScn* parent = (CScn*)cam->mParent;

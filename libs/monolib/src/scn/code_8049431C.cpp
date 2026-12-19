@@ -10,8 +10,6 @@
 
 extern "C" {
 
-    extern void setAlphaBlend__8CGXCacheFv(void* self, int, int);
-    extern void updateCmd1Words__8CGXCacheFv(void* self, int, int, int, int, int);
     extern void* cacheInstance__9CDeviceGX;
 }
 
@@ -43,8 +41,8 @@ void TexObj_CopyRect(ExtendedTexObj* texObj, ml::CRect* rect, u16 w, u16 h, GXBo
         return;
     CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
     CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
-    setAlphaBlend__8CGXCacheFv(cacheInstance__9CDeviceGX, 0, 0);
-    updateCmd1Words__8CGXCacheFv(cacheInstance__9CDeviceGX, 1, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 5, 0, 0);
     GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
     GXSetTexCopyDst(w, h, GXGetTexObjFmt(&texObj->mTexObj), p3);
     GXCopyTex((void*)texObj->mField20, p4);

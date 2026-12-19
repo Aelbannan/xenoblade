@@ -5950,3 +5950,11 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   {Coli_ParseChunks, resolveHitFwd, resolveHitBwd} for `field_0x20` and no ✓ function. With `u8* field_0x20 ALIGN(4)`,
   Coli_ParseChunks reaches retail size and goes ✓ once it writes `sColiMoverState.field` directly. resolveHitBwd
   reaches retail size (objdiff 63.0 -> 67.5) and resolveHitFwd goes 84.2 -> 86.9. Both are left for a later pass.
+
+## Absent-function restoration (2026-12-19)
+
+- `adxt_trap_entry` restored (FULL_MATCH 100%, `us-803879a4`): faithful baseline for
+  `main/CriWare/src/adx/adxt/adx_tsvr` raised 6 -> 7 by hand for the accepted `hard:label +1`
+  allowance. The real error path passes the TU string pool `lbl_eu_80516A88` to
+  `ADXERR_CallErrFunc1_`, adding the second source reference to the already-declared retail data
+  label. Regain by converting the TU string pool to literals in a whole-file pass.

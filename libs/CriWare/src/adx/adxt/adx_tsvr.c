@@ -141,6 +141,7 @@ extern s32 ADXSJD_GetLpStartPos(void* sj);
 extern s32 ADXSJD_GetLpStartOfst(void* sj);
 extern s32 ADXSJD_GetLpEndPos(void* sj);
 extern void ADXSJD_TakeSnapshot(void* sj);
+extern void ADXSJD_RestoreSnapshot(void* sj);
 extern void ADXSJD_SetTrapCnt(void* sj, s32 a);
 extern void ADXSJD_SetTrapDtLen(void* sj, s32 a);
 extern void ADXSJD_SetDecPos(void* sj, s32 a);
@@ -148,6 +149,7 @@ extern void ADXSJD_EntryTrapFunc(void* sj, void* fn, void* a);
 extern s32 ADXSJD_GetFormat(ADXSJD_State* sjd);
 extern void ADXSJD_SetMaxDecSmpl(ADXSJD_State* sjd, s32 val);
 extern s32 ADXSJD_GetTotalNumSmpl(ADXSJD_State* sjd);
+extern void ADXERR_CallErrFunc1_(const char* msg);
 void adxt_trap_entry(ADXT_Tsvr* tsvr);
 
 // Loop-start trap entry: snapshot the SJD and arm the decoder trap so
@@ -170,6 +172,44 @@ void adxt_trap_entry_lps(void* self) {
     ADXSJD_SetTrapDtLen(sj, ofst);
     ADXSJD_SetDecPos(sj, start);
     ADXSJD_EntryTrapFunc(sj, (void*)adxt_trap_entry, tsvr);
+}
+
+// Decoder trap handler: read the loop points, arm the trap at the loop span
+// and restore the decoder snapshot when the trap fires.
+void adxt_trap_entry(ADXT_Tsvr* tsvr) {
+    ADXSJD_State* sjd = tsvr->sjd;
+    ADXT_ChannelObj* dec = tsvr->field_0x14;
+    ADXT_BufInfo info;
+    s32 start;
+    s32 ofst;
+    s32 end;
+    s32 d;
+
+    start = ADXSJD_GetLpStartPos(sjd);
+    ofst = ADXSJD_GetLpStartOfst(sjd);
+    end = ADXSJD_GetLpEndPos(sjd);
+    if ((u8)(tsvr->format - 2) <= 1 && tsvr->loopFlag == 0) {
+        ADXSJD_SetTrapNumSmpl(tsvr->sjd, -1);
+        return;
+    }
+    dec->vtable->func_0x18(dec, 1, tsvr->field_0x50, &info);
+    if ((s32)info.len < (s32)tsvr->field_0x50) {
+        ADXERR_CallErrFunc1_(lbl_eu_80516A88);
+    }
+    dec->vtable->func_0x20(dec, 0, &info);
+    ADXSJD_SetTrapCnt(sjd, 0);
+    d = end - start;
+    tsvr->field_0x90 = d;
+    ADXSJD_SetTrapNumSmpl(sjd, d);
+    ADXSJD_SetTrapDtLen(sjd, ofst);
+    ADXSJD_SetDecPos(sjd, start);
+    if (tsvr->format == 2) {
+        dec->vtable->func_0x14(dec);
+        dec->vtable->func_0x18(dec, 1, ofst, &info);
+        dec->vtable->func_0x20(dec, 0, &info);
+    }
+    ADXSJD_RestoreSnapshot(sjd);
+    tsvr->field_0x4C++;
 }
 
 extern void ADXCRS_Lock(void);

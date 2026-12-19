@@ -563,7 +563,7 @@
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {
    "extern_c_nonlbl_decl": 14,
-   "extern_c_nonlbl_def": 11,
+   "extern_c_nonlbl_def": 12,
    "goto_count": 2,
    "pseudo_member": 15,
    "ptr_arith": 1,
@@ -2247,6 +2247,7 @@
    "void_ptr": 24
   },
   "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 3
   },
@@ -3894,6 +3895,22 @@
    "to": 3,
    "date": "2026-12-19",
    "reason": "Restored missing retail target CtrlPc_DispatchPadAction (us-80098d90) is an unmangled flattened free function taking cf::CtrlPc*; the required retail symbol cannot be emitted as a real member, so the scanner's Owner_name(Owner*) heuristic counts this required definition."
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnFilterMan.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 11,
+   "to": 12,
+   "date": "2026-12-19",
+   "reason": "__dt__reslist_CScnFilter is the retail flat C symbol target us-804a0cd8; its definition needs extern C linkage matching the existing forward declaration and sibling reslist dtor definitions in the TU. Body/bytes already match 100% FULL_MATCH; required symbol linkage, not a codegen workaround."
+  },
+  {
+   "tu": "src/kyoshin/makecrystal/CMCCrystalInfo.cpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-19",
+   "reason": "sinit_8021BBC4 is the compiler-generated static-initializer symbol for this TU (retail target us-8021da1c); the flat C symbol name requires extern C linkage on the existing definition. Bytes/relocs/size already match 100% FULL_MATCH; required symbol linkage."
   }
  ]
 }

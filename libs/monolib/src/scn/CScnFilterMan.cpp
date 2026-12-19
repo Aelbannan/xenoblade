@@ -97,7 +97,7 @@ void __ct___reslist_base_CScnFilter(CScnFilterReslist* obj) {
 
 // reslist<CScnFilter*> deleting destructor (retail __dt__reslist_CScnFilter):
 // destroy the base list, then free the object when mode > 0.
-CScnFilterReslist* __dt__reslist_CScnFilter(CScnFilterReslist* obj, int mode) {
+extern "C" CScnFilterReslist* __dt__reslist_CScnFilter(CScnFilterReslist* obj, int mode) {
     if (obj != NULL) {
         __dt___reslist_base_CScnFilter(obj, 0);
         if (mode > 0) {

@@ -555,7 +555,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
-void sinit_8021BBC4()
+extern "C" void sinit_8021BBC4()
 {
     SplitU32ToS16s(&sPane1Color0, 0);
     SplitU32ToS16s(&sPane1Color1, 0);

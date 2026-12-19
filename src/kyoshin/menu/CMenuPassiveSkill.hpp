@@ -71,9 +71,6 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 
 // Widget-rebuild imports used by Init (retail-unmangled C symbols).
-extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void* src);
-extern "C" void __ct__6CBgTexFUc(CBgTex* self, u8 arg);
-extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // CScn::addRenderCB is declared in monolib/scn/CScn.hpp.

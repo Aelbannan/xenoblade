@@ -575,7 +575,6 @@ void CMenuArtsSet_beginOpen(CArtsList* self);
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

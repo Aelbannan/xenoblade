@@ -113,9 +113,6 @@ extern "C" {
 // does not set r3 for the call).
 
 
-void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self,
-                                                  UnkClass_8045F564* base);
-void __dt__14Class_8045F858Fv(void* self, int flags);
 void CUICfManager_queueFadeMenu(u8 a, int b, float c, float d, float e);
 int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
 int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* paneArg);

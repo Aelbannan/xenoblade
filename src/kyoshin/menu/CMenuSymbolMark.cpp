@@ -97,7 +97,6 @@ extern u32 gmPauseFlags;
 extern const f32 sMarkZero;              // timer reset value
 extern const f32 sMarkTimerLimit;              // timer threshold
 extern const f32 sMarkStep;              // timer tick delta
-extern "C" void __dt__8CProcessFv(void* self, int flags);
 
 
 // Destructor of the member sub-object at +0x70 (trivial body; the retail
@@ -1571,19 +1570,7 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
 }
 
 // ---------- CArrow3D destructor ----------
-// Retail: if (self == 0) goto end; if (self != 0) { if (self != 0) {
-// __dt__8CProcessFv(self, 0); } } if (flags > 0) operator delete(self);
-// end: return self; - the redundant `if (self != 0)` re-check reproduces the
-// retail's dead double-beq (CMenuBattleChain/CMenuArtsSelect idiom).
-extern "C" void* __dt__8CArrow3DFv(CArrow3D* self, int flags) {
-    if (self == 0) goto end;
-    if (self != 0) {
-        __dt__8CProcessFv(self, 0);
-    }
-    if (flags > 0) operator delete(self);
-end:
-    return self;
-}
+CArrow3D::~CArrow3D() {}
 
 // ---------- CTTask<CArrow3D>::Move ----------
 // MWCC lowers the PTMF dispatch to the retail __ptmf_test/__ptmf_scall calls

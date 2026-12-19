@@ -73,17 +73,6 @@ public:
 // CSysWinView (vtable view used by Init) comes from CSysWinBuff.hpp in the
 // shared CSystemWindow.cpp TU.
 
-// Ctor/dtor and C-ABI helper imports. These retail symbols are C-linkage
-// (unmangled), so they are declared `extern "C"`: C++ linkage would make MWCC
-// append the __F<argtypes> suffix and publish a different reloc name.
-extern "C" {
-
-void* getCfPadData__Q22cf13CfGameManagerFv();
-void __ct__7CSysWinFUc(void* syswin, int arg);
-void __ct__8CProcessFv(CProcess* self);
-void __dt__7CSysWinFv(void* syswin, int flags);
-void __dt__8CProcessFv(CProcess* self, int flags);
-}
 void SysWinSelectHandleInput(CSysWinSelect* self);  // C-linkage: retail symbol is unmangled
 
 // C++-linkage helper - retail emits the mangled form

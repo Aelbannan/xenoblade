@@ -108,7 +108,10 @@ protected:
     void SetResourceBuffer(void* pBuffer, FontInformation* pInfo);
     void* RemoveResourceBuffer();
 
-private:
+    FontInformation* GetFontInfo() const {
+        return mFontInfo;
+    }
+
     u16 GetGlyphIndex(u16 ch) const;
 
     u16 FindGlyphIndex(u16 ch) const;

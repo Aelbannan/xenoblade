@@ -28,9 +28,6 @@ void CTTask<CUIWindowManager>::Draw() {
     }
 }
 
-template<>
-CTTask<CUIWindowManager>::~CTTask() {}
-
 // Retail 34-char CTest instantiation: Move/Draw/dtor bodies identical to
 // the CTTask<CUIWindowManager> ones above.
 template<>
@@ -61,15 +58,8 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 // Quest/mission flag buffer (the TU's only .bss object; its static init clears it).
 CFlagBuffer sWindowFlagBuffer;
 
-extern "C" {
-// A qualified base-dtor call changes registers / adds an EH record, so the
-// pre-mangled C-ABI dtor import remains here.
 CUIWindowManager* CUIWindowManager::spInstance;
 s16 sUiWinTimer;
-
-// C-ABI helpers used by the retail dtor/free-function shapes below.
-extern void __dt__8CProcessFv(void* obj, s32 flags);
-}
 void CtrlRemote_ResetSlotArrayObj(void* obj);
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
@@ -398,18 +388,8 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     TalkWin_ClearFlag_BDD0();
     sUiWinTimer = 0;
 }
-// Retail dtor of the CTTask<CUIWindowManager> base (flat retail mangling):
-// run the CProcess base dtor behind a null guard, then free the object when
-// the delete flag is positive.
-extern "C" void* __dt__CTTask_CUIWindowManager(void* obj, s32 flags) {
-    if (obj != NULL) {
-        __dt__8CProcessFv(obj, 0);
-        if (flags > 0) {
-            operator delete(obj);
-        }
-    }
-    return obj;
-}
+template <>
+CTTask<CUIWindowManager>::~CTTask() {}
 // Window-creation dispatcher keyed on the request id. Each accepted range
 // creates a CMenuUpdate window via MenuUpdate_SpawnProcessForMode / createLandTelop and queues
 // it on the primary window list; the quest path (0x221..0x607) additionally

@@ -96,9 +96,9 @@ namespace cf {
         virtual void CBattleState_clearEntriesByMask(u32 mask); //0x30: purge main-array entries whose unk30 matches the mask
         virtual void CBattleState_clearStagingEntry(u32 id); //0x34: clear the one staging slot whose id matches (retail Fv, id in r4)
         virtual CBattleStateEntry* CBattleState_getStatusSlot(int index); //0x38: base status array slot by int index (primitive behind 0x54)
-        virtual void CBattleState_fetchStatusSlot(); //0x3C: base status array slot by ulong index in r4 (retail Fv; primitive behind 0x58)
-        virtual void CBattleState_getEventSlot(); //0x40: event-window slot (entries[32..]) by ulong index in r4 (retail Fv; primitive behind 0x5C)
-        virtual void CBattleState_readStatusSlot(); //0x44: upper status-window slot (entries[64..]) by int index in r4 (retail Fv; primitive behind 0x60)
+        virtual CBattleStateEntry* CBattleState_fetchStatusSlot(unsigned long index); //0x3C: base status array slot by ulong index (primitive behind 0x58)
+        virtual CBattleStateEntry* CBattleState_getEventSlot(unsigned long index); //0x40: event-window slot (entries[32..]) by ulong index (primitive behind 0x5C)
+        virtual CBattleStateEntry* CBattleState_readStatusSlot(int index); //0x44: upper status-window slot (entries[64..]) by int index (primitive behind 0x60)
         virtual void CBattleState_notifyEntryUpdated(CBattleStateEntry* entry); //0x48: post-update notify (base is an empty stub)
         virtual void CBattleState_getLinkedActorId(CBattleStateEntry* entry = 0); //0x4C
         virtual void CBattleState_UnkVirtualFunc19(); //0x50

@@ -757,20 +757,20 @@ void cf::CBattleState::CBattleState_copyStatusEntries(const cf::CBattleState* sr
 
 
 
-extern "C" void CBattleState_getStatusEntry__Q22cf12CBattleStateFi(cf::CBattleState* self) {
-    self->CBattleState_readStatusSlot();
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusEntry(int index) {
+    return this->CBattleState_readStatusSlot(index);
 }
 
 
 
-extern "C" void CBattleState_getEventEntry__Q22cf12CBattleStateFi(cf::CBattleState* self) {
-    self->CBattleState_getEventSlot();
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEventEntry(int index) {
+    return this->CBattleState_getEventSlot(index);
 }
 
 
 
-extern "C" void CBattleState_fetchStatusEntry__Q22cf12CBattleStateFi(cf::CBattleState* self) {
-    self->CBattleState_fetchStatusSlot();
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusEntry(int index) {
+    return this->CBattleState_fetchStatusSlot(index);
 }
 
 

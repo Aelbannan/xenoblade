@@ -4,6 +4,7 @@
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfDebugDrawManager.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MTRand.hpp"
 #include "monolib/core/CDrawGX.hpp"
@@ -47,15 +48,6 @@ extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, CView* c);
 // call-site reloc name drifts from retail.
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                               const ml::CVec3& c, float* outT, ml::CVec3* out);
-
-namespace cf {
-class CfDebugDrawManager {
-public:
-    void renderCylinder();
-    void renderCapsule();
-    ml::CVec3 mPos;  // 0x00 - sphere/capsule center
-};
-} // namespace cf
 
 void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {
     // Lazily fill the random-angle offset table (element 0 stays untouched).
@@ -852,7 +844,7 @@ extern "C" int VecMath_PushOutBoxMtx(cf::CfObject* self, const ml::CVec3& a, con
     return cond;
 }
 
-extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(cf::CfDebugDrawManager* self, float radius) {
+void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius) {
     CDrawGX draw;
     TexMan_ApplyCamPersp_034C(gmScene, &draw, gmCurrentView);
 
@@ -862,9 +854,9 @@ extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(cf::CfDebugDrawManager
 
     // Position floats read into locals so the constant stores schedule first;
     // retail fetches E8/D8 before the three position loads.
-    float px = self->mPos.x;
-    float py = self->mPos.y;
-    float pz = self->mPos.z;
+    float px = center->x;
+    float py = center->y;
+    float pz = center->z;
     ml::CMat34 mat(
         1.0f, 0.0f, 0.0f, px,
         0.0f, 1.0f, 0.0f, py,
@@ -901,31 +893,24 @@ extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(cf::CfDebugDrawManager
     draw.end();
 }
 
-extern "C" void renderCylinder__Q22cf18CfDebugDrawManagerFb(cf::CfDebugDrawManager* self, const ml::CVec3* vec, const ml::CCol4* col, bool mode, float radius = 1.0f);
-
-#pragma push
-#pragma auto_inline off
-// Real body for the shared cylinder/capsule debug-draw routine. Retail passes
-// the axis end point in r4, the draw color in r5, the capsule flag in r6 and
-// the radius in f1; the default argument keeps the 0x8 tail-jump wrappers from
-// materializing f1 (they forward a dangling radius like retail does).
+// Shared cylinder/capsule debug-draw body: start in r3, the axis end point in
+// r4, the draw color in r5, the capsule flag in r6 and the radius in f1.
 //
 // Twelve transformed-point buffers are declared at function scope: MWCC gives
 // each draw.add site its own stack slot (retail frame layout), so they must
 // never be merged into block-scoped temporaries.
-extern "C" void renderCylinder__Q22cf18CfDebugDrawManagerFb(
-        cf::CfDebugDrawManager* self, const ml::CVec3* endPt, const ml::CCol4* col,
-        bool mode, float radius) {
+void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* endPt,
+                                            const ml::CCol4* col, bool mode, float radius) {
     ml::CVec3 p01, p02, p03, p04, p05, p06;
     ml::CVec3 p07, p08, p09, p10, p11, p12;
     // Axis direction: end - start via operator- (inlined VEC3Sub paired-single
     // kernel into a temp, then component copy into dir).
-    ml::CVec3 dir = *endPt - self->mPos;
+    ml::CVec3 dir = *endPt - *start;
     float len = PSVECMag(dir);
 
     // Facing matrix along the axis, translated to the cylinder base.
     ml::CMat34 mat;
-    VecMath_BuildFacingMatrix(&mat, &dir, &self->mPos);
+    VecMath_BuildFacingMatrix(&mat, &dir, start);
 
     if (mode == false) {
         radius = radius * 0.77f;
@@ -1011,7 +996,6 @@ extern "C" void renderCylinder__Q22cf18CfDebugDrawManagerFb(
         draw.end();
     }
 }
-#pragma pop
 extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c, float f, float g) {
     // Push b up along the +Y capsule axis until the segment probe against c
     // misses, snapping to the probe object's height reference when it does.
@@ -1126,21 +1110,11 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
     return ret;
 }
 
-void cf::CfDebugDrawManager::renderCylinder() {
-    const ml::CVec3* vec;   // forwarded dangling r4 (retail: li r6,0; b Fb)
-    const ml::CCol4* arg3;  // forwarded dangling r5
-    // 4-arg cast: the 5-arg declaration's default radius materializes
-    // `lfs f1, 1.0f` (retail leaves f1 dangling and tails in 0x8 bytes).
-    typedef void (*Fb4)(cf::CfDebugDrawManager*, const ml::CVec3*,
-                        const ml::CCol4*, bool);
-    ((Fb4)renderCylinder__Q22cf18CfDebugDrawManagerFb)(this, vec, arg3, 0);  // DEBT(callcast): Fb-mangled name, retail call has 4 args and leaves f1 stale (no default radius)
+void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* end,
+                                            const ml::CCol4* col, float radius) {
+    renderCylinder(start, end, col, false, radius);
 }
-void cf::CfDebugDrawManager::renderCapsule() {
-    const ml::CVec3* vec;   // forwarded dangling r4 (retail: li r6,1; b Fb)
-    const ml::CCol4* arg3;  // forwarded dangling r5
-    // 4-arg cast: the 5-arg declaration's default radius materializes
-    // `lfs f1, 1.0f` (retail leaves f1 dangling and tails in 0x8 bytes).
-    typedef void (*Fb4)(cf::CfDebugDrawManager*, const ml::CVec3*,
-                        const ml::CCol4*, bool);
-    ((Fb4)renderCylinder__Q22cf18CfDebugDrawManagerFb)(this, vec, arg3, 1);  // DEBT(callcast): Fb-mangled name, retail call has 4 args and leaves f1 stale (no default radius)
+void cf::CfDebugDrawManager::renderCapsule(const ml::CVec3* start, const ml::CVec3* end,
+                                           const ml::CCol4* col, float radius) {
+    renderCylinder(start, end, col, true, radius);
 }

@@ -137,9 +137,6 @@ int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
 int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 
-// Shared scratch-region guard ctor/dtor spelling used by CPassiveSkill.cpp.
-extern "C" void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self, void* base);
-extern "C" void __dt__14Class_8045F858Fv(void* self, int dealloc);
 
 // BDAT / random / pane-text helpers with unmangled retail names.
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.

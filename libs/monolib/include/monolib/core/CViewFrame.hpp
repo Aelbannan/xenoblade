@@ -19,9 +19,9 @@ class CViewFrame {
 public:
     bool render();
     void detachRenderWork(CWorkThread* pThread);
-    void CView_UnkVirtualFunc1();
+    int CView_UnkVirtualFunc1(CWorkThread* pThread);
     int CView_UnkVirtualFunc8();
-    void CView_UnkVirtualFunc9();
+    int CView_UnkVirtualFunc9(CWorkThread* pThread);
     void drawFrameBorder(CDrawGX* draw, ml::CRect16* rect);
     void drawSplitBorder(void* draw);
     void drawBorderEdge(void* draw, void* pos);

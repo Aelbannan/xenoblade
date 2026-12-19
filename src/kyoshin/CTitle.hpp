@@ -161,7 +161,6 @@ public:
 // C-linkage imports / retail short-name decls (retail stripped manglings in
 // this TU; keep linkage/signatures verbatim). noinline: retail calls each sub
 // ctor via bl, so the call must survive.
-extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
 int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
 // Menu-cursor SFX cue (mangles to playUISound__FUl).

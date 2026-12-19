@@ -27,10 +27,6 @@ void popScissorRects__9CViewRootFv();
 // live in the monolib shared data blob, not this TU).
 extern double lbl_eu_8066A300;
 
-// Definitions in this TU (retail symbol names; declared here so earlier
-// callers in the file can reference them).
-int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread);
-int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread);
 }
 
 // The frame colors/rect factors are source literals now; the only remaining
@@ -769,7 +765,7 @@ void CViewFrame::setViewFrameMode(u32 val) {
 // updateViewRect and, when a parent view exists, writes the split line from
 // the pointer position (modes 0xa/0xb). Records the pointer position and
 // returns 1.
-extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread) {
+int CViewFrame::CView_UnkVirtualFunc1(CWorkThread* pThread) {
     const CFrameWorkPos* pos = (const CFrameWorkPos*)pThread;
     // Decl order mirrors the retail frame layout (first = highest address):
     // bufB@0x28, bufA@0x20, rect2@0x18, rect@0x10, parentRect@0x8.
@@ -783,17 +779,17 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
     convBufInit(&bufA);
     convBufInit(&bufB);
 
-    if ((s32)self->unk38 == 8) {
+    if ((s32)this->unk38 == 8) {
         return 0;
     }
 
-    CView* view = self->mOwner->updateViewState();
+    CView* view = this->mOwner->updateViewState();
     CView::accumRectToView(rect, view);
 
     // Build rect2 from the frame owner's content rect while diffing the
     // pointer position against rect's origin.
     {
-        CView* owner = self->mOwner;
+        CView* owner = this->mOwner;
         int expand = 0;
         CView* frameOwner = owner->mFrame.mOwner;
         rect2.mPos.x = frameOwner->mFrame.mContentX;
@@ -830,20 +826,20 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
     }
 
     // Mode 9: the rect tracks the pointer delta from its last spot.
-    if ((self->mOwner->unk27C & 0x200) == 0 && self->unk38 == 9) {
-        rect2.mPos.x = (s16)(rect2.mPos.x + (s16)(pos->mPos.x - self->unk50));
-        rect2.mPos.y = (s16)(rect2.mPos.y + (s16)(pos->mPos.y - self->unk52));
+    if ((this->mOwner->unk27C & 0x200) == 0 && this->unk38 == 9) {
+        rect2.mPos.x = (s16)(rect2.mPos.x + (s16)(pos->mPos.x - this->unk50));
+        rect2.mPos.y = (s16)(rect2.mPos.y + (s16)(pos->mPos.y - this->unk52));
     }
 
     // Resize handles: only active when the 0x100 flag is clear. Each axis
     // recomputes new pos/size around the stored float offsets (unk3C..unk48)
     // and clamps the size to a minimum of 8.
-    if ((self->mOwner->unk27C & 0x100) == 0) {
-        if (self->unk38 == 4 || self->unk38 == 1 || self->unk38 == 3) {
+    if ((this->mOwner->unk27C & 0x100) == 0) {
+        if (this->unk38 == 4 || this->unk38 == 1 || this->unk38 == 3) {
             float fx = convF32At(&bufB, rect.mSize.x - rect2.mPos.x);
             float fw = convF32At(&bufA, rect2.mSize.x);
-            s16 newX = (s16)(convF32At(&bufA, rect.mSize.x) - self->unk40);
-            s16 newW = (s16)(fw - (fx - self->unk40));
+            s16 newX = (s16)(convF32At(&bufA, rect.mSize.x) - this->unk40);
+            s16 newW = (s16)(fw - (fx - this->unk40));
             rect2.mSize.x = newW;
             rect2.mPos.x = newX;
             if (newW < 8) {
@@ -851,12 +847,12 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
                 rect2.mPos.x = (s16)(newX - (s16)(8 - newW));
             }
         }
-        if (self->unk38 == 6 || self->unk38 <= 1) {
+        if (this->unk38 == 6 || this->unk38 <= 1) {
             float fy = convF32At(&bufB, rect.mSize.y);
-            int i44 = (int)self->unk44;
+            int i44 = (int)this->unk44;
             s16 dh = (s16)(rect.mSize.y - rect2.mPos.y - i44);
             s16 newH = (s16)(rect2.mSize.y - dh);
-            s16 newY = (s16)(fy - self->unk44);
+            s16 newY = (s16)(fy - this->unk44);
             rect2.mSize.y = newH;
             rect2.mPos.y = newY;
             if (newH < 8) {
@@ -864,40 +860,40 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
                 rect2.mPos.y = (s16)(newY - (s16)(8 - newH));
             }
         }
-        if (self->unk38 == 5 || self->unk38 == 0 || self->unk38 == 2) {
+        if (this->unk38 == 5 || this->unk38 == 0 || this->unk38 == 2) {
             float fe = convF32At(&bufB, rect.mSize.x - (rect2.mPos.x + rect2.mSize.x));
             float fw = convF32At(&bufA, rect2.mSize.x);
-            rect2.mSize.x = (s16)(fw + (fe - self->unk3C));
+            rect2.mSize.x = (s16)(fw + (fe - this->unk3C));
             if (rect2.mSize.x < 8) {
                 rect2.mSize.x = 8;
             }
         }
-        if (self->unk38 == 7 || self->unk38 - 2 <= 1) {
+        if (this->unk38 == 7 || this->unk38 - 2 <= 1) {
             float fe = convF32At(&bufB, rect.mSize.y - (rect2.mPos.y + rect2.mSize.y));
             float fh = convF32At(&bufA, rect2.mSize.y);
-            rect2.mSize.y = (s16)(fh + (fe - self->unk48));
+            rect2.mSize.y = (s16)(fh + (fe - this->unk48));
             if (rect2.mSize.y < 8) {
                 rect2.mSize.y = 8;
             }
         }
     }
 
-    self->mOwner->updateViewRect(&rect2);
-    if (self->mOwner->hasSplitViews() != 0) {
-        CView::adjustRectForView(parentRect, self->mOwner);
+    this->mOwner->updateViewRect(&rect2);
+    if (this->mOwner->hasSplitViews() != 0) {
+        CView::adjustRectForView(parentRect, this->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         rect.mSize = parentRect.mSize;
         // Split-edge drag: write the split line from the pointer offset.
-        if (self->unk38 == 0xa) {
-            self->mOwner->setSplitLine((s16)(convF32At(&bufA, rect.mSize.y) - self->unk4C));
+        if (this->unk38 == 0xa) {
+            this->mOwner->setSplitLine((s16)(convF32At(&bufA, rect.mSize.y) - this->unk4C));
         }
-        if (self->unk38 == 0xb) {
-            self->mOwner->setSplitLine((s16)(convF32At(&bufB, rect.mSize.x) - self->unk4C));
+        if (this->unk38 == 0xb) {
+            this->mOwner->setSplitLine((s16)(convF32At(&bufB, rect.mSize.x) - this->unk4C));
         }
     }
 
-    *(u32*)&self->unk50 = *(u32*)&pos->mPos;
+    *(u32*)&this->unk50 = *(u32*)&pos->mPos;
     return 1;
 }
 
@@ -914,7 +910,7 @@ int CViewFrame::CView_UnkVirtualFunc8() {
 // border-expand sizing, then records the thread position (unk50) and returns
 // whether the frame's work type (xor 8) halves to a negative value (the
 // split-frame indicator used by detachRenderWork).
-int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread) {
+int CViewFrame::CView_UnkVirtualFunc9(CWorkThread* pThread) {
     const CFrameWorkPos* pos = (const CFrameWorkPos*)pThread;
     ConvBuf bufB;
     ConvBuf bufA;
@@ -925,21 +921,21 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
     }
 
     // Resolve the work type via the hit-test helper.
-    self->unk38 = (u32)self->hitTestFrame(pThread);
+    this->unk38 = (u32)this->hitTestFrame(pThread);
 
     ml::CRect rect;
-    CView::clipRectToView(rect, self->mOwner);
+    CView::clipRectToView(rect, this->mOwner);
 
     ml::CPnt16 d;
-    CView* owner = self->mOwner;
+    CView* owner = this->mOwner;
     int expand = 0;
     int inner = 0;
     s16 dx = pos->mPos.x - rect.mPos.x;
     s16 dy = pos->mPos.y - rect.mPos.y;
     float fx = convF32At(&bufA, dx);
     float fy = convF32At(&bufB, dy);
-    self->unk40 = fx;
-    self->unk44 = fy;
+    this->unk40 = fx;
+    this->unk44 = fy;
     d.x = dx;
     d.y = dy;
 
@@ -964,7 +960,7 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
             s16 border = owner->mFrame.mBorder;
             width += border * 2;
         }
-        self->unk3C = convF32At(&bufA, d.x - width);
+        this->unk3C = convF32At(&bufA, d.x - width);
     }
 
     {
@@ -1001,25 +997,25 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
                 height = (s16)(height + (s16)(border * 2));
             }
         }
-        self->unk48 = convF32At(&bufB, d.y - height);
+        this->unk48 = convF32At(&bufB, d.y - height);
     }
 
-    if (self->mOwner->hasSplitViews() != 0) {
+    if (this->mOwner->hasSplitViews() != 0) {
         ml::CRect parentRect;
-        CView::adjustRectForView(parentRect, self->mOwner);
+        CView::adjustRectForView(parentRect, this->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         d = parentRect.mSize;
-        if (self->mOwner->getSplitFrameFlag() != 0) {
-            self->unk4C = convF32At(&bufA, d.y - self->mOwner->getSplitLine());
+        if (this->mOwner->getSplitFrameFlag() != 0) {
+            this->unk4C = convF32At(&bufA, d.y - this->mOwner->getSplitLine());
         } else {
-            self->unk4C = convF32At(&bufB, d.x - self->mOwner->getSplitLine());
+            this->unk4C = convF32At(&bufB, d.x - this->mOwner->getSplitLine());
         }
     }
 
-    *(u32*)&self->unk50 = *(u32*)&pos->mPos;
+    *(u32*)&this->unk50 = *(u32*)&pos->mPos;
     // Split indicator: sign of ((type^8)>>1 - (type^8)&0x10).
-    int v = (int)(self->unk38 ^ 8u);
+    int v = (int)(this->unk38 ^ 8u);
     return ((v >> 1) - (v & 0x10)) < 0;
 }
 

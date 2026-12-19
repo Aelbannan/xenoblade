@@ -13,18 +13,6 @@
 #include <nw4r/ut/ut_algorithm.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
 
-// ResFontBase private helpers, called across the TU boundary by the retail
-// build (UNDEF relocs in the DOL-extracted object).
-extern "C" unsigned short
-GetGlyphIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(const void* self,
-                                                  unsigned short ch);
-extern "C" unsigned short
-FindGlyphIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(const void* self,
-                                                   unsigned short ch);
-extern "C" const void*
-GetCharWidthsFromIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(const void* self,
-                                                           unsigned short index);
-
 namespace nw4r {
 namespace ut {
 namespace detail {
@@ -122,19 +110,7 @@ public:
 
     virtual CharWidths GetCharWidths(u16 ch) const; // at 0x4C
 
-    // Inlined width-sheet remap shared by the index-adjust path.
-    // ResFontBase::mFontInfo (at 0x14) is private to the base class.
-    u16 GetAdjustedIndex(u16 index) const {
-        const FontTextureGlyph* pGlyph =
-            (*reinterpret_cast<FontInformation* const*>(
-                 reinterpret_cast<const char*>(this) + 0x14))
-                ->pGlyph;
-
-        int cellsInASheet = pGlyph->sheetRow * pGlyph->sheetLine;
-
-        u16 mapped = mWidth[index / cellsInASheet];
-        return (mapped == 0xFFFF) ? 0xFFFF : (u16)(index - mapped);
-    }
+    u16 AdjustIndex(u16 index) const;
 
     int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader, u32 size);
 
@@ -146,6 +122,12 @@ public:
 
     static int ConstructOpAnalyzeFINF(ConstructContext* pCtx,
                                       CachedStreamReader* pReader);
+    static int ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
+                                      CachedStreamReader* pReader);
+    static int ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
+                                      CachedStreamReader* pReader);
+    static int ConstructOpFatalError(ConstructContext* pCtx,
+                                     CachedStreamReader* pReader);
 
     static int ConstructOpDispatch(ConstructContext* pCtx,
                                    CachedStreamReader* pReader);
@@ -504,82 +486,38 @@ namespace detail {
 // the archive width sheet (inlined AdjustIndex: an unmapped sheet yields
 // 0xFFFF), falls back to the alternate char, then forwards to
 // ResFontBase::GetCharWidthsFromIndex.
-CharWidths ArchiveFontBase::GetCharWidths(unsigned short ch) const {
-    unsigned short index = GetGlyphIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(this, ch);
-    unsigned short charIndex = index;
+CharWidths ArchiveFontBase::GetCharWidths(u16 ch) const {
+    u16 index = GetGlyphIndex(ch);
 
-    // Inlined AdjustIndex: remap through the per-sheet width table; an
-    // unmapped (non-resident) sheet yields 0xFFFF.
-    unsigned short remapped = GetAdjustedIndex(index);
-
-    // ResFontBase::mFontInfo (at 0x14) is private to the base class.
-    FontInformation* pInfo = *reinterpret_cast<FontInformation* const*>(
-        reinterpret_cast<const char*>(this) + 0x14);
-
-    // Fall back to the alternate char when the glyph's sheet is not resident;
-    // otherwise use the original index.
-    if (remapped == 0xFFFF) {
-        charIndex = pInfo->alterCharIndex;
+    if (AdjustIndex(index) == 0xFFFF) {
+        index = GetFontInfo()->alterCharIndex;
     }
-    return *reinterpret_cast<const CharWidths*>(
-        GetCharWidthsFromIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(
-            this, charIndex));
+    return GetCharWidthsFromIndex(index);
 }
 
 } // namespace detail
 } // namespace ut
 } // namespace nw4r
-// Sheet-remap of a glyph index through the archive width table; returns
-// 0xffff when the glyph's sheet is not resident.
-static inline unsigned short
-AdjustSheetIndex_(const unsigned char* pSelf, unsigned short index) {
-    const void* pInfo = *(const void**)(pSelf + 0x14);
-    const unsigned short* pTable = *(const unsigned short**)(pSelf + 0x1c);
-    const unsigned char* pSub =
-        *(const unsigned char**)((const unsigned char*)pInfo + 8);
+// A glyph exists when its sheet-remapped index is valid.
+bool nw4r::ut::detail::ArchiveFontBase::HasGlyph(u16 ch) const {
+    u16 index = FindGlyphIndex(ch);
 
-    int cellsInASheet =
-        *(const unsigned short*)(pSub + 0xc) *
-        *(const unsigned short*)(pSub + 0xe);
-
-    int sheet = index / cellsInASheet;
-    unsigned short mapped = pTable[sheet];
-    if (mapped == 0xffff) {
-        return 0xffff;
-    }
-
-    return index - mapped;
-}
-
-// ArchiveFontBase::HasGlyph(u16) const - a glyph exists when its sheet-remapped
-// index is valid.
-bool nw4r::ut::detail::ArchiveFontBase::HasGlyph(unsigned short ch) const {
-    const unsigned char* pSelf = reinterpret_cast<const unsigned char*>(this);
-    unsigned short index = FindGlyphIndex__Q44nw4r2ut6detail11ResFontBaseCFUs(pSelf, ch);
-
-    if (index != 0xffff) {
-        return AdjustSheetIndex_(pSelf, index) != 0xffff;
+    if (index != 0xFFFF) {
+        return AdjustIndex(index) != 0xFFFF;
     }
 
     return false;
-}extern "C" unsigned short
-AdjustIndex__Q44nw4r2ut6detail15ArchiveFontBaseCFUs(const void* self,
-                                                       unsigned short index) {
-    const unsigned char* p = (const unsigned char*)self;
+}
 
-    const void* pInfo = *(const void**)(p + 0x14);
-    const unsigned short* pTable = *(const unsigned short**)(p + 0x1c);
-    const unsigned char* pSub = *(const unsigned char**)((const unsigned char*)pInfo + 8);
+// Remaps a glyph index through the archive width table; returns 0xFFFF when
+// the glyph's sheet is not resident.
+u16 nw4r::ut::detail::ArchiveFontBase::AdjustIndex(u16 index) const {
+    const FontTextureGlyph* pGlyph = GetFontInfo()->pGlyph;
+    int cellsInASheet = pGlyph->sheetRow * pGlyph->sheetLine;
 
-    int cellsInASheet =
-        *(const unsigned short*)(pSub + 0xc) *
-        *(const unsigned short*)(pSub + 0xe);
-
-    int sheet = index / cellsInASheet;
-
-    unsigned short mapped = pTable[sheet];
-    if (mapped == 0xffff) {
-        return 0xffff;
+    u16 mapped = mWidth[index / cellsInASheet];
+    if (mapped == 0xFFFF) {
+        return 0xFFFF;
     }
 
     return index - mapped;
@@ -626,61 +564,45 @@ bool nw4r::ut::detail::ArchiveFontBase::IncludeName(const char* pList, const cha
     }
 }
 
-extern "C" int
-ConstructOpAnalyzeCMAP__Q44nw4r2ut6detail15ArchiveFontBaseFPQ54nw4r2ut6detail15ArchiveFontBase16ConstructContextPQ54nw4r2ut6detail15ArchiveFontBase18CachedStreamReader(void* ctx,
-                                                                                                                                 void* reader) {
-    unsigned int* c = (unsigned int*)ctx;
-
-    unsigned int cur = c[0x13];      // 0x4c
-    unsigned int block = c[2];       // 0x8
-
-    if (block != 0) {
-        ((unsigned int*)block)[2] = cur; // block->0x8 = cur
+int nw4r::ut::detail::ArchiveFontBase::ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
+                                                              CachedStreamReader* pReader) {
+    // Link the new code map after the previous one (or as the font's first).
+    FontCodeMap* pMap = reinterpret_cast<FontCodeMap*>(pCtx->field_0x4C);
+    if (pCtx->field_0x8 != 0) {
+        reinterpret_cast<FontCodeMap*>(pCtx->field_0x8)->pNext = pMap;
     } else {
-        ((unsigned int*)c[0])[4] = cur;  // base->0x10 = cur
+        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pMap = pMap;
     }
+    pCtx->field_0x8 = reinterpret_cast<u32>(pMap);
 
-    c[2] = cur;                     // ctx->0x8 = cur
-
-    unsigned int limit = c[5];      // 0x14
-    unsigned int base = c[0x12];    // 0x48
-
-    if (base - c[0x13] < limit - 8) {
+    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
         return 2;
     }
 
-    c[0x15] = limit - 8;            // 0x54
-    c[3] = 9;                       // 0xc
-    c[0x14] = 0;                    // 0x50
+    pCtx->field_0x54 = pCtx->field_0x14 - 8;
+    pCtx->field_0xC = 9;
+    pCtx->field_0x50 = 0;
     return 3;
 }
 
-extern "C" int
-ConstructOpAnalyzeCWDH__Q44nw4r2ut6detail15ArchiveFontBaseFPQ54nw4r2ut6detail15ArchiveFontBase16ConstructContextPQ54nw4r2ut6detail15ArchiveFontBase18CachedStreamReader(void* ctx,
-                                                                                                                                 void* reader) {
-    unsigned int* c = (unsigned int*)ctx;
-
-    unsigned int cur = c[0x13];      // 0x4c
-    unsigned int block = c[1];       // 0x4
-
-    if (block != 0) {
-        ((unsigned int*)block)[1] = cur; // block->0x4 = cur
+int nw4r::ut::detail::ArchiveFontBase::ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
+                                                              CachedStreamReader* pReader) {
+    // Link the new width block after the previous one (or as the font's first).
+    FontWidth* pWidth = reinterpret_cast<FontWidth*>(pCtx->field_0x4C);
+    if (pCtx->field_0x4 != 0) {
+        reinterpret_cast<FontWidth*>(pCtx->field_0x4)->pNext = pWidth;
     } else {
-        ((unsigned int*)c[0])[3] = cur;  // base->0xc = cur
+        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pWidth = pWidth;
     }
+    pCtx->field_0x4 = reinterpret_cast<u32>(pWidth);
 
-    c[1] = cur;                     // ctx->0x4 = cur
-
-    unsigned int limit = c[5];      // 0x14
-    unsigned int base = c[0x12];    // 0x48
-
-    if (base - c[0x13] < limit - 8) {
+    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
         return 2;
     }
 
-    c[0x15] = limit - 8;            // 0x54
-    c[3] = 9;                       // 0xc
-    c[0x14] = 0;                    // 0x50
+    pCtx->field_0x54 = pCtx->field_0x14 - 8;
+    pCtx->field_0xC = 9;
+    pCtx->field_0x50 = 0;
     return 3;
 }
 
@@ -750,10 +672,9 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
     return 3;
 }
 
-extern "C" int
-ConstructOpFatalError__Q44nw4r2ut6detail15ArchiveFontBaseFPQ54nw4r2ut6detail15ArchiveFontBase16ConstructContextPQ54nw4r2ut6detail15ArchiveFontBase18CachedStreamReader(void* ctx,
-                                                                                                                                 void* reader) {
-    ((unsigned int*)ctx)[3] = 12;
+int nw4r::ut::detail::ArchiveFontBase::ConstructOpFatalError(ConstructContext* pCtx,
+                                                             CachedStreamReader* pReader) {
+    pCtx->field_0xC = 12;
     return 2;
 }
 

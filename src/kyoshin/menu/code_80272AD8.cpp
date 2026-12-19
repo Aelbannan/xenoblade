@@ -599,11 +599,10 @@ void CPlayAwardList::LoadEntries() {
 bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         // Scratch heap region guard around the layout build.
-        u8 regionBuf[8];
         char buf[0x20];
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CPlayAwardList", 0);
-        __ct__14Class_8045F858FP17UnkClass_8045F564(regionBuf, &mMemRegion);
+        Class_8045F858 regionGuard(&mMemRegion);
 
         // Detach the loaded file buffer and hand it to the layout accessor.
         u8* fileData = (u8*)mFileHandle->getData();
@@ -656,7 +655,6 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         this->LoadEntries();
         mFileHandle = 0;
         mMemRegion.validateHeap();
-        __dt__14Class_8045F858Fv(regionBuf, -1);
         return 1;
     }
     if (mFileHandle2 == event->mFileHandle) {

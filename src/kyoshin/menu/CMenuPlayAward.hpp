@@ -298,11 +298,6 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // Scroll-bar layout load + per-frame update/draw helpers, and the cursor
 // update helper (retail-unmangled names; see above).
 
-// Class_8045F858 scratch-region RAII guard used by OnFileEvent around the
-// layout build (retail C-linkage names; the class itself is declared in
-// monolib/lib/UnkClass_8045F564.hpp).
-extern "C" void __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
-extern "C" void __dt__14Class_8045F858Fv(void*, int);
 
 // OnFileEvent / Init layout-build imports (retail-unmangled C symbols).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);

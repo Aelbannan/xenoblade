@@ -42,11 +42,6 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 // UI/sound + scene-active helpers.
 extern "C" void UIWin_ControlWindowLists(u32 a, u32 b);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// Ctor/re-init helpers for the embedded widgets (retail-unmangled).
-extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
-extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp* _this, int flags);
 
 #include "kyoshin/CScrollBar.hpp"
 // playUISound__FUl / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
@@ -78,40 +73,12 @@ void CMenuMapSelectSC::Init() {
     // --- Re-initialise the embedded CTitleAHelp via a temporary ---
     char* name = BdatTouchStringCell("MNU_map", "name", 1);
 
-    u8 tempTitle[0x38];
-    __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(tempTitle), name, 0x4a);
-
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&mTitleAHelp.unk4, &reinterpret_cast<CTitleAHelp*>(tempTitle)->unk4);
-    CTitleAHelp* tmpTitle = reinterpret_cast<CTitleAHelp*>(tempTitle);
-    mTitleAHelp.mFileHandle = tmpTitle->mFileHandle;
-    mTitleAHelp.mArcResourceAccessor = tmpTitle->mArcResourceAccessor;
-    mTitleAHelp.mLayout = tmpTitle->mLayout;
-    mTitleAHelp.mAnimTrans20 = tmpTitle->mAnimTrans20;
-    mTitleAHelp.mAnimTrans24 = tmpTitle->mAnimTrans24;
-    mTitleAHelp.unk28 = tmpTitle->unk28;
-    mTitleAHelp.unk2c = tmpTitle->unk2c;
-    mTitleAHelp.mName = tmpTitle->mName;
-    mTitleAHelp.unk34 = tmpTitle->unk34;
-    mTitleAHelp.unk35 = tmpTitle->unk35;
-    mTitleAHelp.unk36 = tmpTitle->unk36;
-    mTitleAHelp.unk37 = tmpTitle->unk37;
-    __dt__11CTitleAHelpFv(tmpTitle, -1);
+    mTitleAHelp = CTitleAHelp(name, 0x4a);
 
     mTitleAHelp.CTitleAHelp_load();
 
     // --- Re-initialise the embedded CFade via a temporary ---
-    {
-        CFade tmpFade;
-        __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&mFade.mMemRegion, &tmpFade.mMemRegion);
-        mFade.mFileHandle = tmpFade.mFileHandle;
-        mFade.mArcResAcc = tmpFade.mArcResAcc;
-        mFade.mLayout = tmpFade.mLayout;
-        mFade.mAnimTrans = tmpFade.mAnimTrans;
-        mFade.mIsLoaded = tmpFade.mIsLoaded;
-        mFade.mFadeState = tmpFade.mFadeState;
-        mFade.mReady = tmpFade.mReady;
-        mFade.mVisible = tmpFade.mVisible;
-    }
+    mFade = CFade();
 
     mFade.StartLoad();
 

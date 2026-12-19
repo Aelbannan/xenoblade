@@ -53,33 +53,8 @@ void CSystemWindow::Init() {
     IScnRender* render = this;
     mScene->addRenderCB(render, 0xd, 0);
 
-    // Rebuild the embedded CSysWin storage: construct a stack temp, memberwise
-    // copy every body field except the vtable word (+0) and the 0x29-0x2B pad
-    // (the embedded vtable set by the ctor is retained), destroy the temp, then
-    // dispatch the layout-build virtual at vtable+0x88.
-    u8 temp[0x3A];
-    __ct__7CSysWinFUc(temp, mSysWinKind);
-    CSysWinDataBuff* sw = reinterpret_cast<CSysWinDataBuff*>(&mSysWin);
-    CSysWinDataBuff* tw = reinterpret_cast<CSysWinDataBuff*>(temp);
-    sw->f_04 = tw->f_04;
-    sw->f_08 = tw->f_08;
-    sw->f_0c = tw->f_0c;
-    sw->f_10 = tw->f_10;
-    sw->f_14 = tw->f_14;
-    sw->f_18 = tw->f_18;
-    sw->f_1c = tw->f_1c;
-    sw->f_20 = tw->f_20;
-    sw->f_24 = tw->f_24;
-    sw->f_28 = tw->f_28;
-    sw->f_2c = tw->f_2c;
-    sw->f_30 = tw->f_30;
-    sw->f_34 = tw->f_34;
-    sw->f_35 = tw->f_35;
-    sw->f_36 = tw->f_36;
-    sw->f_37 = tw->f_37;
-    sw->f_38 = tw->f_38;
-    sw->f_39 = tw->f_39;
-    __dt__7CSysWinFv(temp, -1);
+    // Rebuild the embedded CSysWin from a fresh temporary.
+    mSysWin = CSysWin(mSysWinKind);
 
     // Dispatch the layout-build virtual at vtable+0x88 on the rebuilt CSysWin.
     mSysWin.loadSystemArc();

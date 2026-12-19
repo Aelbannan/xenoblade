@@ -1048,15 +1048,14 @@ void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
 cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusSlot(int index) {
     return &((cf::CBattleStateEntryArray*)this)->entries[index];
 }
-extern "C" void* CBattleState_fetchStatusSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
-    return (char*)&((cf::CBattleStateEntryArray*)btlState)->entries[idx];
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusSlot(unsigned long index) {
+    return &mStatus.entries[index];
 }
-extern "C" void* CBattleState_getEventSlot__Q22cf12CBattleStateFv(cf::CBattleState* btlState, unsigned long idx) {
-    return (char*)&(&btlState->mStatus.entries[0x20])[idx];
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEventSlot(unsigned long index) {
+    return &(&mStatus.entries[0x20])[index];
 }
-// Recovered extern "C" forms keep the retail Fv symbol (vfunc15 precedent).
-extern "C" void* CBattleState_readStatusSlot__Q22cf12CBattleStateFv(void* btlState, int idx) {
-    return (char*)btlState + idx * 0x34 + 0xd08;
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_readStatusSlot(int index) {
+    return &(&mStatus.entries[0x40])[index];
 }
 // countBattleStatusEntries: r3 = self, r4 = id. Counts the 0x68 status slots at
 // self+0x8 (stride 0x34) whose unk0C halfword equals id; ids >= 0x12f

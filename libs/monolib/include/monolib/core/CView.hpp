@@ -47,7 +47,7 @@ public:
     // Virtuals appended after the CWorkThread/IWorkEvent slots land in the
     // CFontLayer secondary sub-vtable (retail: 0xAC..0xCC, see the retail
     // vtable at .data:0x8056B5E0+0xA0).
-    virtual void CView_UnkVirtualFunc1();
+    virtual int CView_UnkVirtualFunc1(CWorkThread* pThread);
     virtual void CView_UnkVirtualFunc2(CWorkThread* pThread);
     virtual bool detachRenderWork(CWorkThread* pThread);
     virtual bool CView_UnkVirtualFunc4(IWorkEvent* event);
@@ -55,7 +55,7 @@ public:
     virtual bool CView_UnkVirtualFunc6();
     virtual void CView_UnkVirtualFunc7();
     virtual void CView_UnkVirtualFunc8();
-    virtual void CView_UnkVirtualFunc9();
+    virtual int CView_UnkVirtualFunc9(CWorkThread* pThread);
 
     static void setDefaultFrameColor(const ml::CCol4& color);
     static CView* getCurrentView();

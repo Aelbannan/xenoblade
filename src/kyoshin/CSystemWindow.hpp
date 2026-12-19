@@ -57,22 +57,6 @@ public:
 
 #include "kyoshin/CTaskGame.hpp"
 
-// C-ABI function imports / definitions: these retail symbols are unmangled
-// (C-linkage), so they must be declared `extern "C"` to stop MWCC appending a
-// __F<argtypes> suffix to the emitted reloc names.
-// SetWideLocAdjust is the exception: retail emits the mangled nw4r form
-// (SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo), so it is declared as a normal C++
-// global function to let MWCC mangle it - NOT inside the extern "C" block.
-extern "C" {
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-void __ct__7CSysWinFUc(void* syswin, int arg);
-void __dt__7CSysWinFv(void* syswin, int flags);
-
-// CSysWin / system-window helper imports (C-linkage retail symbols).
-// Verbatim-mangled retail import: a C++ member declaration on cf::CfGameManager
-// would change call-site codegen (see MWCC_CASES); keep C linkage.
-}
-
 // C++-linkage helpers - MWCC mangles these to the retail symbols
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / playUISound__FUl.
 

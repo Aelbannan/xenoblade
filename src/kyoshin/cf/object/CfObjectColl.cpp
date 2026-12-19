@@ -17,6 +17,7 @@
 #include "kyoshin/code_800A3B24.hpp"
 #include "monolib/math.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "kyoshin/cf/CfDebugDrawManager.hpp"
 
 namespace ml {
     struct CMat34;
@@ -24,21 +25,8 @@ namespace ml {
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, int c);
-// Retail CfDebugDrawManager entries under their Fv linker names: the calls
-// pass the shape geometry in r3.. and the radius in f1.
-extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* center, float radius);
-extern "C" void renderCylinder__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* start, const ml::CVec3* end, ml::CCol4* color, float radius);
-extern "C" void renderCapsule__Q22cf18CfDebugDrawManagerFv(
-    const ml::CVec3* start, const ml::CVec3* end, const float* color, float radius);
-
 namespace cf {
 
-// RGBA debug color for capsule rendering (passed to CfDebugDrawManager).
-// Written as floats but copied as words, matching retail stfs/lwz/stw.
-union CfDebugCol {
-    float f[4]; // 0x00
-    u32 u[4];
-};
 
 // ---- CfCollCircleImpl ----
 // Filled debug circle at the shape position with the shape's radius
@@ -69,7 +57,7 @@ int CfCollCircleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out,
 void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
     u32 uval = static_cast<u32>(coll->field_0xB8);
     ml::CVec3* pos = coll->CfObject_getPosVector();
-    renderSphere__Q22cf18CfDebugDrawManagerFv(pos, static_cast<float>(uval));
+    cf::CfDebugDrawManager::renderSphere(pos, static_cast<float>(uval));
 }
 
 int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
@@ -193,7 +181,7 @@ void CfCollCylinderImpl::drawDebug(CfObjectColl* coll) {
         col = ml::CCol4(cr, cg, cb, ca);
     }
 
-    renderCylinder__Q22cf18CfDebugDrawManagerFv(&coll->mSegStart, &coll->mSegEnd, &col, coll->field_0xB8);
+    cf::CfDebugDrawManager::renderCylinder(&coll->mSegStart, &coll->mSegEnd, &col, coll->field_0xB8);
 }
 
 // Push the object out of the cylinder grown by offset. A near-zero offset
@@ -219,38 +207,15 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
 
 // ---- CfCollCapsuleImpl ----
 void CfCollCapsuleImpl::drawDebug(CfObjectColl* coll) {
-    cf::CfDebugCol col;
-    col.f[0] = 0.0f;
-    col.f[1] = 0.5f;
-    col.f[2] = 1.0f;
-    col.f[3] = 0.15f;
+    ml::CCol4 col(0.0f, 0.5f, 1.0f, 0.15f);
 
     if ((int)coll->field_0x94 == 1) {
-        // Build the branch color as floats, then copy word-by-word (lwz/stw).
-        // Mirrors retail's stfs-build-then-block-copy codegen.
-        cf::CfDebugCol tmp;
-        tmp.f[0] = 0.0f;
-        tmp.f[1] = 1.0f;
-        tmp.f[2] = 1.0f;
-        tmp.f[3] = 0.1f;
-        col.u[0] = tmp.u[0];
-        col.u[1] = tmp.u[1];
-        col.u[2] = tmp.u[2];
-        col.u[3] = tmp.u[3];
+        col = ml::CCol4(0.0f, 1.0f, 1.0f, 0.1f);
     } else if ((int)coll->field_0x94 == 6) {
-        cf::CfDebugCol tmp;
-        tmp.f[0] = 0.0f;
-        tmp.f[1] = 0.75f;
-        tmp.f[2] = 0.75f;
-        tmp.f[3] = 0.1f;
-        col.u[0] = tmp.u[0];
-        col.u[1] = tmp.u[1];
-        col.u[2] = tmp.u[2];
-        col.u[3] = tmp.u[3];
+        col = ml::CCol4(0.0f, 0.75f, 0.75f, 0.1f);
     }
 
-    renderCapsule__Q22cf18CfDebugDrawManagerFv(
-        &coll->mSegStart, &coll->mSegEnd, col.f, coll->field_0xB8);
+    cf::CfDebugDrawManager::renderCapsule(&coll->mSegStart, &coll->mSegEnd, &col, coll->field_0xB8);
 }
 
 int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {

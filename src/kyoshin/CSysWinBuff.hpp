@@ -136,34 +136,6 @@ struct CSysWinView {
     virtual void v20() = 0;  // virtual index 32 -> vtable +0x88 - Init layout build
 };
 
-// Data body of the embedded CSysWin (0x3C bytes). Init rebuilds the storage by
-// constructing a stack temp and memberwise-copying every field except the
-// vtable word (+0) and the 0x29-0x2B padding, so MWCC emits the exact
-// lwz/stw + lbz/stb sequence retail shows (CSysWinSave's copy also skips the
-// vtable; this one additionally skips the 3 pad bytes retail leaves alone).
-struct CSysWinDataBuff {
-    u32 vtable;    // 0x00 (retained from construction, not copied)
-    u32 f_04;      // 0x04 (UnkClass_8045F564 mem region, 4 words)
-    u32 f_08;      // 0x08
-    u32 f_0c;      // 0x0c
-    u32 f_10;      // 0x10
-    u32 f_14;      // 0x14 (mFileHandle)
-    u32 f_18;      // 0x18 (mTagProcessor)
-    u32 f_1c;      // 0x1c (mArcAccessor)
-    u32 f_20;      // 0x20 (mLayout)
-    u32 f_24;      // 0x24 (mAnimTrans)
-    u8  f_28;      // 0x28 (ready flag)
-    // 0x29-0x2B padding (not copied)
-    u32 f_2c;      // 0x2c
-    u32 f_30;      // 0x30
-    u8  f_34;      // 0x34
-    u8  f_35;      // 0x35
-    u8  f_36;      // 0x36
-    u8  f_37;      // 0x37
-    u8  f_38;      // 0x38
-    u8  f_39;      // 0x39
-};
-
 // C++-linkage helpers (MWCC mangles the plain names to the retail forms
 // closeFileHandle__FPP11CFileHandle / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 

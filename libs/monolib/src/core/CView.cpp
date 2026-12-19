@@ -1818,14 +1818,14 @@ bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
 
 // Retail stubs (0x8 bytes): addi r3,r3,476 (cast to the embedded
 // CViewFrame base) followed by a sibcall 'b' to the base implementation.
-void CView::CView_UnkVirtualFunc1() {
-    this->mFrame.CView_UnkVirtualFunc1();
+int CView::CView_UnkVirtualFunc1(CWorkThread* pThread) {
+    return this->mFrame.CView_UnkVirtualFunc1(pThread);
 }
 void CView::CView_UnkVirtualFunc8() {
     this->mFrame.CView_UnkVirtualFunc8();
 }
-void CView::CView_UnkVirtualFunc9() {
-    this->mFrame.CView_UnkVirtualFunc9();
+int CView::CView_UnkVirtualFunc9(CWorkThread* pThread) {
+    return this->mFrame.CView_UnkVirtualFunc9(pThread);
 }
 
 // us-8043CE90: byte flag at +0x8 of the split-frame object, gated on the

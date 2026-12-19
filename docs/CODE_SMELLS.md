@@ -11,18 +11,18 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3927 |
-| extern "C" declarations (non-lbl_*, imports) | 1202 |
+| extern "C" (total lines) | 3925 |
+| extern "C" declarations (non-lbl_*, imports) | 1200 |
 | extern "C" definitions (forced names) | 842 |
 | `self`/register-style params | 1045 |
-| `void*` (params + locals) | 3027 |
+| `void*` (params + locals) | 3023 |
 | raw pointer offset arithmetic | 675 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2116 |
 | member functions written as free `Owner_name(Owner*)` functions | 361 |
-| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4809 |
+| `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4786 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
@@ -41,7 +41,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
 | src/kyoshin/cf/CfRes.cpp | 368 |
 | libs/monolib/src/coli/code_804B0924.cpp | 366 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 360 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 333 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5481 | 897048 |
-| accepted but dirty | 2114 | 447100 |
-| accepted, body unlocated | 5584 | 723736 |
+| **clean** | 5480 | 896800 |
+| accepted but dirty | 2107 | 444760 |
+| accepted, body unlocated | 5592 | 726324 |
 
 - Clean TUs (every target clean): **75** / 674
 
@@ -60,9 +60,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 859 |
+| void* | 858 |
 | extC-def | 606 |
-| reint-cast | 507 |
+| reint-cast | 500 |
 | self | 224 |
 | pseudo-member | 177 |
 | goto | 141 |
@@ -96,14 +96,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1458  |  inside accepted functions: **331**  |  unmatched: 1127
+- expression sites: 1452  |  inside accepted functions: **324**  |  unmatched: 1128
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 541 | 158 |
+| `cast_byte_ptr_arith` | 538 | 152 |
 | `ptr_offset_deref` | 337 | 66 |
 | `cast_byte_offset_deref` | 225 | 33 |
-| `reinterpret_arith` | 178 | 35 |
+| `reinterpret_arith` | 175 | 34 |
 | `subscript_on_cast` | 163 | 30 |
 | `cast_int_arith` | 14 | 9 |
 
@@ -122,10 +122,10 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/core/code_804DEDA8.cpp | 9 |
 | libs/monolib/src/lod/LODMemMan.cpp | 8 |
 | libs/monolib/src/coli/code_804A7878.cpp | 7 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 7 |
 | src/kyoshin/cf/object/CActorParam.cpp | 7 |
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 6 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 6 |
+| libs/monolib/src/lod/code_80468434.cpp | 6 |
 
 ## TU-local view structs (debt audit)
 
@@ -439,7 +439,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CTaskEnvironment.cpp | 2 | 2 | 1 | 5 | 2 | 2 | 0 | 0 | 8 | 4 | 44 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 314 | 0 | 0 | 0 | 82 | 7 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 0 | 0 | 0 | 21 | 4 | 4 | 0 | 0 | 2 | 0 | 291 | 0 | 0 | 0 | 76 | 0 |
 | src/kyoshin/cf/CVision.cpp | 5 | 0 | 1 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfAward.cpp | 16 | 3 | 0 | 1 | 2 | 0 | 0 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4674,16 +4674,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CTaskREvtSequence.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 4,
-  "extern_c_nonlbl_decl": 2,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 4,
-  "ptr_sites": 82,
-  "ptr_sites_accepted": 7,
-  "reinterpret_cast": 314,
+  "ptr_sites": 76,
+  "reinterpret_cast": 291,
   "schedule_pragma": 0,
-  "void_ptr": 25
+  "void_ptr": 21
  },
  "src/kyoshin/cf/CVision.cpp": {
   "asm_insn_shim": 0,

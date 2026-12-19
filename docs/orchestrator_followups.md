@@ -6019,3 +6019,23 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   NandResolveOp's jump table links again. CfHikariItemManager's sinit uses float literals
   instead of 18 extern sdata2 labels; sinit ✓→◇ is allowed until the TU's scrambled sdata2
   pool is fixed (src 0xE4 vs retail 0xF0). CErrMes's bdat table is typed `const u8*`.
+
+## 2026-12-20 CTASKCLS: cf::CTaskREvtSequence is a real class
+
+- `class CTaskREvtSequence : public CTTask<CTaskREvtSequence>, IWorkEvent, IScnRender`. The IWorkEvent/IScnRender bases are
+  private because the retail `__RTTIBaseList__Q22cf17CTaskREvtSequence` is 0x24 and holds only the CTTask chain. CfNandManager's
+  0x34 list has public bases.
+- The move-callback states (BootSequence … FinishSequence, 10 functions) became members installed with
+  `mMoveFunc = &CTaskREvtSequence::X`. MWCC now emits the 16 PTMF constants that were hand-held `sXxxCallbacks` tables.
+  PumpCxStream became ✓ and UpdateSeqAlt went from 14% to 41%.
+- The +0xA4 block is `resvector<UnkEvtListEntry*>`: the ctor's `mEvtList(mtl::INVALID_HANDLE)`, the inline
+  reserve/push_back/destroy and the out-of-line `__dt__29resvector<…>Fv` (was `__dt__801682AC`) all match. mPath is
+  `ml::FixStr<64>`.
+- Open: the four nw4r resolvers stay ◇ because of linked data layout.
+  - Retail .sdata is `[RTTI ×2, "." (weak inline-local, shared with CREvtModelObj/CPackItem), __FUNCTION__ ×3]`. Ours emits
+    `__FUNCTION__` first.
+  - Retail .data has one more PTMF (`{0,-1,FinishSequence}` at +0xC0) with no text reference.
+  - Retail .data has a 0x98 all-zero, reloc-free block between the CTTask base list and the CProcess base list. It is exactly
+    `__vt__10IScnRender` (0x10) + `__vt__10IWorkEvent` (0x88). CTaskREvent has the same block (0xA8, one more interface). So
+    retail compiled these realtime-event TUs with an inline IWorkEvent view, which emitted weak vtables that the link zeroed.
+  - Fixing this needs a decision on an inline IWorkEvent header for this TU family.

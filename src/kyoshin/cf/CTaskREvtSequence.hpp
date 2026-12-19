@@ -7,25 +7,16 @@
 #include "kyoshin/cf/CTaskEnvironment.hpp"  // Env_SetClock (real owner)
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
+#include "monolib/work/CTTask.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/util/FixStr.hpp"
+#include "monolib/util/resvector.hpp"
 
 void TextState_DrawStaged();
 float MaruShadowLoadGlobalFloat();
 u8* getGlobalSda(void);
 void MaruShadowStoreGlobalFloat(float v);
-// Sibling in this TU: CTaskREvtSequence::Term forwards `this` (retail name
-// EvtSeqStopSequence, unmangled -> C linkage).
-extern "C" void EvtSeqStopSequence(void* obj);
 // UI-state flag toggle used by EvtSeqBeginFileRead (defined in CInfoCf.cpp).
-// Sibling ctor in this TU (retail __ct__cf_CTaskREvtSequence, 0x218-byte
-// body): takes (self, sequence-name string), returns self. The retail symbol
-// is the pre-mangled name (a global function, not a cf::CTaskREvtSequence
-// member); declared here so the definition keeps C linkage (CTaskREvent
-// precedent).
-namespace cf {
-class CTaskREvtSequence;
-}
-extern "C" cf::CTaskREvtSequence* __ct__cf_CTaskREvtSequence(
-    cf::CTaskREvtSequence* obj, const char* name);
 // EvtSeqSetBgmGateFlag (this unit) toggles a flag and fades BGM (menu sound system).
 void EvtSeqSetBgmGateFlag(int a);
 
@@ -60,18 +51,9 @@ extern u32 gEventSequenceFlags;
 #include "nw4r/g3d/res/g3d_resanmchr.h"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
-// Move-callback ptmf table copied into CTaskREvtSequence::field_0x3C by Init
-// (retail .data:0x80530AF4, size 0x18; only the first 3 words are read).
-extern u32 sMoveCallbacks[6];
 
-// ptmf table copied into field_0x3C by EvtSeqBeginFileRead (retail .data:0x80530A4C)
-extern u32 sFileReadCallbacks[3];
 
-// ptmf table copied into field_0x3C by EvtSeqBootSequence (retail .data:0x80530A40)
-extern u32 sBootSeqCallbacks[6];
 
-// ptmf table copied into field_0x3C by EvtSeqLoadSeqFile (retail .data:0x80530A58)
-extern u32 sLoadSeqFileCallbacks[6];
 
 // String pool used by EvtSeqCheckRegionStatus: name string at +0x5D passed to
 // EvtSeqResolveAnmChr (retail .data:0x80503098).
@@ -127,24 +109,9 @@ void* EneSt_GetSingleton();
 // ResFile entry-count getter called on the raw file base + 0xC (retail emits
 // addi+bl with no ResFile object spill; CREvtModel precedent).
 
-// ptmf table copied into field_0x3C by EvtSeqUpdateRealtimeEvents (retail .data:0x80530A7C).
-extern u32 sUpdateRealtimeCallbacks[3];
 
-// ptmf tables copied into field_0x3C by EvtSeqPumpCxStream (retail .data:
-// 0x80530A88 / 0x80530A94).
-extern u32 sPumpCxCallbacks0[3];
-extern u32 sPumpCxCallbacks1[3];
 
-// ptmf tables copied into field_0x3C by EvtSeqSetupObjLists (retail .data:
-// 0x80530A64 / 0x80530A70).
-extern u32 sSetupObjCallbacks0[3];
-extern u32 sSetupObjCallbacks1[3];
 
-// Vtable block at retail .data:0x80530BF4 (interim, overwritten by the ctor)
-// and 0x80530B0C (final CTTask/IScnRender block written by the ctor: primary
-// at +0x10, secondary sub-vtables at +0x24 and +0xAC).
-extern u32 lbl_eu_80530BF4[];
-extern u32 lbl_eu_80530B0C[];
 
 // .sdata string extension marker used by EvtSeqXorSeqBuffer's filename strip
 // (retail .sdata:0x806623C0, size 2).
@@ -305,13 +272,6 @@ struct EvtBdabPtr1C {
     u32 field_0x58;      // 0x58: flag word (bit 9 read by EvtSeqProbeEvtSlot)
 };
 
-// Layout view of CTaskREvtSequence exposing the IWorkEvent secondary base at
-// +0x54 (CTTask head 0x00-0x54, then IWorkEvent). EvtSeqBeginFileRead uses it to
-// reproduce the retail null-guarded upcast when passing the callback object.
-struct EvtSeqHead54 {
-    u8 gap00[0x54];
-};
-struct EvtSeqWithEvt : public EvtSeqHead54, public IWorkEvent {};
 
 // Object behind UnkState_80664268::field_0xC4: realtime-event walk bounds at
 // +0x20 (count base) and +0x28 (start index / run length).
@@ -461,16 +421,6 @@ struct UnkObj1C80168514 {
 };  // size 0x3A
 
 
-// Object destructed by __dt__801682AC: memory-block wrapper with a data
-// buffer (0x0), flag word (0x4), spare word (0x8) and ALLOC_HANDLE (0xC,
-// 0xFFFFFFFF = invalid).
-struct UnkBlock801682AC {
-    u8* field_0x0; // 0x00 (opaque data buffer)
-    u32 field_0x4; // 0x04
-    u32 field_0x8; // 0x08
-    u32 field_0xC; // 0x0C (ALLOC_HANDLE; -1 = invalid)
-};
-
 // File-event view consumed by EvtSeqOnFileEvent (async OnFileEvent handler): the
 // shared monolib CEventFile only declares the head/tail, so expose the mid
 // words (type, handle, two argument words, size/flag word).
@@ -483,12 +433,6 @@ struct EvtSeqFileEvent {
     u32 field_14;           // +0x14 (size/flag compared against the language entry)
 };
 
-// Layout view of CTaskREvtSequence exposing the IScnRender secondary base at
-// +0x58 (EvtSeqOnFileEvent registers it as a scene render callback).
-struct EvtSeqHead58 {
-    u8 gap00[0x58];
-};
-struct EvtSeqWithRender : public EvtSeqHead58, public IScnRender {};
 
 // View of the field_0xC4 buffer (loaded sequence data): walk limit at +0x38,
 // flags halfword at +0x44, per-language 8-byte entries at +0x50.
@@ -587,28 +531,39 @@ struct EvtC450Buf {
 
 namespace cf {
 
-class CTaskREvtSequence {
+class CTaskREvtSequence : public CTTask<CTaskREvtSequence>, IWorkEvent, IScnRender {
 public:
-    u8 gap00[0x10];
-    u32 field_0x10;  // 0x10 (CTTask/CProcess vtable written by the ctor)
-    u8 gap14[0x0C];  // 0x14-0x1F
-    u32 field_0x20;  // at 0x20
-    u8 gap24[0x18];  // 0x24-0x3C
-    u32 field_0x3C;  // 0x3C (CTTask mMoveFunc slot; Init installs a ptmf here)
-    u32 field_0x40;  // 0x40
-    u32 field_0x44;  // 0x44
-    u32 field_0x48;  // 0x48 (mDrawFunc ptmf slot 0)
-    u32 field_0x4C;  // 0x4C (mDrawFunc ptmf slot 1)
-    u32 field_0x50;  // 0x50 (mDrawFunc ptmf slot 2)
-    u32 mEvt54[2];    // 0x54-0x5B (IWorkEvent sub-object head; readFile target)
-    u32 field_0x5C;   // 0x5C (flag word; bits 2/4 handled by EvtSeqAdvanceSequence)
-    char mPath[0x40]; // 0x60-0xA0 (sequence name buffer, FixStr<64> head)
-    u32 field_0xA0;   // 0xA0 (name length stored by the ctor)
-    // Embedded memory block (UnkBlock801682AC layout) cleaned up by the dtor.
-    UnkEvtListEntry** field_0xA4; // 0xA4 (realtime-event list; freed by the dtor)
-    u32 field_0xA8;   // 0xA8 (walk limit / count)
-    u32 field_0xAC;   // 0xAC (spare word)
-    u32 field_0xB0;   // 0xB0 (ALLOC_HANDLE; -1 = invalid)
+    CTaskREvtSequence(const char* name);
+    virtual ~CTaskREvtSequence();
+    virtual void Init();
+    virtual void Term();
+    virtual void Draw();
+    virtual bool OnFileEvent(CEventFile* ev);
+    virtual void cbRenderBefore(CScn* scene);
+
+    // Move-callback states (installed into CTTask::mMoveFunc).
+    void BootSequence();
+    void BeginFileRead();
+    void LoadSeqFile();
+    void SetupObjLists();
+    void UpdateRealtimeEvents();
+    void PumpCxStream();
+    void StartSequence();
+    void UpdateSeqAlt();
+    void UpdateSequence();
+    void FinishSequence();
+    void AdvanceSequence(u32 idx);
+    void DispatchObjs();
+    void StopSequence();
+    void UpdateEvtTable();
+    void RefreshEventLod();
+
+    //0x000-0x054 CTTask
+    //0x054-0x058 IWorkEvent
+    //0x058-0x05C IScnRender
+    u32 field_0x5C;   // 0x5C (flag word; bits 2/4 handled by AdvanceSequence)
+    ml::FixStr<64> mPath; // 0x60-0xA3 (sequence file name)
+    resvector<UnkEvtListEntry*> mEvtList; // 0xA4-0xB3 (realtime-event objects)
     u32 field_0xB4;   // 0xB4
     u32 field_0xB8;   // 0xB8 (CFileHandle* stored by EvtSeqBeginFileRead)
     u32 field_0xBC;   // 0xBC (CFileHandle* from readCommonArchiveFile)
@@ -655,22 +610,11 @@ public:
     u32 field_0x248;   // 0x248 (id-list D base)
     u32 field_0x24C;   // 0x24C (entry-table base)
     u8 mCxBuffer[0x8A8]; // 0x250-0xAF7 (CX streaming-uncompression context)
-public:
-    ~CTaskREvtSequence();
-    void Init();
-    void Term();
-    void cbRenderBefore(CScn* scene);
-
-    void Draw();
-    bool OnFileEvent(CEventFile* ev);
 };
 } // namespace cf
 
 // Sequence factory (this TU): allocate + construct + register under parent.
 cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
-
-// Sequence file loader (this TU): async readFile into field_0xB8 + ptmf table.
-void EvtSeqBeginFileRead(cf::CTaskREvtSequence* obj);
 
 // Sibling in this TU (retail EvtSeqResolveAnmChr, unmangled): resolve a name
 // string from a data object into `out`; returns 1 on a hit. C linkage
@@ -690,22 +634,13 @@ u32 Env_RegionCode();
 // keep the emitted symbols byte-identical to retail).
 // Definitions in this TU (retail unmangled names; the extern "C" decls above
 // keep the emitted symbols byte-identical to retail).
-void EvtSeqSetupObjLists(cf::CTaskREvtSequence* obj);
-extern "C" void EvtSeqFinishSequence(cf::CTaskREvtSequence* obj);
-extern "C" void EvtSeqUpdateRealtimeEvents(cf::CTaskREvtSequence* obj);
-extern "C" void EvtSeqAdvanceSequence(cf::CTaskREvtSequence* obj, u32 idx);
 extern "C" u32 EvtSeqResolvePackedResId(u32 resId);
 extern "C" int EvtSeqCheckRegionStatus(u8* data);
 // (memberized: EvtSeqIsSameNameType3Busy -> UnkEvtListEntry::SeqIsSameNameType3Busy; declaration moved into class UnkEvtListEntry)
 // (memberized: EvtSeqCheckRunGate -> UnkEvtListEntry::SeqCheckRunGate; declaration moved into class UnkEvtListEntry)
-extern "C" void EvtSeqRefreshEventLod(cf::CTaskREvtSequence* obj);
-extern "C" bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* obj, EvtSeqFileEvent* ev);
 extern "C" int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);
 extern "C" int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
 extern "C" int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
-extern "C" void EvtSeqUpdateSequence(cf::CTaskREvtSequence* obj);
-extern "C" void EvtSeqDispatchObjs(cf::CTaskREvtSequence* obj);
-extern "C" void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* obj);
 extern "C" void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);
 
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates
@@ -724,10 +659,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // ptmf tables copied into field_0x3C by EvtSeqUpdateSeqAlt (retail .data:
 // fixed offsets 0x78/0x84/0x90 inside the sBootSeqCallbacks pool).
 
-// ptmf tables copied into field_0x3C by EvtSeqUpdateSequence (retail .data:
-// 0x80530ADC / 0x80530AE8).
-extern u32 sUpdateSequenceCallbacks0[3];
-extern u32 sUpdateSequenceCallbacks1[3];
 
 // Realtime-event camera task helpers (CREvtCamera.cpp) called by
 // EvtSeqUpdateSeqAlt's tail.
@@ -744,13 +675,6 @@ extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32
                               u32 a5, u32 a6);
 // Fade-volume scale source (CTaskREvent.cpp): returns a float in f1.
 extern "C" f32 evtCalcStreamVolume();
-// Second/third CfGameManager object-list getters (same scheme as
-// getGimmickListHead above).
-// getGimmickList is now cf::CfGameManager::getGimmickList().
-// spawnGimmickEntity is now cf::CfGameManager::spawnGimmickEntity().
-// Extra .sdata2 floats / ptmf tables used by EvtSeqStartSequence.
-extern u32 sUpdateSeqAltCallbacks0[3];
-extern u32 sUpdateSeqAltCallbacks1[3];
 
 // Flags object reached through the character container at +0x3F34 during the
 // event-sequence reset walks; its vtable slot at absolute 0x84 (user 31)

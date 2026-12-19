@@ -1303,7 +1303,6 @@
   },
   "src/kyoshin/CPresentWin.cpp": {
    "extern_c_nonlbl_def": 7,
-   "goto_count": 1,
    "self_params": 44,
    "void_ptr": 11
   },
@@ -1562,11 +1561,10 @@
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "deref_arith": 4,
-   "extern_c_nonlbl_decl": 2,
    "goto_count": 2,
    "ptr_arith": 4,
-   "reinterpret_cast": 314,
-   "void_ptr": 25
+   "reinterpret_cast": 291,
+   "void_ptr": 21
   },
   "src/kyoshin/cf/CVision.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -2261,7 +2259,7 @@
    "extern_c_nonlbl_def": 4,
    "goto_count": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 14
+   "void_ptr": 12
   },
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {
    "extern_c_nonlbl_def": 3,

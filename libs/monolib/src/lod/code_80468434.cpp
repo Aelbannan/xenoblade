@@ -61,7 +61,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
     if (h->field_0xE_u16 != 0) {
         mtx = (const nw4r::math::MTX34*)LodBillboardMatrixTable[h->field_0xE_u16 - 1];
     } else {
-        mtx = (const nw4r::math::MTX34*)&LodFixedMatrixTable[0][0][0];
+        mtx = (const nw4r::math::MTX34*)&LodFixedMatrixTable[0][0];
     }
 
     selectLodTexCoord(h->field_0x6);
@@ -165,7 +165,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
 void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
                                                 u8* arg2) {
     LodRenderRecord& o = self->records[0];
-    u32 idx = lbl_eu_80665794;
+    u32 idx = LodObjectIndex;
     LodCurrentObject = (u8*)self;
     u16 count = *(u16*)((u8*)self + idx * 2 + 6);
     if (count == 0) {
@@ -196,9 +196,9 @@ void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
     Mtx mtxA;
     PSMTXConcat(lbl_eu_80657FD8.m, LodViewMatrix.m, mtxA);
     GXLoadPosMtxImm(mtxA, 3);
-    PSMTXInverse(mtxA, LodFixedMatrixTable[0]);
+    PSMTXInverse(mtxA, LodFixedMatrixTable);
     Mtx mtxB;
-    PSMTXTranspose(LodFixedMatrixTable[0], mtxB);
+    PSMTXTranspose(LodFixedMatrixTable, mtxB);
     GXLoadNrmMtxImm(mtxB, 3);
 
     // Reassemble the per-record matrices when the object's bit 4 flag is set
@@ -597,7 +597,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
     if (e != 0) {
         mtx = (const nw4r::math::MTX34*)LodBillboardMatrixTable[e - 1];
     } else {
-        mtx = (const nw4r::math::MTX34*)&LodFixedMatrixTable[0][0][0];
+        mtx = (const nw4r::math::MTX34*)&LodFixedMatrixTable[0][0];
     }
 
     selectLodTexCoord(h->field_0x6);
@@ -809,10 +809,10 @@ void LOD::UnkClass_80468434::transformSpawnPosAlt(Vec* self, Vec* vec,
 // ===========================================================================
 s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* self) {
     LodCurrentObject = self;
-    s32 n = *(u16*)(self + lbl_eu_80665794 * 2 + 6);
+    s32 n = *(u16*)(self + LodObjectIndex * 2 + 6);
     if (n != 0) {
         u8 flag = 0;
-        u8* p = self + *(u32*)(self + lbl_eu_80665794 * 4 + 0x1c);
+        u8* p = self + *(u32*)(self + LodObjectIndex * 4 + 0x1c);
         for (s32 i = 0; i < n; i++) {
             p = (u8*)sLodCullFuncTable[*p](p, &flag);
         }
@@ -996,14 +996,14 @@ extern "C" char lbl_eu_8056DAD8[0x20] = {
 extern "C" {
 __declspec(align(8)) ml::CMat34 lbl_eu_80657FD8;
 ml::CMat34 LodViewMatrix; // (empty inline ctors -> empty TU static initializer)
-u32 LodFadeScalars[4];
+f32 LodFadeScalars[4];
 f32 LodMatrixWorkArea[8][3][4];
 f32 LodBillboardMatrixTable[8][3][4];
-u32 sAmbientScaleLut[4];
-u32 sAmbientAltScaleLut[4];
-u32 sLodAttnFnTable[3];
-u32 sLodDiffuseFnTable[3];
-f32 sLodFogRamp[3][4];
+f32 sAmbientScaleLut[4];
+f32 sAmbientAltScaleLut[4];
+int sLodAttnFnTable[3];
+int sLodDiffuseFnTable[3];
+f32 sLodFogRamp[12];
 f32 sLodFixedTexMtx[3][4];
 f32 LodFixedMatrixTable[3][4];
 u32 lbl_eu_80658410[3];
@@ -1014,52 +1014,52 @@ f32 sBillboardViewMatrix[3][4];
 // [.sbss] 0x8066576C-0x80665828 (0xBC, align 4): scalar/pointer state.
 extern "C" {
 __declspec(align(4)) u8*  LodCurrentObject;
-u32  lbl_eu_80665770;
-u32  lbl_eu_80665774;
+u8* LodTexCoordArray;
+u8* LodColorArray;
 u8*  LodDrawRecords18;
-u32  LodDrawRecords48;
-u32  lbl_eu_80665780;
-u32  LodObjectRecords;
+u8* LodDrawRecords48;
+u8* LodCurrentResFile;
+u8* LodObjectRecords;
 u32  LodMatrixIndexTable;
 u32  LodMatrixDataTable;
-u32  LodTexcoordHighWater;
-s32  lbl_eu_80665794;
-u32  LodMatrixCacheSlot;
-u32  LodMatrixCachePtr;
+s32 LodTexcoordHighWater;
+s32  LodObjectIndex;
+s32 LodMatrixCacheSlot;
+const Mtx* LodMatrixCachePtr;
 s32  LodMatrixSlotBias;
 f32  LodCachedDistance;
-u32  LodFadeAlpha;
+s32 LodFadeAlpha;
 LodDirEntry* LodMatrixRecordBase;
 u32  LodStateFlags;
 u32  LodCurrentRecordId;
-u32  LodDistanceLimit;
+s32 LodDistanceLimit;
 u32  LodFadeGroupA;
 u32  LodFadeGroupB;
 u32  LodFadeGroupValue;
 s16  LodNormalStride;
 u16  lbl_eu_806657C8_hi;
 u32  lbl_eu_806657C8_x;
-s32  lbl_eu_806657D0;
-u32  lbl_eu_806657D4;
-u32  lbl_eu_806657D8;
+s32  sLastTexCoordSel;
+u32  sLastStateRec;
+u32  sLastBlendRec;
 u32  sLastColorChanMode;
 u32  sLastAlphaChanMode;
 f32  sAmbientIntensityScale;
-u32  lbl_eu_806657E8;
+u32  sLodDrawFlags;
 u32  sLodLightMask0;
 u32  sLodLightMask1;
 u32  sLodLightMask2;
-u32  lbl_eu_806657F8;
-u32  lbl_eu_806657FC;
-f32  lbl_eu_80665800;
-u32  lbl_eu_80665804;
+u32  sLodTevStageMask;
+u32  sLastFogIndex;
+f32  sLastLodDistance;
+u32  sLodTexCoordFnBase;
 f32  sAmbientAlphaScale;
-u32  lbl_eu_8066580C;
-u32  lbl_eu_80665810;
+u32  sLodTexPlttInfo;
+u32  sLodG3dMgr;
 u32  sAmbientAlpha;
 u32  sCachedCurrentMtx;
-u32  lbl_eu_8066581C;
-u32  lbl_eu_80665820;
-u32  lbl_eu_80665824;
+u8* LodStateRecords;
+u8* LodTexSelRecords;
+u8* LodIndTexMtxRecords;
 }
 

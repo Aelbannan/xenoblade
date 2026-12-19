@@ -72,7 +72,7 @@ public:
     bool enqueueContextMsg(u32 param);
     void sortChildViews();
     u8 getSplitFrameFlag();
-    s32 checkSplitActive();
+    CView* checkSplitActive();
     s32 hasSplitViews() const;
     CView* updateViewState();
 

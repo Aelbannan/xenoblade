@@ -30,38 +30,10 @@ extern u8* sLodCacheRecords;      // cache records, stride 0xC
 extern u32* sLodPairOffsets;     // index -> pair table
 extern u8* sLodPairTable;      // pair table, stride 2
 extern u8* sLodCacheTailFlag;      // vertex pool base
-extern u8* lbl_eu_80665770;      // texcoord array (stride 8)
-extern u8* lbl_eu_80665774;      // colour array (stride 4)
-extern u8* LodDrawRecords18;      // draw records, stride 0x18
-extern u8* LodDrawRecords48;      // draw records, stride 0x48
-extern u8* lbl_eu_80665780;      // current record + 8
-extern u8* LodObjectRecords;      // object records, stride 0xC
-extern u32 LodMatrixIndexTable;
-extern u32 LodMatrixDataTable;
-extern s32 LodTexcoordHighWater;      // texcoord array high-water mark
-extern s32 LodMatrixCacheSlot;      // cached matrix slot
-extern const void* LodMatrixCachePtr; // cached matrix pointer
-extern s32 LodMatrixSlotBias;
-extern f32 LodCachedDistance;
-extern s32 LodFadeAlpha;
-extern u8* LodMatrixRecordBase;      // matrix records, stride 0xB4
-extern u32 LodStateFlags;      // dirty flags
-extern u32 LodCurrentRecordId;      // current record id
-extern s32 LodDistanceLimit;      // distance limit
-extern u32 LodFadeGroupA;
-extern u32 LodFadeGroupB;
-extern u32 LodFadeGroupValue;
-extern u16 LodNormalStride;      // normal stride in bytes
-extern u8* lbl_eu_8066581C;
-extern u8* lbl_eu_80665820;
-extern u8* lbl_eu_80665824;
 
 // ---------------------------------------------------------------------------
 // BSS objects (far access).
 // ---------------------------------------------------------------------------
-extern f32 LodFadeScalars[3];   // fade/colour scalars
-extern u8 LodMatrixWorkArea[0x180]; // 8 x 0x30 work objects
-extern u8 LodBillboardMatrixTable[0x180]; // 8 x 0x30 work objects
 
 // ---------------------------------------------------------------------------
 // Large LOD state object at 0x80657FB0.
@@ -212,8 +184,8 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     LodDrawRecords18 = (u8*)records78;
     *(LodMtxCopy*)g->mtx28 = *(const LodMtxCopy*)input;
     LodObjectRecords = (u8*)records84;
-    lbl_eu_80665770 = (u8*)texBase70;
-    lbl_eu_80665774 = (u8*)clrBase74;
+    LodTexCoordArray = (u8*)texBase70;
+    LodColorArray = (u8*)clrBase74;
     LodMatrixRecordBase = (LOD::LodDirEntry*)matsAC;
     LodDrawRecords48 = (u8*)records7C;
     LodMatrixIndexTable = val88;
@@ -323,7 +295,7 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     return;
 
 update:
-    u8* record = LodMatrixRecordBase + slot * 0xB4;
+    u8* record = (u8*)LodMatrixRecordBase + slot * 0xB4;
     Mtx work[3];
     PSMTXConcat(g->mtx58, *mtx, work[0]);
     PSMTXConcat(work[0], *(const Mtx*)(record + 0x1A4), work[1]);
@@ -392,15 +364,15 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
 // ===========================================================================
 void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value) {
     LodStateFlags |= 0x3;
-    lbl_eu_80665780 = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
+    LodCurrentResFile = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
 
     LodCacheObj* obj = (LodCacheObj*)((u32*)LodObjectRecords + index * 3)[3];
     u8* addr824 = (u8*)obj + obj->f24;
     u8* addr820 = (u8*)obj + obj->f0C;
     u8* addr81C = (u8*)obj + obj->f04;
-    lbl_eu_8066581C = addr81C;
-    lbl_eu_80665820 = addr820;
-    lbl_eu_80665824 = addr824;
+    LodStateRecords = addr81C;
+    LodTexSelRecords = addr820;
+    LodIndTexMtxRecords = addr824;
 
     LOD::CLODCacheManagerS::initLodTables((u8*)obj + obj->f20);
 
@@ -475,17 +447,17 @@ return_zero:
 void bindLodVertexArrays(s32 count) {
     if (!(LodStateFlags & 0x2)) {
         LodStateFlags |= 0x2;
-        GXSetArray(GX_VA_CLR0, lbl_eu_80665774, 4);
+        GXSetArray(GX_VA_CLR0, LodColorArray, 4);
         s32 i = 0;
         while (i < count) {
-            GXSetArray((GXAttr)(GX_VA_TEX0 + i), lbl_eu_80665770, 8);
+            GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodTexCoordArray, 8);
             ++i;
         }
         LodTexcoordHighWater = count;
     } else {
         s32 i = LodTexcoordHighWater;
         while (i < count) {
-            GXSetArray((GXAttr)(GX_VA_TEX0 + i), lbl_eu_80665770, 8);
+            GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodTexCoordArray, 8);
             ++i;
         }
         if (LodTexcoordHighWater < count) {

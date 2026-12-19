@@ -6140,3 +6140,15 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   together it is the retail shape).
 - CEXWEAK note: the `drawExceptionText` line-scan loop is open-coded instead of two single-use static
   helpers; codegen is identical and it avoids two `single_use_inline` entries without an allowance.
+
+## 2026-12-20 CfCamEvent_1 pool order (parked, evidence)
+
+Retail `.sdata2` starts 0.5f, 0.0f, magicU (0x43300000_00000000), then AdvanceShake's 1.0f, 0.001f,
+40.74f, magicS. Within one function MWCC creates the floats in source order and the conversion doubles
+after them, so a function *defined* before CamEvtAdvanceShake must have created {0.5f, 0.0f, magicU}.
+No surviving retail function uses exactly that set first (start/setupFollowCam: 0.0f/0.5f only), so it is
+a stripped or fully auto-inlined function. Not reconstructed (no evidence for its body). Side finding:
+start() and setupFollowCam() share an inlined manager reset (field_0x40 = 0, flag 0x10000 off, three
+shake-table resets 0.5f/0.0f/0.0f, field_0x3E = state); as a header inline `resetState()` start()
+compiles byte-exact. Land it together with the unified shake-state type
+(CfCamEventShakeTable / CfCamEventShakeUnit / CfCamShakeState are three views of one 0x178 struct).

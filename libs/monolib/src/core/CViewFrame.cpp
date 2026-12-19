@@ -14,19 +14,13 @@ struct CFrameWorkPos {
 
 extern "C" {
 // CView method imports (retail mangled names; definitions live in CView.o).
-void clipRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
-void adjustRectForView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void pushScissorRects__9CViewRootFPvPv(void* a, void* b, void* c);
 
-int getSplitFrameFlag__5CViewFv(CView* view);
 
 
 
 
-void accumRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 
-CView* checkSplitActive__5CViewFv(CView* view);
-void applyRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void popScissorRects__9CViewRootFv();
 
 // Retail sdata2 constants used by the frame drawing (imports; the definitions
@@ -35,12 +29,8 @@ extern double lbl_eu_8066A300;
 
 // Definitions in this TU (retail symbol names; declared here so earlier
 // callers in the file can reference them).
-int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWorkThread* pThread);
-void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw);
-void drawBorderEdge__10CViewFrameFPvPv(CViewFrame* self, void* draw, void* pos);
 int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread);
 int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread);
-int updateViewFrameRect__10CViewFrameFi(CViewFrame* self, int threadType);
 }
 
 // The frame colors/rect factors are source literals now; the only remaining
@@ -166,7 +156,7 @@ bool CViewFrame::render() {
 
     scratchPos.x = 0;
     scratchPos.y = 0;
-    clipRectToView__5CViewFRQ22ml5CRectP5CView(&viewRect, mOwner);
+    CView::clipRectToView(viewRect, mOwner);
 
     clipRect.mPos.x = 0;
     clipRect.mPos.y = 0;
@@ -231,7 +221,7 @@ bool CViewFrame::render() {
             draw.setCol(col);
 
             if (mOwner->hasSplitViews() != 0) {
-                drawBorderEdge__10CViewFrameFPvPv(this, &draw, &scratchPos);
+                drawBorderEdge(&draw, &scratchPos);
             }
 
             drawBorder = 0;
@@ -259,7 +249,7 @@ bool CViewFrame::render() {
                 }
 
                 if (drawSplit != 0) {
-                    drawSplitBorder__10CViewFrameFPv(this, &draw);
+                    drawSplitBorder(&draw);
                     s16 adj = (s16)(mBorder + 0x16);
                     frameRect.mPos.y = (s16)(frameRect.mPos.y + adj);
                     frameRect.mSize.y = (s16)(frameRect.mSize.y - adj);
@@ -389,9 +379,9 @@ void CViewFrame::drawFrameBorder(CDrawGX* d, ml::CRect16* r) {
 // line at y=mBorder and a lighter one at y=mBorder+0x16, spanning the
 // expanded width) using mColor28, then refresh the owner's font layer and
 // hand the rect to drawFrameBorder for the outer border.
-extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
+void CViewFrame::drawSplitBorder(void* draw) {
     CDrawGX* d = (CDrawGX*)draw;
-    CView* view = self->mOwner->mFrame.mOwner;
+    CView* view = this->mOwner->mFrame.mOwner;
     // Kept as int: retail widens via lha and adds border*2 without a final
     // extsh; the only (s16) truncation points are the add() args and rect.
     int width = view->mRectData.mViewSize.x;
@@ -410,14 +400,14 @@ extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
         }
     }
     if (expand != 0) {
-        s16 ownerBorder = self->mOwner->mFrame.mBorder;
+        s16 ownerBorder = this->mOwner->mFrame.mBorder;
         width += ownerBorder * 2;
     }
 
-    s16 border = self->mBorder;
+    s16 border = this->mBorder;
     // Word copy (retail emits lwz/stw pairs, not per-field lfs/stfs).
-    ml::CCol4 col = self->mColor28;
-    if (self->mOwner->hasCurrent() != 0) {
+    ml::CCol4 col = this->mColor28;
+    if (this->mOwner->hasCurrent() != 0) {
         // Grey out the frame colour when the view is not current.
         float lum = 0.586611f * col.g + 0.298912f * col.r +
                     0.114477f * col.b;
@@ -425,7 +415,7 @@ extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
         col.g = lum;
         col.b = lum;
     }
-    col.a = self->mOwner->mAlpha;
+    col.a = this->mOwner->mAlpha;
 
     int x2 = width - border * 2;
     int xRight = border + x2;
@@ -466,30 +456,30 @@ extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
     }
     d->end();
 
-    self->mOwner->setFontId(0);
-    self->mOwner->queueLineMode(0);
-    self->mOwner->setBackgroundColor(&self->mColor18);
-    self->mOwner->setFontScale(0.7f, 1.0f);
-    s16 border2 = self->mBorder;
-    int n = self->mOwner->getScaledTextHeight();
-    self->mOwner->print(border2, border2 + 0xb - (n >> 1), self->mOwner->mName.c_str());
-    self->mOwner->replayQueue(1);
+    this->mOwner->setFontId(0);
+    this->mOwner->queueLineMode(0);
+    this->mOwner->setBackgroundColor(&this->mColor18);
+    this->mOwner->setFontScale(0.7f, 1.0f);
+    s16 border2 = this->mBorder;
+    int n = this->mOwner->getScaledTextHeight();
+    this->mOwner->print(border2, border2 + 0xb - (n >> 1), this->mOwner->mName.c_str());
+    this->mOwner->replayQueue(1);
 
     ml::CRect16 rect;
     rect.mPos.x = 0;
     rect.mPos.y = 0;
     rect.mSize.x = width;
     rect.mSize.y = border * 2 + 0x16;
-    self->drawFrameBorder(d, &rect);
+    this->drawFrameBorder(d, &rect);
 }
 
 // Draw one edge of the frame border (outer rect + 1px highlight line) at the
 // pointer position, expanding around the owner's border and adjusting for the
 // split line when the owner view is in split mode.
-extern "C" void drawBorderEdge__10CViewFrameFPvPv(CViewFrame* self, void* draw, void* pos) {
-    CView* owner = self->mOwner;
+void CViewFrame::drawBorderEdge(void* draw, void* pos) {
+    CView* owner = this->mOwner;
     ml::CPnt16* p = (ml::CPnt16*)pos;
-    CViewFrame* frm = self;
+    CViewFrame* frm = this;
     CDrawGX* d = (CDrawGX*)draw;
     CView* view = owner->mFrame.mOwner;
     u32 flags = view->unk27C;
@@ -528,7 +518,7 @@ extern "C" void drawBorderEdge__10CViewFrameFPvPv(CViewFrame* self, void* draw, 
     }
 
     int splitLine = owner->getSplitLine();
-    if (getSplitFrameFlag__5CViewFv(owner) != 0) {
+    if (owner->getSplitFrameFlag() != 0) {
         // Split mode: the border quad sits to the right of the split line.
         owner = frm->mOwner;
         int eFlag = 0;
@@ -761,15 +751,14 @@ void CViewFrame_ComputeContentRect(
 // stored type straight to the shared detach helper.
 void CViewFrame::detachRenderWork(CWorkThread* pThread) {
     if ((int)unk38 == 8) {
-        updateViewFrameRect__10CViewFrameFi(
-            this, (int)hitTestFrame__10CViewFrameFP11CWorkThread(this, pThread));
+        updateViewFrameRect((int)hitTestFrame(pThread));
     } else {
-        updateViewFrameRect__10CViewFrameFi(this, (int)unk38);
+        updateViewFrameRect((int)unk38);
     }
 }
 
-extern "C" void setViewFrameMode__10CViewFrameFUl(CViewFrame* self, u32 val) {
-    *(u32*)((u8*)self + 4) = val;
+void CViewFrame::setViewFrameMode(u32 val) {
+    *(u32*)((u8*)this + 4) = val;
 }
 
 // CViewFrame::CView_UnkVirtualFunc1(CWorkThread*) - the retail symbol is Fv
@@ -799,7 +788,7 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
     }
 
     CView* view = self->mOwner->updateViewState();
-    accumRectToView__5CViewFRQ22ml5CRectP5CView(&rect, view);
+    CView::accumRectToView(rect, view);
 
     // Build rect2 from the frame owner's content rect while diffing the
     // pointer position against rect's origin.
@@ -895,7 +884,7 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
 
     self->mOwner->updateViewRect(&rect2);
     if (self->mOwner->hasSplitViews() != 0) {
-        adjustRectForView__5CViewFRQ22ml5CRectP5CView(&parentRect, self->mOwner);
+        CView::adjustRectForView(parentRect, self->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         rect.mSize = parentRect.mSize;
@@ -913,8 +902,8 @@ extern "C" int CView_UnkVirtualFunc1__10CViewFrameFv(CViewFrame* self, CWorkThre
 }
 
 // Set the frame's work type to 8 and report success (retail returns 0).
-extern "C" int CView_UnkVirtualFunc8__10CViewFrameFv(CViewFrame* self) {
-    self->unk38 = 8;
+int CViewFrame::CView_UnkVirtualFunc8() {
+    this->unk38 = 8;
     return 0;
 }
 
@@ -936,10 +925,10 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
     }
 
     // Resolve the work type via the hit-test helper.
-    self->unk38 = (u32)hitTestFrame__10CViewFrameFP11CWorkThread(self, pThread);
+    self->unk38 = (u32)self->hitTestFrame(pThread);
 
     ml::CRect rect;
-    clipRectToView__5CViewFRQ22ml5CRectP5CView(&rect, self->mOwner);
+    CView::clipRectToView(rect, self->mOwner);
 
     ml::CPnt16 d;
     CView* owner = self->mOwner;
@@ -1017,11 +1006,11 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
 
     if (self->mOwner->hasSplitViews() != 0) {
         ml::CRect parentRect;
-        adjustRectForView__5CViewFRQ22ml5CRectP5CView(&parentRect, self->mOwner);
+        CView::adjustRectForView(parentRect, self->mOwner);
         parentRect.mSize.x = pos->mPos.x - parentRect.mPos.x;
         parentRect.mSize.y = pos->mPos.y - parentRect.mPos.y;
         d = parentRect.mSize;
-        if (getSplitFrameFlag__5CViewFv(self->mOwner) != 0) {
+        if (self->mOwner->getSplitFrameFlag() != 0) {
             self->unk4C = convF32At(&bufA, d.y - self->mOwner->getSplitLine());
         } else {
             self->unk4C = convF32At(&bufB, d.x - self->mOwner->getSplitLine());
@@ -1035,7 +1024,7 @@ int CView_UnkVirtualFunc9__10CViewFrameFv(CViewFrame* self, CWorkThread* pThread
 }
 
 // Map a work-thread type to a render-list index (see detachRenderWork).
-extern "C" int updateViewFrameRect__10CViewFrameFi(CViewFrame* self, int threadType) {
+int CViewFrame::updateViewFrameRect(int threadType) {
     if (threadType == 0 || threadType == 3) {
         return 1;
     }
@@ -1059,7 +1048,7 @@ extern "C" int updateViewFrameRect__10CViewFrameFi(CViewFrame* self, int threadT
 // owner view's split/current sub-rects. Returns the work-type index of the
 // hit region (0-7 edge/corner handles, 9 split handle, 0xa/0xb view edges,
 // 8 = no hit). The pointer thread is treated as a CPnt16 position.
-extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWorkThread* pThread) {
+int CViewFrame::hitTestFrame(CWorkThread* pThread) {
     int result = 8;
     const CFrameWorkPos* wp = (const CFrameWorkPos*)pThread;
 
@@ -1086,20 +1075,20 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     ml::CRect16 nOthRect;
     ml::CRect16 parentRect; // adjustRectForView result (unused afterwards)
 
-    clipRectToView__5CViewFRQ22ml5CRectP5CView((ml::CRect*)&rectA, self->mOwner);
-    adjustRectForView__5CViewFRQ22ml5CRectP5CView((ml::CRect*)&parentRect, self->mOwner);
+    CView::clipRectToView(*(ml::CRect*)&rectA, this->mOwner);
+    CView::adjustRectForView(*(ml::CRect*)&parentRect, this->mOwner);
 
-    CView* owner = self->mOwner;
+    CView* owner = this->mOwner;
     u32 flags = owner->unk27C;
 
     if ((flags & 1) != 0 && (owner->unk278 & 1) == 0 && (owner->unk278 & 2) == 0) {
         // Split handle at the top of the frame (y = mBorder band).
         if ((flags & 0x80) != 0 && (owner->unk278 & 1) == 0 && (owner->unk278 & 2) == 0) {
-            splitRect.mPos.x = rectA.mPos.x + self->mBorder;
-            splitRect.mPos.y = rectA.mPos.y + self->mBorder;
-            splitRect.mSize.x = rectA.mSize.x - self->mBorder * 2;
+            splitRect.mPos.x = rectA.mPos.x + this->mBorder;
+            splitRect.mPos.y = rectA.mPos.y + this->mBorder;
+            splitRect.mSize.x = rectA.mSize.x - this->mBorder * 2;
             splitRect.mSize.y = 0x16;
-            CView* v2 = self->mOwner;
+            CView* v2 = this->mOwner;
             if ((v2->unk27C & 0x80) != 0 && (v2->unk278 & 1) == 0 && (v2->unk278 & 2) == 0) {
                 splitRect = rectA;
             }
@@ -1111,104 +1100,104 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
 
         // Resize handles (top-right, top-left, bottom-right, bottom-left),
         // each an L-shaped pair of thin rects; disabled by the 0x100 flag.
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             s16 xr = rectA.mPos.x + rectA.mSize.x;
-            trV.mPos.x = xr - self->mBorder;
+            trV.mPos.x = xr - this->mBorder;
             trV.mPos.y = rectA.mPos.y;
-            trV.mSize.x = self->mBorder;
+            trV.mSize.x = this->mBorder;
             trV.mSize.y = 0x10;
             trH.mPos.x = xr - 0x10;
             trH.mPos.y = rectA.mPos.y;
             trH.mSize.x = 0x10;
-            trH.mSize.y = self->mBorder;
+            trH.mSize.y = this->mBorder;
             if (trV.isInside(wp->mPos) || trH.isInside(wp->mPos)) {
                 result = 0;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             tlV.mPos.x = rectA.mPos.x;
             tlV.mPos.y = rectA.mPos.y;
             tlV.mSize.x = 0x10;
-            tlV.mSize.y = self->mBorder;
+            tlV.mSize.y = this->mBorder;
             tlH.mPos.x = rectA.mPos.x;
             tlH.mPos.y = rectA.mPos.y;
-            tlH.mSize.x = self->mBorder;
+            tlH.mSize.x = this->mBorder;
             tlH.mSize.y = 0x10;
             if (tlV.isInside(wp->mPos) || tlH.isInside(wp->mPos)) {
                 result = 1;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             s16 xr = rectA.mPos.x + rectA.mSize.x;
             s16 yr = rectA.mPos.y + rectA.mSize.y;
-            brV.mPos.x = xr - self->mBorder;
+            brV.mPos.x = xr - this->mBorder;
             brV.mPos.y = yr - 0x10;
-            brV.mSize.x = self->mBorder;
+            brV.mSize.x = this->mBorder;
             brV.mSize.y = 0x10;
             brH.mPos.x = xr - 0x10;
-            brH.mPos.y = yr - self->mBorder;
+            brH.mPos.y = yr - this->mBorder;
             brH.mSize.x = 0x10;
-            brH.mSize.y = self->mBorder;
+            brH.mSize.y = this->mBorder;
             if (brV.isInside(wp->mPos) || brH.isInside(wp->mPos)) {
                 result = 2;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             s16 yr = rectA.mPos.y + rectA.mSize.y;
             blV.mPos.x = rectA.mPos.x;
             blV.mPos.y = yr - 0x10;
-            blV.mSize.x = self->mBorder;
+            blV.mSize.x = this->mBorder;
             blV.mSize.y = 0x10;
             blH.mPos.x = rectA.mPos.x;
-            blH.mPos.y = yr - self->mBorder;
+            blH.mPos.y = yr - this->mBorder;
             blH.mSize.x = 0x10;
-            blH.mSize.y = self->mBorder;
+            blH.mSize.y = this->mBorder;
             if (blV.isInside(wp->mPos) || blH.isInside(wp->mPos)) {
                 result = 3;
                 goto done;
             }
         }
         // Edge handles: left, right, top, bottom strips.
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             edgeL.mPos.x = rectA.mPos.x;
             edgeL.mPos.y = rectA.mPos.y + 0x10;
-            edgeL.mSize.x = self->mBorder;
+            edgeL.mSize.x = this->mBorder;
             edgeL.mSize.y = rectA.mSize.y - 0x20;
             if (edgeL.isInside(wp->mPos)) {
                 result = 4;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             s16 xr = rectA.mPos.x + rectA.mSize.x;
-            edgeR.mPos.x = xr - self->mBorder;
+            edgeR.mPos.x = xr - this->mBorder;
             edgeR.mPos.y = rectA.mPos.y + 0x10;
-            edgeR.mSize.x = self->mBorder;
+            edgeR.mSize.x = this->mBorder;
             edgeR.mSize.y = rectA.mSize.y - 0x20;
             if (edgeR.isInside(wp->mPos)) {
                 result = 5;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             edgeT.mPos.x = rectA.mPos.x + 0x10;
             edgeT.mPos.y = rectA.mPos.y;
             edgeT.mSize.x = rectA.mSize.x - 0x20;
-            edgeT.mSize.y = self->mBorder;
+            edgeT.mSize.y = this->mBorder;
             if (edgeT.isInside(wp->mPos)) {
                 result = 6;
                 goto done;
             }
         }
-        if ((self->mOwner->unk27C & 0x100) == 0) {
+        if ((this->mOwner->unk27C & 0x100) == 0) {
             s16 yr = rectA.mPos.y + rectA.mSize.y;
             edgeB.mPos.x = rectA.mPos.x + 0x10;
-            edgeB.mPos.y = yr - self->mBorder;
+            edgeB.mPos.y = yr - this->mBorder;
             edgeB.mSize.x = rectA.mSize.x - 0x20;
-            edgeB.mSize.y = self->mBorder;
+            edgeB.mSize.y = this->mBorder;
             if (edgeB.isInside(wp->mPos)) {
                 result = 7;
                 goto done;
@@ -1216,11 +1205,11 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
         }
         // Split handle band again (full content width), fresh flag reads.
         {
-            CView* v2 = self->mOwner;
+            CView* v2 = this->mOwner;
             if ((v2->unk27C & 0x80) != 0 && (v2->unk278 & 1) == 0 && (v2->unk278 & 2) == 0) {
-                splitRect2.mPos.x = rectA.mPos.x + self->mBorder;
-                splitRect2.mPos.y = rectA.mPos.y + self->mBorder;
-                splitRect2.mSize.x = rectA.mSize.x - self->mBorder * 2;
+                splitRect2.mPos.x = rectA.mPos.x + this->mBorder;
+                splitRect2.mPos.y = rectA.mPos.y + this->mBorder;
+                splitRect2.mSize.x = rectA.mSize.x - this->mBorder * 2;
                 splitRect2.mSize.y = 0x16;
                 if ((v2->unk27C & 0x80) != 0 && (v2->unk278 & 1) == 0 && (v2->unk278 & 2) == 0) {
                     splitRect2 = rectA;
@@ -1234,11 +1223,11 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     } else {
         // Non-expanded: single split-handle band at the top.
         if ((flags & 0x80) != 0 && (owner->unk278 & 1) == 0 && (owner->unk278 & 2) == 0) {
-            nSplitRect.mPos.x = rectA.mPos.x + self->mBorder;
-            nSplitRect.mPos.y = rectA.mPos.y + self->mBorder;
-            nSplitRect.mSize.x = rectA.mSize.x - self->mBorder * 2;
+            nSplitRect.mPos.x = rectA.mPos.x + this->mBorder;
+            nSplitRect.mPos.y = rectA.mPos.y + this->mBorder;
+            nSplitRect.mSize.x = rectA.mSize.x - this->mBorder * 2;
             nSplitRect.mSize.y = 0x16;
-            CView* v2 = self->mOwner;
+            CView* v2 = this->mOwner;
             if ((v2->unk27C & 0x80) != 0 && (v2->unk278 & 1) == 0 && (v2->unk278 & 2) == 0) {
                 nSplitRect = rectA;
             }
@@ -1252,13 +1241,12 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     // Bottom edge under the current view (split mode: 0xa / normal: 0xb).
     {
         int hit = 0;
-        if (self->mOwner->hasSplitViews() != 0) {
-            if (getSplitFrameFlag__5CViewFv(self->mOwner) != 0) {
-                if ((self->mOwner->unk278 & 0x20) == 0) {
-                    applyRectToView__5CViewFRQ22ml5CRectP5CView(
-                        (ml::CRect*)&curRect, checkSplitActive__5CViewFv(self->mOwner));
-                    curRect.mSize.y = self->mBorder;
-                    curRect.mPos.y = curRect.mPos.y - self->mBorder;
+        if (this->mOwner->hasSplitViews() != 0) {
+            if (this->mOwner->getSplitFrameFlag() != 0) {
+                if ((this->mOwner->unk278 & 0x20) == 0) {
+                    CView::applyRectToView(*(ml::CRect*)&curRect, this->mOwner->checkSplitActive());
+                    curRect.mSize.y = this->mBorder;
+                    curRect.mPos.y = curRect.mPos.y - this->mBorder;
                     hit = curRect.isInside(wp->mPos);
                 }
             }
@@ -1270,13 +1258,12 @@ extern "C" int hitTestFrame__10CViewFrameFP11CWorkThread(CViewFrame* self, CWork
     }
     {
         int hit = 0;
-        if (self->mOwner->hasSplitViews() != 0) {
-            if (getSplitFrameFlag__5CViewFv(self->mOwner) == 0) {
-                if ((self->mOwner->unk278 & 0x20) == 0) {
-                    applyRectToView__5CViewFRQ22ml5CRectP5CView(
-                        (ml::CRect*)&othRect, checkSplitActive__5CViewFv(self->mOwner));
-                    othRect.mSize.y = self->mBorder;
-                    othRect.mPos.y = othRect.mPos.y - self->mBorder;
+        if (this->mOwner->hasSplitViews() != 0) {
+            if (this->mOwner->getSplitFrameFlag() == 0) {
+                if ((this->mOwner->unk278 & 0x20) == 0) {
+                    CView::applyRectToView(*(ml::CRect*)&othRect, this->mOwner->checkSplitActive());
+                    othRect.mSize.y = this->mBorder;
+                    othRect.mPos.y = othRect.mPos.y - this->mBorder;
                     hit = othRect.isInside(wp->mPos);
                 }
             }

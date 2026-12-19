@@ -85,8 +85,6 @@ u8 gap_10_8066582F_sbss;
 // plain unmangled names, so plain extern declarations suffice (no extern "C").
 // .bss global flag array: index 0..2 holds "3/4-kind descriptor seen" flags
 // (registerChildSlot writes 1 at [index]).
-extern int sLodAttnFnTable[];
-extern int sLodDiffuseFnTable[];
 
 
 // Scene-item pool sub-list accessor (scn/CScnItemPool.cpp).
@@ -1008,8 +1006,6 @@ void LOD::UnkClass_8046D144::updateLodTick() {
 // rebuildElementChains: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 // teardownSubEntries: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 extern "C" u8* Coli_GetBitTable_5A68(u8* buf);           // bitmap allocator
-extern u32 LodDistanceLimit;      // elapsed time global
-extern u32 lbl_eu_80665794;      // flag mirror global
 
 // Float view of the three distance channels at +0xC0.
 struct DD9Chans {
@@ -1121,7 +1117,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
         LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60
                         + field_0xBC;
         sLodCacheTailFlag = (u8*)field_0x5C;
-        lbl_eu_80665794 = field_0x68;
+        LodObjectIndex = field_0x68;
     }
 
     // Walk the pending-element chain starting from the node cached at +0x44

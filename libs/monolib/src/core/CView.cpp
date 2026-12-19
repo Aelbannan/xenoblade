@@ -20,7 +20,6 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
-void setViewFrameMode__10CViewFrameFUl(CViewFrame* frame, u32 owner);
 u32 getWhiteColor__8CGXCacheFv();
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
 
@@ -34,10 +33,6 @@ void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 
 
 void render__10CViewFrameFv(CViewFrame* frame);
-// FloatUtils-owned .sdata2 constants used by the ctor (retail references these
-// instead of pooling TU-local copies; CView.o has .sdata2 size 0).
-extern float lbl_eu_8066A2D0;  // 1.0f
-extern float lbl_eu_8066A2D4;  // 0.6f
 // reslist<IWorkEvent*> / _reslist_base<IWorkEvent*> / CMsgParam<10> vtables are
 // emitted by MWCC itself from the FORCEKEEP construction below (their dtor
 // slots reference template-mangled symbols that cannot be spelled in C++);
@@ -1650,19 +1645,19 @@ CView::CView(const char* pName, CWorkThread* pParent)
     mName.clear();
 
     mGXCacheId = getWhiteColor__8CGXCacheFv();
-    mAlpha = lbl_eu_8066A2D0;  // 1.0f -- retail references FloatUtils' .sdata2 constant (no TU-local pool)
+    mAlpha = 1.0f;
     unk45C = nullptr;
     unk460 = 0xb;
     mType = THREAD_CVIEW;
-    setViewFrameMode__10CViewFrameFUl(&mFrame, (u32)this);
+    mFrame.setViewFrameMode((u32)this);
 
     mWorkIDList.reserve(mAllocHandle, 0x10);
     mEventList.reserve(mAllocHandle, 0x10);
 
-    unk444.x = 0.6f;  // 0.6f -- FloatUtils-owned
+    unk444.x = 0.6f;
     unk444.y = 0.6f;
     unk444.z = 0.6f;
-    unk444.w = lbl_eu_8066A2D0;  // 1.0f
+    unk444.w = 1.0f;
     unk464 = 0;
     unk466 = 0;
     unk468 = 0;
@@ -1852,7 +1847,7 @@ u8 CView::getSplitFrameFlag() {
 
 // us-8043CEAC: split-frame view checks with explicit flags -- each condition
 // crosses a subsequent call, so the results live in saved regs in retail.
-s32 CView::checkSplitActive() {
+CView* CView::checkSplitActive() {
     s32 flag2 = 0;
     s32 flag1 = 0;
     if (this->unk45C != nullptr) {
@@ -1866,9 +1861,9 @@ s32 CView::checkSplitActive() {
         }
     }
     if (flag2 != 0) {
-        return (s32)(intptr_t)this->unk45C->getView2();
+        return this->unk45C->getView2();
     }
-    return 0;
+    return nullptr;
 }
 
 // us-8043CAFC: like CEAC -- returns whether BOTH split-frame views exist.
@@ -1991,13 +1986,11 @@ bool CView::CView_UnkVirtualFunc5() { return 0; }
 // assignment (not set()) reproduces the retail FPR coloring f3/f2/f1/f0.
 extern float lbl_eu_8066A2E0;
 extern float lbl_eu_8066A2E4;
-extern float lbl_eu_8066A2D4;  // 0.6f (FloatUtils .sdata2)
-extern float lbl_eu_8066A2D0;  // 1.0f (FloatUtils .sdata2)
 extern "C" void sinit_8043FB70() {
     lbl_8065A0C8.r = lbl_eu_8066A2E0;
     lbl_8065A0C8.g = lbl_eu_8066A2E4;
-    lbl_8065A0C8.b = lbl_eu_8066A2D4;
-    lbl_8065A0C8.a = lbl_eu_8066A2D0;
+    lbl_8065A0C8.b = 0.6f;
+    lbl_8065A0C8.a = 1.0f;
     CView::sFrameColor = ml::CCol4::white;
 }
 

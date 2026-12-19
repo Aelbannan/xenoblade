@@ -23,6 +23,11 @@ public:
     int CView_UnkVirtualFunc8();
     void CView_UnkVirtualFunc9();
     void drawFrameBorder(CDrawGX* draw, ml::CRect16* rect);
+    void drawSplitBorder(void* draw);
+    void drawBorderEdge(void* draw, void* pos);
+    void setViewFrameMode(u32 val);
+    int updateViewFrameRect(int threadType);
+    int hitTestFrame(CWorkThread* pThread);
     ml::CRect16 getFrame2ViewRect(const ml::CRect16& rect) const;
     ml::CPnt16 getFrame2ViewOffset() const;
 

@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3925 |
+| extern "C" (total lines) | 3920 |
 | extern "C" declarations (non-lbl_*, imports) | 1203 |
 | extern "C" definitions (forced names) | 841 |
 | `self`/register-style params | 1044 |
@@ -26,7 +26,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 374 |
+| #pragma | 376 |
 
 ## Top offenders (by cleanable severity)
 

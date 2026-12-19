@@ -522,26 +522,25 @@ s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* out2) {
 void SFTIM_SetStartTime(SfdTim* tim, u32 a, u32 b) { tim->startTimeHi = a; tim->startTimeLo = b; }
 
 s32 SFD_GetTime(void* self, s32* out1, s32* out2) {
-    u8* p = (u8*)self;
+    SfdTim* tim = &((SfdHandle*)self)->tim;
+    s32* conv;
 
     if (SFLIB_CheckHn(self) != 0) {
         return SFLIB_SetErr(0, 0xFF000121);
     }
 
-    *out1 = *(s32*)(p + 0x1028);
+    conv = &tim->field_0x118[0];
+    *out1 = tim->time;
     {
-        s32 unit = *(s32*)(p + 0x102C);
+        s32 unit = tim->timeUnit;
         *out2 = unit;
         if (unit == 1) {
             return 0;
         }
-        if (unit == *(s32*)(p + 0xEE0)) {
-            *out1 += *(s32*)(p + 0xEDC);
-        } else {
-            u8* conv = p + 0xEB0;
-            if (*(s32*)conv != 0) {
-                *out1 += UTY_MulDiv(*(s32*)(conv + 0x24), unit, *(s32*)(conv + 0x28));
-            }
+        if (unit == tim->startTimeLo) {
+            *out1 += tim->startTimeHi;
+        } else if (conv[0] != 0) {
+            *out1 += UTY_MulDiv(conv[9], unit, conv[10]);
         }
     }
     return 0;

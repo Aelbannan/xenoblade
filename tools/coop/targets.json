@@ -406939,8 +406939,8 @@
       "size": "0xCC",
       "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_tim",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-803c34fc",
@@ -406954,8 +406954,8 @@
       "abi_helper_calls": [],
       "source": "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c",
       "declared_return": "i32",
-      "instruction_match": 97.686,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true,
       "notes": "[registry 2026-10-23: demoted REVALIDATION_REQUIRED/CODE_MATCH -> ACTIVE: re-measured CODE_MATCH 97.686% eq=inconclusive_smt_disabled; witness did not certify, not byte-identical]"
     },

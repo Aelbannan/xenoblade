@@ -2,6 +2,7 @@
 // Auto-scaffolded catalog TU for kyoshin/CPartyStateWin
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CPartyStateWin.hpp"
 
@@ -380,11 +381,8 @@ void CPartyStateWin::OpenWindow() {
     PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
     mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x09000000);
 
-    // cast: CScnNw4r is a distinct class here, but this page stores the scene
-    // as a plain CScn* (same retail word).
-    CScn* scn = (CScn*)create__8CScnNw4rFv(CTaskManager::GetRootProcScn(),
-                                    "CPartyStateScn", 0x09000000,
-                                    handle, &gauge);
+    CScn* scn = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x09000000,
+                                 handle, &gauge);
     mScene = scn;
     scn->swapViewParam(mWork14, 0);
     registerEffScene(scn);

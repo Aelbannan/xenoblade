@@ -5,30 +5,13 @@
 #include "monolib/work/UnkStruct_80438AF0.hpp"
 #include "monolib/util/reslist.hpp"
 
-// Retail CRsrc::entry stores the name at +0x1C8 and length at +0x2C8
-// (header CRsrcData::mName is documented at 0x1C4; keep a local view).
-struct RsrcNameOverlay {
-    u8 pad_00[0x1C4];
-    u32 id;           // 0x1C4
-    char name[0x100]; // 0x1C8
-    u32 nameLen;      // 0x2C8
-};
-
 extern "C" {
-// Data definitions moved into this TU (blob monolibdata1d dissolve):
-// .sbss sRsrcCount (s16, 2 bytes) and .bss sRsrcPointerList (0x40).
-s16 sRsrcCount;  // name-guess: loop bound for sRsrcPointerList__5CRsrc
-s16 g_CRsrcSbssPad1;  /* pad to 0x806655A8-B0 */
-s16 g_CRsrcSbssPad2;
-s16 g_CRsrcSbssPad3;
-CRsrcData* sRsrcPointerList__5CRsrc[16];
-
-CRsrcData* convertToRsrcData__5CRsrcFP11CWorkThread(CWorkThread* pThread);
-bool isExistData__5CRsrcFPCv(const void* data);
-bool releaseCache__5CRsrcFPCv(const void* data);
 size_t strlen(const char* str);
 char* strcpy(char* dst, const char* src);
 }
+
+s16 CRsrc::sRsrcCount;  // name-guess: loop bound for sRsrcPointerList
+CRsrc* CRsrc::sRsrcPointerList[16];
 
 CRsrcData* CRsrc::convertToRsrcData(CWorkThread* pThread) {
     if (pThread == nullptr) {
@@ -42,49 +25,39 @@ CRsrcData* CRsrc::convertToRsrcData(CWorkThread* pThread) {
     return nullptr;
 }
 
-#pragma optimize_for_size on
-extern "C" bool releaseCacheLocal__5CRsrcFPCv(CWorkThread* parent, const void* data) {
+bool CRsrc::releaseCacheLocal(const void* data) {
     _reslist_node<CWorkThread*>* node;
 
-    // Retail: seed next from head->mNext, bottom-tested with per-iter lwz 0x60(parent).
-    node = parent->mChildren.mStartNodePtr->mNext;
-    goto check;
-loop:
-    if (CRsrc::convertToRsrcData(node->mItem)->releaseCache(data)) {
-        return true;
-    }
-    node = node->mNext;
-check:
-    if (node != parent->mChildren.mStartNodePtr) {
-        goto loop;
+    for (node = mChildren.mStartNodePtr->mNext; node != mChildren.mStartNodePtr; node = node->mNext) {
+        if (convertToRsrcData(node->mItem)->releaseCache(data)) {
+            return true;
+        }
     }
 
     return false;
 }
-#pragma optimize_for_size reset
 
 bool CRsrc::entry(void* parent, const char* name, void* arg2, void* data, u32 length, bool flag) {
-    if (isExistData__5CRsrcFPCv(data)) {
+    if (isExistData(data)) {
         return true;
     }
 
     CRsrcData::build(parent, name, arg2, data, length, flag);
-    RsrcNameOverlay* rsrc = (RsrcNameOverlay*)parent;
-    rsrc->nameLen = strlen(name);
-    strcpy(rsrc->name, name);
+    CRsrc* rsrc = static_cast<CRsrc*>(parent);
+    rsrc->mNameLength = strlen(name);
+    strcpy(rsrc->mName, name);
 
     return true;
 }
 
-extern "C" bool isExistFile__5CRsrcFPCcPPvPUi(CWorkThread* parent, const char* name, void** outData,
-                                              u32* outLength) {
+bool CRsrc::isExistFile(const char* name, void** outData, unsigned int* outLength) {
     _reslist_node<CWorkThread*>* node;
     CRsrcData* rsrcData;
 
-    node = parent->mChildren.mStartNodePtr->mNext;
+    node = mChildren.mStartNodePtr->mNext;
 
-    while (node != parent->mChildren.mStartNodePtr) {
-        rsrcData = convertToRsrcData__5CRsrcFP11CWorkThread(node->mItem);
+    while (node != mChildren.mStartNodePtr) {
+        rsrcData = convertToRsrcData(node->mItem);
 
         if ((rsrcData->mFlags & CWorkThread::THREAD_FLAG_NO_EVENT) == 0) {
             if (rsrcData->isSameName(name)) {
@@ -120,8 +93,8 @@ bool hasChild(CWorkThread* pThread) {
     return (diff | diff2) >> 31;
 }
 
-CRsrcData* CRsrc::getRsrc(u32 id) {
-    CRsrcData* entry;
+CRsrc* CRsrc::getRsrc(u32 id) {
+    CRsrc* entry;
     s16 index;
     u32 off;
 
@@ -129,8 +102,8 @@ CRsrcData* CRsrc::getRsrc(u32 id) {
     index = 0;
     while (index < sRsrcCount) {
         off = (u32)index;
-        entry = sRsrcPointerList__5CRsrc[off];
-        if (id == ((RsrcNameOverlay*)entry)->id) {
+        entry = sRsrcPointerList[off];
+        if (id == entry->mId) {
             return entry;
         }
         index++;
@@ -139,77 +112,48 @@ CRsrcData* CRsrc::getRsrc(u32 id) {
     return nullptr;
 }
 
-#pragma optimize_for_size on
-extern "C" bool releaseCache__5CRsrcFPCv(const void* data) {
-    CRsrcData** listBase;
-    s16 index;
-
-    listBase = sRsrcPointerList__5CRsrc;
-    index = 0;
-    goto check;
-loop:
-    if (releaseCacheLocal__5CRsrcFPCv((CWorkThread*)listBase[index], data)) {
-        return true;
-    }
-    index++;
-check:
-    if (index < sRsrcCount) {
-        goto loop;
+bool CRsrc::releaseCache(const void* data) {
+    for (s16 index = 0; index < sRsrcCount; index++) {
+        if (sRsrcPointerList[index]->releaseCacheLocal(data)) {
+            return true;
+        }
     }
 
     return false;
 }
 
-extern "C" bool isExistData__5CRsrcFPCv(const void* data) {
-    CRsrcData** listBase;
-    s16 index;
-
-    listBase = sRsrcPointerList__5CRsrc;
-    index = 0;
-    goto check;
-loop:
-    if (isExistDataLocal__5CRsrcFPCv((CWorkThread*)listBase[index], data)) {
-        return true;
-    }
-    index++;
-check:
-    if (index < sRsrcCount) {
-        goto loop;
+bool CRsrc::isExistData(const void* data) {
+    for (s16 index = 0; index < sRsrcCount; index++) {
+        if (sRsrcPointerList[index]->isExistDataLocal(data)) {
+            return true;
+        }
     }
 
     return false;
 }
-#pragma optimize_for_size reset
 
-#pragma optimize_for_size on
-extern "C" bool isExistDataLocal__5CRsrcFPCv(CWorkThread* parent, const void* data) {
+bool CRsrc::isExistDataLocal(const void* data) {
     _reslist_node<CWorkThread*>* node;
     CRsrcData* rsrcData;
     int flag;
 
-    node = reinterpret_cast<_reslist_node<CWorkThread*>*>(
-        CWorkUtil::getData(reinterpret_cast<UnkStruct_80438AF0*>(&parent->mChildren)));
-    goto check;
-loop:
-    rsrcData = CRsrc::convertToRsrcData(node->mItem);
-    if (rsrcData->mCacheData == data) {
-        // Retail: match when cache==data and NOT (non-null && refCount==0).
-        flag = 0;
-        if (rsrcData->mCacheData != nullptr) {
-            if (rsrcData->mRefCount == 0) {
-                flag = 1;
+    for (node = reinterpret_cast<_reslist_node<CWorkThread*>*>(
+             CWorkUtil::getData(reinterpret_cast<UnkStruct_80438AF0*>(&mChildren)));
+         node != mChildren.mStartNodePtr; node = node->mNext) {
+        rsrcData = convertToRsrcData(node->mItem);
+        if (rsrcData->mCacheData == data) {
+            // Match when cache==data and NOT (non-null && refCount==0).
+            flag = 0;
+            if (rsrcData->mCacheData != nullptr) {
+                if (rsrcData->mRefCount == 0) {
+                    flag = 1;
+                }
+            }
+            if (flag == 0) {
+                return true;
             }
         }
-        if (flag == 0) {
-            return true;
-        }
-    }
-    node = node->mNext;
-check:
-    if (node != parent->mChildren.mStartNodePtr) {
-        goto loop;
     }
 
     return false;
 }
-#pragma optimize_for_size reset

@@ -158,13 +158,13 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// create__11CSysWinBuffFv (us-80276dcc)
+// CSysWinBuff::create (us-80276dcc)
 // Allocate the CSysWinBuff singleton (0xBC bytes) from work memory, run the
 // (inlined) constructor and register as a CProcess child of `registerParent`.
 // Returns 0 when the singleton already exists; Regist is called even when the
 // allocation failed, matching retail.
 // ---------------------------------------------------------------------------
-extern "C" CSysWinBuff* create__11CSysWinBuffFv(CProcess* registerParent, CScn* scene, u16 arg) {
+CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg) {
     if (lbl_eu_806648E0 != 0)
         return 0;
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())

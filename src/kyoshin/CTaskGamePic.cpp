@@ -245,12 +245,11 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
 }
 
 // ---------------------------------------------------------------------------
-// create - factory. Retail symbol keeps the C-linkage Fv name although
-// the source takes a parent and a scene arg (cf. CTaskGameCf). Size-opt frame:
-// stmw r29/lmw r29, ctor NOT inlined (noinline on __ct__CTaskGamePic).
+// create - factory. Size-opt frame: stmw r29/lmw r29, ctor NOT inlined
+// (noinline on __ct__CTaskGamePic).
 // ---------------------------------------------------------------------------
-extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* pParent, int arg) {
-    CTaskGamePic* ths = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(reinterpret_cast<CScn*>(arg));
+CTaskGamePic* CTaskGamePic::create(CProcess* pParent, CScn* scene) {
+    CTaskGamePic* ths = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(scene);
     ths->Regist(pParent, false);
     return ths;
 }

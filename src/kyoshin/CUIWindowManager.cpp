@@ -1,6 +1,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CTalkWindow.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
@@ -1022,7 +1023,7 @@ IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
         return NULL;
     }
     {
-        u32 tempRet = (u32)create__11CSysWinBuffFv((CProcess*)inst->mChildCTestProcess, inst->mScene, (u16)id);
+        u32 tempRet = (u32)CSysWinBuff::create((CProcess*)inst->mChildCTestProcess, inst->mScene, (u16)id);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;

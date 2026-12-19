@@ -39,7 +39,6 @@ CSysWinSave* SysWinSave_Create(CProcess* pParent, CScn* pScene);
 IUIWindow* ItemEx_Create(CProcess* pParent, CScn* pScene, u32 id);
 // Defined in CMenuKizunaTalk.cpp with C++ linkage.
 CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* pParent, CScn* pScene, u32 charId);
-extern "C" IUIWindow* create__11CSysWinBuffFv(CProcess* pParent, CScn* pScene, u16 id);
 extern "C" IUIWindow* createBattleEndMenu(CProcess* pParent, CScn* pScene, u32 type, u32 id);
 IUIWindow* createBattleChainMenu(CProcess* pParent, CScn* pScene, u8 id);
 extern "C" IUIWindow* SysWinSelectCreate(CProcess* pParent, CScn* pScene, u32 a2, u32 a3, u32 a4);

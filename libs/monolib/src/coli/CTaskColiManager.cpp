@@ -643,18 +643,8 @@ extern "C" int Coli_WalkReport(CTaskColiManager* manager, Vec* out1, Vec* out2,
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// CTaskColiManager::create -- the retail symbol is Fv but the body reads three
-// incoming registers (parent / a / b, per the CTaskGame call site: r3 = root
-// proc, r4 = field_0x74, r5 = field_0x70). MWCC mangles a global function's
-// name with its parameter list, so the exact retail symbol is emitted via
-// extern "C" with the pre-mangled name (MWCC_CASES §1g Fv-with-hidden-
-// params; the `bl` reloc name stays correct and the extra args pass normally).
-// ---------------------------------------------------------------------------
-extern "C" CTaskColiManager* create__16CTaskColiManagerFv(CProcess* parent,
-                                                          void* a, void* b) {
-    CTaskColiManager* obj =
-        new (CWorkThreadSystem::getWorkMem()) CTaskColiManager(a, b);
+CTaskColiManager* CTaskColiManager::create(CProcess* parent, CScn* scene, CView* view) {
+    CTaskColiManager* obj = new (CWorkThreadSystem::getWorkMem()) CTaskColiManager(scene, view);
     obj->Regist(parent, false);
     return obj;
 }

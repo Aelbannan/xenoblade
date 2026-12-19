@@ -487,19 +487,8 @@ void CScn::Move() {
     }
     unk_3E8 = 0;
 }
-// Scene factory. Retail exports it under the flat, unmangled symbol
-// create__8CScnNw4rFv (the public header declares it parameterless even
-// though every caller passes five arguments), so the definition keeps the
-// flat name via C linkage.
-
-// Flat declarations so the emitted relocations carry the retail names.
-
-
-
-
-
-extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
-                                         u32 arg, u32 handle, void* param) {
+// Scene factory: builds and registers a CScnNw4r, then initialises its subsystems.
+CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 arg, u32 handle, void* param) {
     // Inline clear(): mString[0] = 0, mLength = 0 (retail stores, no
     // out-of-line FixStr ctor call).
     ml::FixStr<32> str(true);

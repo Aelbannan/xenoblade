@@ -1835,7 +1835,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
-            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 9/9, default 6/9
+            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/core/CScriptCode.cpp"),
             Object(NonMatching, "monolib/src/core/CToken.cpp"),

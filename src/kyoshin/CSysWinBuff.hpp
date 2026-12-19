@@ -40,7 +40,7 @@ u32 MenuTutorialIsCreated();
 //
 
 /*
- * System window "buff" process (singleton, created by create__11CSysWinBuffFv).
+ * System window "buff" process (singleton, created by CSysWinBuff::create).
  *
  * Real MI class: IUIWindow at +0x00 (0x6C, brings the CTTask<IUIWindow> Move/
  * Draw ptmf hooks at +0x3C/+0x48 plus the layout/state members from +0x54),
@@ -71,6 +71,7 @@ public:
         code80135FDC_postIncByte_64080();
     }
     virtual ~CSysWinBuff();
+    static CSysWinBuff* create(CProcess* registerParent, CScn* scene, u16 arg);
 
     virtual void Init();
     virtual void Term();

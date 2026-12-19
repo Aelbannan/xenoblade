@@ -17,16 +17,19 @@
 
 struct CColiQueryNode;
 class CTaskColiManager;
+class CProcess;
+class CScn;
+class CView;
 
 // Task singleton (.sbss 0x80665958), set by the ctor and cleared by the dtor.
 extern "C" CTaskColiManager* sEneColiProbe;
 
 class CTaskColiManager : public CTTask<CTaskColiManager> {
 public:
-    // Inlined into create(): the scene/model arguments, an empty node list and
+    // Inlined into create(): the scene/view arguments, an empty node list and
     // AABB, the MEM1 heap handle, then the shared probe pointer.
-    CTaskColiManager(void* scene, void* model)
-        : mpScene(scene), mpModel(model), mHead(0), mFlags(0),
+    CTaskColiManager(CScn* scene, CView* view)
+        : mpScene(scene), mpView(view), mHead(0), mFlags(0),
           mHeap(mtl::MemManager::getHandleMEM1()) {
         f32 z = 0.0f;
         mAabbMin[0] = z;
@@ -46,10 +49,12 @@ public:
 
     virtual ~CTaskColiManager();
 
-    // name-guess: create() stores the scene/model arguments at 0x54/0x58,
-    // zeroes the six-word AABB at 0x60..0x6F, then clears the walk flag.
-    void* mpScene;              //0x54
-    void* mpModel;              //0x58
+    static CTaskColiManager* create(CProcess* parent, CScn* scene, CView* view);
+
+    // create() stores the scene/view arguments at 0x54/0x58, zeroes the
+    // six-word AABB at 0x60..0x6F, then clears the walk flag.
+    CScn* mpScene;              //0x54
+    CView* mpView;              //0x58
     CColiQueryNode* mHead;      //0x5C
     f32 mAabbMin[3];            //0x60
     f32 mAabbMax[3];            //0x6C

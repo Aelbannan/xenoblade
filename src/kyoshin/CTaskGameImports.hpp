@@ -16,6 +16,7 @@ extern "C" void CTaskGame_setLoadScreen(int a, int b);
 
 #include "monolib/core.hpp"
 #include "monolib/scn.hpp"
+#include "monolib/coli/CTaskColiManager.hpp"
 #include "monolib/util.hpp"
 #include "monolib/work.hpp"
 // Full HBM class (owner: monolib/lib/CLibHbm.hpp). The former static-only
@@ -232,7 +233,6 @@ extern "C" int func_804DDD54(const char* ext, const char* path, u32* v0, u32* v1
 void DevFile_SubstLangPath(char* str);
 // cf::CTaskGameCf::create defined with the retail flat name (retail call
 // sites pass the parent + 0; the defining TU emits the Fv symbol).
-extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int arg2);
 // Scene object (alloc-handle source for CScn::getAllocHandle; same symbol as
 // CTaskREvent.hpp).
 // Global flag word raised to 0x10000000 by retail CTaskGame::moveStartMission after the
@@ -275,21 +275,14 @@ void CtrlObjectParam_DestroyWork(); // CtrlObjectParam.cpp
 class CTaskGameEvt;
 class CTaskGamePic;
 // Scene async-load kick + resource-flag setter.
-// Scene factory (defined in monolib with the flat retail symbol).
-extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
-                                         u32 arg1, u32 handle, void* param);
 class CScn;
 CScn* CfRes_setScene(CScn* scene);
 // Global actor-param work-buffer builder (defined in CtrlObjectParam.cpp).
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
-extern "C" void* create__16CTaskColiManagerFv(CProcess* parent, void* scene,
-                                               void* view);
 void __dt__8047BFA8();
-extern "C" void* create__Q22cf13CfNandManagerFv(CProcess* parent, void* scene);
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
-extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
 extern char* lbl_eu_80661908;
 extern const f32 lbl_eu_80665D70;

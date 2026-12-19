@@ -197,6 +197,57 @@ def render(texts: dict[Path, str], edits: list[Edit]) -> dict[Path, str]:
     return out
 
 
+def pool_symbol_edits(name: str, pool: Pool, ranges: dict[str, tuple[int, int]], unit_src: str) -> dict[Path, str]:
+    """Config texts with *name* renamed to MWCC's own ``@stringBase0``.
+
+    objdiff pairs the pool by name and size, so a converted pool keeps its retail
+    address but takes the compiler's local name and the exact string length
+    (trailing alignment padding excluded).  JP is renamed when its split puts a
+    same-sized label at the same offset of the unit's ``.rodata``.
+    """
+    out: dict[Path, str] = {}
+    nonzero = [i for i, b in enumerate(pool.data) if b]
+    exact = nonzero[-1] + 2
+    new_tail = f"// type:object size:0x{exact:X} scope:local data:string_table"
+    for region in ("eu", "us", "jp"):
+        sym_path = ROOT / "config" / region / "symbols.txt"
+        if not sym_path.exists():
+            continue
+        text = sym_path.read_text()
+        if region == "jp":
+            jp_ranges = None
+            for ext in (".cpp", ".c", ".cp"):
+                jp_ranges = unit_ranges(ROOT / "config" / "jp" / "splits.txt", unit_src + ext) or jp_ranges
+            if not jp_ranges or ".rodata" not in jp_ranges or ".rodata" not in ranges:
+                continue
+            want = jp_ranges[".rodata"][0] + (pool.addr - ranges[".rodata"][0])
+            pat = re.compile(rf"^(\S+) = \.rodata:0x{want:08X};[^\n]*$", re.M | re.I)
+        else:
+            pat = re.compile(rf"^{re.escape(name)} = \.rodata:0x{pool.addr:08X};[^\n]*$", re.M | re.I)
+        m = pat.search(text)
+        if not m:
+            continue
+        sm = SYM_RE.match(m.group(0))
+        if not sm or int(sm.group(4), 16) not in (pool.size, exact):
+            continue
+        align = re.search(r"\balign:\S+", m.group(0))
+        line = f"@stringBase0 = .rodata:0x{int(sm.group(3), 16):08X}; {new_tail}"
+        if align:
+            line = line.replace(" data:string_table", f" {align.group(0)} data:string_table")
+        out[sym_path] = text[:m.start()] + line + text[m.end():]
+    return out
+
+
+def has_pool_symbol(ranges: dict[str, tuple[int, int]]) -> bool:
+    lo, hi = ranges[".rodata"]
+    for line in (ROOT / "config" / load_config(None, ROOT).region / "symbols.txt").read_text().splitlines():
+        if line.startswith("@stringBase0 = .rodata:"):
+            m = SYM_RE.match(line)
+            if m and lo <= int(m.group(3), 16) < hi:
+                return True
+    return False
+
+
 def rodata_diff(decomp_obj: Path, retail_obj: Path) -> int:
     a = section_bytes(decomp_obj, ".rodata") or b""
     b = section_bytes(retail_obj, ".rodata") or b""
@@ -209,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--label", action="append", default=[])
     ap.add_argument("--force", action="store_true", help="write every edit unverified (investigation only)")
+    ap.add_argument("--no-symbol", action="store_true", help="keep the label name in config/*/symbols.txt")
     args = ap.parse_args(argv)
 
     config = load_config(None, ROOT)
@@ -260,10 +312,17 @@ def main(argv: list[str] | None = None) -> int:
     for name, why in sorted(bad.items()):
         print(f"{name}: kept ({why})")
     labels = sorted({e.label for e in edits})
+    # One pool per TU: only a lone converted label can become @stringBase0.
+    sym_edits: dict[str, dict[Path, str]] = {}
+    if not args.no_symbol and len(labels) == 1 and not has_pool_symbol(ranges):
+        sym_edits[labels[0]] = pool_symbol_edits(labels[0], pools[labels[0]], ranges, unit_src)
     print(f"convertible: {', '.join(labels) or '-'} ({sum(1 for e in edits if e.new)} uses)")
     if args.force:
         for path, text in render(texts, edits).items():
             atomic_write_text(path, text)
+        for cfg in sym_edits.values():
+            for path, text in cfg.items():
+                atomic_write_text(path, text)
         print("forced: wrote all edits unverified")
         return 0
     if not args.apply or not labels:
@@ -276,9 +335,12 @@ def main(argv: list[str] | None = None) -> int:
     base_diff = rodata_diff(obj, unit.target_path)
     kept: list[str] = []
     active = list(edits)
+    cfg_orig = {p: p.read_text() for cfg in sym_edits.values() for p in cfg}
     for name in labels:
         trial = [e for e in active if e.label in kept or e.label == name]
         for path, text in render(texts, trial).items():
+            atomic_write_text(path, text)
+        for path, text in sym_edits.get(name, {}).items():
             atomic_write_text(path, text)
         try:
             after = fl.hexdiff_snapshot(unit.name)
@@ -296,6 +358,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(f"{name}: reverted (regressed: {', '.join(bad_fns[:5]) or '-'}; .rodata diff {diff} > {base_diff})"
                   if bad_fns or diff > base_diff else f"{name}: reverted")
+        for path in sym_edits.get(name, {}):
+            atomic_write_text(path, cfg_orig[path])
     final = [e for e in active if e.label in kept]
     for path, text in render(texts, final).items():
         atomic_write_text(path, text)

@@ -4,6 +4,8 @@
 #define ISCN_RENDER_OUT_OF_LINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "monolib/lod/CTaskLOD.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
+#include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
@@ -215,20 +217,18 @@ void CTaskGame::Init(){
     param.arr[9] = 3;
     param.field22 = 0x100;
 
-    unk74 = static_cast<CScnNw4r*>(create__8CScnNw4rFv(
-        CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000,
-        mtl::MemManager::getHandleMEM1(), &param));
+    unk74 = CScnNw4r::create(CTaskManager::GetRootProcScn(), lbl_eu_80661908, 0x440000,
+                             mtl::MemManager::getHandleMEM1(), &param);
     unk74->swapViewParam(unk70, 0);
     CfRes_setScene(unk74);
     __ct__8009D604();
     createGameEffTask(this, unk74);
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, unk74, unk70, mem2, 0);
-    create__16CTaskColiManagerFv(CTaskManager::GetRootProcGame(), unk74,
-                                 unk70);
+    CTaskColiManager::create(CTaskManager::GetRootProcGame(), unk74, unk70);
     __dt__8047BFA8();
     UnkClass_8047CD0C::refreshPoolMemory();
-    create__Q22cf13CfNandManagerFv(this, unk74);
+    cf::CfNandManager::create(this, unk74);
     // addRenderCB receiver idiom: null-this passes this(0), else this+0x58.
     IScnRender* render = reinterpret_cast<IScnRender*>(this);
     if (this != nullptr) {
@@ -241,7 +241,7 @@ void CTaskGame::Init(){
     unk7C = 0;
     unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
 
-    create__Q22cf11CTaskGameCfFv(this, 1);
+    cf::CTaskGameCf::create(this, 1);
     cf::CTaskGameCf* gameCf = cf::CTaskGameCf::getInstance();
     gameCf->startMission(
         0, 0, *reinterpret_cast<ml::FixStr<32>*>(&lbl_eu_804FA890[0]), 0);
@@ -256,7 +256,7 @@ void CTaskGame::Init(){
     } else {
         CLibHbm::setHbmActiveFlag(true);
 
-        CTaskGamePic* pic1 = create__12CTaskGamePicFv(this, (int)unk74);
+        CTaskGamePic* pic1 = CTaskGamePic::create(this, unk74);
         unkCC = (u32)pic1;
         if (CDeviceSC::getLanguage() == 6) {
             GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[5]);
@@ -264,7 +264,7 @@ void CTaskGame::Init(){
             GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[0x21]);
         }
 
-        CTaskGamePic* pic2 = create__12CTaskGamePicFv(this, (int)unk74);
+        CTaskGamePic* pic2 = CTaskGamePic::create(this, unk74);
         unkD0 = (u32)pic2;
         if (CDeviceSC::getLanguage() == 6) {
             GamePicStartFileLoad((CTaskGamePic*)unkD0, &lbl_eu_804FA890[0x39]);
@@ -1107,7 +1107,7 @@ void CTaskGame::moveStartMission() {
         unk8A = 0;
     }
     CLibHbm::setHbmActiveFlag(false);
-    create__Q22cf11CTaskGameCfFv(this, 0);
+    cf::CTaskGameCf::create(this, 0);
     gmPauseFlags |= 0x10000000;
     if ((int)unk128 == 1) {
         // retail start helper is a cf::CTaskGameCf member

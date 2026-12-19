@@ -1,4 +1,5 @@
 #include "monolib/device/CDeviceFileDvd.hpp"
+#include "monolib/core/CRsrc.hpp"
 
 #include <revolution/DVD.h>
 #include <string.h>
@@ -167,16 +168,6 @@ public:
     CFileHandle* mFileHandle;
     u8 _pad08[0x0C];
     u32 field_14;
-};
-
-// Vtable-positioned view: retail dispatches vtable+0x10 with a CEventFile*
-// argument. MWCC emits two destructor slots, so only two placeholders precede
-// the event handler.
-class CRsrc {
-public:
-    static CRsrc* getRsrc(u32 id);
-    bool isExistFile(const char* pName, void** ppData, unsigned int* pLength);
-    static bool releaseCache(const void* pData);
 };
 
 struct CFileHandle {

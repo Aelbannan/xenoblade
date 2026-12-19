@@ -272,7 +272,7 @@ void CTaskGameCf::finishExit() {
 // under this TU's -inline auto, expanding create() from 0x6c to 0xf8.
 extern "C" cf::CTaskGameCf* __ct__Q22cf11CTaskGameCfFP8CProcessi(cf::CTaskGameCf* self, CProcess* taskGame, BOOL arg2);
 
-extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int arg2) {
+cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int arg2) {
     u32 handle = CWorkThreadSystem::getWorkMem();
     cf::CTaskGameCf* task = (cf::CTaskGameCf*)mtl::MemManager::allocate(0x90, handle);
 

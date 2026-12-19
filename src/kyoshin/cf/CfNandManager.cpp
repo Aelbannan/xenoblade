@@ -1656,16 +1656,13 @@ int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     return result;
 }
 
-// Allocate and register the singleton manager. Both incoming object pointers
-// are forwarded: one to the constructor, the other as the process parent.
-extern "C" cf::CfNandManager* create__Q22cf13CfNandManagerFv(void* parent, void* arg) {
+// Allocate and register the singleton manager (null when it already exists).
+cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
     if (gpCfNandManager != 0) {
         return 0;
     }
-    cf::CfNandManager* mgr =
-        new (CWorkThreadSystem::getWorkMem())
-            cf::CfNandManager(arg);
-    ((CProcess*)mgr)->Regist((CProcess*)parent, false);
+    cf::CfNandManager* mgr = new (CWorkThreadSystem::getWorkMem()) cf::CfNandManager(scene);
+    mgr->Regist(parent, false);
     return mgr;
 }
 // LLM-HARNESS-END: us-80242188

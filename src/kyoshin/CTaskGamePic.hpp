@@ -55,6 +55,7 @@ class CTaskGamePic : public CTTask<CTaskGamePic>, IWorkEvent, IScnRender {
 public:
     CTaskGamePic(CScn* scene);
     virtual ~CTaskGamePic();
+    static CTaskGamePic* create(CProcess* parent, CScn* scene);
     virtual void Init();
     virtual void Term();
     virtual void Move();

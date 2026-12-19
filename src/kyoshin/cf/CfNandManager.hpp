@@ -156,6 +156,8 @@ namespace cf{
         CfNandManager(void* arg);
         virtual ~CfNandManager();
 
+        static CfNandManager* create(CProcess* parent, CScn* scene);
+
         //0x000-0x054 CTTask
         //0x054-0x058 IWorkEvent
         //0x058-0x05C IScnRender

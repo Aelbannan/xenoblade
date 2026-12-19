@@ -164,7 +164,7 @@
    "extern_c_nonlbl_decl": 15,
    "extern_c_nonlbl_def": 27,
    "pseudo_member": 23,
-   "ptr_arith": 5,
+   "ptr_arith": 3,
    "reinterpret_cast": 4,
    "self_params": 2,
    "void_ptr": 12

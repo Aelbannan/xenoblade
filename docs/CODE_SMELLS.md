@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3938 |
-| extern "C" declarations (non-lbl_*, imports) | 1204 |
-| extern "C" definitions (forced names) | 843 |
+| extern "C" (total lines) | 3943 |
+| extern "C" declarations (non-lbl_*, imports) | 1205 |
+| extern "C" definitions (forced names) | 847 |
 | `self`/register-style params | 1046 |
 | `void*` (params + locals) | 3055 |
-| raw pointer offset arithmetic | 683 |
+| raw pointer offset arithmetic | 681 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13179 | 2067664 |
-| **clean** | 5479 | 897000 |
-| accepted but dirty | 2126 | 449632 |
+| accepted | 13180 | 2067912 |
+| **clean** | 5478 | 895584 |
+| accepted but dirty | 2128 | 451296 |
 | accepted, body unlocated | 5574 | 721032 |
 
 - Clean TUs (every target clean): **74** / 674
@@ -64,9 +64,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | extC-def | 608 |
 | reint-cast | 510 |
 | self | 224 |
-| pseudo-member | 180 |
+| pseudo-member | 181 |
 | goto | 141 |
-| extC-decl | 137 |
+| extC-decl | 139 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -96,12 +96,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1483  |  inside accepted functions: **333**  |  unmatched: 1150
+- expression sites: 1480  |  inside accepted functions: **333**  |  unmatched: 1147
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 556 | 160 |
-| `ptr_offset_deref` | 339 | 66 |
+| `cast_byte_ptr_arith` | 554 | 160 |
+| `ptr_offset_deref` | 338 | 66 |
 | `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 184 | 35 |
 | `subscript_on_cast` | 166 | 30 |
@@ -163,7 +163,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CViewFrame.cpp | 14 | 7 | 15 | 5 | 1 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 22 | 0 | 19 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 1 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 27 | 2 | 12 | 5 | 1 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 75 | 9 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 15 | 27 | 2 | 12 | 3 | 1 | 0 | 0 | 0 | 23 | 4 | 0 | 0 | 0 | 72 | 9 |
 | libs/monolib/src/core/code_804EE558.cpp | 17 | 5 | 0 | 27 | 3 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/core/code_804F0258.cpp | 15 | 8 | 2 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 70 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -260,7 +260,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnTexWorkMan.cpp | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnUtilNw4r.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 8 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
+| libs/monolib/src/scn/CScnVirtualLight.cpp | 5 | 12 | 0 | 24 | 8 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 5 |
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 2 |
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
@@ -962,8 +962,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 27,
   "init_side_effect": 0,
   "pseudo_member": 23,
-  "ptr_arith": 5,
-  "ptr_sites": 75,
+  "ptr_arith": 3,
+  "ptr_sites": 72,
   "ptr_sites_accepted": 9,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
@@ -2185,8 +2185,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CScnVirtualLight.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 4,
-  "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 8,
+  "extern_c_nonlbl_decl": 5,
+  "extern_c_nonlbl_def": 12,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 8,

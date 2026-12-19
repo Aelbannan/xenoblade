@@ -2167,12 +2167,22 @@ extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base) {
     }
 }
 
-// Advance the item's 4-byte color at +0x1C and float at +0x20: lerp entry
-// element 0x10's +4 byte components toward the frame-span-th element
-// (0x10-byte stride) at the current rate.
+// 0x10-stride colour entry: four u16 channels at +0x04 and alpha at +0x0C.
+struct CEntryColor10 {
+    u16 mType;       // 0x00
+    u16 mPad02;      // 0x02
+    u16 mChannel[4]; // 0x04..0x0B
+    f32 mAlpha;      // 0x0C
+};
+
+#include "monolib/core/code_804DEDA8_ps.inl"
+
+// Advance the item's colour bytes at +0x1C and alpha at +0x20: lerp the
+// selected 0x10-stride entry's four u16 channels toward the frame-span-th
+// element at the current rate, store the bytes, then lerp its alpha float.
 extern "C" void SchedAnim_AdvanceColor10(CSchedAnimItem* item, CEntryElem* entries, u8* arg3,
                    f32 f1) {
-    CEntryElem* ret = SchedEntry_ResolveElem((CScheduleItem*)item, entries, 0x10, arg3, f1);
+    CEntryColor10* ret = (CEntryColor10*)SchedEntry_ResolveElem((CScheduleItem*)item, entries, 0x10, arg3, f1);
     if (ret == NULL) {
         return;
     }
@@ -2180,17 +2190,11 @@ extern "C" void SchedAnim_AdvanceColor10(CSchedAnimItem* item, CEntryElem* entri
     if (rate < 0.0f) {
         return;
     }
-    u8* a = (u8*)ret + 4;
-    u8* b = (u8*)ret + (item->mField06 - item->mField05) * 0x10 + 4;
-    u8* dst = &item->mByte1C;
-    // Retail vectorizes these four byte lerps into two paired-single ops.
-    dst[0] = (u8)(a[0] + f1 * (b[0] - a[0]));
-    dst[1] = (u8)(a[1] + f1 * (b[1] - a[1]));
-    dst[2] = (u8)(a[2] + f1 * (b[2] - a[2]));
-    dst[3] = (u8)(a[3] + f1 * (b[3] - a[3]));
-    f32 ca = ret->mField0C;
-    f32 cb = *(f32*)(b + 8);
-    item->mField20 = ca + f1 * (cb - ca);
+    CEntryColor10* b = &ret[item->mField06 - item->mField05];
+    SchedAnim_AdvanceColor10PS(ret, b, rate, item);
+    f32 cb = ret[item->mField06 - item->mField05].mAlpha;
+    f32 ca = ret->mAlpha;
+    item->mField20 = ca + rate * (cb - ca);
 }
 
 extern u8 sSchedScratch[8]; // [.sbss] defined with the TU's work areas below
@@ -2199,8 +2203,6 @@ extern u8 sSchedScratch[8]; // [.sbss] defined with the TU's work areas below
 static inline f32 SchedAnim_Clampf(f32 x, f32 lo, f32 hi) {
     return (x >= lo) ? ((x <= hi) ? x : hi) : lo;
 }
-
-#include "monolib/core/code_804DEDA8_ps.inl"
 
 // Colour-tint step for a colour anim item: scale the item's RGBA bytes by its
 // rate quad (and the caller's tint when given), clamp to [0, 255], scale the

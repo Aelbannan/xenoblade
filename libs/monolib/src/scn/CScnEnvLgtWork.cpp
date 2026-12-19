@@ -545,16 +545,17 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* 
         if (field_0x1C < p[0].time) {
             // denominator first: retail evaluates cur.time - prev.time
             // (f1) before the numerator, leaving the sample in f2
+            f32 k;
             f32 denom = p[0].time - p[-1].time;
             f32 t = (field_0x1C - p[-1].time) / denom;
             f32 t2 = t * t;
-            f32 t3 = t2 * t;
-            f32 k = kHermiteThree * t2;
+            f32 t3 = t * t2;
+            k = kHermiteThree * t2;
             f32 h00 = kLgtFadeOne + (kHermiteTwo * t3 - k);
             f32 h10 = t + (t3 - kHermiteTwo * t2);
             f32 h01 = kHermiteNegTwo * t3 + k;
             f32 h11 = t3 - t2;
-            return p[-1].b * h10 + p[-1].a * h00 + p[0].a * h01 + p[0].c * h11;
+            return p[-1].a * h00 + p[-1].b * h10 + p[0].a * h01 + p[0].c * h11;
         }
         p += 1;
     }

@@ -925,22 +925,17 @@ void UIBattleReleaseAll() {
         if (matchItem != NULL) {
             BpsStateFlag7C9Set();
             {
-                // Retail walks the child reslist with the condition checked
-                // first, re-reading the singleton (and thus the sentinel)
-                // every iteration.
-                _reslist_node<IUIBattle*>* node =
-                    CUIBattleManager::spInstance->mChildList.mStartNodePtr->mNext;
-                while (node != CUIBattleManager::spInstance->mChildList.mStartNodePtr) {
-                    if (node->mItem == matchItem) {
-                        node->mItem->SetRemove();
-                        _reslist_node<IUIBattle*>* prev = node->mPrev;
-                        _reslist_node<IUIBattle*>* next = node->mNext;
-                        prev->mNext = next;
-                        next->mPrev = prev;
-                        node->mNext = NULL;
-                        node = next;
+                reslist<IUIBattle*>::iterator it =
+                    CUIBattleManager::spInstance->mChildList.begin();
+                while (it != CUIBattleManager::spInstance->mChildList.end()) {
+                    if (*it == matchItem) {
+                        (*it)->SetRemove();
+                        reslist<IUIBattle*>::iterator next = it;
+                        ++next;
+                        CUIBattleManager::spInstance->mChildList.erase(it);
+                        it = next;
                     } else {
-                        node = node->mNext;
+                        ++it;
                     }
                 }
             }
@@ -961,8 +956,8 @@ void UIBattleReleaseAll() {
                 void* arcBuf = CUIBattleManager::spInstance->mFaceAccessor[i]->Detach();
                 if (CUIBattleManager::spInstance->mFaceAccessor[i] != NULL) {
                     delete CUIBattleManager::spInstance->mFaceAccessor[i];
+                    CUIBattleManager::spInstance->mFaceAccessor[i] = NULL;
                 }
-                CUIBattleManager::spInstance->mFaceAccessor[i] = NULL;
                 if (arcBuf != NULL) {
                     mtl::MemManager::deallocate(arcBuf);
                 }
@@ -971,8 +966,8 @@ void UIBattleReleaseAll() {
                 void* arcBuf = CUIBattleManager::spInstance->mFileArtsPcBusy[i]->Detach();
                 if (CUIBattleManager::spInstance->mFileArtsPcBusy[i] != NULL) {
                     delete CUIBattleManager::spInstance->mFileArtsPcBusy[i];
+                    CUIBattleManager::spInstance->mFileArtsPcBusy[i] = NULL;
                 }
-                CUIBattleManager::spInstance->mFileArtsPcBusy[i] = NULL;
                 if (arcBuf != NULL) {
                     mtl::MemManager::deallocate(arcBuf);
                 }

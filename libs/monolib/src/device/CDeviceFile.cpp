@@ -478,22 +478,28 @@ int CDeviceFile::getFileSize(const char* path, int param) {
     int result = -1;
     int absolute;
     int len = strlen(path);
-    if (len > 6 && strstr(path, "USBKEY") == path) {
-        absolute = 1;
-    } else if (len > 1 && path[1] == ':') {
-        absolute = 1;
-    } else if (len <= 0) {
-        absolute = 0;
-    } else {
-        s8 c = (s8)path[0];
-        if (c == '/') {
-            absolute = 0;
-        } else if (c == '\\') {
+    do {
+        if (len > 6 && strstr(path, "USBKEY") == path) {
             absolute = 1;
-        } else {
-            absolute = 0;
+            break;
         }
-    }
+        if (len > 1 && path[1] == ':') {
+            absolute = 1;
+            break;
+        }
+        if (len > 0) {
+            s8 c = (s8)path[0];
+            if (c == '/') {
+                absolute = 0;
+                break;
+            }
+            if (c == '\\') {
+                absolute = 1;
+                break;
+            }
+        }
+        absolute = 0;
+    } while (0);
     if (!absolute) {
         if (sStandbyReadyFlag) {
             result = CDeviceFileCri::getFileSize(path, param);

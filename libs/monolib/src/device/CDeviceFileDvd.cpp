@@ -548,8 +548,10 @@ bool CFileHandle::checkExistRsrc(CBM cbm) {
         void* pData;
         unsigned int length;
         if (CRsrc::getRsrc(field_0x14)->isExistFile(mName, &pData, &length)) {
-            field_0x08 = (u32)pData;
-            field_0x0C = field_0x3C = length;
+            u32 len = length;
+            u32 data = (u32)pData;
+            field_0x08 = data;
+            field_0x0C = field_0x3C = len;
             field_0x04 = 0;
             call(cbm);
             return true;

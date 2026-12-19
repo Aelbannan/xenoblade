@@ -368,17 +368,9 @@ bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
 
 float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
     // Project c onto the line ab: t = dot(a->b, a->c) / |ab|^2, guarded when
-    // |ab|^2 is tiny, then clamped to [0, 1]. VEC3Sub/VEC3Dot are the nw4r PS
-    // kernels; each sub result is copied out via set(). Declaration order is
-    // reverse-stack (first declared gets the highest slot).
-    ml::CVec3 ab;
-    ml::CVec3 ac;
-    ml::CVec3 t1;
-    ml::CVec3 t2;
-    nw4r::math::VEC3Sub(t1, b, a);
-    ab.set(t1);
-    nw4r::math::VEC3Sub(t2, c, a);
-    ac.set(t2);
+    // |ab|^2 is tiny, then clamped to [0, 1].
+    ml::CVec3 ab = b - a;
+    ml::CVec3 ac = c - a;
     float len2 = nw4r::math::VEC3Dot(ab, ab);
     float dot = nw4r::math::VEC3Dot(ac, ab);
     float t;

@@ -260,13 +260,6 @@ bool CPackItem::OnFileEvent(CEventFile* pEventFile){
 find where the file is located in the pkb archive using the hash table
 in the pkh file. */
 bool CPackItem::calculatePackFileHash(const char* filename){
-    // Hoisted uninitialized decls: vreg birth order drives MWCC register
-    // coloring here (i, mask-base, table count, byte index, reverse index).
-    u32 i;
-    u32 one;
-    u32 count;
-    u32 byteIndex;
-    int revIndex;
     if(mPackHeader == nullptr){
         return false;
     }
@@ -281,23 +274,21 @@ bool CPackItem::calculatePackFileHash(const char* filename){
         return false;
     }
 
-    i = 0;
-    one = 1;
-    revIndex = length - 1;
-    count = mPackHeader->mHashValTableLength;
+    int revIndex = length - 1;
+    u32 count = mPackHeader->mHashValTableLength;
 
-    for(; i < count; i++){
+    for(u32 i = 0; i < count; i++){
         u8 val = mPackHeader->mHashValTable[i];
-        byteIndex = val / 8;         // which byte of the filename this bit tests
-        u8 mask = (u8)(one << (val % 8)); // bit position within that byte
+        u32 byteIndex = val / 8;         // which byte of the filename this bit tests
+        u8 mask = (u8)(1 << (val % 8)); // bit position within that byte
         if(revIndex >= byteIndex){
             u8 ch = (u8)filename[revIndex - byteIndex];
-            bool bit = (ch & mask) != 0;
-            if(i < 32){
-                mHashLowerHalf |= (one << i) * bit;
-            }else{
+            bool bit = (mask & ch) != 0;
+            if(i >= 32){
                 //The index is more than 32, write to the high 32 bit variable
-                mHashUpperHalf |= (one << (i - 32)) * bit;
+                mHashUpperHalf |= (1 << (i - 32)) * bit;
+            }else{
+                mHashLowerHalf |= (1 << i) * bit;
             }
         }
     }

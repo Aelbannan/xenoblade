@@ -274,7 +274,6 @@ void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
     ml::CVec3 probe;
     ml::CVec3 hitPos;
     ml::CVec3 normal;
-    ml::CVec3 lifted;
 
     u32 flags = this->unk64;
     // Filter word: default mid variant; bit30 SET picks the narrow one
@@ -300,8 +299,7 @@ void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
             ScnRes_CopyEntryHead(&hitPos, 0);
             ScnRes_CopyEntryMid(&normal, 0);
             // ...then re-probe from a lifted copy of the hit point.
-            ml::CVec3 offset(0.0f, 0.19f, 0.0f);
-            ml::CVec3::add(lifted, probe, offset);
+            ml::CVec3 lifted = probe + ml::CVec3(0.0f, 0.19f, 0.0f);
             if (ScnRes_VertRayForward_E398(&lifted, 0x44a05, 0, 0, -1.3900001f,
                               0.7071f)) {
                 found = 0;

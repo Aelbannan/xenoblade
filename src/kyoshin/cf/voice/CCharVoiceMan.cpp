@@ -211,6 +211,17 @@ void CCharVoiceMan_FlushAll() {
 // Retail references this helper by its bare unmangled symbol (C linkage).
 int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man);
 
+static inline void appendVoiceNode(cf::CCharVoiceMan* m, cf::CVS_THREAD* node) {
+    cf::CVS_THREAD* tail = m->mNodeTail;
+    if (tail != 0)
+        tail->mNext = node;
+    if (m->mNodeHead == 0) {
+        m->mNodeHead = node;
+        m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
+    }
+    m->mNodeTail = node;
+}
+
 // Main per-frame character-voice tick. Flush the level-thread list on a
 // presentation pause, then run every gate (battle count, party gauge, field
 // id, per-player flags and random gauges) that can enqueue a voice node.
@@ -218,10 +229,12 @@ void CCharVoiceMan_Tick(){
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (m->mNodeHead != 0 && (gmGameFlags & 0x10000000)) {
         // Presentation pause: run every node's level-thread handler then flush.
+        cf::CVS_THREAD* node;
+        bool match;
         m->mPaused = 0;
-        cf::CVS_THREAD* node = m->mNodeHead;
+        node = m->mNodeHead;
         while (node != 0) {
-            bool match = false;
+            match = false;
             if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
                 match = true;
             if (match)
@@ -235,6 +248,9 @@ void CCharVoiceMan_Tick(){
     }
     m->mPendingVoice = 0;
     if (m->mPaused == 0) {
+        u8 oldInteract;
+        cf::CfObjectActor* srcNode;
+        bool ge;
         // Battle-participant count changed: gate a frequency voice node.
         int oldCount = m->mPrevBattleCount;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
@@ -248,16 +264,8 @@ void CCharVoiceMan_Tick(){
         if (count != oldCount && !(m->mVoiceTimer < 150.0f) &&
             !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = selectEhpVoicePair(count, oldCount);
-            if (node != 0) {
-                cf::CVS_THREAD* tail = m->mNodeTail;
-                if (tail != 0)
-                    tail->mNext = node;
-                if (m->mNodeHead == 0) {
-                    m->mNodeHead = node;
-                    m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                }
-                m->mNodeTail = node;
-            }
+            if (node != 0)
+                appendVoiceNode(m, node);
         }
 
         // Battle-participant play-gate: resolve the current player to a
@@ -272,16 +280,8 @@ void CCharVoiceMan_Tick(){
                         void* src = MapFx_ResolveOwner(findObjectById((BOOL)m->mPendingActionId));
                         if (src != 0) {
                             cf::CVS_THREAD* node = BtlBeg_PlayLine_0344(src);
-                            if (node != 0) {
-                                cf::CVS_THREAD* tail = m->mNodeTail;
-                                if (tail != 0)
-                                    tail->mNext = node;
-                                if (m->mNodeHead == 0) {
-                                    m->mNodeHead = node;
-                                    m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                                }
-                                m->mNodeTail = node;
-                            }
+                            if (node != 0)
+                                appendVoiceNode(m, node);
                         }
                     }
                     m->mPendingActionId = 0;
@@ -294,20 +294,12 @@ void CCharVoiceMan_Tick(){
         m->mGaugeState = (u8)CCharVoiceMan_CheckBattleGauge(m);
         if (oldGauge == 0 && m->mGaugeState != 0 && !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(1);
-            if (node != 0) {
-                cf::CVS_THREAD* tail = m->mNodeTail;
-                if (tail != 0)
-                    tail->mNext = node;
-                if (m->mNodeHead == 0) {
-                    m->mNodeHead = node;
-                    m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                }
-                m->mNodeTail = node;
-            }
+            if (node != 0)
+                appendVoiceNode(m, node);
         }
 
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
-        u8 oldInteract = m->mInteractState;
+        oldInteract = m->mInteractState;
         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
         _reslist_node<cf::CfObjectActor*>* cur2;
         int icount = 0;
@@ -343,16 +335,8 @@ interactStore:
         m->mInteractState = (u8)iresult;
         if (oldInteract == 0 && m->mInteractState != 0 && !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(0);
-            if (node != 0) {
-                cf::CVS_THREAD* tail = m->mNodeTail;
-                if (tail != 0)
-                    tail->mNext = node;
-                if (m->mNodeHead == 0) {
-                    m->mNodeHead = node;
-                    m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                }
-                m->mNodeTail = node;
-            }
+            if (node != 0)
+                appendVoiceNode(m, node);
         }
 
         // Field-id window [0x109,0x115]: retail keeps two separate signed
@@ -360,19 +344,18 @@ interactStore:
         // MWCC's unsigned range-fusion (MWCC_PATTERNS "swapped-operand
         // range guards").
         int phase = cf::CfGameManager::getQueuedFileEventCount();
-        u32 gaugeBit = 1 << (gmGlobalFlag42 - 1);
         if (0x108 >= phase)
             goto noFieldFlag;
         if (0x116 <= phase)
             goto noFieldFlag;
-        if (!(gaugeBit & 0xFE00))
+        if (!((1 << (gmGlobalFlag42 - 1)) & 0xFE00))
             goto noFieldFlag;
         m->mFieldFlag = 1;
 noFieldFlag:;
 
         // Battle voice auto-talk: resolve the current player and fire.
         if (m->mAutoTalkPending != 0) {
-            cf::CfObjectActor* srcNode = HpVoice_FindBySubState(1);
+            srcNode = HpVoice_FindBySubState(1);
             cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (srcNode != 0 && player != 0) {
                 u32 sv = *srcNode->CActorState::unk4->getStateData();
@@ -399,35 +382,16 @@ noAutoTalkClear:;
             if (acount <= 0 && !(gmGameFlags & 0x00400000)) {
                 float g = m->mVoiceTimer;
                 float f1 = g / 1800.0f;
-                bool ge = (3.0f <= f1);
+                ge = (3.0f <= f1);
                 m->mVoiceTimer = lbl_eu_80668C68;
-                bool appended = false;
-                if (ml::math::mtRand(0x64) < 5) {
-                    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_END_SP::create();
-                    if (node != 0) {
-                        cf::CVS_THREAD* tail = m->mNodeTail;
-                        if (tail != 0)
-                            tail->mNext = node;
-                        if (m->mNodeHead == 0) {
-                            m->mNodeHead = node;
-                            m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                        }
-                        m->mNodeTail = node;
-                        appended = true;
-                    }
-                }
-                if (!appended) {
-                    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_END::create((int)ge);
-                    if (node != 0) {
-                        cf::CVS_THREAD* tail = m->mNodeTail;
-                        if (tail != 0)
-                            tail->mNext = node;
-                        if (m->mNodeHead == 0) {
-                            m->mNodeHead = node;
-                            m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
-                        }
-                        m->mNodeTail = node;
-                    }
+                cf::CVS_THREAD* spNode;
+                if (ml::math::mtRand(0x64) >= 5 ||
+                    ((spNode = cf::CVS_THREAD_BATTLE_END_SP::create()) == 0
+                         ? false
+                         : (appendVoiceNode(m, spNode), true)) == false) {
+                    cf::CVS_THREAD* endNode = cf::CVS_THREAD_BATTLE_END::create((int)ge);
+                    if (endNode != 0)
+                        appendVoiceNode(m, endNode);
                 }
             }
         }
@@ -469,7 +433,7 @@ noAutoTalkClear:;
 
         // Passive cell count: accumulate every tick unless the flag blocks it.
         if (!(visionSharedStateFlags & 1) && !(gmGameFlags & 0x00400000))
-            m->mVoiceTimer += lbl_eu_80668C7C;
+            m->mVoiceTimer += 1.0f;
     }
 }
 // Battle-voice state probe: only for an interact/battle-flagged actor in

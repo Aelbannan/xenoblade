@@ -398,7 +398,7 @@
   "main/kyoshin/cf/object/CfObjectPc": 17,
   "main/kyoshin/cf/object/CfObjectPoint": 15,
   "main/kyoshin/cf/voice/CCharVoice": 7,
-  "main/kyoshin/cf/voice/CCharVoiceMan": 18,
+  "main/kyoshin/cf/voice/CCharVoiceMan": 17,
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP": 6,
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP": 5,
   "main/kyoshin/cfsys/CfObjectImplMove": 17,

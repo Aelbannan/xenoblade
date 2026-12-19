@@ -473,7 +473,7 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
 // through the two bone matrices, fold the delta into the accumulated offset,
 // then add the linear offset component. Both stages notify the target object.
 // ---------------------------------------------------------------------------
-extern "C" void ColiTranslatePoints(CColiObjDispatch* target);
+extern "C" void ColiTranslatePoints(CColiObjDispatch* target, const nw4r::math::VEC3* v);
 
 // CColiResCall's virtual slot 0 (retail ColiMoverUpdate): the object itself,
 // reached through the CColiProc members pos (+0x0C) / off (+0x24) and the
@@ -491,11 +491,11 @@ void CColiResCall::Update(u32) {
             PSMTXMultVec(this->src->cur.m0.m, (Vec*)&tmp, (Vec*)&tmp);
             tmp -= *(const nw4r::math::VEC3*)&this->pos;
             nw4r::math::VEC3Add(&this->acc, &this->acc, &tmp);
-            ColiTranslatePoints(this->target);
+            ColiTranslatePoints(this->target, &tmp);
         }
     }
 
     // Tail: acc += off, then notify the target object.
     nw4r::math::VEC3Add(&this->acc, &this->acc, (const nw4r::math::VEC3*)&this->off);
-    ColiTranslatePoints(this->target);
+    ColiTranslatePoints(this->target, (const nw4r::math::VEC3*)&this->off);
 }

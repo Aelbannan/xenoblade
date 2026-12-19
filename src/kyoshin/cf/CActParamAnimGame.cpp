@@ -1258,19 +1258,18 @@ bool cf::CActParamAnimGame::isAnimChainActive() {
 // bottom).
 bool cf::CActParamAnimGame::scanActorList(u32 type) {
     CScnItemModel* obj = mModel;
-    if (obj == 0) return false;
-    if (obj->mParent != gmScene) return false;
+    if (obj == 0 || obj->mParent != gmScene) return false;
 
-    CActParamAnimGameListNode* node =
+    CActParamAnimGameListNode* head =
         (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head;
-    f32 scale = 0.2f;
+    CActParamAnimGameListNode* node = (CActParamAnimGameListNode*)head->next;
     bool found = false;
     while (node !=
            (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head) {
         void* item = MapFx_ResolveOwner(node->f08);
         f32 limit = ((cf::CActorParam*)item)->CActorParam_getHp();
         f32 value = ((cf::CActorParam*)item)->CActorParam_getDamageScale();
-        if (scale * value >= limit) {
+        if (0.2f * value >= limit) {
             found = true;
             break;
         }

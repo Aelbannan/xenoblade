@@ -106,22 +106,27 @@ u32 cf::CfResReloadImpl::ResObj_GetWork_CCBC(int index) {
     return 0;
 }
 
+static inline int resolveReloadAttrId(const cf::CfResReloadImpl* reloadImpl) {
+    s16 v = reloadImpl->field_0A;
+    int r = -1;
+    if (v < 0) {
+        return -1;
+    } else {
+        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0(v);
+        if (e->field_00 & 0x800) {
+            r = e->field_32 + 5;
+        }
+    }
+    return r;
+}
+
 // Resolves the current state's attribute id (field_0A) and, when valid,
 // looks up the sound slot; if a live sound object exists, forwards arg3 to
 // nw4r BasicSound::SetPlayerPriority. f1/f2 are passed through to
 // CfSoundMan_PlayActorParam.
 void cf::CfResReloadImpl::ResObj_NotifySound_C888(int arg2, int arg3, int priority, f32 f1, f32 f2) {
     cf::CfResReloadImpl* reloadImpl = this;
-    s16 v = reloadImpl->field_0A;
-    int id = -1;
-    if (v < 0) {
-        id = -1;
-    } else {
-        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0(v);
-        if (e->field_00 & 0x800) {
-            id = e->field_32 + 5;
-        }
-    }
+    int id = resolveReloadAttrId(reloadImpl);
     if (id != -1) {
         cf::SoundSlotEntry* s =
             CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, reloadImpl->parentView()->field_74, f1, f2));
@@ -135,17 +140,7 @@ void cf::CfResReloadImpl::ResObj_NotifySound_C888(int arg2, int arg3, int priori
 // forwards it with two caller args to CfSoundMan_StopSlotByMode. Void return - retail
 // sets up no return value at the epilogue.
 void cf::CfResReloadImpl::CfResObj_noop58(int arg2, int arg3) {
-    cf::CfResReloadImpl* reloadImpl = this;
-    s16 v = reloadImpl->field_0A;
-    int r = -1;
-    if (v < 0) {
-        r = -1;
-    } else {
-        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0(v);
-        if (e->field_00 & 0x800) {
-            r = e->field_32 + 5;
-        }
-    }
+    int r = resolveReloadAttrId(this);
     if (r != -1) {
         CfSoundMan_StopSlotByMode(r, arg2, arg3);
     }
@@ -154,48 +149,20 @@ void cf::CfResReloadImpl::CfResObj_noop58(int arg2, int arg3) {
 // Same attribute-id resolution as stopReloadSound, forwarding the id with
 // three caller args to CfSoundMan_PauseSlotByMode. Void return.
 void cf::CfResReloadImpl::CfResObj_unk5C(int arg2, bool arg3, int arg4) {
-    cf::CfResReloadImpl* reloadImpl = this;
-    s16 v = reloadImpl->field_0A;
-    int r = -1;
-    if (v < 0) {
-        r = -1;
-    } else {
-        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0(v);
-        if (e->field_00 & 0x800) {
-            r = e->field_32 + 5;
-        }
-    }
+    int r = resolveReloadAttrId(this);
     if (r != -1) {
         CfSoundMan_PauseSlotByMode(r, arg2, arg3, arg4);
     }
 }
 
 // Returns the attribute id (entry +0x32 + 5) for the current state index, or
-// -1 when the index is invalid or the entry's +0x800 flag is clear. The
-// redundant r = -1 on the invalid-index path and the trailing != -1 check
-// are both present in retail.
-// const-qualified reloadImpl: MWCC hoists the first member load (lha) above the
-// LR-spill store (see MWCC_CASES "const on the reloadImpl parameter").
+// -1 when the index is invalid or the entry's +0x800 flag is clear.
 int cf::CfResReloadImpl::ResObj_PollActive_C950() const {
-    const cf::CfResReloadImpl* reloadImpl = this;
-    s16 v = reloadImpl->field_0A;
-    int r = -1;
-    if (v < 0) {
-        r = -1;
-    } else {
-        cf::CfResLookupEntry* e = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0(v);
-        if (e->field_00 & 0x800) {
-            r = e->field_32 + 5;
-        }
-    }
-    // Single-case switch: MWCC lowers it to cmpwi/beq before the
-    // redundant-select elimination can fold the identity away.
-    switch (r) {
-    default:
+    int r = resolveReloadAttrId(this);
+    if (r != -1) {
         return r;
-    case -1:
-        return -1;
     }
+    return -1;
 }
 
 // Iterates the two secondary-interface slots (+0x34 with 0 and 1); when a

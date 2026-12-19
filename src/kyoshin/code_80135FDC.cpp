@@ -2173,7 +2173,7 @@ u16 LookupRelateValue(u16 arg1, u16 arg2) {
     return (u16)result;
 }
 
-void AdjustRelateValue(u16 arg1, u16 arg2, s8 delta) {
+void AdjustRelateValue(int arg1, int arg2, s8 delta) {
     const char* col204 = "flg_s1";
     int flag = 0;
     const char* fpName = "JNL_PCrelatelist";

@@ -456,17 +456,18 @@ void CCharEffect::updateSlot(u32 idx) {
 void CCharEffect::detachBySubId(CScnItemModel* model) {
     IEffectAct* act;
     if (model == NULL) return;
-    for (u32 i = 0; i < 44; i++) {
-        CfObjectEff* eff = mEffects[i];
+    CfObjectEff** slot = (CfObjectEff**)this;
+    for (u32 i = 0; i < 44; i++, slot++) {
+        CfObjectEff* eff = slot[1];
         if (eff != NULL) {
             CSchedule* sched = eff->mChildEff;
             if (sched != NULL) {
                 act = sched->field_0x14;
                 if (act == model->getEffectActOwner()) {
-                    mEffects[i]->mFieldB0 = NULL;
-                    mEffects[i]->mChildEff->field_0x14 = NULL;
-                    mEffects[i]->mFlags68 |= 0x40;
-                    mEffects[i] = NULL;
+                    slot[1]->mFieldB0 = NULL;
+                    slot[1]->mChildEff->field_0x14 = NULL;
+                    slot[1]->mFlags68 |= 0x40;
+                    slot[1] = NULL;
                 }
             }
         }

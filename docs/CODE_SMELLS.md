@@ -15,12 +15,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1202 |
 | extern "C" definitions (forced names) | 842 |
 | `self`/register-style params | 1045 |
-| `void*` (params + locals) | 3029 |
+| `void*` (params + locals) | 3027 |
 | raw pointer offset arithmetic | 675 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
-| goto | 2117 |
+| goto | 2116 |
 | member functions written as free `Owner_name(Owner*)` functions | 361 |
 | `reinterpret_cast` (project C++: `src/`, `libs/monolib/`) | 4809 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
@@ -394,7 +394,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CPassiveSkill.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 146 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPcKizunagram.cpp | 0 | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 11 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQstLogList.cpp | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 2 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CQuestWindow.cpp | 1 | 0 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CSaveLoad.cpp | 16 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 14 | 0 | 88 | 0 | 0 | 0 | 0 | 0 |
@@ -552,7 +552,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 2 | 4 | 0 | 14 | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 2 | 4 | 0 | 12 | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 5 | 0 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 39 | 0 | 0 | 34 | 20 | 0 | 0 | 0 | 0 | 0 | 526 | 0 | 0 | 0 | 47 | 0 |
@@ -4145,7 +4145,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/CPresentWin.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 7,
-  "goto_count": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "reinterpret_cast": 0,
@@ -6155,7 +6154,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "reinterpret_cast": 1,
   "schedule_pragma": 0,
-  "void_ptr": 14
+  "void_ptr": 12
  },
  "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {
   "asm_insn_shim": 0,

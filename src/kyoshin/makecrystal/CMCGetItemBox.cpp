@@ -1171,6 +1171,7 @@ void moveMCGetItemBoxCursor(CMCGetItemBox* box) {
 // the other branches only feed bdat tables / the second accessor.
 // -O4,s keeps the retail _savegpr_28/_restgpr_28 prologue.
 bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
+    nw4r::lyt::Pane* rootPane;
     if (this->fileHandle1 == pEventFile->mFileHandle) {
         // === main item-box layout file loaded ===
         this->memRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000,
@@ -1193,18 +1194,20 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
 
         // Bind the loaded font's pane into the layout root. Retail keeps the
         // root pane in a callee-saved register only across these calls.
-        nw4r::lyt::Pane* rootPane = this->layout40->GetRootPane();
-        void* font = CDeviceFont::getFontInfo(1, this->layout40);
-        void* fontData = ((IDeviceFontInfo*)font)->getFont();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)fontData));
+        u8 i;
+        u32 sh;
+        u32 w;
+        rootPane = this->layout40->GetRootPane();
+        ApplyFontToTxtPanes(
+            rootPane,
+            (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->layout40))->getFont()));
 
-        u32 w = (u32)getPackedFont();
+        w = (u32)getPackedFont();
         setLayoutTextBoxFont(this->layout40, "txt_pg00", w);
         setLayoutTextBoxFont(this->layout40, "txt_pg01", w);
 
         // Stamp every item-slot text pane with the loaded character set.
-        u8 i;
-        u32 sh = (u32)CUICfManager_getPackedFont9C();
+        sh = (u32)CUICfManager_getPackedFont9C();
         for (i = 1; i <= 0x1e; i++) {
             char buf[0x20];
             sprintf(buf, "txt_num%02d", i);

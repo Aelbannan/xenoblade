@@ -276,20 +276,16 @@ extern "C" void showPresentRank(CPresentWin* self) {
     }
 
     // Rank sound + collection bookkeeping (skipped entirely for a 0 result).
-    if ((s8)res >= 1) {
-        playUISound(0x34);
-    } else if ((s8)res == 0) {
-        goto tail;
-    } else {
-        playUISound(0x36);
-    }
-    {
-        u8 idxA = lookupPresentRank(self, self->mField32);
-        u8 idxB = lookupPresentRank(self, self->mField33);
+    if ((s8)res >= 1 || (s8)res != 0) {
+        if ((s8)res >= 1) {
+            playUISound(0x34);
+        } else {
+            playUISound(0x36);
+        }
+        u32 idxA = lookupPresentRank(self, self->mField32);
+        u32 idxB = lookupPresentRank(self, self->mField33);
         AdjustRelateValue(idxA, idxB, (s8)res);
     }
-
-tail:
     // Rebuild the item labels and message texture, then start the close
     // animation.
     char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);

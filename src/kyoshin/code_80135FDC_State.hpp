@@ -101,7 +101,7 @@ void ItemBlockSetDefaultFlags();
 
 // --- affinity (relate) table ---
 u16 LookupRelateValue(u16 a, u16 b);
-void AdjustRelateValue(u16 a, u16 b, s8 delta);
+void AdjustRelateValue(int a, int b, s8 delta);
 void FetchRelatePair(u8* outA, u8* outB, int idx);
 
 // --- map reveal ---

@@ -1514,28 +1514,17 @@ void BuildSlotItemLists(int arg) {
     }
     u16* list16 = (u16*)&gSlotItemIds;
     int c = gSlotItemCount;
-    if ((s32)list->arr3[0] > 0) {
-        list16[c] = (u16)list->arr3[0];
-        c = c + 1;
-        gSlotItemCount = c;
-    }
-    if ((s32)list->arr3[1] > 0) {
-        // explicit mask temps reproduce retail's clrlslwi/clrlwi re-masking
-        // after the increment (block 1 needs none: c is fresh from lbz)
-        int cm = c & 0xFF;
-        list16[(u8)c] = (u16)list->arr3[1];
-        c = cm + 1;
-        gSlotItemCount = c;
-    }
-    if ((s32)list->arr3[2] > 0) {
-        int cm2 = c & 0xFF;
-        list16[(u8)c] = (u16)list->arr3[2];
-        c = cm2 + 1;
-        gSlotItemCount = c;
+    for (int j = 0; j < 3; j++) {
+        int cm;
+        int v = list->arr3[j];
+        if (v > 0) {
+            cm = c & 0xFF;
+            list16[(u8)c] = (u16)v;
+            gSlotItemCount = cm + 1;
+            c = cm + 1;
+        }
     }
 }
-
-
 
 extern u8 gCollectedFlagCount;
 u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }

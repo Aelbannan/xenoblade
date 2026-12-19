@@ -447,18 +447,12 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
 // Builds the camera item's perspective projection matrix from its fov / near /
 // far planes. The horizontal fov is widened for 16:9 by scaling the aspect
 // (scissor-rect ratio x fixed multiplier) with CDeviceVI::getWidthScale().
-extern "C" void CamMan_BuildPerspective(Mtx44 mtx, CScnItemCamera* item) {
-    // Volatile reads pin the depth loads at the top of the function (retail
-    // parks them in f31/f30 across the width-scale call).
-    const CScnItemCameraFrustumVt* vt = (const CScnItemCameraFrustumVt*)item;
-    f32 farZ = vt->mFarZ;
-    f32 nearZ = vt->mNearZ;
-
+extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
+    f32 farZ = item->mFarZ;
+    f32 nearZ = item->mNearZ;
     CGXCacheTail* cache = (CGXCacheTail*)CDeviceGX::getCacheInstance();
-    f32 aspect = ((f32)cache->mScissorDeltaX / (f32)cache->mScissorDeltaY) *
-                 0.947f;
-    C_MTXPerspective(mtx, item->mFovY, aspect * CDeviceVI::getWidthScale(),
-                     nearZ, farZ);
+    f32 aspect = ((f32)cache->mScissorDeltaX / (f32)cache->mScissorDeltaY) * 0.947f;
+    C_MTXPerspective(mtx, item->mFovY, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
 }
 
 // Computes a distance-based falloff factor for `pos` relative to camera `item`

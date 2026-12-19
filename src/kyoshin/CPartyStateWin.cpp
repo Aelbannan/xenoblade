@@ -1332,35 +1332,23 @@ void PartyStateWin_StoreVec4Quad(CPartyStateWin* win, const u32* src) {
 // Pushes a 0x24-byte record into the ring buffer of the view object at
 // CPartyStateWin +0x14. The record payload is read from an uninitialized
 // stack local (retail reads its own frame at sp+0xC..0x2A; the only retail
-// caller passes just the object and the 4/5 type flag) - reproduced verbatim
-// so the stack reads land at the retail offsets.
-// The (retail-garbage) record reads are ordinary member loads and stay
-// pinned in ascending order before the address math (retail batch-load
-// shape).
+// caller passes just the object and the 4/5 type flag). The address-taken
+// `rp` pointer keeps the member reads as real stack loads, and assigning
+// them directly into `*dst` (ascending field order) lets MWCC schedule the
+// loads before the address math and color them into the volatile registers.
+// The type tag is picked first (r28), the ring math stays in the saved
+// registers (total r30, base r29, scaled offset r31), and the tag store
+// becomes the stwux that forms `dst` in r29.
+//
+// Residual (blocked under the no-pragma rule): retail saves r28-r31 with
+// four individual stw/lwz (speed-mode frame). This TU is -O4,s, so MWCC
+// emits stmw/lmw for n=4 (StackFrame save condition: n > 4 ||
+// (optimizesize && n > 1)). Only an optimize_for_size off pragma or a
+// per-TU -O4,p flag yields the retail save shape; the body below is
+// instruction-identical.
 void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
-    // Uninitialized stack record: retail reads its own frame at sp+0xC..0x2A
-    // (the only retail caller passes just the object and the type flag, so
-    // these are stale stack bytes).
-    // Retail schedule: the type tag is picked first (held in r28 across the
-    // body), then the ring index math (total in r30, base in r29, scaled
-    // offset in r31), with the record loads interleaved in the divw shadow
-    // and the tag stored via stwux (which also forms dst in r29) before the
-    // remaining field stores. The loads must precede the first store:
-    // a store through dst first would pin them below the address math
-    // (may-alias: dst and rec share the record type), killing the
-    // interleave and the stwux. All temps are consumed from locals so the
-    // loads batch into distinct registers instead of reloading per store.
     CPartyStateWinRec rec;
     CPartyStateWinRec* rp = &rec;
-    u32 v4;
-    u32 v8;
-    u32 vc;
-    u32 v10;
-    u32 v14;
-    u32 v18;
-    u32 v1c;
-    u16 v20;
-    u8 v22;
     s32 total;
     u32 type = 4;
     if (flag != 0) {
@@ -1370,25 +1358,16 @@ void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
     total = self->field_0x3f0 + self->field_0x3f4;
     CPartyStateWinRec* dst =
         (CPartyStateWinRec*)(base + (total % self->field_0x3f8) * 0x24);
-    v4 = rp->field_0x4;
-    v8 = rp->field_0x8;
-    vc = rp->field_0xc;
-    v10 = rp->field_0x10;
-    v14 = rp->field_0x14;
-    v18 = rp->field_0x18;
-    v1c = rp->field_0x1c;
-    v20 = rp->field_0x20;
-    v22 = rp->field_0x22;
     dst->field_0x0 = type;
-    dst->field_0x4 = v4;
-    dst->field_0x8 = v8;
-    dst->field_0xc = vc;
-    dst->field_0x10 = v10;
-    dst->field_0x14 = v14;
-    dst->field_0x18 = v18;
-    dst->field_0x1c = v1c;
-    dst->field_0x20 = v20;
-    dst->field_0x22 = v22;
+    dst->field_0x4 = rp->field_0x4;
+    dst->field_0x8 = rp->field_0x8;
+    dst->field_0xc = rp->field_0xc;
+    dst->field_0x10 = rp->field_0x10;
+    dst->field_0x14 = rp->field_0x14;
+    dst->field_0x18 = rp->field_0x18;
+    dst->field_0x1c = rp->field_0x1c;
+    dst->field_0x20 = rp->field_0x20;
+    dst->field_0x22 = rp->field_0x22;
     dst->field_0x23 = 0;
     self->field_0x3f4 += 1;
     self->field_0x3fc = self->field_0x3f4 - 1;

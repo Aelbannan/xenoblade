@@ -1960,7 +1960,7 @@
    "pseudo_member": 4,
    "ptr_arith": 1,
    "reinterpret_cast": 46,
-   "void_ptr": 14
+   "void_ptr": 13
   },
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {
    "reinterpret_cast": 1

@@ -823,7 +823,6 @@ extern const float lbl_eu_8066A624;
 // UnkVirtualFunc11 (retail fsubs => builtin cast). The named externs above are
 // kept as documentation of the blob values.
 inline f32 s32ToF_a628(s32 v) { return (f32)v; }
-inline f32 u8ToF_a638(u8 v) { return (f32)v; }
 
 // LOD record-pair dispatcher (defined in CLODCacheManagerS.cpp). Declared
 // with C linkage to keep the retail mangled name; the extra ABI args are
@@ -1333,9 +1332,9 @@ void LOD::UnkClass_80466348::loadTexMtxConcat() {
 void LOD::UnkClass_80466348::setAmbColorScaled1(GXColor* color) {
     // Ambient color: each RGB byte is scaled by its own LUT factor and the
     // shared s16-derived scale, then clamped to 255; alpha is the raw latch.
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientScaleLut[0] * sAmbientIntensityScale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientScaleLut[1] * sAmbientIntensityScale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientScaleLut[2] * sAmbientIntensityScale);
+    s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientScaleLut[0]));
+    s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientScaleLut[1]));
+    s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1353,9 +1352,9 @@ void LOD::UnkClass_80466348::setAmbColorDirect(GXColor* color) {
 void LOD::UnkClass_80466348::setAmbColorScaled2(GXColor* color) {
     // Ambient color: each RGB byte is scaled by its own LUT factor and the
     // shared s16-derived scale, then clamped to 255; alpha is the raw latch.
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientAltScaleLut[0] * sAmbientIntensityScale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientAltScaleLut[1] * sAmbientIntensityScale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientAltScaleLut[2] * sAmbientIntensityScale);
+    s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientAltScaleLut[0]));
+    s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientAltScaleLut[1]));
+    s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientAltScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1369,9 +1368,9 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha1(GXColor* color) {
     // alpha is the raw latch.
     f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
     scale = scale * sAmbientIntensityScale;
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientScaleLut[0] * scale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientScaleLut[1] * scale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientScaleLut[2] * scale);
+    s32 r = (s32)(scale * ((f32)color->r * sAmbientScaleLut[0]));
+    s32 g = (s32)(scale * ((f32)color->g * sAmbientScaleLut[1]));
+    s32 b = (s32)(scale * ((f32)color->b * sAmbientScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1398,9 +1397,9 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha2(GXColor* color) {
     // alpha is the raw latch.
     f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
     scale = scale * sAmbientIntensityScale;
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientAltScaleLut[0] * scale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientAltScaleLut[1] * scale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientAltScaleLut[2] * scale);
+    s32 r = (s32)(scale * ((f32)color->r * sAmbientAltScaleLut[0]));
+    s32 g = (s32)(scale * ((f32)color->g * sAmbientAltScaleLut[1]));
+    s32 b = (s32)(scale * ((f32)color->b * sAmbientAltScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1463,9 +1462,9 @@ void LOD::UnkClass_80466348::setAmbColorComposite1(GXColor* color) {
     f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
     scale = scale * sAmbientIntensityScale;
     scale = sAmbientAlphaScale * scale;
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientScaleLut[0] * scale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientScaleLut[1] * scale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientScaleLut[2] * scale);
+    s32 r = (s32)(scale * ((f32)color->r * sAmbientScaleLut[0]));
+    s32 g = (s32)(scale * ((f32)color->g * sAmbientScaleLut[1]));
+    s32 b = (s32)(scale * ((f32)color->b * sAmbientScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1494,9 +1493,9 @@ void LOD::UnkClass_80466348::setAmbColorComposite3(GXColor* color) {
     f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
     scale = scale * sAmbientIntensityScale;
     scale = sAmbientAlphaScale * scale;
-    s32 r = (s32)(u8ToF_a638(color->r) * sAmbientAltScaleLut[0] * scale);
-    s32 g = (s32)(u8ToF_a638(color->g) * sAmbientAltScaleLut[1] * scale);
-    s32 b = (s32)(u8ToF_a638(color->b) * sAmbientAltScaleLut[2] * scale);
+    s32 r = (s32)(scale * ((f32)color->r * sAmbientAltScaleLut[0]));
+    s32 g = (s32)(scale * ((f32)color->g * sAmbientAltScaleLut[1]));
+    s32 b = (s32)(scale * ((f32)color->b * sAmbientAltScaleLut[2]));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;

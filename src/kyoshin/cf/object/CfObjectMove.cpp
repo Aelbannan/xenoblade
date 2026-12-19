@@ -952,8 +952,9 @@ void cf::CfObjectMove::ensureAnimTargets() {
     // Walk the two +0x6F8 animation slots; both per-slot reads (the slot
     // array and the +0xC8/+0xCC target pair) index the same i so MWCC
     // strength-reduces them onto one stepped cursor.
+    void* slot;
     for (int i = 0; i < 2; i++) {
-        void* slot = mField6F8[i];
+        slot = mField6F8[i];
         if (slot != 0 && mField6D8 != 0) {
             if (mTarget[i + 1] == 0) {
                 // obj declared/zeroed before the allocation sequence (same
@@ -968,12 +969,11 @@ void cf::CfObjectMove::ensureAnimTargets() {
                 // member (no register reuse).
                 mTarget[i + 1] = obj;
                 obj->field378 = i;
-                void* ta = mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->field04 = (u32)mSubObj38;
-                ta = mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->mData.mField24 = (u32)mSubObj38;
-                ta = mTarget[i + 1];
-                ((cf::CActParamAnimGame*)ta)->field4F4 = (cf::CActParamAnimGameLink*)this;
+                cf::CActParamAnimGame* ta = mTarget[i + 1];
+                u32 sub = (u32)mSubObj38;
+                ta->field04 = sub;
+                ta->mData.mField24 = sub;
+                mTarget[i + 1]->field4F4 = (cf::CActParamAnimGameLink*)this;
             }
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
@@ -1203,9 +1203,7 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(const ml::CVec3* vec, float amoun
             // Sum the incoming vector with the shared offset through
             // CVec3::operator+ (nw4r VEC3Add -> paired-single adds); the
             // copy-ctor init reproduces retail's second stack copy.
-            ml::CVec3 arg;
-            ml::CVec3 off(0.0f, 2.4f, 0.0f);
-            arg.set(*vec + off);
+            ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
             CfObject::CfObject_snapMoveTarget(&arg, amount);
         } else {
             CfObject::CfObject_snapMoveTarget(vec, amount);
@@ -1236,9 +1234,7 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
             ((((u32)__cntlzw((u32)__cntlzw(flags & 0x8) >> 5)) >> 5) != 0) &&
             amount > 4.0f && gmGlobalFlag42 == 4u &&
             gmGlobalFlag44 == 1u) {
-            ml::CVec3 arg;
-            ml::CVec3 off(0.0f, 2.4f, 0.0f);
-            arg.set(*vec + off);
+            ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
             CfObject::CfObject_snapMoveTarget(&arg, amount);
         } else {
             CfObject::CfObject_snapMoveTarget(vec, amount);

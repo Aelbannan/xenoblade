@@ -382555,8 +382555,8 @@
       "size": "0xCC",
       "unit": "CriWare/src/adx/lsc/lsc_svr",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-803952c4",
@@ -382570,8 +382570,8 @@
       "source": "libs/CriWare/src/adx/lsc/lsc_svr.c",
       "declared_return": "i32",
       "source_present": true,
-      "instruction_match": 87.745,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-80394e3c",

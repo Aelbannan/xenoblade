@@ -3,13 +3,31 @@
 #include <types.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
+#include "monolib/math/CVec3.hpp"
 
 class CScn;
-struct LodDrawObj;
 struct LodTexSel;
 struct LodRotObj;
 struct LodDrawParam;
 struct LodPickObj;
+
+// Draw object handed to setupLodTexFog (r4) and to the billboard renderers.
+struct LodDrawObj {
+    ml::CVec3 pos;
+    u8 pad_0C[0x30 - 0x0C];
+    f32 field_0x30;
+    f32 field_0x34;
+    u8 pad_38[0x3C - 0x38];
+    s16 field_0x3C;
+    u8 pad_3E[0x44 - 0x3E];
+    u16 field_0x44;
+    u8 pad_46[0x410 - 0x46];
+    u32 field_0x410;
+    u8 pad_414[0x69C - 0x414];
+    u32 field_0x69C;
+    u8 pad_6A0[0x928 - 0x6A0];
+    u32 field_0x928;
+};
 
 namespace LOD {
 struct LodDrawHeader;
@@ -102,10 +120,27 @@ public:
 };
 
 struct UnkClass_804645CC {
-    static void drawLodRecordExt();
-    static void drawLodRecord();
+    u16 field_0x00;
+    u16 field_0x02;
+    u16 field_0x04[4];
+    f32 field_0x0C;
+    f32 field_0x10;
+    f32 field_0x14;
+    f32 field_0x18;
+    u16 field_0x1C;
+    u16 field_0x1E;
+    u16 field_0x20;
+    u8  field_0x22;
+    u8  field_0x23;
+    u8  field_0x24;
+    u8  pad_25[3];
+    u16 field_0x28;
+    u16 field_0x2A;
+
+    static void drawLodRecordExt(UnkClass_804645CC* self, LodDrawObj* obj);
+    static void drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj);
     void updateLodState();
-    void refreshLodView();
+    static void refreshLodView();
     void setLodFadeAlpha();
     static void resetLodFlags();
     static void applyLodRecState(s32 value);

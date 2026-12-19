@@ -82,31 +82,15 @@ extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 typedef void (*LodCallFn)();  // no-arg dispatch-table entry
 
 
-// Draw object handed to setupLodTexFog (r4) and to the billboard renderers.
-struct LodDrawObj {
-    u8 pad_00[0x30];
-    f32 field_0x30;
-    f32 field_0x34;
-    u8 pad_38[0x3C - 0x38];
-    s16 field_0x3C;
-    u8 pad_3E[0x44 - 0x3E];
-    u16 field_0x44;
-    u8 pad_46[0x410 - 0x46];
-    u32 field_0x410;
-    u8 pad_414[0x69C - 0x414];
-    u32 field_0x69C;
-    u8 pad_6A0[0x928 - 0x6A0];
-    u32 field_0x928;
-};
-
 // Per-record render-state entry (stride 0x2C) consumed by applyLodRecState.
 struct LodStateRec {
-    u8 pad_00[0x04];
+    u16 field_0x00;  // texture-selector table index
+    u16 field_0x02;  // texture/stage count
     u8 field_0x04;   // blend-mode table select
     u8 field_0x05;   // cull mode
     u8 field_0x06;   // channel-control table select
     u8 field_0x07;   // fog id
-    u8 pad_08;
+    u8 field_0x08;   // TEV scale for the extra combiner stage
     u8 field_0x09;   // texcoord handler index
     u8 field_0x0A;   // texture / light index
     u16 field_0x0C;  // flags: 0x40 fade update, 0x20 colour dirty, 0x02 z-test
@@ -115,8 +99,17 @@ struct LodStateRec {
         u32 raw;
         GXColor color;
     } field_0x10;  // material colour
-    u8 pad_14[0x1E - 0x14];
+    u8 pad_14[0x18 - 0x14];
+    f32 field_0x18;  // texture LOD bias
+    u16 field_0x1C;  // indirect-texture matrix index
     u16 field_0x1E;  // fade-distance cache index
+};
+
+// Indirect-texture matrix entry (stride 0x24).
+struct LodIndTexMtxEntry {
+    f32 field_0x00;
+    f32 field_0x04;
+    u8 pad_08[0x24 - 0x08];
 };
 
 // Work area shared by the LOD texture-matrix/fog pass: scale words followed
@@ -133,12 +126,14 @@ struct LodTexSel {
         struct {
             u16 field_0x00;
             u16 field_0x02;
-            u8 pad_04[3];
+            u8 field_0x04;  // render-state dispatch index
+            u8 field_0x05;  // TEV stage setup index
+            u8 field_0x06;  // TEV constant-colour select
+            u8 field_0x07;  // bits: 0x20 = cached indices, 0x10 = pltt-info array,
+                            // 0x40 = indirect, 0x03/0xC0 = wrap modes
         };
-        u8 raw_00[0x07];
+        u8 raw_00[0x08];
     };
-    u8 field_0x07;  // bits: 0x20 = cached indices, 0x10 = pltt-info array,
-                    // 0x03/0xC0 = wrap modes
     u16 pad_08;
     u16 field_0x0A;
 };
@@ -459,6 +454,250 @@ void setLodColorFactor(s32 value) {
 void LOD::UnkClass_804645CC::setLodDepthScale(s16 value) {
     s16 local = value;
     OSs16tof32(&local, &sAmbientIntensityScale);
+}
+
+extern "C" {
+extern u8* lbl_eu_80665820;
+extern u8* lbl_eu_80665824;
+}
+extern const float lbl_eu_8066A620;
+extern u32 sLodTevStageSetupTable[19];
+extern u32 sLodRenderStateDispatchTable[118];
+
+// ---------------------------------------------------------------------------
+// us-80469b90  setupLodTev  (per-stage TEV order/combiner configuration)
+// ---------------------------------------------------------------------------
+void LOD::UnkClass_804645CC::setupLodTev(UNKTYPE* recPtr) {
+    LodStateRec* rec = (LodStateRec*)recPtr;
+    u32 numTexGens = 0;
+    u32 numTevStages = 0;
+    u32 numIndStages = 0;
+    u16 count = rec->field_0x02;
+
+    if (count != 0) {
+        numTexGens = count;
+        LodTexSel* tex = (LodTexSel*)lbl_eu_80665820 + rec->field_0x00;
+        LodIndTexMtxEntry* ind =
+            (LodIndTexMtxEntry*)(lbl_eu_80665824 + rec->field_0x1C * 0x24);
+        s32 i = 0;
+        if (count > 1) {
+            LodTexSel* cur = tex;
+            for (i = 0; i <= count - 2; i++, cur++) {
+                if ((tex[i].field_0x07 & 0x40) != 0) {
+                    GXSetIndTexOrder((GXIndTexStageID)numIndStages,
+                                     (GXTexCoordID)i, (GXTexMapID)i);
+                    ((void (*)(u32, LodTexSel*))(
+                        sLodRenderStateDispatchTable[tex[i].field_0x04]))(i,
+                                                                       cur);
+                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+                    lbl_eu_806657F8 |= 1u << (numTevStages - 1);
+                    GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
+                                    (GXIndTexStageID)numIndStages, GX_TRUE,
+                                    GX_FALSE,
+                                    (GXIndTexMtxID)(numIndStages + 1));
+                    f32 offset[2][3];
+                    offset[0][0] = ind->field_0x00;
+                    offset[0][1] = lbl_eu_8066A620;
+                    offset[0][2] = lbl_eu_8066A620;
+                    offset[1][0] = lbl_eu_8066A620;
+                    offset[1][1] = ind->field_0x04;
+                    offset[1][2] = lbl_eu_8066A620;
+                    GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset,
+                                   1);
+                    numIndStages++;
+                    ind++;
+                } else {
+                    ((void (*)(u32, LodTexSel*))(
+                        sLodRenderStateDispatchTable[tex[i].field_0x04]))(i,
+                                                                       cur);
+                    GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
+                                  (GXTexMapID)i, GX_COLOR0A0);
+                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+                    if (((cur + 1)->field_0x07 & 0x40) != 0) {
+                        if (i == count - 2 &&
+                            (rec->field_0x0C & 0x8) == 0) {
+                            typedef u32 (*TevSetupFn)(GXTevStageID,
+                                                      GXTevRegID,
+                                                      GXTevScale,
+                                                      GXTevKColorSel);
+                            TevSetupFn fn =
+                                (TevSetupFn)sLodTevStageSetupTable
+                                    [tex[i].field_0x05];
+                            numTevStages +=
+                                fn((GXTevStageID)numTevStages, GX_TEVPREV,
+                                   (GXTevScale)rec->field_0x08,
+                                   (GXTevKColorSel)tex[i].field_0x06);
+                        } else {
+                            typedef u32 (*TevSetupFn)(GXTevStageID,
+                                                      GXTevRegID,
+                                                      GXTevScale,
+                                                      GXTevKColorSel);
+                            TevSetupFn fn =
+                                (TevSetupFn)sLodTevStageSetupTable
+                                    [tex[i].field_0x05];
+                            numTevStages +=
+                                fn((GXTevStageID)numTevStages, GX_TEVREG0,
+                                   GX_CS_SCALE_1,
+                                   (GXTevKColorSel)tex[i].field_0x06);
+                        }
+                    } else {
+                        if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                            lbl_eu_806657F8 &= ~(1u << numTevStages);
+                            GXSetTevDirect((GXTevStageID)numTevStages);
+                        }
+                        typedef u32 (*TevSetupFn)(GXTevStageID, GXTevRegID,
+                                                  GXTevScale,
+                                                  GXTevKColorSel);
+                        TevSetupFn fn =
+                            (TevSetupFn)sLodTevStageSetupTable[tex[i].field_0x05];
+                        numTevStages +=
+                            fn((GXTevStageID)numTevStages, GX_TEVREG0,
+                               GX_CS_SCALE_1,
+                               (GXTevKColorSel)tex[i].field_0x06);
+                    }
+                }
+            }
+        }
+
+        if ((tex[i].field_0x07 & 0x40) != 0) {
+            GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i,
+                             (GXTexMapID)i);
+            ((void (*)(u32, LodTexSel*))(
+                sLodRenderStateDispatchTable[tex[i].field_0x04]))(i, &tex[i]);
+            GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1,
+                                  GX_ITS_1);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            lbl_eu_806657F8 |= 1u << (numTevStages - 1);
+            GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
+                            (GXIndTexStageID)numIndStages, GX_TRUE, GX_FALSE,
+                            (GXIndTexMtxID)(numIndStages + 1));
+            f32 offset[2][3];
+            offset[0][0] = ind->field_0x00;
+            offset[0][1] = lbl_eu_8066A620;
+            offset[0][2] = lbl_eu_8066A620;
+            offset[1][0] = lbl_eu_8066A620;
+            offset[1][1] = ind->field_0x04;
+            offset[1][2] = lbl_eu_8066A620;
+            GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset, 1);
+            numIndStages++;
+            if ((rec->field_0x0C & 0x8) != 0) {
+                if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                    lbl_eu_806657F8 &= ~(1u << numTevStages);
+                    GXSetTevDirect((GXTevStageID)numTevStages);
+                }
+                GXSetTevOrder((GXTevStageID)numTevStages, GX_TEXCOORD_NULL,
+                              GX_TEXMAP_NULL, GX_COLOR0A0);
+                GXSetTevColorIn((GXTevStageID)numTevStages, GX_CC_ZERO,
+                                GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
+                GXSetTevColorOp((GXTevStageID)numTevStages, GX_TEV_ADD,
+                                GX_TB_ZERO, (GXTevScale)rec->field_0x08,
+                                GX_TRUE, GX_TEVPREV);
+                GXSetTevAlphaIn((GXTevStageID)numTevStages, GX_CA_ZERO,
+                                GX_CA_RASA, GX_CA_A0, GX_CA_ZERO);
+                GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD,
+                                GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                GX_TEVPREV);
+                numTevStages++;
+            }
+        } else if ((rec->field_0x0C & 0x10) != 0) {
+            if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                lbl_eu_806657F8 &= ~(1u << numTevStages);
+                GXSetTevDirect((GXTevStageID)numTevStages);
+            }
+            GXSetTevOrder((GXTevStageID)numTevStages, GX_TEXCOORD_NULL,
+                          GX_TEXMAP_NULL, GX_COLOR0A0);
+            GXSetTevColorIn((GXTevStageID)numTevStages, GX_CC_ZERO,
+                            GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
+            GXSetTevColorOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
+                            GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+            GXSetTevAlphaIn((GXTevStageID)numTevStages, GX_CA_ZERO, GX_CA_RASA,
+                            GX_CA_A0, GX_CA_ZERO);
+            GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
+                            GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+            numTevStages++;
+            ((void (*)(u32, LodTexSel*))(
+                sLodRenderStateDispatchTable[tex[i].field_0x04]))(i, &tex[i]);
+            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
+                          (GXTexMapID)i, GX_COLOR0A0);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                lbl_eu_806657F8 &= ~(1u << numTevStages);
+                GXSetTevDirect((GXTevStageID)numTevStages);
+            }
+            typedef u32 (*TevSetupFn)(GXTevStageID, GXTevRegID, GXTevScale,
+                                      GXTevKColorSel);
+            TevSetupFn fn = (TevSetupFn)sLodTevStageSetupTable[tex[i].field_0x05];
+            numTevStages +=
+                fn((GXTevStageID)numTevStages, GX_TEVPREV,
+                   (GXTevScale)rec->field_0x08,
+                   (GXTevKColorSel)tex[i].field_0x06);
+        } else {
+            ((void (*)(u32, LodTexSel*))(
+                sLodRenderStateDispatchTable[tex[i].field_0x04]))(i, &tex[i]);
+            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
+                          (GXTexMapID)i, GX_COLOR0A0);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                lbl_eu_806657F8 &= ~(1u << numTevStages);
+                GXSetTevDirect((GXTevStageID)numTevStages);
+            }
+            if ((rec->field_0x0C & 0x8) != 0) {
+                typedef u32 (*TevSetupFn)(GXTevStageID, GXTevRegID,
+                                          GXTevScale, GXTevKColorSel);
+                TevSetupFn fn =
+                    (TevSetupFn)sLodTevStageSetupTable[tex[i].field_0x05];
+                numTevStages +=
+                    fn((GXTevStageID)numTevStages, GX_TEVREG0, GX_CS_SCALE_1,
+                       (GXTevKColorSel)tex[i].field_0x06);
+                if ((lbl_eu_806657F8 & (1u << numTevStages)) != 0) {
+                    lbl_eu_806657F8 &= ~(1u << numTevStages);
+                    GXSetTevDirect((GXTevStageID)numTevStages);
+                }
+                GXSetTevOrder((GXTevStageID)numTevStages, GX_TEXCOORD_NULL,
+                              GX_TEXMAP_NULL, GX_COLOR0A0);
+                GXSetTevColorIn((GXTevStageID)numTevStages, GX_CC_ZERO,
+                                GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
+                GXSetTevColorOp((GXTevStageID)numTevStages, GX_TEV_ADD,
+                                GX_TB_ZERO, (GXTevScale)rec->field_0x08,
+                                GX_TRUE, GX_TEVPREV);
+                GXSetTevAlphaIn((GXTevStageID)numTevStages, GX_CA_ZERO,
+                                GX_CA_RASA, GX_CA_A0, GX_CA_ZERO);
+                GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD,
+                                GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                GX_TEVPREV);
+                numTevStages++;
+            } else {
+                typedef u32 (*TevSetupFn)(GXTevStageID, GXTevRegID,
+                                          GXTevScale, GXTevKColorSel);
+                TevSetupFn fn =
+                    (TevSetupFn)sLodTevStageSetupTable[tex[i].field_0x05];
+                numTevStages +=
+                    fn((GXTevStageID)numTevStages, GX_TEVPREV,
+                       (GXTevScale)rec->field_0x08,
+                       (GXTevKColorSel)tex[i].field_0x06);
+            }
+        }
+    } else {
+        numTevStages = 1;
+        if ((lbl_eu_806657F8 & 1) != 0) {
+            lbl_eu_806657F8 &= ~1u;
+            GXSetTevDirect(GX_TEVSTAGE0);
+        }
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                      GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_ONE,
+                        GX_CC_ZERO);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO,
+                        (GXTevScale)rec->field_0x08, GX_TRUE, GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_KONST,
+                        GX_CA_ZERO);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
+                        GX_TRUE, GX_TEVPREV);
+    }
+
+    GXSetNumTevStages((u8)numTevStages);
+    GXSetNumTexGens((u8)numTexGens);
+    GXSetNumIndStages((u8)numIndStages);
 }
 
 // ---------------------------------------------------------------------------

@@ -5973,3 +5973,18 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   four-arm action setup stores existing `lbl_eu_80666720` once per arm for exact relocs), and
   smell baseline `pseudo_member` raised 2 -> 3 for the required unmangled free function
   `CtrlPc_DispatchPadAction(CtrlPc*, s8)`.
+- `setupLodTev` restored (`us-80469b90`, 67.8% static / 97.38% objdiff partial, `0x788/0x788`):
+  faithful baseline for `main/monolib/src/lod/code_804645CC` raised 108 -> 137 for the accepted
+  `hard:label +29` allowance. The restored body references existing renderer state and sdata2
+  labels (`lbl_eu_806657F8`, `lbl_eu_80665820`, `lbl_eu_80665824`, `lbl_eu_8066A620`) for retail
+  relocations; no labels were declared. Regain by giving those shared LOD state/pool variables
+  canonical source names across the owning TUs.
+- LOD draw TUs resplit and restored (`us-8046859c` 99.81% objdiff / 96.7% strict, `us-80468b54`
+  99.81% / 96.7%, both `0x5b8/0x5b8`): added `configure.py` entries plus new
+  `libs/monolib/src/lod/code_8046859C.cpp` and `libs/monolib/src/lod/code_80468B54.cpp`, renamed
+  the symbols in all three regions to their real two-argument static-member manglings, and moved
+  shared `LodDrawObj`/view members to `CLODCacheManagerS.hpp`. Faithful baselines entered for
+  the new TUs (9 and 6) for their accepted `hard:label` allowances referencing existing
+  `lbl_eu_8066A5F0` / `lbl_eu_80657FB0|FBC|FC8` LOD constants; `code_804645CC.cpp` remains 137.
+  New-TU smell baselines registered with the single required static-member `self_params` count.
+  Regain by naming the existing LOD data pools canonically across owning TUs.

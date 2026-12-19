@@ -381,6 +381,12 @@
    "ptr_arith": 15,
    "self_params": 8
   },
+  "libs/monolib/src/lod/code_8046859C.cpp": {
+   "self_params": 1
+  },
+  "libs/monolib/src/lod/code_80468B54.cpp": {
+   "self_params": 1
+  },
   "libs/monolib/src/lod/code_8046A530.cpp": {
    "reinterpret_cast": 29
   },

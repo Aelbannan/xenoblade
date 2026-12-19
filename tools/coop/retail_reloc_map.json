@@ -32649,7 +32649,7 @@
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
-        "count": 4,
+        "count": 5,
         "kind": "data",
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_80666330",
@@ -36138,7 +36138,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21073": {
+    "main/kyoshin/cf/CtrlObjectParam@21068": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36152,7 +36152,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21525": {
+    "main/kyoshin/cf/CtrlObjectParam@21523": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36166,7 +36166,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21670": {
+    "main/kyoshin/cf/CtrlObjectParam@21668": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36180,7 +36180,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21671": {
+    "main/kyoshin/cf/CtrlObjectParam@21669": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36194,7 +36194,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CtrlObjectParam@21672": {
+    "main/kyoshin/cf/CtrlObjectParam@21670": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41124,7 +41124,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13840": {
+    "main/kyoshin/code_800A3B24@13875": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41138,7 +41138,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13841": {
+    "main/kyoshin/code_800A3B24@13876": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41152,7 +41152,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13842": {
+    "main/kyoshin/code_800A3B24@13877": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41166,7 +41166,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13845": {
+    "main/kyoshin/code_800A3B24@13880": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41180,7 +41180,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13873": {
+    "main/kyoshin/code_800A3B24@13908": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41194,7 +41194,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@13991": {
+    "main/kyoshin/code_800A3B24@14036": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41208,7 +41208,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14109": {
+    "main/kyoshin/code_800A3B24@14154": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41222,7 +41222,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14141": {
+    "main/kyoshin/code_800A3B24@14186": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41236,7 +41236,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14357": {
+    "main/kyoshin/code_800A3B24@14402": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41250,7 +41250,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14358": {
+    "main/kyoshin/code_800A3B24@14403": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41264,7 +41264,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14493": {
+    "main/kyoshin/code_800A3B24@14538": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41278,7 +41278,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14494": {
+    "main/kyoshin/code_800A3B24@14539": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41292,7 +41292,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14495": {
+    "main/kyoshin/code_800A3B24@14540": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -41306,7 +41306,7 @@
         ]
       }
     },
-    "main/kyoshin/code_800A3B24@14525": {
+    "main/kyoshin/code_800A3B24@14570": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -60756,8 +60756,8 @@
       }
     }
   },
-  "function_pairs": 18304,
-  "generated": "2026-12-19T10:49:29.782100",
+  "function_pairs": 18305,
+  "generated": "2026-12-19T11:02:34.291268",
   "region": "us",
   "units_scanned": 1160,
   "version": 1

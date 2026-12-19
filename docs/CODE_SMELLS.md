@@ -49,9 +49,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13177 | 2064736 |
+| accepted | 13179 | 2067664 |
 | **clean** | 5481 | 897260 |
-| accepted but dirty | 2122 | 446444 |
+| accepted but dirty | 2124 | 449372 |
 | accepted, body unlocated | 5574 | 721032 |
 
 - Clean TUs (every target clean): **74** / 674
@@ -63,7 +63,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | void* | 863 |
 | extC-def | 607 |
 | reint-cast | 510 |
-| self | 222 |
+| self | 224 |
 | pseudo-member | 180 |
 | goto | 141 |
 | extC-decl | 136 |
@@ -96,7 +96,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1483  |  inside accepted functions: **329**  |  unmatched: 1154
+- expression sites: 1483  |  inside accepted functions: **333**  |  unmatched: 1150
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -104,7 +104,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 339 | 66 |
 | `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 184 | 35 |
-| `subscript_on_cast` | 166 | 26 |
+| `subscript_on_cast` | 166 | 30 |
 | `cast_int_arith` | 14 | 9 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -204,8 +204,8 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 8 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 6 | 6 |
 | libs/monolib/src/lod/code_804645CC.cpp | 3 | 2 | 0 | 2 | 1 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/lod/code_80468434.cpp | 7 | 1 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
-| libs/monolib/src/lod/code_8046859C.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/lod/code_80468B54.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/lod/code_8046859C.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/lod/code_80468B54.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/lod/code_8046A530.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -1464,6 +1464,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1
@@ -1473,6 +1474,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_sites": 2,
+  "ptr_sites_accepted": 2,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_params": 1

@@ -64,7 +64,9 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* self, LodDrawObj* ob
         ml::CVec3 dir;
         ml::CVec3 drawPos;
         if ((obj->field_0x44 & 0x20) != 0) {
-            ml::CVec3 matPos = ((const LodMatEntry*)LodMatrixDataTable)[((u16*)LodMatrixIndexTable)[LodMatrixSlotBias]].mtx.getTranslation();
+            const LodMatEntry* mat = (const LodMatEntry*)LodMatrixDataTable;
+            mat += ((u16*)LodMatrixIndexTable)[LodMatrixSlotBias];
+            ml::CVec3 matPos = mat->mtx.getTranslation();
             nw4r::math::VEC3Sub(dir, lbl_eu_80657FC8, matPos);
             dir.normalizeSub();
             nw4r::math::VEC3Scale(drawPos, dir, self->field_0x14);

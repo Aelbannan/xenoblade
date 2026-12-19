@@ -495810,8 +495810,8 @@
       "size": "0x5B8",
       "unit": "monolib/src/lod/code_8046859C",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8031ceb0",
@@ -495831,9 +495831,9 @@
       "callgraph_source": "build/us/asm/monolib/src/lod/code_8046859C.s",
       "abi_helper_calls": [],
       "source": "libs/monolib/src/lod/code_8046859C.cpp",
-      "instruction_match": 99.809,
+      "instruction_match": 100.0,
       "source_present": true,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-80468b54",
@@ -495846,8 +495846,8 @@
       "size": "0x5B8",
       "unit": "monolib/src/lod/code_80468B54",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "CODE_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-8031ceb0",
@@ -495867,9 +495867,9 @@
       "callgraph_source": "build/us/asm/monolib/src/lod/code_80468B54.s",
       "abi_helper_calls": [],
       "source": "libs/monolib/src/lod/code_80468B54.cpp",
-      "instruction_match": 99.809,
+      "instruction_match": 100.0,
       "source_present": true,
-      "equivalence_status": "inconclusive_smt_disabled"
+      "equivalence_status": "equivalent"
     },
     {
       "id": "us-8046910c",

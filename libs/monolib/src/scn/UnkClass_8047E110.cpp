@@ -884,16 +884,14 @@ void UnkClass_8047E110::stepToBestNeighbor(u16* out, const u16* weights,
     // `start` inside [base, base+limit) as the next node.
     for (s32 i = 0; i < count; out++, i++) {
         s32 base = info.nodeBase;
-        u32 off = nodes[start].edgeOffset;
-        u16 w = weights[start - base];
-        u16 cnt = edges[off];
-        const u16* p = &edges[off + 1];
+        const u16 w = weights[start - base];
+        u16 cnt = edges[nodes[start].edgeOffset];
+        const u16* p = &edges[nodes[start].edgeOffset + 1];
         for (s32 k = 0; k < cnt; k++, p++) {
-            u16 n = *p;
-            s32 d = n - base;
+            s32 d = *p - base;
             if (d >= 0 && d < info.nodeCount && (bits[d >> 5] & (1 << (d & 31)))
                 && weights[d] < w) {
-                *out = n;
+                *out = *p;
                 start = *p;
                 break;
             }

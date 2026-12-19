@@ -9,6 +9,35 @@
 
 using namespace ml;
 
+// Retail inlines CMsgParam<8>::find (and through it CWorkThread::isRunning)
+// into this TU, while CWorkRoot.cpp keeps the strong out-of-line definitions.
+template <>
+inline int CMsgParam<8>::find(u32 msg) const {
+    for (int i = 0; i < mRing.mSize; i++) {
+        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+inline bool CWorkThread::isRunning() const {
+    bool exception;
+    if (mFlags & THREAD_FLAG_EXCEPTION) {
+        exception = true;
+    } else {
+        exception = mMsgQueue.find(EVT_EXCEPTION) >= 0;
+    }
+
+    bool result = false;
+    if (!exception) {
+        bool stateOK = mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN;
+        if (stateOK) {
+            result = true;
+        }
+    }
+    return result;
+}
 
 
 // rodata strings with correct align and order (retail 0x80522A08, 0x80522A14, 0x80522A2C)

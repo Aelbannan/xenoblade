@@ -3206,21 +3206,21 @@ u32 cf::ItemEquipImpl::getAddableNum(CItemData* item) { return 1 - item->field_0
 // Clear used item sub-records: for every entry whose index is below the
 // live count, reset the matching 8-byte record at 0x08 and, when the slot
 // still resolves to a character, refresh its equipment state.
-void cf::ItemEquipImpl::clearSlotGems(CItemData* item) {
-    for (s32 i = 0; i < ((CItemExt*)item)->mCount; i++) {
-        s16 v = 0;
-        if (i < ((CItemExt*)item)->mCount) {
-            v = ((CItemExt*)item)->mEntries[i];
-        }
-        if (v != -1 && i < ((CItemExt*)item)->mCount) {
-            ((CItemExt*)item)->mEntries[i] = -1;
-            memset(((CItemExt*)item)->field_08 + i * 8, 0, 8);
-            s32 r = CtrlObjectParam_FindCharByItemInst((CItemExt*)item);
+inline void CItemExt::clearSlotGems() {
+    for (s32 i = 0; i < mCount; i++) {
+        if (getSlotGemId(i) != -1 && i < mCount) {
+            mEntries[i] = -1;
+            memset(field_08 + i * 8, 0, 8);
+            s32 r = CtrlObjectParam_FindCharByItemInst(this);
             if (r > 0) {
                 CtrlObjectParam_GetCharEntry((u16)r)->recollectArtsRows();
             }
         }
     }
+}
+
+void cf::ItemEquipImpl::clearSlotGems(CItemData* item) {
+    ((CItemExt*)item)->clearSlotGems();
 }
 
 // Set the equipment slot entry at index to value. When replacing a valid

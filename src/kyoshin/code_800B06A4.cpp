@@ -1625,7 +1625,7 @@ void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
     while (index < count) {
         // Empty slot claimed by this insert: its link word is still null.
         // Pool base re-read every iteration (retail reloads +0x2c in the loop).
-                if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
+        if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
             break;
         }
         off += 0x24;
@@ -1635,29 +1635,28 @@ void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
     _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
     cf::TboxInfo* dst = &slot->mItem;
     if (dst != 0) {
-        dst->field_00 = src->field_00;
-        dst->field_04.x = src->field_04.x;
-        dst->field_04.y = src->field_04.y;
-        dst->field_04.z = src->field_04.z;
-        dst->field_10 = src->field_10;
-        dst->field_14 = src->field_14;
-        dst->field_18 = src->field_18;
-        dst->field_1A = src->field_1A;
-        dst->field_1B = src->field_1B;
+        // reslist setItem wraps the payload copy in try/catch; under C++
+        // exceptions the inlined guard makes MWCC emit the unwinder sp-save
+        // (stw r1) inside the copy's scheduling window.
+        try {
+            dst->field_00 = src->field_00;
+            dst->field_04.x = src->field_04.x;
+            dst->field_04.y = src->field_04.y;
+            dst->field_04.z = src->field_04.z;
+            dst->field_10 = src->field_10;
+            dst->field_14 = src->field_14;
+            dst->field_18 = src->field_18;
+            dst->field_1A = src->field_1A;
+            dst->field_1B = src->field_1B;
+        } catch (...) {
+            throw;
+        }
     }
-    // Link at the front: slot <-> sentinel chain update. Wrapping the link
-    // back-write in try/catch pins the unwinder sp-save (stw r1) at the
-    // skip-label - the closest reproducible position to retail's, which
-    // schedules it one slot earlier (inside the final byte store's stall).
-    try {
-        slot->mNext = sentinel;
-        // Retail reloads sentinel->prev instead of CSE-ing it.
-        slot->mPrev = sentinel->mPrev;
-        sentinel->mPrev->mNext = slot;
-        sentinel->mPrev = slot;
-    } catch (...) {
-        throw;
-    }
+    slot->mNext = sentinel;
+    // Retail reloads sentinel->prev instead of CSE-ing it.
+    slot->mPrev = sentinel->mPrev;
+    sentinel->mPrev->mNext = slot;
+    sentinel->mPrev = slot;
 }
 
 

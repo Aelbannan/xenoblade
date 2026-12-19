@@ -124,11 +124,10 @@ extern "C" void attachScnNode__17UnkClass_8047E064Fv(UnkClass_8047E064* self, u1
 // exists in <revolution/os/OSFastCast.h> (only GQR6/GQR7), so those writes
 // cannot be emitted from this TU yet. See docs/MWCC_PATTERNS.md "Route-scene
 // GQR5 setup remains a compiler artifact".
-extern "C" s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* arg1, void* arg2) {
+extern "C" s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* arg1, void* arg2, f32 clearanceA, f32 clearanceB) {
     if ((self->mFlags & 1) && (self->mFlags & 2)) {
         UnkClass_8047E110* manager = (UnkClass_8047E110*)lbl_eu_80658560;
-        f32 ga, gb;
-        manager->setWalkBox(ga, gb, (const ScnVecWords*)arg2, self->mSpeed);
+        manager->setWalkBox(clearanceA, clearanceB, (const ScnVecWords*)arg2, self->mSpeed);
 
         s32 result = 0;
         u32 localA;
@@ -154,9 +153,9 @@ extern "C" s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32
 }
 
 // dispatchScnCommand -- thin wrapper: run DF54 into a scratch word (0x28)
-extern "C" s32 dispatchScnCommand__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, void* arg) {
+extern "C" s32 dispatchScnCommand__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, void* arg, f32 clearanceA, f32 clearanceB) {
     u32 local;
-    return solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg);
+    return solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg, clearanceA, clearanceB);
 }
 
 // solveWalkPair -- advance using E6C4/E62C, storing to field16/field1A (0x118)
@@ -190,27 +189,27 @@ extern "C" s32 solveWalkPair__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, voi
 }
 
 // findWalkRoute -- solve + query scene manager, copy result vector (0xC0)
-extern "C" s32 findWalkRoute__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* out,
+extern "C" s32 findWalkRoute__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, ml::CVec3* out,
                                                      void* arg3, void* arg4,
                                                      f32 fx, f32 fy, f32 fz) {
     u32 local;
-    if (!solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg3)) return 0;
-
-    ((UnkClass_8047E110*)lbl_eu_80658560)->rebuildWalkBox((const ml::CVec3*)arg3, (const ml::CVec3*)arg4, fx);
-    if (!((UnkClass_8047E110*)lbl_eu_80658560)->searchWalkGraph(local)) return 0;
-
-    u32* manager = (u32*)lbl_eu_80658560;
-    out[0] = manager[0x6c / 4];
-    out[1] = manager[0x70 / 4];
-    out[2] = manager[0x74 / 4];
-    return 1;
+    if (solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg3, fy, fz)) {
+        UnkClass_8047E110* manager = (UnkClass_8047E110*)lbl_eu_80658560;
+        manager->rebuildWalkBox((const ml::CVec3*)arg3, (const ml::CVec3*)arg4, fx);
+        if (manager->searchWalkGraph(local)) {
+            *out = manager->contactPos;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // updateWalker -- solve + branch on arg3 to 8169C/819C4 or 8163C/81790 (0xC8)
 extern "C" s32 updateWalker__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, void* arg1,
-                                                     void* arg2, u32 arg3) {
+                                                     void* arg2, f32 clearanceA, f32 clearanceB,
+                                                     u32 arg3) {
     u32 local;
-    if (solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg1)) {
+    if (solveWalkStep__17UnkClass_8047D2ACFv(self, &local, arg1, clearanceA, clearanceB)) {
         UnkClass_8047E110* manager = (UnkClass_8047E110*)lbl_eu_80658560;
         if (manager->isNodeBlocked(local)) {
             return 0;

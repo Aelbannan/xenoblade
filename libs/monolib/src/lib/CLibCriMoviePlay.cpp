@@ -891,20 +891,22 @@ stop:
     void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
         if (sInstance == nullptr) return;
 
+        MovieEntry* entry;
         u32 i;
-        MovieEntry* entry = &sInstance->mEntries[0];
+        entry = &sInstance->mEntries[0];
         for (i = 0; i < 4; i++) {
             if (entry->mPlyHandle != nullptr &&
-                (entry->mPlayerId == id || (u32)id + 0x10000 == 0xFFFF)) {
+                (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
                 entry->mPauseOverride = pause;
+                MwPly* ply = entry->mPlyHandle;
                 int pa = 0;
-                if (!pause && !entry->mGlobalPause &&
+                if (!entry->mPauseOverride && !entry->mGlobalPause &&
                     sInstance->mPauseCounter == 0) {
                     // nothing to pause
                 } else {
                     pa = 1;
                 }
-                mwPlyPause(entry->mPlyHandle, pa);
+                mwPlyPause(ply, pa);
             }
             entry++;
         }

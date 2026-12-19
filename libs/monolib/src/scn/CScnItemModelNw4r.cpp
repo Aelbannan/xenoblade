@@ -2479,7 +2479,7 @@ int CScnItemModelNw4r::vfunc2C(const char* name) {
 // scnImN4FindNodeByName: scan the +0x824 node table (count at +0x828) for an entry
 // whose resolved node name matches `name`. Always returns 1. The null assert
 // after the null-continue is ResNode::GetName's ref() check.
-int CScnItemModelNw4r::vfunc38(const char* name) {
+int CScnItemModelNw4r::vfunc38(const char* name) const {
     // End recomputed each iteration (retail reloads both fields).
     for (CScnItemModel824Entry* entry =
              (CScnItemModel824Entry*)this->member824.field_0;
@@ -2503,7 +2503,7 @@ u32 CScnItemModelNw4r::vfunc20() { return this->member824.field_4; }
 // scnImN4GetNodeName: resolve the node named by the +0x824 entry table and
 // return its name string (node data + this-relative +8 offset), or 0 when
 // the node or its name offset is absent. A missing node panics first.
-const char* CScnItemModelNw4r::vfunc24(u32 index) {
+const char* CScnItemModelNw4r::vfunc24(u32 index) const {
     CScnItemModel824Entry* entries = (CScnItemModel824Entry*)this->member824.field_0;
     CScnItemModel824Entry* sel = entries + index;
     nw4r::g3d::ResMdl mdl(this->field_0x146C);

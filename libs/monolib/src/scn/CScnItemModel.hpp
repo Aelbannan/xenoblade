@@ -82,12 +82,12 @@ public:
     virtual void update();                                       // 0x0C
     virtual void* getResData() { return mResFileData; }          // 0x1C
     virtual u32 vfunc20() = 0;                 // 0x20 Nw4r: node-table count
-    virtual const char* vfunc24(u32 index) = 0; // 0x24 Nw4r: node name by index
+    virtual const char* vfunc24(u32 index) const = 0; // 0x24 Nw4r: node name by index
     virtual void vfunc28(const char* name, u32 flag);  // 0x28 set node hidden by name, propagated down the chain
     virtual int vfunc2C(const char* name); // 0x2C hidden-by-name probe, propagated (Nw4r: scnImN4GetHidByNm)
     virtual void vfunc30(u32 a, u32 b);  // 0x30 (2-arg notify, propagated down the chain)
     virtual int vfunc34(u32 param);      // 0x34 (1-arg probe, non-zero = handled)
-    virtual int vfunc38(const char* name) = 0;    // 0x38 Nw4r: node id by name
+    virtual int vfunc38(const char* name) const = 0;    // 0x38 Nw4r: node id by name
     virtual nw4r::math::MTX34* vfunc3C(const char* name) = 0;  // 0x3C Nw4r: scnImN4MtxByName (named node mtx)
     virtual nw4r::math::MTX34* vfunc40(u32 index) = 0;  // 0x40 Nw4r: node mtx by index
     virtual int vfunc44(const char* name) const = 0;    // 0x44 Nw4r: node id by name (const)

@@ -810,12 +810,10 @@ extern "C" void UIWin_ShowTalkWindow(u32 id) {
         return;
     }
 
-    WindowIter it = inst->mWindowList2.begin();
-    WindowIter endIt = inst->mWindowList2.end();
-    for (; it != endIt; ++it) {
-        IUIWindow* window = *it;
-        if (window->mField68 == id) {
-            CTalkWindow* talk = dynamic_cast<CTalkWindow*>(window);
+    for (WindowIter it = inst->mWindowList2.begin(); it != inst->mWindowList2.end(); ++it) {
+        u32 winId = (*it)->mField68;
+        if (winId == id) {
+            CTalkWindow* talk = dynamic_cast<CTalkWindow*>(*it);
             if (talk != NULL) {
                 talk->field_AC = 1;
             }

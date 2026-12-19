@@ -306,12 +306,12 @@ public:
     virtual void apply();                                           // 0x14
     virtual const char* getName();                                  // 0x18
     virtual u32 vfunc20();                                          // 0x20
-    virtual const char* vfunc24(u32 index);                         // 0x24
+    virtual const char* vfunc24(u32 index) const;                   // 0x24
     virtual void vfunc28(const char* name, u32 flag);               // 0x28
     virtual int vfunc2C(const char* name);                          // 0x2C
     virtual void vfunc30(u32 index, u32 value);                     // 0x30
     virtual int vfunc34(u32 index);                                 // 0x34
-    virtual int vfunc38(const char* name);                          // 0x38
+    virtual int vfunc38(const char* name) const;                    // 0x38
     virtual nw4r::math::MTX34* vfunc3C(const char* name);           // 0x3C
     virtual nw4r::math::MTX34* vfunc40(u32 index);                  // 0x40
     virtual int vfunc44(const char* name) const;                    // 0x44

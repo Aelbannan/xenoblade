@@ -291,13 +291,13 @@ struct CItemExt {
     CItemExt& operator=(const CItemExt& other);
 
     // Packs the item id, category and per-category row into the item word.
-    void SetIdent(u32 id, u32 kind, u32 row) {
-        mWord.mId = id;
-        mWord.mKind = kind;
-        mWord.mRow = row;
-    }
-
+    void SetIdent(u32 id, u32 kind, u32 row) { mWord.mId = id; mWord.mKind = kind; mWord.mRow = row; }
+    u8 getSlotNum() const { return mCount; }
+    s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
+    void clearSlotGems();
     CItemRec* slotRec(s32 idx);
+    // (line-neutral pad for -ipa file)
+    // (line-neutral pad for -ipa file)
 
     /* 0x00 */ union {
         u32 field_00;

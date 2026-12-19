@@ -151,7 +151,7 @@ namespace ml {
         static float dot(const CVec3& lhs, const CVec3& rhs) {
             return nw4r::math::VEC3Dot(lhs, rhs);
         }
-        
+        float lenSq() const { return nw4r::math::VEC3LenSq(*this); }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             CVec3 temp;
             nw4r::math::VEC3Add(temp, lhs, rhs);

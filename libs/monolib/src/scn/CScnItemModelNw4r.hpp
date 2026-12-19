@@ -509,18 +509,6 @@ extern "C" void simSetFlag2000000(CScnItemModel* self, u32 enable);
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.
 
-// Sub-object destructors invoked by the model dtor (retail fragment symbols;
-// defined in their own TUs).
-extern "C" void* __dt__12CMdlDynamicsFv(void* self, int deleting);
-// CMdlAnmEye / CMdlAnmUV / CMdlMouth dtors are real members declared in
-// their own headers; the owning .cpp calls them with normal C++ syntax.
-//
-extern "C" void* __dt__12CMdlMaterialFv(void* self, int deleting);
-extern "C" void* __dt__18CScnMaruShadowNw4rFv(void* self, int deleting);
-extern "C" void* __dt__17CScnEffectActNw4rFv(void* self, int deleting);
-extern "C" CScnItemModel* __dt__13CScnItemModelFv(CScnItemModel* self,
-                                                  int deleting);
-
 // scnImN4UpdateMatFade material/tev assert strings (.data) + varargs (.sdata) and
 // the 255.0f alpha constant (.sdata2).
 extern char sTevNullAssertFilePath[];   // tev null assert file

@@ -777,7 +777,7 @@ public:
     u8 unk58[0x78 - 0x58];
     u32 field_0x78;
     u8 unk7C[0x188 - 0x7C];
-    u8 field_0x188;             // address taken by getPtr_1A8
+    u8 field_0x188;
     u8 unk189[0x360 - 0x189];
     u32 field_0x360;
     u8 unk364[0x600 - 0x364];
@@ -807,26 +807,16 @@ public:
 
     u32 get_u32_04();
     u32 get_u32_18();
-    u32 get_u32_74();
     u32 get_u32_70();
-    u32 get_u32_380();
     u32 get_u32_98();
     u32 get_u32_620();
-    u16 get_u16_45C0();
     void appendToBuffer(void* other);
-    void clear_380();
-    void clear_700();
     void fwdTo_2DB0(int param);
     void fwdTo_99EC(int param);
-    void maskField_6C(u32 mask, int enable);
-    void set_float_730(float val);
     void set_u16_738(u16 val);
     void set_u32_720(u32 val);
     void set_u32_734(u32 val);
-    void set_u8_73A(u8 a, u8 b);
     void* getNull();
-    void* getPtr_1A8();
-    void* getPtr_720();
     UnkClass_800B0AD8 field_0x20;
     reslist<cf::CfObject*> field_0xB28;
     reslist<cf::CfObject*> field_0xB48;
@@ -853,8 +843,6 @@ public:
     u16 _pad_D0C;       // 0xD0C..0xD0D
     u16 field_0xD0E;    // 0xD0E
     u16 field_0xD10;    // 0xD10
-    u8 _pad_D12_to_15EF[0x15F0 - 0xD12]; u32 field_0x15F0; u8 _pad_15F4_to_45BF[0x45C0 - 0x15F4]; u16 field_0x45C0; // field_0x15F0 exactly 0x15F0; 0x45C0 id word (get_u16_45C0); name-guess: offset-named
-    // (packed on the line above to keep includer line numbers stable)
 };
 
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
@@ -892,7 +880,17 @@ struct SpeedSortRecord {
 struct SpeedSortBuffer {
     SpeedSortRecord mRecords[0xE0];  // 0x000..0x6FF
     int mCount;                      // 0x700
+    void clear_700();
 };
+
+// Stack dedup list of object keys built by the speed pass (count at +0x380).
+struct SpeedIdBuffer {
+    u32 mItems[0xE0];  // 0x000..0x37F
+    u32 mCount;        // 0x380
+    void clear_380();
+    u32 get_u32_380();
+};
+void pushWordToBuf(SpeedIdBuffer* buf, const u32* val);
 
 // --- batch targets: introsort family / ring buffer (us-800b58a8 etc.) ---
 // The sort helpers take the comparator by reference: every call loads the

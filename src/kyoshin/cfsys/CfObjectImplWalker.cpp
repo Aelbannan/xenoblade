@@ -1,3 +1,4 @@
+#include "monolib/core/CView.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplWalker
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -697,9 +698,8 @@ void cf::CfObjectImplWalker::noopDC() {
         ml::CVec3* mAC = mActor->CfObject_getPosVector();
         holder.get()->filterInRange(mAC, 1, 15.0f);
         holder.get()->filterOnScreen(gmScene, 1);
-        cf::CfWalkRect4 rect;
-        insetRectToView__5CViewFRQ22ml5CRectP5CView(
-            &rect, gmScene->getView(-1));
+        ml::CRect rect;
+        CView::insetRectToView(rect, gmScene->getView(-1));
         // No user float locals here: retail hoists the int->float bias double
         // (lbl_eu_80666BA8) and the two comparison constants (B84, B8C) straight
         // into f29/f30/f31 in first-use order.
@@ -710,7 +710,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 (cf::CfWalkTalkSrc*)func_800BBC0C(item->object);
             if (gmGameFlags & 0x800000) goto L3ADC;
             if (item->field_18 & 0x70) goto L3ADC;
-            s32 q = ((s32)(s16)rect.width) / 4;
+            s32 q = ((s32)rect.mSize.x) / 4;
             if (item->mScreenPos.x < (f32)q) goto L3ADC;
             if (item->mScreenPos.x > (f32)(q * 3)) goto L3ADC;
             if (found != 0) goto L3ADC;

@@ -37,6 +37,7 @@ extern "C" {
     // CDeviceFont::getFontInfo takes only the font id (retail never sets r4);
     // the shared declaration still carries a layout parameter.
     IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 id);
+
     // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
     // The stack object uses the real declarations.
     //
@@ -45,7 +46,6 @@ extern "C" {
 
     // SetupGX is a CharWriter member (nw4r/ut/ut_CharWriter.h).
     // TextWriterBase::Print is declared by nw4r/ut/ut_TextWriterBase.h.
-    CMsgParamEntry* getMessageQueueSlot__10CExceptionFv(CMsgParamRing<8>* ring, u32 value);
 
     // CDevice::getException() is declared in CDevice.hpp.
 
@@ -176,11 +176,9 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
     ring.mSize += 1;
     ring.field6 = ring.mSize - 1;
 
-    CMsgParamEntry* tail1 = getMessageQueueSlot__10CExceptionFv(
-        &ring, ring.field6);
+    CMsgParamEntry* tail1 = getMessageQueueSlot(&ring, ring.field6);
     tail1->unk23 = 3;
-    CMsgParamEntry* tail2 = getMessageQueueSlot__10CExceptionFv(
-        &ring, ring.field6);
+    CMsgParamEntry* tail2 = getMessageQueueSlot(&ring, ring.field6);
     tail2->wid = exception->mWorkID;
     return exception;
 }
@@ -197,7 +195,7 @@ CException* CException::validateExceptionType() {
 }
 
 // Ring buffer index calculation
-extern "C" CMsgParamEntry* getMessageQueueSlot__10CExceptionFv(CMsgParamRing<8>* ring, u32 value) {
+CMsgParamEntry* CException::getMessageQueueSlot(CMsgParamRing<8>* ring, u32 value) {
     u32 offset = ring->mFront;
     u32 capacity = ring->mCapacity;
     u32 index = offset + value;

@@ -32,6 +32,7 @@ public:
     bool isFadedIn();
     static CException* createException(CWorkThread* pThread, const char* message, u32 r5);
     CException* validateExceptionType();
+    static CMsgParamEntry* getMessageQueueSlot(CMsgParamRing<8>* ring, u32 value);
     void* getMessageQueueSlot(u32 r4);
     virtual void wkRender();
     virtual bool wkStandbyLogin();

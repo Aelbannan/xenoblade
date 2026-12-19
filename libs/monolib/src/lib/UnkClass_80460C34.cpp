@@ -60,9 +60,9 @@ int ZlibInflateInit2(
 }
 
 // ---------------------------------------------------------------------------
-// inflateInit_  (retail isStateReady__17UnkClass_80460C34Fv, 0x10)
+// inflateInit_  (0x10)
 // ---------------------------------------------------------------------------
-extern "C" int isStateReady__17UnkClass_80460C34Fv(
+int inflateInit_(
         z_stream* strm, const char* version, int stream_size) {
     return ZlibInflateInit2(strm, 15, version, stream_size);
 }
@@ -111,9 +111,9 @@ int updatewindow(z_stream* strm, z_uint out) { // name-guess: zlib 1.2.3
 }
 
 // ---------------------------------------------------------------------------
-// inflateEnd  (retail cleanupState__17UnkClass_80460C34Fv, 0x88)
+// inflateEnd  (0x88)
 // ---------------------------------------------------------------------------
-extern "C" int cleanupState__17UnkClass_80460C34Fv(z_stream* strm) {
+int inflateEnd(z_stream* strm) {
     if (strm == 0 || strm->state == 0 || strm->zfree == 0)
         return Z_STREAM_ERROR;
     if (strm->state->window != 0)
@@ -319,7 +319,7 @@ int inflate_table( // name-guess: zlib 1.2.3
 }
 
 // ---------------------------------------------------------------------------
-// inflate  (retail inflate__17UnkClass_80460C34Fv, 0x1088)
+// inflate  (0x1088)
 // zlib 1.2.3 inflate.c, with the retail build's non-gzip compact state set.
 // ---------------------------------------------------------------------------
 #define ZI_LOAD() do { \
@@ -363,7 +363,7 @@ int inflate_table( // name-guess: zlib 1.2.3
 #define message_base lbl_eu_80523AF0
 #define fixed_lencode lbl_80526B70
 
-extern "C" int inflate__17UnkClass_80460C34Fv(
+int inflate(
         z_stream* strm, int flush) {
     z_inflate_state* state;
     z_uchar* next;
@@ -416,7 +416,7 @@ extern "C" int inflate__17UnkClass_80460C34Fv(
             }
             state->dmax = 1U << len;
             strm->adler = state->check =
-                processData__17UnkClass_80460308Fv(0, 0, 0);
+                adler32(0, 0, 0);
             state->mode = (hold & 0x200) ? DICTID : TYPE;
             ZI_INITBITS();
             break;
@@ -433,7 +433,7 @@ extern "C" int inflate__17UnkClass_80460C34Fv(
                 return Z_NEED_DICT;
             }
             strm->adler = state->check =
-                processData__17UnkClass_80460308Fv(0, 0, 0);
+                adler32(0, 0, 0);
             state->mode = TYPE;
             /* fall through */
         case TYPE:
@@ -612,7 +612,7 @@ extern "C" int inflate__17UnkClass_80460C34Fv(
         case LEN:
             if (have >= 6 && left >= 258) {
                 ZI_RESTORE();
-                ZlibInflateFastCore(strm, out);
+                inflate_fast(strm, out);
                 ZI_LOAD();
                 break;
             }
@@ -739,7 +739,7 @@ extern "C" int inflate__17UnkClass_80460C34Fv(
                 state->total += out;
                 if (out)
                     strm->adler = state->check =
-                        processData__17UnkClass_80460308Fv(
+                        adler32(
                             state->check, put - out, out);
                 out = left;
                 if (ZI_REVERSE(hold) != state->check) {
@@ -779,7 +779,7 @@ inflate_leave:
     state->total += out;
     if (state->wrap && out)
         strm->adler = state->check =
-            processData__17UnkClass_80460308Fv(
+            adler32(
                 state->check, strm->next_out - out, out);
     strm->data_type = state->bits + (state->last ? 64 : 0) +
         (state->mode == TYPE ? 128 : 0);

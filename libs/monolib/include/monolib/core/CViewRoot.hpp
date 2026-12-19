@@ -66,18 +66,4 @@ public:
     void pushScissorRects(void* b, void* c);
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" {
-
-void* allocate__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
-void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
-void __ct__11CWorkThreadFPCcP11CWorkThreadi(CWorkThread* ths, const char* name, CWorkThread* parent, int cap);
-
-
-
-
-
-GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
-
-}
 extern "C" void cacheScissor__8CGXCacheFPvPvPv(void* self, void* a, void* b, void* c);

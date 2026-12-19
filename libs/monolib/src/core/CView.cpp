@@ -20,7 +20,6 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
-void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
 
 
 void getScissorRect1__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);

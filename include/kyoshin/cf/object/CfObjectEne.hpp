@@ -38,6 +38,7 @@ public:
     void applyEnemyReward();
     u32 getEneBdatColumn(const char* column);
     u32 getEneBdatByIndex(const char* col, u32 index);
+    u16 get_u16_45C0();
 
     //0x0000-0x45C0: CfObjectActor
     u16 field_0x45c0;

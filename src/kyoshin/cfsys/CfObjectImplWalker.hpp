@@ -292,14 +292,6 @@ public:
 
 
 
-// Stack CRect view filled by insetRectToView; a signed 16-bit value is read
-// back from +0x4.
-struct CfWalkRect4 {
-    u8 _00[0x04];                              // 0x00-0x03
-    s16 width;                               // 0x4 CRect16 mSize.x (width)
-    u8 _06[0x02];                              // 0x6-0x7
-};
-
 // Object behind the move sub-object's field_38 (battle object +0x3ED4):
 // vtable slot 0x40 returns a status word.
 class CfWalkField3ED4 {
@@ -388,8 +380,6 @@ extern "C" void updatePosition(void* self);
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 bool QstCnt_HasInstance_6B94(void);
 
-u32 getControllerWordA33C__Q22cf13CfGameManagerFv();
-u32 getControllerWordA37C__Q22cf13CfGameManagerFv();
 int isQuestLogMenuActive(void);
 int KizunagramIsCreated(void);
 int CMenuTutorialList_IsActive(void);
@@ -410,7 +400,6 @@ void cfCam_setClear04(void* obj, u32 mask, int flag);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);
-extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManagerUnityHelpers.hpp (stub def)
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
 
@@ -426,8 +415,6 @@ int rand(void);
 // Battle-manager effect/party helpers.
 void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
 
-// Action/art play + system helpers.
-void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
 int CtrlNpcIsActive(void);

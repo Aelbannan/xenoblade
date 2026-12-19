@@ -1,11 +1,8 @@
 // zlib 1.2.3 inflate (inflate.c / inftrees.c) -- Monolith Soft monolib fork.
 // Retail TU monolib/src/lib/UnkClass_80460C34.cpp.
 //
-// The retail symbols carry placeholder `__17UnkClass_80460C34Fv` mangling but
-// the bodies are the C zlib functions taking real register parameters. They are
-// reconstructed as `extern "C"` free functions using the literal mangled names
-// (proven repo pattern, MWCC KB ref:14a574cbb4) so the linker symbols match
-// retail exactly while keeping real high-level signatures.
+// The zlib public API (inflateInit_/inflate/inflateEnd, adler32, inflate_fast)
+// keeps zlib's C names and C linkage.
 
 #include <harness_catalog.h>
 
@@ -110,8 +107,13 @@ extern const char     lbl_eu_80523AF0[]; // "1.2.3" + inflate message pool
 extern const z_code   lbl_80526B70[];    // fixed literal/length table (512)
 
 // adler32 / inflate_fast live in the sibling TU UnkClass_80460308.
-z_ulong processData__17UnkClass_80460308Fv(z_ulong adler, const z_uchar* buf, z_uint len);
-void    ZlibInflateFastCore(z_stream* strm, z_uint out);
+z_ulong adler32(z_ulong adler, const z_uchar* buf, z_uint len);
+void    inflate_fast(z_stream* strm, z_uint out);
+
+// zlib public inflate API (C linkage, as zlib.h declares it).
+int inflateInit_(z_stream* strm, const char* version, int stream_size);
+int inflate(z_stream* strm, int flush);
+int inflateEnd(z_stream* strm);
 }
 
 // C-linkage imports

@@ -1,4 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "monolib/lib/UnkClass_80460C34.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
 // Replace stubs with high-level C/C++ during decomp.
@@ -1508,8 +1509,8 @@ u32 cf::CtrlRemote::vfunc14()
 
 // Allocate a*b bytes (4-aligned) from the default heap, zero the first b
 // bytes, and fall back to the MEM2 heap if the first allocation fails.
-// `dest` is unused - the retail function still takes it in r3.
-u8* CtrlRemote_AllocZeroed(cf::CtrlRemote* dest, u32 a, u32 b)
+// zlib zalloc callback: `opaque` is unused.
+void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
 {
     u32 total = a * b;
     u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(CfRes_getHeapHandle(), total, 4));
@@ -1522,15 +1523,15 @@ u8* CtrlRemote_AllocZeroed(cf::CtrlRemote* dest, u32 a, u32 b)
     return p;
 }
 
-// Free a heap buffer when non-null. The trailing `dest` guard is a no-op
-// (the function returns anyway) but keeps `this` live across the deallocate
-// call, reproducing retail's r31 frame (mr r31, r3 / lwz r31).
-void CtrlRemote_FreeBuffer(cf::CtrlRemote* dest, u8* ptr)
+// zlib zfree callback: free a heap buffer when non-null. The trailing
+// `opaque` guard is a no-op (the function returns anyway) but keeps it live
+// across the deallocate call, reproducing retail's r31 frame.
+void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
 {
     if (ptr != NULL) {
         mtl::MemManager::deallocate(ptr);
     }
-    if (dest != NULL) {
+    if (opaque != NULL) {
         return;
     }
 }
@@ -1577,31 +1578,30 @@ u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
     return total;
 }
 
-// Type-2 control-data parser: build a 0x38-byte UnkClass_80460C34Ctx around
-// the payload, initialize it via the retail stream ctor, then validate the
-// stream state (v==0/1 accepted) before returning the payload size.
+// Type-2 control-data parser: zlib-inflate the payload into `dest` in one
+// Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
 u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 {
-    UnkClass_80460C34Ctx ctx;
+    z_stream strm;
     u32 size = buf->mSize;
-    ctx.mSize = size;
-    ctx.mArg = arg;
-    ctx.mSelf = dest;
-    ctx.mAlloc = (void*)CtrlRemote_AllocZeroed;
-    ctx.mFree = (void*)CtrlRemote_FreeBuffer;
-    ctx.mZero = 0;
-    ctx.mPayload = buf->mData;
-    if (isStateReady__17UnkClass_80460C34Fv(&ctx, lbl_eu_804FBC20, 0x38) != 0) {
+    strm.avail_out = size;
+    strm.avail_in = arg;
+    strm.next_out = (z_uchar*)dest;
+    strm.zalloc = CtrlRemote_AllocZeroed;
+    strm.zfree = CtrlRemote_FreeBuffer;
+    strm.opaque = 0;
+    strm.next_in = buf->mData;
+    if (inflateInit_(&strm, "1.2.3", sizeof(z_stream)) != Z_OK) {
         return 0;
     }
-    s32 v = inflate__17UnkClass_80460C34Fv(&ctx, 4);
-    if (v != 1) {
-        cleanupState__17UnkClass_80460C34Fv(&ctx);
-        if (v != 0) {
+    s32 v = inflate(&strm, Z_FINISH);
+    if (v != Z_STREAM_END) {
+        inflateEnd(&strm);
+        if (v != Z_OK) {
             return 0;
         }
     }
-    if (cleanupState__17UnkClass_80460C34Fv(&ctx) != 0) {
+    if (inflateEnd(&strm) != Z_OK) {
         return 0;
     }
     return size;

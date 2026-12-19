@@ -43,10 +43,10 @@ extern "C" u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u
 extern "C" u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
 extern "C" u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
 
-// Heap alloc/free callbacks installed into the UnkClass_80460C34Ctx below;
-// defined in this TU (C linkage so the address-of relocs match retail).
-extern "C" u8* CtrlRemote_AllocZeroed(cf::CtrlRemote* dest, u32 a, u32 b);
-extern "C" void CtrlRemote_FreeBuffer(cf::CtrlRemote* dest, u8* ptr);
+// zlib heap alloc/free callbacks installed into the inflate z_stream (zalloc/
+// zfree); defined in this TU (C linkage so the address-of relocs match retail).
+extern "C" void* CtrlRemote_AllocZeroed(void* opaque, unsigned int items, unsigned int size);
+extern "C" void CtrlRemote_FreeBuffer(void* opaque, void* ptr);
 
 // Object stored in the shared control-data slots (buf + 0x1234 + 4*i);
 // vtable slot 3 (offset 0x0C) receives (index, clamped value, extracted bits)
@@ -74,29 +74,6 @@ extern "C" u32 sCtrlRemoteBitMasks[32];
 namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
-// 0x38-byte stack context handed to the retail UnkClass_80460C34 methods by
-// CtrlRemote_RunWithHeapCtx (fields at the offsets the retail prologue stores).
-struct UnkClass_80460C34Ctx {
-    u8* mPayload;    // 0x00 (buf + 8)
-    u32 mArg;        // 0x04
-    u8 _08[0x0C - 0x08];
-    void* mSelf;     // 0x0C
-    u32 mSize;       // 0x10
-    u8 _14[0x20 - 0x14];
-    void* mAlloc;    // 0x20 (CtrlRemote_AllocZeroed)
-    void* mFree;     // 0x24 (CtrlRemote_FreeBuffer)
-    u32 mZero;       // 0x28
-    u8 _2C[0x38 - 0x2C];
-};
-
-// Retail UnkClass_80460C34 stream methods (retail binary only - declared so
-// the call sites emit real `bl` relocs; C linkage keeps the retail names).
-extern "C" int isStateReady__17UnkClass_80460C34Fv(void* self, const void* a, int b);
-extern "C" int inflate__17UnkClass_80460C34Fv(void* self, int a);
-extern "C" int cleanupState__17UnkClass_80460C34Fv(void* self);
-
-// Data pointer passed as the second arg of isStateReady (retail .data).
-extern u8 lbl_eu_804FBC20[];
 
 
 // ---------------------------------------------------------------------------

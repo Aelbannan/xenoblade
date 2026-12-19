@@ -24,6 +24,9 @@ namespace cf {
     virtual void CfObject_UnkVirtualFunc4();
     // name-guess: forwards to the Tbox impl's syncChildState.
     void syncChildState(s16 flag);
+    void* getPtr_720();
+    void set_float_730(float val);
+    void set_u8_73A(u16 a, u16 b);
     };
 }
 

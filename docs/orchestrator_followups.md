@@ -6039,3 +6039,9 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
     `__vt__10IScnRender` (0x10) + `__vt__10IWorkEvent` (0x88). CTaskREvent has the same block (0xA8, one more interface). So
     retail compiled these realtime-event TUs with an inline IWorkEvent view, which emitted weak vtables that the link zeroed.
   - Fixing this needs a decision on an inline IWorkEvent header for this TU family.
+
+## 2026-12-20 VISLBL (kyoshin/menu/CMenuVision)
+- Source reordered to retail definition order (Init first: `-ipa file` pools strings in definition order; text follows declaration order). String pool, pane/icon local-array initialisers, sdata colours, sdata2 floats and the CColorS10 static initializer are now real source; the compiler thunks replace the hand `fwdVision*` forwarders. Faithful 176 -> 3.
+- Kept `extern "C" getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32)`: retail calls `CDeviceFont::getFontInfo` with r4 never set (one-argument call), which the real two-parameter declaration cannot produce.
+- CColorS10(s16,s16,s16,s16) inline ctor is defined in the TU (same as CTitleAHelp.cpp); moving it into CItemBoxGrid_Color.hpp would inline it in the -O4,s/-inline noauto TUs that retail shows calling it out of line.
+- driveVisionUpdate 98.70% -> 99.68% (semantic fix: the status-icon loop continues when GetResource returns null; real CActorParam virtuals; VEC2 temporaries). Remaining: pure r25-r31 colouring.

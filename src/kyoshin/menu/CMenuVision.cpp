@@ -6,6 +6,7 @@
 extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 
 #include "kyoshin/menu/CMenuVision.hpp"
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 
@@ -24,15 +25,8 @@ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 
 // Globals shared across menu units
 extern u32 gmPauseFlags;
-extern const f32 lbl_eu_80667DD8;
-extern const f32 lbl_eu_80667DCC;
-extern const f32 lbl_eu_80667DDC;
-u32 lbl_eu_80575858[6]; // .bss 0x80575858: this unit's only bss (JP splits)
-extern const f32 lbl_eu_80667DC4; // 1.0f
-// MWCC does not mangle global-scope data names.
-extern char lbl_eu_80504268[];    // string table base
-extern u32 visionPaneNameTable[];     // 6 pane-name pointers
-extern CMenuVision* sVisionMenuInstance;
+// Effect objects spawned when a vision slot's break animation completes.
+void* sVisionBreakEffects[6];
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -43,50 +37,51 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry*);
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
-extern "C" {
-extern u32 visionTextColorNeutral;
-extern u32 visionPaneColorNeutralFirst;
-extern u32 visionPaneColorNeutralSecond;
-extern u32 visionTextColorMode42Ten;
-extern u32 visionTextColorMode3COne;
-extern u32 visionTextColorMode42One;
-extern u32 visionPaneColorMode42TenFirst;
-extern u32 visionPaneColorMode3COneFirst;
-extern u32 visionPaneColorMode42TenAltFirst;
-extern u32 visionPaneColorMode42OneFirst;
-extern u32 visionPaneColorMode42TenSecond;
-extern u32 visionPaneColorMode3COneSecond;
-extern u32 visionPaneColorMode42TenAltSecond;
-extern u32 visionPaneColorMode42OneSecond;
-extern u32 lbl_eu_80667DD0;
-extern const char* visionKnownStatusIconNames[4];
-extern const char* visionOtherStatusIconNames[4];
+
+static inline void menuVisionCopyQuad(GXColorS10& dst, const GXColorS10& src) {
+    dst.r = src.r;
+    dst.g = src.g;
+    dst.b = src.b;
+    dst.a = src.a;
 }
 
-struct VisionQuad {
-    s16 values[4];
-};
-static inline void menuVisionCopyQuad(VisionQuad& dst, const VisionQuad& src) {
-    dst.values[0] = src.values[0];
-    dst.values[1] = src.values[1];
-    dst.values[2] = src.values[2];
-    dst.values[3] = src.values[3];
+inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
+    a = _a;
+    b = _b;
+    g = _g;
+    r = _r;
 }
 
+// Damage text colours (packed RGBA8, .sdata).
+u32 visionTextColorNeutral = 0x3C738AFF;
+u32 visionPaneColorNeutralFirst = 0xF0F0FAFF;
+u32 visionPaneColorNeutralSecond = 0xF0F0FAFF;
+u32 visionTextColorMode42Ten = 0x4014D2FF;
+u32 visionTextColorMode3COne = 0xD42D1DFF;
+u32 visionTextColorMode42One = 0x0F0F0FFF;
+u32 visionPaneColorMode42TenFirst = 0xFFFFFFFF;
+u32 visionPaneColorMode3COneFirst = 0xFFFFFFFF;
+u32 visionPaneColorMode42TenAltFirst = 0xFFFFFFFF;
+u32 visionPaneColorMode42OneFirst = 0xFFFFFFFF;
+u32 visionPaneColorMode42TenSecond = 0x785AFFFF;
+u32 visionPaneColorMode3COneSecond = 0xFFAC98FF;
+u32 visionPaneColorMode42TenAltSecond = 0x79E56DFF;
+u32 visionPaneColorMode42OneSecond = 0x808080FF;
 
+// Damage text TEV colours (.sbss, built by the static initializer).
+CColorS10 visionTevColorDefaultFirst(0x3C, 0x73, 0x8A, 0);
+CColorS10 visionTevColorDefaultSecond(0xF0, 0xF0, 0xFA, 0xFF);
+CColorS10 visionTevColorMode3C23First(0x40, 0x14, 0xD2, 0);
+CColorS10 visionTevColorMode3C23Second(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorMode3C1First(0xD4, 0x2D, 0x1D, 0);
+CColorS10 visionTevColorMode3C1Second(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorMode42TenFirst(0x10, 0x9F, 0x10, 0);
+CColorS10 visionTevColorMode42TenSecond(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorMode42OneFirst(0xF, 0xF, 0xF, 0);
+CColorS10 visionTevColorMode42OneSecond(0xFF, 0xFF, 0xFF, 0xFF);
 
-// Damage/status text colour tables (.sbss, filled at startup by
-// sinit_801AFCE8).
-VisionQuad visionTevColorMode42OneSecond;
-VisionQuad visionTevColorMode42OneFirst;
-VisionQuad visionTevColorMode42TenSecond;
-VisionQuad visionTevColorMode42TenFirst;
-VisionQuad visionTevColorMode3C1Second;
-VisionQuad visionTevColorMode3C1First;
-VisionQuad visionTevColorMode3C23Second;
-VisionQuad visionTevColorMode3C23First;
-VisionQuad visionTevColorDefaultSecond;
-VisionQuad visionTevColorDefaultFirst;
+CMenuVision* sVisionMenuInstance;
+
 
 enum MenuVisionActorMode42 {
     MENU_VISION_MODE42_1 = 1,
@@ -99,13 +94,6 @@ enum MenuVisionActorMode3C {
     MENU_VISION_MODE3C_3 = 3
 };
 
-struct MenuVisionActorInfo {
-    u8 _pad00[0x3C];
-    u16 mode3C;
-    u8 _pad3E[0x42 - 0x3E];
-    u8 mode42;
-};
-
 #pragma push
 #pragma inline_max_size(10000)
 
@@ -114,7 +102,7 @@ static inline void* menuVisionResource(const char* name) {
 }
 
 static inline u32 menuVisionActorKind(void* actor) {
-    return ((u32 (*)(void*))(*(void***)actor)[0xE0 / 4])(actor);
+    return static_cast<cf::CActorParam*>(actor)->CActorParam_getActorType();
 }
 
 // findObjectById returns the +0x3E9C CfObjectMove sub-object; the enclosing
@@ -126,23 +114,13 @@ static inline void* menuVisionActorBase(void* actor) {
     return param;
 }
 
-static inline MenuVisionActorInfo* menuVisionActorInfo(void* actor) {
-    void* value = ((void* (*)(void*))(*(void***)actor)[0x298 / 4])(actor);
-    return *(MenuVisionActorInfo**)((u8*)value + 0x50);
+static inline cf::CAttackParam* menuVisionActorInfo(void* actor) {
+    return static_cast<cf::CActorParam*>(actor)->CActorParam_getBattleStats()->unk50;
 }
 
 static inline void menuVisionSetVisible(nw4r::lyt::Pane* pane, bool visible) {
     if (pane != 0) {
         pane->SetVisible(visible);
-    }
-}
-
-static inline void menuVisionSetImage(CMenuVisionEntry& entry, const char* paneName, void* image) {
-    nw4r::lyt::Pane* pane = entry.mLayout->GetRootPane()->FindPaneByName(paneName, true);
-    menuVisionSetVisible(pane, false);
-    if (image != 0) {
-        PaneSetTexPaletteByName(entry.mLayout, (char*)paneName, (TPLPalette*)image);
-        menuVisionSetVisible(pane, true);
     }
 }
 
@@ -262,6 +240,90 @@ void activateVisionMenu() {
     }
 }
 
+// --- CMenuVision::Init ---
+void CMenuVision::Init() {
+    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+    mLayoutMem.createRegion(handle, 0x2C000, "MenuVision", 0);
+
+    Class_8045F858 regionGuard(&mLayoutMem);
+
+    const char* paneNames[6] = {"nul_enemmy", "nul_action", "nul_target",
+                                "nul_damage", "nul_timegage", "nul_time"};
+
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+
+    for (u8 i = 0; i < 6; i++) {
+        CMenuVisionEntry& e = mEntries[i];
+
+        buildLayout(&e.mLayout, accessor, "mf71_battle81_future_base.brlyt");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim1, accessor, "mf71_battle81_future_base_in.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim2, accessor, "mf71_battle81_future_base_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim3, accessor, "mf71_battle81_future_base_rebirth.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim4, accessor, "mf71_battle81_future_base_bright_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim5, accessor, "mf71_battle81_future_base_cange_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim6, accessor, "mf71_battle81_future_base_change_in.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim7, accessor, "mf71_battle81_future_base_break.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnim8, accessor, "mf71_battle81_future_base_time_stop.brlan");
+
+        // Disable anims 2-8, enable anim1, reset to frame 0
+        e.mLayout->SetAnimationEnable(e.mAnim2, false);
+        e.mLayout->SetAnimationEnable(e.mAnim3, false);
+        e.mLayout->SetAnimationEnable(e.mAnim4, false);
+        e.mLayout->SetAnimationEnable(e.mAnim5, false);
+        e.mLayout->SetAnimationEnable(e.mAnim6, false);
+        e.mLayout->SetAnimationEnable(e.mAnim7, false);
+        e.mLayout->SetAnimationEnable(e.mAnim8, false);
+        e.mLayout->SetAnimationEnable(e.mAnim1, true);
+        e.mAnim1->SetFrame(0.0f);
+        e.mLayout->Animate(0);
+
+        // Hide 6 standard panes.
+        nw4r::lyt::Pane* p = e.mLayout->GetRootPane()->FindPaneByName("nul_enemmy", true);
+        p->SetVisible(false);
+        p = e.mLayout->GetRootPane()->FindPaneByName("nul_action", true);
+        p->SetVisible(false);
+        p = e.mLayout->GetRootPane()->FindPaneByName("nul_target", true);
+        p->SetVisible(false);
+        p = e.mLayout->GetRootPane()->FindPaneByName("nul_damage", true);
+        p->SetVisible(false);
+        p = e.mLayout->GetRootPane()->FindPaneByName("nul_timegage", true);
+        p->SetVisible(false);
+        p = e.mLayout->GetRootPane()->FindPaneByName("nul_time", true);
+        p->SetVisible(false);
+
+        // Show the entry-specific pane (retail clears bit 0 first, then sets it)
+        p = e.mLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
+        p->SetVisible(true);
+
+        // Per-index special setup
+        if (i == 1) {
+            IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
+                getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1));
+            u32 fontVal = reinterpret_cast<u32>(fontObj->getFont());
+
+            setLayoutTextBoxFont(e.mLayout, "txt_action_u", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_o", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_l", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_r", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_00", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_01", fontVal);
+        } else if (i == 3) {
+            u32 val = (u32)getPackedFont();
+            setLayoutTextBoxFont(e.mLayout, "txt_damage_g", val);
+        } else if (i == 5) {
+            u32 val = (u32)getPackedFont();
+            setLayoutTextBoxFont(e.mLayout, "txt_time_num", val);
+        }
+    }
+
+    // Register render-before callback (null-safe IScnRender subobject at +0x5C)
+    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
+    if (this != NULL) {
+        cb = &static_cast<IScnRender&>(*this);
+    }
+    mScn->addRenderCB(cb, 0xF, 0);
+}
+
 void CMenuVision::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -284,6 +346,94 @@ void CMenuVision::Term() {
     }
     mLayoutMem.deleteRegion();
     sVisionMenuInstance = 0;
+}
+
+// --- CMenuVision::Move ---
+void CMenuVision::Move() {
+    // Early-out guards: game paused, UI-suppression bits, or no active entry.
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
+        return;
+    }
+    if (!IsMenuState621F0()) {
+        return;
+    }
+    if (gmGameFlags & 0x2000000) {
+        return;
+    }
+
+    // Scan the 6 slots for any entry currently animating (mState != 0).
+    bool noActive = true;
+    for (u8 i = 0; i < 6; i++) {
+        if (mEntries[i].mState != 0) {
+            noActive = false;
+            break;
+        }
+    }
+    if (noActive) {
+        return;
+    }
+
+    cf::CVisionSub* bmObj;
+    for (u8 i = 0; i < 6; i++) {
+        CMenuVisionEntry* e = &mEntries[i];
+
+        switch (e->mState) {
+        case 1:
+            // Intro anim (mAnim1) finished -> switch to the sustain phase.
+            if (advanceAnimTransform(e->mAnim1, 1.0f)) {
+                e->mState = 2;
+            }
+            break;
+
+        case 2: {
+            bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            if (bmObj != NULL) {
+                // While the HP-bar pane is visible, track the target position.
+                nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName("nul_timegage", true);
+                if (pane1->IsVisible()) {
+                    nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
+                    nw4r::lyt::Size size = posPane->GetSize();
+                    size.width = 298.0f * bmObj->getRatio();
+                    posPane = e->mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
+                    posPane->SetSize(size);
+                }
+            } else {
+                // Battle ended: stop every anim except mAnim2 and play it from 0.
+                e->mLayout->SetAnimationEnable(e->mAnim3, false);
+                e->mLayout->SetAnimationEnable(e->mAnim4, false);
+                e->mLayout->SetAnimationEnable(e->mAnim5, false);
+                e->mLayout->SetAnimationEnable(e->mAnim6, false);
+                e->mLayout->SetAnimationEnable(e->mAnim7, false);
+                e->mLayout->SetAnimationEnable(e->mAnim8, false);
+                e->mLayout->SetAnimationEnable(e->mAnim1, false);
+                e->mLayout->SetAnimationEnable(e->mAnim2, true);
+                e->mAnim2->SetFrame(0.0f);
+                e->mState = 3;
+            }
+            break;
+        }
+
+        case 3:
+            // mAnim2 finished -> idle.
+            if (advanceAnimTransform(e->mAnim2, 1.0f)) {
+                e->mState = 0;
+            }
+            break;
+
+        case 4:
+            // mAnim4 finished -> idle.
+            if (advanceAnimTransform(e->mAnim4, 1.0f)) {
+                e->mState = 0;
+            }
+            break;
+
+        case 5:
+            tickVisionExpiry(this, e);
+            break;
+        }
+
+        e->mLayout->Animate(0);
+    }
 }
 
 // us-801ae288: render-before callback. Same gate chain as Move(); only draws
@@ -396,7 +546,7 @@ void restartVisionSlots(int flags) {
         menuVisionStartSustain(e);
         f32 t = 0.0f;
         if (sVisionMenuInstance->mEntries[0].mState == 5) {
-            t = lbl_eu_80667DCC;
+            t = 8.0f;
         }
         e.mTimer = t;
     }
@@ -412,12 +562,12 @@ void restartVisionSlots(int flags) {
         menuVisionStartSustain(e);
         f32 t = 0.0f;
         if (sVisionMenuInstance->mEntries[1].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[0].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
-        e.mTimer = lbl_eu_80667DCC * t;
+        e.mTimer = 8.0f * t;
     }
 
     if (flags & 8) {
@@ -431,15 +581,15 @@ void restartVisionSlots(int flags) {
         menuVisionStartSustain(e);
         f32 t = 0.0f;
         if (sVisionMenuInstance->mEntries[2].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[1].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[0].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
-        e.mTimer = lbl_eu_80667DCC * t;
+        e.mTimer = 8.0f * t;
     }
 
     if (flags & 0x10) {
@@ -458,18 +608,18 @@ void restartVisionSlots(int flags) {
         sVisionMenuInstance->mEntries[4].mState = 5;
         f32 t = 0.0f;
         if (sVisionMenuInstance->mEntries[3].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[2].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[1].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
         if (sVisionMenuInstance->mEntries[0].mState == 5) {
-            t = t + lbl_eu_80667DC4;
+            t += 1.0f;
         }
-        t = lbl_eu_80667DCC * t;
+        t = 8.0f * t;
         e5.mTimer = t;
         sVisionMenuInstance->mEntries[4].mTimer = t;
     }
@@ -503,63 +653,70 @@ void driveVisionUpdate(int flags) {
                 actorBase = menuVisionActorBase(actor);
             }
             if (battle->field_824 & 0x20000) {
-                image = menuVisionResource(lbl_eu_80504268 + 0x21D);
+                image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl", 0);
             } else {
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x232); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0); break;
                 case 1:
                     if (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28 == 0x1A1) {
-                        image = menuVisionResource(lbl_eu_80504268 + 0x247);
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0);
                     } else {
-                        image = menuVisionResource(lbl_eu_80504268 + 0x25C);
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0);
                     }
                     break;
                 case 9:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x271); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
                 case 7:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x286); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0); break;
                 case 10:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x29B); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0); break;
                 case 2:
                     switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2B0); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x247); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2C5); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2DA); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0); break;
                     case 0x652: case 0x653:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2EF); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0); break;
                     case 0x59C:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x304); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0); break;
                     case 0x845:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x319); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0); break;
                     }
                     break;
                 case 11:
                     switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
-                    case 0x965: image = menuVisionResource(lbl_eu_80504268 + 0x271); break;
-                    case 0x961: image = menuVisionResource(lbl_eu_80504268 + 0x2B0); break;
-                    case 0x962: case 0x963: image = menuVisionResource(lbl_eu_80504268 + 0x247); break;
-                    case 0x964: image = menuVisionResource(lbl_eu_80504268 + 0x2C5); break;
-                    case 0x524: case 0x525: image = menuVisionResource(lbl_eu_80504268 + 0x32E); break;
-                    case 0x905: image = menuVisionResource(lbl_eu_80504268 + 0x343); break;
-                    case 0x9C9: image = menuVisionResource(lbl_eu_80504268 + 0x358); break;
-                    case 0x969: case 0x96A: case 0x96C: image = menuVisionResource(lbl_eu_80504268 + 0x36D); break;
-                    case 0x96B: image = menuVisionResource(lbl_eu_80504268 + 0x382); break;
-                    case 0x967: case 0x968: image = menuVisionResource(lbl_eu_80504268 + 0x397); break;
-                    default: image = menuVisionResource(lbl_eu_80504268 + 0x3AC); break;
+                    case 0x965: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
+                    case 0x961: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
+                    case 0x962: case 0x963: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
+                    case 0x964: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
+                    case 0x524: case 0x525: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0); break;
+                    case 0x905: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0); break;
+                    case 0x9C9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0); break;
+                    case 0x969: case 0x96A: case 0x96C: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0); break;
+                    case 0x96B: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0); break;
+                    case 0x967: case 0x968: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0); break;
+                    default: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0); break;
                     }
                     break;
                 }
             }
         }
-        menuVisionSetImage(entry, lbl_eu_80504268 + 0x3C1, image);
+        {
+            nw4r::lyt::Pane* pane = entry.mLayout->GetRootPane()->FindPaneByName("pic_enemmyicon", true);
+            menuVisionSetVisible(pane, false);
+            if (image != 0) {
+                PaneSetTexPaletteByName(entry.mLayout, "pic_enemmyicon", (TPLPalette*)image);
+                menuVisionSetVisible(pane, true);
+            }
+        }
         menuVisionBegin(entry);
     }
 
@@ -567,12 +724,12 @@ void driveVisionUpdate(int flags) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
         u32 font = (u32)battle->getOptSubObject();
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1AB, (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1B8, (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1C5, (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1D2, (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1DF, (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1ED, (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_o", (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_l", (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_r", (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_00", (char*)font, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_01", (char*)font, 0);
 
         u32 color1 = visionTextColorNeutral;
         u32 color2 = visionPaneColorNeutralFirst;
@@ -584,11 +741,11 @@ void driveVisionUpdate(int flags) {
         if (actor == 0) {
             return;
         }
-        MenuVisionActorInfo* info = menuVisionActorInfo(actor);
+        cf::CAttackParam* info = menuVisionActorInfo(actor);
         if (info == 0) {
             return;
         }
-        switch ((int)info->mode42) {
+        switch ((int)info->unk42) {
         case MENU_VISION_MODE42_1:
             color1 = visionTextColorMode42One;
             color2 = visionPaneColorMode42OneFirst;
@@ -600,7 +757,7 @@ void driveVisionUpdate(int flags) {
             color3 = visionPaneColorMode42TenSecond;
             break;
         default:
-            switch ((int)info->mode3C) {
+            switch ((int)info->unk3C) {
             case MENU_VISION_MODE3C_1:
                 color1 = visionTextColorMode3COne;
                 color2 = visionPaneColorMode3COneFirst;
@@ -615,31 +772,31 @@ void driveVisionUpdate(int flags) {
             }
             break;
         }
-        PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1AB, color1);
-        PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1B8, color1);
-        PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1C5, color1);
-        PaneSetColorFieldSingle(entry.mLayout, lbl_eu_80504268 + 0x1D2, color1);
-        PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1ED, color2, color3);
+        PaneSetColorFieldSingle(entry.mLayout, "txt_action_u", color1);
+        PaneSetColorFieldSingle(entry.mLayout, "txt_action_o", color1);
+        PaneSetColorFieldSingle(entry.mLayout, "txt_action_l", color1);
+        PaneSetColorFieldSingle(entry.mLayout, "txt_action_r", color1);
+        PaneSetColorFieldPair(entry.mLayout, "txt_action_01", color2, color3);
 
         u16 range = battle->getSubObject()->unk5E;
         void* image;
         switch (range) {
         case 4:
         case 6:
-            image = menuVisionResource(lbl_eu_80504268 + 0x3D0);
+            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng00.tpl", 0);
             break;
         case 1:
-            image = menuVisionResource(lbl_eu_80504268 + 0x3E5);
+            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng01.tpl", 0);
             break;
         case 5:
-            image = menuVisionResource(lbl_eu_80504268 + 0x3FA);
+            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng02.tpl", 0);
             break;
         default:
-            image = menuVisionResource(lbl_eu_80504268 + 0x40F);
+            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
             break;
         }
         if (image != 0) {
-            PaneSetTexPaletteByName(entry.mLayout, lbl_eu_80504268 + 0x422, (TPLPalette*)image);
+            PaneSetTexPaletteByName(entry.mLayout, "pic_rng", (TPLPalette*)image);
         }
         menuVisionBeginWithoutSecond(entry);
     }
@@ -648,11 +805,11 @@ void driveVisionUpdate(int flags) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[2];
         nw4r::lyt::Pane* pane =
-            entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x42A, true);
+            entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
         pane->SetVisible(true);
         void* image = 0;
         if (battle->field_824 & 0x20000) {
-            image = menuVisionResource(lbl_eu_80504268 + 0x439);
+            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god00.tpl", 0);
         } else {
             void* actor = findObjectById(battle->field_04);
             if (actor == 0) {
@@ -666,53 +823,53 @@ void driveVisionUpdate(int flags) {
                 }
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x232); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0); break;
                 case 1:
                     if (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28 == 0x1A1) {
-                        image = menuVisionResource(lbl_eu_80504268 + 0x247);
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0);
                     } else {
-                        image = menuVisionResource(lbl_eu_80504268 + 0x25C);
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0);
                     }
                     break;
                 case 9:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x271); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
                 case 7:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x286); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0); break;
                 case 10:
-                    image = menuVisionResource(lbl_eu_80504268 + 0x29B); break;
+                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0); break;
                 case 2:
                     switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2B0); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x247); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2C5); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2DA); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0); break;
                     case 0x652: case 0x653:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x2EF); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0); break;
                     case 0x59C:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x304); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0); break;
                     case 0x845:
-                        image = menuVisionResource(lbl_eu_80504268 + 0x319); break;
+                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0); break;
                     }
                     break;
                 case 11:
                     switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
-                    case 0x965: image = menuVisionResource(lbl_eu_80504268 + 0x271); break;
-                    case 0x961: image = menuVisionResource(lbl_eu_80504268 + 0x2B0); break;
-                    case 0x962: case 0x963: image = menuVisionResource(lbl_eu_80504268 + 0x247); break;
-                    case 0x964: image = menuVisionResource(lbl_eu_80504268 + 0x2C5); break;
-                    case 0x524: case 0x525: image = menuVisionResource(lbl_eu_80504268 + 0x32E); break;
-                    case 0x905: image = menuVisionResource(lbl_eu_80504268 + 0x343); break;
-                    case 0x9C9: image = menuVisionResource(lbl_eu_80504268 + 0x358); break;
-                    case 0x969: case 0x96A: case 0x96C: image = menuVisionResource(lbl_eu_80504268 + 0x36D); break;
-                    case 0x96B: image = menuVisionResource(lbl_eu_80504268 + 0x382); break;
-                    case 0x967: case 0x968: image = menuVisionResource(lbl_eu_80504268 + 0x397); break;
-                    default: image = menuVisionResource(lbl_eu_80504268 + 0x3AC); break;
+                    case 0x965: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
+                    case 0x961: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
+                    case 0x962: case 0x963: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
+                    case 0x964: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
+                    case 0x524: case 0x525: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0); break;
+                    case 0x905: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0); break;
+                    case 0x9C9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0); break;
+                    case 0x969: case 0x96A: case 0x96C: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0); break;
+                    case 0x96B: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0); break;
+                    case 0x967: case 0x968: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0); break;
+                    default: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0); break;
                     }
                     break;
                 }
@@ -721,63 +878,60 @@ void driveVisionUpdate(int flags) {
                     actor = menuVisionActorBase(actor);
                 }
                 switch (static_cast<cf::CVisionObjV*>(actor)->field_3F28) {
-                case 1: image = menuVisionResource(lbl_eu_80504268 + 0x44E); break;
-                case 2: image = menuVisionResource(lbl_eu_80504268 + 0x462); break;
-                case 3: image = menuVisionResource(lbl_eu_80504268 + 0x476); break;
-                case 4: image = menuVisionResource(lbl_eu_80504268 + 0x48A); break;
-                case 5: image = menuVisionResource(lbl_eu_80504268 + 0x49E); break;
-                case 6: image = menuVisionResource(lbl_eu_80504268 + 0x4B2); break;
-                case 7: image = menuVisionResource(lbl_eu_80504268 + 0x4C6); break;
-                case 8: image = menuVisionResource(lbl_eu_80504268 + 0x4DA); break;
-                case 9: image = menuVisionResource(lbl_eu_80504268 + 0x4EE); break;
-                case 10: image = menuVisionResource(lbl_eu_80504268 + 0x502); break;
-                case 11: image = menuVisionResource(lbl_eu_80504268 + 0x516); break;
+                case 1: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc01.tpl", 0); break;
+                case 2: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc02.tpl", 0); break;
+                case 3: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc03.tpl", 0); break;
+                case 4: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc04.tpl", 0); break;
+                case 5: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc05.tpl", 0); break;
+                case 6: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc06.tpl", 0); break;
+                case 7: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc07.tpl", 0); break;
+                case 8: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc08.tpl", 0); break;
+                case 9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc09.tpl", 0); break;
+                case 10: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc10.tpl", 0); break;
+                case 11: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc11.tpl", 0); break;
                 }
             }
         }
-        menuVisionSetImage(entry, lbl_eu_80504268 + 0x42A, image);
+        {
+            nw4r::lyt::Pane* pane = entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
+            menuVisionSetVisible(pane, false);
+            if (image != 0) {
+                PaneSetTexPaletteByName(entry.mLayout, "pic_targeticon", (TPLPalette*)image);
+                menuVisionSetVisible(pane, true);
+            }
+        }
         menuVisionBegin(entry);
     }
 
     if (flags & 8) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[3];
-        nw4r::lyt::Pane* status = entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x52A, true);
-        nw4r::lyt::Pane* statusAlt = entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x537, true);
-        nw4r::lyt::Pane* panic = entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x546, true);
-        entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true)->SetVisible(false);
-        entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x550, true)->SetVisible(false);
-        entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x55D, true)->SetVisible(false);
+        nw4r::lyt::Pane* status = entry.mLayout->GetRootPane()->FindPaneByName("pic_status_b", true);
+        nw4r::lyt::Pane* statusAlt = entry.mLayout->GetRootPane()->FindPaneByName("pic_status_b01", true);
+        nw4r::lyt::Pane* panic = entry.mLayout->GetRootPane()->FindPaneByName("pic_panic", true);
+        entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(false);
+        entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(false);
+        entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(false);
         status->SetVisible(false);
         statusAlt->SetVisible(false);
         panic->SetVisible(false);
 
         if (battle->field_824 & 0x20000) {
-            entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x550, true)->SetVisible(true);
+            entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
-            entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true)->SetVisible(true);
+            entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
             if ((battle->unk10.mFlagsArray[0].flags & 1) || (battle->unk10.mFlagsArray[1].flags & 0x100) || battle->getSummedInt() > 0) {
                 setLayoutTextBoxNumber(
-                    entry.mLayout, lbl_eu_80504268 + 0x1FB, battle->getSummedInt());
-                nw4r::math::VEC2 scale;
-                scale.x = 0.63f;
-                scale.y = 0.63f;
-                nw4r::lyt::Pane* pane =
-                    entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true);
-                pane->SetScale(scale);
+                    entry.mLayout, "txt_damage_g", battle->getSummedInt());
+                entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));
             } else {
-                char* text = BdatTouchStringCell(lbl_eu_80504268 + 0x56B, lbl_eu_80504268 + 0x576, 11);
-                LayoutSetTextBoxFmtValue(entry.mLayout, lbl_eu_80504268 + 0x1FB, text, 0);
-                nw4r::math::VEC2 scale;
-                scale.x = lbl_eu_80667DC4;
-                scale.y = lbl_eu_80667DC4;
-                nw4r::lyt::Pane* pane =
-                    entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1FB, true);
-                pane->SetScale(scale);
+                char* text = BdatTouchStringCell("MNU_battle", "name", 11);
+                LayoutSetTextBoxFmtValue(entry.mLayout, "txt_damage_g", text, 0);
+                entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
             }
 
-            VisionQuad first = visionTevColorDefaultFirst;
-            VisionQuad second = visionTevColorDefaultSecond;
+            GXColorS10 first = visionTevColorDefaultFirst;
+            GXColorS10 second = visionTevColorDefaultSecond;
             u32 color1 = visionPaneColorNeutralFirst;
             u32 color2 = visionPaneColorNeutralSecond;
             void* actor = findObjectById(battle->field_00);
@@ -787,11 +941,11 @@ void driveVisionUpdate(int flags) {
             if (actor == 0) {
                 return;
             }
-            MenuVisionActorInfo* info = menuVisionActorInfo(actor);
+            cf::CAttackParam* info = menuVisionActorInfo(actor);
             if (info == 0) {
                 return;
             }
-            switch ((int)info->mode42) {
+            switch ((int)info->unk42) {
             case MENU_VISION_MODE42_1:
                 menuVisionCopyQuad(first, visionTevColorMode42OneFirst);
                 menuVisionCopyQuad(second, visionTevColorMode42OneSecond);
@@ -805,7 +959,7 @@ void driveVisionUpdate(int flags) {
                 color2 = visionPaneColorMode42TenAltSecond;
                 break;
             default:
-                switch ((int)info->mode3C) {
+                switch ((int)info->unk3C) {
                 case MENU_VISION_MODE3C_1:
                     menuVisionCopyQuad(first, visionTevColorMode3C1First);
                     menuVisionCopyQuad(second, visionTevColorMode3C1Second);
@@ -821,16 +975,15 @@ void driveVisionUpdate(int flags) {
                 }
                 break;
             }
-            PaneSetColorFieldPair(entry.mLayout, lbl_eu_80504268 + 0x1FB, color1, color2);
-            PaneMatSetTevColorsByName(entry.mLayout, lbl_eu_80504268 + 0x1FB, (const GXColorS10*)&first, (const GXColorS10*)&second);
+            PaneSetColorFieldPair(entry.mLayout, "txt_damage_g", color1, color2);
+            PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", (const GXColorS10*)&first, (const GXColorS10*)&second);
 
             u32 current = battle->field_828[0];
             u32 previous = battle->field_828[1];
             if (current == previous) {
                 previous = 0;
             }
-            u8 ids[4];
-            *(u32*)ids = lbl_eu_80667DD0;
+            u8 ids[4] = {0x0F, 0x09, 0x10, 0x12};
             bool known = false;
             if (previous == ids[0]) {
                 known = true;
@@ -841,75 +994,56 @@ void driveVisionUpdate(int flags) {
             } else if (previous == ids[3]) {
                 known = true;
             }
-            u32 tagHi = 0x74690000;
             if (known) {
                 if (previous != 0) {
-                    const char** src = visionKnownStatusIconNames;
-                    const char* images[4];
-                    const char* w0 = *src++;
-                    images[0] = w0;
-                    const char** imageList = images;
-                    images[1] = src[0];
-                    u8* idList = ids;
-                    images[2] = src[1];
-                    unsigned int i = 0;
-                    images[3] = src[2];
-                    do {
-                        if (previous == idList[(u8)i]) {
-                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(tagHi + 0x6d67, imageList[(u8)i], 0);
+                    const char* images[4] = {"mf71_btl00_pnmk00.tpl", "mf71_btl00_pnmk01.tpl",
+                                             "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
+                    for (u8 i = 0; i < 4; i++) {
+                        if (previous == ids[i]) {
+                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0);
                             if (image != 0) {
                                 PaneSetTexPalette(panic, (TPLPalette*)image);
                                 panic->SetVisible(true);
+                                break;
                             }
-                            break;
                         }
-                        i++;
-                    } while (i < 4);
+                    }
                     if (!panic->IsVisible()) {
-                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_80504268 + 0x57B, previous);
+                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", previous);
                         if (id != 0) {
                             menuVisionReplacePaneImage(status, menuVisionResource(MakeTplNameSysFile(id)));
                         }
                     }
                 }
                 if (current != 0) {
-                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_80504268 + 0x57B, current);
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", current);
                     if (id != 0) {
                         menuVisionReplacePaneImage(statusAlt, menuVisionResource(MakeTplNameSysFile(id)));
                     }
                 }
             } else {
                 if (current != 0) {
-                    const char** src = visionOtherStatusIconNames;
-                    const char* images[4];
-                    const char* w0 = *src++;
-                    images[0] = w0;
-                    const char** imageList = images;
-                    images[1] = src[0];
-                    u8* idList = ids;
-                    images[2] = src[1];
-                    unsigned int i = 0;
-                    images[3] = src[2];
-                    do {
-                        if (current == idList[(u8)i]) {
-                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(tagHi + 0x6d67, imageList[(u8)i], 0);
+                    const char* images[4] = {"mf71_btl00_pnmk00.tpl", "mf71_btl00_pnmk01.tpl",
+                                             "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
+                    for (u8 i = 0; i < 4; i++) {
+                        if (current == ids[i]) {
+                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0);
                             if (image != 0) {
                                 PaneSetTexPalette(panic, (TPLPalette*)image);
                                 panic->SetVisible(true);
+                                break;
                             }
-                            break;
                         }
-                        i++;
-                    } while (i < 4);
+                    }
                     if (!panic->IsVisible()) {
-                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_80504268 + 0x57B, current);
+                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", current);
                         if (id != 0) {
                             menuVisionReplacePaneImage(status, menuVisionResource(MakeTplNameSysFile(id)));
                         }
                     }
                 }
                 if (previous != 0) {
-                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_80504268 + 0x57B, previous);
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", previous);
                     if (id != 0) {
                         menuVisionReplacePaneImage(statusAlt, menuVisionResource(MakeTplNameSysFile(id)));
                     }
@@ -922,7 +1056,7 @@ void driveVisionUpdate(int flags) {
                     target = menuVisionActorBase(target);
                 }
                 if (target != 0 && (battle->field_824 & 0x400)) {
-                    menuVisionSetVisible(entry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x55D, true), true);
+                    entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(true);
                 }
             }
         }
@@ -939,20 +1073,18 @@ void driveVisionUpdate(int flags) {
             value = 0;
         }
         setLayoutTextBoxNumber(
-            entry.mLayout, lbl_eu_80504268 + 0x208, value);
+            entry.mLayout, "txt_time_num", value);
         menuVisionBeginSilent(entry);
 
         CMenuVisionEntry& barEntry = menu->mEntries[4];
-        nw4r::lyt::Pane* bar = barEntry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
+        nw4r::lyt::Pane* bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
         nw4r::lyt::Size size = bar->GetSize();
         size.width = 298.0f * battle->getRatio();
-        bar = barEntry.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
+        bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
         bar->SetSize(size);
         menuVisionBegin(barEntry);
     }
 }
-
-// Static initializer: seed the ten .sbss colour quads above.
 
 #pragma pop
 
@@ -967,7 +1099,6 @@ void resetVisionSlots(int sel) {
         return;
     }
 
-    const f32 startFrame = 0.0f;
     for (u8 i = 0; i < 6; i++) {
         CMenuVisionEntry& e = sVisionMenuInstance->mEntries[i];
         if (e.mState == 0) {
@@ -985,245 +1116,9 @@ void resetVisionSlots(int sel) {
         e.mLayout->SetAnimationEnable(e.mAnim2, false);
         e.mLayout->SetAnimationEnable(e.mAnim3, false);
         e.mLayout->SetAnimationEnable(e.mAnim4, true);
-        e.mAnim4->SetFrame(startFrame);
+        e.mAnim4->SetFrame(0.0f);
         e.mState = 4;
     }
-}
-
-// Mangled linker names used by adjustor thunks below
-extern "C" void* __dt__11CMenuVisionFv(void* obj, int flags);
-extern "C" void cbRenderBefore__11CMenuVisionFP4CScn(void* obj);
-
-void fwdVisionDtor58(void* cb58) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)cb58 - 0x58); }
-
-void fwdVisionCbRender5C(void* cb5c) { ((void(*)(void*))cbRenderBefore__11CMenuVisionFP4CScn)((char*)cb5c - 0x5c); }
-
-void fwdVisionDtor5C(void* cb5c) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)cb5c - 0x5c); }
-
-// Static initializer: seed the ten .sbss colour quads above.
-void sinit_801AFCE8() {
-    // Component order matches retail's register allocation.
-    // Component order [3],[2],[1],[0] matches retail's register allocation.
-    visionTevColorDefaultFirst.values[3] = 0;
-    visionTevColorDefaultFirst.values[2] = 0x8a;
-    visionTevColorDefaultFirst.values[1] = 0x73;
-    visionTevColorDefaultFirst.values[0] = 0x3c;
-    visionTevColorDefaultSecond.values[3] = 0xff;
-    visionTevColorDefaultSecond.values[2] = 0xfa;
-    visionTevColorDefaultSecond.values[1] = 0xf0;
-    visionTevColorDefaultSecond.values[0] = 0xf0;
-    visionTevColorMode3C23First.values[3] = 0;
-    visionTevColorMode3C23First.values[2] = 0xd2;
-    visionTevColorMode3C23First.values[1] = 0x14;
-    visionTevColorMode3C23First.values[0] = 0x40;
-    visionTevColorMode3C23Second.values[3] = 0xff;
-    visionTevColorMode3C23Second.values[2] = 0xff;
-    visionTevColorMode3C23Second.values[1] = 0xff;
-    visionTevColorMode3C23Second.values[0] = 0xff;
-    visionTevColorMode3C1First.values[3] = 0;
-    visionTevColorMode3C1First.values[2] = 0x1d;
-    visionTevColorMode3C1First.values[1] = 0x2d;
-    visionTevColorMode3C1First.values[0] = 0xd4;
-    visionTevColorMode3C1Second.values[3] = 0xff;
-    visionTevColorMode3C1Second.values[2] = 0xff;
-    visionTevColorMode3C1Second.values[1] = 0xff;
-    visionTevColorMode3C1Second.values[0] = 0xff;
-    visionTevColorMode42TenFirst.values[3] = 0;
-    visionTevColorMode42TenFirst.values[2] = 0x10;
-    visionTevColorMode42TenFirst.values[1] = 0x9f;
-    visionTevColorMode42TenFirst.values[0] = 0x10;
-    visionTevColorMode42TenSecond.values[3] = 0xff;
-    visionTevColorMode42TenSecond.values[2] = 0xff;
-    visionTevColorMode42TenSecond.values[1] = 0xff;
-    visionTevColorMode42TenSecond.values[0] = 0xff;
-    visionTevColorMode42OneFirst.values[3] = 0;
-    visionTevColorMode42OneFirst.values[2] = 0xf;
-    visionTevColorMode42OneFirst.values[1] = 0xf;
-    visionTevColorMode42OneFirst.values[0] = 0xf;
-    visionTevColorMode42OneSecond.values[3] = 0xff;
-    visionTevColorMode42OneSecond.values[2] = 0xff;
-    visionTevColorMode42OneSecond.values[1] = 0xff;
-    visionTevColorMode42OneSecond.values[0] = 0xff;
-}
-
-// --- CMenuVision::Move ---
-void CMenuVision::Move() {
-    // Early-out guards: game paused, UI-suppression bits, or no active entry.
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
-        return;
-    }
-    if (!IsMenuState621F0()) {
-        return;
-    }
-    if (gmGameFlags & 0x2000000) {
-        return;
-    }
-
-    // Scan the 6 slots for any entry currently animating (mState != 0).
-    bool noActive = true;
-    for (u8 i = 0; i < 6; i++) {
-        if (mEntries[i].mState != 0) {
-            noActive = false;
-            break;
-        }
-    }
-    if (noActive) {
-        return;
-    }
-
-    cf::CVisionSub* bmObj;
-    for (u8 i = 0; i < 6; i++) {
-        CMenuVisionEntry* e = &mEntries[i];
-
-        switch (e->mState) {
-        case 1:
-            // Intro anim (mAnim1) finished -> switch to the sustain phase.
-            if (advanceAnimTransform(e->mAnim1, lbl_eu_80667DC4)) {
-                e->mState = 2;
-            }
-            break;
-
-        case 2: {
-            bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-            if (bmObj != NULL) {
-                // While the HP-bar pane is visible, track the target position.
-                nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x195, true);
-                if (pane1->IsVisible()) {
-                    nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
-                    nw4r::lyt::Size size = posPane->GetSize();
-                    size.width = 298.0f * bmObj->getRatio();
-                    posPane = e->mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x215, true);
-                    posPane->SetSize(size);
-                }
-            } else {
-                // Battle ended: stop every anim except mAnim2 and play it from 0.
-                e->mLayout->SetAnimationEnable(e->mAnim3, false);
-                e->mLayout->SetAnimationEnable(e->mAnim4, false);
-                e->mLayout->SetAnimationEnable(e->mAnim5, false);
-                e->mLayout->SetAnimationEnable(e->mAnim6, false);
-                e->mLayout->SetAnimationEnable(e->mAnim7, false);
-                e->mLayout->SetAnimationEnable(e->mAnim8, false);
-                e->mLayout->SetAnimationEnable(e->mAnim1, false);
-                e->mLayout->SetAnimationEnable(e->mAnim2, true);
-                e->mAnim2->SetFrame(0.0f);
-                e->mState = 3;
-            }
-            break;
-        }
-
-        case 3:
-            // mAnim2 finished -> idle.
-            if (advanceAnimTransform(e->mAnim2, lbl_eu_80667DC4)) {
-                e->mState = 0;
-            }
-            break;
-
-        case 4:
-            // mAnim4 finished -> idle.
-            if (advanceAnimTransform(e->mAnim4, lbl_eu_80667DC4)) {
-                e->mState = 0;
-            }
-            break;
-
-        case 5:
-            tickVisionExpiry(this, e);
-            break;
-        }
-
-        e->mLayout->Animate(0);
-    }
-}
-
-// --- CMenuVision::Init ---
-void CMenuVision::Init() {
-    char* strBase = lbl_eu_80504268;
-    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mLayoutMem.createRegion(handle, 0x2C000, strBase, 0);
-
-    Class_8045F858 regionGuard(&mLayoutMem);
-
-    // Copy 6 pane-name pointers from visionPaneNameTable to local array
-    u32 paneNames[6];
-    u32* namePtr = visionPaneNameTable;
-    paneNames[0] = *namePtr++;
-    paneNames[1] = namePtr[0];
-    paneNames[2] = namePtr[1];
-    paneNames[3] = namePtr[2];
-    paneNames[4] = namePtr[3];
-    paneNames[5] = namePtr[4];
-
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
-
-    for (u8 i = 0; i < 6; i++) {
-        CMenuVisionEntry& e = mEntries[i];
-
-        buildLayout(&e.mLayout, accessor, lbl_eu_80504268 + 0xb);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim1, accessor, lbl_eu_80504268 + 0x2b);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim2, accessor, lbl_eu_80504268 + 0x4e);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim3, accessor, lbl_eu_80504268 + 0x72);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim4, accessor, lbl_eu_80504268 + 0x9a);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim5, accessor, lbl_eu_80504268 + 0xc5);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim6, accessor, lbl_eu_80504268 + 0xef);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim7, accessor, lbl_eu_80504268 + 0x119);
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim8, accessor, lbl_eu_80504268 + 0x13f);
-
-        // Disable anims 2-8, enable anim1, reset to frame 0
-        e.mLayout->SetAnimationEnable(e.mAnim2, false);
-        e.mLayout->SetAnimationEnable(e.mAnim3, false);
-        e.mLayout->SetAnimationEnable(e.mAnim4, false);
-        e.mLayout->SetAnimationEnable(e.mAnim5, false);
-        e.mLayout->SetAnimationEnable(e.mAnim6, false);
-        e.mLayout->SetAnimationEnable(e.mAnim7, false);
-        e.mLayout->SetAnimationEnable(e.mAnim8, false);
-        e.mLayout->SetAnimationEnable(e.mAnim1, true);
-        e.mAnim1->SetFrame(0.0f);
-        e.mLayout->Animate(0);
-
-        // Hide 6 standard panes.
-        nw4r::lyt::Pane* p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x169, true);
-        p->SetVisible(false);
-        p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x174, true);
-        p->SetVisible(false);
-        p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x17f, true);
-        p->SetVisible(false);
-        p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x18a, true);
-        p->SetVisible(false);
-        p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x195, true);
-        p->SetVisible(false);
-        p = e.mLayout->GetRootPane()->FindPaneByName(lbl_eu_80504268 + 0x1a2, true);
-        p->SetVisible(false);
-
-        // Show the entry-specific pane (retail clears bit 0 first, then sets it)
-        p = e.mLayout->GetRootPane()->FindPaneByName((const char*)paneNames[i], true);
-        p->SetVisible(true);
-
-        // Per-index special setup
-        if (i == 1) {
-            IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-                getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1));
-            u32 fontVal = reinterpret_cast<u32>(fontObj->getFont());
-
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1ab, fontVal);
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1b8, fontVal);
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1c5, fontVal);
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1d2, fontVal);
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1df, fontVal);
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1ed, fontVal);
-        } else if (i == 3) {
-            u32 val = (u32)getPackedFont();
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x1fb, val);
-        } else if (i == 5) {
-            u32 val = (u32)getPackedFont();
-            setLayoutTextBoxFont(e.mLayout, lbl_eu_80504268 + 0x208, val);
-        }
-    }
-
-    // Register render-before callback (null-safe IScnRender subobject at +0x5C)
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        cb = &static_cast<IScnRender&>(*this);
-    }
-    mScn->addRenderCB(cb, 0xF, 0);
 }
 
 // State-5 per-frame update: counts down the slot timer; once it lapses and
@@ -1231,19 +1126,19 @@ void CMenuVision::Init() {
 // first visible status pane, records the matching effect id, and latches the
 // slot's field_0x28 so the update runs only once.
 void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
-    entry->mTimer -= lbl_eu_80667DC4;
+    entry->mTimer -= 1.0f;
     if (entry->mTimer >= 0.0f) {
         return;
     }
     // Cue-frame jingle once the timer lapses to the exact cue value.
-    if (!(lbl_eu_80667DD8 == entry->mTimer)) {
+    if (!(-1.0f == entry->mTimer)) {
     } else {
         playUISound(0x1c4);
     }
-    if (advanceAnimTransform(entry->mAnim7, lbl_eu_80667DC4)) {
+    if (advanceAnimTransform(entry->mAnim7, 1.0f)) {
         entry->mState = 0;
     }
-    if (!(entry->mAnim7->GetFrame() >= lbl_eu_80667DDC)) {
+    if (!(entry->mAnim7->GetFrame() >= 3.0f)) {
         return;
     }
     if (entry->field_0x28 != 0) {
@@ -1254,27 +1149,27 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     int index = -1;
     int kind = 0;
     nw4r::lyt::Pane* pane;
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x169, true);
+    pane = root->FindPaneByName("nul_enemmy", true);
     if (pane->IsVisible()) {
         index = 0; kind = 4;
     } else {
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x174, true);
+    pane = root->FindPaneByName("nul_action", true);
     if (pane->IsVisible()) {
         index = 1; kind = 5;
     } else {
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x17f, true);
+    pane = root->FindPaneByName("nul_target", true);
     if (pane->IsVisible()) {
         index = 2; kind = 6;
     } else {
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x18a, true);
+    pane = root->FindPaneByName("nul_damage", true);
     if (pane->IsVisible()) {
         index = 3; kind = 7;
     } else {
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x195, true);
+    pane = root->FindPaneByName("nul_timegage", true);
     if (pane->IsVisible()) {
         index = 4; kind = 8;
     } else {
-    pane = root->FindPaneByName(lbl_eu_80504268 + 0x1a2, true);
+    pane = root->FindPaneByName("nul_time", true);
     if (pane->IsVisible()) {
         index = 5; kind = 9;
     }
@@ -1282,7 +1177,6 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     if (index < 0) {
         return;
     }
-    u32 eff = (u32)cf::CfGameManager::createNpcActor(kind);
-    lbl_eu_80575858[index] = eff;
+    sVisionBreakEffects[index] = cf::CfGameManager::createNpcActor(kind);
     entry->field_0x28 = 1;
 }

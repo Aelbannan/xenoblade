@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3925 |
-| extern "C" declarations (non-lbl_*, imports) | 1200 |
+| extern "C" (total lines) | 3905 |
+| extern "C" declarations (non-lbl_*, imports) | 1198 |
 | extern "C" definitions (forced names) | 842 |
 | `self`/register-style params | 1045 |
-| `void*` (params + locals) | 3023 |
-| raw pointer offset arithmetic | 675 |
+| `void*` (params + locals) | 3017 |
+| raw pointer offset arithmetic | 668 |
 | deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
@@ -50,9 +50,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5480 | 896800 |
-| accepted but dirty | 2107 | 444760 |
-| accepted, body unlocated | 5592 | 726324 |
+| **clean** | 5480 | 896928 |
+| accepted but dirty | 2106 | 444348 |
+| accepted, body unlocated | 5593 | 726608 |
 
 - Clean TUs (every target clean): **75** / 674
 
@@ -60,13 +60,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 858 |
+| void* | 857 |
 | extC-def | 606 |
 | reint-cast | 500 |
 | self | 224 |
 | pseudo-member | 177 |
 | goto | 141 |
-| extC-decl | 137 |
+| extC-decl | 136 |
 | ptr-arith | 92 |
 | deref-arith | 21 |
 | asm | 17 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1452  |  inside accepted functions: **324**  |  unmatched: 1128
+- expression sites: 1448  |  inside accepted functions: **321**  |  unmatched: 1127
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 538 | 152 |
+| `cast_byte_ptr_arith` | 535 | 149 |
 | `ptr_offset_deref` | 337 | 66 |
-| `cast_byte_offset_deref` | 225 | 33 |
+| `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 175 | 34 |
 | `subscript_on_cast` | 163 | 30 |
 | `cast_int_arith` | 14 | 9 |
@@ -590,7 +590,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/menu/CMenuTutorial.cpp | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuTutorialList.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuUpdate.cpp | 1 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuVision.cpp | 3 | 1 | 0 | 26 | 7 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 3 |
+| src/kyoshin/menu/CMenuVision.cpp | 1 | 1 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/code_80187F14.cpp | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 0 | 6 | 6 | 1 | 0 | 0 | 0 | 3 | 61 | 0 | 0 | 0 | 5 | 1 |
@@ -6580,16 +6580,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuVision.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "pseudo_member": 0,
-  "ptr_arith": 7,
-  "ptr_sites": 4,
-  "ptr_sites_accepted": 3,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
-  "void_ptr": 26
+  "void_ptr": 20
  },
  "src/kyoshin/menu/CMenuZeal.cpp": {
   "asm_insn_shim": 0,

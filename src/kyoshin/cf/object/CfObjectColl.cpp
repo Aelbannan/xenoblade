@@ -504,27 +504,13 @@ void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll) {
     ml::CVec3::add(*out, step, coll->mLerpStart);
 }
 
-// Sum of the coll object's two stored vectors; written as an inlinable
-// by-value helper so MWCC materializes the intermediate copy like retail.
-static ml::CVec3 CollVecSum(cf::CfObjectColl* coll) {
-    ml::CVec3 out;
-    ml::CVec3::add(out, coll->mSegStart, coll->mSegEnd);
-    return out;
-}
-
 // State 3 fetches the current vector through slot 0xAC; otherwise the result
 // is the scaled sum of the two stored vectors (0xA0 / 0xAC).
-// Residual (open-item): shape, size (232B) and relocs fully match; only the
-// three PS-kernel base registers are cyclically rotated vs retail
-// (add-pOut/scale-pIn/scale-pOut: decomp r5/r7/r6 vs retail r6/r5/r7).
-// Every source lever tried (operator+ vs add()/scale() statics, by-value
-// helpers, named vs anonymous temps, decl-order permutations) either elides
-// the mid set() copy or leaves the rotation unchanged.
 extern "C" void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
     if ((int)coll->field_0x98 == 3) {
         out->set(*coll->CfObject_getPosVector());
     } else {
-        out->set(CollVecSum(coll) * 0.5f);
+        out->set((coll->mSegStart + coll->mSegEnd) * 0.5f);
     }
 }
 

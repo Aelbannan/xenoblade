@@ -15,9 +15,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 1203 |
 | extern "C" definitions (forced names) | 841 |
 | `self`/register-style params | 1044 |
-| `void*` (params + locals) | 3056 |
+| `void*` (params + locals) | 3055 |
 | raw pointer offset arithmetic | 683 |
-| deref-through-cast arithmetic | 138 |
+| deref-through-cast arithmetic | 137 |
 | inline asm / `register` | 116 |
 | rN-named params | 16 |
 | goto | 2117 |
@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804A7878.cpp | 768 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 399 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 397 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
 | src/kyoshin/code_800B06A4.cpp | 373 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
@@ -96,13 +96,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1480  |  inside accepted functions: **329**  |  unmatched: 1151
+- expression sites: 1479  |  inside accepted functions: **329**  |  unmatched: 1150
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 556 | 160 |
 | `ptr_offset_deref` | 339 | 66 |
-| `cast_byte_offset_deref` | 225 | 33 |
+| `cast_byte_offset_deref` | 224 | 33 |
 | `reinterpret_arith` | 184 | 35 |
 | `subscript_on_cast` | 162 | 26 |
 | `cast_int_arith` | 14 | 9 |
@@ -439,7 +439,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CTaskEnvironment.cpp | 2 | 2 | 1 | 5 | 2 | 2 | 0 | 0 | 8 | 4 | 44 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 26 | 4 | 5 | 0 | 0 | 2 | 0 | 351 | 0 | 0 | 0 | 83 | 7 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 2 | 0 | 0 | 25 | 4 | 4 | 0 | 0 | 2 | 0 | 351 | 0 | 0 | 0 | 82 | 7 |
 | src/kyoshin/cf/CVision.cpp | 5 | 0 | 1 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfAward.cpp | 16 | 3 | 0 | 1 | 2 | 0 | 0 | 0 | 28 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4658,17 +4658,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CTaskREvtSequence.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 5,
+  "deref_arith": 4,
   "extern_c_nonlbl_decl": 2,
   "goto_count": 2,
   "init_side_effect": 0,
   "pseudo_member": 0,
   "ptr_arith": 4,
-  "ptr_sites": 83,
+  "ptr_sites": 82,
   "ptr_sites_accepted": 7,
   "reinterpret_cast": 351,
   "schedule_pragma": 0,
-  "void_ptr": 26
+  "void_ptr": 25
  },
  "src/kyoshin/cf/CVision.cpp": {
   "asm_insn_shim": 0,

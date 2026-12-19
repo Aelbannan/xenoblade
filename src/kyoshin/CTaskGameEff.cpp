@@ -20,18 +20,15 @@ CTaskGameEff* spGameEffTask;
 
 extern u32 __ptmf_null[3];
 
-__declspec(noinline) CTaskGameEff* __ct__CTaskGameEff(CTaskGameEff* pThis, CScn* scene) {
+extern "C" __declspec(noinline) CTaskGameEff* __ct__CTaskGameEff(CTaskGameEff* pThis, CScn* scene) {
     __ct__8CProcessFv(pThis);
 
-    // Sub-object vtables, kept as locals so MWCC holds the bases in registers
-    // across the member stores.
-    char* vtbl = reinterpret_cast<char*>(const_cast<u8*>(lbl_eu_80525BFC)); // final CTaskGameEff vtable
-    u32 v54 = (u32)(vtbl + 0x24);      // 0x54 render-callback sub-vtable
-    u32 v58 = (u32)(vtbl + 0x34);      // 0x58 render-callback sub-vtable
+    // Sub-object vtables for the final CTaskGameEff vtable and its two
+    // render-callback thunks.
+    const u8* vtbl = lbl_eu_80525BFC;
+    u32 v54 = (u32)vtbl + 0x24;      // 0x54 render-callback sub-vtable
+    u32 v58 = (u32)vtbl + 0x34;      // 0x58 render-callback sub-vtable
     u32 v70 = (u32)lbl_eu_80525C90;    // CEffRenderHighPrio vtable
-    u32 v74i = (u32)lbl_eu_80525C84;   // scene-list interim vtable
-    u32 v74f = (u32)lbl_eu_80525C6C;   // scene-list final vtable
-    EffResListNode* node = &pThis->mSceneList.mStartNode;
 
     u32* p = reinterpret_cast<u32*>(pThis);
 
@@ -59,15 +56,15 @@ __declspec(noinline) CTaskGameEff* __ct__CTaskGameEff(CTaskGameEff* pThis, CScn*
     p[0x1A] = zero;                 // 0x68
     pThis->field_0x6C = time;       // 0x6C default effect time
     p[0x1C] = v70;                  // 0x70
-    p[0x1D] = v74i;                 // 0x74 (interim)
+    pThis->mSceneList.mVtable = (void*)lbl_eu_80525C84;  // 0x74 (interim)
     p[0x22] = zero;                 // 0x88 mSceneList.mList
     p[0x23] = zero;                 // 0x8C mSceneList.mCapacity
     reinterpret_cast<u8*>(pThis)[0x90] = (u8)zero;  // mSceneList.unk1C
     // Self-linked sentinel header node.
-    pThis->mSceneList.mHead = node;   // 0x78
-    node->mNext = node;               // 0x7C
-    node->mPrev = node;               // 0x80
-    p[0x1D] = v74f;                 // 0x74 (final)
+    pThis->mSceneList.mHead = &pThis->mSceneList.mStartNode;   // 0x78
+    pThis->mSceneList.mHead->mNext = pThis->mSceneList.mHead;  // 0x7C
+    pThis->mSceneList.mHead->mPrev = pThis->mSceneList.mHead;  // 0x80
+    pThis->mSceneList.mVtable = (void*)lbl_eu_80525C6C;        // 0x74 (final)
     return pThis;
 }
 

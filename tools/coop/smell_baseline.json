@@ -1390,8 +1390,8 @@
   },
   "src/kyoshin/CTaskGameEff.cpp": {
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 2,
-   "reinterpret_cast": 21,
+   "extern_c_nonlbl_def": 3,
+   "reinterpret_cast": 20,
    "self_params": 9,
    "void_ptr": 14
   },
@@ -3872,6 +3872,14 @@
    "to": 17,
    "date": "2026-12-18",
    "reason": "CfCamEventManager::classId goto-tail result blocks match retail branch layout and achieved FULL_MATCH; plain C++ control flow with four additional labels, not a codegen directive or asm workaround."
+  },
+  {
+   "tu": "src/kyoshin/CTaskGameEff.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-19",
+   "reason": "Flattened retail constructor export __ct__CTaskGameEff requires one extern \"C\" definition (same convention as __ct__CTimeLightGrp); function body is honest C++ and matches 100% FULL_MATCH."
   }
  ]
 }

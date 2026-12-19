@@ -1260,16 +1260,17 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     CScnItemModel* obj = mModel;
     if (obj == 0 || obj->mParent != gmScene) return false;
 
+    CActParamAnimGameListNode* node;
+    bool found = false;
     CActParamAnimGameListNode* head =
         (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head;
-    CActParamAnimGameListNode* node = (CActParamAnimGameListNode*)head->next;
-    bool found = false;
+    node = (CActParamAnimGameListNode*)head->next;
     while (node !=
            (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head) {
         void* item = MapFx_ResolveOwner(node->f08);
         f32 limit = ((cf::CActorParam*)item)->CActorParam_getHp();
         f32 value = ((cf::CActorParam*)item)->CActorParam_getDamageScale();
-        if (0.2f * value >= limit) {
+        if (!(0.2f * value < limit)) {
             found = true;
             break;
         }
@@ -1588,31 +1589,27 @@ bool snapActorDown(cf::CActParamAnimGame* selfV) {
         vec.x = self->field3A8;
         vec.y = self->field3AC;
         vec.z = self->field3B0;
-        f32 sinv = nw4r::math::SinFIdx(self->field444 * 40.743664f);
+        f32 sinv = nw4r::math::SinRad(self->field444);
         vec.x = vec.x + 0.1f * (-sinv);
-        f32 cosv = nw4r::math::CosFIdx(self->field444 * 40.743664f);
+        f32 cosv = nw4r::math::CosRad(self->field444);
         vec.z = vec.z + 0.1f * (-cosv);
         vec.y = vec.y + lbl_eu_80666044;
         if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, -1.0f, lbl_eu_80666040) != 0) {
             ml::CVec3 g;
             ScnRes_CopyEntryHead(&g, 0);
             if (self->field3AC - g.y <= 0.5f) {
-                f32 sinv2 = nw4r::math::SinFIdx(self->field444 * 40.743664f);
+                f32 sinv2 = nw4r::math::SinRad(self->field444);
                 self->vec514.x = self->field3A8 - sinv2;
-                f32 cosv2 = nw4r::math::CosFIdx(self->field444 * 40.743664f);
+                f32 cosv2 = nw4r::math::CosRad(self->field444);
                 self->vec514.z = self->field3B0 - cosv2;
                 self->vec514.y = g.y;
-                *(u32*)&vec.y = *(u32*)&self->vec514.y;
-                *(u32*)&vec.x = *(u32*)&self->vec514.x;
-                *(u32*)&vec.z = *(u32*)&self->vec514.z;
+                vec = self->vec514;
                 vec.y = lbl_eu_80666044 + self->field3AC;
                 if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, -1.5f, lbl_eu_80666040) != 0) {
                     ScnRes_CopyEntryHead(&g, 0);
                     self->vec514.y = g.y;
                 }
-                *(u32*)&vec.y = *(u32*)&self->field3AC;
-                *(u32*)&vec.x = *(u32*)&self->vec3A8();
-                *(u32*)&vec.z = *(u32*)&self->field3B0;
+                vec = self->vec3A8();
                 vec.y = self->vec514.y;
                 setAnimSubPos((CActParamAnim*)selfV, (const CActParamAnimData3*)&vec);
                 return true;

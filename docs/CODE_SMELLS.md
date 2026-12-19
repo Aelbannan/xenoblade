@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804A7878.cpp | 768 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 627 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 560 |
-| src/kyoshin/cf/CActParamAnimGame.cpp | 392 |
+| src/kyoshin/cf/CActParamAnimGame.cpp | 388 |
 | src/kyoshin/code_800B06A4.cpp | 373 |
 | src/kyoshin/cf/CtrlAct.cpp | 372 |
 | src/kyoshin/cf/CfRes.cpp | 368 |

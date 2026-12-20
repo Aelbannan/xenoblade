@@ -275,3 +275,69 @@ class ScalarThisCast(unittest.TestCase):
             'const char* s = "((cf::CfGameManager*)0)->stubEmptyC();";\n'
         )
         self.assertEqual(n(self.K, src), 0)
+
+
+class TestNewAuditBans(unittest.TestCase):
+    def test_pre_include_define(self):
+        cpp = '#define IWORK_EVENT_INLINE_DTOR\n#include "IWorkEvent.hpp"\n'
+        self.assertEqual(bans.count(cpp, "src/foo.cpp")["pre_include_define"], 1)
+        self.assertEqual(bans.count(cpp, "include/foo.hpp")["pre_include_define"], 0)
+        guard = '#ifndef FOO_H\n#define FOO_H\n#include "bar.h"\n#endif\n'
+        self.assertEqual(bans.count(guard)["pre_include_define"], 0)
+
+    def test_ptr_pun_deref(self):
+        src = (
+            "u32 a = *(u32*)&f;\n"
+            "*(const u32*)&lhs->unk2 = *reinterpret_cast<u32*>(&rhs->unk2);\n"
+            "u32 ok = *ptr;\n"
+        )
+        self.assertEqual(n("ptr_pun_deref", src), 3)
+
+    def test_hand_vptr_call(self):
+        src = (
+            "void* p = ((void* (*)(void*))(((void**)*(void**)obj)[0x3c / 4]))(obj);\n"
+            "((void (*)())*(u32*)&ScnResCrossCallback)();\n"
+            "((void (*)(int))namedFn)(1);\n"
+        )
+        self.assertEqual(n("hand_vptr_call", src), 2)
+
+    def test_ptr_to_int_cast(self):
+        src = (
+            "void f(CFoo* table, int x) {\n"
+            "    u32 a = (u32)&ColiBuild;\n"
+            "    u32 b = (u32)table;\n"
+            "    u32 c = reinterpret_cast<u32>(table);\n"
+            "    u32 ok = (u32)x;\n"
+            "}\n"
+        )
+        self.assertEqual(n("ptr_to_int_cast", src), 3)
+
+    def test_const_cast(self):
+        src = "char* p = const_cast<char*>(s);\n"
+        self.assertEqual(n("const_cast", src), 1)
+
+    def test_kyoshin_audit_bans(self):
+        src = (
+            'extern "C" int sprintf(char*, const char*, ...);\n'
+            '#undef FC0\n'
+            'void CFoo::bar() {\n'
+            '    memset(this, 0, 0x20);\n'
+            '    step = step;\n'
+            '    p->parent = parent;\n'
+            '    pane->~Pane();\n'
+            '    char* s = (char*)"hello";\n'
+            '    const char* jp = "\\x83\\x47";\n'
+            '    delete (void*)p;\n'
+            '}\n'
+        )
+        c = bans.count(src, "src/kyoshin/foo.cpp")
+        self.assertEqual(c["hand_libc_extern"], 1)
+        self.assertEqual(c["cpp_undef"], 1)
+        self.assertEqual(c["memset_this"], 1)
+        self.assertEqual(c["self_assign"], 1)
+        self.assertEqual(c["manual_dtor_call"], 1)
+        self.assertEqual(c["char_literal_cast"], 1)
+        self.assertEqual(c["raw_hex_escape_str"], 1)
+        self.assertEqual(c["delete_void_ptr"], 1)
+        # cpp_undef is zeroed on headers
+        self.assertEqual(bans.count("#undef FOO\n", "include/foo.hpp")["cpp_undef"], 0)

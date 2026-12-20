@@ -18,6 +18,25 @@ BANS: dict[str, re.Pattern[str]] = {
     "pragma": re.compile(r"^[ \t]*#[ \t]*pragma[ \t]+(?!once\b)\w+", re.M),
     "line_directive": re.compile(r"^[ \t]*#[ \t]*line\b", re.M),
     "uintptr": re.compile(r"\buintptr_t\b"),
+    "const_cast": re.compile(r"\bconst_cast\s*<"),
+    # inline strict-aliasing pointer-cast type-punning: `*(u32*)&f`, `*reinterpret_cast<u32*>(&x)`
+    "ptr_pun_deref": re.compile(
+        r"\*\s*(?:\(\s*(?:const\s+)?(?:volatile\s+)?(?:u8|s8|u16|s16|u32|s32|u64|s64|"
+        r"f32|f64|float|double|int|unsigned(?:\s+int)?|short|long|char|void\s*\*)\s*\*\s*\)\s*&\s*[A-Za-z_]"
+        r"|reinterpret_cast\s*<\s*(?:const\s+)?(?:volatile\s+)?(?:u8|s8|u16|s16|u32|s32|u64|s64|"
+        r"f32|f64|float|double|int|unsigned(?:\s+int)?|short|long|char|void\s*\*)\s*\*\s*>\s*\(\s*&\s*[A-Za-z_])"),
+    # manual vtable / indirect function-pointer call through a cast:
+    # `((void* (*)(void*))(((void**)*(void**)p)[0x3c / 4]))(p)` or `((void (*)())*(u32*)&cb)()`
+    "hand_vptr_call": re.compile(
+        r"\(\s*\(\s*[A-Za-z_][^()\n]*\(\s*\*\s*\)\s*\([^()\n]*\)\s*\)\s*[^;\n]*(?:\[|\*\s*\()"),
+    # `memset(this, ...)` / `std::memset(this, ...)` (vptr-clobbering / raw-memory init hazard)
+    "memset_this": re.compile(r"\bmemset\s*\(\s*this\b"),
+    # manual destructor call: `marker->~Pane()`
+    "manual_dtor_call": re.compile(r"->\s*~[A-Za-z_]\w*\s*\("),
+    # true self-assignment no-op at statement start (`step = step;`, not `p->x = x;`)
+    "self_assign": re.compile(r"(?m)^[ \t]+([A-Za-z_]\w*)\s*=\s*\1\s*;"),
+    # `delete (void*)p;` (undefined behavior in C++)
+    "delete_void_ptr": re.compile(r"\bdelete\s*\(\s*void\s*\*\s*\)"),
     "intrinsic": re.compile(
         r"\b__(?:lwbrx|lhbrx|stwbrx|sthbrx|sync|isync|eieio|mftb|cntlzw|rlwinm|rlwimi|"
         r"fnabs|frsqrte|fres|fsel|dcbz|dcbf|dcbst|dcbi|dcbt|icbi|mfspr|mtspr|mfmsr|mtmsr)\s*\("),
@@ -531,6 +550,92 @@ def pseudo_member_applies(path: str | None) -> bool:
     return p.startswith(_PM_PROJECT_ROOTS) and p.endswith(_PM_CXX_SUFFIXES) and not p.endswith(".ctx.c")
 
 
+# Pre-#include `#define` in a `.cpp` file (e.g. `#define IWORK_EVENT_INLINE_DTOR`)
+# that mutates shared-header semantics per TU (ODR hazard).
+_FIRST_INCLUDE = re.compile(r"(?m)^[ \t]*#[ \t]*include\b")
+_DEFINE_LINE = re.compile(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)")
+_IFNDEF_GUARD = re.compile(r"(?m)^[ \t]*#[ \t]*ifndef[ \t]+([A-Za-z_]\w*)[ \t]*\r?\n[ \t]*#[ \t]*define[ \t]+\1\b")
+
+
+def pre_include_define_applies(path: str | None) -> bool:
+    """Applies to C++ source TUs (not headers, which have include guards)."""
+    if path is None:
+        return True
+    p = str(path).replace("\\", "/")
+    return p.endswith((".cpp", ".cc", ".cp")) and not p.endswith(".ctx.c")
+
+
+def _pre_include_define(code: str) -> int:
+    m_inc = _FIRST_INCLUDE.search(code)
+    if not m_inc:
+        return 0
+    head = code[:m_inc.start()]
+    guards = {m.group(1) for m in _IFNDEF_GUARD.finditer(head)}
+    return sum(1 for m in _DEFINE_LINE.finditer(head) if m.group(1) not in guards)
+
+
+def pre_include_define_count(text: str) -> int:
+    """``pre_include_define`` hits in raw *text* (masks comments/strings itself)."""
+    return _pre_include_define(mask(text))
+
+
+# Pointer-to-integer casts using `u32`/`s32`/`int`/`long` (bypassing the `uintptr_t` ban):
+#   `(u32)&ColiBuildXformTranslate`, `reinterpret_cast<u32>(ptr)`, `(u32)table` (when `table` is a pointer).
+_INT_CAST_TY = r"(?:u32|s32|int|unsigned(?:\s+int)?|long|unsigned\s+long)"
+_ADDR_TO_INT_CAST = re.compile(r"\(\s*" + _INT_CAST_TY + r"\s*\)\s*&\s*[A-Za-z_]")
+_REINT_TO_INT_CAST = re.compile(r"\breinterpret_cast\s*<\s*" + _INT_CAST_TY + r"\s*>\s*\(")
+_IDENT_TO_INT_CAST = re.compile(r"\(\s*" + _INT_CAST_TY + r"\s*\)\s*([A-Za-z_]\w*)\b(?!\s*(?:\(|->|\.|\[))")
+
+
+def _ptr_to_int_cast(code: str) -> int:
+    hits = len(_ADDR_TO_INT_CAST.findall(code)) + len(_REINT_TO_INT_CAST.findall(code))
+    cands = list(_IDENT_TO_INT_CAST.finditer(code))
+    if not cands:
+        return hits
+    scalar_names = {m.group(1) for m in _SCALAR_DECL.finditer(code)}
+    ptr_names = {m.group(1) for m in _PTR_DECL.finditer(code)}
+    for m in cands:
+        nm = m.group(1)
+        if nm in ptr_names and nm not in scalar_names:
+            hits += 1
+    return hits
+
+
+def ptr_to_int_cast_count(text: str) -> int:
+    """``ptr_to_int_cast`` hits in raw *text* (masks comments/strings itself)."""
+    return _ptr_to_int_cast(mask(text))
+
+
+# Comment-stripped (strings-intact) counters:
+_CHAR_LITERAL_CAST = re.compile(r'\(\s*char\s*\*\s*\)\s*"')
+_CPP_UNDEF = re.compile(r"(?m)^[ \t]*#[ \t]*undef[ \t]+\w+")
+_HAND_LIBC_EXTERN = re.compile(
+    r'(?m)^[ \t]*extern[ \t]+"C"[ \t]+[^\n;]*\b(?:sprintf|snprintf|vsprintf|vsnprintf|'
+    r'strcpy|strncpy|strcat|strncat|strcmp|strncmp|strlen|memcpy|memset|memmove|memcmp|'
+    r'printf|wcslen|wcscpy|swprintf)\s*\(')
+_RAW_HEX_ESCAPE_STR = re.compile(r'"(?:\\.|[^"\\\n])*\\x[89A-Fa-f][0-9A-Fa-f](?:\\.|[^"\\\n])*"')
+
+
+def char_literal_cast_count(text: str) -> int:
+    """`(char*)"..."` casts stripping const from string literals."""
+    return len(_CHAR_LITERAL_CAST.findall(_COMMENT.sub(_blank, text)))
+
+
+def cpp_undef_count(text: str) -> int:
+    """`#undef` macro-shim directives inside `.cpp` files."""
+    return len(_CPP_UNDEF.findall(mask(text)))
+
+
+def hand_libc_extern_count(text: str) -> int:
+    """Hand-declared `extern "C"` libc prototypes instead of standard headers."""
+    return len(_HAND_LIBC_EXTERN.findall(_COMMENT.sub(_blank, text)))
+
+
+def raw_hex_escape_str_count(text: str) -> int:
+    """String literals containing raw non-ASCII `\\x80`–`\\xFF` hex escapes."""
+    return len(_RAW_HEX_ESCAPE_STR.findall(_COMMENT.sub(_blank, text)))
+
+
 def mask(text: str) -> str:
     """Blank comments and string/char literals, preserving offsets and newlines."""
     def blank(m: re.Match[str]) -> str:
@@ -552,8 +657,15 @@ def count(text: str, path: str | None = None) -> dict[str, int]:
     out["lib_template_respecialize"] = _lib_template_respecialize(code)
     out["hand_vptr_store"] = _hand_vptr_store(code)
     out["scalar_this_cast"] = _scalar_this_cast(code)
-    out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
+    no_comments = _COMMENT.sub(_blank, text)
+    out["premangled_c_decl"] = _premangled_c_decl(no_comments)
     out["pseudo_member"] = _pseudo_member(code) if pseudo_member_applies(path) else 0
+    out["pre_include_define"] = _pre_include_define(code) if pre_include_define_applies(path) else 0
+    out["ptr_to_int_cast"] = _ptr_to_int_cast(code)
+    out["char_literal_cast"] = len(_CHAR_LITERAL_CAST.findall(no_comments))
+    out["cpp_undef"] = len(_CPP_UNDEF.findall(code)) if pre_include_define_applies(path) else 0
+    out["hand_libc_extern"] = len(_HAND_LIBC_EXTERN.findall(no_comments))
+    out["raw_hex_escape_str"] = len(_RAW_HEX_ESCAPE_STR.findall(no_comments))
     return out
 
 
@@ -561,4 +673,6 @@ def count(text: str, path: str | None = None) -> dict[str, int]:
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
 KEYS = tuple(sorted([*BANS, "byte_blob", "single_use_inline", "premangled_c_decl",
                      "lib_template_respecialize", "hand_vptr_store", "scalar_this_cast",
-                     "pseudo_member"]))
+                     "pseudo_member", "pre_include_define", "ptr_to_int_cast",
+                     "char_literal_cast", "cpp_undef", "hand_libc_extern",
+                     "raw_hex_escape_str"]))

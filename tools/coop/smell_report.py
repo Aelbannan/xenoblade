@@ -79,6 +79,7 @@ END_BASELINE = "<!-- END BASELINE -->"
 
 # Game-code C++ roots scanned for smells (SDK C code is out of scope).
 ROOTS = ("src/kyoshin", "libs/monolib/src", "libs/nw4r/src")
+HEADER_ROOTS = ("src/kyoshin", "include", "libs/monolib/include")
 RVL_ROOT = ROOT / "libs" / "RVL_SDK" / "src"
 
 # RVL_SDK-specific void* context classification.
@@ -91,19 +92,37 @@ RVL_SELF_OFFSET = re.compile(
 METRICS = (
     ("extern_c_nonlbl_decl", "extC-decl"),
     ("extern_c_nonlbl_def", "extC-def"),
+    ("extern_cpp_decl", "extCpp-decl"),
     ("self_params", "self"),
     ("void_ptr", "void*"),
     ("ptr_arith", "ptr-arith"),
     ("deref_arith", "deref-arith"),
     ("asm_code", "asm"),
     ("rn_params", "rN"),
+    ("reg_local", "reg-local"),
     ("goto_count", "goto"),
     # member functions written as free functions (`void CFoo_Update(CFoo* foo)`),
     # whatever the first parameter is named; same detector as the land-gate ban.
     ("pseudo_member", "pseudo-member"),
-    # reinterpret_cast occurrences in project C++ (src/, include/, libs/monolib/);
+    # reinterpret_cast & C-style class-pointer casts in project C++ (src/, include/, libs/monolib/);
     # excludes libs/nw4r and libs/RVL_SDK where it is idiomatic SDK style.
     ("reinterpret_cast", "reint-cast"),
+    ("c_style_ptr_cast", "c-ptr-cast"),
+    ("c_style_prim_ptr_cast", "c-prim-ptr"),
+    # strict-aliasing type-pun derefs, manual vtable calls, ptr->int casts, const_cast, pre-include #define
+    ("ptr_pun_deref", "ptr-pun"),
+    ("hand_vptr_call", "vptr-call"),
+    ("ptr_to_int_cast", "ptr-to-int"),
+    ("const_cast", "const-cast"),
+    ("pre_include_define", "pre-inc-def"),
+    ("char_literal_cast", "char-lit-cast"),
+    ("cpp_undef", "cpp-undef"),
+    ("hand_libc_extern", "libc-extern"),
+    ("memset_this", "memset-this"),
+    ("self_assign", "self-assign"),
+    ("manual_dtor_call", "manual-dtor"),
+    ("raw_hex_escape_str", "hex-esc-str"),
+    ("delete_void_ptr", "delete-void*"),
     # Fakematch-candidate families (source reproduces retail codegen, not
     # retail source; each hit is a candidate for the natural-rewrite hexdiff
     # test). Audited 2026-10-10: the remaining schedule pragmas (the
@@ -141,8 +160,25 @@ SEVERITY_WEIGHTS = {  # cleanable-smell weight for the top-offenders list
     "deref_arith": 1,
     "asm_code": 3,
     "rn_params": 2,
+    "reg_local": 1,
+    "extern_cpp_decl": 1,
     "pseudo_member": 2,
     "reinterpret_cast": 1,
+    "c_style_ptr_cast": 1,
+    "c_style_prim_ptr_cast": 1,
+    "ptr_pun_deref": 2,
+    "hand_vptr_call": 3,
+    "ptr_to_int_cast": 2,
+    "const_cast": 1,
+    "pre_include_define": 3,
+    "char_literal_cast": 1,
+    "cpp_undef": 2,
+    "hand_libc_extern": 1,
+    "memset_this": 2,
+    "self_assign": 2,
+    "manual_dtor_call": 2,
+    "raw_hex_escape_str": 1,
+    "delete_void_ptr": 3,
     "asm_insn_shim": 3,
     "schedule_pragma": 3,
     "init_side_effect": 4,  # strongest fakematch signal: pure codegen choreography
@@ -155,6 +191,14 @@ def scan_all() -> dict[str, Stats]:
         for f in sorted((ROOT / root).rglob("*.cpp")):
             rel = Path(f).relative_to(ROOT)
             rows[str(rel)] = scan_file(f)
+    for root in HEADER_ROOTS:
+        base = ROOT / root
+        if not base.is_dir():
+            continue
+        for ext in ("*.hpp", "*.h"):
+            for f in sorted(base.rglob(ext)):
+                rel = Path(f).relative_to(ROOT)
+                rows[str(rel)] = scan_file(f)
     # Curated per-expression sites, split by enclosing-function acceptance.
     for rel, site in scan_ptr_sites(ROOTS).items():
         s = rows.get(rel)
@@ -200,7 +244,14 @@ def totals(rows: dict[str, Stats]) -> Stats:
 # exploding on existing hits; seeding these keys at 0 makes them established
 # from the very first commit after introduction, so future increases are
 # enforced normally.
-NEW_METRIC_SEED = ("asm_insn_shim", "schedule_pragma", "init_side_effect", "pseudo_member", "reinterpret_cast")
+NEW_METRIC_SEED = (
+    "asm_insn_shim", "schedule_pragma", "init_side_effect", "pseudo_member",
+    "reinterpret_cast", "c_style_ptr_cast", "c_style_prim_ptr_cast", "extern_cpp_decl", "reg_local",
+    "ptr_pun_deref", "hand_vptr_call", "ptr_to_int_cast", "const_cast",
+    "pre_include_define", "char_literal_cast", "cpp_undef", "hand_libc_extern",
+    "memset_this", "self_assign", "manual_dtor_call", "raw_hex_escape_str",
+    "delete_void_ptr",
+)
 
 
 def baseline_json(rows: dict[str, Stats]) -> str:
@@ -395,7 +446,12 @@ def render_report(rows: dict[str, Stats], clean=None) -> str:
     lines.append("")
     lines.append("## Summary")
     lines.append("")
-    lines.append(f"- Files scanned: {len(rows)} C++ TUs across {', '.join('`' + r + '`' for r in ROOTS)}")
+    n_cpp = sum(1 for p in rows if p.endswith(".cpp"))
+    n_hdr = len(rows) - n_cpp
+    lines.append(
+        f"- Files scanned: {n_cpp} C++ TUs across {', '.join('`' + r + '`' for r in ROOTS)}"
+        + (f" + {n_hdr} headers across {', '.join('`' + r + '`' for r in HEADER_ROOTS)}" if n_hdr else "")
+    )
     lines.append("")
     lines.append("| metric | count |")
     lines.append("|---|---|")
@@ -403,15 +459,32 @@ def render_report(rows: dict[str, Stats], clean=None) -> str:
         "extern_c_total": "extern \"C\" (total lines)",
         "extern_c_nonlbl_decl": "extern \"C\" declarations (non-lbl_*, imports)",
         "extern_c_nonlbl_def": "extern \"C\" definitions (forced names)",
+        "extern_cpp_decl": "ad-hoc C++ `extern` declarations in `.cpp`",
         "self_params": "`self`/register-style params",
         "void_ptr": "`void*` (params + locals)",
         "ptr_arith": "raw pointer offset arithmetic",
         "deref_arith": "deref-through-cast arithmetic",
         "asm_code": "inline asm / `register`",
         "rn_params": "rN-named params",
+        "reg_local": "rN/fN-named locals",
         "goto_count": "goto",
         "pseudo_member": "member functions written as free `Owner_name(Owner*)` functions",
-        "reinterpret_cast": "`reinterpret_cast` (project C++: `src/`, `libs/monolib/`)",
+        "reinterpret_cast": "`reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`)",
+        "c_style_ptr_cast": "C-style class-pointer casts `(CFoo*)x` (project C++)",
+        "c_style_prim_ptr_cast": "C-style primitive-pointer casts `(u32*)x` (project C++)",
+        "ptr_pun_deref": "inline pointer-cast type-punning (`*(u32*)&x`)",
+        "hand_vptr_call": "manual vtable / indirect fn-ptr call casts",
+        "ptr_to_int_cast": "pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`)",
+        "const_cast": "`const_cast`",
+        "pre_include_define": "pre-`#include` `#define` toggles in `.cpp` (ODR hazard)",
+        "char_literal_cast": "`(char*)\"...\"` casts stripping const from string literals",
+        "cpp_undef": "`#undef` macro shims inside `.cpp`",
+        "hand_libc_extern": "hand-declared `extern \"C\"` libc prototypes",
+        "memset_this": "`memset(this, ...)` raw object zeroing",
+        "self_assign": "self-assignment no-ops (`x = x;`)",
+        "manual_dtor_call": "manual destructor calls (`->~T()`)",
+        "raw_hex_escape_str": "raw non-ASCII `\\x80`–`\\xFF` hex-escaped string literals",
+        "delete_void_ptr": "`delete (void*)p` (C++ UB)",
         "asm_insn_shim": "DECOMP_ASM_INSN asm shims (fakematch candidate)",
         "schedule_pragma": "#pragma schedule once/twice (fakematch candidate)",
         "init_side_effect": "assignment inside cast / init-list (fakematch candidate)",

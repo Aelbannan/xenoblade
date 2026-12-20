@@ -88,6 +88,15 @@ RE_IF0 = re.compile(r'^\s*#\s*if\s+0')
 RE_EXTERN_C_BLOCK = re.compile(r'extern\s*"C"\s*\{')
 RE_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)')
 RE_REINTERPRET_CAST = re.compile(r'\breinterpret_cast\b')
+RE_EXTERN_CPP_DECL = re.compile(r'^\s*extern\s+(?!"C")[^\n;]+;')
+RE_C_STYLE_PTR_CAST = re.compile(r'\(\s*(?:const\s+)?[A-Z][A-Za-z0-9_:]*\s*\*+\s*\)\s*[A-Za-z_(]')
+RE_C_STYLE_PRIM_PTR_CAST = re.compile(
+    r'\(\s*(?:const\s+)?(?:u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|float|double|int|unsigned|short|long|char)\s*\*+\s*\)\s*[A-Za-z_(]'
+)
+RE_REG_LOCAL = re.compile(
+    r'^\s+(?:const\s+)?(?:f32|f64|float|double|u8|s8|u16|s16|u32|s32|int|unsigned|bool|BOOL|void\s*\*|[A-Z]\w*\s*\*)'
+    r'\s+(?:r(?:[0-9]|[12][0-9]|3[01])|f(?:[0-9]|[12][0-9]|3[01]))\b\s*[=;,[]'
+)
 
 # Path scope of ``reinterpret_cast`` smell: project C++ only.  ``libs/nw4r`` and
 # ``libs/RVL_SDK`` legitimately use ``reinterpret_cast`` as standard SDK style.
@@ -118,6 +127,23 @@ class Stats:
         self.self_access = 0
         self.pseudo_member = 0
         self.reinterpret_cast = 0
+        self.c_style_ptr_cast = 0
+        self.c_style_prim_ptr_cast = 0
+        self.extern_cpp_decl = 0
+        self.reg_local = 0
+        self.ptr_pun_deref = 0
+        self.hand_vptr_call = 0
+        self.ptr_to_int_cast = 0
+        self.const_cast = 0
+        self.pre_include_define = 0
+        self.char_literal_cast = 0
+        self.cpp_undef = 0
+        self.hand_libc_extern = 0
+        self.memset_this = 0
+        self.self_assign = 0
+        self.manual_dtor_call = 0
+        self.raw_hex_escape_str = 0
+        self.delete_void_ptr = 0
         self.void_ptr = 0
         self.void_ptr_cast = 0
         self.ptr_arith = 0
@@ -177,6 +203,12 @@ def scan_file(path: Path, skip_asm_bodies: bool = False) -> Stats:
         s.pseudo_member = 0  # C / vendored / generated: `Prefix_name(T*)` is real there
     if rel is None or not reinterpret_cast_applies(rel):
         s.reinterpret_cast = 0  # SDK / nw4r / C: reinterpret_cast is standard style there
+        s.c_style_ptr_cast = 0
+        s.c_style_prim_ptr_cast = 0
+    if rel is None or not _bans.pre_include_define_applies(rel):
+        s.pre_include_define = 0
+        s.extern_cpp_decl = 0  # headers legitimately declare externs
+        s.cpp_undef = 0
     return s
 
 
@@ -301,14 +333,34 @@ def scan_text(text: str, skip_asm_bodies: bool = False) -> Stats:
             s.schedule_pragma += 1
         if RE_IF0.search(line):
             s.if0 += 1
+        if not in_extern_c and RE_EXTERN_CPP_DECL.search(line):
+            s.extern_cpp_decl += 1
+        if RE_REG_LOCAL.search(line):
+            s.reg_local += 1
     # Multi-line pass (cast open and assignment may be on different lines);
     # block-comment bodies are already masked, `//` tails are not.
     s.init_side_effect = len(RE_INIT_SIDE_EFFECT.findall(text))
     # Path-scoped: scan_file zeroes it outside project C++ (bans.pseudo_member_applies).
     # bans masks comments itself; give it the unmasked text so counts match the land gate.
+    masked = _bans.mask(raw_text)
     s.pseudo_member = _bans.pseudo_member_count(raw_text)
     # Path-scoped: scan_file zeroes it outside project C++ (reinterpret_cast_applies).
-    s.reinterpret_cast = len(RE_REINTERPRET_CAST.findall(_bans.mask(raw_text)))
+    s.reinterpret_cast = len(RE_REINTERPRET_CAST.findall(masked))
+    s.c_style_ptr_cast = len(RE_C_STYLE_PTR_CAST.findall(masked))
+    s.c_style_prim_ptr_cast = len(RE_C_STYLE_PRIM_PTR_CAST.findall(masked))
+    s.ptr_pun_deref = len(_bans.BANS["ptr_pun_deref"].findall(masked))
+    s.hand_vptr_call = len(_bans.BANS["hand_vptr_call"].findall(masked))
+    s.ptr_to_int_cast = _bans.ptr_to_int_cast_count(raw_text)
+    s.const_cast = len(_bans.BANS["const_cast"].findall(masked))
+    s.pre_include_define = _bans.pre_include_define_count(raw_text)
+    s.char_literal_cast = _bans.char_literal_cast_count(raw_text)
+    s.cpp_undef = _bans.cpp_undef_count(raw_text)
+    s.hand_libc_extern = _bans.hand_libc_extern_count(raw_text)
+    s.memset_this = len(_bans.BANS["memset_this"].findall(masked))
+    s.self_assign = len(_bans.BANS["self_assign"].findall(masked))
+    s.manual_dtor_call = len(_bans.BANS["manual_dtor_call"].findall(masked))
+    s.raw_hex_escape_str = _bans.raw_hex_escape_str_count(raw_text)
+    s.delete_void_ptr = len(_bans.BANS["delete_void_ptr"].findall(masked))
     return s
 
 

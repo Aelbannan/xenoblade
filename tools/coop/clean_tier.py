@@ -44,7 +44,7 @@ from tools.coop.ptr_sites import (  # noqa: E402
     _read_lines,
     function_spans,
 )
-from tools.coop.land.bans import pseudo_member_applies  # noqa: E402
+from tools.coop.land.bans import pre_include_define_applies, pseudo_member_applies  # noqa: E402
 from tools.coop.smell_scan import reinterpret_cast_applies, scan_text  # noqa: E402
 
 # Must mirror smell_report.METRICS keys (kept here to avoid an import cycle;
@@ -52,15 +52,32 @@ from tools.coop.smell_scan import reinterpret_cast_applies, scan_text  # noqa: E
 CLEAN_METRICS = (
     "extern_c_nonlbl_decl",
     "extern_c_nonlbl_def",
+    "extern_cpp_decl",
     "self_params",
     "void_ptr",
     "ptr_arith",
     "deref_arith",
     "asm_code",
     "rn_params",
+    "reg_local",
     "goto_count",
     "pseudo_member",
     "reinterpret_cast",
+    "c_style_ptr_cast",
+    "c_style_prim_ptr_cast",
+    "ptr_pun_deref",
+    "hand_vptr_call",
+    "ptr_to_int_cast",
+    "const_cast",
+    "pre_include_define",
+    "char_literal_cast",
+    "cpp_undef",
+    "hand_libc_extern",
+    "memset_this",
+    "self_assign",
+    "manual_dtor_call",
+    "raw_hex_escape_str",
+    "delete_void_ptr",
     "asm_insn_shim",
     "schedule_pragma",
     "init_side_effect",
@@ -88,6 +105,12 @@ def body_smells(text: str, source: str | None = None) -> dict[str, int]:
         st.pseudo_member = 0
     if source is not None and not reinterpret_cast_applies(source):
         st.reinterpret_cast = 0
+        st.c_style_ptr_cast = 0
+        st.c_style_prim_ptr_cast = 0
+    if source is not None and not pre_include_define_applies(source):
+        st.pre_include_define = 0
+        st.extern_cpp_decl = 0
+        st.cpp_undef = 0
     return {k: getattr(st, k) for k in CLEAN_METRICS if getattr(st, k)}
 
 

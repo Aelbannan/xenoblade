@@ -29,7 +29,7 @@ class SmellCounts(unittest.TestCase):
         hard, _ = faithful.count_smells(src)
         self.assertEqual(hard, {"label": 1, "mangled_c": 1, "section": 1, "offset_cast": 1, "view_struct": 1,
                                "noinline": 0, "decl_shield": 0, "self_alias": 0, "volatile": 0,
-                               "packed_string": 0})
+                               "packed_string": 0, "pre_include_define": 0})
 
     def test_view_struct_ignores_real_retail_classes(self):
         src = "CView* v = getView();\nActParamCallView* a = (ActParamCallView*)p;\n"
@@ -252,17 +252,83 @@ class ReportOnlyGaps(unittest.TestCase):
             "// volatile f32 only mentioned in a comment\n"
         )
         hard, soft = faithful.count_smells(src)
-        self.assertEqual(hard["volatile"], 0)
+        self.assertEqual(hard["volatile"], 4)
         self.assertEqual(soft["volatile"], 4)
         self.assertEqual(sorted(faithful.HARD), sorted([
             "label", "mangled_c", "section", "offset_cast", "view_struct",
-            "noinline", "decl_shield", "self_alias", "volatile", "packed_string"]))
+            "noinline", "decl_shield", "self_alias", "volatile", "packed_string",
+            "pre_include_define"]))
 
     def test_hard_volatile_still_sees_cast_rereads(self):
         hard, soft = faithful.count_smells(
             "u32 g = *(volatile u32*)&gmGameFlags;\nvolatile u32 gmGameFlags;\n")
-        self.assertEqual(hard["volatile"], 1)
+        self.assertEqual(hard["volatile"], 2)
         self.assertEqual(soft["volatile"], 2)
+
+    def test_pre_include_define_and_soft_magic_counters(self):
+        src = (
+            "#define IWORK_EVENT_INLINE_DTOR\n"
+            "#include \"foo.hpp\"\n"
+            "void f(u32 param_5, u32 flags) {\n"
+            "    int iVar1 = 0;\n"
+            "    memset(this, 0, 0x28);\n"
+            "    if (flags & 0x2000) {\n"
+            "        switch (iVar1) { case 0x1A: break; }\n"
+            "    }\n"
+            "    u32 bits = 0x43300000;\n"
+            "    *(volatile u8*)0xCC008000 = 1;\n"
+            "}\n"
+        )
+        hard, soft = faithful.count_smells(src)
+        self.assertEqual(hard["pre_include_define"], 1)
+        self.assertEqual(soft["decomp_var"], 3)
+        self.assertEqual(soft["magic_hex_size"], 1)
+        self.assertEqual(soft["magic_hex_flag"], 1)
+        self.assertEqual(soft["magic_hex_case"], 1)
+        self.assertEqual(soft["magic_float_hex"], 1)
+
+    def test_pre_include_define_ignores_header_guard(self):
+        hdr = "#ifndef FOO_HPP\n#define FOO_HPP\n#include \"bar.hpp\"\n#endif\n"
+        hard, _ = faithful.count_smells(hdr)
+        self.assertEqual(hard["pre_include_define"], 0)
+
+    def test_dup_cpp_struct_counts(self):
+        with tempfile.TemporaryDirectory() as td:
+            p1 = Path(td) / "a.cpp"
+            p2 = Path(td) / "b.cpp"
+            p3 = Path(td) / "c.cpp"
+            p1.write_text("struct DupS { int x; };\nstruct OnlyA { int y; };\n")
+            p2.write_text("class DupS { int x; };\n")
+            p3.write_text("struct OnlyC { int z; };\n")
+            counts = faithful.dup_cpp_struct_counts([("a", p1), ("b", p2), ("c", p3)])
+        self.assertEqual(counts["a"], 1)
+        self.assertEqual(counts["b"], 1)
+        self.assertEqual(counts["c"], 0)
+
+    def test_tag_mismatch_and_kyoshin_soft_counters(self):
+        src = (
+            "// TODO: clean up workaround\n"
+            "__attribute__((used, aligned(8))) float gPool = 1.0f;\n"
+            "void f(int x) {\n"
+            "    (void)x;\n"
+            "    bool b = !!x;\n"
+            "    while (1) { break; }\n"
+            "}\n"
+        )
+        _, soft = faithful.count_smells(src)
+        self.assertEqual(soft["todo_hack_comment"], 1)
+        self.assertEqual(soft["attr_used"], 1)
+        self.assertEqual(soft["void_cast_noop"], 1)
+        self.assertEqual(soft["double_negation"], 1)
+        self.assertEqual(soft["infinite_loop"], 1)
+        with tempfile.TemporaryDirectory() as td:
+            h1 = Path(td) / "a.hpp"
+            h2 = Path(td) / "b.hpp"
+            h1.write_text("struct CFoo;\nclass CBar;\n")
+            h2.write_text("class CFoo { int x; };\nclass CBar { int y; };\n")
+            tm = faithful.tag_mismatch_counts([("a", [h1]), ("b", [h2])])
+        self.assertEqual(tm["a"], 1)
+        self.assertEqual(tm["b"], 1)
 
     def test_named_blob_offset_reads(self):
         src = (
@@ -357,7 +423,7 @@ class FinishLine(unittest.TestCase):
             "volatile int shared; // volatile-ok: DVD callback writes it\n"
             "volatile int other;\n"
             "u32 x = *(volatile u32*)&obj;\n", "src/T.cpp")
-        self.assertEqual(totals["hard/volatile"], 1)
+        self.assertEqual(totals["hard/volatile"], 2)
         self.assertEqual(totals["soft/volatile"], 2)
         self.assertEqual(vok, 1)
 

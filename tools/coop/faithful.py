@@ -148,12 +148,19 @@ HARD = {
         r"[ \t]*(?:\\?[ \t]*)\r?\n"
         r"(?P=indent)(?P=type)\s*&\s*[A-Za-z_]\w*\s*=\s*(?P=name)\s*;"),
     "volatile": re.compile(
-        r"\(\s*(?:const\s+)?volatile\s+[\w:]+(?:\s+\w+)?\s*\*\s*\)\s*&\s*(?!WGPIPE\b|GXWGFifo\b|__)"),    # Counted by the whole-file string-literal pass (adjacent concatenation
-    # and char-vs-string discrimination cannot be done with one line regex).
+        r"\(\s*(?:const\s+)?volatile\s+[\w:]+(?:\s+\w+)?\s*\*\s*\)\s*&\s*(?!WGPIPE\b|GXWGFifo\b|__)"),
+    # Counted by whole-file passes (cannot be done with one line regex).
     "packed_string": re.compile(r"(?!)"),
+    "pre_include_define": re.compile(r"(?!)"),
 }
 VOLATILE_TOKEN = re.compile(r"\bvolatile\b")
 HW_REG_LINE = re.compile(r"\b(?:WGPIPE|GXWGFifo|DECL_HW_REGS|DECL_ADDRESS)\b|0xCC0[0-9A-Fa-f]{5}")
+_FIRST_INCLUDE = re.compile(r"(?m)^[ \t]*#[ \t]*include\b")
+_DEFINE_LINE = re.compile(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)")
+_IFNDEF_GUARD = re.compile(r"(?m)^[ \t]*#[ \t]*ifndef[ \t]+([A-Za-z_]\w*)[ \t]*\r?\n[ \t]*#[ \t]*define[ \t]+\1\b")
+_CPP_TOP_STRUCT_DEF = re.compile(r"(?m)^(?:struct|class)\s+([A-Za-z_]\w*)\s*(?::[^{;]+)?\{")
+_TAG_DECL = re.compile(r"(?m)^[ \t]*(struct|class)\s+([A-Z][A-Za-z0-9_]*)\s*(?:;|:|\{)")
+_TODO_HACK_COMMENT = re.compile(r"//[^\n]*\b(?:HACK|FIXME|TODO|fakematch|fake match|workaround|XXX)\b", re.I)
 BLOB_NAME = (r"(?:lbl_eu_[0-9A-Fa-f]{8}|\w*(?:[Pp]ool|[Bb]lob|[Tt]able|"
              r"[Ss]trings?|[Dd]ata|[Nn]ames|[Bb]uffer))")
 BLOB_OFFSET = re.compile(
@@ -179,6 +186,19 @@ SOFT = {
     "blob_offset": BLOB_OFFSET,
     "sdata2_extern": FLOAT_EXTERN_DECL,
     "sdata2_section": SDATA2_SECTION_DEF,
+    "decomp_var": re.compile(
+        r"\b(?:[iupscbfld]Var\d+|puVar\d+|piVar\d+|pcVar\d+|pfVar\d+|"
+        r"local_[0-9a-fA-F]+|param_\d+|var_r\d+|temp_r\d+|var_f\d+|temp_f\d+)\b"),
+    "magic_hex_size": re.compile(r"\b(?:memset|memcpy|memmove)\s*\([^;\n]+,\s*0x[0-9A-Fa-f]+\s*\)"),
+    "magic_hex_flag": re.compile(r"\b(?:mFlags|flags|mFlag|flag|mState|state)\s*(?:&|\|=|\^=)\s*0x[0-9A-Fa-f]+"),
+    "magic_hex_case": re.compile(r"\bcase\s+0x[0-9A-Fa-f]+\s*:"),
+    "magic_float_hex": re.compile(r"\b0x(?!CC0[0-9A-Fa-f]{5}\b)(?:3[Ff][0-9A-Fa-f]{6}|4[0-9A-Fa-f]{7}|[BbCc][0-9A-Fa-f]{7})\b"),
+    "void_cast_noop": re.compile(r"\(\s*void\s*\)\s*[A-Za-z_]\w*\s*;"),
+    "double_negation": re.compile(r"!!\s*[A-Za-z_(]"),
+    "infinite_loop": re.compile(r"\b(?:while\s*\(\s*(?:1|true)\s*\)|for\s*\(\s*;\s*;\s*\))"),
+    "attr_used": re.compile(r"__attribute__\s*\(\([^)]*\bused\b[^)]*\)\)"),
+    # Counted on raw text (before comment stripping) in _count_smells / count_finish_line_file.
+    "todo_hack_comment": re.compile(r"(?!)"),
 }
 
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
@@ -224,9 +244,12 @@ FINISH_CATEGORIES = (
     ("rule", "hard", "hard/rule"),
     ("rtti_off", "hard", "hard/rtti_off"),
     ("foreign_data", "hard", "hard/foreign_data"),
+    ("dup_cpp_struct", "hard", "hard/dup_cpp_struct"),
+    ("tag_mismatch", "hard", "hard/tag_mismatch"),
     ("noinline", "hard", "hard/noinline"),
     ("volatile", "hard", "hard/volatile"),
     ("packed_string", "hard", "hard/packed_string"),
+    ("pre_include_define", "hard", "hard/pre_include_define"),
     ("volatile (all spellings)", "soft", "soft/volatile"),
     ("blob_offset", "soft", "soft/blob_offset"),
     ("type_pun_union", "soft", "soft/type_pun_union"),
@@ -235,6 +258,16 @@ FINISH_CATEGORIES = (
     ("addr_func", "soft", "soft/addr_func"),
     ("unk_name", "soft", "soft/unk_name"),
     ("field_0x", "soft", "soft/field_0x"),
+    ("decomp_var", "soft", "soft/decomp_var"),
+    ("magic_hex_size", "soft", "soft/magic_hex_size"),
+    ("magic_hex_flag", "soft", "soft/magic_hex_flag"),
+    ("magic_hex_case", "soft", "soft/magic_hex_case"),
+    ("magic_float_hex", "soft", "soft/magic_float_hex"),
+    ("void_cast_noop", "soft", "soft/void_cast_noop"),
+    ("double_negation", "soft", "soft/double_negation"),
+    ("infinite_loop", "soft", "soft/infinite_loop"),
+    ("attr_used", "soft", "soft/attr_used"),
+    ("todo_hack_comment", "soft", "soft/todo_hack_comment"),
 )
 
 
@@ -1063,11 +1096,58 @@ def mangled_c_line_counts(code: str) -> list[int]:
 def _count(key: str, pat: re.Pattern, code: str, root: Path | None = None) -> int:
     if key == "mangled_c":
         return count_mangled_c(code)
+    if key == "volatile":
+        return count_volatile_all(code)
     if key != "view_struct":
         return len(pat.findall(code))
     real = real_classes(root=root)
     return sum(1 for m in pat.finditer(code)
                if m.group(0).rstrip("* \t\n") not in real)
+
+
+def count_pre_include_defines(text: str) -> int:
+    """Count `#define` directives before the first `#include`, excluding `#ifndef` include guards."""
+    code = strip_comments_keep_lines(text)
+    m_inc = _FIRST_INCLUDE.search(code)
+    if not m_inc:
+        return 0
+    head = code[:m_inc.start()]
+    guards = {m.group(1) for m in _IFNDEF_GUARD.finditer(head)}
+    return sum(1 for m in _DEFINE_LINE.finditer(head) if m.group(1) not in guards)
+
+
+def dup_cpp_struct_counts(cpp_sources: list[tuple[str, Path]]) -> dict[str, int]:
+    """Cross-TU count of top-level `struct`/`class` definitions duplicated across multiple `.cpp` files."""
+    by_name: dict[str, set[str]] = collections.defaultdict(set)
+    per_unit: dict[str, set[str]] = {}
+    for unit_name, path in cpp_sources:
+        if path.suffix not in (".cpp", ".cc", ".cp"):
+            continue
+        code = strip_comments(path.read_text(errors="replace"))
+        names = {m.group(1) for m in _CPP_TOP_STRUCT_DEF.finditer(code)}
+        if names:
+            per_unit[unit_name] = names
+            for nm in names:
+                by_name[nm].add(unit_name)
+    dups = {nm for nm, units in by_name.items() if len(units) > 1}
+    return {u: sum(1 for nm in names if nm in dups) for u, names in per_unit.items()}
+
+
+def tag_mismatch_counts(unit_files: list[tuple[str, list[Path]]]) -> dict[str, int]:
+    """Cross-TU count of `struct` vs `class` tag mismatches across project files."""
+    kinds_by_name: dict[str, set[str]] = collections.defaultdict(set)
+    per_unit: dict[str, set[str]] = {}
+    for unit_name, paths in unit_files:
+        names: set[str] = set()
+        for path in paths:
+            code = strip_comments(path.read_text(errors="replace"))
+            for m in _TAG_DECL.finditer(code):
+                kinds_by_name[m.group(2)].add(m.group(1))
+                names.add(m.group(2))
+        if names:
+            per_unit[unit_name] = names
+    mismatched = {nm for nm, ks in kinds_by_name.items() if len(ks) > 1}
+    return {u: sum(1 for nm in names if nm in mismatched) for u, names in per_unit.items()}
 
 
 def count_volatile_all(code: str) -> int:
@@ -1179,11 +1259,13 @@ def _count_smells(text: str, *, structural: bool = True, root: Path | None = Non
     code = strip_comments(exempt_justified_noinline(text))
     hard = {k: _count(k, p, code, root=root) for k, p in HARD.items()}
     soft = {k: _count_soft(k, p, code) for k, p in SOFT.items()}
+    soft["todo_hack_comment"] = len(_TODO_HACK_COMMENT.findall(text))
     if structural:
         n_hard, n_soft = count_pad_overlays(text)
         hard["view_struct"] += n_hard
         soft["type_pun_union"] = n_soft
         hard["packed_string"] = count_packed_strings(text)
+        hard["pre_include_define"] = count_pre_include_defines(text)
     return hard, soft
 
 
@@ -1262,6 +1344,7 @@ def count_finish_line_file(
         values["soft/addr_func"] = count_addr_func_defs(line)
         values["soft/unk_name"] = len(UNK_NAME.findall(line))
         values["soft/field_0x"] = len(FIELD_0X.findall(line))
+        values["soft/todo_hack_comment"] = len(_TODO_HACK_COMMENT.findall(raw))
 
         if ok:
             values = dict.fromkeys(values, 0)
@@ -1275,6 +1358,7 @@ def count_finish_line_file(
     totals["hard/view_struct"] += n_hard
     totals["soft/type_pun_union"] += n_soft
     totals["hard/packed_string"] += count_packed_strings(text)
+    totals["hard/pre_include_define"] += count_pre_include_defines(text)
     return totals, exceptions, guesses, volatile_exempt
 
 
@@ -1395,7 +1479,19 @@ def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
     idx = header_index(root=base_root)
     no_rtti = rtti_off_units(root=base_root)
     out: dict[str, dict] = {}
-    for u in json.loads((base_root / "objdiff.json").read_text())["units"]:
+    units_raw = json.loads((base_root / "objdiff.json").read_text())["units"]
+    cpp_sources: list[tuple[str, Path]] = []
+    unit_file_pairs: list[tuple[str, list[Path]]] = []
+    for u in units_raw:
+        sp = (u.get("metadata") or {}).get("source_path")
+        if sp and not sp.endswith(".ctx.c") and (base_root / sp).is_file():
+            src = base_root / sp
+            cpp_sources.append((u["name"], src))
+            hdr = pick_header(src, idx)
+            unit_file_pairs.append((u["name"], [src] + ([hdr] if hdr is not None else [])))
+    dup_structs = dup_cpp_struct_counts(cpp_sources)
+    tag_mismatches = tag_mismatch_counts(unit_file_pairs)
+    for u in units_raw:
         sp = (u.get("metadata") or {}).get("source_path")
         if not sp or sp.endswith(".ctx.c") or not (base_root / sp).is_file():
             continue
@@ -1412,6 +1508,8 @@ def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
         hard["rtti_off"] = 1 if any(sp.endswith("/" + n) for n in no_rtti) else 0
         split = W.resolve_unit(ranges, u["name"])
         hard["foreign_data"] = foreign.get(split, 0) if split else 0
+        hard["dup_cpp_struct"] = dup_structs.get(u["name"], 0)
+        hard["tag_mismatch"] = tag_mismatches.get(u["name"], 0)
         out[u["name"]] = {
             "source": sp,
             "header": str(hdr.relative_to(base_root)) if hdr else None,
@@ -1569,10 +1667,10 @@ def finish_line(region: str = "us") -> int:
     headers = measure_unpaired_headers(res)
     totals: collections.Counter = collections.Counter()
     header_totals: collections.Counter = collections.Counter()
-    # rule / rtti_off / foreign_data are unit-level, not source-line, counts.
+    # rule / rtti_off / foreign_data / dup_cpp_struct / tag_mismatch are unit-level, not source-line, counts.
     for r in res.values():
-        for key in ("rule", "rtti_off", "foreign_data"):
-            totals["hard/" + key] += r["hard"][key]
+        for key in ("rule", "rtti_off", "foreign_data", "dup_cpp_struct", "tag_mismatch"):
+            totals["hard/" + key] += r["hard"].get(key, 0)
     # Same file coverage as the gate (each unit's source + picked header).
     for r in res.values():
         for key in ("source", "header"):

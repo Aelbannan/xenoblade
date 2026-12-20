@@ -185,3 +185,54 @@ class TestReinterpretCastSmell(unittest.TestCase):
         self.assertEqual(clean_tier.body_smells(body, "src/kyoshin/foo.cpp").get("reinterpret_cast"), 1)
         self.assertNotIn("reinterpret_cast", clean_tier.body_smells(body, "libs/nw4r/src/ut/foo.cpp"))
 
+    def test_new_smell_detectors(self):
+        from tools.coop.smell_scan import scan_text
+        src = (
+            '#define IWORK_EVENT_INLINE_DTOR\n'
+            '#include "foo.hpp"\n'
+            'extern s32 gFoo;\n'
+            'void f(void* p) {\n'
+            '    f32 f8 = 0.0f;\n'
+            '    CFoo* c = (CFoo*)p;\n'
+            '    u32 bits = *(u32*)&f8;\n'
+            '    u32 addr = (u32)&gFoo;\n'
+            '    char* s = const_cast<char*>("x");\n'
+            '    ((void (*)(void*))(((void**)c)[4]))(c);\n'
+            '}\n'
+        )
+        st = scan_text(src)
+        self.assertEqual(st.pre_include_define, 1)
+        self.assertEqual(st.extern_cpp_decl, 1)
+        self.assertEqual(st.reg_local, 1)
+        self.assertEqual(st.c_style_ptr_cast, 1)
+        self.assertEqual(st.ptr_pun_deref, 1)
+        self.assertEqual(st.ptr_to_int_cast, 1)
+        self.assertEqual(st.const_cast, 1)
+        self.assertEqual(st.hand_vptr_call, 1)
+
+    def test_kyoshin_smell_detectors(self):
+        from tools.coop.smell_scan import scan_text
+        src = (
+            'extern "C" int strcmp(const char*, const char*);\n'
+            '#undef FC0\n'
+            'void f() {\n'
+            '    memset(this, 0, 0x10);\n'
+            '    step = step;\n'
+            '    pane->~Pane();\n'
+            '    char* s = (char*)"abc";\n'
+            '    const char* jp = "\\x96\\xA2";\n'
+            '    const u32* u = (const u32*)s;\n'
+            '    delete (void*)s;\n'
+            '}\n'
+        )
+        st = scan_text(src)
+        self.assertEqual(st.hand_libc_extern, 1)
+        self.assertEqual(st.cpp_undef, 1)
+        self.assertEqual(st.memset_this, 1)
+        self.assertEqual(st.self_assign, 1)
+        self.assertEqual(st.manual_dtor_call, 1)
+        self.assertEqual(st.char_literal_cast, 1)
+        self.assertEqual(st.raw_hex_escape_str, 1)
+        self.assertEqual(st.c_style_prim_ptr_cast, 1)
+        self.assertEqual(st.delete_void_ptr, 1)
+

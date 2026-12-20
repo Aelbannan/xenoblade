@@ -211,7 +211,6 @@ void updatePosition(void* self);
 // Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
 
 
-void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void stopVoiceA(void* self);
 }
 void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
@@ -247,7 +246,7 @@ struct CfMoveCd460Pose {
 
 // Retail float constants (sdata2 pool) used by CfObjectImplMove::driveRequest.
 extern const f32 lbl_eu_80666C68;   // move-distance base threshold
-extern const f32 lbl_eu_80666C64;   // schedSetStepIntervals second argument
+extern const f32 lbl_eu_80666C64;   // SetStepIntervals second argument
 
 extern s32 sMoveImplEffectCooldown;
 class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)

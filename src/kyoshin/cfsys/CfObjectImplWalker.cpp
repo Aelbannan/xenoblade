@@ -20,6 +20,7 @@
 
 #include "kyoshin/cfsys/CfObjectImplWalker.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
+#include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include <monolib/device/CDeviceVI.hpp>
 #include <string.h>
@@ -581,8 +582,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (mgr->flags2 & 0x6000) return;
         if (((CScn*)gmScene)->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
-        mgr->t110();
-        if (CtrlNpcIsActive() != 0) return;
+        if (static_cast<cf::CtrlNpc*>(mgr->t110())->isActive() != 0) return;
         if (isQuestLogMenuActive() != 0) return;
         if (KizunagramIsCreated() != 0) return;
         if (CMenuTutorialList_IsActive() != 0) return;

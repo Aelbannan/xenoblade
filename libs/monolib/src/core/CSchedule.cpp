@@ -267,12 +267,12 @@ void CSchedule::StepEntries(f32 delta) {
 }
 
 // us-804e7fa4: emit/update every resolved item.
-extern "C" void schedReleaseAllItems(CSchedule* sched) {
-    if (sched->mEntryCount == 0) {
+void CSchedule::ReleaseAllItems() {
+    if (this->mEntryCount == 0) {
         return;
     }
     for (int i = 0; i < 32; i++) {
-        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(sched->mHandles[i]);
+        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[i]);
         if (item != NULL) {
             item->ReleaseObjects();
         }
@@ -304,43 +304,43 @@ void CSchedule::FeedTargetDist() {
 }
 
 // us-804e8168: clear the retired flag and notify listeners.
-extern "C" void schedClearFlag15Update(CSchedule* sched) {
-    sched->field_0x00.b15 = 0;
-    SchedList_DropBoth(sched);
+void CSchedule::Retire() {
+    this->field_0x00.b15 = 0;
+    SchedList_DropBoth(this);
 }
 
 // us-804e8178: set the fixed-timestep accumulator/interval (non-zero only).
-extern "C" void schedSetStepIntervals(CSchedule* sched, f32 accumulator, f32 interval) {
+void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
     if (accumulator == lbl_eu_8066B2E4) {
         return;
     }
     if (interval == lbl_eu_8066B2E4) {
         return;
     }
-    sched->field_0x90 = accumulator;
-    sched->field_0x94 = interval;
+    this->field_0x90 = accumulator;
+    this->field_0x94 = interval;
 }
 
-// us-804e8198: look up an entry by key.
-extern "C" void* schedFindEntryByKey(CSchedule* sched) {
-    return SchedRes_FindValueByKey((CResEntry*)sched->field_0x0c, sched->mEntries);
+// us-804e8198: name of the bound resource node.
+const char* CSchedule::FindName() {
+    return SchedRes_FindValueByKey((CResEntry*)this->field_0x0c, this->mEntries);
 }
 
 // us-804e81a8: register a child in the first free child slot.
-extern "C" void schedAttachChildSlot(CSchedule* sched, CScheduleChild* child) {
+void CSchedule::AttachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
-        if (sched->mChildren[i] == NULL) {
-            sched->mChildren[i] = child;
+        if (this->mChildren[i] == NULL) {
+            this->mChildren[i] = child;
             return;
         }
     }
 }
 
 // us-804e81e4: unregister a child.
-extern "C" void schedDetachChildSlot(CSchedule* sched, CScheduleChild* child) {
+void CSchedule::DetachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
-        if (sched->mChildren[i] == child) {
-            sched->mChildren[i] = NULL;
+        if (this->mChildren[i] == child) {
+            this->mChildren[i] = NULL;
             return;
         }
     }

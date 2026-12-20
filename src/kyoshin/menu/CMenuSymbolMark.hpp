@@ -294,14 +294,10 @@ struct ArrowDLEntry {
     u32 flags;      // 0x0C: bit0 selects the per-entry Z mode (second pass)
 };
 
-// Unmangled retail helper imports.
-extern "C" {
-void CamMan_ProjectToScreen(nw4r::math::VEC3* out, ScnXformBlock* pose,
-                   const nw4r::math::VEC3* in);
-// Bdat_GetTable_AA34 / Bdat_GetMaxRow_B1EC are declared in the owning TU's
-// import block in CMenuSymbolMark.cpp; the u8* callers convert to void*.
-
-}
+// Owner: monolib CScnCameraMan.cpp (C symbol). Bdat_GetTable_AA34 /
+// Bdat_GetMaxRow_B1EC are declared in CMenuSymbolMark.cpp's import block.
+extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, ScnXformBlock* pose,
+                                       const nw4r::math::VEC3* in);
 
 // Naturally mangled retail helpers (global scope: no extern "C" needed).
 void* getFP(const char* name);

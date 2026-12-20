@@ -36,34 +36,23 @@ CScn* CfRes_getGameScene();
 int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-extern "C" int CfRes_tryResolveToken(int a, int b);
+extern "C" void* CfRes_tryResolveToken(u32 packed, int* out);
+int CfRes_isGridLoadIdle();
 int CfRes_getPackedFileSize(u32 packed);
 // Size of the file a packed resource token names (-1 when missing).
 int CfRes_getResFileSize(u32 packed);
-u32 CfRes_isField4Zero(u8* res);
-extern "C" void CfRes_initStruct_64994(u8* res);
+u32 CfRes_isField4Zero(ResInfoEntry* self);
+void CfRes_initStruct_64994(ResInfoEntry* self);
 void CfRes_orBits_649B4(u32* flags, u32 bits);
 void CfRes_orBits_649CC(u32* flags, u32 bits);
 int CfRes_tryResolveType0(int a, int b, int c);
-int CfRes_getLookupFlags(void* self);
-int CfRes_checkMask_64A08(u8* res, u32 mask);
+int CfRes_getLookupFlags(ResInfoEntry* self);
+int CfRes_checkMask_64A08(ResInfoEntry* self, u32 mask);
 
 // Resource-load dispatcher: resolves a packed resource token to a resident
 // buffer, allocating through the archive cache or the memory-manager
 // fallback chain.
-int CfRes_dispatchLoad(void* self, u32 packed, int flag, int kind);
-
-struct CfRes_64994 {
-    u32 flags;        // 0x00 - flags word (ResInfoEntry twin at +0x00; bit-tested by isInUse)
-    u32 packedToken;  // 0x04 - packed resource token (stored by CfRes_packFourFields; compared by cmpField4Eq)
-    u32 data;         // 0x08 - data word (ResInfoEntry `data`, cleared alongside the token/handle on abort)
-    u8 _0C[0x14];
-    u32 field_20;
-    u32 field_24;
-    u32 fileHandle;   // 0x28 - pending device file handle word (CDeviceFile::cancel; isReading tests it)
-
-    void initStruct();
-};
+int CfRes_dispatchLoad(cf::CfRes* res, u32 packed, int flag, int kind);
 
 struct CfRes_65818 {
     u32 field_00;
@@ -157,7 +146,29 @@ public:
     bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
     void destroyResList();
 
+    // Packed-token resource resolvers (CfRes.cpp, 0x800648C0-0x80065F48).
+    int isLocalResReady(u32 b);
+    int resolveGridToken(int a, int b, int d, int e);
+    int resolveTokenByBits(int a, int b, int c);
+    int resolveTokenType0(int a, int b, int c);
+    void reregisterTableEntry(int index, u8* ptr);
+    int resolveTableToken(int a, int b, int d, int e);
+    int resolveAndLinkB8(int a, int b, int c);
+    int resolveSlotB8(int a, int b, int c);
+    int resolveSlotF4(int a, int b, int c);
+    int resolveSlot130(int a, int b, int c, int d);
+    void updateSlot16C(u8* arg);
+    int resolveSlot16C(int a, int b);
+    int resolveSlot1E4(int a, int b, int c);
+    int resolveSlot220(int a, int b);
+    int resolveSlotByBits(int a, int b);
+    int resolveSlot298(int a, int b);
+
     /* 0x04 */ ResInfoTable mTable;
+    // Handle/refcount tables (CfRes_getTblEntry / CfRes_getResEntry); the
+    // object ends at 0x1F50, filling CfResTask's 0x1FA4-byte allocation.
+    /* 0x1ED8 */ CfResSlot mTable3[3];
+    /* 0x1EFC */ CfResSlot mTable7[7];
 };
 
 // CRTP task base (CTTask<CfResTask>) occupies 0x00-0x54; the embedded CfRes
@@ -174,6 +185,23 @@ public:
     /* 0x54 */ CfRes mRes;
 };
 } // namespace cf
+
+// The CfRes singleton (CfResTask's +0x54 subobject); null until the task exists.
+extern cf::CfRes* gCfResInstance;
+cf::CfRes* CfRes_getInstance();
+
+// Resource-table slots of the singleton (null when no CfRes exists):
+// entries[idx * 11 + NN] rows, column 0 of a group, and fixed slots.
+ResInfoEntry* CfRes_getArrayElem12Idx(int arg);
+extern "C" ResInfoEntry* CfRes_getArrayElem18Idx(int arg);
+ResInfoEntry* CfRes_getArrayElem19Idx(int arg);
+ResInfoEntry* CfRes_getArrayElem20Idx(int arg);
+ResInfoEntry* CfRes_getArrayElem21Idx(int arg);
+ResInfoEntry* CfRes_getArrayElem22Idx(int arg);
+ResInfoEntry* CfRes_getEntryPtrCol0(int arg);
+ResInfoEntry* CfRes_getInstPtr170();
+ResInfoEntry* CfRes_getInstPtr224();
+ResInfoEntry* CfRes_getInstPtr29C();
 
 // String-keyed record: 4-byte key string at +0 (compared via strcmp against
 // gResKeyDap1, e.g. "DAP1") with a count word at +4.
@@ -228,7 +256,6 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
 // linkage must stay C so call relocs carry the retail names).
-extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 
@@ -236,11 +263,11 @@ extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 // CfRes_dispatchArchiveRead (0x800645FC): async archive-read pipeline (path build + open
 // + per-entry init). 6 args, int result; C linkage so the call reloc from
 // CfRes_buildPathAndRead carries the retail unmangled name.
-extern "C" int CfRes_dispatchArchiveRead(void* a, void* b, u32 c, void* d, void* e, int f);
+extern "C" int CfRes_dispatchArchiveRead(IWorkEvent* a, void* b, u32 c, ml::FixStr<64>* path, ResInfoEntry* e, int f);
 
 // CfRes_buildPathAndRead (0x800646E8): path build + archive-read dispatch for a packed
 // resource id (5 args, int result).
-extern "C" int CfRes_buildPathAndRead(u8* a, u8* b, u32 c, u8* d, int e);
+extern "C" int CfRes_buildPathAndRead(IWorkEvent* a, void* b, u32 c, ResInfoEntry* d, int e);
 
 // CfRes_setTblHandle (0x8006415C): table-entry handle registration/refcount bump.
 extern "C" void CfRes_setTblHandle(int a, int b);
@@ -255,13 +282,11 @@ void CfRes_rolloverResFields();
 // Same-TU helpers (defined in CfRes.cpp; forward-declared so earlier callers
 // in the file can reference them). CfRes_resolveSlot130 is C linkage so the call
 // reloc from CfRes_tryResolveSlot130 carries the retail unmangled name.
-int CfRes_resolveSlot130(int inst, int a, int b, int c, int d);
-int CfRes_resolveSlot16C(int inst, int a, int b);
 
 // CfRes_tryLoadFromCache (0x8006429C): pre-open entry reservation/validation step in
 // the archive-read pipeline (stub in CfRes.cpp; C linkage so the call reloc
 // from CfRes_dispatchArchiveRead carries the retail unmangled name).
-int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e);
+int CfRes_tryLoadFromCache(IWorkEvent* a, void* b, u32 c, ml::FixStr<64>* path, int size, ResInfoEntry* e);
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
@@ -270,12 +295,8 @@ extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
-CfResSlot* CfRes_getTblEntry(u8* self, u32 idx);
+CfResSlot* CfRes_getTblEntry(CfResSlot* slots, u32 idx);
 
-// Forward declaration: CfRes_getPcGridEntry returns the 0x3C-stride
-// resource-table entry defined below. CfRes_isGridLoadIdle only reads its
-// +0x28 pending-load word.
-struct CfResCleanupEntry;
 
 // vtable +0x38 dispatch over the resource-entry lookup object (cf::IResInfo::onLoaded at +0x38).
 
@@ -299,22 +320,15 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
 // so the call relocs carry the retail unmangled names (same rule as the
 // CfRes_getResFileSize / CfRes_onFileEventDone stubs above).
-int CfRes_resolveSlot220(int inst, int a, int b);
-int CfRes_resolveSlotByBits(int inst, int a, int b);
-int CfRes_resolveSlot298(int inst, int a, int b);
-int CfRes_resolveTokenEntry(void* inst, u32 packed, u32* out);
+void* CfRes_resolveTokenEntry(cf::CfRes* inst, u32 packed, int* out);
 
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
 // so the call relocs carry the retail unmangled names (same rule as the
 // CfRes_getResFileSize / CfRes_onFileEventDone stubs above).
-extern "C" int CfRes_resolveAndLinkB8(int inst, int a, int b, int c);
-int CfRes_resolveSlotB8(int inst, int a, int b, int c);
-int CfRes_resolveSlotF4(int inst, int a, int b, int c);
-int CfRes_resolveSlot1E4(int inst, int a, int b, int c);
 
 // +0x1E4 resource-slot getter (defined in CfRes.cpp; forward-declared so the
 // earlier CfRes_resolveSlot1E4 caller can reference it).
-u8* CfRes_ptrPlus1E4(void* manager);
+ResInfoEntry* CfRes_ptrPlus1E4(ResInfoTable* table);
 
 // Effect-singleton resource registration (C-ABI import, retail unmangled
 // symbol name; same extern "C" convention as CREvtEffect.hpp).
@@ -323,17 +337,13 @@ extern "C" void EffSched_LookupA(void* mgr, void* data);
 // Delegate-op dispatcher (defined in CfRes.cpp). Declared int-returning so
 // callers can capture the r3 result (retail callers do `mr r3r31, r3` after
 // the call); the body is a void call to CfRes_dispatchLoad followed by blr.
-int CfRes_delegateOp1(void* a, u32 b, int c);
-int CfRes_delegateOp0(void* a, u32 b, int c);
+int CfRes_delegateOp1(cf::CfRes* res, u32 packed, int kind);
+int CfRes_delegateOp0(cf::CfRes* res, u32 packed, int kind);
 
 // Same-unit resource resolvers (CfRes.cpp stubs - retail unmangled names so
 // call relocs carry the retail symbol names).
-int CfRes_resolveTokenByBits(int inst, int a, int b, int c);
-int CfRes_resolveTokenType0(int inst, int a, int b, int c);
-int CfRes_resolveTableToken(int inst, int a, int b, int d, int e);
 int CfRes_registerTblHandle(int handle);
 int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
-int CfRes_resolveGridToken(int inst, int a, int b, int d, int e);
 extern "C" int CfRes_getDeviceFileSize(const char* path);
 ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 
@@ -350,10 +360,10 @@ int CfRes_streq(const char* s1, const char* s2);
 
 // Same-TU entry helpers (defined in CfRes.cpp; C linkage so call relocs
 // carry the retail unmangled names).
-void CfRes_delegateCleanup(void* self);
-void CfRes_initFields4(u8* self, int a, int b, int c, int d);
-void CfRes_setBits1_2(u8* self);
-void CfRes_resetState2(u8* self);
+void CfRes_delegateCleanup(ResInfoEntry* self);
+void CfRes_initFields4(ResInfoEntry* self, int a, int b, int c, int d);
+void CfRes_setBits1_2(ResInfoEntry* self);
+void CfRes_resetState2(ResInfoEntry* self);
 
 // Same-TU string helper (defined in CfRes.cpp; forward-declared so the later
 // CfRes_resolveSlot130 caller can reference it). C linkage so the call reloc carries
@@ -370,72 +380,11 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // linkage in kyoshin/cf/IResInfo.cpp). C linkage here so the call relocs
 // carry the retail unmangled symbol name.
 
-// CfResCleanupEntry / CfRes_cancelPendingRead: see kyoshin/cf/IResInfo.hpp.
 
-// Layout of the object addressed by the singleton at gCfResInstance. The
-// ctor stores the address of CfResManager's +0x54 storage-vtable subobject,
-// so the two entry tables are fields of this object at +0x1ED8 (3 slots) and
-// +0x1EFC (7 slots), ending exactly at the 0x1FA4-byte allocation.
-// The mFieldXX anchor bytes mark the starts of the 0x3C-byte ResInfoEntry
-// resource slots: each A/B pair is the same slot seen from the instance+4
-// base (A, used by the CfRes_resolveSlot* helpers) and from the instance
-// base (B: cf::CfRes::mTable.entries[2..6], returned by the
-// CfRes_getInstPtr* getters). Only their addresses are taken.
-struct CfResInstance {
-    u8 _pad0[0x18 - 0x0];
-    u8 mField18[4];
-    // 0x18
-    u8 _pad1C[0x7C - 0x1C];
-    u8 mField7C;   // ResInfoEntry slot start (instance+4 base)
-    // 0x7C
-    u8 _pad7D[0x80 - 0x7D];
-    u8 _pad80[0xB8 - 0x80];  // entries[] slot (instance base): CfRes_ptrPlus80
-    u8 mFieldB8;   // ResInfoEntry slot start (instance+4 base)
-    // 0xB8
-    u8 _padB9[0xBC - 0xB9];
-    u8 _padBC[0xF4 - 0xBC];  // entries[] slot (instance base): CfRes_ptrPlusBC
-    u8 mFieldF4;   // ResInfoEntry slot start (instance+4 base)
-    // 0xF4
-    u8 _padF5[0xF8 - 0xF5];
-    u8 _padF8[0x130 - 0xF8];  // entries[] slot (instance base): CfRes_ptrPlusF8
-    u8 mField130;  // ResInfoEntry slot start (instance+4 base)
-    // 0x130
-    u8 _pad131[0x134 - 0x131];
-    u8 _pad134[0x16C - 0x134];  // entries[] slot (instance base): CfRes_ptrPlus134
-    u8 mField16C;  // ResInfoEntry slot start (instance+4 base)
-    // 0x16C
-    u8 _pad16D[0x170 - 0x16D];
-    u8 mField170;  // same slot (instance base); entry-table base
-    // 0x170
-    u8 _pad171[0x1A8 - 0x171];
-    u8 mField1A8[4];  // ResInfoEntry slot start (instance+4 base)
-    // 0x1A8
-    u8 _pad1AC[0x1E4 - 0x1AC];
-    u8 mField1E4[4];  // ResInfoEntry slot start (instance+4 base)
-    // 0x1E4
-    u8 _pad1E8[0x220 - 0x1E8];
-    u8 mField220;  // ResInfoEntry slot start (instance+4 base)
-    // 0x220
-    u8 _pad221[0x224 - 0x221];
-    u8 mField224;  // same slot (instance base); entry-table base
-    // 0x224
-    u8 _pad225[0x25C - 0x225];
-    u8 mField25C;  // ResInfoEntry slot start (instance+4 base)
-    // 0x25C
-    u8 _pad25D[0x298 - 0x25D];
-    u8 mField298;  // ResInfoEntry slot start (instance+4 base)
-    // 0x298
-    u8 _pad299[0x29C - 0x299];
-    u8 mField29C;  // same slot (instance base); entry-table base
-    // 0x29C
-    u8 _pad29D[0x1ED8 - 0x29D];
-    CfResSlot mTable3[3];  // 0x1ED8
-    CfResSlot mTable7[7];  // 0x1EFC
-};
 void CfRes_callFunc_67E78();
 void CfRes_callFunc_68110(bool param);
 int CfRes_tryResolveSlot1E4(int a, int b, int c);
-CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
+CfResSlot* CfRes_getResEntry(CfResSlot* slots, u32 idx);
 u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 void CfRes_callFunc_67F10();
 int CfRes_tryRefreshSlot220(int a, int b);

@@ -124,11 +124,8 @@ struct UnkClass_804645CC {
     static void drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj);
     void updateLodState();
     static void refreshLodView();
-    void setLodFadeAlpha();
     static void resetLodFlags();
     static void applyLodRecState(s32 value);
-    void scaleLodFadeAlpha();
-    void setLodColorFactor();
     static void setupLodTexFog(CScn* item, LodDrawObj* obj);
     static void buildLodTexObj(LodTexSel* sel, GXTexMapID map, f32 lodBias);
     static void setLodDepthScale(s16 value);
@@ -138,4 +135,10 @@ struct UnkClass_804645CC {
 // Live LOD record dispatch function pointer (set by selectCubicLookup/69C).
 typedef f32 (*LODRecordFn)(CLODCacheManagerS* rec);
 
+// Per-kind record draw entry point (LodDrawDispatchTable): (record, draw params).
+typedef void (*LodDrawFn)(void*, void*);
+
 } // namespace LOD
+
+// [.data] per-kind record draw dispatch table (defined in CLODCacheManagerS.cpp).
+extern LOD::LodDrawFn LodDrawDispatchTable[3];

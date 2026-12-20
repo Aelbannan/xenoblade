@@ -3138,7 +3138,7 @@ int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
                       reinterpret_cast<ml::CVec3*>(cfCamProbeWeights));
     }
     CTaskColiManager* coli = cfCam_getColiManager();
-    int r = ColiQuerySegment(coli, (const Vec*)arg1, (const Vec*)arg2, 5, 0);
+    int r = ColiQuerySegment(coli, (const nw4r::math::VEC3*)arg1, (const nw4r::math::VEC3*)arg2, 5, 0);
     if (r != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
@@ -3178,7 +3178,7 @@ int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     copyVec3f(&tmp, out);
     tmp.y += lift;
     CTaskColiManager* coli = cfCam_getColiManager();
-    int hit = ColiQuerySegment(coli, (const Vec*)out, (const Vec*)&tmp, 5, 0);
+    int hit = ColiQuerySegment(coli, (const nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)&tmp, 5, 0);
     if (hit != 0) {
         ml::CVec3 posA;
         ml::CVec3 posB;
@@ -3932,7 +3932,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     CTaskColiManager* coli = cfCam_getColiManager();
-    int enumRet = ColiQuerySegment(coli, (const Vec*)arg2, (const Vec*)&vBC, 5, 0);
+    int enumRet = ColiQuerySegment(coli, (const nw4r::math::VEC3*)arg2, (const nw4r::math::VEC3*)&vBC, 5, 0);
     f32 scale = cfCamVar_0p5f;
     if (hit != 0 || enumRet != 0) {
         if (enumRet != 0) {

@@ -222,7 +222,6 @@ struct BdatText {
 
 // .bss and .sbss below are defined in retail order (the singleton's
 // registration/storage and its guard follow as getInstance's local static).
-extern "C" {
 s32 gmDeferredFileEventId = -1;
 u32 gmActivePadChannel = 0xFFFFFFFF;
 u8 gmResetWorkArea[0x10];
@@ -267,13 +266,12 @@ u32 gmFrameCounter;
 CPad gmPadTable[8];
 cf::CfPadData gmPadData;
 BdatText gmBdatNameText;
-}
 ml::CVec3 gmAimPoint;
-extern "C" {
 s16 gmTransitionIndex = -1;
 BdatTextEntry gmBdatTextEntries[2];
 BdatTextEntry gmBdatNameEntry;
 
+extern "C" {
 // symbols.txt: Fv, but callers leave the index in r4 (see getPlayer).
 cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots, int index);
 
@@ -458,8 +456,6 @@ struct SceneCDA8View {
     SceneStateCDA8* state_0x7C;
 };
 
-extern "C" s32 gmCommandCounter;
-extern "C" u8 gmGlobalFlag34;
 
 #include "kyoshin/code_801A929C.hpp"
 
@@ -691,13 +687,9 @@ extern const float lbl_eu_80666564;
 
 extern "C" void CUICfManager_setFlagState(int value);
 extern "C" float lbl_eu_8066653C;
-extern "C" u16 gmFlagPairs48[2];
-extern "C" u16 gmFlagPairs4C[2];
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-extern "C" u16 gmGlobalFlag42;
-extern "C" u16 gmGlobalFlag44;
 
 extern "C" char lbl_eu_804FB824[];
 void setObjectFlags64(Unk8187CData* data, u32 flags);
@@ -727,7 +719,6 @@ struct FixStr32Storage {
 };
 
 extern "C" float lbl_eu_8066654C;
-extern "C" u16 gmInitArg;
 const char* bdatGetItemName(u16 index);
 
 extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
@@ -792,11 +783,9 @@ extern "C" u8 __vt__Q22cf15CfObjectImplEne[];
 extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* gmObj);
 extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
-extern "C" u16 gmInitArg;
 
 void CfRes_setE28Mask(u32 mask);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_applyArtsEntry(cf::CfObjectPc* gmObj, void* destination, s32 itemId);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
 extern "C" u8 __vt__Q22cf18CfObjectImplWalker[];
 extern "C" u8 __vt__Q22cf14CfObjectImplPc[];
@@ -851,7 +840,6 @@ void cfResNopValueSink(u32 value);
 // syncFieldData must bl the retail symbol syncBdatDataCache, not the
 // anti-inline wrap alias used while this header is #included.
 
-extern "C" s32 gmDeferredFileEventId;
 
 
 void gmWalkByName(const char* name);
@@ -862,14 +850,12 @@ extern "C" float lbl_eu_8066656C;
 extern "C" float lbl_eu_8066653C;
 
 
-struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
 
 
 VoiceList* getGameMgr();
 
-extern "C" u32 gmQueuedEventCount;
 bool CfRes_checkFlags_2000400();
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 void CfRes_callFunc_67FE0();
@@ -896,11 +882,8 @@ int CTaskGame_hasLoadScreen();
 
 extern "C" void gmFileObject(void* object);
 
-extern "C" s16 gmTransitionCounter;
 extern "C" u32 gEventSequenceFlags;
 
-extern "C" u32 gmGlobalFlag50;
-extern "C" u32 gmCommandBufferState;
 extern u32 gCachedFldMapRow;
 extern u32 gCurFldMapRow;
 extern u8 gFixedMapItemFlag;
@@ -908,12 +891,9 @@ extern u8 gFixedMapItemFlag;
 
 
 
-extern "C" float gmBaseTimeScale;
-extern "C" CPad gmPadTable[8];
 
 // === NOT_STARTED function implementations ===
 
-extern "C" u32 gmGlobalFlag50;
 // Owner: src/kyoshin/cf/CfCam.cpp (`int cfCam_getE24Bit6()`), no parameters; retail's
 // call site leaves r3 from the preceding call, so pass nothing.
 // Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
@@ -937,8 +917,6 @@ class CScn;
 CScn* CfRes_getGameScene();
 extern const float lbl_eu_80666558;
 
-extern "C" u8 gmResetWorkArea[];
-extern "C" u32 gmPresentationFlag2C;
 struct SinitSingleton87470 {
     u8 pad_0x0[0x40];
     SinitSingleton87470* self_0x40;
@@ -995,8 +973,6 @@ void MiniMapResetLayoutAnims();
 // lwz getters - return global vars
 extern u32 gCachedFldMapRow;
 extern u32 gCurFldMapRow;
-extern u8 gmGlobalFlag34;
-extern u8 gmVoiceFlag5D;
 extern u8 gNandTeardownByte;
 
 // cf::CfGameManager::func_8007D84C - battle-exit / scene reset. Tears down
@@ -1016,7 +992,6 @@ extern u8 gFixedMapItemFlag;
 
 extern void __fill_mem(void*, int, int);
 
-extern u32 gmPauseFlags;
 
 // Heap object allocated for the manager's unkAC slot; the manager back-
 // pointer lives at +0x408.
@@ -2752,7 +2727,7 @@ void cf::CfGameManager::setupBattleCamera(u32 charId, u32 itemId) {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
         if (pc->getDataIndex() == itemId) {
-            CfObjectPc_applyArtsEntry(pc, (void*)charId, itemId);
+            pc->applyArtsEntry(charId, itemId);
             return;
         }
     }
@@ -4110,7 +4085,7 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
         KyoshinHeap_Reset78Stage();
         ResInfoEntry* data = CfRes_getInstPtrBC();
         CfRes_delegateCleanup(data);
-        CfRes_initStruct_64994((u8*)data);
+        CfRes_initStruct_64994(data);
     }
     u32 packed = Tok_Pack08(first, second);
     KyoshinHeap_Reset58Stage();
@@ -5244,7 +5219,7 @@ bool cf::CfGameManager::processEventQueueB() {
 void cf::CfGameManager::handleBattleEnd() {
     gmGameFlags |= 0x400;
     ResInfoEntry* data = CfRes_getInstPtrBC();
-    CfRes_cancelPendingRead((CfResCleanupEntry*)data->field_0x2C, (CfResCleanupEntry*)data);
+    data->field_0x2C->cancelPendingRead(data);
     data->field_0x04 = 0;
     data->data = 0;
     data->field_0x28 = 0;

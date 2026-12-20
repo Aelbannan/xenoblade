@@ -21,15 +21,6 @@
 
 // Retail data label: cbRenderBefore gate flag (bit 21 skips the draw).
 extern u32 gmPauseFlags;
-
-// C-ABI imports (retail unmangled names; these identifiers must keep C linkage
-// so MWCC emits the literal reloc names -- see CSysWinSave.hpp).
-extern "C" {
-// Shared ARC resource accessor getter (retail unmangled name).
-// Classic-controller detection; the retail callee ignores the arg, but the
-// call site still materialises `li r3,-1` (the CfGameManager.hpp inline
-// wrapper drops it when inlined, so bind the pre-mangled name directly).
-}
 // UI sound effect (mangles to playUISound__FUl).
 
 // ---------------------------------------------------------------------------

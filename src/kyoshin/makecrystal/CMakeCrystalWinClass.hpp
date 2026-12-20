@@ -49,4 +49,20 @@ public:
     };
 
     int mkCrystalIsBusyState();
+    void mkCrystalTeardown();
+    void mkCrystalTick();
+    u32 mkCrystalGetFlag4361();
+    u32 mkCrystalGetWord10();
+    void mkCrystalDismissToState1();
+    void mkCrystalToState2Idle();
+    void mkCrystalToState3Box();
+    void mkCrystalSetFlag4361();
+    void mkCrystalToState5Banner();
+    void mkCrystalToState6Box();
+    void mkCrystalToState2Banner();
+    void mkCrystalToState8Box();
+    void mkCrystalToState9Ready();
+    void mkCrystalToStateAReady();
+    void mkCrystalToStateBCharge();
+    void mkCrystalRebuildOnChargeC();
 };

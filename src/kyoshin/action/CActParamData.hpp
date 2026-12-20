@@ -97,8 +97,7 @@ public:
     u32 mCount210;                  // 0x210: number of pushed entries
     u8 mByte214;                    // 0x214
     u8 _pad215;                     // 0x215
-    u8 mByte216;                    // 0x216
-    u8 _pad217;
+    u8 mByte216;                    // 0x216 (0x217 is alignment padding)
     u16 mShorts218[32];             // 0x218-0x257: reset to 0xFFFF by resetParamShorts
     u32 mField258;                  // 0x258
     u8* mField25C;                  // 0x25C: eff request record (NULL = none)

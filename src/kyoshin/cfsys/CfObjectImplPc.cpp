@@ -85,14 +85,11 @@ void cf::CfObjectImplPc::resetFull()
 // (lwz 0x18(r30)). Textually expand every reference so MWCC allocates a
 // fresh reload per use.
 
-// Battle-state change driver: dispatches on the battle id (+0x3F28), fires
-// arts commands through the +0x08 container, replays missing per-battle
-// setup effects from a copied handler table, then runs the big flag ladder
-// (0x1c/0x1d/0x1a/0x19/0x4000000) selecting between the landing-reset and
-// raise paths, and finally recounts via ObjPc_BattleActorRecount_A294.
-void cf::CfObjectImplPc::onBattleChange()
+// Per-battle-mode arts replay (battle id +0x3F28), then the per-battle
+// setup-effect table. Modes 1 and 2, and a mode-5 roster mismatch, skip the
+// table.
+inline void cf::CfObjectImplPc::updateModeArts()
 {
-    CfObjectImplMove::onBattleChange();
     // Retail reads the battle id once and dispatches with an unsigned
     // equality chain (cmplwi), not a jump table.
     u16 mode = mActor->unk8C_3;
@@ -104,7 +101,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 mActor->CBattleState_clearStatusId(0xea);
             }
         }
-        goto L_tail;
+        return;
     } else if (mode == 2) {
         // Solo battle: exactly one actor in the +0x28 list, none queued at
         // +0x48, then replay arts 0xeb.
@@ -116,7 +113,7 @@ void cf::CfObjectImplPc::onBattleChange()
             n++;
         }
         if (n != 1) {
-            goto L_tail;
+            return;
         }
         head = cf::CBattleManager::getInstance()->mActorList3.mStartNodePtr;
         p = head->mNext;
@@ -126,29 +123,25 @@ void cf::CfObjectImplPc::onBattleChange()
             n++;
         }
         if (n != 0) {
-            goto L_tail;
+            return;
         }
         if (mActor->CBattleState_isStatusActive(0xeb)) {
             mActor->CBattleState_clearStatusId(0xeb);
         }
-        goto L_tail;
+        return;
     } else if (mode == 5) {
         // Multi battle: once the state word passes the threshold, register
         // the arts-0xf1 status record, gate the lists, replay arts 0xef,
         // then run the shared setup-effect table below.
-        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f) {
-            if (mActor->CBattleState_isStatusActive(0xf1) == 0) {
-                u32 id = *mActor->CActorState::unk4->getStateData();
-                if (testActorStatus(mActor, &id, 6) != 0) {
-                    cf::CAIActionSlot rec;
-                    rec.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-                    rec.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_6;
-                    rec.entry.flags = 0;
-                    rec.unk12 = 0;
-                    rec.unk14 = 0.0f;
-                    mActor->ringPrepend(&rec);
-                }
-            }
+        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f &&
+            mActor->CBattleState_isStatusActive(0xf1) == 0 && mActor->hasActorStatus(6)) {
+            cf::CAIActionSlot rec;
+            rec.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+            rec.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_6;
+            rec.entry.flags = 0;
+            rec.unk12 = 0;
+            rec.unk14 = 0.0f;
+            mActor->ringPrepend(&rec);
         }
         {
             _reslist_node<cf::CfObjectActor*>* head = cf::CBattleManager::getInstance()->mActorList2.mStartNodePtr;
@@ -159,7 +152,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 n++;
             }
             if (n != 1) {
-                goto L_tail;
+                return;
             }
             head = cf::CBattleManager::getInstance()->mActorList3.mStartNodePtr;
             p = head->mNext;
@@ -169,39 +162,31 @@ void cf::CfObjectImplPc::onBattleChange()
                 n++;
             }
             if (n != 0) {
-                goto L_tail;
+                return;
             }
         }
         if (mActor->CBattleState_isStatusActive(0xef)) {
             mActor->CBattleState_clearStatusId(0xef);
         }
-        goto L_table;
     } else if (mode == 7) {
         // Duel vs queue: when flag 6 is live and arts 0x10a is absent,
         // forward the arts container's pending flag and notify the manager;
         // otherwise only when the state word is still low does a present
         // 0x10a entry get reported.
-        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f) {
-            u32 id = *mActor->CActorState::unk4->getStateData();
-            if (testActorStatus(mActor, &id, 6) != 0 &&
-                mActor->CBattleState_isStatusActive(0x10a) == 0) {
-                if (mActor->unk1528 != 0) {
-                    mActor->CBattleState_clearStatusId(mActor->unk1528);
-                }
-                cf::CBattleManager::getInstance()->clearEventNotify(mActor, (u16)0x10a);
-                goto L_table;
+        if (mActor->CActorParam_UnkVirtualFunc51() >= 1.0f && mActor->hasActorStatus(6) &&
+            mActor->CBattleState_isStatusActive(0x10a) == 0) {
+            if (mActor->unk1528 != 0) {
+                mActor->CBattleState_clearStatusId(mActor->unk1528);
             }
-        }
-        if (mActor->CActorParam_UnkVirtualFunc51() < 1.0f) {
+            cf::CBattleManager::getInstance()->clearEventNotify(mActor, (u16)0x10a);
+        } else if (mActor->CActorParam_UnkVirtualFunc51() < 1.0f) {
             if (mActor->CBattleState_isStatusActive(0x10a)) {
                 cf::CBattleManager::getInstance()->clearActorStatus(mActor, 0x10a);
             }
         }
-        goto L_table;
     }
 
-L_table:
-{
+    {
     // Per-battle setup effects: copy the six handler ids, count how many of
     // the three player slots requested each one, and fire whatever nobody
     // requested through the arts container check.
@@ -231,245 +216,207 @@ L_table:
         }
     }
 }
-L_tail:
-    if (mActor->CActorParam_getDamageScale() == 0.0f) {
-        goto L_end;
-    }
-    {
-        u32 f1c = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &f1c, 0x1c)) {
+}
+
+
+
+// Battle-state change driver: dispatches on the battle id (+0x3F28), fires
+// arts commands through the +0x08 container, replays missing per-battle
+// setup effects from a copied handler table, then runs the big flag ladder
+// (0x1c/0x1d/0x1a/0x19/0x4000000) selecting between the landing-reset and
+// raise paths, and finally recounts via ObjPc_BattleActorRecount_A294.
+void cf::CfObjectImplPc::onBattleChange()
+{
+    CfObjectImplMove::onBattleChange();
+    updateModeArts();
+    if (mActor->CActorParam_getDamageScale() != 0.0f) {
+        if (mActor->hasActorStatus(0x1c)) {
             mActor->CActorParam_UnkVirtualFunc104();
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
-                if (findObjB48ById(0x9c5)) {
-                    CfEnumListHolder h58;
-                    h58.get()->startEnumObjects(0x20, 0x800);
-                    if (h58.get()->mObjList.mCount != 0) {
-                    } else {
-                        // No other actors queued: drop every player into the
-                        // battle-start state.
-                        cf::CfGameManager::beginGameOver(0);
-                        for (u32 i = 0; i < 3; i++) {
-                            cf::CfObjectActor* pl =
-                                MapFx_ResolveOwner(
-                                    (u8*)cf::CfGameManager::getPlayer(i));
-                            if (pl != 0) {
-                                u32 pid = *pl->CActorState::unk4->getStateData();
-                                if (testActorStatus(pl, &pid, 0x1c) == 0) {
-                                    pl->setAnimModeArgs(5, 0, -1, 1);
-                                }
-                            }
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0 &&
+                findObjB48ById(0x9c5)) {
+                CfEnumListHolder h58;
+                h58.get()->startEnumObjects(0x20, 0x800);
+                if (h58.get()->mObjList.mCount == 0) {
+                    // No other actors queued: drop every player into the
+                    // battle-start state.
+                    cf::CfGameManager::beginGameOver(0);
+                    for (u32 i = 0; i < 3; i++) {
+                        cf::CfObjectActor* pl =
+                            MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(i));
+                        if (pl != 0 && !pl->hasActorStatus(0x1c)) {
+                            pl->setAnimModeArgs(5, 0, -1, 1);
                         }
-                        goto L_end;
                     }
+                    // Retail leaves h58's scope straight to the recount
+                    // (dtor, then b to the tail): the one jump that skips
+                    // the revive gates below. An inlined helper with a
+                    // return reorders the holder dtor actions in extab.
+                    goto L_recount;
                 }
             }
-            // Shared gates: no queued actors, embedded sub-object is not
-            // player 0's, and the paired object reports a live target.
-            {
-                _reslist_node<cf::CfObjectActor*>* head = cf::CBattleManager::getInstance()->mActorList3.mStartNodePtr;
-                _reslist_node<cf::CfObjectActor*>* p = head->mNext;
-                int n = 0;
-                while (p != head) {
-                    p = p->mNext;
-                    n++;
-                }
-                if (n != 0) {
-                    goto L_end;
-                }
+            // Revive gates: no queued actors, the actor is not player 0,
+            // its paired object reports a live target, and player 0 is in
+            // status 0x802 or 0x1d with neither scene flag set.
+            _reslist_node<cf::CfObjectActor*>* head = cf::CBattleManager::getInstance()->mActorList3.mStartNodePtr;
+            _reslist_node<cf::CfObjectActor*>* p = head->mNext;
+            int n = 0;
+            while (p != head) {
+                p = p->mNext;
+                n++;
             }
             cf::CfObjectMove* me = mActor;
-            if ((void*)me == (void*)cf::CfGameManager::getPlayer(0)) {
-                goto L_end;
-            }
-            if (mActor->mTarget[0] == 0) {
-                goto L_end;
-            }
-            if (mActor->mTarget[0]->calcAnimBlendWeight(0) == 0) {
-                goto L_end;
-            }
-            cf::CfObjectActor* act = MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(0));
-            u32 aid = *act->CActorState::unk4->getStateData();
-            if (testActorStatus(act, &aid, 0x802) == 0) {
-                u32 aid2 = *act->CActorState::unk4->getStateData();
-                if (testActorStatus(act, &aid2, 0x1d) == 0) {
-                    goto L_end;
-                }
-            }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) {
-                goto L_end;
-            }
-            if (cf::CfGameManager::isGlobalCamFlagSet(0x02000000)) {
-                goto L_end;
-            }
-            {
-                CfEnumListHolder h50;
-                h50.get()->startEnumObjects(0x20, 0x1000);
-                if (h50.get()->mObjList.mCount != 0) {
-                    mActor->CActorParam_addHp(1.0f);
-                    mActor->CActorParam_initStatusCounter();
-                    mActor->setAnimModeArgs(0x2f, 1, -1, 1);
-                    mActor->setStateBitMask(0x200);
-                }
-            }
-            goto L_end;
-        }
-        // 0x1c clear path: four more flags must pass before either the
-        // raise or the reset branch runs.
-        if (!(mActor->CActorParam_getHp() <= 0.0f)) {
-            goto L_end;
-        }
-        u32 a = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &a, 0x1c) == 0) {
-            goto L_end;
-        }
-        u32 b = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &b, 0x1d) == 0) {
-            goto L_end;
-        }
-        u32 c = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &c, 0x1a) == 0) {
-            goto L_end;
-        }
-        u32 d = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &d, 0x19) == 0) {
-            goto L_end;
-        }
-        u32 e = *mActor->CActorState::unk4->getStateData();
-        if (testActorStatus(mActor, &e, 0x04000000) == 0) {
-            // Raise: push the battle-start state; when nothing is paired,
-            // also arm the 0x1c flag for next time.
-            mActor->setAnimModeArgs(5, 0, -1, 1);
-            if (mActor->mTarget[0] == 0) {
-                dispatchItemLoad(mActor, 0x1c);
-            }
-            return;
-        }
-        dispatchItemLoad(mActor, 0x04000000);
-        {
-            cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
-            if (q != 0) {
-                q = mActor->CActorParam_getStatusTable();
-                if (q != 0) {
-                    if (Counter_TestBit(q, 0x65) == 0) {
-                        mActor->CActorParam_resetTensionState(0);
+            if (n == 0 && (void*)me != (void*)cf::CfGameManager::getPlayer(0) &&
+                mActor->mTarget[0] != 0 && mActor->mTarget[0]->calcAnimBlendWeight(0) != 0) {
+                cf::CfObjectActor* act = MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(0));
+                if ((act->hasActorStatus(0x802) || act->hasActorStatus(0x1d)) &&
+                    !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) &&
+                    !cf::CfGameManager::isGlobalCamFlagSet(0x02000000)) {
+                    CfEnumListHolder h50;
+                    h50.get()->startEnumObjects(0x20, 0x1000);
+                    if (h50.get()->mObjList.mCount != 0) {
+                        mActor->CActorParam_addHp(1.0f);
+                        mActor->CActorParam_initStatusCounter();
+                        mActor->setAnimModeArgs(0x2f, 1, -1, 1);
+                        mActor->setStateBitMask(0x200);
                     }
                 }
             }
-        }
-        {
-            // Landing reset: enumerate actors, replay each idler's landing
-            // scale, then rebase the chain gauge from the 0x48 query rate.
-            CfEnumListHolder h48;
-            h48.get()->startEnumObjects(0x20, 0);
-            cf::CfObjEnumList* list = h48.get();
-            for (u32 i = 0; i < list->mObjList.mCount; i++) {
-                cf::CfObjectActor* o2 = MapFx_ResolveOwner(
-                        h48.get()->getObjectAt(i));
-                if (o2 != mActor && o2->CActorParam_getStatusCount() == 4) {
-                    o2->CActorParam_resetTensionState(1);
-                    CfMapItem* t = (CfMapItem*)o2->CActorParam_getTensionStatus();
-                    o2->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
+        } else if (mActor->CActorParam_getHp() <= 0.0f && mActor->hasActorStatus(0x1c) &&
+                   mActor->hasActorStatus(0x1d) && mActor->hasActorStatus(0x1a) &&
+                   mActor->hasActorStatus(0x19)) {
+            // 0x1c clear path: four more flags must pass before either the
+            // raise or the reset branch runs.
+            if (!mActor->hasActorStatus(0x04000000)) {
+                // Raise: push the battle-start state; when nothing is paired,
+                // also arm the 0x1c flag for next time.
+                mActor->setAnimModeArgs(5, 0, -1, 1);
+                if (mActor->mTarget[0] == 0) {
+                    dispatchItemLoad(mActor, 0x1c);
                 }
+                return;
             }
-            mActor->setAnimModeArgs(5, 0, -1, 1);
-            cf::CVisionSub* res = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-            cf::CfGameManager::getInstance();
-            bool runRest = false;
-            if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && res != 0) {
-                u32 own = mActor->field_0x74;
-                if (res->field_04 != own && res->field_00 != own) {
-                    runRest = true;
-                }
-            }
-            if (runRest) {
-                mActor->CActorParam_resetGaugesAndRefresh();
-                mActor->CActorParam_refreshBattleAction();
-                mActor->CActorParam_clearGauge();
-                mActor->CActorParam_clearSecondGauge();
-                cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
-                cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-                CfEnumListHolder h40;
-                h40.get()->startEnumObjects(0x20, 0x800);
+            dispatchItemLoad(mActor, 0x04000000);
+            {
                 cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
-                s32 w38 = 0;
-                f32 fv34 = 0.0f;
-                cf::CBattleStateEntry eff;
                 if (q != 0) {
                     q = mActor->CActorParam_getStatusTable();
                     if (q != 0) {
-                        if (IdTable_GetSum(q, 0x48, &w38)) {
-                            cf::CfObjEnumList* list2 = h40.get();
-                            for (u32 i = 0; i < list2->mObjList.mCount; i++) {
-                                cf::CfObjectActor* o2 =
-                                    MapFx_ResolveOwner(h40.get()->getObjectAt(i));
-                                calcBattleDamage(0, o2, 0);
-                                o2->CActorParam_UnkVirtualFunc36(0.01f * (f32)w38);
-                            }
+                        if (Counter_TestBit(q, 0x65) == 0) {
+                            mActor->CActorParam_resetTensionState(0);
                         }
                     }
                 }
-                for (u32 i = 0;
-                     i < h40.get()->mObjList.mCount;
-                     i++) {
-                    cf::CfObjectActor* o2 =
-                        MapFx_ResolveOwner(
-                            h40.get()->getObjectAt(i));
-                    if (o2->CActorParam_getStatusTable() == 0) {
-                        continue;
+            }
+            {
+                // Landing reset: enumerate actors, replay each idler's landing
+                // scale, then rebase the chain gauge from the 0x48 query rate.
+                CfEnumListHolder h48;
+                h48.get()->startEnumObjects(0x20, 0);
+                cf::CfObjEnumList* list = h48.get();
+                for (u32 i = 0; i < list->mObjList.mCount; i++) {
+                    cf::CfObjectActor* o2 = MapFx_ResolveOwner(
+                            h48.get()->getObjectAt(i));
+                    if (o2 != mActor && o2->CActorParam_getStatusCount() == 4) {
+                        o2->CActorParam_resetTensionState(1);
+                        CfMapItem* t = (CfMapItem*)o2->CActorParam_getTensionStatus();
+                        o2->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
                     }
-                    if (o2->CActorParam_getStatusTable() == 0) {
-                        continue;
+                }
+                mActor->setAnimModeArgs(5, 0, -1, 1);
+                cf::CVisionSub* res = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                cf::CfGameManager::getInstance();
+                bool runRest = false;
+                if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && res != 0) {
+                    u32 own = mActor->field_0x74;
+                    if (res->field_04 != own && res->field_00 != own) {
+                        runRest = true;
                     }
-                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 5, &w38, &fv34)) {
-                        memset(&eff, 0, sizeof(eff));
-                        eff.unk0C = 0x58;
-                        eff.unk10 = w38;
-                        eff.unk20 = fv34;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 5);
+                }
+                if (runRest) {
+                    mActor->CActorParam_resetGaugesAndRefresh();
+                    mActor->CActorParam_refreshBattleAction();
+                    mActor->CActorParam_clearGauge();
+                    mActor->CActorParam_clearSecondGauge();
+                    cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
+                    cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
+                    CfEnumListHolder h40;
+                    h40.get()->startEnumObjects(0x20, 0x800);
+                    cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
+                    s32 w38 = 0;
+                    f32 fv34 = 0.0f;
+                    cf::CBattleStateEntry eff;
+                    if (q != 0) {
+                        q = mActor->CActorParam_getStatusTable();
+                        if (q != 0) {
+                            if (IdTable_GetSum(q, 0x48, &w38)) {
+                                cf::CfObjEnumList* list2 = h40.get();
+                                for (u32 i = 0; i < list2->mObjList.mCount; i++) {
+                                    cf::CfObjectActor* o2 =
+                                        MapFx_ResolveOwner(h40.get()->getObjectAt(i));
+                                    calcBattleDamage(0, o2, 0);
+                                    o2->CActorParam_UnkVirtualFunc36(0.01f * (f32)w38);
+                                }
+                            }
+                        }
                     }
-                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 8, &w38, &fv34)) {
-                        memset(&eff, 0, sizeof(eff));
-                        eff.unk0C = 0x58;
-                        eff.unk10 = w38;
-                        eff.unk20 = fv34;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 8);
-                        eff.unk0C = 0x5b;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 8);
-                    }
-                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x18, &w38, &fv34)) {
-                        memset(&eff, 0, sizeof(eff));
-                        eff.unk0C = 0x5d;
-                        eff.unk10 = w38;
-                        eff.unk20 = fv34;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x18);
-                    }
-                    if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x9a, &w38, &fv34)) {
-                        memset(&eff, 0, sizeof(eff));
-                        eff.unk0C = 0x59;
-                        eff.unk10 = w38;
-                        eff.unk20 = fv34;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x9a);
-                    }
-                    if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
-                        if (h40.get()->mObjList.mCount
-                            == 1) {
-                            cf::CBattleManager::getInstance()->unk194.addClamped(w38);
+                    for (u32 i = 0;
+                         i < h40.get()->mObjList.mCount;
+                         i++) {
+                        cf::CfObjectActor* o2 =
+                            MapFx_ResolveOwner(
+                                h40.get()->getObjectAt(i));
+                        if (o2->CActorParam_getStatusTable() == 0) {
+                            continue;
+                        }
+                        if (o2->CActorParam_getStatusTable() == 0) {
+                            continue;
+                        }
+                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 5, &w38, &fv34)) {
+                            memset(&eff, 0, sizeof(eff));
+                            eff.unk0C = 0x58;
+                            eff.unk10 = w38;
+                            eff.unk20 = fv34;
+                            cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 5);
+                        }
+                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 8, &w38, &fv34)) {
+                            memset(&eff, 0, sizeof(eff));
+                            eff.unk0C = 0x58;
+                            eff.unk10 = w38;
+                            eff.unk20 = fv34;
+                            cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 8);
+                            eff.unk0C = 0x5b;
+                            cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 8);
+                        }
+                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x18, &w38, &fv34)) {
+                            memset(&eff, 0, sizeof(eff));
+                            eff.unk0C = 0x5d;
+                            eff.unk10 = w38;
+                            eff.unk20 = fv34;
+                            cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x18);
+                        }
+                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x9a, &w38, &fv34)) {
+                            memset(&eff, 0, sizeof(eff));
+                            eff.unk0C = 0x59;
+                            eff.unk10 = w38;
+                            eff.unk20 = fv34;
+                            cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x9a);
+                        }
+                        if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
+                            if (h40.get()->mObjList.mCount
+                                == 1) {
+                                cf::CBattleManager::getInstance()->unk194.addClamped(w38);
+                            }
                         }
                     }
                 }
             }
         }
     }
-L_end:
+L_recount:
     battleActorRecount();
     if (mField378 != 0) {
         mField378->tick();
     }
-}
-
-static inline s32 actorHasStatus(cf::CfObjectActor* actor, u32 id) {
-    u32 v = *actor->CActorState::unk4->getStateData();
-    return testActorStatus((u8*)actor, &v, id);
 }
 
 // Battle-start/target-sync dispatcher: after the global scenario gates,
@@ -495,28 +442,24 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
         cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
-        if (obj != 0 && obj->CfObject_checkSubReady() != 0 &&
-        (obj->CActorParam_isBattleLocked() == 0 || (obj->unk64 & 2) != 0)) {
-        goto L_flags;
-    }
-        // vtable offset 0x70 (declared index 26).
-        rebindHandler(0);
-        dispatchItemLoad(mActor, 0x800000);
-    } else {
-        if (mActor->CObjectParam_getSelfObjectId() == 0) {
+        if (obj == 0 || obj->CfObject_checkSubReady() == 0 ||
+            (obj->CActorParam_isBattleLocked() != 0 && (obj->unk64 & 2) == 0)) {
+            // vtable offset 0x70 (declared index 26).
+            rebindHandler(0);
             dispatchItemLoad(mActor, 0x800000);
         }
+    } else if (mActor->CObjectParam_getSelfObjectId() == 0) {
+        dispatchItemLoad(mActor, 0x800000);
     }
 
     // Flag ladder: 0x803 must pass; 0x400000 short-circuits past 0x800000.
     // Each check keeps its own id local (retail uses a distinct stack slot
     // per store) and re-reads field_18 into a callee-saved local per use.
-L_flags:
-    if (actorHasStatus(mActor, 0x803) == 0) {
+    if (mActor->hasActorStatus(0x803) == 0) {
         return;
     }
-    if (actorHasStatus(mActor, 0x400000) == 0) {
-        if (actorHasStatus(mActor, 0x800000) == 0) {
+    if (mActor->hasActorStatus(0x400000) == 0) {
+        if (mActor->hasActorStatus(0x800000) == 0) {
             return;
         }
     }
@@ -541,19 +484,19 @@ L_flags:
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* tgt = MapFx_ResolveOwner((u8*)findObjectById((int)player->CObjectParam_getSelfObjectId()));
         if (tgt != 0 && tgt->CActorParam_isBattleLocked() == 0 &&
-            actorHasStatus(tgt, 0x100000) != 0) {
+            tgt->hasActorStatus(0x100000) != 0) {
             rebindHandler(player->CObjectParam_getSelfObjectId());
-            if (actorHasStatus(mActor, 0x806) == 0) {
+            if (mActor->hasActorStatus(0x806) == 0) {
                 mActor->clearTrailer();
             }
         } else {
             // Shared tail: 0x806 picks a full state reset + target bounce,
             // otherwise 0x803 replays the landing dispatch.
-            if (actorHasStatus(mActor, 0x806) != 0) {
+            if (mActor->hasActorStatus(0x806) != 0) {
                 mActor->ring.queue.clear();
                 mActor->clearTrailer();
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
-            } else if (actorHasStatus(mActor, 0x803) != 0) {
+            } else if (mActor->hasActorStatus(0x803) != 0) {
                 mActor->setStateBitMask(0x200);
             }
         }
@@ -758,6 +701,10 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
     }
 }
 
+// Mode-0x12 battle command (event record +0x1C): every command first
+// drops the 0x200 state bit, then runs its handler; each early exit
+// returns to dispatchRequest's shared tail.
+
 // Battle event command dispatcher (request mode 0x12): after the scenario
 // token gate, dispatches on the ASCII command name in the event record
 // (+0x1C) against the battle-command string literals. Each
@@ -771,260 +718,250 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    if (reqParam->field_A != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
-        goto L_tail;
-    }
-    do {
-        // Fired for every mode-0x12 event regardless of which command matches.
-        mActor->setStateBitFlag(0xFFFFFDFF);
-        const char* cmd = reqParam->field_1C;
+    if (reqParam->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
+        do {
+            // Fired for every mode-0x12 event regardless of which command matches.
+            mActor->setStateBitFlag(0xFFFFFDFF);
+            const char* cmd = reqParam->field_1C;
 
-        if (strcmp(cmd, "INPUT") == 0) {
-            // Self-target guard: the embedded sub-object must not be player 0.
-            cf::CfObjectActor* owner = mActor;
-            cf::CfObjectMove* me = owner;
-            if ((void*)me == (void*)cf::CfGameManager::getPlayer(0)) {
+            if (strcmp(cmd, "INPUT") == 0) {
+                // Self-target guard: the embedded sub-object must not be player 0.
+                cf::CfObjectActor* owner = mActor;
+                cf::CfObjectMove* me = owner;
+                if ((void*)me == (void*)cf::CfGameManager::getPlayer(0)) {
+                    break;
+                }
+                // State machine must sit in states 7..9 and no cancel flags set.
+                cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
+                if ((s32)mActor->CActorParam_getBattleStats()->unk48 < 7) {
+                    break;
+                }
+                if ((s32)mActor->CActorParam_getBattleStats()->unk48 > 9) {
+                    break;
+                }
+                if ((res->mFlagsArray[0].flags & 0x62) != 0) {
+                    break;
+                }
+                CtrlPc_DispatchPadAction(mActor->CfObject_getCurrentTarget(), 5);
                 break;
             }
-            // State machine must sit in states 7..9 and no cancel flags set.
-            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
-            if (mActor->CActorParam_getBattleStats()->unk48 < 7) {
-                break;
-            }
-            if (mActor->CActorParam_getBattleStats()->unk48 > 9) {
-                break;
-            }
-            if ((res->mFlagsArray[0].flags & 0x62) != 0) {
-                break;
-            }
-            CtrlPc_DispatchPadAction(mActor->CfObject_getCurrentTarget(), 5);
-            break;
-        }
 
-        if (strcmp(cmd, "ENCO") == 0) {
-            // Actor refresh; retail duplicates the F3970 notify (once in the
-            // non-idle branch, once unconditionally).
-            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)mActor->trailer.unk00));
-            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
-                break;
-            }
-            if (res->CActorParam_getStatusCount() >= 2) {
-                break;
-            }
-            if (res->CActorParam_getStatusCount() != 0) {
+            if (strcmp(cmd, "ENCO") == 0) {
+                // Actor refresh; retail duplicates the F3970 notify (once in the
+                // non-idle branch, once unconditionally).
+                cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                        (int)mActor->trailer.unk00));
+                if (res == 0 || (res->unk64 & 0x40000000) == 0) {
+                    break;
+                }
+                if (res->CActorParam_getStatusCount() >= 2) {
+                    break;
+                }
+                if (res->CActorParam_getStatusCount() != 0) {
+                    cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
+                } else {
+                    res->CActorParam_initStatusCounter();
+                }
                 cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
-            } else {
-                res->CActorParam_initStatusCounter();
-            }
-            cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
-            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                   res->unk8C_3, 0x14);
-            u32 f6 = *res->CActorState::unk4->getStateData();
-            bool hit = testActorStatus(res, &f6, 6) != 0;
-            if (!hit) {
-                u32 f9 = *res->CActorState::unk4->getStateData();
-                hit = testActorStatus(res, &f9, 9) != 0;
-            }
-            if (hit) {
-                res->setAnimModeArgs(0x1b, 0, 6, 1);
-            }
-            if (mActor->CActorParam_getStatusTable() == 0) {
-                break;
-            }
-            // Battle 1: build the 0x34-byte status-effect request and fire it
-            // four times with ids 0x5f/0x58/0x59/0x5a.
-            if (mActor->unk8C_3 == 1 && res->CActorParam_getStatusTable() != 0 &&
-                res->CActorParam_getStatusTable() != 0) {
-                s32 effW;
-                f32 effF;
-                if (IdTable_QuerySumFloat(res->CActorParam_getStatusTable(), 0x2f, &effW, &effF)) {
-                    cf::CBattleStateEntry eff;
-                    memset(&eff, 0, sizeof(eff));
-                    eff.unk0C = 0x5f;
-                    eff.unk10 = effW;
-                    eff.unk20 = effF;
-                    eff.unk2E = 0x2e;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0x2e);
-                    eff.unk0C = 0x58;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
-                    eff.unk0C = 0x59;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
-                    eff.unk0C = 0x5a;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                       res->unk8C_3, 0x14);
+                if (res->hasActorStatus(6) || res->hasActorStatus(9)) {
+                    res->setAnimModeArgs(0x1b, 0, 6, 1);
                 }
-            }
-            if (mActor->unk8C_3 == 0xb) {
-                res->CActorParam_addArtsGauge(100.0f);
-            }
-            cf::CActorParamStatusTable* q43 = mActor->CActorParam_getStatusTable();
-            s32 out43;
-            if (q43 != 0 && IdTable_GetSum(q43, 0x43, &out43)) {
-                if (res->CActorParam_isBattleLocked() == 0) {
-                    // Damage amount scaled by the idle rate, then fed back
-                    // through v11C after the D81A8 cancel.
-                    s32 amt = (s32)((f64)out43 *
-                                    (res->CActorParam_getDamageScale() / 100.0f));
-                    calcBattleDamage(0, res, 0);
-                    res->CActorParam_addHp((f32)amt);
+                if (mActor->CActorParam_getStatusTable() == 0) {
+                    break;
                 }
-            }
-            s32 out60;
-            if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x60, &out60)) {
-                cf::CfGameManager::addTableValueWithClamp(
-                    mActor->unk8C_3, res->unk8C_3, (u32)out60);
-            }
-            break;
-        }
-
-        if (strcmp(cmd, "AWAKE") == 0) {
-            // Like +7 but drives the arts container with ids 9 / 0xb and
-            // notifies with kind 7 (no duplicated call, no query ladder).
-            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)mActor->trailer.unk00));
-            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
-                break;
-            }
-            res->CfObjectActor_clearStatusPair();
-            res->CBattleState_clearStatusId(9);
-            res->CBattleState_clearStatusId(0xb);
-            if (res->CActorParam_getStatusCount() != 0) {
-                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
-            } else {
-                res->CActorParam_initStatusCounter();
-            }
-            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                   res->unk8C_3, 0x14);
-            break;
-        }
-
-        if (strcmp(cmd, "HELP") == 0) {
-            // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
-            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)mActor->trailer.unk00));
-            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
-                break;
-            }
-            res->CfObjectActor_flushStatusPair();
-            if (res->CActorParam_getStatusCount() != 0) {
-                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
-            } else {
-                res->CActorParam_initStatusCounter();
-            }
-            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                   res->unk8C_3, 0x14);
-            break;
-        }
-
-        if (strcmp(cmd, "REVIVE") == 0) {
-            // Fixed-damage command: 100 HP scaled down by the 0x7a query,
-            // pushed into the party gauge block at CBattleManager+0x194.
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-                break;
-            }
-            cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
-                    (int)mActor->trailer.unk00));
-            if (res == 0 || (res->unk64 & 0x40000000) == 0) {
-                break;
-            }
-            u32 w = *res->CActorState::unk4->getStateData();
-            if (testActorStatus(res, &w, 0x1c) == 0) {
-                break;
-            }
-            res->setAnimModeArgs(0x2f, 1, -1, 1);
-            s32 dmg = 100;
-            cf::CActorParamStatusTable* q7a = mActor->CActorParam_getStatusTable();
-            if (q7a != 0) {
-                s32 o18;
-                if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x7a, &o18)) {
-                    dmg = 100 - o18;
-                }
-            }
-            cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
-            cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                   res->unk8C_3, 0x14);
-            CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
-            SysWinLog_TickCounter23();
-            break;
-        }
-
-        if (strcmp(cmd, "REVIVE_ME") == 0) {
-            break;
-        }
-
-        if (strcmp(cmd, "REVIVE_END") == 0) {
-            // Chain-gauge accumulation over all three players.
-            if ((mActor->unk3374 & 0x02000000) != 0) {
-                break;
-            }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-                break;
-            }
-            f32 total = 0.15f;
-            if (mActor->CBattleState_isStatusActive(0xc4)) {
-                cf::CBattleStateEntry* p = mActor->CBattleState_findStatusEntry(0xc4);
-                total = 0.01f * (f32)p->unk10 + total;
-            }
-            if (mActor->CActorParam_getStatusTable() != 0) {
-                // Retail pins the rate divisor in a callee-saved FPR across
-                // the whole player loop.
-                f32 scale = 100.0f;
-                for (s32 i = 0; i < 3; i++) {
-                    cf::CfObjectActor* pl =
-                        MapFx_ResolveOwner(
-                            (u8*)cf::CfGameManager::getPlayer(i));
-                    if (pl == 0) {
-                        continue;
-                    }
-                    cf::CActorParamStatusTable* pq = pl->CActorParam_getStatusTable();
-                    if (pq == 0) {
-                        continue;
-                    }
-                    s32 w49;
-                    if (IdTable_GetSum(pq, 0x49, &w49)) {
-                        total += (f32)w49 / scale;
+                // Battle 1: build the 0x34-byte status-effect request and fire it
+                // four times with ids 0x5f/0x58/0x59/0x5a.
+                if (mActor->unk8C_3 == 1 && res->CActorParam_getStatusTable() != 0 &&
+                    res->CActorParam_getStatusTable() != 0) {
+                    s32 effW;
+                    f32 effF;
+                    if (IdTable_QuerySumFloat(res->CActorParam_getStatusTable(), 0x2f, &effW, &effF)) {
+                        cf::CBattleStateEntry eff;
+                        memset(&eff, 0, sizeof(eff));
+                        eff.unk0C = 0x5f;
+                        eff.unk10 = effW;
+                        eff.unk20 = effF;
+                        eff.unk2E = 0x2e;
+                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0x2e);
+                        eff.unk0C = 0x58;
+                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                        eff.unk0C = 0x59;
+                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                        eff.unk0C = 0x5a;
+                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
                     }
                 }
+                if (mActor->unk8C_3 == 0xb) {
+                    res->CActorParam_addArtsGauge(100.0f);
+                }
+                cf::CActorParamStatusTable* q43 = mActor->CActorParam_getStatusTable();
+                s32 out43;
+                if (q43 != 0 && IdTable_GetSum(q43, 0x43, &out43)) {
+                    if (res->CActorParam_isBattleLocked() == 0) {
+                        // Damage amount scaled by the idle rate, then fed back
+                        // through v11C after the D81A8 cancel.
+                        s32 amt = (s32)((f64)out43 *
+                                        (res->CActorParam_getDamageScale() / 100.0f));
+                        calcBattleDamage(0, res, 0);
+                        res->CActorParam_addHp((f32)amt);
+                    }
+                }
+                s32 out60;
+                if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x60, &out60)) {
+                    cf::CfGameManager::addTableValueWithClamp(
+                        mActor->unk8C_3, res->unk8C_3, (u32)out60);
+                }
+                break;
             }
-            mActor->CActorParam_addHp(total * mActor->CActorParam_getDamageScale());
-            break;
-        }
 
-        if (strcmp(cmd, "FISHING") == 0) {
-            // Summon command: resolve the summonable via RTTI, refresh its
-            // gauge display, then pick a handler from the copied entry table
-            // indexed by the current battle id.
-            cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
-                (cf::CfObjectImpl*)mActor->mSubObj38);
-            if (dc == 0) {
+            if (strcmp(cmd, "AWAKE") == 0) {
+                // Like +7 but drives the arts container with ids 9 / 0xb and
+                // notifies with kind 7 (no duplicated call, no query ladder).
+                cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                        (int)mActor->trailer.unk00));
+                if (res == 0 || (res->unk64 & 0x40000000) == 0) {
+                    break;
+                }
+                res->CfObjectActor_clearStatusPair();
+                res->CBattleState_clearStatusId(9);
+                res->CBattleState_clearStatusId(0xb);
+                if (res->CActorParam_getStatusCount() != 0) {
+                    cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
+                } else {
+                    res->CActorParam_initStatusCounter();
+                }
+                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                       res->unk8C_3, 0x14);
                 break;
             }
-            cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380()));
-            if (obj == 0) {
+
+            if (strcmp(cmd, "HELP") == 0) {
+                // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
+                cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                        (int)mActor->trailer.unk00));
+                if (res == 0 || (res->unk64 & 0x40000000) == 0) {
+                    break;
+                }
+                res->CfObjectActor_flushStatusPair();
+                if (res->CActorParam_getStatusCount() != 0) {
+                    cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
+                } else {
+                    res->CActorParam_initStatusCounter();
+                }
+                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                       res->unk8C_3, 0x14);
                 break;
             }
-            if (obj->CBattleState_isStatusActive(0x116) == 0) {
-                obj->CActorParam_addHp(-1.0f);
-            }
-            if (mActor->field_0x74 == 0) {
-                obj->CObjectParam_signalActionEnd(mActor->field_0x74);
-                obj->CActorParam_addHate((u8*)mActor, 10.0f,
-                           0.0f, 0.0f);
-            }
-            if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
-                obj->setStateBitMask(0x100);
-            }
-            u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
-            if (mActor->unk8C_3 > 8) {
+
+            if (strcmp(cmd, "REVIVE") == 0) {
+                // Fixed-damage command: 100 HP scaled down by the 0x7a query,
+                // pushed into the party gauge block at CBattleManager+0x194.
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+                    break;
+                }
+                cf::CfObjectActor* res = MapFx_ResolveOwner((u8*)findObjectById(
+                        (int)mActor->trailer.unk00));
+                if (res == 0 || (res->unk64 & 0x40000000) == 0) {
+                    break;
+                }
+                if (!res->hasActorStatus(0x1c)) {
+                    break;
+                }
+                res->setAnimModeArgs(0x2f, 1, -1, 1);
+                s32 dmg = 100;
+                cf::CActorParamStatusTable* q7a = mActor->CActorParam_getStatusTable();
+                if (q7a != 0) {
+                    s32 o18;
+                    if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x7a, &o18)) {
+                        dmg = 100 - o18;
+                    }
+                }
+                cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
+                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
+                                                       res->unk8C_3, 0x14);
+                CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
+                SysWinLog_TickCounter23();
                 break;
             }
-            cf::CfObjectMove* tgt = obj;
-            bindIndexedEffect(tbl[mActor->unk8C_3], tgt);
-            break;
-        }
-        break;
-    } while (0);
-L_tail:
+
+            if (strcmp(cmd, "REVIVE_ME") == 0) {
+                break;
+            }
+
+            if (strcmp(cmd, "REVIVE_END") == 0) {
+                // Chain-gauge accumulation over all three players.
+                if ((mActor->unk3374 & 0x02000000) != 0) {
+                    break;
+                }
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+                    break;
+                }
+                f32 total = 0.15f;
+                if (mActor->CBattleState_isStatusActive(0xc4)) {
+                    cf::CBattleStateEntry* p = mActor->CBattleState_findStatusEntry(0xc4);
+                    total = 0.01f * (f32)p->unk10 + total;
+                }
+                if (mActor->CActorParam_getStatusTable() != 0) {
+                    // Retail pins the rate divisor in a callee-saved FPR across
+                    // the whole player loop.
+                    f32 scale = 100.0f;
+                    for (s32 i = 0; i < 3; i++) {
+                        cf::CfObjectActor* pl =
+                            MapFx_ResolveOwner(
+                                (u8*)cf::CfGameManager::getPlayer(i));
+                        if (pl == 0) {
+                            continue;
+                        }
+                        cf::CActorParamStatusTable* pq = pl->CActorParam_getStatusTable();
+                        if (pq == 0) {
+                            continue;
+                        }
+                        s32 w49;
+                        if (IdTable_GetSum(pq, 0x49, &w49)) {
+                            total += (f32)w49 / scale;
+                        }
+                    }
+                }
+                mActor->CActorParam_addHp(total * mActor->CActorParam_getDamageScale());
+                break;
+            }
+
+            if (strcmp(cmd, "FISHING") == 0) {
+                // Summon command: resolve the summonable via RTTI, refresh its
+                // gauge display, then pick a handler from the copied entry table
+                // indexed by the current battle id.
+                cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
+                    (cf::CfObjectImpl*)mActor->mSubObj38);
+                if (dc == 0) {
+                    break;
+                }
+                cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380()));
+                if (obj == 0) {
+                    break;
+                }
+                if (obj->CBattleState_isStatusActive(0x116) == 0) {
+                    obj->CActorParam_addHp(-1.0f);
+                }
+                if (mActor->field_0x74 == 0) {
+                    obj->CObjectParam_signalActionEnd(mActor->field_0x74);
+                    obj->CActorParam_addHate((u8*)mActor, 10.0f,
+                               0.0f, 0.0f);
+                }
+                if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
+                    obj->setStateBitMask(0x100);
+                }
+                u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
+                if (mActor->unk8C_3 > 8) {
+                    break;
+                }
+                cf::CfObjectMove* tgt = obj;
+                bindIndexedEffect(tbl[mActor->unk8C_3], tgt);
+                break;
+            }
+        } while (0);
+    }
     // Shared tail: when the event targets the player's own battle object in
     // mode 0x12 with command +1 while battle state is 4, replay the landing
     // sound through the resolved actor info record.
@@ -1085,8 +1022,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     }
 
     // Flag ladder entry 0x1A; result gates case 30.
-    u32 flagWord = *mActor->CActorState::unk4->getStateData();
-    int flagged = testActorStatus(mActor, &flagWord, 0x1a);
+    int flagged = mActor->hasActorStatus(0x1a);
 
     // Sync both battle-id objects against their source: refresh the cached
     // word and re-run the pairing; when the source moved to a new state,
@@ -1186,46 +1122,36 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     case 1:
     {
         // Arts-state gate: only reacts when the paired battle object sits
-        // in states 0xC/0xD/0xE and the battle phase matches. Bodies are
-        // duplicated via gotos so MWCC keeps four separate BE12C sites
-        // (retail does not tail-merge them).
+        // in states 0xC/0xD/0xE and the battle phase matches.
         s32 st = mActor->mTarget[0] != 0
                      ? mActor->mTarget[0]
                            ->field374
                      : 0;
-        if (st == 0xc) {
-            goto L_st_c;
-        }
-        if (st == 0xd) {
-            goto L_st_d;
-        }
-        if (st != 0xe) {
-            goto L_case_end;
-        }
-        if (mActor->unk8C_3 == 5 &&
-            mActor->CBattleState_isStatusActive(0xf1) == 0) {
-            mActor->setAnimModeArgs(0x31, 0, -1, 1);
-        }
-        goto L_case_end;
-    L_st_c:
-        if (mActor->unk8C_3 == 2) {
-            if (mActor->CBattleState_isStatusActive(0xeb) == 0) {
+        switch (st) {
+        case 0xc:
+            if (mActor->unk8C_3 == 2) {
+                if (mActor->CBattleState_isStatusActive(0xeb) == 0) {
+                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                }
+            } else if (mActor->unk8C_3 == 5) {
+                if (mActor->CBattleState_isStatusActive(0xef) == 0) {
+                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                }
+            }
+            break;
+        case 0xd:
+            if (mActor->unk8C_3 == 5 &&
+                mActor->CBattleState_isStatusActive(0xf0) == 0) {
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
             }
-            goto L_case_end;
-        }
-        if (mActor->unk8C_3 == 5) {
-            if (mActor->CBattleState_isStatusActive(0xef) == 0) {
+            break;
+        case 0xe:
+            if (mActor->unk8C_3 == 5 &&
+                mActor->CBattleState_isStatusActive(0xf1) == 0) {
                 mActor->setAnimModeArgs(0x31, 0, -1, 1);
             }
+            break;
         }
-        goto L_case_end;
-    L_st_d:
-        if (mActor->unk8C_3 == 5 &&
-            mActor->CBattleState_isStatusActive(0xf0) == 0) {
-            mActor->setAnimModeArgs(0x31, 0, -1, 1);
-        }
-    L_case_end:
         break;
     }
     case 27:
@@ -1308,7 +1234,7 @@ void cf::CfObjectImplPc::sweepReposition()
         if (mActor->CObjectParam_getSelfObjectId() == 0) {
             cf::CfObjectActor* pobj = MapFx_ResolveOwner(
                 (u8*)findObjectById((int)getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId()));
-            if (pobj == 0 || actorHasStatus(pobj, 0x100000) == 0) {
+            if (pobj == 0 || pobj->hasActorStatus(0x100000) == 0) {
                 return;
             }
             mActor->CObjectParam_signalActionEnd(pobj->field_0x74);
@@ -1330,9 +1256,7 @@ void cf::CfObjectImplPc::battleStartEffects()
 {
     // Retail caches field_18 in r28 only for the opening flag gate, then
     // reloads it per use.
-    cf::CfObjectActor* gate = mActor;
-    u32 f80000000 = *gate->CActorState::unk4->getStateData();
-    if (testActorStatus((u8*)gate, &f80000000, 0x80000000) != 0) {
+    if (mActor->hasActorStatus(0x80000000)) {
         return;
     }
     dispatchItemLoad(mActor, 0x80000000);

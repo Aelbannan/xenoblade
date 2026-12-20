@@ -24,10 +24,6 @@
 // these callees are unmangled free functions (per config/us/symbols.txt), so
 // they are declared extern "C" - C++ linkage would re-mangle them.
 extern "C" {
-
-
-
-
 CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* box, u8 parentType);
 // The embedded objects' dtors are the real C++ declarations in their headers;
 // only these ctors still need the flat retail names (placement new adds a
@@ -42,18 +38,3 @@ void unregisterEffectScene(CScn* scene);
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-u32 mkCrystalGetFlag4361(void* win);
-u32 mkCrystalGetWord10(void* win);
-void mkCrystalDismissToState1(CMakeCrystalWin* win);
-void mkCrystalToState2Idle(CMakeCrystalWin* win);
-void mkCrystalToState3Box(CMakeCrystalWin* win);
-void mkCrystalSetFlag4361(CMakeCrystalWin* win);
-void mkCrystalToState5Banner(CMakeCrystalWin* win);
-void mkCrystalToState6Box(CMakeCrystalWin* win);
-void mkCrystalToState2Banner(CMakeCrystalWin* win);
-void mkCrystalToState8Box(CMakeCrystalWin* win);
-void mkCrystalToState9Ready(CMakeCrystalWin* win);
-void mkCrystalToStateAReady(CMakeCrystalWin* win);
-void mkCrystalToStateBCharge(CMakeCrystalWin* win);
-void mkCrystalRebuildOnChargeC(CMakeCrystalWin* win);

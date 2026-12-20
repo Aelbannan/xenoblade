@@ -23,6 +23,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuMakeCrystal* create(CProcess* parent, CScn* scene);
+    void MakeCrystalInitWin(); // builds the crystal window once the background texture is loaded
 
     static CMenuMakeCrystal* sInstance;
 

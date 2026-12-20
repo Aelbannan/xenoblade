@@ -371,7 +371,6 @@ extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-extern int ColiQuerySpecDispatch(void* obj, void* src, int a, int b);
 
 // ---------------------------------------------------------------------------
 // checkArtsFull - arts usability check. Accumulates a flag word describing
@@ -627,8 +626,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                     f27b -= obj->CfObject_getMoveHeadAngle();
                                     while (ml::pi <= f27b) f27b -= ml::tau;
                                     while (f27b < -ml::pi) f27b += ml::tau;
-                                    f32* tpos = (f32*)obj->CfObject_getPosVector();
-                                    if (ColiQuerySpecDispatch((u8*)target + 0x44a8, tpos, 0, 1) == 0) {
+                                    ml::CVec3* tpos = obj->CfObject_getPosVector();
+                                    if (static_cast<cf::CfObjectActor*>(target)->mColi.QuerySpecDispatch(*tpos, 0, 1) == 0) {
                                         f32 lim = ((f32*)obj->CActorParam_getMoveRate())[0];
                                         if (-(lim * 0.5f) <= f27b && f27b <= lim * 0.5f) {
                                             // in range

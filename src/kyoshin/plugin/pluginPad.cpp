@@ -1,10 +1,7 @@
 #include "kyoshin/plugin/pluginPad.hpp"
 #include "monolib/core.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-
-extern "C" {
-    extern u32 gmPauseFlags;
-}
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // name-guess: retail .data:0x80526690 is the pad plugin's VM command table.
 static PluginFuncData sPadFuncData[3] = {

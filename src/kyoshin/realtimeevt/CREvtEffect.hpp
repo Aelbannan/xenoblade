@@ -132,10 +132,6 @@ class CScnItemAnim;
 extern "C" void EffSched_LookupA(void* mgr, void* data);
 extern "C" void EffSched_LookupB(void* mgr, void* data);
 extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
-extern "C" void schedClearFlag15Update(void* effect);
-extern "C" void schedAttachChildSlot(void* effect, void* parent);
-extern "C" void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
-extern "C" void schedDetachChildSlot(void* effect, void* parent);
 
 // Model / animation
 extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);

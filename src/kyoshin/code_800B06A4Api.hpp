@@ -11,6 +11,7 @@ namespace cf {
 class CfObject;
 class CfObjectActor;
 }
+class UnkClass_805764CC;
 cf::CfObject* findObjectById(int id);
 // Party (B28) / enemy (B48) actor with spawn id `id` (0 when absent).
 
@@ -28,6 +29,11 @@ void gmCallNopB();
 bool probeReadyLists();
 void setMgrFixStrName(const char* name);
 void bindPadSubobjects(u32 enable);
+// Manager teardown / release-and-refresh sequence (singleton driven).
+void teardownGameMgr(UnkClass_805764CC* mgr);
+void runMgrTeardownSeq();
+// Run the per-object item hook over the lists for `itemId`.
+void walkListByItemId(u32 itemId, u32 frame);
 
 // Object-list heads of the manager's reslists.
 cf::CfObject* firstReslistB28();

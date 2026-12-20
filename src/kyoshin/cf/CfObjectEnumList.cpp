@@ -134,7 +134,6 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
 // C-linkage imports (retail flat names).
 extern "C" {
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
-int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
 
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
@@ -1020,8 +1019,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                     }
                 }
                 if (keep) {
-                    keep = ColiQuerySegment(sEneColiProbe, (const Vec*)((u8*)pose + 0x10C),
-                                         (const Vec*)&t[k], 1, 0) == 0;
+                    keep = ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)((u8*)pose + 0x10C),
+                                         (const nw4r::math::VEC3*)&t[k], 1, 0) == 0;
                 }
             }
             if (keep) {
@@ -1090,7 +1089,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (!flag) {
             flag = (flag |
                     ColiQuerySegment(
-                        sEneColiProbe, (const Vec*)&vec, (const Vec*)arg1, 1, 0)) != 0;
+                        sEneColiProbe, (const nw4r::math::VEC3*)&vec, (const nw4r::math::VEC3*)arg1, 1, 0)) != 0;
         }
         if (options & 2) {
             flag = !flag;
@@ -1149,13 +1148,11 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         p->field_14 = PSVECMag((const Vec*)&tmp[2]);
         if (aux != 0) {
             p->field_14 -=
-                aux->mColi.field_0x24[3];
+                aux->mColi.mExtent.x;
         }
         int flag = p->field_14 < threshold;
         if ((obj->mFlags68 & 4) && flag && aux != 0) {
-            flag = ColiCheckMoveGate(
-                       &aux->mColi,
-                       spot, threshold) == 0;
+            flag = aux->mColi.CheckMoveGate(*spot, threshold) == 0;
         }
         if (!flag && (options & 8)) {
             flag = probePartnerSegment(this, aux, spot) == 0;
@@ -1203,7 +1200,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         float targetDist = range;
         if (aux != 0) {
             targetDist = range +
-                aux->mColi.field_0x24[3];
+                aux->mColi.mExtent.x;
         }
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
             obj->CfObject_getPosVector());
@@ -1229,9 +1226,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
         if ((obj->mFlags68 & 4) && rejected && aux != 0) {
-            rejected = ColiCheckMoveScaled(
-                           &aux->mColi,
-                           spot, range, cone, angleOffset) == 0;
+            rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
@@ -1273,7 +1268,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         float targetDist = range;
         if (aux != 0) {
             targetDist = range +
-                aux->mColi.field_0x24[3];
+                aux->mColi.mExtent.x;
         }
         nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
             obj->CfObject_getPosVector());
@@ -1318,12 +1313,8 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         }
         if ((obj->mFlags68 & 4) && hit && aux != 0) {
             // Both cone pairs must fail to clear the hit.
-            hit = ColiCheckMoveScaled(
-                      &aux->mColi,
-                      spot, range, cone, angleOffset) == 0 &&
-                  ColiCheckMoveScaled(
-                      &aux->mColi,
-                      spot, range, cone2, angleMax) == 0;
+            hit = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0 &&
+                  aux->mColi.CheckMoveScaled(*spot, range, cone2, angleMax) == 0;
         }
         if (!hit && (flags & 8)) {
             hit = probePartnerSegment(this, aux, spot) != 0;
@@ -1450,16 +1441,14 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         float d2 = dxq * dxq + dyq * dyq;
         float dist = nw4r::math::FSqrt(d2);
         if (aux != NULL) {
-            dist -= aux->mColi.field_0x24[3];
+            dist -= aux->mColi.mExtent.x;
         }
         bool rejected =
             dist > threshold || dist == threshold;
         if ((obj->mFlags68 & 4) && rejected) {
             cf::CfObjectMove* aux2 = func_800BBC0C(obj);
             if (aux2 != NULL) {
-                rejected = ColiCheckStateGate(
-                    &aux2->mColi, &pa,
-                    &pb) == 0;
+                rejected = aux2->mColi.CheckStateGate(pa, pb, threshold) == 0;
             }
         }
         if (rejected && (options & 8)) {

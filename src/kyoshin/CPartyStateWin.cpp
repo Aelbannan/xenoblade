@@ -32,6 +32,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
     : mArg1(arg1), mArg2(arg2), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
@@ -1063,10 +1064,9 @@ void CPartyStateWin::StateEquipRefresh() {
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != 0) {
-                    CfObjectPc_setupFrame(
-                        reinterpret_cast<cf::CfObjectPc*>(
-                            getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object))),
-                        0);
+                    reinterpret_cast<cf::CfObjectPc*>(
+                        getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object)))
+                        ->setupFrame(0);
                 }
             }
         }

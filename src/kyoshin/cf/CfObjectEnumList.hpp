@@ -91,9 +91,6 @@ public:
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// cone probe
-extern "C" int ColiCheckMoveScaled(void* self, void* spot, float a, float b, float c);
-extern "C" int ColiCheckMoveGate(void* self, void* spot, float threshold); // distance probe on aux+0x60C block
 
 // sEneColiProbe / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"

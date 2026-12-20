@@ -57,6 +57,38 @@ static inline void lerpVel(CtrlMoveBase* move, ml::CVec3* dir) {
     dir->z = move->mVelocity.z;
 }
 
+// Lazily take a walk node from the game manager's +0x2F2C pool. Only an
+// unready pool or an exhausted one fails; a missing manager leaves the
+// slot empty and still reports success (retail behaviour).
+inline bool CtrlMoveBase::ensureWalkNode() {
+    if (this->mpSomePtr == NULL) {
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        if (gm != NULL) {
+            UnkClass_8047CD0C* pool = &gm->field_0x2F2C;
+            if (pool != NULL) {
+                if (pool->mData == NULL) {
+                    return false;
+                }
+                UnkClass_8047E064* node = pool->allocFreeNode();
+                this->mpSomePtr = node;
+                if (node == NULL) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+// Step the walk node toward goal; false when no node could be taken or the
+// walker rejected the step.
+inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
+    if (ensureWalkNode() && this->mpSomePtr->updateWalker(getPos(this), goal, 0.0f, 0.0f, mode) != 0) {
+        return true;
+    }
+    return false;
+}
+
 // Constructor (the compiler stores the vptr at +0x48).
 CtrlMoveBase::CtrlMoveBase(void* dataPtr) {
     // Interleaving matters: retail loads param1 before the mpSomePtr store
@@ -229,92 +261,46 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, in
 // moveBaseSeekTo - move-toward-target with instance setup + fallback (0x2F0)
 // ============================================================================
 int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag) {
-    // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
-    // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
-    // layout). Both the lazy-init failure AND the failed pathing call route
-    // through the same ok variable into one shared test.
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
+    if (walkToward(src, 1)) {
+        *outFlag = 1;
+        *out = *src - *getPos(this);
+        out->y = 0.0f;
+        if (out->x || out->z) {
+            // Normalize-or-snap WITHOUT the all-components-zero pre-guard
+            // (retail only tests the squared length here).
+            if (out->x * out->x + out->y * out->y + out->z * out->z == 0.0f) {
+                *out = ml::CVec3::zero;
+            } else {
+                PSVECNormalize(*out, *out);
+            }
+            if (flag != 0) {
+                // Lerp the horizontal velocity toward the normalized
+                // direction; when the lerped horizontal velocity is exactly
+                // zero, leave *out as-is.
+                this->mVelocity.y = 0.0f;
+                this->mVelocity.x = this->mFloatParam2 * (out->x - this->mVelocity.x) + this->mVelocity.x;
+                this->mVelocity.z = this->mFloatParam2 * (out->z - this->mVelocity.z) + this->mVelocity.z;
+                if (this->mVelocity.x || this->mVelocity.z) {
+                    if (this->mVelocity.x * this->mVelocity.x + this->mVelocity.y * this->mVelocity.y
+                            + this->mVelocity.z * this->mVelocity.z == 0.0f) {
+                        this->mVelocity = ml::CVec3::zero;
+                    } else {
+                        PSVECNormalize(this->mVelocity, this->mVelocity);
+                    }
+                    *out = this->mVelocity;
+                }
+            } else {
+                this->mVelocity = *out;
+            }
+        } else {
+            // Degenerate horizontal direction: face +Z.
+            out->x = 0.0f;
+            out->y = 0.0f;
+            out->z = 1.0f;
+            this->mVelocity = *out;
+        }
+        return 1;
     }
-    {
-        UnkClass_8047E064* inst = p->allocFreeNode();
-        this->mpSomePtr = inst;
-        if (inst != 0)
-            goto okTrue;
-    }
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    if (ok == 0)
-        goto fail;
-    {
-        ml::CVec3* pos = getPos(this);
-        if (this->mpSomePtr->updateWalker(pos, src,
-                                                 0.0f,
-                                                 0.0f, 1) == 0)
-            goto fail;
-    }
-    *outFlag = 1;
-    {
-        ml::CVec3* pos = getPos(this);
-        *out = *src - *pos;
-    }
-    out->y = 0.0f;
-    if (out->x == 0.0f && out->z == 0.0f)
-        goto degen;
-    // Normalize-or-snap WITHOUT the all-components-zero pre-guard (retail
-    // only tests the squared length here).
-    if (out->x * out->x + out->y * out->y + out->z * out->z
-            == 0.0f) {
-        *out = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(*out, *out);
-    }
-    if (flag == 0) {
-        this->mVelocity = *out;
-        goto ret1;
-    }
-    // Lerp the horizontal velocity toward the normalized direction; when the
-    // lerped horizontal velocity is exactly zero, leave *out as-is.
-    this->mVelocity.y = 0.0f;
-    this->mVelocity.x = this->mFloatParam2 * (out->x - this->mVelocity.x) + this->mVelocity.x;
-    this->mVelocity.z = this->mFloatParam2 * (out->z - this->mVelocity.z) + this->mVelocity.z;
-    if (this->mVelocity.x == 0.0f
-            && this->mVelocity.z == 0.0f)
-        goto ret1;
-    if (this->mVelocity.x * this->mVelocity.x + this->mVelocity.y * this->mVelocity.y
-            + this->mVelocity.z * this->mVelocity.z
-            == 0.0f) {
-        this->mVelocity = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(this->mVelocity, this->mVelocity);
-    }
-    *out = this->mVelocity;
-    goto ret1;
-degen:
-    // Degenerate horizontal direction: face +Z.
-    out->x = 0.0f;
-    out->y = 0.0f;
-    out->z = 1.0f;
-    this->mVelocity = *out;
-ret1:
-    return 1;
-fail:
     *outFlag = 0;
     return this->updateMove(out, src, flag, 0);
 }
@@ -441,62 +427,25 @@ void CtrlMoveBase::setNodeSpeed(float speed) {
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
 int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const CVoicePos* voicePos, f32 val) {
-    // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
-    // one shared "ok = 1" site and two separate "ok = 0" sites (retail
-    // layout); both hard failures and the failed pathing call share the
-    // single "return 0" block.
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
-    }
-    {
-        UnkClass_8047E064* inst = p->allocFreeNode();
-        this->mpSomePtr = inst;
-        if (inst != 0)
-            goto okTrue;
-    }
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    if (ok == 0)
-        goto ret0;
-
-    // Short cache: once flag bit 2 is set (path cached), replay field_0x24
-    // for up to 30 frames (counter at +0x44 bounds the window).
-    if ((this->mFlagsU16_1 & 0x4) != 0) {
-        u8 count = this->mByte1;
-        this->mByte1 = count + 1;
-        if (count <= 0x1e) {
+    if (ensureWalkNode()) {
+        // Short cache: once flag bit 2 is set (path cached), replay
+        // field_0x24 for up to 30 frames (counter at +0x44 bounds the window).
+        if ((this->mFlagsU16_1 & 0x4) != 0) {
+            u8 count = this->mByte1;
+            this->mByte1 = count + 1;
+            if (count <= 0x1e) {
+                *out = this->field_0x24;
+                return 1;
+            }
+        }
+        if (this->mpSomePtr->findWalkRoute(&this->field_0x24, getPos(this), voicePos, val, 0.0f,
+                                           0.0f) != 0) {
             *out = this->field_0x24;
+            this->mFlagsU16_1 |= 0x4;
+            this->mByte1 = 0;
             return 1;
         }
     }
-    {
-        ml::CVec3* pos = getPos(this);
-        if (this->mpSomePtr->findWalkRoute(&this->field_0x24, pos, voicePos, val,
-                                                 0.0f,
-                                                 0.0f) == 0)
-            goto ret0;
-        *out = this->field_0x24;
-        this->mFlagsU16_1 |= 0x4;
-        this->mByte1 = 0;
-        return 1;
-    }
-ret0:
     return 0;
 }
 
@@ -556,46 +505,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     ml::CVec3* pos = getPos(this);
     ml::CVec3 goal = *pos + tmp;
 
-    // Lazy-init +0x30 as a goto lattice so `ok` is set only in terminal
-    // blocks and consumed immediately (retail keeps it in r0, never in a
-    // callee-saved register).
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
-    }
-    {
-        UnkClass_8047E064* inst = p->allocFreeNode();
-        this->mpSomePtr = inst;
-        if (inst != 0)
-            goto okTrue;
-    }
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    int ok2;
-    if (ok != 0) {
-        ml::CVec3* pos2 = getPos(this);
-        ok2 = (this->mpSomePtr->updateWalker(pos2,
-                                                    &goal, 0.0f,
-                                                    0.0f, 1) != 0);
-    } else {
-        ok2 = 0;
-    }
-    if (ok2 != 0) {
+    if (walkToward(&goal, 1)) {
         *out = tmp;
         return 1;
     }
@@ -615,124 +525,24 @@ haveOk:
 // Path-follow request through the lazily created instance; passes both extra
 // arguments straight through to the pathing helper.
 int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
-    // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
-    // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
-    // layout). Only the two hard failures clear ok.
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
+    if (ensureWalkNode()
+            && this->mpSomePtr->updateWalker(getPos(this), src, 0.0f, 0.0f, flag) != 0) {
+        return 1;
     }
-    {
-        UnkClass_8047E064* inst = p->allocFreeNode();
-        this->mpSomePtr = inst;
-        if (inst != 0)
-            goto okTrue;
-    }
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    // Both failure paths share one "return 0" block (retail routes the
-    // ok-failure branch AND the failed-call branch into the same li r3,0
-    // block); success falls through li r3,1 straight to the epilogue.
-    if (ok == 0)
-        goto ret0;
-    {
-        ml::CVec3* pos = getPos(this);
-        if (this->mpSomePtr->updateWalker(pos, src,
-                                                  0.0f,
-                                                  0.0f, flag) != 0)
-            return 1;
-    }
-ret0:
     return 0;
 }
 
 int CtrlMoveBase::dispatchScnCmd() {
-    // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
-    // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
-    // layout). Only the two hard failures clear ok.
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
-    }
-    {
-        UnkClass_8047E064* inst = p->allocFreeNode();
-        this->mpSomePtr = inst;
-        if (inst != 0)
-            goto okTrue;
-    }
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    if (ok != 0) {
+    if (ensureWalkNode()) {
         ml::CVec3* pos = getPos(this);
-        return this->mpSomePtr->dispatchScnCommand(pos,
-                                                     0.0f, 0.0f);
+        return this->mpSomePtr->dispatchScnCommand(pos, 0.0f, 0.0f);
     }
     return 0;
 }
 
 int CtrlMoveBase::queryWalkPair(ml::CVec3* out) {
-    // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
-    // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
-    // layout). Only the two hard failures clear ok.
-    int ok;
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
-    UnkClass_8047E064* inst;
-
-    if (this->mpSomePtr != 0)
-        goto okTrue;
-    gm = cf::CfGameManager::getGameSubManager();
-    if (gm == 0)
-        goto okTrue;
-    p = &gm->field_0x2F2C;
-    if (p == 0)
-        goto okTrue;
-    if (p->mData == 0) {
-        ok = 0;
-        goto haveOk;
-    }
-    inst = p->allocFreeNode();
-    this->mpSomePtr = inst;
-    if (inst != 0)
-        goto okTrue;
-    ok = 0;
-    goto haveOk;
-okTrue:
-    ok = 1;
-haveOk:
-    if (ok != 0) {
-        return this->mpSomePtr->solveWalkPair(out,
-                                                     0.0f, 0.0f);
+    if (ensureWalkNode()) {
+        return this->mpSomePtr->solveWalkPair(out, 0.0f, 0.0f);
     }
     return 0;
 }

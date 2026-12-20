@@ -559,7 +559,7 @@ void cf::CfGimmickObject::GimObjRefreshLodTasks(int mode) {
         cf::CfObjectMove* mapObj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
         if (mapObj != 0) {
             mapObj->setPointEnabled(mode);
-            ColiSetMoveEnableFlag(&mapObj->mColi, mode);
+            mapObj->mColi.SetMoveEnable(mode);
         }
     }
 }

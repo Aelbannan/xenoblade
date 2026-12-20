@@ -304,8 +304,8 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
             CScheduleChild* parent = reinterpret_cast<CScheduleChild*>(this);
             if (this != 0)
                 parent = reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(this) + 8);
-            schedDetachChildSlot(e, parent);
-            schedClearFlag15Update(reinterpret_cast<CSchedule*>(holder->animPtrs[i]));
+            e->DetachChild(parent);
+            reinterpret_cast<CSchedule*>(holder->animPtrs[i])->Retire();
             holder->animPtrs[i] = 0;
         }
         CScnItemModel* m = reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i]);
@@ -399,13 +399,13 @@ void CModelDispEquip::BuildPartyModel() {
                 holder->equipPtrs[1] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 10) & 0x3FF;
                 s16 be = (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getSubB0FieldA();
-                CModelDispParamSlot* param = CfRes_getPcGridEntry(be, 0);
+                ResInfoEntry* param = CfRes_getPcGridEntry(be, 0);
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                        cf::IResInfo* obj = param[idx].resInfo;
+                        cf::IResInfo* obj = param[idx].field_0x2C;
                         simAttachModel(reinterpret_cast<CScnItemModel*>(holder->field_0x00),
-                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase((ResInfoEntry*)&param[idx], actor->weaponId)));
+                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->weaponId)));
                         holder->equipPtrs[idx] =
 ((u32)reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
@@ -433,9 +433,9 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
                 *(EquipV3*)&this->colorR = EquipV3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
-                CModelDispParamSlot* mainSlot = CfRes_getArrayElem18Idx(be);
+                ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->flags & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->resInfo->getResourceBase((ResInfoEntry*)mainSlot, 0));
+                    holder->animModelPtrs[0] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
@@ -443,7 +443,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 if ((actor->flags & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->resInfo->getResourceBase((ResInfoEntry*)mainSlot, 0));
+                    holder->animModelPtrs[1] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
@@ -507,7 +507,7 @@ extern "C" void ModelDispEquip_SetActParamParent(CActParamAnim* anim, u32 val) {
 // model and wire up the anim models (mirror of ModelDispEquip_BuildPartyModel's build tail).
 void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &this->actParamHolder;
-    u32 outType;
+    int outType;
     CModelDispFileCtx ctx;
     f32 tmpA[3];
     f32 tmpB[3];
@@ -620,7 +620,7 @@ void CModelDispEquip::BuildEquipModel() {
         } else {
             fs->flag = 1;
             fs->data = (u8*)CfRes_tryResolveToken(holder->equipPtrs[i], &outType);
-            if (outType == 0xFFFFFFFF) {
+            if (outType == -1) {
                 cf::CfGameManager::syncFieldData(charId, 0);
             }
         }
@@ -1056,7 +1056,7 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
                 if (effect != 0) {
                     // Register as a schedule child: the base conversion
                     // emits retail's null-checked this+8.
-                    schedAttachChildSlot(effect, this);
+                    effect->AttachChild(this);
                     reinterpret_cast<CSchedule*>(holder->animPtrs[i])->field_0x14 =
                         reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[i])->vfuncA8();
                 }

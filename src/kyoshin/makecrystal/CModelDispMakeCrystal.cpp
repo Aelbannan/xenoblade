@@ -38,6 +38,7 @@
 
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceFile.hpp"
+#include "monolib/math/CAttrTransform.hpp"
 
 #include "monolib/work/CEventFile.hpp"
 // Owning classes for the folded vtable slots (cf. CModelDispEquip.hpp):
@@ -57,6 +58,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 
@@ -84,27 +86,21 @@ void* writeVec3f(void*, f32, f32, f32);
 void simSetLeafFlag4000(void*, int);
 void simMarkTree100000(void*, int);
 
-void schedClearFlag15Update(void*);
-void schedAttachChildSlot(void*, void*);
 void EffSched_LookupB(void*, void*);
-void* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
+CSchedule* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
 
 
 
 void CUICfManager_queuePauseItemMenu(u32, u32, u32);
 // --- target callees (retail C-linkage / mangled-name symbols) ---
-void schedDetachChildSlot(void*, void*);
 // startAnimSlot: canonical CActParamAnim.hpp declaration.
 
 
 char lbl_eu_805090FC[];
 int sprintf(char*, const char*, ...);
-void* CfRes_getPcGridEntry(short, int);
 
-extern "C" void* CfRes_tryResolveToken(u32, void*);
 
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
-void EffSched_LookupA(void*);
 void ModelDispEquip_SetActParamParent(void*, void*);
 void ScnCamPointAt(void*, void*, void*);
 
@@ -115,7 +111,6 @@ namespace cf { class CfObjectMove; }
 void* getCfObjectPc(cf::CfObjectMove*);
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 
-int CfRes_isGridLoadIdle();
 void CTaskGame_stopVision(void);
 void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
@@ -723,13 +718,13 @@ void CModelDispMakeCrystal::FinishRound() {
         void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
             if (*reinterpret_cast<u32*>(base + 0x14) != 0) {
-                schedClearFlag15Update(mField14);
+                mField14->Retire();
             }
-            void* e = EffRoot_AddSchedReq(arc, mField1C,
+            CSchedule* e = EffRoot_AddSchedReq(arc, mField1C,
                                     mScene, 1, 1, 1);
             mField14 = e;
             if (e != nullptr) {
-                schedAttachChildSlot(e, static_cast<CScheduleChild*>(this));
+                e->AttachChild(static_cast<CScheduleChild*>(this));
                 CScnItemModel* model = mField20;
                 if (model != nullptr) {
                     u32 r = reinterpret_cast<u32>(model->vfuncA8());
@@ -2287,10 +2282,10 @@ void CModelDispMakeCrystal::TeardownUI() {
         if (arc != nullptr) {
             // Release the file-state machine's object references.
             if (mField10 != nullptr) {
-                schedClearFlag15Update(mField10);
+                mField10->Retire();
             }
             if (mField14 != nullptr) {
-                schedClearFlag15Update(mField14);
+                mField14->Retire();
             }
             if (mField1C != nullptr) {
                 EffSched_LookupB(arc, mField1C);
@@ -2451,11 +2446,11 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         *reinterpret_cast<u32*>(o2 + 0x14) = *reinterpret_cast<u32*>(s2 + 0x8);
         void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
-            void* e = EffRoot_AddSchedReq(arc, mField1C,
+            CSchedule* e = EffRoot_AddSchedReq(arc, mField1C,
                                     mScene, 0, 1, 1);
             mField10 = e;
             if (e != nullptr) {
-                schedAttachChildSlot(e, this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 0x8) : nullptr);
+                e->AttachChild(this ? reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(this) + 0x8) : nullptr);
                 u32 r = reinterpret_cast<u32>(mField20->vfuncA8());
                 *reinterpret_cast<u32*>(reinterpret_cast<u8*>(mField10) + 0x14) = r;
             }
@@ -2517,14 +2512,14 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         modelData = actor->field_3f2c;
         if (modelData == 0) ready = 0;
         if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_isMoveActiveNow() == 0) ready = 0;
-        if (sub->field_5a4 == 0) {
-            if (sub->field_5a0 == 0) {
+        if (sub->mSubBufs[5].field_04 == 0) {
+            if (sub->mSubBufs[5].field_00 == 0) {
                 // Load the crystal model file for this actor.
                 char buf[0x20];
                 sprintf(buf, &lbl_eu_805090FC[0xd1],
                         actor->field_3f28 == 3 ? 8 : (int)actor->field_3f28,
                         0, 10);
-                sub->field_5a0 =
+                sub->mSubBufs[5].field_00 =
                     reinterpret_cast<u32>(CDeviceFile::readFile(
                         mtl::MemManager::getHandleMEM2(), buf, this, 0, 0));
             }
@@ -2540,13 +2535,12 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
             (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(1) >> 12) &
             0x3ff;
         s16 be = reinterpret_cast<cf::CfObjectMove*>(&actor->move)->getSubB0FieldA();
-        CMCCryParamSlot* params =
-            reinterpret_cast<CMCCryParamSlot*>(CfRes_getPcGridEntry(be, 0));
+        ResInfoEntry* params = CfRes_getPcGridEntry(be, 0);
         // Crystal attachment points 2..5; do-while keeps the retail loop shape.
         u8 idx = 2;
         do {
             if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 0) {
-                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_2c->getResourceBase((ResInfoEntry*)&params[idx], actor->field_3f28);
+                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_0x2C->getResourceBase(&params[idx], actor->field_3f28);
                 simAttachModel(sub->field_00, obj);
                 sub->mCrystalVals[idx] =
                     (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) >>
@@ -2554,7 +2548,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
                     0x3ff;
             }
         } while (++idx <= 5);
-        u32 handle = sub->field_5a4;
+        u32 handle = sub->mSubBufs[5].field_04;
         sub->field_04 = initMcaFile(objs->field_0c, (u8*)handle, &lbl_eu_805090FC[0xef]);
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->initAnimState();
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, sub->field_04, handle);
@@ -2562,14 +2556,8 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         ModelDispEquip_SetActParamParent(reinterpret_cast<u8*>(sub) + 0x8,
                       this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
                            : reinterpret_cast<void*>(this));
-        u32* posA = reinterpret_cast<u32*>(simGetLeafActData(sub->field_00));
-        posA[0] = sub->field_5b0;
-        posA[1] = sub->field_5b4;
-        posA[2] = sub->field_5b8;
-        u32* posB = reinterpret_cast<u32*>(simGetLeafActData(sub->field_00));
-        posB[3] = sub->field_5bc;
-        posB[4] = sub->field_5c0;
-        posB[5] = sub->field_5c4;
+        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
+        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
         sub->field_00->vfunc48(objs->field_be0);
         sub->field_00->vfunc9C(3, 0);
         if (sub->field_00 != nullptr) {
@@ -2606,7 +2594,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     for (u32 i = 1; i <= 5; i++) {
         if (*(u32*)(subp + 0x544 + i * 4) != 0) {
             char pathBuf[96];
-            u32 outTag = 0;
+            int outTag = 0;
             pathBuf[0] = 0;
             if (Tok_FormatStr(*reinterpret_cast<ml::FixStr<64>*>(pathBuf), *(u32*)(subp + 0x544 + i * 4), 1, 1) != 0) {
                 u8* slot = subp + 0x568 + (i - 1) * 0xc;
@@ -2616,7 +2604,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
                         slot[4] = 1;
                         *reinterpret_cast<u32*>(slot) =
                             reinterpret_cast<u32>(CfRes_tryResolveToken(*(u32*)(subp + 0x544 + i * 4), &outTag));
-                        if (outTag == 0xffffffff) {
+                        if (outTag == -1) {
                             cf::CfGameManager::syncFieldData(ch, false);
                         }
                     }
@@ -2627,12 +2615,12 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
 
     // Ensure the model file is loaded before building; loading (or having a
     // stale load pending) forces a rebuild below.
-    if (sub->field_5a4 == 0) {
-        if (sub->field_5a0 == 0) {
+    if (sub->mSubBufs[5].field_04 == 0) {
+        if (sub->mSubBufs[5].field_00 == 0) {
             if (ch == 3) ch = 8;
             char buf[0x10];
             sprintf(buf, &lbl_eu_805090FC[0xd1], ch, 0, 10);
-            sub->field_5a0 = reinterpret_cast<u32>(
+            sub->mSubBufs[5].field_00 = reinterpret_cast<u32>(
                 CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, this, 0, 0));
         }
@@ -2649,7 +2637,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x580));
         simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x58c));
         simAttachModel(sub->field_00, *reinterpret_cast<nw4r::g3d::ResFileData**>(subp + 0x598));
-        u32 f5a4 = sub->field_5a4;
+        u32 f5a4 = sub->mSubBufs[5].field_04;
         sub->field_04 = initMcaFile(
             this->mScene, (u8*)f5a4,
             &lbl_eu_805090FC[0xef]);
@@ -2660,14 +2648,8 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
             subp + 0x8,
             this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
                  : reinterpret_cast<void*>(this));
-        u32* g0 = reinterpret_cast<u32*>(simGetLeafActData(sub->field_00));
-        g0[0] = sub->field_5b0;
-        g0[1] = sub->field_5b4;
-        g0[2] = sub->field_5b8;
-        u32* g1 = reinterpret_cast<u32*>(simGetLeafActData(sub->field_00));
-        g1[3] = sub->field_5bc;
-        g1[4] = sub->field_5c0;
-        g1[5] = sub->field_5c4;
+        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
+        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
         sub->field_00->vfunc48(
             *reinterpret_cast<f32*>(reinterpret_cast<u8*>(this) + 0xbe0));
         sub->field_00->vfunc9C(3, 0);
@@ -2707,7 +2689,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         void* arc = &gEffectSystem[0];
         f18->mData = nullptr;
         mField1C = nxt;
-        if (arc != nullptr) EffSched_LookupA(arc);
+        if (arc != nullptr) EffSched_LookupA(arc, nxt);
         mFileHandle18 = 0;
         return 1;
     }
@@ -2829,10 +2811,10 @@ int CModelDispMakeCrystal::GetPromptState() {
 // detach this child from it and clear the slot.
 void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
     if (pSchedule == mField10) {
-        schedDetachChildSlot(mField10, static_cast<CScheduleChild*>(this));
+        mField10->DetachChild(static_cast<CScheduleChild*>(this));
         mField10 = 0;
     } else if (pSchedule == mField14) {
-        schedDetachChildSlot(mField14, static_cast<CScheduleChild*>(this));
+        mField14->DetachChild(static_cast<CScheduleChild*>(this));
         mField14 = 0;
     }
 }

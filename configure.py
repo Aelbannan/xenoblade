@@ -1949,7 +1949,7 @@ config.libs = [
             Object(Matching, "monolib/src/mpfsys/MPFDrawBillboard.cpp"),
             Object(Matching, "monolib/src/mpfsys/MPFDrawCross.cpp"),
             Object(NonMatching, "monolib/src/mpfsys/MPFDrawBillLayTex.cpp"),
-            Object(NonMatching, "monolib/src/mpfsys/code_8047BB54.cpp"),
+            Object(NonMatching, "monolib/src/mpfsys/code_8047BB54.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/mpfsys/code_8047CA88.cpp"),
             Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp", extra_cflags=["-ipa off"]),  # re-verified after the concurrent retail reloc refresh: -ipa off 16/16, default 10/16; keep the flag
             Object(NonMatching, "monolib/src/scn/code_8047D2AC.cpp"),

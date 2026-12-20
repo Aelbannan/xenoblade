@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/code_800B06A4Api.hpp"
 
 #include <types.h>
 #include <monolib/work/CProcess.hpp>
@@ -103,8 +104,6 @@ typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 namespace cf { struct CtrlObjectParamWork; }
 extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 int CfRes_tryRefreshSlot16C(int a, int b);
-extern "C" void runMgrTeardownSeq();
-char* CfRes_getInstPtr170();
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
 extern u16 gmGlobalFlag42;  // current area id (reloadMapSection)

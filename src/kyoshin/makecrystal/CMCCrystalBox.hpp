@@ -103,6 +103,7 @@ public:
     void setCrystalNameLabel();
     void initCrystalBoxResources();
     void updateCrystalBoxState();
+    void handleCrystalBoxConfirm(); // crystal box confirm stroke
     void drawCrystalBox(nw4r::lyt::DrawInfo* di);
     void teardownCrystalBox();
     int isCrystalBoxReady();
@@ -319,4 +320,3 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 // initCrystalBoxResources (ctor-style copy-init) imports.
 #include "kyoshin/KyoshinHeap.hpp"
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
-void handleCrystalBoxConfirm(CMCCrystalBox* self); // crystal box confirm stroke (CMCCrystalBox.cpp)

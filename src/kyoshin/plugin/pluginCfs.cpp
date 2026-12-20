@@ -1,5 +1,6 @@
 // Translation unit for kyoshin/plugin/pluginCfs
 #include "kyoshin/cf/CfAward.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -47,7 +48,17 @@ extern "C" {
     void CItem_reCount(void*);
     void updateReloadFloat(int);
     void seedReloadTmr(int);
-    void walkListByItemId(int, int);
+
+    // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
+    // CItem_initItemImplInstances now uses its definition's
+    // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
+    // are cast at the call sites.
+
+
+    // CtrlRemote_SetSharedBit: declared (u32,u32) by CfGameManager.hpp:767 - local
+    // (int,int) form conflicts (10197). The header decl was removed by a
+    // concurrent rename, so spell the (u32,u32) form locally (identical
+    // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);
     void gmWalkByType();

@@ -22,6 +22,7 @@
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CEventFile.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include <nw4r/db/db_assert.h>
 
 extern "C" {
@@ -33,7 +34,6 @@ extern int evtLookupEntryWord(const char* key, int slot);
 
 extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-extern "C" void* CfRes_tryResolveToken(u32 packed, s32* outKind);
 
 extern u32 getScnCounter__Fv(void);
 
@@ -89,7 +89,7 @@ CREvtModelObj::CREvtModelObj(void* pData)
 
 CREvtModelObj::~CREvtModelObj() {
     if (mSchedule != nullptr) {
-        schedClearFlag15Update(mSchedule);
+        mSchedule->Retire();
         mSchedule = nullptr;
     }
 
@@ -118,7 +118,7 @@ CREvtModelObj::~CREvtModelObj() {
 
 void CREvtModelObj::setEventData(void* pData, void* pModelData) {
     if (mSchedule != nullptr) {
-        schedClearFlag15Update(mSchedule);
+        mSchedule->Retire();
         mSchedule = nullptr;
     }
 
@@ -130,9 +130,9 @@ void CREvtModelObj::setEventData(void* pData, void* pModelData) {
             mSchedule = static_cast<CSchedule*>(
             EffRoot_AddSchedReq(&gEffectSystem, sWeaponData, gmScene, mCount80 - 1, 1, 0));
             if (mSchedule != nullptr) {
-                schedAttachChildSlot(mSchedule, static_cast<CScheduleChild*>(this));
+                mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
                 mSchedule->field_0x14 = mModel->vfuncA8();
-                schedSetStepIntervals(mSchedule, 40.0f, 1.0f);
+                mSchedule->SetStepIntervals(40.0f, 1.0f);
             }
         }
     }
@@ -152,7 +152,7 @@ int CREvtModelObj::reset() {
     }
 
     if (mSchedule != nullptr) {
-        schedClearFlag15Update(mSchedule);
+        mSchedule->Retire();
         mSchedule = nullptr;
     }
 
@@ -210,7 +210,7 @@ void CREvtModelObj::releaseAnims() {
     CSchedule* sched = mSchedule;
     setFlag(0x100);
     if (sched != nullptr) {
-        schedClearFlag15Update(sched);
+        sched->Retire();
         mSchedule = nullptr;
     }
 
@@ -346,7 +346,7 @@ void CREvtModelObj::stepLoad() {
 
     int delegated = 0;
     if (evtData()->mKind != 2) {
-        s32 resKind;
+        int resKind;
         delegated = CfRes_tryDelegateLoad1(mResId5C, 4);
         CfRes_tryResolveToken(mResId5C, &resKind);
     }
@@ -558,7 +558,7 @@ void CREvtModelObj::stepSetup() {
             mFlags |= 0x11;
         }
     } else {
-        s32 resKind;
+        int resKind;
         u8* data = static_cast<u8*>(CfRes_tryResolveToken(mResId5C, &resKind));
         if (resKind == -1) {
             mFlags |= 0x11;
@@ -685,9 +685,9 @@ void CREvtModelObj::scanPlayers() {
             EffRoot_AddSchedReq(&gEffectSystem, sWeaponData, gmScene, mCount80 - 1, 1, 0));
         if (mSchedule == nullptr) return;
 
-        schedAttachChildSlot(mSchedule, static_cast<CScheduleChild*>(this));
+        mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
         if ((float)peer > 1.0f) {
-            schedSetStepIntervals(mSchedule, (float)peer, 1.0f);
+            mSchedule->SetStepIntervals((float)peer, 1.0f);
         }
         mSchedule->field_0x14 = mModel->vfuncA8();
         return;
@@ -704,7 +704,7 @@ void CREvtModelObj::scanPlayers() {
             if (evtData()->mSlots[i].mPeer != 0) {
                 sched->field_0x59 = 1;
             } else {
-                schedClearFlag15Update(sched);
+                sched->Retire();
                 mSchedule = nullptr;
             }
             return;

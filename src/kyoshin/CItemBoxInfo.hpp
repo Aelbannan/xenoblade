@@ -20,15 +20,6 @@ namespace nw4r { namespace lyt { class DrawInfo; class AnimTransform; class ArcR
 // releaseArcResourceAccessor__FPQ34nw4r3lyt19ArcResourceAccessor (see CItemBoxLine.hpp).
 
 
-// Item record shared by the item-box grid/equip/info widgets: packed kind
-// word, 16-bit class/price key, tier byte and state/flag byte. This is the
-// object handed out by CItem_kindPtr and by CItemImpl::vf2C.
-struct CItemBoxItem {
-    u32 mWord;   // +0x00
-    u16 mFlags;  // +0x04
-    u8 mTier;    // +0x06
-    u8 mState;   // +0x07
-};
 
 
 

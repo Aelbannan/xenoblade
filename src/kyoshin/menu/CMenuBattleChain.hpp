@@ -207,23 +207,12 @@ struct CArtsSelectStateView {
 // Singleton factory (chain-attack menu of the given chain type).
 CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType);
 
-// C-linkage imports (retail unmangled symbols - keep linkage verbatim).
-extern "C" {
+// Static colour-table initializer (defined in CMenuBattleChain.cpp).
+extern "C" void sinit_802AAF24();
 
-void sinit_802AAF24();
-
-// C-linkage imports from the CMenuArtsSelect unit (retail unmangled names).
-// Proper home: kyoshin/menu/CMenuArtsSelect.hpp - move there when that unit
-// exports them. Declared here because CMenuArtsSelect.hpp pulls the full
-// monolib CScn, which conflicts with the minimal CScn from
-// kyoshin/harness_catalog.hpp -> CTaskGameEff.hpp.
-
-
-
-
-
-
-}
+// CMenuArtsSelect helpers (declared again here: CMenuArtsSelect.hpp pulls the
+// full monolib CScn, which conflicts with the minimal CScn from
+// kyoshin/harness_catalog.hpp -> CTaskGameEff.hpp).
 void CMenuArtsSelect_setDisabled();
 int CMenuArtsSelect_isInteractable();
 int CMenuArtsSelect_isNotReady();

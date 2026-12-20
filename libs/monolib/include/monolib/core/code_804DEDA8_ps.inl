@@ -8,7 +8,7 @@
  * The retail tint step dequantises the item's RGBA bytes (+0x1C) two at a
  * time through GQR2 (the OS u8 fast-cast quantiser), multiplies each pair by
  * the item's rate quad (+0x0C) and, when given, by the caller's tint colour,
- * and stores the pairs into a float colour. SchedAnim_AdvanceColor10 (target
+ * and stores the pairs into a float colour. CSchedAnimItem::AdvanceColor10 (target
  * us-804e6ef8) lerps four u16 colour channels at entry +0x04 toward the
  * frame-span element using GQR3 u16 pair loads, ps_sub and ps_madds0 with the
  * scalar rate, then quantises each pair to u8 through GQR2 into the item's

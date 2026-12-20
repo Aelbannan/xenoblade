@@ -23,10 +23,9 @@ namespace cf { class CfResPcImpl; }
 // C-ABI imports from other kyoshin units: retail links them under their
 // unmangled names, so the declarations need C linkage to emit the exact
 // reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
-extern "C" void __ct__8009F8B8(u8* obj);   // CtrlObjectParam.cpp (arts/param ctor)
+extern "C" void __ct__8009F8B8(cf::CtrlObjectParamEntry* paramObj); // CtrlObjectParam.cpp (arts/param ctor)
 
 void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
-extern "C" void ColiSetMoveVec2(void* region, int param, float a, float b);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
 unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
@@ -39,23 +38,14 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // C
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta); // CActorParam.cpp
-extern "C" void BpsStateQueueDamage(u8* obj, int a, int b, int c);
-extern "C" void fireLvUpMode4(u8* obj);
-extern "C" void fireLvUpCombo(u8* obj, int learned);
+extern "C" void BpsStateQueueDamage(u32 actorId, u32 a, u32 b, u32 c); // CMenuBattlePlayerState.cpp
+extern "C" void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
+extern "C" void fireLvUpCombo(u32 actorId, int learned); // CMenuLvUp.cpp
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
 
 // Gravity constant (defined in CfObjectPc.cpp; read by CfResPcImpl).
 extern const float lbl_eu_80666B08;
-
-// Pointee of the +0x3F60 resource pointer (+0x4B0 byte / flag word at
-// +0x4EC).
-struct PcResFlagsObj {
-    u8 _0[0x4B0];
-    u32 field_0x4B0;
-    u8 _4B4[0x38];
-    u32 field_0x4EC;
-};
 
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmGlobalFlag42;
@@ -69,83 +59,12 @@ u32 Bdat_GetRowBase_B41C(void* mgr);                  // first bdat row index (c
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
 
-// Flags object reached through +0x3F34 (word at +0x7A4).
-struct FlagsObj7A4 {
-    u8 _0[0x7A4];
-    u32 field_0x7A4;
-};
-
-// Object returned by primary-vtable slot 0x290 (holds a word at +0x89C).
-struct Obj89cField {
-    u8 _0[0x89C];
-    u32 field_0x89C;
-};
-
-// Foreign sub-object at +0x4 is a CObjectState pointer (owner: CObjectState).
-// Slot 0x30 is getStateData (void*). Deleted fake iface;
-// call via *(CObjectState**)((u8*)this+4)->getStateData().
-
-// Foreign sub-object at +0x8 is the embedded CBattleState (owner: CBattleState).
-// Slots 0x14/0x20 are CBattleState_UnkVirtualFunc4 / 7 (void(u32)). Deleted
-// fake pad; call via reinterpret_cast<CBattleState*>((u8*)this+8)->...
-
-// Linked-list node view of the battle-manager actor list. The head itself
-// is the real cf::CBattleManager::mActorList3.mStartNodePtr at +0x48; only
-// the node's next link is read while counting listed actors.
-struct BmListNode {
-    BmListNode* mNext;
-};
-
-// Battle-manager state reads (phase count at +0x1AA, mode at +0x20C8 and the
-// +0x216C SuddenCommu object) now go through the public real members of
-// cf::CBattleManager: mChain.mHead.field_2, unk20C8.field_0 and mSuddenCommu.
-// The phase range check lives at its two CActParamData call sites.
-
-// Layout of the CfObjectPc region below the CfObjectActor bases (inside the
-// CfObjectMove sub-object at +0x3E9C); read by handleMoveState and the
-// CActorParam_UnkVirtualFunc166/167 / resetArtsState family.
-struct CfObjectPcSubFields {
-    u8 _0[0x15E0];
-    u32 field_0x15E0;  // 0x15E0: sub-object pointer word (set by refreshArtsData)
-    u8 _15E4[0x1C];    // 0x15E4-0x15FF
-    u32 field_0x1600;  // 0x1600: accumulated currency (clamped 99,999,999)
-    u32 field_0x1604;  // 0x1604: spent counter (negated store)
-    u32 field_0x1608;  // 0x1608: second accumulated counter (word-accessed)
-    u8 _160C[0x1D];    // 0x160C-0x1628
-    u8 field_0x1629;   // 0x1629-0x162C: bdat string bytes (CfObjectPc_setupFrame)
-    u8 field_0x162A;
-    u8 field_0x162B;
-    u8 field_0x162C;
-    u8 _162D[0x1824 - 0x162D];
-    float field_0x1824; // 0x1824: gauge scale factor (UnkVirtualFunc4)
-    u8 _1828[0x3ED4 - 0x1828];
-    u8* mPtr3ED4;      // 0x3ED4: sub-object pointer (CfObjectMove+0x38)
-    u8 _3ED8[0x28];    // 0x3ED8-0x3EFF
-    u32 field_0x3F00;  // 0x3F00: gate flag (bit 0 checked by initialize)
-    u8 _3F04[4];
-    u32 field_0x3F08;  // 0x3F08: flag word OR'd with 1 by initialize
-    u8 _3F0C[4];       // 0x3F0C-0x3F0F
-    u8* field_0x3F10;  // 0x3F10: effect target pointer
-    u8 _3F14[0x14];    // 0x3F14-0x3F27
-    u16 field_0x3F28;  // 0x3F28: data index (CfObjectModel+0x8C)
-    u8 _3F2A[0xA];     // 0x3F2A-0x3F33
-    FlagsObj7A4* field_0x3F34;  // 0x3F34: flags object (word at +0x7A4)
-    u8 _3F38[0x14];    // 0x3F38-0x3F4B
-    cf::CfResPcImpl* mPtr3F4C;  // 0x3F4C: CfResPcImpl resource object pointer (ctor)
-    u8 _3F50[0x10];    // 0x3F50-0x3F5F
-    PcResFlagsObj* mPtr3F60; // 0x3F60: resource flags object (+0x4EC word)
-    u8 _3F64[0x4568 - 0x3F64];
-    u16 field_0x4568;  // 0x4568: enabled flag (set by enablePcFlag)
-    u8 _456A[0x56];    // 0x456A-0x45BF
-    float field_0x45C0; // 0x45C0: float field (set by enablePcFlag)
-};
-
 // Dtor vtable restores use direct *(void**) stores (same layout as former CfPcVt).
 // Deleted CfPcVt pad; the shared struct is gone - both ctor and dtor write
 // the four retail pointers directly.
 
 namespace cf {
-    //size: 0x45C0
+    //size: 0x45C4 (code_800B06A4 allocates 0x45C4 for new CfObjectPc)
     // Tail slots (0x5D4..0x608) are appended to the CfObjectMove vtable
     // group in declaration order: overrides of CfObjectMove-chain slots get
     // a direct tail slot plus an @16028@ thunk; the eight slots from
@@ -179,6 +98,11 @@ namespace cf {
         virtual void CActorParam_decayArtsMatrix(float f1);              //0x354
         virtual int CActorParam_UnkVirtualFunc178();                     //0x35C
 
+        // Non-virtual helpers.
+        void setupFrame(u32 arg);
+        void applyArtsEntry(u32 destRow, s32 itemId);
+        int refreshGauge(int flag);
+
         inline UNKTYPE* unkInline1(){
             BOOL thing = CObjectParam_getSelfObjectId();
             UNKTYPE* idk = findObjectById(thing);
@@ -193,9 +117,7 @@ namespace cf {
 
 
         //0x0-45C0: CfObjectActor
+        float mDamageTimer; // 0x45C0 field-damage interval accumulator (refreshGauge)
     };
 }
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
-void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* dest, s32 itemId);

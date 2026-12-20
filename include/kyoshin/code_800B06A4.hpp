@@ -15,7 +15,6 @@ namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
 namespace cf { class CPartsChangeMan; }
 namespace cf { class CfObjectMap; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
@@ -1309,7 +1308,6 @@ void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
 void gflagClearMask(int mask);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
-extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
 extern "C" cf::CfObject* gmInsertObject(void* obj);
@@ -1341,8 +1339,6 @@ void notifyObjCA0810(UnkClass_805764CC* mgr);
 void tickMineSubobject(UnkClass_805764CC* mgr);
 void notifyObjCFCccc(UnkClass_805764CC* mgr);
 void releasePadObjects(UnkClass_805764CC* mgr);
-extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr);
-void runMgrTeardownSeq(UnkClass_805764CC* mgr);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
@@ -1530,11 +1526,6 @@ void CfRes_decResRefByHandle(int handle);
 void CfRes_decTblRefByIdx(int idx);
 int CfRes_hasTblHandle(int handle);
 int CfRes_registerTblHandle(int handle);
-void* CfRes_getArrayElem12Idx(int arg);
-void* CfRes_getArrayElem19Idx(int arg);
-void* CfRes_getArrayElem20Idx(int arg);
-void* CfRes_getArrayElem21Idx(int arg);
-void* CfRes_getArrayElem22Idx(int arg);
 void CfRes_runUpdatePipeline();
 void setFieldD08Hi(void* mgr);
 

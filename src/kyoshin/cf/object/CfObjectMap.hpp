@@ -52,7 +52,6 @@ extern "C" u32 CfRes_tryResolveSlot130(u32 a, u32 b, u32 c, u32 d);
 
 
 
-    extern "C++" { struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent); }  // kyoshin/cf/CfRes.hpp
 
 
 

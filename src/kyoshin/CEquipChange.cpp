@@ -21,6 +21,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 // const routes the symbol into the readonly sdata2 pool; MWCC then hoists the
 // lfs ABOVE the frame stores (retail shape) - see MWCC_CASES §CExchangeWin.
@@ -530,7 +531,7 @@ int CEquipChange::RunMainFlow() {
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
             if (slot->object != 0) {
-                CfObjectPc_setupFrame(reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object))), 0);
+                reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object)))->setupFrame(0);
             }
         }
     }

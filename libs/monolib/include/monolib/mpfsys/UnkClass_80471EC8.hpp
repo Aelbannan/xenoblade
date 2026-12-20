@@ -117,10 +117,27 @@ public:
 
     // markDirty sets this byte and submitDraw clears it.
     u8 mDirty;                // +0x2E10
-    // name-guess: companion halfword cleared by initLayerRecords.
-    u16 mUnkDrawState;        // +0x2E12
+    // Round-robin display-list cell index advanced by MPFDrawDisplayList
+    // (paintDrawNode / trackGridStep / buildDrawItem); retail reads it with lha.
+    s16 mCellIndex;           // +0x2E12
     static void bindTexture(int texIndex, f32 texScale);
     static void setupMapTexture(int texIndex, int texMap, f32 lodBias);
 };
 } // namespace mpfsys
 
+// mpfsys render-state globals (.sbss).  Defined in lod/code_80471450.cpp
+// (MpfTevZModeFlags in mpfsys/code_804774D0.cpp).
+extern mpfsys::UnkClass_80471EC8* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
+extern u8* sMpfDrawDataBase;                       // draw-data arena base
+extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
+extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
+extern u16* sBillboardTexCoordTable;               // billboard texcoord table
+extern s32 MpfTevSetupState;
+extern s16 MpfBoundTextureIndex;
+extern s16 MpfGfxMode;
+extern s16 MpfFogIndex;
+extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag state
+// Defined in mpfsys/code_804774D0.cpp (pushLayerDraw / setupMapView publish them).
+extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (UnkClass_80471EC8::mFlags)
+extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
+extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)

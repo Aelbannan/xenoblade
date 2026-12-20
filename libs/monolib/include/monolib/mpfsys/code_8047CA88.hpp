@@ -38,10 +38,3 @@ public:
     /* 0x20 */ void* field_20;    // pointer (written via (u8*) base arithmetic)
     /* 0x24 */ void* field_24;    // pointer (u16 index list base; written via (u8*) arithmetic)
 };
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// getMpfStatus takes no arguments: no retail caller sets r3 before the call
-// (it is really a static accessor; the member declaration in
-// code_8047BB54.hpp stays non-static until that unit can be built -ipa off,
-// otherwise its definition gets inlined into initMpfDrawBuffer).
-extern "C" void* getMpfStatus__17UnkClass_8047BB54Fv();

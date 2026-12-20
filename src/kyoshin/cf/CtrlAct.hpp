@@ -117,6 +117,24 @@ public:
     virtual int handleActKind();                                           // 0x88
     virtual void decideAction() = 0;                                       // 0x8C
 
+    // In-TU action handlers (parseActEntry / updateActMain / handleActKind).
+    void ctrlActSetupActionKind(u32 kind, int param);
+    int testFacingGap(CfObjectActor* src);
+    void setupActTimer();
+    void progressPhase();
+    void rotateActPose();
+    void ctrlActState4Handler();
+    void testAimWobble();
+    void stepActMotion();
+    void loadActionSrc();
+    void ctrlActHandleCase4Move();
+    void aimNearestFoe();
+    void snapFacingAng();
+    void scanPlayerTgt(ml::CVec3* pos);
+    int isMoveBlocked();
+    int testHeightGap(int flag);
+    void tickTargetAct(ml::CVec3* pos, CfObjectActor* src, int flag);
+
     ml::CVec3 mPos30;          // 0x30 (start of the 0x2C-byte block cleared in the handlers)
     f32 mField3C;              // 0x3C
     f32 mField40;              // 0x40
@@ -171,7 +189,6 @@ long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
 // monolib coli segment probes (retail C-ABI names).
-extern "C" int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 extern "C" int Coli_WalkQuery(void* a, void* b, void* c, int d, int e, int f);
 extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
@@ -185,36 +202,17 @@ void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
-// In-TU kind setter used by the parseActEntry switch arms.
-void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
 // Enum-list actor-id query (target 5 scan loop).
 // findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
-// In-TU facing helper called by progressPhase (retail plain C name).
-int testFacingGap(cf::CtrlAct* self, cf::CfObjectActor* src);
 
 
 // cf::CfGameManager singleton accessor (mangles to getInstance__Q22cf13CfGameManagerFv)
 // and the presentation/event flag probe isGlobalCamFlagSet__Fi.
 
 
-// In-TU action-handler entry points: C linkage so the call relocs carry the
-// retail plain names (testFacingGap convention).
-void setupActTimer(cf::CtrlAct* self);
-void progressPhase(cf::CtrlAct* self);
-void rotateActPose(cf::CtrlAct* self);
-void ctrlActState4Handler(cf::CtrlAct* self);
-void testAimWobble(cf::CtrlAct* self);
-void stepActMotion(cf::CtrlAct* self);
-extern "C" void loadActionSrc(cf::CtrlAct* self);
-void ctrlActHandleCase4Move(cf::CtrlAct* self);
-void aimNearestFoe(cf::CtrlAct* self);
-extern "C" void snapFacingAng(cf::CtrlAct* self);
-void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos);
-int isMoveBlocked(cf::CtrlAct* self);
-int testHeightGap(cf::CtrlAct* self, int flag);
 
 // Scene object pointer fed to CScn::getFrameDelta (.sbss).
 class CScn;
@@ -236,6 +234,3 @@ extern char lbl_eu_804FC81C[];
 
 // nw4r db Warning() file/format strings (.rodata; also used by CtrlNpc.cpp).
 
-// In-TU action entry points matched to retail (C linkage keeps the plain
-// call reloc names).
-void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, cf::CfObjectActor* src, int flag);

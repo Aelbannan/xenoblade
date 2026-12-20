@@ -126,7 +126,7 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
                 self->field_0xE4 = KyoshinHeap_GetField18();
                 self->field_0x2F40 = 1;
             } else {
-                CfRes_cancelPendingRead((CfResCleanupEntry*)res->field_0x2C, (CfResCleanupEntry*)res);
+                res->field_0x2C->cancelPendingRead(res);
                 res->field_0x04 = 0;
                 res->data = 0;
                 res->field_0x28 = 0;

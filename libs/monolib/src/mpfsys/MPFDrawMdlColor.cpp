@@ -75,7 +75,6 @@ struct MPFDrawMdlGroupPairList {
 
 extern "C" {
 
-extern u8* sMpfDrawDataBase;                      // model data arena base
 extern MPFDrawMdlData* sLastBillDrawData;          // last draw data handed to the unit
 
 } // extern "C"

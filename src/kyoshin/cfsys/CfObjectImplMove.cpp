@@ -756,7 +756,7 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     }
     if (param->field_0xF != 0 && obj != 0 && obj->mChildEff != 0) {
         // u8 count -> f32: MWCC emits the int->float conversion sequence.
-        schedSetStepIntervals(obj->mChildEff, (f32)param->field_0xF, 1.0f);
+        obj->mChildEff->SetStepIntervals((f32)param->field_0xF, 1.0f);
     }
 }
 

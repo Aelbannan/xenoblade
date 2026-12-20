@@ -1,6 +1,6 @@
 #pragma once
 
-namespace cf { class CfObjectMove; }
+namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CfAward.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -212,7 +212,7 @@ public:
     virtual void t104();                       // index 65
     virtual void t108();                       // index 66
     virtual void t10C();                       // index 67
-    virtual void t110();                       // index 68
+    virtual CtrlBase* t110();                  // index 68 -> vtable 0x110 (CfObject_getCurrentTarget: the controller)
     virtual void t114();                       // index 69
     virtual void t118();                       // index 70
     virtual void t11C();                       // index 71
@@ -401,7 +401,6 @@ int rand(void);
 
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
-int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 int TalkWin_IsActive_CD24(void);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);

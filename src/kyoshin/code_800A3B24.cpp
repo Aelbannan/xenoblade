@@ -450,7 +450,7 @@ extern "C" int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, co
     return cond;
 }
 
-extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2) {
+int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2) {
     // Circle-vs-circle overlap test on the XZ plane: true when the squared
     // distance between the two XZ-projected centers is within (r1+r2)^2.
     ml::CVec3 d = *sub - *v;
@@ -1021,7 +1021,7 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
         tmp44.set(0.0f, -f, 0.0f);
         nw4r::math::VEC3Add(tAdd, *b, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, (const Vec*)b, (const Vec*)&tmp50, 1, 0) != 0) {
+        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)b, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
             tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
                       sEneColiProbe->mAabbMin[2]);
             nw4r::math::VEC3Sub(d1, *b, tmp68);
@@ -1046,7 +1046,7 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
     return ret;
 }
 
-extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, ml::CVec3* arg3, float f1, float f2) {
+int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, s32 flags, float f1, float f2) {
     // Axis-aligned capsule/segment ground probe (X-axis variant of
     // VecMath_GroundProbeDown): raise arg2, probe the scene twice, then pick the closer
     // reference height and walk the segment against the probe object.
@@ -1063,12 +1063,12 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
     ml::CVec3 d2c;
     ml::CVec3 d1;
     ml::CVec3 d1c;
-    int result1 = ScnRes_VertRayForward_E398(arg2, (int)(uintptr_t)arg3, 0, 0, f1, f2);
+    int result1 = ScnRes_VertRayForward_E398(arg2, flags, 0, 0, f1, f2);
     if (result1 != 0) {
         ScnRes_CopyEntryHead(&tmp74, 0);
         ScnRes_CopyEntryMid(&tmp80, 0);
     }
-    int result2 = ScnRes_VertRayForward_E398(arg2, (int)(uintptr_t)arg3, 0, 0, -f1, f2);
+    int result2 = ScnRes_VertRayForward_E398(arg2, flags, 0, 0, -f1, f2);
     if (result2 != 0) {
         ScnRes_CopyEntryHead(&tmp68, 0);
         ScnRes_CopyEntryMid(&tmp80, 0);
@@ -1083,7 +1083,7 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
         tmp44.set(0.0f, -f1, 0.0f);
         nw4r::math::VEC3Add(tAdd, *arg2, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, (const Vec*)arg2, (const Vec*)&tmp50, 1, 0) != 0) {
+        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)arg2, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
             tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
                       sEneColiProbe->mAabbMin[2]);
             // Distance to the probe object first, then to the reference hit

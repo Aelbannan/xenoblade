@@ -194,17 +194,6 @@ struct MPFDrawItem {
     u8 gap35[0x17];           // +0x35..+0x4C
 };
 
-// Global draw state at sMpfsysDrawState (pointer).  The render-state object
-// spans +0x00..+0x2E08 (UnkClass_80471EC8); the current cell index lives at
-// +0x2E12 (advanced by paintDrawNode).
-struct MPFDrawGlobal {
-    u8 gap00[0x2DFC];             // +0x00
-    f32 field_0x2DFC;             // +0x2DFC
-    f32 field_0x2E00;             // +0x2E00
-    u8 gap2E04[0x2E12 - 0x2E04];  // +0x2E04
-    s16 field_0x2E12;             // +0x2E12 current cell index
-};
-
 // Per-billboard item data (0x4c stride) consumed by scanBillboard and
 // writeDispList.  The position is at +0x00/+0x04, the flag word at +0x10,
 // the layer index at +0x1b and the spread value at +0x20; the sibling draw
@@ -386,14 +375,7 @@ struct MPFDrawProto {
 // ---------------------------------------------------------------------------
 extern ml::CVec3 sMpfProbeRefVec3;                   // probe reference vector (.bss)
 extern ml::CVec3 sColiProbeCoefVec;                   // probe coefficient vector (.bss)
-extern u32 MpfTevZModeFlags;                         // shared TEV/Z-mode flag state
-// Draw-data arena base (MPFDrawMdlColor / UnkClass_80471EC8 declare the same).
-extern u8* sMpfDrawDataBase;
-extern MPFDrawGlobal* sMpfsysDrawState;              // global draw state (current cell index)
-extern u32* sMpfDispListBitMaskTable;                        // global bit-mask table
 extern Mtx sBillboardViewMatrix;                        // shared billboard matrix
-extern f32 sBillboardProbeScaleA;                        // billboard probe scale A
-extern f32 sBillboardProbeScaleB;                        // billboard probe scale B
 
 namespace mpfsys {
 
@@ -1166,8 +1148,8 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
     Vec diff;
     Vec tmp;
     MPFDrawSlot* slot = ((MPFDrawListLayout*)this)->field_0x58;
-    f32 f28 = sMpfsysDrawState->field_0x2DFC;
-    f32 f27 = sMpfsysDrawState->field_0x2E00;
+    f32 f28 = sMpfsysDrawState->mLayerScale;
+    f32 f27 = sMpfsysDrawState->mFoldedLayerScale;
     MPFDispEntryFull* pendingA = 0;
     MPFDispEntryFull* pendingB = 0;
     f32 f31 = 0.0f;
@@ -1420,7 +1402,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
 // position and the walk is handed to probeDrawCell.
 bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     MPFDrawListLayout* d = (MPFDrawListLayout*)this;
-    MPFDrawGlobal* g = sMpfsysDrawState;
+    mpfsys::UnkClass_80471EC8* g = sMpfsysDrawState;
     f32* cell = (f32*)((u8*)g + 0x2d20 + index * 0xc);
     f32 oldx = cell[0];
     f32 oldz = cell[2];
@@ -1457,11 +1439,11 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     if (ix - (ix / spacing) * spacing == ox - (ox / spacing) * spacing &&
         iz - (iz / spacing) * spacing == oz - (oz / spacing) * spacing) {
         MPFDrawNode* node = d->field_0x4;
-        s16 next = g->field_0x2E12 + 1;
+        s16 next = g->mCellIndex + 1;
         if (node->field_0x4 <= (u32)next) {
             next = 0;
         }
-        g->field_0x2E12 = next;
+        g->mCellIndex = next;
         return true;
     }
 
@@ -1662,11 +1644,11 @@ failReset:
     cell[2] = -10000.0f;
     {
         MPFDrawNode* node = d->field_0x4;
-        s16 next = g->field_0x2E12 + 1;
+        s16 next = g->mCellIndex + 1;
         if (node->field_0x4 <= (u32)next) {
             next = 0;
         }
-        g->field_0x2E12 = next;
+        g->mCellIndex = next;
     }
     return false;
 }
@@ -1676,7 +1658,7 @@ failReset:
 // from paintDrawNode with the cell index, density mode and scale.
 bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     MPFDrawListLayout* d = (MPFDrawListLayout*)this;
-    MPFDrawGlobal* g = sMpfsysDrawState;
+    mpfsys::UnkClass_80471EC8* g = sMpfsysDrawState;
     // Two persistent int->float bit-cast slots (retail stores both 0x43300000
     // headers once in the prologue and only rewrites the low word).
     S32Cast cvtA;
@@ -1702,11 +1684,11 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     f32 f22 = scale - 30.0f;
 
     if (ix - ix % 10 == ox - ox % 10 && iz % 10 == oz % 10) {
-        s16 next = g->field_0x2E12 + 1;
+        s16 next = g->mCellIndex + 1;
         if (next >= (s32)d->field_0x4->field_0x4) {
             next = 0;
         }
-        g->field_0x2E12 = next;
+        g->mCellIndex = next;
         return true;
     }
 
@@ -1961,11 +1943,11 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
 
     cell[0] = -10000.0f;
     cell[2] = -10000.0f;
-    s16 next = g->field_0x2E12 + 1;
+    s16 next = g->mCellIndex + 1;
     if (next >= (s32)d->field_0x4->field_0x4) {
         next = 0;
     }
-    g->field_0x2E12 = next;
+    g->mCellIndex = next;
     return false;
 }
 
@@ -2060,7 +2042,7 @@ void mpfsys::MPFDrawDisplayList::scanBillboard(MPFBillItem* item, Vec* dst, s32*
         PSMTXMultVec(sBillboardViewMatrix, &dst[0], &dst[0]);
         PSMTXMultVec(sBillboardViewMatrix, &dst[1], &dst[1]);
 
-        MPFBillMtx* m = (MPFBillMtx*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(item->layer);
+        MPFBillMtx* m = (MPFBillMtx*)sMpfsysDrawState->getLayerRecord(item->layer);
         Vec* out = &dst[2];
 
         if (item->spread != 0.0f) {
@@ -2239,7 +2221,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     f32 threshold = 40.0f;
 
     for (i = 0; i < count; i++) {
-        cellIdx = sMpfsysDrawState->field_0x2E12;
+        cellIdx = sMpfsysDrawState->mCellIndex;
         doneMask = 0;
         for (k = 0; k < d->field_0x4->field_0x4; k++) {
             // Cells outside the current round-robin slot are only touched in
@@ -2248,11 +2230,11 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
                 MPFDrawItem* item = d->field_0x18;
                 if (sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31))) {
                     // Due for regeneration: advance the round-robin index.
-                    s16 next = (s16)(sMpfsysDrawState->field_0x2E12 + 1);
+                    s16 next = (s16)(sMpfsysDrawState->mCellIndex + 1);
                     if (next >= (s32)d->field_0x4->field_0x4) {
                         next = 0;
                     }
-                    sMpfsysDrawState->field_0x2E12 = next;
+                    sMpfsysDrawState->mCellIndex = next;
                     doneMask |= 1u << k;
                 } else if (flagB != 0) {
                     // Regenerate now; the density split picks the interpolated

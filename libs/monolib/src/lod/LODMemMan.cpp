@@ -52,9 +52,9 @@ char sG3dResmatAcFileNameB[16] __attribute__((aligned(8))) = "g3d_resmat_ac.h";
 // .sdata: sentinel pair {0xFFFF, 0}, 90.0f divisor, three "ref" strings,
 // flag word and trailing pad.
 // name-guess: index-list sentinel pair used by every LOD element link
-extern "C" __declspec(section ".sdata") __attribute__((aligned(8))) u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
+__declspec(section ".sdata") __attribute__((aligned(8))) u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
 // name-guess: fixed 90.0 divisor used by the per-frame LOD scale update
-extern "C" __declspec(section ".sdata") f32 sLodScaleDivisor = 90.0f;
+__declspec(section ".sdata") f32 sLodScaleDivisor = 90.0f;
 // "" (the LODMemMan ctor's name re-seed source).  Retail keeps it as a
 // local .sdata object in TU order; an inline-ctor "" literal is emitted weak
 // at the section tail instead (see MWCC_CASES LODMemMan note).
@@ -67,13 +67,11 @@ extern "C" __declspec(section ".sdata") const u32 gap_09_80663844_sdata = 0;
 
 // .sbss 0x80665828..0x80665830: cached scale / flag byte (the persistent
 // buffer handle and the slots after it belong to the code_80471450 TU).
-extern "C" {
 __attribute__((aligned(8))) f32 LodMemCachedScale;
 s8 LodMemScaleInitFlag;
 u8 gap_10_8066582D_sbss;
 u8 gap_10_8066582E_sbss;
 u8 gap_10_8066582F_sbss;
-}
 
 
 
@@ -86,19 +84,6 @@ u8 gap_10_8066582F_sbss;
 
 // TU-internal callees defined later in this file.
 // allocSecondaryBuffers / adjustBufferOffsets are LOD::LODMemMan members (header).
-
-// refreshPaletteBinding assert strings (.data) + .sdata varargs.
-extern const char sG3dRestexpltinfoAcFileName[];
-extern const char sLodObjectNotValidFmt[];
-extern const char sResTexPlttInfoOffsetStr[];
-extern const char sG3dRestexplttinfoAcFileName[];
-extern const char sLodMemInfoNullMsg[];
-extern const char sG3dRestexplttinfoAcFileNameB[];
-extern const char sLodMemPanicFuncName[];
-extern const char sG3dResmatAcFileName[];
-extern const char sLodMemManAlign4AssertMsg[];
-extern const char sObjectNotValidFmt[];
-extern const char sLodMemPanicMsgB[];
 
 // Node of the scene model list walked by refreshPaletteBinding (+0x00 next link,
 // +0x08 the registered scene item).
@@ -135,10 +120,6 @@ struct LODTexGroup {
 extern f64 lbl_eu_8066A6E0;   // 2^52 double magic (u8 -> double conversion)
 extern const f32 lbl_eu_8066A6D8;   // scale divisor
 extern const f32 lbl_eu_8066A6C0;   // 0.0f LOD distance constant
-// Shared LOD distance globals published by the per-element update
-// (updateElementLod writes the float value and its integer truncation).
-extern f32 sLodThresholdDist;
-extern s16 sLodEntryKeyThreshold;
 // One-time-initialised global scale: the byte flag gates the division
 // c11 / sLodScaleDivisor, whose result is cached in LodMemCachedScale.
 extern f32 lbl_eu_8066A70C;

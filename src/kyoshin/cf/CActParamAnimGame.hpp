@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "monolib/coli/CColiNode.hpp"
 
 namespace cf {
 
@@ -20,8 +21,7 @@ struct CActParamAnimGameLink {
     u8 _00[0x64];
     u32 f64;                       // +0x64 (func_8005EEB4 flag)
     u8 _68[0x60C - 0x68];
-    u8 f60C[0x6BE - 0x60C];        // +0x60C ColiResolveNodeMove sub-object
-    u16 f6BE;                      // +0x6BE (func_8005EEB4 save/restore)
+    CColiNode mColi;               // +0x60C collision node
     u8 _6C0[0x714 - 0x6C0];
     u8 active;                     // +0x714
 };
@@ -70,6 +70,15 @@ public:
     void snapFacingYaw();
     int steerForObsts(ml::CVec3* pos, ml::CVec3* move);
     void aimAtActorPos();
+    // Per-state movement steps called from dispatchState / the gate probes.
+    void trackGroundAt();
+    void applyFallMove();
+    void runBattleMove();
+    bool probeGroundAt();
+    bool refineHitNorm();
+    bool probeStandGnd();
+    bool snapActorDown();
+    bool probeWallPair();
     void syncYawToLink();
     bool pushYawToLink();
     virtual int stepAnimState(u32 param);

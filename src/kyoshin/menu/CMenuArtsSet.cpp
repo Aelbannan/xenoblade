@@ -54,7 +54,7 @@ void CMenuArtsSet::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     mList = CArtsList();
-    CArtsList_startLoad(&mList);
+    mList.CArtsList_startLoad();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
@@ -64,7 +64,7 @@ void CMenuArtsSet::Term() {
     mScene->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
-    CMenuArtsSet_teardown(&mList);
+    mList.CMenuArtsSet_teardown();
     sInstance = 0;
     cf::CfGameManager::setPresentationFlag(0);
 }
@@ -76,9 +76,9 @@ void CMenuArtsSet::Move() {
     switch (mState) {
     case 0:
         if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
-            CArtsList_isReady(&mList) != 0) {
+            mList.CArtsList_isReady() != 0) {
             mTitleAHelp.func_801C412C();
-            CMenuArtsSet_beginOpen(&mList);
+            mList.CMenuArtsSet_beginOpen();
             mState = 1;
             playUISound(0x6d);
         }
@@ -99,7 +99,7 @@ void CMenuArtsSet::Move() {
     }
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
-    artsStepState(&mList);
+    mList.artsStepState();
 }
 
 void CMenuArtsSet::cbRenderBefore(CScn*) {
@@ -112,7 +112,7 @@ void CMenuArtsSet::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.BgTex_Draw_3D7C(&drawInfo);
-    CMenuArtsSet_draw(&mList, &drawInfo);
+    mList.CMenuArtsSet_draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
@@ -156,57 +156,57 @@ void artsMenuInput(CMenuArtsSet* menu) {
         // Classic controller: the shoulder buttons switch character while
         // the list is idle and more than one character is in the party.
         int switchChar = 0;
-        if (CMenuArtsSet_isBusy(&menu->mList) == 0 &&
+        if (menu->mList.CMenuArtsSet_isBusy() == 0 &&
             code80135FDC_getByte_64077() > 1) {
             switchChar = 1;
         }
         menu->mList.CMenuArtsSet_setArmedFlag(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && switchChar != 0) {
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
+                menu->mList.CMenuArtsSet_armSysWin();
             } else {
-                CMenuArtsSet_selectPrevChar(&menu->mList);
+                menu->mList.CMenuArtsSet_selectPrevChar();
             }
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && switchChar != 0) {
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
+                menu->mList.CMenuArtsSet_armSysWin();
             } else {
-                artsStepAhead(&menu->mList);
+                menu->mList.artsStepAhead();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
-            artsDriveMenu(&menu->mList);
+            menu->mList.artsDriveMenu();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            if (CMenuArtsSet_isBusy(&menu->mList) != 0) {
-                CMenuArtsSet_advanceIdle(&menu->mList);
+            if (menu->mList.CMenuArtsSet_isBusy() != 0) {
+                menu->mList.CMenuArtsSet_advanceIdle();
             } else if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
+                menu->mList.CMenuArtsSet_armSysWin();
             } else {
                 menu->mTitleAHelp.beginClose();
-                CMenuArtsSet_beginClose(&menu->mList);
+                menu->mList.CMenuArtsSet_beginClose();
                 menu->mState = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
-            CMenuArtsSet_cursorUp(&menu->mList);
+            menu->mList.CMenuArtsSet_cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            CMenuArtsSet_cursorDown(&menu->mList);
+            menu->mList.CMenuArtsSet_cursorDown();
         } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
-            CMenuArtsSet_slotCursorUp(&menu->mList);
+            menu->mList.CMenuArtsSet_slotCursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
-            CMenuArtsSet_slotCursorDown(&menu->mList);
+            menu->mList.CMenuArtsSet_slotCursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
             if (menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
-                CMenuArtsSet_confirmSelect(&menu->mList);
+                menu->mList.CMenuArtsSet_confirmSelect();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
             if (menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
-                CMenuArtsSet_resetSubList(&menu->mList);
+                menu->mList.CMenuArtsSet_resetSubList();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0 &&
                    menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
             // Finish: re-arm the window or close the menu with the exit sound.
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
-            } else if (CMenuArtsSet_isWindowBusy(&menu->mList) == 0) {
+                menu->mList.CMenuArtsSet_armSysWin();
+            } else if (menu->mList.CMenuArtsSet_isWindowBusy() == 0) {
                 if (CMainMenu_GetInstancePtr() != 0) {
                     ArtsInfo_SetReadyFlag();
                     playUISound(6);
@@ -219,7 +219,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
         // Wii Remote: holding the trigger switches character with the d-pad.
         menu->mList.CMenuArtsSet_setArmedFlag(0);
         if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
-            CMenuArtsSet_isBusy(&menu->mList) == 0 &&
+            menu->mList.CMenuArtsSet_isBusy() == 0 &&
             code80135FDC_getByte_64077() > 1) {
             if (menu->mTimer > 1.0f) {
                 playUISound(2);
@@ -228,50 +228,50 @@ void artsMenuInput(CMenuArtsSet* menu) {
             menu->mList.CMenuArtsSet_setArmedFlag(1);
             if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
                 if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                    CMenuArtsSet_armSysWin(&menu->mList);
+                    menu->mList.CMenuArtsSet_armSysWin();
                 } else {
-                    CMenuArtsSet_selectPrevChar(&menu->mList);
+                    menu->mList.CMenuArtsSet_selectPrevChar();
                 }
             } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
                 if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                    CMenuArtsSet_armSysWin(&menu->mList);
+                    menu->mList.CMenuArtsSet_armSysWin();
                 } else {
-                    artsStepAhead(&menu->mList);
+                    menu->mList.artsStepAhead();
                 }
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000010) != 0) {
-            artsDriveMenu(&menu->mList);
+            menu->mList.artsDriveMenu();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000020) != 0) {
-            if (CMenuArtsSet_isBusy(&menu->mList) != 0) {
-                CMenuArtsSet_advanceIdle(&menu->mList);
+            if (menu->mList.CMenuArtsSet_isBusy() != 0) {
+                menu->mList.CMenuArtsSet_advanceIdle();
             } else if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
+                menu->mList.CMenuArtsSet_armSysWin();
             } else {
                 menu->mTitleAHelp.beginClose();
-                CMenuArtsSet_beginClose(&menu->mList);
+                menu->mList.CMenuArtsSet_beginClose();
                 menu->mState = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
-            CMenuArtsSet_cursorUp(&menu->mList);
+            menu->mList.CMenuArtsSet_cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            CMenuArtsSet_cursorDown(&menu->mList);
+            menu->mList.CMenuArtsSet_cursorDown();
         } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
-            CMenuArtsSet_slotCursorUp(&menu->mList);
+            menu->mList.CMenuArtsSet_slotCursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
-            CMenuArtsSet_slotCursorDown(&menu->mList);
+            menu->mList.CMenuArtsSet_slotCursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000800) != 0) {
             if (menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
-                CMenuArtsSet_confirmSelect(&menu->mList);
+                menu->mList.CMenuArtsSet_confirmSelect();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000080) != 0) {
             if (menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
-                CMenuArtsSet_resetSubList(&menu->mList);
+                menu->mList.CMenuArtsSet_resetSubList();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000400) != 0 &&
                    menu->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
-                CMenuArtsSet_armSysWin(&menu->mList);
-            } else if (CMenuArtsSet_isWindowBusy(&menu->mList) == 0) {
+                menu->mList.CMenuArtsSet_armSysWin();
+            } else if (menu->mList.CMenuArtsSet_isWindowBusy() == 0) {
                 if (CMainMenu_GetInstancePtr() != 0) {
                     ArtsInfo_SetReadyFlag();
                     playUISound(6);
@@ -281,6 +281,6 @@ void artsMenuInput(CMenuArtsSet* menu) {
             }
         }
     }
-    u32 helpMode = CMenuArtsSet_getHelpMode(&menu->mList);
+    u32 helpMode = menu->mList.CMenuArtsSet_getHelpMode();
     menu->mTitleAHelp.layoutHelpRow((u8)helpMode);
 }

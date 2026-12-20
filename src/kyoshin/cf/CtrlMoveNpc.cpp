@@ -8,6 +8,7 @@
 // Class layout lives in kyoshin/cf/CtrlMoveNpc.hpp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_800A3B24.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
@@ -60,9 +61,6 @@ void ScnData_FwdB7D9C(void*, u8 v);
 void ScnData_FwdB7DD4(void*, u8 v);
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
-
-// Movement base helpers / npc move helpers (unmangled global symbols).
-int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 
 
 

@@ -1234,81 +1234,81 @@ void CMCCrystalSelTable::buildIdList() {
     }
 }
 
-void handleCrystalBoxConfirm(CMCCrystalBox* self)
+void CMCCrystalBox::handleCrystalBoxConfirm()
 {
     CMCCrystalItemObj* item;
     CMCCrystalData* data;
     u8 idx;
     u8 sel;
 
-    if (self->sysWin.isOpened() != 0) {
-        if (self->sysWin.isActive() == 0) return;
-        self->sysWin.advancePhase3();
-        if (self->gridActive != 0) {
-            self->mCur18B.SetVisible(1);
+    if (sysWin.isOpened() != 0) {
+        if (sysWin.isActive() == 0) return;
+        sysWin.advancePhase3();
+        if (gridActive != 0) {
+            mCur18B.SetVisible(1);
         }
-    } else if (self->gridActive != 0) {
+    } else if (gridActive != 0) {
         return;
-    } else if (self->sortMenuOpen != 0) {
-        if (self->sortMenu.IsIdle() == 0) return;
-        sel = self->sortMenu.GetSelect();
+    } else if (sortMenuOpen != 0) {
+        if (sortMenu.IsIdle() == 0) return;
+        sel = sortMenu.GetSelect();
         CItemBlock_setFlag120EC(9, (u8)sel);
-        self->sortCursor = (u8)self->sortMenu.GetCursor();
-        self->sortTop = (u8)self->sortMenu.GetTop();
-        self->advanceCrystalBoxSortMenu(0);
-        data = &self->data;
+        sortCursor = (u8)sortMenu.GetCursor();
+        sortTop = (u8)sortMenu.GetTop();
+        advanceCrystalBoxSortMenu(0);
+        data = &this->data;
         data->sortIdOrder();
         if ((CItemBlock_getFlag120EC(9) & 0xffffU) == 0) {
             data->sortKeyOrder();
         }
-        self->cursorCol = 0;
-        if ((s8)self->cursorRow > 0) {
-            self->cursorRow = 0;
+        cursorCol = 0;
+        if ((s8)cursorRow > 0) {
+            cursorRow = 0;
         }
-        self->refreshCrystalBoxCursors();
+        refreshCrystalBoxCursors();
         data->current = 0;
-        self->updateCrystalBoxRows();
-        self->setCrystalNameLabel();
-        self->rebuildCrystalSortMenu();
-        self->rebuildCrystalGridTable();
+        updateCrystalBoxRows();
+        setCrystalNameLabel();
+        rebuildCrystalSortMenu();
+        rebuildCrystalGridTable();
         playUISound(3);
-    } else if (self->windowKindActive != 0) {
-        if (self->state != 3) return;
-        if ((s8)self->kindPhase == 2) {
-            self->windowKindActive = 0;
-            self->active = 0;
+    } else if (windowKindActive != 0) {
+        if (state != 3) return;
+        if ((s8)kindPhase == 2) {
+            windowKindActive = 0;
+            active = 0;
         } else {
-            self->kindPhase = self->kindPhase + 1;
-            if ((s8)self->kindPhase == 1) {
-                self->kindB = self->kindA + 1;
-                if ((s8)self->kindB >= (int)code80135FDC_getByte_64077()) {
-                    self->kindB = 0;
+            kindPhase = kindPhase + 1;
+            if ((s8)kindPhase == 1) {
+                kindB = kindA + 1;
+                if ((s8)kindB >= (int)code80135FDC_getByte_64077()) {
+                    kindB = 0;
                 }
             }
-            self->showCrystalBoxStatus();
-            self->refreshCrystalBoxCursors();
-            if ((s8)self->kindPhase == 1) {
-                self->state = 10;
-                self->playCrystalAnim11();
+            showCrystalBoxStatus();
+            refreshCrystalBoxCursors();
+            if ((s8)kindPhase == 1) {
+                state = 10;
+                playCrystalAnim11();
             }
-            if ((s8)self->kindPhase >= 2) {
-                setPaneVisible(((CrystalBoxSubObj5*)self->mLayout)->layout
+            if ((s8)kindPhase >= 2) {
+                setPaneVisible(((CrystalBoxSubObj5*)mLayout)->layout
                                    ->vf_3C(sMakeCrystalStrings + 0x72, 1),
                                0);
             }
         }
         playUISound(3);
     } else {
-        s8 sel = (s8)self->cursorRow;
+        s8 sel = (s8)cursorRow;
         CMCCrystalSelTable* table;
         if (sel == -1) return;
         if (sel != -2) {
-        idx = self->cursorCol + sel * 10;
-        data = &self->data;
+        idx = cursorCol + sel * 10;
+        data = &this->data;
         item = data->getItemObject(idx);
         if (item == 0) return;
-        table = &self->mSelTable;
-        if (self->data.getFlag(idx) != 0) {
+        table = &mSelTable;
+        if (this->data.getFlag(idx) != 0) {
             if (item != 0 && table->mCount != 0) {
                 for (u8 i = 0; i < 8; i++) {
                     if (table->mItems[i] == (unsigned long)item) {
@@ -1350,24 +1350,24 @@ void handleCrystalBoxConfirm(CMCCrystalBox* self)
             data->setFlag(idx, true);
         }
 
-        self->refreshCrystalBoxName();
-        self->placeCrystalBoxSlots();
-        if (table->mCount >= 8 || self->getCrystalSelTopCount() != 0 ||
-            self->data.allFlagsSet() != 0) {
+        refreshCrystalBoxName();
+        placeCrystalBoxSlots();
+        if (table->mCount >= 8 || getCrystalSelTopCount() != 0 ||
+            this->data.allFlagsSet() != 0) {
             if (table->mCount >= 2) {
-                self->cursorRow = -2;
-                self->refreshCrystalBoxCursors();
+                cursorRow = -2;
+                refreshCrystalBoxCursors();
             }
         }
-        setPaneVisible(((CrystalBoxSubObj5*)self->mLayout)->layout
+        setPaneVisible(((CrystalBoxSubObj5*)mLayout)->layout
                            ->vf_3C(sMakeCrystalStrings + 0x7C, 1),
                        table->mCount < 2);
-        self->setCrystalNameLabel();
-        self->rebuildCrystalGridTable();
+        setCrystalNameLabel();
+        rebuildCrystalGridTable();
         playUISound(3);
         } else {
-            self->windowKindActive = 1;
-            self->active = 0;
+            windowKindActive = 1;
+            active = 0;
             playUISound(3);
         }
     }

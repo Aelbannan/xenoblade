@@ -359,8 +359,7 @@ public:
     f32 field48C;               // +0x48C
     f32 field490;               // +0x490
     f32 field494;               // +0x494
-    u8 field498;                // +0x498
-    u8 _pad_499[0x49C - 0x499];
+    u8 field498;                // +0x498 (+0x499..+0x49B alignment padding)
     f32 field49C;               // +0x49C (snap position, func_8004E9EC)
     f32 field4A0;               // +0x4A0
     f32 field4A4;               // +0x4A4 (fallback anim ratio)
@@ -381,10 +380,9 @@ public:
     s16 field4D4;               // +0x4D4 (signed anim guard, lha in retail)
     s16 field4D6;               // +0x4D6 (frame counter)
     s16 field4D8;               // +0x4D8 (anim-stay counter, tickAnimFrame)
-    u8 field4DA;                // +0x4DA
-    u8 _pad_4DB;                // +0x4DB
+    u8 field4DA;                // +0x4DA (+0x4DB alignment padding)
     u16 field4DC;               // +0x4DC
-    u8 _pad_4DE[0x4E4 - 0x4DE]; // +0x4DE..+0x4E3
+    u32 field4E0;               // +0x4E0 (word copy in retail CMCrystalDispSub::operator=; +0x4DE padding)
     u32 field4E4;               // +0x4E4
     // Contiguous triples are also addressed as vectors by the action code.
     ml::CVec3& vec3A8()  { return *reinterpret_cast<ml::CVec3*>(&field3A8); }

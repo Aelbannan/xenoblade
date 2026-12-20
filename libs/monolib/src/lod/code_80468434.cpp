@@ -56,7 +56,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
 
     // Matrix slot + matrix select (u16 at +0x0E indexes LodBillboardMatrixTable,
     // zero selects the fixed LodFixedMatrixTable table).
-    setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv((h->field_0xE_u16 + 1) * 3);
+    UnkClass_80466348::setCurrentMtxCached((h->field_0xE_u16 + 1) * 3);
     const nw4r::math::MTX34* mtx;
     if (h->field_0xE_u16 != 0) {
         mtx = (const nw4r::math::MTX34*)LodBillboardMatrixTable[h->field_0xE_u16 - 1];
@@ -402,7 +402,7 @@ u16* LOD::UnkClass_80468434::drawLodBillView48() {
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
-        setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(b * 3 + 6);
+        UnkClass_80466348::setCurrentMtxCached(b * 3 + 6);
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
         nw4r::math::VEC3 scaled;
@@ -521,7 +521,7 @@ u16* UnkClass_80468434::drawLodBillNorm() {
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
-        setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(b * 3 + 6);
+        UnkClass_80466348::setCurrentMtxCached(b * 3 + 6);
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
         nw4r::math::VEC3 scaledA;
@@ -591,7 +591,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
     // Matrix slot + matrix select (u16 at +0x0E indexes LodBillboardMatrixTable,
     // zero selects the fixed LodFixedMatrixTable table).
     u16 e = *(u16*)&h->field_0xE;
-    setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv((e + 1) * 3);
+    UnkClass_80466348::setCurrentMtxCached((e + 1) * 3);
 
     const nw4r::math::MTX34* mtx;
     if (e != 0) {
@@ -854,7 +854,7 @@ u8* UnkClass_80468434::renderLodBatch() {
     }
     selectLodTexCoord(this->records[0].field_0x8);
     LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
-    setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(this->records[0].field_0x14 + 3);
+    UnkClass_80466348::setCurrentMtxCached(this->records[0].field_0x14 + 3);
     GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
                       this->records[0].field_0x10);
     return result;
@@ -899,7 +899,7 @@ u8* UnkClass_80468434::renderLodBatchAlt() {
     LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
     GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
                       this->records[0].field_0x10);
-    sCachedCurrentMtx = (u32)-1;
+    sCachedCurrentMtx = -1;
     return result;
 }
 
@@ -922,7 +922,7 @@ void drawLodBillNorm__Q23LOD17UnkClass_80468434Fv();
 void drawLodBillView48__Q23LOD17UnkClass_80468434Fv();
 }
 }
-extern "C" __declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-guess: retail 0x8056D980 holds the six batch/draw entry points
+__declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-guess: retail 0x8056D980 holds the six batch/draw entry points
     (LodD980Fn)&Blob34::renderLodBatch__Q23LOD17UnkClass_80468434Fv,
     (LodD980Fn)&Blob34::drawLodBillDual__Q23LOD17UnkClass_80468434Fv,
     (LodD980Fn)&Blob34::drawLodBillView1C__Q23LOD17UnkClass_80468434Fv,
@@ -931,7 +931,7 @@ extern "C" __declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-
     (LodD980Fn)&Blob34::drawLodBillView48__Q23LOD17UnkClass_80468434Fv,
 };
 
-extern "C" LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D998 holds the six cull entry points
+LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D998 holds the six cull entry points
     (LodDispatchFn)&LOD::UnkClass_80468434::cullLodRecordA,
     (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
     (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
@@ -940,7 +940,7 @@ extern "C" LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D9
     (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntryAlt,
 };
 
-extern "C" LodD9B0Fn sLodBillboardPosFuncTable[4] = { // name-guess: retail 0x8056D9B0 holds spawn/billboard position entry points
+LodD9B0Fn sLodBillboardPosFuncTable[4] = { // name-guess: retail 0x8056D9B0 holds spawn/billboard position entry points
     (LodD9B0Fn)&LOD::copySpawnPos,
     (LodD9B0Fn)&LOD::UnkClass_80468434::transformSpawnPos,
     (LodD9B0Fn)&LOD::UnkClass_80468434::transformSpawnPosAlt,
@@ -1054,7 +1054,7 @@ f32  sAmbientAlphaScale;
 u32  sLodTexPlttInfo;
 u32  sLodG3dMgr;
 u32  sAmbientAlpha;
-u32  sCachedCurrentMtx;
+s32  sCachedCurrentMtx;
 u8* LodStateRecords;
 u8* LodTexSelRecords;
 u8* LodIndTexMtxRecords;

@@ -93,26 +93,26 @@ struct EffectScene {
     f32 field_0x1d4;         // 0x1d4
     f32 field_0x1d8;         // 0x1d8
     Mtx field_0x1dc;         // 0x1dc..0x20c
-    void* field_0x20c;       // light-processor block A
+    f32 field_0x20c;       // CSchedAnimItem frame: light-processor block A
     AnimProcFlags field_0x210;
     u8 pad_0x211[0x21c - 0x211];
     ml::CVec3 field_0x21c;   // 0x21c,0x220,0x224
     u8 pad_0x228[0x234 - 0x228];
     f32 field_0x234;         // 0x234
-    void* field_0x238;       // light-processor block B
+    f32 field_0x238;       // CSchedAnimItem frame: light-processor block B
     AnimProcFlags field_0x23c;
     u8 pad_0x23d[0x248 - 0x23d];
     f32 field_0x248;
-    void* field_0x24c;       // light-processor block C
+    f32 field_0x24c;       // CSchedAnimItem frame: light-processor block C
     AnimProcFlags field_0x250;
     u8 pad_0x251[0x258 - 0x251];
     s16 field_0x258;
     s16 field_0x25a;
-    void* field_0x25c;       // light-processor block D
+    f32 field_0x25c;       // CSchedAnimItem frame: light-processor block D
     AnimProcFlags field_0x260; // 0x260 block D flags: mode bit 1/2 = scroll texture A/B
     u8 pad_0x261[0x268 - 0x261];
     ml::CVec4 field_0x268;   // 0x268 texture scroll: xy = texgen 0, zw = texgen 1
-    void* field_0x278;           // 0x278 tone-copy dest / processor block
+    f32 field_0x278;           // CSchedAnimItem frame: 0x278 tone-copy dest / processor block
     AnimProcFlags field_0x27c;
     u8 field_0x27d;
     u8 field_0x27e;
@@ -121,8 +121,8 @@ struct EffectScene {
     ml::CVec3 field_0x284;
     ml::CVec3 field_0x290;
     ml::CVec3 field_0x29c;             // 0x29c..0x2a4
-    void* field_0x2a8;           // 0x2a8 anim block (SchedAnim_InitPosDir target)
-    AnimProcFlags field_0x2ac;              // 0x2ac gate byte (SchedAnim_AdvanceQuad block)
+    f32 field_0x2a8;           // CSchedAnimItem frame: 0x2a8 anim block (CSchedAnimItem::InitPosDir target)
+    AnimProcFlags field_0x2ac;              // 0x2ac gate byte (CSchedAnimItem::AdvanceQuad block)
     u8 field_0x2ad;
     u8 field_0x2ae;
     u8 field_0x2af;
@@ -132,7 +132,7 @@ struct EffectScene {
     ml::CVec3 field_0x2c4;
     ml::CVec3 field_0x2d0;       // rotation (radians) for EffFxSetupAxisRotation
     ml::CVec3 field_0x2dc;
-    u32 field_0x2e8;             // 0x2e8 tone-copy dest 2 / processor input
+    f32 field_0x2e8;             // CSchedAnimItem frame: 0x2e8 tone-copy dest 2 / processor input
     AnimProcFlags field_0x2ec;
     u8 field_0x2ed;
     u8 field_0x2ee;
@@ -145,7 +145,7 @@ struct EffectScene {
     u32 field_0x304;
     f32 field_0x308;
     f32 field_0x30c;
-    void* field_0x310;           // processor block E
+    f32 field_0x310;           // CSchedAnimItem frame: processor block E
     AnimProcFlags field_0x314;   // 0x314 flags for processor block E
     u8 pad_0x315[0x31c - 0x315];
     f32 field_0x31c;             // 0x31c

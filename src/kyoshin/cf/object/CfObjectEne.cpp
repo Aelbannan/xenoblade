@@ -4,45 +4,24 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <cstring>
-// harness_catalog.hpp pulls cf/CfGameManager.hpp (via CTaskGameEff.hpp),
-// whose extern "C" getInstance__Q22cf14CBattleManagerFv returns
-// CBattleManagerView* and conflicts with CAIAction.hpp's void* form (an
-// illegal C-linkage overload in this TU). The cpp only needs mtl::MemManager
-// (ctor) and getFP (bdat lookups) from that umbrella, so include them
-// directly instead - the rest (getBdatStringColumnValue, func_* imports,
-// labels) come from the CfObjectEne.hpp / CfObjectActor.hpp chain.
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 // dispatchItemLoad / testActorStatus: single unified decls on the owner header.
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfResReloadImpl.hpp"
-#include "kyoshin/cf/object/CfObjectEne.hpp" // cf::CfObjectEne + CfEneTailView views
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 
 #include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658, GimBind/UnbindEnemyActor (owner)
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
-// CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
-// (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
 
 
-// Copy block: 0x00-0x78 (120 bytes), loaded from r4 then stored to self+0x17E4/0x1650
-struct ParamCopyBlock {
-    u32 f00;
-    f32 f04, f08, f0C, f10, f14, f18;
-    s16 f1C, f1E, f20;
-    f32 f24, f28;
-    s16 h2C, h2E, h30, h32, h34, h36, h38, h3A;
-    u8 f3C;
-    f32 f40, f44, f48, f4C, f50;
-    u8 f54, f55, f56, f57, f58;
-    f32 f5C;
-    u32 f60, f64, f68, f6C, f70, f74;
-};
 
 
 
@@ -83,14 +62,14 @@ CfObjectEne::~CfObjectEne() {
 int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
     CfObjectModel::CfObject_initialize(impl);
     setPointEnabled(1);
-    (*(&static_cast<CfObjectMove&>(*this))).setModelDisplayFlag(1);
+    setModelDisplayFlag(1);
     dispatchItemLoad(this, 0x100000);
     dispatchItemLoad(this, 0x08000000);
     dispatchItemLoad(this, 0x10000000);
     CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
-    u8* region = (u8*)this + 0x44A8;
-    ColiSetMoveVec2(region, 0, 0.6f, 1.8f);
-    ((cf::CfEneReloadArea*)region)->field_0xB2 = 0xC8;
+    CColiNode* coli = &mColi;
+    coli->SetMoveVec2(0, 0.6f, 1.8f);
+    coli->mLevel = 0xC8;
     return 1;
 }
 
@@ -108,60 +87,41 @@ char* eneScaleColumn = "ene1Scale";
 // +0x3F34 target's bit-0x80000000 flag + subobject slots +0x80/+0x64, else
 // runs the CfObjectMove subobject's CfObject_runMoveUpdate (UVF4 / +0x60).
 void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
-    // unk4 = Move subobject (this+0x3E9C); +0x30 = CObjectState::UVF11.
-    u32 wordA = *reinterpret_cast<cf::CObjectState*>(
-        reinterpret_cast<cf::CActorState*>(this)->unk4)
-        ->getStateData();
+    // CActorState::unk4 = the CfObjectMove state sub-object (this+0x3E9C).
+    u32 wordA = *CActorState::unk4->getStateData();
     u32 wordB;
-    if (testActorStatus((void*)this, (int*)&wordA, 0x803) == 0 &&
-        ((wordB = *reinterpret_cast<cf::CObjectState*>(
-              reinterpret_cast<cf::CActorState*>(this)->unk4)
-              ->getStateData()),
-         testActorStatus((void*)this, (int*)&wordB, 0xE)) == 0) {
-        if (((cf::CBattleState*)(&((cf::CfEneB8View*)this)->field_0x8))->CBattleState_isStatusActive(0x35) == 0) {
-            // +0x8 CBattleState: slot +0x14 = UnkVirtualFunc4.
-            ((cf::CBattleStateAt8*)this)->CBattleState_setBattleParam(0x35);
+    if (testActorStatus(this, &wordA, 0x803) == 0 &&
+        ((wordB = *CActorState::unk4->getStateData()),
+         testActorStatus(this, &wordB, 0xE)) == 0) {
+        if (CBattleState_isStatusActive(0x35) == 0) {
+            CBattleState_setBattleParam(0x35);
         }
     } else {
         applyEnemyReward();
-        if (((cf::CBattleState*)(&((cf::CfEneB8View*)this)->field_0x8))->CBattleState_isStatusActive(0x35) != 0) {
-            // +0x8 CBattleState: slot +0x20 = UnkVirtualFunc7.
-            ((cf::CBattleStateAt8*)this)->CBattleState_clearStatusId(0x35);
+        if (CBattleState_isStatusActive(0x35) != 0) {
+            CBattleState_clearStatusId(0x35);
         }
     }
-    // local pins the scene-time source across the UVF15 call into a
-    // callee-saved reg (retail r31); the subobject address is re-derived per
-    // site through distinct expression shapes (member-view / u32-domain /
-    // byte-add) so GVN cannot merge them into one cached register
+    // the scene-time source is loaded before the UVF15 call (retail r31)
     ::CScn* sceneTimeSrc = gmScene;
     f32 sub = this->CfObject_getMoveSpeedRate();
     // retail multiplies as time * sub
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     CActorParam_updateTick(this, 1, f);
-    // retail flattens the nested guards into two branches on one shared
-    // else label (the CfObject_runMoveUpdate / UVF4 call); goto pins that shape
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0)
-        goto defaultPath;
-    {
-        u32 wordC = *reinterpret_cast<cf::CObjectState*>(
-            reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData();
-        if (testActorStatus(this, &wordC, 0x1) != 0)
-            goto defaultPath;
+    u32 wordC;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 &&
+        ((wordC = *CActorState::unk4->getStateData()),
+         testActorStatus(this, &wordC, 0x1)) == 0) {
         CScnItemModelNw4r* p = this->mSubObj98;
         if (p != 0)
             p->flags7A4 |= 0x80000000;
-        // distinct expression families keep MWCC from CSE-ing +0x3E9C
-        // (slots +0x80/+0x64 = UVF12/UVF5)
         this->CfObject_refreshSubB0();
         this->CfObject_updateMoveRate();
+    } else {
+        // retail: direct bl to the concrete implementation (not a vdispatch)
+        CfObjectMove::CfObject_UnkVirtualFunc4();
     }
-    goto done;
-defaultPath:
-    // retail: direct bl to the concrete implementation (not a vdispatch)
-    CfObjectMove::CfObject_UnkVirtualFunc4();
-done:;
 }
 
 
@@ -183,7 +143,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     u8* bdatArts = (u8*)::cf::CfBdat::spBtlEneListFileData;
     void* bdat = getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
-    ((cf::CObjectParamAt3E9C*)this)->CObjectParam_setObjectName(
+    CObjectParam_setObjectName(
         (const char*)getBdatStringColumnValue(bdatArts, "name", this->unk8C_3));
     c5.w = getBdatStringColumnValue(bdat, "size", this->unk8C_3);
     this->CActorParam_setEnemyType(c5.b);
@@ -200,10 +160,10 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         // k22/k2d live across later calls: retail keeps them in callee-saved regs
         u8 k22 = (u8)getBdatStringColumnValue(bdat, "move_speed", this->unk8C_3);
         // slots +0x1D4/+0x134/+0x13C = Move UVF4 / Object UVF57 / UVF59
-        ((cf::CfObjectMoveAt3E9C*)this)->CfObjectMove_recordMoveValue((f32)(s32)(u32)k22);
+        CfObjectMove_recordMoveValue((f32)(s32)(u32)k22);
         u8 k2d = (u8)getBdatStringColumnValue(bdat, "run_speed", this->unk8C_3);
-        ((cf::CfObjectAt3E9C*)this)->CfObject_setMoveValue((f32)(s32)(u32)k2d);
-        ((cf::CfObjectAt3E9C*)this)->CfObject_setMoveScale(1.0f);
+        CfObject_setMoveValue((f32)(s32)(u32)k2d);
+        CfObject_setMoveScale(1.0f);
         if (k22 == 0 || k2d == 0)
             this->unk3374 |= 0x1000;
     }
@@ -228,9 +188,9 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     this->unk164C |= c80.h;
     c8B.w = getBdatStringColumnValue(bdat, "anti_state", this->unk8C_3);
     // +0x8 CBattleState: slots +0x7C/+0x84 = UnkVirtualFunc30/32.
-    ((cf::CBattleStateAt8*)this)->CBattleState_addStatusBits4(c8B.h);
+    CBattleState_addStatusBits4(c8B.h);
     c96a.w = getBdatStringColumnValue(bdat, "resi_state", this->unk8C_3);
-    ((cf::CBattleStateAt8*)this)->CBattleState_addStatusBits6(c96a.h);
+    CBattleState_addStatusBits6(c96a.h);
     c96t.w = getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3);
     if (c96t.b != 0) {
         c96b.w = getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3);
@@ -353,7 +313,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
             bufa.field_0x18 = (u16)this->unk1644;
             bufa.field_0x20 = 0.0f;
             bufa.field_0x30 = 1;
-            ((cf::CBattleStateAt8*)this)->CBattleState_enterStatusEntry(
+            CBattleState_enterStatusEntry(
                 (cf::CBattleStateEntry*)&bufa);
         }
     }
@@ -366,12 +326,12 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         bufb.field_0xC = 0xC3;
         bufb.field_0x10 = (u32)c18B.b;
         bufb.field_0x20 = 0.0f;
-        ((cf::CBattleStateAt8*)this)->CBattleState_enterStatusEntry(
+        CBattleState_enterStatusEntry(
             (cf::CBattleStateEntry*)&bufb);
     }
     c191.w = getBdatStringColumnValue(bdat, "drop_vlb", this->unk8C_3);
     this->unk3370 = (u32)c191.h;
-    this->CActorParam_copyArtsBlock17E4((const void*)this->CActorParam_getArtsDataBlock());
+    this->CActorParam_copyArtsBlock17E4(this->CActorParam_getArtsDataBlock());
     CActorParam_UnkVirtualFunc167();
     CActorParam_UnkVirtualFunc166();
     this->initEnemyBdatParams();
@@ -422,8 +382,8 @@ void cf::CActorParam::CActorParam_setHitRange(float val) { this->unk1630 = val; 
 
 
 
-void cf::CActorParam::CActorParam_UnkVirtualFunc98(const void* src) {
-    *(ParamCopyBlock*)&this->unk17E4 = *(const ParamCopyBlock*)src;
+void cf::CActorParam::CActorParam_UnkVirtualFunc98(const cf::CActorParam_UnkStruct3* src) {
+    this->unk17E4 = *src;
 }
 
 
@@ -659,29 +619,17 @@ void cf::CfObjectEne::applyEnemyReward() {
     if ((gmGameFlags & 0xAFA40000) != 0) return;
     if (mTarget[0] == NULL) return;
     // retail reloads the +0x3F60 (CfObjectMove::mTargetC4) target for the flag test (short-lived r4)
-    if (((((cf::CfEneMoveTgtView*)mTarget[0])->field_0x4EC) & 0x100) == 0) return;
+    if ((mTarget[0]->field4EC & 0x100) == 0) return;
     if (CActorParam_isBattleLocked() != 0) return;
-    cf::CBattleManager* bm =
-        static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-    // goto form blocks MWCC's unsigned range-check fusion
-    // (cf. CfObjectPc.cpp CItemBlock_testKindFlag)
-    int ok = 0;
-    if (bm->mChain.mHead.field_2 < cf::CHAIN_STATE_LINK_SCAN) goto bmCheck;
-    if (cf::CHAIN_STATE_RELINK_18 < bm->mChain.mHead.field_2) goto bmCheck;
-    ok = 1;
-bmCheck:
-    if (ok != 0) return;
-    cf::CBattleManager* bm2 =
-        static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-    if (bm2->mSuddenCommu.isStateActive() != 0) return;
-    cf::CBattleManager* bm3 =
-        static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
+    if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
+    cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
     s16 idx = bm3->unk20C8.field_0;
     if (idx != 0) return;
     // mode word is read SDA-indexed by the (always-zero) idx register
     u32 modeOff = (u32)*(u16*)((u8*)&gmGlobalFlag42 + idx) * 100;
     int channel = (int)*(u16*)((u8*)&gmGlobalFlag44 + modeOff) + (int)modeOff;
-    s32 key = ((cf::CfEneMoveTgtView*)mTarget[0])->field_0x4B0;
+    s32 key = mTarget[0]->field4B0;
     Bdat_GetTable_AA34();
     u8* bdat = (u8*)::cf::CfBdat::spFldDmObjListFileData;
     int row = (int)Bdat_GetRowBase_B41C(bdat);
@@ -1069,35 +1017,30 @@ void cf::CActorParam::CActorParam_copyArtsSetBlock(const cf::CfEneArtsData* src)
 
 
 int cf::CActorParam::CActorParam_UnkVirtualFunc111() {
-    // retail: lbz r3, 0x183c(r3) - member block is +8 shifted, raw view pins the offset
     return this->unk17E4.field_58;
 }
 
 
 
 u32 cf::CActorParam::CActorParam_UnkVirtualFunc110() {
-    // retail: lbz r3, 0x183b(r3) - member block is +8 shifted, raw view pins the offset
     return this->unk17E4.field_57;
 }
 
 
 
 u32 cf::CActorParam::CActorParam_UnkVirtualFunc109() {
-    // retail: lbz r3, 0x183a(r3) - member block is +8 shifted, raw view pins the offset
     return this->unk17E4.field_56;
 }
 
 
 
 void cf::CActorParam::CActorParam_UnkVirtualFunc108(u8 val) {
-    // retail: stb r4, 0x183b(r3) - member block is +8 shifted, raw view pins the offset
     this->unk17E4.field_57 = val;
 }
 
 
 
 void cf::CActorParam::CActorParam_UnkVirtualFunc107(u8 val) {
-    // retail: stb r4, 0x183a(r3) - member block is +8 shifted, raw view pins the offset
     this->unk17E4.field_56 = val;
 }
 
@@ -1150,8 +1093,8 @@ cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_UnkVirtualFunc93() { re
 
 
 
-void cf::CActorParam::CActorParam_UnkVirtualFunc92(const void* src) {
-    *(ParamCopyBlock*)&this->unk1650 = *(const ParamCopyBlock*)src;
+void cf::CActorParam::CActorParam_UnkVirtualFunc92(const cf::CActorParam_UnkStruct3* src) {
+    this->unk1650 = *src;
 }
 
 
@@ -1162,9 +1105,9 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc92(const void* src) {
 void cf::CActorParam::CActorParam_UnkVirtualFunc88(u32 val, u32 argA, u32 argB) {
     this->CActorParam_addSpentCurrency(val);
     this->CActorParam_addSecondCurrency(argA);
-    u8* obj = (u8*)this->unk15E0;
-    if (obj != NULL) {
-        Counter_AddClamped((cf::CActorParamStatusTable*)obj, ((cf::CfActorObj89CView*)obj)->field_0x89C, argB);
+    cf::CActorParamStatusTable* table = this->unk15E0;
+    if (table != NULL) {
+        Counter_AddClamped(table, table->field_0x89C, argB);
     }
 }
 

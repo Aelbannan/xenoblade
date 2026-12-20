@@ -286,7 +286,7 @@ int cf::CfResPcImpl::CfResObj_false38() {
 void cf::CfResPcImpl::CfResObj_noop44() {
     ResInfoEntry* entry = (ResInfoEntry*)field_00->mField6DC;
     if (entry != 0) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_0x2C, (CfResCleanupEntry*)entry);
+        entry->field_0x2C->cancelPendingRead(entry);
         if (field_00->unk64 & 0x2) {
             CfRes_releaseCachedBase((ResInfoEntry*)field_00->mField6DC, true);
         }
@@ -914,23 +914,23 @@ void cf::CfResPcImpl::CfResObj_noop24() {
     ResInfoEntry* e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
     ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
     if (field_00->field_0x6C & 0x40000) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)b->field_0x2C, (CfResCleanupEntry*)b);
+        b->field_0x2C->cancelPendingRead(b);
         CfRes_releaseCachedBase(b, true);
     }
     if (field_00->field_0x6C & 0x3000) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)d->field_0x2C, (CfResCleanupEntry*)d);
+        d->field_0x2C->cancelPendingRead(d);
     }
     if (field_00->field_0x6C & 0x20000) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)e->field_0x2C, (CfResCleanupEntry*)e);
+        e->field_0x2C->cancelPendingRead(e);
     }
     if (field_00->field_0x6C & 0x200000) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)c->field_0x2C, (CfResCleanupEntry*)c);
+        c->field_0x2C->cancelPendingRead(c);
     }
     if (field_00->field_0x6C & 0x10000) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)f->field_0x2C, (CfResCleanupEntry*)f);
+        f->field_0x2C->cancelPendingRead(f);
     }
     if (field_00->field_0x6C & 0x10) {
-        CfRes_cancelPendingRead((CfResCleanupEntry*)a->field_0x2C, (CfResCleanupEntry*)a);
+        a->field_0x2C->cancelPendingRead(a);
     }
     field_00->field_0x6C &= 0xFFD88C0F;
     field_08 = 0;

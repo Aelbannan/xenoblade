@@ -8,7 +8,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
 
-extern "C" void schedReleaseAllItems(CSchedule* self);
 
 // name-guess: the class names are the retail RTTI strings; the member names
 // follow the existing SchedList_* retail entry points at their vtable slots.
@@ -127,7 +126,7 @@ void ScheduleList::step(f32 dt) {
     }
 }
 
-// SchedList_SweepAll: schedReleaseAllItems on each schedule, guarded by a non-empty list.
+// SchedList_SweepAll: ReleaseAllItems on each schedule, guarded by a non-empty list.
 void ScheduleList::sweepAll() {
     SLNode* node;
     u32 count = 0;
@@ -141,7 +140,7 @@ void ScheduleList::sweepAll() {
     if (count != 0) {
         node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
         while (node != mRes.mStartNodePtr && node != 0) {
-            schedReleaseAllItems(node->mItem);
+            node->mItem->ReleaseAllItems();
             node = node->mNext;
         }
     }

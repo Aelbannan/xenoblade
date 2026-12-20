@@ -348,12 +348,12 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
     GridFilter24 filterBuf = {{2, 4, 5, 6, 7, 8}};
     u16 id;
     for (id = 0; (u32)id < total; id++) {
-        void* item = CItem_kindPtr(cat, id);
+        CItemData* item = (CItemData*)CItem_kindPtr(cat, id);
         if (!item) continue;
-        if (!*(u32*)item) continue;
+        if (!item->field_00) continue;
         if (refItemId) {
             u32 v1 = ((CItemBoxGridFull*)(this))->GetScaledItemValue(refItemId, 0, (int)valueMode);
-            u32 kind = (*(u32*)item) >> 20;
+            u32 kind = (item->field_00) >> 20;
             u32 v2 = ((CItemBoxGridFull*)(this))->GetScaledItemValue(kind, item, (int)valueMode);
             if (v1 > v2) continue;
         }
@@ -370,17 +370,17 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                 u32 sc = CItemBlock_countKindSlots(subCat);
                 u16 subId;
                 for (subId = 0; (u32)subId < sc; subId++) {
-                    void* subItem = CItem_kindPtr(subCat, subId);
+                    CItemData* subItem = (CItemData*)CItem_kindPtr(subCat, subId);
                     if (!subItem) continue;
-                    if (!*(u32*)subItem) continue;
-                    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)subItem);
-                    u16 numSlots = (u16)inst->getSlotNum((CItemData*)subItem);
+                    if (!subItem->field_00) continue;
+                    CItemImpl* inst = CItem_initItemImplInstances(subItem);
+                    u16 numSlots = (u16)inst->getSlotNum(subItem);
                     u32 slot;
                     u8 matched = 0;
                     u16 keptSubId = 0;
                     for (slot = 0; slot < (u32)numSlots; slot++) {
-                        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)subItem);
-                        s16 equipId = (s16)inst2->getSlotGemId((CItemData*)subItem, slot);
+                        CItemImpl* inst2 = CItem_initItemImplInstances(subItem);
+                        s16 equipId = (s16)inst2->getSlotGemId(subItem, slot);
                         if (equipId == -1) continue;
                         if (equipId == (s16)id) {
                             entry[2] = 2;
@@ -421,7 +421,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                     case 2: ownerTbl = (u32)::cf::CfBdat::spItmWpnListFileData; break;
                     default: ownerTbl = (u32)::cf::CfBdat::spItmEquipListFileData; break;
                 }
-                u32 kindId = (*(u32*)item) >> 20;
+                u32 kindId = (item->field_00) >> 20;
                 u16 shortKind = BdatGetItemId(kindId);
                 char nameBuf[64];
                 const char* fmt = (cat == 2) ? "equip_pc%d" : "pc%d";
@@ -457,13 +457,13 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
 entry_done:
         if (cat != 3 && cat != 9) {
             if (!entry[3]) {
-                u32 kind2 = (*(u32*)item) >> 20;
+                u32 kind2 = (item->field_00) >> 20;
                 u32 check = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "item_keep", kind2);
                 u32 result = check;
                 u32 oneIfNonZero = (result != 0) ? 1 : 0;
                 entry[3] = (u8)oneIfNonZero;
             }
-            u32 kind3 = (*(u32*)item) >> 20;
+            u32 kind3 = (item->field_00) >> 20;
             entry[5] = (u8)this->mVisionItems.HasSlotIdMatch(kind3);
             entry[4] = (u8)this->mQuestItems.HasSlotIdMatch(kind3);
             if (cat == 0xd) {
@@ -567,8 +567,8 @@ s16 CItemBoxGridFull::GetCellItemId(u16 idx) {
     s8 base = (s8)this->field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
-        u8* obj = (u8*)CItem_kindPtr(this->field_2802, this->entries[offset].id);
-        if (obj && *(u32*)obj) {
+        CItemExt* obj = CItem_kindPtr(this->field_2802, this->entries[offset].id);
+        if (obj && obj->field_00) {
             return this->entries[offset].id;
         }
     }
@@ -584,9 +584,9 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     cf::CActorParamStatusTable* counters;
     u16 offset = (s8)this->field_2804 * 0x1e + idx;
     if (offset < this->field_2800) {
-        void* obj = CItem_kindPtr(this->field_2802, this->entries[offset].id);
-        if (obj && *(u32*)obj) {
-            kind = *(u32*)obj >> 20;
+        CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, this->entries[offset].id);
+        if (obj && obj->field_00) {
+            kind = obj->field_00 >> 20;
             LookupItemTypeTable(kind);
             u16 type = BdatGetItemType(kind);
             BdatGetItemId(kind);
@@ -626,11 +626,11 @@ s32 RoundHalfAway0(float f) {
 // equipment-skill bonus when a concrete item (not a bare kind) is passed.
 // The category is a conditional dereference: retail keeps `obj = item ?
 // item : 0` and re-tests item for the load, so both branches stay separate.
-u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
-    void* obj = item ? item : 0;
+u32 CItemBoxGridFull::GetScaledItemValue(u16 id, CItemData* item, int reserved) {
+    CItemData* obj = item ? item : 0;
     u16 cat;
     if (item) {
-        cat = *(u32*)obj >> 20;
+        cat = obj->field_00 >> 20;
     } else {
         cat = id;
     }
@@ -665,9 +665,9 @@ u32 CItemBoxGridFull::GetCellKind(u16 idx) {
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         s16 val = this->entries[offset].id;
-        void* obj = CItem_kindPtr(this->field_2802, val);
+        CItemExt* obj = CItem_kindPtr(this->field_2802, val);
         if (obj) {
-            u32 w = *(u32*)obj;
+            u32 w = obj->field_00;
             if (w) return w >> 20;
         }
     }
@@ -699,8 +699,8 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
     if (offset >= this->field_2800) goto fail;
 
     CItemBoxGridEntry* entry = &this->entries[offset];
-    void* obj = CItem_kindPtr(this->field_2802, entry->id);
-    if (!obj || !*(u32*)obj) goto fail;
+    CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, entry->id);
+    if (!obj || !obj->field_00) goto fail;
 
     // Category dispatch: the equipment scan is shared by cats 2 and 4-8;
     // cats 9 and default share the plain-fail value.
@@ -714,14 +714,14 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
         // Equipment categories: count slots; if none are visible report the
         // cell state flag, otherwise scan for empty-but-equipped slots.
         {
-            u8 n = (u8)CItem_initItemImplInstances((CItemData*)obj)->getSlotNum((CItemData*)obj);
+            u8 n = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
             if (n != 0) {
                 // Scan slots for ones that are free (-1) but whose equipped
                 // state object reports the equipped flag.
                 for (u8 j = 0; j < n; j++) {
-                    if ((s16)CItem_initItemImplInstances((CItemData*)obj)->getSlotGemId((CItemData*)obj, j) == -1) {
+                    if ((s16)CItem_initItemImplInstances(obj)->getSlotGemId(obj, j) == -1) {
                         void* res =
-                            CItem_initItemImplInstances((CItemData*)obj)->getSlotGem((CItemData*)obj, j);
+                            CItem_initItemImplInstances(obj)->getSlotGem(obj, j);
                         if (res && (((CItemBoxSlotState*)res)->state & 1)) return -3;
                     }
                 }
@@ -739,7 +739,7 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
-        return (s8)((CItemBoxItem*)obj)->mTier;
+        return (s8)obj->field_06;
     default:
         goto fail;
     }
@@ -753,8 +753,8 @@ u8 CItemBoxGridFull::GetCellFlag0(u16 idx) {
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         CItemBoxGridEntry* entry = &this->entries[offset];
-        u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
-        if (obj && *(u32*)obj) {
+        CItemExt* obj = CItem_kindPtr(this->field_2802, entry->id);
+        if (obj && obj->field_00) {
             return entry->mFlag0;
         }
     }
@@ -767,8 +767,8 @@ u8 CItemBoxGridFull::GetCellFlag2(u16 idx) {
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         CItemBoxGridEntry* entry = &this->entries[offset];
-        u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
-        if (obj && *(u32*)obj) {
+        CItemExt* obj = CItem_kindPtr(this->field_2802, entry->id);
+        if (obj && obj->field_00) {
             return entry->mFlag2;
         }
     }
@@ -781,8 +781,8 @@ u8 CItemBoxGridFull::GetCellFlag3(u16 idx) {
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         CItemBoxGridEntry* entry = &this->entries[offset];
-        u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
-        if (obj && *(u32*)obj) {
+        CItemExt* obj = CItem_kindPtr(this->field_2802, entry->id);
+        if (obj && obj->field_00) {
             return entry->mFlag3;
         }
     }
@@ -795,8 +795,8 @@ int CItemBoxGridFull::GetCellFlag1(u16 idx) {
     u16 offset = (u16)(base * 0x1e + idx);
     if (offset < this->field_2800) {
         CItemBoxGridEntry* entry = &this->entries[offset];
-        u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
-        if (obj && *(u32*)obj) {
+        CItemExt* obj = CItem_kindPtr(this->field_2802, entry->id);
+        if (obj && obj->field_00) {
             return entry->mFlag1;
         }
     }
@@ -882,10 +882,10 @@ void CItemBoxGridFull::InitGridItems() {
     for (i = 0; i < this->field_2800; i++) {
         CItemBoxGridEntry* entry = &this->entries[i];
         if (entry->mMarked != 0) continue;
-        void* obj = CItem_kindPtr(this->field_2802, entry->id);
-        if (!obj || !*(u32*)obj) continue;
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-        inst->clear((CItemData*)obj);
+        CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, entry->id);
+        if (!obj || !obj->field_00) continue;
+        CItemImpl* inst = CItem_initItemImplInstances(obj);
+        inst->clear(obj);
     }
 }
 
@@ -900,17 +900,17 @@ u32 CItemBoxGridFull::FormatCellName(u32 idx) {
 
     u8 cat = field_2802;
     s16 val = entries[offset].id;
-    void* obj = CItem_kindPtr(cat, val);
-    if (!obj || !*(u32*)obj) goto fail;
+    CItemData* obj = (CItemData*)CItem_kindPtr(cat, val);
+    if (!obj || !obj->field_00) goto fail;
 
-    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-    const char* name = inst->getName((CItemData*)obj);
+    CItemImpl* inst = CItem_initItemImplInstances(obj);
+    const char* name = inst->getName(obj);
 
     sprintf((char*)field_2805, "%s", name);
 
     if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
-        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)obj);
-        u32 count = inst2->getRank((CItemData*)obj);
+        CItemImpl* inst2 = CItem_initItemImplInstances(obj);
+        u32 count = inst2->getRank(obj);
         u8 b = (u8)count;
         u32 r = (u32)BdatTouchStringCell("MNU_item", "name", (u32)(0x1e - (b - 1)));
         sprintf((char*)field_2805, "%s%s", (char*)field_2805, r);
@@ -1031,7 +1031,7 @@ int IsSkillItem(void* obj) {
     u32 type = (w >> 16) & 0xF;
     int result = 0;
     if (type == 9) {
-        u8 sub = ((CItemBoxItem*)obj)->mState & 3;
+        u8 sub = ((CItemExt*)obj)->field_07 & 3;
         if (sub == 2) {
             result = 1;
         }
@@ -1393,25 +1393,25 @@ static const CItemPriceScaleRow itemBoxGridPriceScaleRow = {{0.0f, 1.0f, 1.2f, 1
 //   0x67F38; the common tail applies an extra x10.
 // - types 2..8: price row scaled by 0x67F78 + 0x67F7C per slot count.
 // - anything else: plain price row lookup.
-u32 CItemBoxGridFull::GetItemBasePrice(void* item) {
-    u32 word = *(u32*)item;
+u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
+    u32 word = item->field_00;
     u32 kind = word >> 20;
     u32 type = (word >> 16) & 0xF;
     u16 shortKind = BdatGetItemId(kind);
     u32 result = 0;
 
     if (type == 3) {
-        u16 key = CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
-        u16 slot = (u16)CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
+        u16 key = CItem_initItemImplInstances(item)->getSkillId(item);
+        u16 slot = (u16)CItem_initItemImplInstances(item)->getRank(item);
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", (u16)key);
         CItemPriceScaleRow row = itemBoxGridPriceScaleRow;
         result = (u32)((float)lookup * row.v[slot & 0x3F]);
     } else if (type == 9) {
-        u16 slot = (u16)CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
+        u16 slot = (u16)CItem_initItemImplInstances(item)->getRank(item);
         CItemPriceScaleRow rowA = itemBoxGridPriceScaleRow;
         u32 i;
         for (i = 0; i < 4; i++) {
-            u16 v = (u16)CItem_initItemImplInstances((CItemData*)item)->getSlotSkillId((CItemData*)item, (u8)i);
+            u16 v = (u16)CItem_initItemImplInstances(item)->getSlotSkillId(item, (u8)i);
             if (v == 0) continue;
             u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", v);
             // Retail re-copies the row inside the loop before each scale.
@@ -1423,7 +1423,7 @@ u32 CItemBoxGridFull::GetItemBasePrice(void* item) {
     } else if (2 <= type && type <= 8) {
         LookupItemTypeTable(kind);
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", (u16)shortKind);
-        u8 count = (u8)CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item);
+        u8 count = (u8)CItem_initItemImplInstances(item)->getSlotNum(item);
         float f = 1.0f;
         while (count-- != 0) f += 0.2f;
         result = (u32)((float)lookup * f);
@@ -1440,24 +1440,24 @@ u32 CItemBoxGridFull::GetItemBasePrice(void* item) {
 // name-table lookups); type 9 values at 0; types 2-8 price off the row
 // scaled by 0x67F78 + 0x67F7C per slot; everything else is the plain row.
 // Result is always x10.
-s32 CItemBoxGridFull::GetShopItemValue(u32 id, void* item) {
-    void* obj;
+s32 CItemBoxGridFull::GetShopItemValue(u32 id, CItemData* item) {
+    CItemData* obj;
     u32 type;
     u32 kind;
     u32 result = 0;
     u32 shortKind;
     obj = item ? item : 0;
-    if (item) kind = *(u32*)obj >> 20;
+    if (item) kind = obj->field_00 >> 20;
     else kind = id;
-    if (item) type = (*(u32*)obj >> 12) & 0xF;
+    if (item) type = (obj->field_00 >> 12) & 0xF;
     else type = (u16)BdatGetItemType(kind & 0xFFFF);
     shortKind = BdatGetItemId(kind & 0xFFFF);
     if ((u32)(u16)type == 3) {
         u32 key;
         u32 slot;
         if (item) {
-            key = (u32)CItem_initItemImplInstances((CItemData*)obj)->getSkillId((CItemData*)obj);
-            slot = (u16)CItem_initItemImplInstances((CItemData*)obj)->getRank((CItemData*)obj);
+            key = (u32)CItem_initItemImplInstances(obj)->getSkillId(obj);
+            slot = (u16)CItem_initItemImplInstances(obj)->getRank(obj);
         } else {
             key = shortKind;
             slot = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", shortKind & 0xFFFF);
@@ -1471,7 +1471,7 @@ s32 CItemBoxGridFull::GetShopItemValue(u32 id, void* item) {
         u32 tbl = LookupItemTypeTable(kind & 0xFFFF);
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", shortKind & 0xFFFF);
         u32 count;
-        if (item) count = (u16)CItem_initItemImplInstances((CItemData*)obj)->getSlotNum((CItemData*)obj);
+        if (item) count = (u16)CItem_initItemImplInstances(obj)->getSlotNum(obj);
         else count = (u8)BdatGetU8Direct((const void*)tbl, "jwl_slot", shortKind & 0xFFFF);
         float f = 1.0f;
         while (count-- != 0) f += 0.2f;
@@ -1494,12 +1494,12 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             u32 kind2;
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
             if (mode == 3) {
                 // Compare (u16) inst->vf54(item) keys; obj2's chain runs first.
-                u16 key2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
-                u16 key1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
+                u16 key2 = CItem_initItemImplInstances(obj2)->getSkillId(obj2);
+                u16 key1 = CItem_initItemImplInstances(obj1)->getSkillId(obj1);
                 if ((u16)key1 > (u16)key2) {
                     CItemBoxGridEntry::Swap(*e1, *e2);
                     swapped = 1;
@@ -1508,8 +1508,8 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                 u32 a = IsSkillItem(obj1);
                 u32 b = IsSkillItem(obj2);
                 // A non-zero vf80 result zeroes that side's key.
-                if ((u16)CItem_initItemImplInstances((CItemData*)obj1)->isCylinder((CItemData*)obj1) != 0) a = 0;
-                if ((u16)CItem_initItemImplInstances((CItemData*)obj2)->isCylinder((CItemData*)obj2) != 0) b = 0;
+                if ((u16)CItem_initItemImplInstances(obj1)->isCylinder(obj1) != 0) a = 0;
+                if ((u16)CItem_initItemImplInstances(obj2)->isCylinder(obj2) != 0) b = 0;
                 if (a != 0 || b != 0) {
                     if (a > b) {
                         CItemBoxGridEntry::Swap(*e1, *e2);
@@ -1517,19 +1517,19 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                     }
                 } else {
                     // Both keys zeroed: tie-break on flag-byte-7 bits 2..7.
-                    CItemBoxItem* v1 = (CItemBoxItem*)obj1;
-                    CItemBoxItem* v2 = (CItemBoxItem*)obj2;
-                    if ((u32)(v1->mState >> 2 & 0x3f) > (u32)(v2->mState >> 2 & 0x3f)) {
+                    CItemData* v1 = obj1;
+                    CItemData* v2 = obj2;
+                    if ((u32)(v1->field_07 >> 2 & 0x3f) > (u32)(v2->field_07 >> 2 & 0x3f)) {
                         CItemBoxGridEntry::Swap(*e1, *e2);
                         swapped = 1;
                     }
                 }
             } else {
-                CItemBoxItem* v1 = (CItemBoxItem*)obj1;
-                CItemBoxItem* v2 = (CItemBoxItem*)obj2;
+                CItemData* v1 = obj1;
+                CItemData* v2 = obj2;
                 int key1;
-                kind2 = v2->mWord >> 20;
-                key1 = BdatGetItemId(v1->mWord >> 20);
+                kind2 = v2->field_00 >> 20;
+                key1 = BdatGetItemId(v1->field_00 >> 20);
                 if (key1 > BdatGetItemId(kind2)) {
                     CItemBoxGridEntry::Swap(*e1, *e2);
                     swapped = 1;
@@ -1550,9 +1550,9 @@ void CItemBoxGridFull::SortByItemU16() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            if (obj1->mFlags <= obj2->mFlags) continue;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            if (obj1->field_04 <= obj2->field_04) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -1572,8 +1572,8 @@ void CItemBoxGridFull::SortByPriceDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
             u32 v2 = this->GetItemBasePrice(obj2);
             u32 v1 = this->GetItemBasePrice(obj1);
             if (v1 >= v2) continue;
@@ -1597,11 +1597,11 @@ void CItemBoxGridFull::SortByKindNameD() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = obj1->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = obj2->mWord;
+            u32 w2 = obj2->field_00;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k2 & 0xFFFF);
@@ -1623,9 +1623,9 @@ void CItemBoxGridFull::SortByItemByte6() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            if (obj1->mTier >= obj2->mTier) continue;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            if (obj1->field_06 >= obj2->field_06) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -1751,10 +1751,10 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
-            u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
+            u16 v1 = CItem_initItemImplInstances(obj1)->getSkillId(obj1);
+            u16 v2 = CItem_initItemImplInstances(obj2)->getSkillId(obj2);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v1);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v2);
             u32 m1 = c1 == target;
@@ -1779,10 +1779,10 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->getSkillId((CItemData*)obj1);
-            u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->getSkillId((CItemData*)obj2);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
+            u16 v1 = CItem_initItemImplInstances(obj1)->getSkillId(obj1);
+            u16 v2 = CItem_initItemImplInstances(obj2)->getSkillId(obj2);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v1);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v2);
             u32 m1 = c1 == target;
@@ -1808,8 +1808,8 @@ void CItemBoxGridFull::SortGridByValue() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             float v1 = this->GetItemValueFloat(obj1);
             float v2 = this->GetItemValueFloat(obj2);
             if (v1 < v2) {
@@ -1858,8 +1858,8 @@ void CItemBoxGridFull::SortByEquipAsc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 >= v2) continue;
@@ -1881,8 +1881,8 @@ void CItemBoxGridFull::SortByEquipDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemData* obj1 = (CItemData*)CItem_kindPtr(this->field_2802, e1->id);
+            CItemData* obj2 = (CItemData*)CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 <= v2) continue;
@@ -1904,8 +1904,8 @@ void CItemBoxGridFull::SortGridBySlotStatus() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u8 v1 = FindKindPoolIdx(obj1);
             u8 v2 = FindKindPoolIdx(obj2);
             if (v1 > v2) {
@@ -1929,12 +1929,12 @@ void CItemBoxGridFull::SortGridByAttLev() {
         for (u16 j = 0; j < field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* a = &entries[j];
             CItemBoxGridEntry* b = &entries[j + 1];
-            CItemBoxItem* objA = (CItemBoxItem*)CItem_kindPtr(field_2802, a->id);
-            CItemBoxItem* objB = (CItemBoxItem*)CItem_kindPtr(field_2802, b->id);
+            CItemExt* objA = CItem_kindPtr(field_2802, a->id);
+            CItemExt* objB = CItem_kindPtr(field_2802, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->mWord >> 20));
+            u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->mWord >> 20));
+            u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->field_00 >> 20));
             if (levA < levB) {
                 char tC[12];
                 char tB[12];
@@ -1955,12 +1955,12 @@ void CItemBoxGridFull::SortGridByGrdRate() {
         for (u16 j = 0; j < field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* a = &entries[j];
             CItemBoxGridEntry* b = &entries[j + 1];
-            CItemBoxItem* objA = (CItemBoxItem*)CItem_kindPtr(field_2802, a->id);
-            CItemBoxItem* objB = (CItemBoxItem*)CItem_kindPtr(field_2802, b->id);
+            CItemExt* objA = CItem_kindPtr(field_2802, a->id);
+            CItemExt* objB = CItem_kindPtr(field_2802, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 rateA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->mWord >> 20));
+            u8 rateA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 rateB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->mWord >> 20));
+            u8 rateB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->field_00 >> 20));
             if (rateA < rateB) {
                 char tC[12];
                 char tB[12];
@@ -1985,11 +1985,11 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = obj1->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = obj2->mWord;
+            u32 w2 = obj2->field_00;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k2 & 0xFFFF);
@@ -2012,11 +2012,11 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = obj1->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = obj2->mWord;
+            u32 w2 = obj2->field_00;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k2 & 0xFFFF);
@@ -2042,12 +2042,12 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (s32)(u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             // Both kind keys are looked up before either byte is truncated:
             // retail keeps the first lookup result live across the second call.
-            u16 k1 = BdatGetItemId(*(u32*)obj1 >> 20);
-            u16 k2 = BdatGetItemId(*(u32*)obj2 >> 20);
+            u16 k1 = BdatGetItemId(obj1->field_00 >> 20);
+            u16 k2 = BdatGetItemId(obj2->field_00 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", k2 & 0xFFFF);
             // Swap only when entry j+1 matches the target and entry j doesn't:
@@ -2075,11 +2075,11 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemBoxItem* obj1 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e1->id);
-            CItemBoxItem* obj2 = (CItemBoxItem*)CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = obj1->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             u16 k1 = BdatGetItemId(w1 >> 20);
-            u32 w2 = obj2->mWord;
+            u32 w2 = obj2->field_00;
             u16 k2 = BdatGetItemId(w2 >> 20);
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k2 & 0xFFFF);
@@ -2128,12 +2128,12 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
             u32 tbl;
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             tbl= (u32)::cf::CfBdat::spItmArtsListFileData;
             u8 c1 = BdatGetU8Direct((const void*)tbl, "pc_type", (u16)BdatGetItemId(w1 >> 20));
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->field_00;
             u32 tbl2= (u32)::cf::CfBdat::spItmArtsListFileData;
             u8 c2 = BdatGetU8Direct((const void*)tbl2, "pc_type", (u16)BdatGetItemId(w2 >> 20));
             if (c1 <= c2) continue;
@@ -2156,12 +2156,12 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
+            CItemExt* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            CItemExt* obj2 = CItem_kindPtr(this->field_2802, e2->id);
+            u32 w1 = obj1->field_00;
             u32 tbl= (u32)::cf::CfBdat::spItmArtsListFileData;
             u8 c1 = BdatGetU8Direct((const void*)tbl, "memory_type", (u16)BdatGetItemId(w1 >> 20));
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
+            u32 w2 = obj2->field_00;
             u32 tbl2= (u32)::cf::CfBdat::spItmArtsListFileData;
             u8 c2 = BdatGetU8Direct((const void*)tbl2, "memory_type", (u16)BdatGetItemId(w2 >> 20));
             u32 m1 = c1 == target;
@@ -2196,13 +2196,13 @@ float CItemBoxGridFull::GetItemValueFloat(void* entry) {
     return val;
 }
 
-u32 CItemBoxGridFull::HasEquippedSlot(void* item) {
-    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-    u16 count = (u16)inst->getSlotNum((CItemData*)item);
+u32 CItemBoxGridFull::HasEquippedSlot(CItemData* item) {
+    CItemImpl* inst = CItem_initItemImplInstances(item);
+    u16 count = (u16)inst->getSlotNum(item);
     u8 i;
     for (i = 0; i < count; i++) {
-        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item);
-        void* obj = inst2->getSlotGem((CItemData*)item, i);
+        CItemImpl* inst2 = CItem_initItemImplInstances(item);
+        void* obj = inst2->getSlotGem(item, i);
         if (obj && (reinterpret_cast<CItemBoxSlotState*>(obj)->state & 1)) return 1;
     }
     return 0;
@@ -3233,7 +3233,7 @@ exit:;
 // A-confirm / window-result handler. -O4,s reproduces retail's
 // stmw r25 / 96-byte frame; entry index is the usual col + row*10 cell.
 void CItemBoxGrid::func_801CCAF0() {
-    void* item;
+    CItemData* item;
     CItemBoxGridFull* sub;
     u8 entry;
     u8* p = (u8*)this;
@@ -3259,18 +3259,18 @@ void CItemBoxGrid::func_801CCAF0() {
             sub = &mGrid;
             entry = (u8)(field_524 + field_525 * 10);
             item = sub->GetCellItemPtr((u16)entry);
-            u32 type = (*(u32*)item >> 16) & 0xF;
+            u32 type = (item->field_00 >> 16) & 0xF;
             if (type == 2 || (u8)(type + 0xfc) <= 4) {
-                u8 nslots = (u8)CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item);
+                u8 nslots = (u8)CItem_initItemImplInstances(item)->getSlotNum(item);
                 for (u8 j = 0; j < nslots; j++) {
-                    if ((s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId((CItemData*)item, j) != -1) {
+                    if ((s16)CItem_initItemImplInstances(item)->getSlotGemId(item, j) != -1) {
                         field_541 = 1;
                         break;
                     }
                 }
             }
             if (item) {
-                CItem_initItemImplInstances((CItemData*)item)->clear((CItemData*)item);
+                CItem_initItemImplInstances(item)->clear(item);
             }
             RebuildGridCat();
             playUISound(0x7a);
@@ -3330,9 +3330,9 @@ void CItemBoxGrid::func_801CCAF0() {
                         incrementEventCounter(0x87);
                     }
                 } else if (teachState == 2) {
-                    if ((*(u32*)item >> 20) == 0x75a) incrementEventCounter(0x88);
+                    if ((item->field_00 >> 20) == 0x75a) incrementEventCounter(0x88);
                 } else if (teachState == 4) {
-                    if ((*(u32*)item >> 20) == 0x775) incrementEventCounter(0x8a);
+                    if ((item->field_00 >> 20) == 0x775) incrementEventCounter(0x8a);
                 } else if (teachState == 5) {
                     u32 table= (u32)::cf::CfBdat::spItmCollectListFileData;
                     if ((BdatGetU8Direct((const void*)table, "type",
@@ -3351,7 +3351,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 } else if (teachType == 7) {
                     incrementEventCounter(0x8c);
                 }
-                if ((*(u32*)item >> 20) == 0x867) incrementEventCounter(0x8e);
+                if ((item->field_00 >> 20) == 0x867) incrementEventCounter(0x8e);
                 DispatchItemEvt(item, (s8)count - 1);
                 RebuildGridCat();
             }
@@ -3436,15 +3436,15 @@ void CItemBoxGrid::func_801CCAF0() {
             item = sub->GetCellItemPtr((u16)entry);
             sub->GetCellKind((u16)entry);
             s32 count = sub->CheckCellState(entry);
-            u32 type = (*(u32*)item >> 16) & 0xF;
+            u32 type = (item->field_00 >> 16) & 0xF;
             if ((u8)sub->GetCellFlag0(entry)) {
                 s16 sid = sub->GetCellItemId(entry);
                 UnequipPartyItem((int)type, (int)sid);
             }
             if (type == 2 || (u8)(type + 0xfc) <= 4) {
-                u8 numSlots = (u8)CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item);
+                u8 numSlots = (u8)CItem_initItemImplInstances(item)->getSlotNum(item);
                 for (u8 j = 0; j < numSlots; j++) {
-                    if ((s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId((CItemData*)item, j) != -1) {
+                    if ((s16)CItem_initItemImplInstances(item)->getSlotGemId(item, j) != -1) {
                         field_541 = 1;
                         break;
                     }
@@ -3479,7 +3479,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 mSysWin4E8.openPhase1();
                 mCur07.SetVisible(0);
             } else if ((u8)sub->GetCellFlag0(entry)) {
-                void* item2 = sub->GetCellItemPtr((u16)entry);
+                CItemData* item2 = sub->GetCellItemPtr((u16)entry);
                 if (((*(u32*)item2 >> 16) & 0xF) == 2) {
                     field_58 = 0x12;
                     u32 msg3 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x16);
@@ -3935,7 +3935,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
             }
 
             if (seenNew) {
-                void* itemObj = ((CItemBoxGridFull*)(sub))->GetCellItemPtr((u16)entry);
+                CItemData* itemObj = ((CItemBoxGridFull*)(sub))->GetCellItemPtr((u16)entry);
                 s32 state = ((CItemBoxGridFull*)(sub))->CheckCellState(entry);
                 DispatchItemEvt(itemObj, (s8)state - 1);
                 RebuildGridCat();
@@ -4082,15 +4082,15 @@ store:
 // accessor's default label, then a kind name-table fallback, the list-tab
 // override when bt is set, and finally the shared sprintf + PaneSetTexPaletteByName
 // show.
-void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
-    void* obj = item ? item : 0;
+void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
+    CItemData* obj = item ? item : 0;
     u32 msgId = 0;
     if (obj) {
-        u32 type = (((CItemBoxItem*)obj)->mWord >> 16) & 0xF;
+        u32 type = (obj->field_00 >> 16) & 0xF;
         if (type == 3) {
             msgId = 0;
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-            u16 st = inst->getSkillId((CItemData*)obj);
+            CItemImpl* inst = CItem_initItemImplInstances(obj);
+            u16 st = inst->getSkillId(obj);
             u8 c = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
             switch (c) {
             case 4: msgId = (u32)MakeTplNameSysFile(0x144); break;
@@ -4108,8 +4108,8 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
                     0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else if (type == 9) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-            u16 hasArts = (u16)inst->isCylinder((CItemData*)obj);
+            CItemImpl* inst = CItem_initItemImplInstances(obj);
+            u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
                 if (IsSkillItem(obj)) {
                     msgId = (u32)MakeTplNameSysFile(0x155);
@@ -4117,7 +4117,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
                         0x74696d67, (char*)msgId, 0);
                 } else {
                     u32 sub = 0;
-                    int v = (((CItemBoxItem*)obj)->mState >> 2) & 0x3F;
+                    int v = (obj->field_07 >> 2) & 0x3F;
                     switch (v) {
                     case 4: sub = (u32)MakeTplNameSysFile(0x144); break;
                     case 5: sub = (u32)MakeTplNameSysFile(0x145); break;
@@ -4137,7 +4137,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
             } else {
                 // origin arts - same byte7>>2 subtype mapping
                 u32 sub2 = 0;
-                int v = (((CItemBoxItem*)obj)->mState >> 2) & 0x3F;
+                int v = (obj->field_07 >> 2) & 0x3F;
                 switch (v) {
                 case 4: sub2 = (u32)MakeTplNameSysFile(0x144); break;
                 case 5: sub2 = (u32)MakeTplNameSysFile(0x145); break;
@@ -4196,15 +4196,15 @@ done:
 // for skill items, 0x19c..0x198 for origin arts), each falling back to the
 // +0x3C accessor's default label when the lookup yields nothing, then a kind
 // name-table fallback, and finally the shared sprintf + PaneSetTexPaletteByName show.
-void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
-    void* obj = item ? item : 0;
+void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
+    CItemData* obj = item ? item : 0;
     u32 msgId = 0;
     if (obj) {
-        u32 type = (((CItemBoxItem*)obj)->mWord >> 16) & 0xF;
+        u32 type = (obj->field_00 >> 16) & 0xF;
         if (type == 3) {
             msgId = 0;
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-            u16 v = (u16)inst->getRank((CItemData*)obj);
+            CItemImpl* inst = CItem_initItemImplInstances(obj);
+            u16 v = (u16)inst->getRank(obj);
             switch (v) {
             case 1: msgId = (u32)MakeTplNameSysFile(0x197); break;
             case 2: msgId = (u32)MakeTplNameSysFile(0x196); break;
@@ -4221,21 +4221,21 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
                     0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else if (type == 9) {
-            void* inst = CItem_initItemImplInstances((CItemData*)obj);
-            u16 hasArts = (u16)((CItemImpl*)inst)->isCylinder((CItemData*)obj);
+            void* inst = CItem_initItemImplInstances(obj);
+            u16 hasArts = (u16)((CItemImpl*)inst)->isCylinder(obj);
             if (hasArts == 0) {
                 if (IsSkillItem(obj)) {
                     // skill item - use the 0x191..0x18d mapping below
                 } else {
-                    u32 w = ((CItemBoxItem*)obj)->mWord;
+                    u32 w = obj->field_00;
                     int isArts = 0;
                     u32 t = (w >> 16) & 0xF;
-                    if (t == 9 && (u8)(((CItemBoxItem*)obj)->mState & 3) == 1) isArts = 1;
+                    if (t == 9 && (u8)(obj->field_07 & 3) == 1) isArts = 1;
                     if (!isArts && t != 9) goto done_item;
                 }
                 msgId = 0;
-                CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)obj);
-                u16 v = (u16)inst2->getRank((CItemData*)obj);
+                CItemImpl* inst2 = CItem_initItemImplInstances(obj);
+                u16 v = (u16)inst2->getRank(obj);
                 switch (v) {
                 case 1: msgId = (u32)MakeTplNameSysFile(0x191); break;
                 case 2: msgId = (u32)MakeTplNameSysFile(0x190); break;
@@ -4253,8 +4253,8 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
             } else {
                 // origin arts - use the 0x19c..0x198 mapping
                 msgId = 0;
-                CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)obj);
-                u16 v = (u16)inst3->getRank((CItemData*)obj);
+                CItemImpl* inst3 = CItem_initItemImplInstances(obj);
+                u16 v = (u16)inst3->getRank(obj);
                 switch (v) {
                 case 1: msgId = (u32)MakeTplNameSysFile(0x19c); break;
                 case 2: msgId = (u32)MakeTplNameSysFile(0x19b); break;
@@ -4308,8 +4308,8 @@ done_item:
 //   getErrMesText16/getErrMesText15 are used AS the format string, and the
 //   matching pane-colour tag pair goes through PaneMatSetTevColorsByName.
 // -O4,s: retail keeps a stmw r29 block save.
-void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
-    void* it = (item != 0) ? item : 0;
+void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
+    CItemData* it = (item != 0) ? item : 0;
     char nameBuf[0x20];
     char msgBuf[0x20];
     sprintf(nameBuf, "txt_num%02d", idx + 1);
@@ -4317,14 +4317,14 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
     // Kind nibble of the item's descriptor word; 0 when there is no item.
     u32 sel;
     if (it != 0) {
-        sel = ((((CItemBoxItem*)it)->mWord >> 16) & 0xF);
+        sel = ((it->field_00 >> 16) & 0xF);
     } else {
         sel = 0;
     }
 
     if ((u8)sel == 3 || (u8)sel == 9) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
-        u32 cnt = (u32)inst->getRank((CItemData*)it);
+        CItemImpl* inst = CItem_initItemImplInstances(it);
+        u32 cnt = (u32)inst->getRank(it);
         char* msg = BdatTouchStringCell("MNU_item", "name",
                                   (u32)(0x1e - ((cnt & 0xFF) - 1)));
         sprintf(msgBuf, "%s", msg);
@@ -4578,7 +4578,7 @@ void CItemBoxGrid::RebuildGridUI() {
     u8 idx;
     for (idx = 0; idx < 0x1e; idx++) {
         u32 kind = sub->GetCellKind((u16)idx);
-        void* obj = sub->GetCellItemPtr((u16)idx);
+        CItemData* obj = sub->GetCellItemPtr((u16)idx);
         u32 bt = sub->GetCellByte7(idx);
         ShowCellIcon(kind & 0xFFFF, obj, idx, bt);
         ShowCellBadge(kind & 0xFFFF, obj, idx);
@@ -4615,7 +4615,7 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     }
     u32 qty;
     if (field_527 == 2) {
-        void* obj = sub->GetCellItemPtr((u16)(u8)idx);
+        CItemData* obj = sub->GetCellItemPtr((u16)(u8)idx);
         u32 kind = sub->GetCellKind((u16)(u8)idx);
         sub->CheckCellState((u16)(u8)idx);  // result unused in retail
         if (field_525 > -1)
@@ -4880,18 +4880,18 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                 u16 count = CItemBlock_countKindSlots(cat);
                 u16 j;
                 for (j = 0; j < count; j++) {
-                    void* item = CItem_kindPtr(cat, j);
-                    if (item && *(u32*)item) {
-                        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-                        u8 num = (u8)inst->getSlotNum((CItemData*)item);
+                    CItemData* item = (CItemData*)CItem_kindPtr(cat, j);
+                    if (item && item->field_00) {
+                        CItemImpl* inst = CItem_initItemImplInstances(item);
+                        u8 num = (u8)inst->getSlotNum(item);
                         u8 k;
                         for (k = 0; k < num; k++) {
-                            int sv = (s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId(
-                                (CItemData*)item, k);
+                            int sv = (s16)CItem_initItemImplInstances(item)->getSlotGemId(
+                                item, k);
                             if (sv == -1) continue;
                             if (sv != id) continue;
-                            CItem_initItemImplInstances((CItemData*)item)->setSlotGemId(
-                                (CItemData*)item, k, -1);
+                            CItem_initItemImplInstances(item)->setSlotGemId(
+                                item, k, -1);
                             found = 1;
                             break;
                         }
@@ -4956,7 +4956,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                     if (slot->object) {
                         cf::CfObjectPc* mv = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
                         if ((u8)pass == mv->unk8C_3) {
-                            CfObjectPc_setupFrame(mv, 0);
+                            mv->setupFrame(0);
                             break;
                         }
                     }
@@ -4968,13 +4968,13 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
 }
 
 // Handle item event dispatch.
-void CItemBoxGrid::DispatchItemEvt(void* item, int count) {
+void CItemBoxGrid::DispatchItemEvt(CItemData* item, int count) {
     if (!item) return;
     if (count < 1) {
-        CItem_initItemImplInstances((CItemData*)item)->clear((CItemData*)item);
+        CItem_initItemImplInstances(item)->clear(item);
     } else {
-        u32 w = ((CItemBoxItem*)item)->mWord;
-        CItemData_initFromFamily((CItemData*)item, w >> 20, count);
+        u32 w = item->field_00;
+        CItemData_initFromFamily(item, w >> 20, count);
     }
 }
 

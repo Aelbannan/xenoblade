@@ -89,6 +89,13 @@ namespace cf {
         virtual u32 CfObjectActor_getActionSrcId() { return mActionSrcId; } //0x5CC
         virtual void CfObjectActor_clearActionSrcId() { mActionSrcId = -1; } //0x5D0
 
+        // Query one actor status: the state word is copied out of the
+        // CActorState sub-object and passed by address to testActorStatus.
+        long hasActorStatus(u32 mask) {
+            u32 state = *CActorState::unk4->getStateData();
+            return testActorStatus(this, &state, mask);
+        }
+
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
         int CharVoiceMan_TryPlayCharVoice();
         int queryVoxArts(int flags);

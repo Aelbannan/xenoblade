@@ -36,6 +36,9 @@ public:
     // entry->field_0x2C->getLazyFieldNN(entry); the entry is unused).
     void* getLazyField20(ResInfoEntry* entry);
     void* getLazyField10(ResInfoEntry* entry);
+    // Non-virtual: cancel the entry's pending device-file read and clear its
+    // load state (called as entry->field_0x2C->cancelPendingRead(entry)).
+    void cancelPendingRead(ResInfoEntry* entry);
 
     virtual void* getResourceBase(ResInfoEntry* entry, int arg) = 0;    // +0x08
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
@@ -183,27 +186,6 @@ struct ResInfoEntry {
     s16 field_0x38;             // 0x38 - dirty counter (lha)
     s16 field_0x3A;             // 0x3A - availability counter (lha)
 };
-
-// Resource-table entry cleaned up by CfRes_cancelPendingRead (sibling of
-// cf::CfResPcLookupEntry in CfResPcImpl.hpp, which declares only the fields
-// other units touch; this mirrors the full cleanup access pattern).
-struct CfResCleanupEntry {
-    u32 field_00;           // 0x00
-    u32 field_04;           // 0x04
-    u32 field_08;           // 0x08
-    u8  _0C[0x8];           // 0x0C - 0x13
-    u32 field_14;           // 0x14
-    u8  _18[0x8];           // 0x18 - 0x1F
-    u32 field_20;           // 0x20
-    u32 field_24;           // 0x24
-    CFileHandle* field_28;  // 0x28 - pending device file handle (cancelled then cleared)
-    u8  _2C[0x10];          // 0x2C - 0x3B (record stride 0x3C)
-};
-
-// Cleanup helper: cancels the parent's pending file handle and clears its
-// state fields (defined in IResInfo.cpp; the first arg is the +0x2C resource
-// object, passed through but unused by the cleanup).
-void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);
 
 // Doubly-linked list node used by the reslist-style container at 0x1EB0
 // (next at +0, prev at +4, 4-byte item at +8 -> node stride 0xC).

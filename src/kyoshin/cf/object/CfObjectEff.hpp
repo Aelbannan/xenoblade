@@ -13,11 +13,8 @@
 extern "C" {
 
 
-    void* schedFindEntryByKey(void* effect);
 
 }
-void* CfRes_getInstPtr224();
-char* CfRes_getInstPtr170();
 class CScn;
 CScn* CfRes_getScene();
 

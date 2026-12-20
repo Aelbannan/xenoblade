@@ -10,6 +10,8 @@ float VecMath_NormalizeRetMag(ml::CVec3* v);
 float VecMath_SafeSqrtF(float x);
 void VecMath_WrapAnglesPi(ml::CVec3* v);
 bool VecMath_IsTurnLeftXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
+float VecMath_LengthXZ(const ml::CVec3& v);
+bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b, const nw4r::math::VEC3& c, float r2);
 
 namespace cf { class CfObject; }
 
@@ -23,3 +25,5 @@ extern "C" int VecMath_PushOutCylinder(cf::CfObject* self, const ml::CVec3& poin
                                        float h);
 extern "C" int VecMath_PushOutBoxMtx(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
                                      ml::CVec3* out);
+int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2);
+int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* out, s32 flags, f32 f1, f32 f2);

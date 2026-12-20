@@ -48,6 +48,7 @@ struct CIBLTab {
     bool getTabEntryReady(unsigned int index) const;
     ml::FixStr<32>* formatTabEntryName(unsigned int index);
     char* formatDisplayName(u16 index);
+    u32 calcCountKey(unsigned int item); // item price in shop units (x10)
     void allocEntryStock(u32 index, u32 count);
     int probeNameSlot(u32 index);
 

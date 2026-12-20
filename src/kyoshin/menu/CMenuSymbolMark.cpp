@@ -4,6 +4,7 @@
 #include "kyoshin/menu/CMenuSymbolMark.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_801862C0.hpp" // Bdat_GetTable_AA34 / Bdat_GetMaxRow_B1EC
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"

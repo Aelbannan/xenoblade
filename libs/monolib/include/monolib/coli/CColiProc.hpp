@@ -94,13 +94,13 @@ public:
 class CColiWork {
 public:
     void InitTriple(CColiProcTarget* target, u32 a);
-    void InitQuad(CColiProcTarget* target, u32 a, u32 b);
+    void InitQuad(CColiProcTarget* target, u32 a, u8* b);
     bool IsTargetFlagged();
     bool TestBit18State();
 
     CColiProcTarget* field_0x0; // +0x00 target data
     u32 field_0x4;              // +0x04
-    u32 field_0x8;              // +0x08
+    u8* field_0x8;              // +0x08 classification buffer
     u32 field_0xC;              // +0x0C flags (bit 18 set by ColiProc_ClassifyEntries)
 };
 

@@ -49,8 +49,7 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
 // Fake vtables removed - all slots folded onto owning classes
 // cf::CfObject / cf::CfObjectMove / cf::CActorParam etc. See headers for real virtuals.
 
-// Script/OC instance helpers (defined in code_801862C0.cpp). Declared here
-// instead of including code_801862C0.hpp to keep this header light;
+// Script/OC instance helpers (ArtsSelect_*, code_801862C0.cpp);
 // getBdatStringColumnValue has a single canonical declaration on
 // kyoshin/plugin/ocBdat.hpp.
 #include "kyoshin/code_801862C0.hpp"

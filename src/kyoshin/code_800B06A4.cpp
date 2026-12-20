@@ -475,10 +475,7 @@ void setMgrFixStrName(const char* name) {
         cf::CfScript_CopyName(&obj->field_0xCB0, name);
         gflagClearMask(2);
         if (strcmp(name, "poptest") == 0) {
-            // Retail emits this call without materializing r3 (the argument
-            // register keeps the strcmp result), so call through a no-arg
-            // pointer type to suppress the argument move.
-            ((void (*)())runMgrTeardownSeq)();
+            runMgrTeardownSeq();
         }
     } else {
         clearFixStrBuf(&obj->field_0xCB0);
@@ -489,7 +486,7 @@ void init_1EB8(){}
 // us-800b2794: singleton teardown driver - reset the 0x2 event mask, and if
 // clear, run the 0xB2C/0x1F2C release pair; then the 0x1F6C/0x205C/0x2034
 // update sequence.
-extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr) {
+void runMgrTeardownSeq() {
     UnkClass_805764CC* obj = getInstance();
     if (gflagHasMask(2) == 0) {
         resetSubManagers(obj);
@@ -1514,16 +1511,16 @@ void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compa
 }
 
 // us-800b7a1c - walkListByItemId
-// Raises CfObjectPc_setupFrame on every listed player object whose data index
+// Raises CfObjectPc::setupFrame on every listed player object whose data index
 // matches itemId.
 #pragma dont_inline on
-extern "C" void walkListByItemId(u32 itemId, u32 frame) {
+void walkListByItemId(u32 itemId, u32 frame) {
     getGlobalU32_40F4();
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
         if (itemId == pc->getDataIndex()) {
-            CfObjectPc_setupFrame(pc, frame);
+            pc->setupFrame(frame);
         }
     }
 }
@@ -2284,12 +2281,6 @@ struct B20B4ObjView {
 // ObjectModel (kind 0x200): CfObjectMap's real embedded fields.
 
 
-struct B20B4Entry {
-    u8 _pad00[0x04 - 0x00];
-    u32 field04;
-    u8 _pad08[0x34 - 0x08];
-    s16 h34;
-};
 
 // Factory-event queue node (data pointer at +0x8).
 struct B20B4EvtNode {
@@ -2428,47 +2419,47 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
             if (slot >= 0 && handle >= 0) {
                 // Claim the slot: stamp our handle into this entry set,
                 // then clear earlier duplicates when it was free.
-                B20B4Entry* e1 = (B20B4Entry*)CfRes_getArrayElem12Idx(slot);
-                B20B4Entry* e2 = (B20B4Entry*)CfRes_getArrayElem19Idx(slot);
-                B20B4Entry* e3 = (B20B4Entry*)CfRes_getArrayElem20Idx(slot);
-                B20B4Entry* e4 = (B20B4Entry*)CfRes_getArrayElem21Idx(slot);
-                B20B4Entry* e5 = (B20B4Entry*)CfRes_getArrayElem22Idx(slot);
-                e1->h34 = (s16)handle;
-                e2->h34 = (s16)handle;
-                e3->h34 = (s16)handle;
-                e4->h34 = (s16)handle;
-                e5->h34 = (s16)handle;
+                ResInfoEntry* e1 = CfRes_getArrayElem12Idx(slot);
+                ResInfoEntry* e2 = CfRes_getArrayElem19Idx(slot);
+                ResInfoEntry* e3 = CfRes_getArrayElem20Idx(slot);
+                ResInfoEntry* e4 = CfRes_getArrayElem21Idx(slot);
+                ResInfoEntry* e5 = CfRes_getArrayElem22Idx(slot);
+                e1->field_0x34 = (s16)handle;
+                e2->field_0x34 = (s16)handle;
+                e3->field_0x34 = (s16)handle;
+                e4->field_0x34 = (s16)handle;
+                e5->field_0x34 = (s16)handle;
                 mask = 2;
                 if (first == 0) {
-                    CfRes_releaseCachedBase((ResInfoEntry*)e5, true);
+                    CfRes_releaseCachedBase(e5, true);
                     // resId doubles as the shared zero constant here.
                     resId = 0;
-                    e1->field04 = resId;
-                    e2->field04 = resId;
-                    e3->field04 = resId;
-                    e5->field04 = resId;
-                    e4->field04 = resId;
+                    e1->field_0x04 = resId;
+                    e2->field_0x04 = resId;
+                    e3->field_0x04 = resId;
+                    e5->field_0x04 = resId;
+                    e4->field_0x04 = resId;
                     // Clear stale duplicates across the lower slots.
                     for (first = 0; first != (u32)slot && first < 7; first++) {
-                        B20B4Entry* f1 = (B20B4Entry*)CfRes_getArrayElem12Idx((s32)first);
-                        if (f1->h34 != (s16)handle) {
+                        ResInfoEntry* f1 = CfRes_getArrayElem12Idx((s32)first);
+                        if (f1->field_0x34 != (s16)handle) {
                             break;
                         }
-                        B20B4Entry* f2 = (B20B4Entry*)CfRes_getArrayElem19Idx((s32)first);
-                        B20B4Entry* f3 = (B20B4Entry*)CfRes_getArrayElem20Idx((s32)first);
-                        B20B4Entry* f4 = (B20B4Entry*)CfRes_getArrayElem21Idx((s32)first);
-                        B20B4Entry* f5 = (B20B4Entry*)CfRes_getArrayElem22Idx((s32)first);
-                        CfRes_releaseCachedBase((ResInfoEntry*)f5, true);
-                        f1->field04 = resId;
-                        f2->field04 = resId;
-                        f3->field04 = resId;
-                        f4->field04 = resId;
-                        f5->field04 = resId;
-                        f1->h34 = 0;
-                        f2->h34 = 0;
-                        f3->h34 = 0;
-                        f4->h34 = 0;
-                        f5->h34 = 0;
+                        ResInfoEntry* f2 = CfRes_getArrayElem19Idx((s32)first);
+                        ResInfoEntry* f3 = CfRes_getArrayElem20Idx((s32)first);
+                        ResInfoEntry* f4 = CfRes_getArrayElem21Idx((s32)first);
+                        ResInfoEntry* f5 = CfRes_getArrayElem22Idx((s32)first);
+                        CfRes_releaseCachedBase(f5, true);
+                        f1->field_0x04 = resId;
+                        f2->field_0x04 = resId;
+                        f3->field_0x04 = resId;
+                        f4->field_0x04 = resId;
+                        f5->field_0x04 = resId;
+                        f1->field_0x34 = 0;
+                        f2->field_0x34 = 0;
+                        f3->field_0x34 = 0;
+                        f4->field_0x34 = 0;
+                        f5->field_0x34 = 0;
                     }
                 }
             } else {

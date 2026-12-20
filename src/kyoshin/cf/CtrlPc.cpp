@@ -202,80 +202,43 @@ cf::CtrlPc::~CtrlPc() {
 
 // Retail CtrlPc_UpdatePadState (0x80097B0C): per-frame player pad-state maintenance.
 // Probes actor-id flags via testActorStatus, feeds the battle manager, syncs
-// the voice-owner interface and the target's flag word. Each probe result
-// gets its own stack word (retail offsets 0x24 down to 0x08).
+// the voice-owner interface and the target's flag word. Each inlined
+// hasActorStatus probe keeps its own stack word (retail offsets 0x24 down to
+// 0x08).
 void cf::CtrlPc::updateInput() {
-    cf::CfObjectPc* obj;
-    cf::CfObjectActor* pl;
-    int ok4;
-    u32 v2, v1, v3, v4, v5, v6, v7, v8, v9;
-    int dispatched;
-
     mField4 = 0;
-    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    // Global gate: either cutscene-ish bit set -> skip everything but the tail.
+    cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
+    // Global gate: either cutscene-ish bit set -> skip everything.
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
         return;
     }
-    dispatched = 0;
-    pl = player();
-    if (pl == 0) {
-        goto probe100;
-    }
-    // Both probes must fail to pass (retail ORs the two results; the first
-    // result stays live across the second fetch).
-    v1 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-    ok4 = testActorStatus(pl, &v1, 4);
-    pl = player();
-    v2 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-    if ((ok4 | testActorStatus(pl, &v2, 3)) == 0) {
-        goto probe100;
-    }
-    pl = player();
-    v3 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-    if (testActorStatus(pl, &v3, 0x4000) != 0 ||
-        player()->CBattleState_isStatusActive(6) != 0 ||
-        player()->CBattleState_isStatusActive(0xCD) != 0) {
-        goto probe100;
-    }
-    v4 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
-    if (testActorStatus(obj, &v4, 0x803) == 0) {
-        goto probe100;
-    }
-    v5 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
-    if (testActorStatus(obj, &v5, 0x800000) != 0) {
-        goto probe100;
-    }
-    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
-        goto probe100;
-    }
-    player()->setStateBitMask(0x100);
-
-probe100:
-    if (player()->checkStateFlags(0x100) != 0) {
-        v6 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
-        if (testActorStatus(obj, &v6, 0x803) != 0) {
-            v7 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
-            if (testActorStatus(obj, &v7, 0x1F) == 0 && player()->CActorParam_isBattleLocked() == 0) {
-                mField4 |= 4;
-            }
-        }
+    int dispatched = 0;
+    // Both status probes are evaluated (retail ORs the two results).
+    if (player() != 0 && (player()->hasActorStatus(3) | player()->hasActorStatus(4)) &&
+        !player()->hasActorStatus(0x4000) &&
+        player()->CBattleState_isStatusActive(6) == 0 &&
+        player()->CBattleState_isStatusActive(0xCD) == 0 &&
+        obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
+        cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) != 0) {
+        player()->setStateBitMask(0x100);
     }
 
-    pl = player();
-    if (pl->mTarget[0] != 0) {
-        v8 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-        if (testActorStatus(pl, &v8, 0x1A) != 0) {
+    if (player()->checkStateFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
+        !obj->hasActorStatus(0x1F) && player()->CActorParam_isBattleLocked() == 0) {
+        mField4 |= 4;
+    }
+
+    if (player()->mTarget[0] != 0) {
+        if (player()->hasActorStatus(0x1A)) {
             // Lock-on target: snapshot its y position once the flag is set.
             cf::CActParamAnimGame* t = player()->mTarget[0];
-            if ((t->field4EC & 0x10) == 0) {
+            if ((t->getFlags4EC() & 0x10) == 0) {
                 t->field4EC |= 0x10;
                 f32 y = player()->CfObject_getPosVector()->y;
                 player()->mTarget[0]->field510 = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-            // Clear the lock-on bit when the target is stale (rlwinm
-            // keep-range with wraparound == clearing one bit).
+            // Clear the lock-on bit when the target is stale.
             cf::CActParamAnimGame* t = player()->mTarget[0];
             u32 f = t->field4EC;
             if ((f & 0x10) != 0 && ((t->field0C & 2) != 0 || (f & 2) != 0)) {
@@ -284,25 +247,20 @@ probe100:
         }
     }
 
-    pl = player();
-    if (pl != 0) {
-        v9 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-        if (testActorStatus(pl, &v9, 0x803) != 0) {
-            decideAction();
-            parseActEntry();
-            handleMenuSelect();
-            aimVoiceOwner();
-            dispatched = 1;
-            goto tail;
+    if (player() != 0 && player()->hasActorStatus(0x803)) {
+        decideAction();
+        parseActEntry();
+        handleMenuSelect();
+        aimVoiceOwner();
+        dispatched = 1;
+    } else {
+        mMovePc.topTickDispatch();
+        mField10 = mFieldC;
+        if (player()->CBattleState_isStatusActive(6) != 0 ||
+            cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
+            mField14 = lbl_eu_80666720;
         }
     }
-    mMovePc.topTickDispatch();
-    mField10 = mFieldC;
-    if (player()->CBattleState_isStatusActive(6) != 0 ||
-        (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0)) {
-        mField14 = lbl_eu_80666720;
-    }
-tail:
     updateBattleState();
     emptyHook();
     if (dispatched != 0) {
@@ -312,36 +270,19 @@ tail:
 
 // Retail dispatchCtrlPcActions (0x80097F70): pad action dispatch for the player.
 // Validates the pad-state, installs AI actions, and syncs the voice owner.
-// Each actor-id probe result gets its own stack word (retail offsets
-// 0x30 down to 0x08), so the temporaries are declared at function scope.
+// Each inlined hasActorStatus probe keeps its own stack word (retail offsets
+// 0x30 down to 0x08).
 void cf::CtrlPc::decideAction() {
-    u32 v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-    cf::CfObjectActor* p;
-    cf::CfObjectPc* obj;
-
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) {
-        goto fail;
-    }
-    p = player();
-    v1 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v1, 1) != 0) goto fail;
-    p = player();
-    v2 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v2, 8) != 0) goto fail;
-    p = player();
-    v3 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v3, 0x4000) != 0) goto fail;
-    p = player();
-    v4 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v4, 0x1D) != 0) goto fail;
-    if (player()->CBattleState_isStatusActive(0xF) != 0 ||
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 ||
+        player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
+        player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
+        player()->CBattleState_isStatusActive(0xF) != 0 ||
         player()->CBattleState_isStatusActive(9) != 0) {
-    fail:
         mField14 = lbl_eu_80666720;
         return;
     }
 
-    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (player()->checkStateFlags(0x200) != 0) {
         mField4 |= 8;
     } else if (player()->checkStateFlags(0x100) != 0 &&
@@ -357,53 +298,29 @@ void cf::CtrlPc::decideAction() {
     if (handleActKind() != 0) {
         return;
     }
-    p = player();
-    v5 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v5, 5) != 0) {
+    if (player()->hasActorStatus(5)) {
         mField14 = lbl_eu_80666720;
-    } else {
-        p = player();
-        v6 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-        if (testActorStatus(p, &v6, 0x800) == 0) {
-            cf::CfObjectPc* p3 = obj;
-            v7 = *((cf::CObjectState*)p3->CActorState::unk4)->getStateData();
-            if (testActorStatus(p3, &v7, 0x802) != 0) {
-                player()->setStateBitMask(0x200);
-                return;
-            }
-            updateActMain();
+    } else if (!player()->hasActorStatus(0x800)) {
+        if (obj->hasActorStatus(0x802)) {
+            player()->setStateBitMask(0x200);
+            return;
         }
+        updateActMain();
     }
-    p = player();
-    v8 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v8, 0x4000) != 0 ||
+    if (player()->hasActorStatus(0x4000) ||
         player()->CBattleState_isStatusActive(6) != 0 ||
         player()->CBattleState_isStatusActive(0xCD) != 0) {
         mField14 = lbl_eu_80666720;
     }
-    {
-        // Any of the three actor-id probes set routes into the voice sync.
-        p = player();
-        v9 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-        if (testActorStatus(p, &v9, 3) == 0) {
-            p = player();
-            v10 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-            if (testActorStatus(p, &v10, 6) == 0) {
-                p = player();
-                v11 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
-                if (testActorStatus(p, &v11, 0x806) == 0) {
-                    return;
-                }
-            }
-        }
+    // Any of the three status probes set routes into the voice sync.
+    if ((player()->hasActorStatus(3) || player()->hasActorStatus(6) ||
+         player()->hasActorStatus(0x806)) &&
+        player()->checkStateFlags(4) != 0) {
+        mField14 = lbl_eu_80666720;
+        player()->CfObject_setMoveHeadAngle(mFieldC);
+        player()->setAnimModeArgs(3, 0, -1, 1);
+        player()->setStateBitFlag(4);
     }
-    if (player()->checkStateFlags(4) == 0) {
-        return;
-    }
-    mField14 = lbl_eu_80666720;
-    player()->CfObject_setMoveHeadAngle(mFieldC);
-    player()->setAnimModeArgs(3, 0, -1, 1);
-    player()->setStateBitFlag(4);
 }
 
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
@@ -484,7 +401,6 @@ void cf::CtrlPc::handleMenuSelect() {
 // running, bit 3 while the player is in action state 0x803 against a
 // lockable target (mFieldC bit 1) and in neither state 0x19 nor 0x1A.
 void cf::CtrlPc::updateBattleState() {
-    cf::CfObjectActor* p;
     if (player()->mTarget[0] != 0) {
         u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
         // Commuted second compare keeps retail's two cmplwi branches (avoids
@@ -498,17 +414,12 @@ void cf::CtrlPc::updateBattleState() {
             player()->mTarget[0]->field4EC &= ~4;
         }
 
-        p = player();
-        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
-        p = player();
-        if ((p->mTarget[0]->field0C & 2) == 0) goto clear;
-        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
-        p = player();
-        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
-        player()->mTarget[0]->field4EC |= 8;
-        return;
-    clear:
-        player()->mTarget[0]->field4EC &= ~8;
+        if (player()->hasActorStatus(0x803) && (player()->mTarget[0]->field0C & 2) != 0 &&
+            !player()->hasActorStatus(0x19) && !player()->hasActorStatus(0x1A)) {
+            player()->mTarget[0]->field4EC |= 8;
+        } else {
+            player()->mTarget[0]->field4EC &= ~8;
+        }
     }
 }
 
@@ -518,7 +429,6 @@ void cf::CtrlPc::emptyHook() {}
 // Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
 // handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
 int cf::CtrlPc::isPadIdle() {
-    cf::CfObjectActor* pl;
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     u32 chainActive;
     int inBattle = 0;
@@ -551,32 +461,19 @@ int cf::CtrlPc::isPadIdle() {
     // stunned (battle status 0xF), and in neither action state 1 nor 2.
     // Each probe uses its own stack word (retail keeps them at distinct
     // offsets).
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
-    return 0;
-usable:
+    if (!player()->hasActorStatus(3) && !player()->hasActorStatus(0xA) &&
+        !player()->hasActorStatus(0xB) && !player()->hasActorStatus(9) &&
+        !player()->hasActorStatus(6) && !player()->hasActorStatus(0x14) &&
+        !player()->hasActorStatus(0x1F) && !player()->hasActorStatus(0x12)) {
+        return 0;
+    }
     if (player()->CBattleState_isStatusActive(0xF) != 0) {
         return 0;
     }
-    pl = player();
-    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
-    pl = player();
-    u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
-    return testActorStatus(pl, &v, 2) == 0;
+    if (player()->hasActorStatus(1)) {
+        return 0;
+    }
+    return !player()->hasActorStatus(2);
 }
 
 // Retail CtrlPc_InstallArtsAction (0x80098B6C): queue an arts action on the

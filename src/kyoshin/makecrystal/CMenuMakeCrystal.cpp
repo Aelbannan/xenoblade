@@ -25,11 +25,9 @@ void CUICfManager_createQueuedMenus();
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
-void mkCrystalTick(void* self);                            // CMakeCrystalWin tick
 void ArtsInfo_SetReadyFlag();
 // CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-void mkCrystalTeardown(void*);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Retail symbol keeps its Fv mangling even though it takes the pad index.
 // Unmangled local helper (bound literally).
@@ -42,14 +40,11 @@ void mkCrystalTeardown(void*);
 
 
 }
-void MakeCrystalInitWin(CMenuMakeCrystal* self);
 void CTaskGame_stopVision();
 void MenuSnd_StopAllSlots_89C88();
 void CCharVoiceMan_FlushAll();
 
 // Real C++ declarations from the owning CMakeCrystalWin.hpp.
-u32 mkCrystalGetFlag4361(void* self);
-u32 mkCrystalGetWord10(void* self);
 
 // Defined in CMiniMap.cpp (C++ linkage, retail symbol MiniMapSetActiveFlag__Fv).
 void MiniMapSetActiveFlag();
@@ -166,7 +161,7 @@ void CMenuMakeCrystal::Term() {
     IScnRender* render = this;
     mScene->removeRenderCB(render);
     mBgTex.BgTex_Release_3D9C();
-    mkCrystalTeardown(&mCrystalWin);
+    mCrystalWin.mkCrystalTeardown();
     sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
@@ -210,13 +205,13 @@ void CMenuMakeCrystal::Move() {
 
     switch (st->state) {
     case MAKE_CRYSTAL_STATE_0:
-        MakeCrystalInitWin(this);
+        MakeCrystalInitWin();
         break;
     case MAKE_CRYSTAL_STATE_1:
         st->state = MAKE_CRYSTAL_STATE_2;
         break;
     case MAKE_CRYSTAL_STATE_2:
-        if (mkCrystalGetFlag4361(&mCrystalWin) != 0) {
+        if (mCrystalWin.mkCrystalGetFlag4361() != 0) {
             st->state = MAKE_CRYSTAL_STATE_3;
         }
         break;
@@ -226,7 +221,7 @@ void CMenuMakeCrystal::Move() {
     }
 
     mBgTex.BgTex_Tick_3D54();
-    mkCrystalTick(&mCrystalWin);
+    mCrystalWin.mkCrystalTick();
 }
 
 void CMenuMakeCrystal::cbRenderBefore(CScn*) {
@@ -259,9 +254,9 @@ CMenuMakeCrystal* CMenuMakeCrystal::create(CProcess* parent, CScn* scene) {
 
 bool MakeCrystalIsCreated() { return CMenuMakeCrystal::sInstance != nullptr; }
 void* MakeCrystalGetWinData() {
-    unsigned char* p = reinterpret_cast<unsigned char*>(CMenuMakeCrystal::sInstance);
+    CMenuMakeCrystal* p = CMenuMakeCrystal::sInstance;
     if (p != 0) {
-        return reinterpret_cast<void*>(mkCrystalGetWord10(p + 0x80));
+        return reinterpret_cast<void*>(p->mCrystalWin.mkCrystalGetWord10());
     }
     return 0;
 }
@@ -270,9 +265,9 @@ void* MakeCrystalGetWinData() {
 extern "C" void mkCrystalBuildWin(void*);
 
 // Init the +0x60 sub-object when it reports active, then set the +0x43E4 flag.
-void MakeCrystalInitWin(CMenuMakeCrystal* self) {
-    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
-        mkCrystalBuildWin(&self->mCrystalWin);
-        self->mField43E4 = CMenuMakeCrystal::MAKE_CRYSTAL_STATE_1;
+void CMenuMakeCrystal::MakeCrystalInitWin() {
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
+        mkCrystalBuildWin(&mCrystalWin);
+        mField43E4 = CMenuMakeCrystal::MAKE_CRYSTAL_STATE_1;
     }
 }

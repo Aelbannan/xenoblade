@@ -26,12 +26,6 @@ void bindLodVertexArrays(s32 count);
 // C linkage so the 0-arg call emits the retail name unmangled (a C++ 0-arg
 // declaration would mangle to getScnHandle__Fv__Fv).
 
-// Fv-named entry points of sibling LOD classes (retail Fv names carry extra
-// ABI values in r3, per the "Fv ABI note" - model them as explicit args).
-extern "C" {
-void setCurrentMtxCached__Q23LOD17UnkClass_80466348Fv(s32 value);
-}
-
 namespace LOD {
 
 // Shared LOD spawn-direction table entry (retail stride 0x24).  The direction
@@ -46,7 +40,6 @@ struct LodDirEntry {
 // LOD renderer state defined in code_80468434.cpp (.bss 0x80657FD8, .sbss
 // 0x8066576C).  Every LOD TU reads these through this one declaration.
 }  // namespace LOD
-extern "C" {
 // [.bss]
 extern ml::CMat34 sLodFixedViewMatrix;          // fixed LOD view matrix
 extern ml::CMat34 LodViewMatrix;            // shared view matrix
@@ -104,11 +97,22 @@ extern f32 sAmbientAlphaScale;
 extern u32 sLodTexPlttInfo;                 // bound ResTexPlttInfo
 extern u32 sLodG3dMgr;                      // current LODG3dMgr
 extern u32 sAmbientAlpha;
-extern u32 sCachedCurrentMtx;
+extern s32 sCachedCurrentMtx;
 extern u8* LodStateRecords;                 // state records (stride 0x2C)
 extern u8* LodTexSelRecords;                // texture-select records
 extern u8* LodIndTexMtxRecords;             // indirect tex-mtx records (stride 0x24)
-}
+// [.data] nw4r g3d assertion strings (refreshPaletteBinding in LODMemMan.cpp)
+extern char sResTexPlttInfoOffsetStr[0x18];
+extern char sLodMemPanicFuncName[0x20];
+extern char sG3dRestexplttinfoAcFileNameB[0x18];
+extern char sLodObjectNotValidFmt[0x20];
+extern char sG3dRestexpltinfoAcFileName[0x18];
+extern char sLodMemInfoNullMsg[0x30];
+extern char sG3dRestexplttinfoAcFileName[0x18];
+extern char sLodMemManAlign4AssertMsg[0x28];
+extern char sG3dResmatAcFileName[0x10];
+extern char sLodMemPanicMsgB[0x10];
+extern char sObjectNotValidFmt[0x20];
 namespace LOD {
 
 // Per-type LOD pointer tables: sLodCacheTailFlag / LodDrawRecords18 are the
@@ -117,7 +121,6 @@ extern "C" {
 extern const f32 lbl_eu_8066A650;    // spawn spread scale
 extern const u32 lbl_eu_8066A5F0;    // visibility flag mask
 extern u8* sLodCacheTailFlag;          // per-type pointer table base (stride 0x18)
-extern f32 sLodThresholdDist;          // shared LOD distance threshold
 extern const f32 lbl_eu_8066A64C;    // 0.0f
 extern const f32 lbl_eu_8066A648;    // 1.0f
 }
@@ -125,12 +128,10 @@ extern const f32 lbl_eu_8066A648;    // 1.0f
 // Per-record draw dispatch table (target drawLodBillView1C): entry index is the
 // record's field_0x29; called with (r3, r4, r5, r6).
 typedef void (*LodD9B0Fn)(void*, void*, void*, u32);
-extern "C" LodD9B0Fn sLodBillboardPosFuncTable[];
 
 // Record-draw dispatch table (target dispatchLodRecord): called with the byte-
 // stream pointer in r3; the callee advances the stream in place.
 typedef void (*LodD980Fn)(void*);
-extern "C" LodD980Fn sLodBatchDrawFuncTable[];
 
 // Cross-TU LOD/scene entry points referenced by the record-draw helpers.
 // ColiLodBuildRecordMatrix / ScnData_FwdB7E0C have unmangled retail symbols (C linkage).
@@ -208,7 +209,6 @@ struct LodDrawRec {
 // (dispatchLodRecords walks it).  Each entry takes (self, out) and returns the
 // next record pointer.
 typedef u8* (*LodDispatchFn)(u8*, u8*);
-extern "C" LodDispatchFn sLodCullFuncTable[];
 
 /**
  * One record of the LOD object's record array (retail stride 0x2C).  The
@@ -262,3 +262,8 @@ public:
 };
 
 } // namespace LOD
+
+// [.data] record dispatch tables (defined in code_80468434.cpp).
+extern LOD::LodD980Fn sLodBatchDrawFuncTable[];
+extern LOD::LodDispatchFn sLodCullFuncTable[];
+extern LOD::LodD9B0Fn sLodBillboardPosFuncTable[];

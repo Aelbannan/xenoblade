@@ -11,23 +11,15 @@
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 class CScn;
 CScn* CfRes_getScene();
-// Region-library helper used by CfObjectMove_testMoveProximity (region, target, flags, dist).
-extern "C" int ColiCheckMoveRadius(void* region, void* target, int arg2, int arg3, f32 dist);
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
 // by CfObject_UnkVirtualFunc4.
 // CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
 // startAnimModeA family drives the +0xC4 target's page state (CfObjectMove_initAnimTarget).
-// Region-library helpers used by CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
-extern "C" void ColiNodeSetWord8Rebuild(void* region);
-extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, void* out2);
 // CfObjectMove_initAnimTarget's bdat-flag tail calls ScnEnvLgt_EnableFlag100
 // (monolib/scn/code_804BF59C.hpp, via CScnItemModel.hpp) on the model's
 // env-light block.
-// Region position sync + model sub-object helpers used by CfObjectMove_refreshPosition /
-// CfObjectMove_resetMoveTarget (ColiSetAxisBlockInverse) and CfObjectMove_initAnimTarget (simSetLeafDist7B0).
-extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);
 // nw4r math sweep functions come from <nw4r/math.h>; the real C++ declarations
 // emit the retail mangled symbols.
 // vtable +0x14C flag-word bit queries (defined in CfObjectModel.cpp as plain

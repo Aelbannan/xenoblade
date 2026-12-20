@@ -189,16 +189,16 @@ struct EffObject {
     u8 link1[0x10];          // 0x94
     u8 pad_0xa4[0xdc - 0xa4];
     u32 field_0xdc[16];      // 0xdc..0x118 resolved pointers
-    f32 sub_0x11c[6];        // 0x11c..0x134 sub-region (SchedAnim_InitVec28/E06B4 target)
+    f32 sub_0x11c[6];        // 0x11c..0x134 sub-region (CSchedAnimItem::InitVec28/E06B4 target)
     ml::CVec3 field_0x134;   // 0x134 (emission vector + y read at 0x138)
     u8 pad_0x140[0x14c - 0x140];
-    f32 sub_0x14c[6];        // 0x14c..0x164 (SchedAnim_InitVec28B/E08BC target)
+    f32 sub_0x14c[6];        // 0x14c..0x164 (CSchedAnimItem::InitVec28B/E08BC target)
     ml::CVec3 field_0x164;   // 0x164 (emission vector)
     u8 pad_0x170[0x17c - 0x170];
-    f32 sub_0x17c[6];        // 0x17c..0x194 (SchedAnim_RerollSlots/E0B94 target)
-    f32 sub_0x194[12];       // 0x194..0x1c4 (SchedAnim_InitRand3Ch/E2088 target)
-    f32 sub_0x1c4[16];       // 0x1c4..0x204 (SchedAnim_InitPosDir/E24A8 target)
-    f32 sub_0x204[8];        // 0x204..0x224 (SchedAnim_InitColor10/E2A5C target)
+    f32 sub_0x17c[6];        // 0x17c..0x194 (CSchedAnimItem::RerollSlots/E0B94 target)
+    f32 sub_0x194[12];       // 0x194..0x1c4 (CSchedAnimItem::InitRand3Ch/E2088 target)
+    f32 sub_0x1c4[16];       // 0x1c4..0x204 (CSchedAnimItem::InitPosDir/E24A8 target)
+    f32 sub_0x204[8];        // 0x204..0x224 (CSchedAnimItem::InitColor10/E2A5C target)
     s32 Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6, s32 arg7, u8 arg8);
 };
 
@@ -287,29 +287,13 @@ extern EffectListNode* sSchedElemArray;
 // Only the two mixed float/double expressions below still need the named pool
 // slots; writing a float literal there makes MWCC emit an extra 0.0/1.0 double.
 
-// Effect sub-region bind/refresh helpers (stubs in code_804DEDA8.cpp): first
-// arg is a sub-object inside the effect object, second the bound data pointer
-// from the 0xdc tail block; the SchedAnim_AdvanceVec28-family take the float THIRD
-// and the scene/desktop pointer last (retail schedules the f1 argument load
-// between the r4 and r5 loads).
+// The sub-regions at 0x11c..0x224 are CSchedAnimItem anim blocks
+// (code_804DEDA8.hpp), bound to the entry blobs resolved into the 0xdc tail.
 int CERot_RemapIndex(int val);
 // (memberized: EffFxStoreNodeParams -> EffectStruct::EffFxStoreNodeParams; declaration moved into class EffectStruct)
 
 // Scene-list iteration helpers (defined in code_804CC2B8.cpp).
 // (memberized: EffFxSceneTickDispatch -> EffectScene::EffFxSceneTickDispatch; declaration moved into class EffectScene)
-void SchedAnim_InitVec28(void* dst, const void* src);
-void SchedAnim_InitVec28B(void* dst, const void* src);
-void SchedAnim_RerollSlots(void* dst, const void* src);
-void SchedAnim_InitRand3Ch(void* dst, const void* src);
-void SchedAnim_InitPosDir(void* dst, const void* src, u32 a3);
-void SchedAnim_InitColor10(void* dst, const void* src);
-void SchedAnim_AdvanceVec28(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_AdvanceVec28B(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_AdvanceColor8(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_LerpVec24(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_AdvanceQuad(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_AdvanceColor10(void* dst, const void* src, f32 f, const void* a3);
-void SchedAnim_BlendFrameU16(void* dst, const void* src);
 // (memberized: EffFxStepNextNode -> EffectNode::EffFxStepNextNode; declaration moved into class EffectNode)
 // (memberized: EffFxFetchHeadNode -> EffectNode::EffFxFetchHeadNode; declaration moved into class EffectNode)
 // (memberized: EffFxProcessNodeChain -> EffectNode::EffFxProcessNodeChain; declaration moved into class EffectNode)
@@ -865,12 +849,12 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
         this->field_0xdc[11] = off ? (u32)(base + off) : 0;
     }
 
-    SchedAnim_InitVec28(this->sub_0x11c, (const void*)this->field_0xdc[2]);
-    SchedAnim_InitVec28B(this->sub_0x14c, (const void*)this->field_0xdc[4]);
-    SchedAnim_RerollSlots(this->sub_0x17c, (const void*)this->field_0xdc[5]);
-    SchedAnim_InitRand3Ch(this->sub_0x194, (const void*)this->field_0xdc[13]);
-    SchedAnim_InitPosDir(this->sub_0x1c4, (const void*)this->field_0xdc[12], 0);
-    SchedAnim_InitColor10(this->sub_0x204, (const void*)this->field_0xdc[14]);
+    ((CSchedAnimItem*)this->sub_0x11c)->InitVec28((u8*)this->field_0xdc[2]);
+    ((CSchedAnimItem*)this->sub_0x14c)->InitVec28B((u8*)this->field_0xdc[4]);
+    ((CSchedAnimItem*)this->sub_0x17c)->RerollSlots((u8*)this->field_0xdc[5]);
+    ((CSchedAnimItem*)this->sub_0x194)->InitRand3Ch((u8*)this->field_0xdc[13]);
+    ((CSchedAnimItem*)this->sub_0x1c4)->InitPosDir((u8*)this->field_0xdc[12], 0);
+    ((CSchedAnimItem*)this->sub_0x204)->InitColor10((u8*)this->field_0xdc[14]);
 
     // Pack flags1: 0xC000 base plus sign/type/select bits from the blob via
     // rlwimi inserts (operand order mirrors retail).
@@ -1078,23 +1062,23 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             ok = 0;
         }
         if (ok) {
-            SchedAnim_AdvanceVec28(obj->sub_0x11c, (const void*)obj->field_0xdc[2], obj->field_0x14,
-                          (const void*)obj->field_0x08);
-            SchedAnim_AdvanceVec28B(obj->sub_0x14c, (const void*)obj->field_0xdc[4], obj->field_0x14,
-                          (const void*)obj->field_0x08);
-            SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], obj->field_0x14,
-                          (const void*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x11c)->AdvanceVec28((CEntryElem*)obj->field_0xdc[2],
+                          obj->field_0x14, (CSchedule*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x14c)->AdvanceVec28B((CEntryElem*)obj->field_0xdc[4],
+                          obj->field_0x14, (CSchedule*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x17c)->AdvanceColor8((CEntryElem*)obj->field_0xdc[5],
+                          obj->field_0x14, (CSchedule*)obj->field_0x08);
             if (obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
-                SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], obj->field_0x14,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x194)->LerpVec24((CEntryElem*)obj->field_0xdc[13],
+                              obj->field_0x14, (CSchedule*)obj->field_0x08);
             }
             if (obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
-                SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], obj->field_0x14,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x1c4)->AdvanceQuad((CEntryElem*)obj->field_0xdc[12],
+                              obj->field_0x14, (CSchedule*)obj->field_0x08);
             }
             if (obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
-                SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], obj->field_0x14,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x204)->AdvanceColor10((CEntryElem*)obj->field_0xdc[14],
+                              obj->field_0x14, (CSchedule*)obj->field_0x08);
             }
         }
 
@@ -1149,7 +1133,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                 ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
             }
         }
-        SchedAnim_BlendFrameU16(obj->sub_0x17c, (const void*)obj->field_0xdc[5]);
+        ((CSchedAnimItem*)obj->sub_0x17c)->BlendFrameU16((u8*)obj->field_0xdc[5]);
         obj->field_0x18 = (f32)u16ToF_b0b8(ft->field_0x188);
     } else {
         // ---- alternate path (bit 0x1000 set): walk the parent effect's node chain ----
@@ -1187,28 +1171,28 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             if (go) {
                 f32 d = nt - 1.0f;
                 obj->sub_0x11c[0] = d;
-                SchedAnim_AdvanceVec28(obj->sub_0x11c, (const void*)obj->field_0xdc[2], 1.0f,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x11c)->AdvanceVec28((CEntryElem*)obj->field_0xdc[2],
+                              1.0f, (CSchedule*)obj->field_0x08);
                 obj->sub_0x14c[0] = d;
-                SchedAnim_AdvanceVec28B(obj->sub_0x14c, (const void*)obj->field_0xdc[4], 1.0f,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x14c)->AdvanceVec28B((CEntryElem*)obj->field_0xdc[4],
+                              1.0f, (CSchedule*)obj->field_0x08);
                 obj->sub_0x17c[0] = d;
-                SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], 1.0f,
-                              (const void*)obj->field_0x08);
+                ((CSchedAnimItem*)obj->sub_0x17c)->AdvanceColor8((CEntryElem*)obj->field_0xdc[5],
+                              1.0f, (CSchedule*)obj->field_0x08);
                 if (obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
                     obj->sub_0x194[0] = d;
-                    SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], 1.0f,
-                                  (const void*)obj->field_0x08);
+                    ((CSchedAnimItem*)obj->sub_0x194)->LerpVec24((CEntryElem*)obj->field_0xdc[13],
+                                  1.0f, (CSchedule*)obj->field_0x08);
                 }
                 if (obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
                     obj->sub_0x1c4[0] = d;
-                    SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], 1.0f,
-                                  (const void*)obj->field_0x08);
+                    ((CSchedAnimItem*)obj->sub_0x1c4)->AdvanceQuad((CEntryElem*)obj->field_0xdc[12],
+                                  1.0f, (CSchedule*)obj->field_0x08);
                 }
                 if (obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
                     obj->sub_0x204[0] = d;
-                    SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], 1.0f,
-                                  (const void*)obj->field_0x08);
+                    ((CSchedAnimItem*)obj->sub_0x204)->AdvanceColor10((CEntryElem*)obj->field_0xdc[14],
+                                  1.0f, (CSchedule*)obj->field_0x08);
                 }
                 if (((EffectRoot*)obj)->EffSys_RebindSceneLinks((void*)1, node) != 0) {
                     Vec pos;
@@ -1238,7 +1222,7 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                             ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
                         }
                     }
-                    SchedAnim_BlendFrameU16(obj->sub_0x17c, (const void*)obj->field_0xdc[5]);
+                    ((CSchedAnimItem*)obj->sub_0x17c)->BlendFrameU16((u8*)obj->field_0xdc[5]);
                     *((f32*)((u8*)node + ((u32)obj->field_0x22 << 2))) = (f32)u16ToF_b0b8(ft->field_0x188);
                 }
             }
@@ -1454,22 +1438,22 @@ void EffObj_EmitUpdate(EffObject* obj, EffSceneRef* scene, const Mtx* m1,
         if (node == 0) return;
         f31 = node->mTime;
         obj->sub_0x11c[0] = f31 - 1.0f;
-        SchedAnim_AdvanceVec28(obj->sub_0x11c, (const void*)obj->field_0xdc[2], 0.0f, (const void*)obj->field_0x08);
+        ((CSchedAnimItem*)obj->sub_0x11c)->AdvanceVec28((CEntryElem*)obj->field_0xdc[2], 0.0f, (CSchedule*)obj->field_0x08);
         obj->sub_0x14c[0] = f31 - 1.0f;
-        SchedAnim_AdvanceVec28B(obj->sub_0x14c, (const void*)obj->field_0xdc[4], 0.0f, (const void*)obj->field_0x08);
+        ((CSchedAnimItem*)obj->sub_0x14c)->AdvanceVec28B((CEntryElem*)obj->field_0xdc[4], 0.0f, (CSchedule*)obj->field_0x08);
         obj->sub_0x17c[0] = f31 - 1.0f;
-        SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], 0.0f, (const void*)obj->field_0x08);
+        ((CSchedAnimItem*)obj->sub_0x17c)->AdvanceColor8((CEntryElem*)obj->field_0xdc[5], 0.0f, (CSchedule*)obj->field_0x08);
         if ((obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) != 0) {
             obj->sub_0x194[0] = f31 - 1.0f;
-            SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], 0.0f, (const void*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x194)->LerpVec24((CEntryElem*)obj->field_0xdc[13], 0.0f, (CSchedule*)obj->field_0x08);
         }
         if ((obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) != 0) {
             obj->sub_0x1c4[0] = f31 - 1.0f;
-            SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], 0.0f, (const void*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x1c4)->AdvanceQuad((CEntryElem*)obj->field_0xdc[12], 0.0f, (CSchedule*)obj->field_0x08);
         }
         if ((obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) != 0) {
             obj->sub_0x204[0] = f31 - 1.0f;
-            SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], 0.0f, (const void*)obj->field_0x08);
+            ((CSchedAnimItem*)obj->sub_0x204)->AdvanceColor10((CEntryElem*)obj->field_0xdc[14], 0.0f, (CSchedule*)obj->field_0x08);
         }
     }
 

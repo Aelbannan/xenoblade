@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectEff
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
@@ -58,8 +59,8 @@ int CfObjectEff::CfObject_initialize(CfObjectImpl* impl) {
 u32 CfObjectEff::hasChildEffs_() { return mChildEff != nullptr; }
 void CfObjectEff::detachChildEf() {
     if (mChildEff != nullptr) {
-        schedDetachChildSlot(mChildEff, static_cast<CScheduleChild*>(this));
-        schedClearFlag15Update(mChildEff);
+        mChildEff->DetachChild(static_cast<CScheduleChild*>(this));
+        mChildEff->Retire();
         mChildEff = nullptr;
     }
 }
@@ -180,7 +181,7 @@ void cf::CfObjectEff::setChildB59__(s8 val) {
 
 void cf::CfObjectEff::setChildScl__(float first, float second) {
     if (mChildEff != nullptr)
-        return schedSetStepIntervals(mChildEff, first, second);
+        return mChildEff->SetStepIntervals(first, second);
 }
 
 namespace cf {
@@ -386,9 +387,9 @@ void CfObjectEff::createEffect() {
     u32 type = this->mTarget70 >> 27;
     ResInfoEntry* source = nullptr;
     if (type == 0xe) {
-        source = static_cast<ResInfoEntry*>(CfRes_getInstPtr224());
+        source = CfRes_getInstPtr224();
     } else if (type == 0xc) {
-        source = reinterpret_cast<ResInfoEntry*>(CfRes_getInstPtr170());
+        source = CfRes_getInstPtr170();
     } else if (type == 0xf) {
         source = this->mFieldA8;
     } else if (type >= 0x10 && type <= 0x11) {
@@ -460,11 +461,10 @@ void CfObjectEff::createEffect() {
                 }
             }
             this->mFieldA0 = reinterpret_cast<cf::CfObjectModel*>(work);
-            void* result = schedFindEntryByKey(this->mChildEff);
-            this->CObjectParam_setObjectName(
-                reinterpret_cast<const char*>(result));
+            const char* name = this->mChildEff->FindName();
+            this->CObjectParam_setObjectName(name);
             this->mFieldB4 = 1;
-            schedAttachChildSlot(this->mChildEff, static_cast<CScheduleChild*>(this));
+            this->mChildEff->AttachChild(static_cast<CScheduleChild*>(this));
         } else {
             this->mFlags68 |= 0x40;
         }
@@ -602,7 +602,7 @@ namespace cf {
 // 0x9C/0xA0 objects' slot-0x1BC (gated by the arg's 0x14 validity word and
 // the live-object check), then drops the child and sets flag 0x40.
 void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
-    schedDetachChildSlot(this->mChildEff, static_cast<CScheduleChild*>(this));
+    this->mChildEff->DetachChild(static_cast<CScheduleChild*>(this));
     if (this->mFieldB0 != nullptr) {
         this->mFieldB0->releaseEffect(this);
         this->mFieldB0 = nullptr;

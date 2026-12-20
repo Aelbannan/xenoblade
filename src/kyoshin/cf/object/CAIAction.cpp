@@ -1204,11 +1204,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             in->unk1C = 0xD;
             return 0;
         }
-        f32 radius = obj->mColi.field_0x24[3];
+        f32 radius = obj->mColi.mExtent.x;
         if (dist > radius + *mOwner->CActorParam_UnkVirtualFunc75()) {
             int far = 1;
             if ((obj->mFlags68 & 0x20000000)
-                && ColiCheckMoveGate(&obj->mColi, mOwner->CfObject_getPosVector(),
+                && obj->mColi.CheckMoveGate((const nw4r::math::VEC3*)mOwner->CfObject_getPosVector(),
                                      *mOwner->CActorParam_UnkVirtualFunc75()))
                 far = 0;
             if (far) {

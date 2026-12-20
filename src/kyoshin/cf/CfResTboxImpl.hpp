@@ -25,5 +25,4 @@ public:
 
 } // namespace cf
 
-char* CfRes_getInstPtr29C();
 void* CfRes_lookupStrTable(char* self, int index, void** out);

@@ -14,7 +14,6 @@ struct SFlag_806658C0 {
 
 struct SFlag_806658C0 sUnkSingletonInitFlag;
 u8 sUnkClass8047CA88Storage[sizeof(UnkClass_8047CA88)];
-extern float sBillboardProbeScaleB;
 
 UnkClass_8047CA88* UnkClass_8047CA88::getInstance(){
     if(!sUnkSingletonInitFlag.flag){
@@ -43,7 +42,7 @@ void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
             }
         } else {
             UnkClass_8047BB54::mpfCullMarkLayers(
-                (UnkDrawObj*)getMpfStatus__17UnkClass_8047BB54Fv(),
+                UnkClass_8047BB54::getMpfStatus(),
                 (u8*)field_20 + node->index * 8, node->count);
         }
     }

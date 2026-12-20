@@ -28,7 +28,7 @@ struct CREvtModelObjData {
 // cf::CREvtModelObj - realtime-event object model (kind 3, 0x88 bytes).
 // Bases (retail vtable 0x80531FA0 + RTTI base list): public cf::CREvtModel
 // at 0x00, private IWorkEvent at 0x38, private CScheduleChild at 0x3C (the
-// object registers itself with schedAttachChildSlot). OnFileEvent and
+// object registers itself with AttachChild). OnFileEvent and
 // OnScheduleDelete override secondary-base slots only, so MWCC appends their
 // direct entries after the secondary vtables.
 class CREvtModelObj : public CREvtModel, IWorkEvent, CScheduleChild {

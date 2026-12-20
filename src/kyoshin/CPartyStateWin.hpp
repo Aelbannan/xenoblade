@@ -406,7 +406,6 @@ namespace cf { class CfObjectMove; }
 // TUs that include both headers. ABI is unchanged.
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // 0x18-byte cursor-like sub-object embedded at +0x34 of the PartyStateWin_CopyStateBlob58
 // blob. MenuShopSellCopyCursor copies its +0x4..+0x15 region (4 words + 2 bytes); the

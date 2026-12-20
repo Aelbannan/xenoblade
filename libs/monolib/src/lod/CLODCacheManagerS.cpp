@@ -306,15 +306,18 @@ s32 CLODCacheManagerS::findCutBinIdx()
 #include "libs/monolib/src/lod/code_80468434.hpp"
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056D700-0x8056D71C (28B): LOD dispatch table. 8046374C/8046375C
-// are this TU's; the rest live in the sibling LOD TUs.
+// [.data] 0x8056D700-0x8056D71C (28B): record dispatch table (0x10) and the
+// per-kind draw dispatch table (0xC).  8046374C/8046375C are this TU's; the
+// rest live in the sibling LOD TUs.
 typedef void (*LODDispFn)(LOD::UnkClass_8046368C*);
-void (*sLodRecordDispatchTable[])(LOD::UnkClass_8046368C*) = {
+void (*sLodRecordDispatchTable[4])(LOD::UnkClass_8046368C*) = {
     (LODDispFn)&LOD::UnkClass_8046368C::getCacheEntry,
     (LODDispFn)&LOD::UnkClass_8046368C::getCacheCount,
     (LODDispFn)&LOD::UnkClass_8046368C::setLodRotation,
     (LODDispFn)0,
-    (LODDispFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
-    (LODDispFn)&LOD::UnkClass_80468434::dispatchLodRecord,
-    (LODDispFn)&LOD::UnkClass_804645CC::drawLodRecord,
+};
+LOD::LodDrawFn LodDrawDispatchTable[3] = {
+    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
+    (LOD::LodDrawFn)&LOD::UnkClass_80468434::dispatchLodRecord,
+    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecord,
 };

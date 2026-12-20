@@ -3,6 +3,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
 #include "kyoshin/code_801A929C.hpp"

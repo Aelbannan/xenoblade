@@ -24,7 +24,6 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 // Enumeration-list helpers defined in CfObjectEnumList.cpp (flat retail names).
 
 // Shared external declarations
-extern "C" void ColiSetMoveEnableFlag(void*, int);
 int findChainBattleActor(cf::CChainActorPc*);
 
 // Fills the party gauge to its 300 cap (the stock hasStock tests and
@@ -90,16 +89,16 @@ state6_check:
     }
 store_6be:
     if (isChainActorStatus(unk0, 6)) {
-        unk0->mColi.field_0xb2 = 0xec;
+        unk0->mColi.mLevel = 0xec;
     } else {
-        unk0->mColi.field_0xb2 = 0x64;
+        unk0->mColi.mLevel = 0x64;
     }
 tail_check:
     if ((unk6C & 1) || (unk6C & 2)) {
         if (0.0f < unk0->CfObject_getMoveSpeedRate()) {
-            ColiSetMoveEnableFlag(&unk0->mColi, 1);
+            unk0->mColi.SetMoveEnable(1);
         } else {
-            ColiSetMoveEnableFlag(&unk0->mColi, 0);
+            unk0->mColi.SetMoveEnable(0);
         }
     }
 }
@@ -135,8 +134,8 @@ void CChainActorPc::setChainMode(u32 arg) {
             }
         } else {
             // arg == 0: healing/damage loop over all battle actors
-            unk0->mColi.field_0xb2 = 100;
-            ColiSetMoveEnableFlag(&unk0->mColi, 1);
+            unk0->mColi.mLevel = 100;
+            unk0->mColi.SetMoveEnable(1);
             float f30 = getActorStatusRate(unk0, 0x44);
             if (0.0f < f30) {
                 if (unk0->CActorParam_isBattleLocked() == 0) {
@@ -161,7 +160,7 @@ void CChainActorPc::setChainMode(u32 arg) {
 void CChainActorPc::setMoveLock(u32 arg) {
     u32 bit = (unk6C >> 1) & 1;
     if (arg != bit && arg == 0) {
-        ColiSetMoveEnableFlag(&unk0->mColi, 1);
+        unk0->mColi.SetMoveEnable(1);
     }
     CChainActor::setMoveLock(arg);
 }

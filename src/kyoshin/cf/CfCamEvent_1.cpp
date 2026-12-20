@@ -704,9 +704,9 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
             scale = b->CfObject_getMoveHeadAngle();
         }
 
-        anchB.x = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[3];
-        anchB.y = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[4];
-        anchB.z = static_cast<cf::CfObjectMove*>(b)->mColi.field_0x24[5];
+        anchB.x = static_cast<cf::CfObjectMove*>(b)->mColi.mExtent.x;
+        anchB.y = static_cast<cf::CfObjectMove*>(b)->mColi.mExtent.y;
+        anchB.z = static_cast<cf::CfObjectMove*>(b)->mColi.mExtent.z;
     }
 
     // Working copies of both input vectors; s1 mirrors x of the second.
@@ -724,7 +724,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         ml::CVec3 w;
         w.x = p1.x; w.y = p1.y; w.z = p1.z;
         if (flags & 3) {
-            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.mExtent.x;
             if (__fabs(w.x) < lim) {
                 if (w.x >= 0.0f) w.x += lim;
                 else w.x -= lim;
@@ -732,14 +732,14 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = 0.0f;
-        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[4];
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.mExtent.y;
     } else if (c2 == 1) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
         ml::CVec3 w;
         w.x = p2.x; w.y = p2.y; w.z = p2.z;
         if (flags & 3) {
-            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
+            f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.mExtent.x;
             if (__fabs(w.x) < lim) {
                 if (w.x >= 0.0f) w.x += lim;
                 else w.x -= lim;
@@ -747,7 +747,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
         }
         flags = g->field_0x4C;
         if (flags & 5) w.y = 0.0f;
-        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[4];
+        if (flags & 8) w.y -= 0.3f * static_cast<cf::CfObjectMove*>(a)->mColi.mExtent.y;
     } else if (c1 == 2) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;

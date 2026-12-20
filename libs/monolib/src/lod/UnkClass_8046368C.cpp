@@ -17,16 +17,15 @@
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "monolib/math/CVec3.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "monolib/lod/code_804645CC.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
-extern "C" {
-
-extern const f32 lbl_eu_8066A5F4; // 0.0f (setLodFadeScalars pool label)
+extern "C" const f32 lbl_eu_8066A5F4; // 0.0f (setLodFadeScalars pool label)
 
 // sbss state globals (small data, r13-relative).
 // ---------------------------------------------------------------------------
-extern u8* sLodCacheTailFlag;      // vertex pool base
+extern "C" u8* sLodCacheTailFlag;  // vertex pool base (def: u32 in CLODCacheManagerS.cpp)
 
 // ---------------------------------------------------------------------------
 // BSS objects (far access).
@@ -61,23 +60,12 @@ typedef union LodMtxCopy {
     u32 words[12];
 } LodMtxCopy;
 
-extern LodGlobal sLodGlobalVecA;
+extern "C" LodGlobal sLodGlobalVecA;  // def: u32[3] in CException.cpp
 
 // ---------------------------------------------------------------------------
 // Retail dispatch tables (.data).
 // ---------------------------------------------------------------------------
-typedef void (*LodDrawFn)(void*, void*);
 typedef s32 (*LodPickFn)(void*);
-extern LodDrawFn LodDrawDispatchTable[3];
-extern LodPickFn LodPickDispatchTable[3];
-
-// ---------------------------------------------------------------------------
-// External LOD helpers (other translation units, retail mangled names).
-// ---------------------------------------------------------------------------
-void setLodFadeAlpha__Fl(s32);
-void scaleLodFadeAlpha__Ff(f32);
-void setLodColorFactor__Fl(s32);
-
 
 // ---------------------------------------------------------------------------
 // Small record layouts.
@@ -127,7 +115,7 @@ typedef struct LodPickObj {
 // [.data] 0x8056D71C-0x8056D728 (12B): retail pick-dispatch table.  Retail
 // split object's .data section is align 4; MWCC would otherwise emit align 8
 // for a u32[3], so force __declspec(align(4)).
-extern "C" __declspec(align(4)) LodPickFn LodPickDispatchTable[3] = {
+__declspec(align(4)) LodPickFn LodPickDispatchTable[3] = {
     (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
     (LodPickFn)&LOD::UnkClass_80468434::dispatchLodRecords,
     (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
@@ -146,8 +134,6 @@ typedef struct LodVtxPool {
     u32 f00;
     u32 version;
 } LodVtxPool;
-
-} // extern "C"
 
 // ===========================================================================
 // us-8046773c  func_8046376C  (rotation table entry, angle in f1)
@@ -334,7 +320,7 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
 
     LodMatrixSlotBias = p->f1A;
     LodFadeAlpha = p->f0C;
-    setLodColorFactor__Fl(p->f0E);
+    setLodColorFactor(p->f0E);
 
     if (p->flags & 0x1000) {
         LodFadeGroupA = p->f1E;
@@ -474,7 +460,7 @@ s32 updateLodFade(u32 arg) {
             return 1;
         }
         if (v != 0xFF) {
-            setLodFadeAlpha__Fl(v);
+            setLodFadeAlpha(v);
         }
     }
 
@@ -484,12 +470,12 @@ s32 updateLodFade(u32 arg) {
                 if (1.0f == LodFadeScalars[2]) {
                     return 1;
                 }
-                scaleLodFadeAlpha__Ff(1.0f - LodFadeScalars[2]);
+                scaleLodFadeAlpha(1.0f - LodFadeScalars[2]);
                 return 0;
             }
             if ((arg & 0x60) == 0x60) {
                 if (1.0f != LodFadeScalars[2]) {
-                    scaleLodFadeAlpha__Ff(LodFadeScalars[2]);
+                    scaleLodFadeAlpha(LodFadeScalars[2]);
                 }
                 return 0;
             }
@@ -499,12 +485,12 @@ s32 updateLodFade(u32 arg) {
                         if (1.0f == LodFadeScalars[i]) {
                             return 1;
                         }
-                        scaleLodFadeAlpha__Ff(1.0f - LodFadeScalars[i]);
+                        scaleLodFadeAlpha(1.0f - LodFadeScalars[i]);
                         return 0;
                     }
                     if (arg & (0x20u << i)) {
                         if (1.0f != LodFadeScalars[i]) {
-                            scaleLodFadeAlpha__Ff(LodFadeScalars[i]);
+                            scaleLodFadeAlpha(LodFadeScalars[i]);
                         }
                         return 0;
                     }
@@ -532,7 +518,7 @@ s32 getLodFadeRatio(s32 a, u32 b) {
                 return 0;
             }
             LodStateFlags |= 0x80;
-            scaleLodFadeAlpha__Ff((f32)(s32)LodFadeGroupValue / (f32)(s32)b);
+            scaleLodFadeAlpha((f32)(s32)LodFadeGroupValue / (f32)(s32)b);
             return 0;
         }
         if ((s32)LodFadeGroupB == a) {
@@ -543,7 +529,7 @@ s32 getLodFadeRatio(s32 a, u32 b) {
                 return 1;
             }
             LodStateFlags |= 0x80;
-            scaleLodFadeAlpha__Ff(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
+            scaleLodFadeAlpha(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
             return 0;
         }
         return 1;
@@ -567,7 +553,7 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
     if (a <= lim) {
         if (da != 0 && a + da > lim) {
             s32 over = a + da - lim;
-            setLodFadeAlpha__Fl(255 - (over * 255) / da);
+            setLodFadeAlpha(255 - (over * 255) / da);
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
@@ -578,7 +564,7 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
     }
     if (db != 0 && b - db < lim) {
         s32 under = b - lim;
-        setLodFadeAlpha__Fl((under * 255) / db);
+        setLodFadeAlpha((under * 255) / db);
     } else {
         LOD::UnkClass_804645CC::resetLodFlags();
     }
@@ -593,12 +579,12 @@ ordered:
     }
     if (da != 0 && a + da > lim) {
         s32 over2 = a + da - lim;
-        setLodFadeAlpha__Fl(255 - (over2 * 255) / da);
+        setLodFadeAlpha(255 - (over2 * 255) / da);
         return 0;
     }
     if (db != 0 && b - db < lim) {
         s32 under2 = b - lim;
-        setLodFadeAlpha__Fl((under2 * 255) / db);
+        setLodFadeAlpha((under2 * 255) / db);
         return 0;
     }
     LOD::UnkClass_804645CC::resetLodFlags();

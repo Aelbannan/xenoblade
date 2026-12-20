@@ -38,8 +38,10 @@ public:
     int initMpfSystem(UnkDesc8047BB54* desc, CScn* scn, CView* view);
     void checkMpfFlags(ml::CMat34* viewMtx);
     void resetMpfInstance();
+    // name-guess: (re)allocates the scratch buffer at field_0x14 (us-8047fc44).
+    void allocMpfBuffer(u32 sizeA, u32 sizeB);
     static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
-    void* getMpfStatus();
+    static UnkDrawObj* getMpfStatus();
     static void mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr, u32 count);
     static void mpfDrawLayerOpa(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
     static void mpfDrawLayerXlu(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
@@ -49,6 +51,7 @@ public:
     void forwardMpfCallB(int index);
     void forwardMpfCallC(int index);
     void flushMpfBuffer();
+    static void createMpfInstance();  // name-guess (us-8047ff78)
     static void destroyMpfInstance(); // name-guess (us-8047ffcc)
 
     /* 0x00 */ ml::CVec3 mPos;                    // position

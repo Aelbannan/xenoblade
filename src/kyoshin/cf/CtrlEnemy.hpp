@@ -46,6 +46,10 @@ public:
     virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
     virtual void decideAction();                                           // 0x8C
 
+    // Target pickers for decideAction's re-selection chain.
+    int pickNearestEnemy();
+    int pickSameTypeEnemy();
+
     u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
     CfObjectActor* field_0x80;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
     CtrlMoveEne mMove;               // 0x84-0x223 embedded enemy move controller (CfObjectMove allocates 0x224)
@@ -55,12 +59,6 @@ public:
 
 
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" {
-// getInstance__Q22cf14CBattleManagerFv is declared by
-// kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).
-// CfGameManager::getInstance / getPlayer are declared by kyoshin/cf/CfGameManager.hpp.
-}
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

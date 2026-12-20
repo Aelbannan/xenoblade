@@ -79,7 +79,7 @@ cf::CREvtEffect::~CREvtEffect() {
 
     // Wait for the effect system to release all running effects
     while (mEffectCount != 0) {
-        schedClearFlag15Update(mEffects[0]);
+        static_cast<CSchedule*>(mEffects[0])->Retire();
     }
 
     // Release the bdat block, material and model
@@ -219,7 +219,7 @@ bool cf::CREvtEffect::spawnEffect() {
     mEffects[mEffectCount++] = effect;
 
     // Bind to the callback sub-object (self+0x14), null-guarded like retail
-    schedAttachChildSlot(effect, static_cast<CScheduleChild*>(this));
+    ((CSchedule*)effect)->AttachChild(static_cast<CScheduleChild*>(this));
 
     // Scale: mAnm1Scale.y clamped below 0.5 to 1.0
     f32 scale = mAnm1Scale[1];
@@ -232,7 +232,7 @@ bool cf::CREvtEffect::spawnEffect() {
         effect->mField59 = 7;
     }
 
-    schedSetStepIntervals(effect, mAnm1Scale[0], scale);
+    ((CSchedule*)effect)->SetStepIntervals(mAnm1Scale[0], scale);
 
     // Priority from the bdat entry
     if (((CBdatEntry*)mBdatEntry)->mPriority >= 0) {
@@ -364,7 +364,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
         // Drain remaining effects unless the event system is already doing so.
         if (!REvtCam_GetFieldA5Flag()) {
             while (mEffectCount != 0) {
-                schedClearFlag15Update(mEffects[0]);
+                static_cast<CSchedule*>(mEffects[0])->Retire();
             }
         }
 
@@ -430,7 +430,7 @@ void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
     for (int i = 0; i < mEffectCount; i++) {
         if (mEffects[i] == effect) {
             // Detach from the callback sub-object (self+0x14), null-guarded like retail
-            schedDetachChildSlot(effect, static_cast<CScheduleChild*>(this));
+            effect->DetachChild(static_cast<CScheduleChild*>(this));
 
             // Shift the remaining effects down and drop the count
             for (; i < mEffectCount - 1; i++) {

@@ -20,11 +20,6 @@ class CBattleManager;
 class CActorParam;
 }
 
-// Forward decls: the UnkFunc helpers call each other (kept in cpp - unit-local
-// retail symbols, symbol map links them).
-int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy);
-int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
-
 // Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
@@ -55,166 +50,122 @@ void cf::CtrlEnemy::updateInput() {
 // the drive target, re-selecting an action (sub slot 0x4C / the UnkFunc
 // helpers / v2E8), then the final arts-category + distance wall checks.
 void cf::CtrlEnemy::decideAction() {
-    // One distinct slot per testActorStatus probe, declared in retail first-use
-    // order (they land at +0x34, +0x30, ... , +0x08).
-    u32 w34;
-    u32 w30;
-    u32 w2C;
-    u32 w28;
-    u32 w24;
-    u32 w20;
-    u32 w1C;
-    u32 w18;
-    u32 w14;
-    u32 w10;
-    u32 w0C;
-    u32 w08;
-    cf::CfObjectActor* actor;
-    int enemy;
-    int kept;
-
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) goto fail;
-    actor = this->field_0x80;
-    w34 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w34, 0x1) != 0) goto fail;
-    actor = this->field_0x80;
-    w30 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w30, 0x8) != 0) goto fail;
-    actor = this->field_0x80;
-    w2C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w2C, 0x18) != 0) goto fail;
-    if (this->field_0x80->CBattleState_isStatusActive(0xf) != 0) goto fail;
-    if (this->field_0x80->CBattleState_isStatusActive(0x10) != 0) goto fail;
-    if (this->field_0x80->CBattleState_isStatusActive(0x9) != 0) goto fail;
-    actor = this->field_0x80;
-    if (actor->unk3374 & 0x2000) goto fail;
-fail:
-    this->mMove.updateBattleMove();
-    this->mField14 = 0.0f;
-    goto end;
-gateOk:
-    // Attack-gauge reset when the actor's flag word shows it; then drive the
-    // embedded move sub-object by battle-cmd state. (actor survives the fail
-    // block in r3 - retail reuses the pre-fail load for the +0x45CA read.)
-    if (static_cast<cf::CfObjectEne*>(actor)->field_0x45ca & 0x6) this->mField14 = 0.0f;
-    if (this->field_0x80->checkStateFlags(0x200) == 0) goto L_8839C;
-    if (this->field_0x80->mTarget[0] == 0) {
-        if (this->field_0x80->unk3374 & 0x08000000) {
-            cf::CBattleManager::getInstance()->unregisterBattleActor(this->field_0x80);
-        }
-        this->field_0x80->CObjectParam_signalActionEnd(0);
-        this->field_0x80->setStateBitFlag(0x200);
-        this->field_0x80->unk3374 &= ~0x08000000;
-        if (this->field_0x80->CActorParam_isBattleLocked() == 0) {
-            dispatchItemLoad(this->field_0x80, 0x3);
-        }
-    } else {
-        this->mField4 |= 0x8;
+    // Early-exit gates: global camera flag, actor status, battle-cmd status.
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0
+            || this->field_0x80->hasActorStatus(0x1)
+            || this->field_0x80->hasActorStatus(0x8)
+            || this->field_0x80->hasActorStatus(0x18)
+            || this->field_0x80->CBattleState_isStatusActive(0xf) != 0
+            || this->field_0x80->CBattleState_isStatusActive(0x10) != 0
+            || this->field_0x80->CBattleState_isStatusActive(0x9) != 0
+            || (this->field_0x80->unk3374 & 0x2000)) {
+        this->mMove.updateBattleMove();
+        this->mField14 = 0.0f;
+        return;
     }
-    goto L_88408;
-L_8839C:
-    if (this->field_0x80->checkStateFlags(0x100) != 0) {
+
+    // Attack-gauge reset when the actor's flag word shows it; then drive the
+    // embedded move sub-object by battle-cmd state.
+    if (static_cast<cf::CfObjectEne*>(this->field_0x80)->field_0x45ca & 0x6) {
+        this->mField14 = 0.0f;
+    }
+    if (this->field_0x80->checkStateFlags(0x200) != 0) {
+        if (this->field_0x80->mTarget[0] == 0) {
+            if (this->field_0x80->unk3374 & 0x08000000) {
+                cf::CBattleManager::getInstance()->unregisterBattleActor(this->field_0x80);
+            }
+            this->field_0x80->CObjectParam_signalActionEnd(0);
+            this->field_0x80->setStateBitFlag(0x200);
+            this->field_0x80->unk3374 &= ~0x08000000;
+            if (this->field_0x80->CActorParam_isBattleLocked() == 0) {
+                dispatchItemLoad(this->field_0x80, 0x3);
+            }
+        } else {
+            this->mField4 |= 0x8;
+        }
+    } else if (this->field_0x80->checkStateFlags(0x100) != 0) {
         if (this->field_0x80->unk3374 & 0x08000000) {
             this->field_0x80->setStateBitFlag(0x100);
         } else if (this->field_0x80->CActorParam_isBattleLocked() == 0) {
             this->mField4 |= 0x4;
         }
     }
-L_88408:
-    if (this->handleActKind() == 0) goto L_88468;
-    actor = this->field_0x80;
-    w28 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w28, 0x3) != 0) goto end;
-    this->mMove.UpdateBattleAI();
-    goto end;
-L_88468:
-    actor = this->field_0x80;
-    w24 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w24, 0x3) == 0) goto L_88600;
-    // Action re-selection: keep the current target while a new one resolves.
-    kept = 0;
-    if (this->mMove.consumeTargetResolve() != 0) {
-        enemy = this->mMove.mLatchedActorId;
-        kept = 1;
-        goto L_8854C;
+
+    if (this->handleActKind() != 0) {
+        if (!this->field_0x80->hasActorStatus(0x3)) {
+            this->mMove.UpdateBattleAI();
+        }
+        return;
     }
-    if (this->mMove.mStateFlags & 0x9000) goto L_8854C;
-    enemy = this->field_0x80->CObjectParam_getSelfObjectId();
-    if (enemy != 0) goto L_8852C;
-    enemy = CtrlEnemy_UnkFunc_80087EEC(this);
-    if (enemy != 0) goto L_88518;
-    enemy = (int)this->field_0x80->CActorParam_findMaxGaugeEntry();
-L_88518:
-    if (enemy != 0) goto L_8852C;
-    enemy = CtrlEnemy_UnkFunc_80088620(this);
-L_8852C:
-    if (enemy == 0) goto L_8854C;
-    if (this->mMove.tryLatchTargetActor(enemy) != 0) kept = 1;
-L_8854C:
+
+    if (this->field_0x80->hasActorStatus(0x3)) {
+        // Action re-selection: keep the current target while a new one resolves.
+        int kept = 0;
+        int enemy;
+        if (this->mMove.consumeTargetResolve() != 0) {
+            enemy = this->mMove.mLatchedActorId;
+            kept = 1;
+        } else if (!(this->mMove.mStateFlags & 0x9000)) {
+            enemy = this->field_0x80->CObjectParam_getSelfObjectId();
+            if (enemy == 0) {
+                enemy = this->pickNearestEnemy();
+                if (enemy == 0) {
+                    enemy = (int)this->field_0x80->CActorParam_findMaxGaugeEntry();
+                }
+                if (enemy == 0) {
+                    enemy = this->pickSameTypeEnemy();
+                }
+            }
+            if (enemy != 0 && this->mMove.tryLatchTargetActor(enemy) != 0) {
+                kept = 1;
+            }
+        }
         if (gmGameFlags & 0x2000) {
-            if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
+            if (cf::CfGameManager::isSceneReadyForInput() == 0) {
+                kept = 0;
+            }
         }
         if (kept != 0) {
             this->field_0x80->CObjectParam_signalActionEnd(enemy);
             if (this->field_0x80->checkStateFlags(0x100) == 0) {
                 this->field_0x80->setStateBitMask(0x100);
                 void* obj = MapFx_ResolveOwner(findObjectById(enemy));
-                this->field_0x80->CActorParam_addHate(obj, 10.0f, 0.0f,
-                                       0.0f);
+                this->field_0x80->CActorParam_addHate(obj, 10.0f, 0.0f, 0.0f);
             }
-            goto L_886DC;
+        } else {
+            this->mMove.dispatchMoveHook();
         }
-        this->mMove.dispatchMoveHook();
-        goto L_886DC;
-L_88600:
-    actor = this->field_0x80;
-    w20 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w20, 0x5) != 0) {
+    } else {
+        if (this->field_0x80->hasActorStatus(0x5)) {
+            this->mField14 = 0.0f;
+        } else if (this->field_0x80->hasActorStatus(0x19)) {
+            this->mField14 = 4.0f;
+        } else if (!this->field_0x80->hasActorStatus(0x800)) {
+            this->updateActMain();
+        }
+        this->mMove.UpdateBattleAI();
+    }
+
+    if (this->field_0x80->hasActorStatus(0x4000)
+            || this->field_0x80->CBattleState_isStatusActive(0x6) != 0
+            || this->field_0x80->CBattleState_isStatusActive(0xcd) != 0) {
         this->mField14 = 0.0f;
-        goto L_886D4;
     }
-    actor = this->field_0x80;
-    w1C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w1C, 0x19) != 0) {
-        this->mField14 = 4.0f;
-        goto L_886D4;
+
+    if (this->field_0x80->hasActorStatus(0x3)
+            || this->field_0x80->hasActorStatus(0x6)
+            || this->field_0x80->hasActorStatus(0x806)) {
+        if (this->field_0x80->checkStateFlags(0x4) != 0) {
+            if (!this->field_0x80->CfObject_getMoveFactor()) {
+                this->field_0x80->setStateBitFlag(0x4);
+            } else {
+                this->mField14 = 0.0f;
+                this->field_0x80->CfObject_setMoveHeadAngle(this->mFieldC);
+                this->field_0x80->setAnimModeArgs(0x3, 0, -0x1, 0x1);
+                this->field_0x80->setStateBitFlag(0x4);
+            }
+        }
     }
-    actor = this->field_0x80;
-    w18 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w18, 0x800) != 0) goto L_886D4;
-    this->updateActMain();
-L_886D4:
-    this->mMove.UpdateBattleAI();
-L_886DC:
-    actor = this->field_0x80;
-    w14 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w14, 0x4000) != 0) goto L_88744;
-    if (this->field_0x80->CBattleState_isStatusActive(0x6) != 0) goto L_88744;
-    if (this->field_0x80->CBattleState_isStatusActive(0xcd) == 0) goto L_8874C;
-L_88744:
-    this->mField14 = 0.0f;
-L_8874C:
-    actor = this->field_0x80;
-    w10 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w10, 0x3) != 0) goto L_887F4;
-    actor = this->field_0x80;
-    w0C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w0C, 0x6) != 0) goto L_887F4;
-    actor = this->field_0x80;
-    w08 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
-    if (testActorStatus(actor, &w08, 0x806) == 0) goto end;
-L_887F4:
-    if (this->field_0x80->checkStateFlags(0x4) == 0) goto end;
-    if (this->field_0x80->CfObject_getMoveFactor() == 0.0f) {
-        this->field_0x80->setStateBitFlag(0x4);
-        goto end;
-    }
-    this->mField14 = 0.0f;
-    this->field_0x80->CfObject_setMoveHeadAngle(this->mFieldC);
-    static_cast<cf::CfObjectMove*>(this->field_0x80)->setAnimModeArgs(0x3, 0, -0x1, 0x1);
-    this->field_0x80->setStateBitFlag(0x4);
-end:
-    return;
 }
 
 float cf::CfObjectMove::CfObject_getMoveFactor() {
@@ -226,7 +177,7 @@ float cf::CfObjectMove::CfObject_getMoveFactor() {
 // flags and the battle manager, builds a state-filtered candidate list, then
 // scans it for the nearest eligible enemy (distance / arts-power wall) and
 // returns its id.
-int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
+int cf::CtrlEnemy::pickNearestEnemy() {
     // Anchor-position buffers. Declaration order mirrors the retail frame
     // (MWCC allocates locals downward): u32 cmdWord @0x08, holder @0x10,
     // diff @0x18, sumTmp @0x24, distSqTmp @0x30, lifted @0x3c, upVec @0x48,
@@ -247,7 +198,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
     void* sub;
     cf::CfObjectActor* actor;
 
-    if (*self->field_0x80->CActorParam_UnkVirtualFunc113() == 0 ||
+    if (*this->field_0x80->CActorParam_UnkVirtualFunc113() == 0 ||
         getUnk80664658()->mFlags & 0x20000) {
         return 0;
     }
@@ -259,7 +210,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         // Anchor position: slot 0x12C probe (arg 0x64) yields a ready
         // position block; otherwise lift the slot-0xAC position by (0,1,0).
         f32* src;
-        nw4r::math::MTX34* probe = self->field_0x80->CfObject_getPosSample(0x64);
+        nw4r::math::MTX34* probe = this->field_0x80->CfObject_getPosSample(0x64);
         if (probe != 0) {
             probePos[0] = probe->_03;
             probePos[1] = probe->_13;
@@ -270,7 +221,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             upVec[1] = 1.0f;
             upVec[2] = 0.0f;
             cf::CtrlEnemyPos4* base =
-                (cf::CtrlEnemyPos4*)self->field_0x80->CfObject_getPosVector();
+                (cf::CtrlEnemyPos4*)this->field_0x80->CfObject_getPosVector();
             sumTmp[0] = base->e0 + upVec[0];
             sumTmp[1] = base->e1 + upVec[1];
             sumTmp[2] = base->e2 + upVec[2];
@@ -284,32 +235,32 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         anchor.z = src[2];
     }
     CfEnumListHolder holder;
-    switch (*self->field_0x80->CActorParam_UnkVirtualFunc113()) {
+    switch (*this->field_0x80->CActorParam_UnkVirtualFunc113()) {
     case 1:
         holder.get()->startEnumObjects(0x20, 0x900);
-        pos = self->field_0x80->CfObject_getPosVector();
-        powTmp = self->field_0x80->CfObject_getMoveHeadAngle();
+        pos = this->field_0x80->CfObject_getPosVector();
+        powTmp = this->field_0x80->CfObject_getMoveHeadAngle();
         {
-            f32 f270 = *self->field_0x80->CActorParam_UnkVirtualFunc119();
-            f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
+            f32 f270 = *this->field_0x80->CActorParam_UnkVirtualFunc119();
+            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
             holder.get()->rebuildByDistanceCone(pos, 0, f268, f270, (f32)powTmp);
         }
         holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 2:
         holder.get()->startEnumObjects(0x20, 0xa00);
-        pos = self->field_0x80->CfObject_getPosVector();
+        pos = this->field_0x80->CfObject_getPosVector();
         {
-            f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
+            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
             holder.get()->filterInRange(pos, 0, f268);
         }
         holder.get()->filterLineOfSight(&anchor, 0);
         break;
     case 3:
         holder.get()->startEnumObjects(0x20, 0x800);
-        pos = self->field_0x80->CfObject_getPosVector();
+        pos = this->field_0x80->CfObject_getPosVector();
         {
-            f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
+            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
             holder.get()->filterInRange(pos, 0, f268);
         }
         holder.get()->filterArtsKind(0);
@@ -317,9 +268,9 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         break;
     case 4:
         holder.get()->startEnumObjects(0x20, 0x800);
-        pos = self->field_0x80->CfObject_getPosVector();
+        pos = this->field_0x80->CfObject_getPosVector();
         {
-            f32 f268 = *self->field_0x80->CActorParam_UnkVirtualFunc117();
+            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
             holder.get()->filterInRange(pos, 0, f268);
         }
         holder.get()->filterValueBelow(0, 0.15f);
@@ -340,7 +291,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
                 continue;
             }
         }
-        actor = self->field_0x80;
+        actor = this->field_0x80;
         if (actor->unk15F0 == 0 && (int)(obj->CActorParam_getActorLevel() - actor->CActorParam_getActorLevel()) >= 6) {
             continue;
         }
@@ -371,12 +322,10 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             if (obj->CBattleState_isStatusActive(artId) != 0) {
                 cf::CBattleStateEntry* info =
                     (cf::CBattleStateEntry*)obj->CBattleState_findStatusEntry(artId);
-                // Remaining-power ratio, squared, as a double wall.
+                // Remaining-power ratio, squared, as a distance wall.
                 f32 scale = *actor->CActorParam_UnkVirtualFunc117();
-                powTmp = (f64)(0x64 - info->unk10);
-                powTmp = powTmp * scale / 100.0f;
-                powTmp = powTmp * powTmp;
-                if (powTmp < (f64)distSq) {
+                f32 reach = (f32)(0x64 - info->unk10) * scale / 100.0f;
+                if (reach * reach < distSq) {
                     continue;
                 }
             }
@@ -395,24 +344,24 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
 // must report a nonzero +0x260 state and the battle manager must be idle
 // (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
 // the sub-object slot-0xAC position feeds filterInRange first.
-int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
-    if (ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
+int cf::CtrlEnemy::pickSameTypeEnemy() {
+    if (this->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
     if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) !=
         0) {
         return 0;
     }
     CfEnumListHolder holder;
-    ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc113();
+    this->field_0x80->CActorParam_UnkVirtualFunc113();
     holder.get()->startEnumObjects(0x80000000, 0);
-    ml::CVec3* pos = ctrlEnemy->field_0x80->CfObject_getPosVector();
-    f32 gauge = *ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc117();
+    ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+    f32 gauge = *this->field_0x80->CActorParam_UnkVirtualFunc117();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;
         int objId = obj->CActorParam_getActorType();
-        int battleId = ctrlEnemy->field_0x80->CActorParam_getActorType();
+        int battleId = this->field_0x80->CActorParam_getActorType();
         if (battleId != objId) continue;
         // Reuse objId's (now-dead) register web for the v2E8 result so it
         // keeps the same saved register across the dtor call (retail puts

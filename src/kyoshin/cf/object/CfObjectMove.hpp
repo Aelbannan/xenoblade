@@ -20,33 +20,14 @@ struct CVec3;
 
 #include "monolib/scn/CScn.hpp"  // canonical scene type
 
-// Cross-TU dispatch targets for the CfObjectMove mTarget6C0 wrappers (defined
-// in kyoshin/cf/CtrlNpc.cpp, retail CtrlNpcInitMoveWindow family). extern "C" keeps
-// the call relocs unmangled - plain C++ global decls get __F-suffix mangled
-// at call sites (same scheme as CtrlNpc.hpp's CfObjectMove_setAnimModeArgs declarations).
-extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* moveObj, const ml::CVec3* vec, int val, f32 scale, f32 paramB);
-extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* moveObj, u8 val);
-// NPC movement-target action setter (CtrlNpc.cpp, retail CtrlNpcSetAction):
-// CfObject_forwardNpcAction tail-dispatches the incoming action id.
-extern "C" void CtrlNpcSetAction(cf::CtrlNpc* moveObj, u32 param);
-// Action-advance query on the NPC movement target (CtrlNpc.cpp, retail
-// CtrlNpcCanAdvanceAction / US 0x800956F4): whether the NPC may advance.
-extern "C" int CtrlNpcCanAdvanceAction(const cf::CtrlNpc* moveObj);
-// Region-library helpers (0x804B0xxx): attach/detach a region object to the
-// shared manager global below. CfGimmickLock.hpp also declares these but is
-// not included here (its func_800817BC return type conflicts with the
-// CfGameManager unity header). ColiNodeInit is the +0x60C region
-// sub-object ctor called from the CfObjectMove ctor.
-extern "C" void ColiNodeInit(void* region);
-extern "C" void ColiListAppend(void* manager, void* region);
-extern "C" void Coli_ListRemoveNode(void* manager, void* region);
+// Collision node helpers (ColiNodeInit / __dt__804B095C, CTaskColiManager::
+// AppendNode / RemoveNode) come from CColiNode.hpp / CTaskColiManager.hpp.
 #include "monolib/coli/code_804B2FF0.hpp"
-#include "monolib/coli/CColiNode804B09C8.hpp"
+#include "monolib/coli/CColiNode.hpp"
 // Destructor-chain imports (defined in the region library, in
 // kyoshin/cf/CActParamAnimGame.cpp and in CfObjectModel.cpp). extern "C"
 // keeps the bl relocs at the unmangled retail names (same scheme as
 // CfGimmickLock.hpp's __dt__Q22cf9CfGimmickFv declaration).
-extern "C" void __dt__804B095C(void* moveObj, int flag);
 extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* moveObj);
 extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* moveObj, int flag);
 // CfGameManager resource loader (defined in CfGameManagerUnityHelpers.hpp as
@@ -88,7 +69,6 @@ extern "C" void setTurnAngle(void* target, f32 value);
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
-extern "C" void ColiNodeReleaseBuffer(CColiNode804B09C8* region);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
 // reloc at the unmangled retail name.
@@ -193,7 +173,7 @@ namespace cf {
         virtual void CfObjectMove_detachModelList();  //0x1CC
         virtual void CfObjectMove_releaseSlotById(int arg);  //0x1D0
         virtual void CfObjectMove_recordMoveValue(float value);  //0x1D4
-        virtual void* CfObjectMove_getMovementRate();  //0x1D8
+        virtual f32* CfObjectMove_getMovementRate();  //0x1D8 (&mField6E8)
         virtual void CfObjectMove_setTargetC4Arg(u32 arg);  //0x1DC
         // Retail ocUnit call sites leave args live into these bctrs (walkR
         // f1, CED0 mullw r4, CF48 stack vec r4, D060 r4-r7/f1, D570 r4,
@@ -202,7 +182,7 @@ namespace cf {
         virtual void CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle);  //0x1E0
         // Retail ocUnit moveTo leaves r4/f1/r5 live into this bctr (vec,
         // frames*secPerFrame step, booleanized flag, angle as float); forwarded
-        // unchanged to CtrlNpcSetupAction on the movement target.
+        // unchanged to CtrlNpc::setupAction on the movement target.
         virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle);  //0x1E4
         virtual int CfObjectMove_queryNpcAdvance() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
         virtual void CfObjectMove_setNpcMoveRange(float value); //0x1EC
@@ -228,8 +208,13 @@ namespace cf {
         void setSubB0ScaledRate(float v);
         void updateSpeedA8(u32 arg);
         void ensureAnimTargets();
-        void* getSubObj54();
+        ml::CVec3* getSubObj54();
         void setAnimModeArgs(int anim, int noBlend, int tag, int seed);
+        // Movement rate over the rate scale (callers check the scale first).
+        f32 getRateRatio() {
+            f32 scale = *CfObject_getMoveRateScale();
+            return *CfObjectMove_getMovementRate() / scale;
+        }
         void resetAnimModeArgs();
         void forwardNpcSignal(u8 enable);
         void setModelDisplayFlag(int flag);
@@ -258,7 +243,7 @@ namespace cf {
         u32 relaySubB0Slot68();
         void setFlag6C9Bit0(unsigned long bit);
         CfObjectMove* getSelfIfActive();
-        CColiNode804B09C8* GetField60C();
+        CColiNode* getColi();
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
@@ -269,7 +254,7 @@ namespace cf {
         // reads (CamEvtSolveAimPair); field_0xa8 (0x6B4) the behaviour flags;
         // field_0xac (0x6B8) is set to 2 when the region attaches
         // (CfResObjImpl); field_0xb2 (0x6BE) the chain actor's 0x64/0xEC.
-        CColiNode804B09C8 mColi;
+        CColiNode mColi;
         void* mTarget6C0;         // 0x6C0-0x6C3
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove::resetAnimModeArgs stores 1)
         s8 mField6C8;            // 0x6C8 (CfObjectMove::resetAnimModeArgs stores -1)
@@ -302,14 +287,6 @@ namespace cf {
         u8 _714;                 // 0x714
         u8 unk715[3];            // 0x715-0x717
         float mField718;         // 0x718-0x71B (ctor stores lbl_eu_80666A88)
-    };
-    // View of the scene object CScn::findCamera returns: its +0x10C position
-    // vector is read by CfObjectMove_testMoveProximity (the ColiCheckMoveRadius target).
-    struct CfResScene10C {
-        u8 _pad[0x10C];         // 0x00-0x10B
-        float x;                // 0x10C
-        float y;                // 0x110
-        float z;                // 0x114
     };
 }
 int func_800BE8F4(cf::CfObjectMove* moveObj);

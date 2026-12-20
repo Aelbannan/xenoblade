@@ -48,6 +48,8 @@ namespace cf {
         int followRoute(const ml::CVec3* src, int stepMode);
         int dispatchScnCmd();
         int queryWalkPair(ml::CVec3* out);
+        inline bool ensureWalkNode();
+        inline bool walkToward(const ml::CVec3* goal, int mode);
 
         ml::CVec3 field_0x00;    // 0x00
         ml::CVec3 mPosition;     // 0x0C

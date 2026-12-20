@@ -10,6 +10,7 @@
 #include <cstring>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn)
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
@@ -44,7 +45,6 @@ extern "C" {
     // CfGameManager
 
     // Resource helpers
-extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     // Packed-token helpers (canonical declarations in code_800AA008.hpp)
     extern char* Tok_FormatRes(u32 handle);
     extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);

@@ -43,7 +43,6 @@ extern "C" void CItem_thunkAllocRecord(u32, u32);
 #include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" s32 CItemBlock_countEmpty(u32);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
-u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
 extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
 
 // Item-box guard words and the fourteen static colour objects defined at the
@@ -153,15 +152,14 @@ CIBLTab::~CIBLTab() {}
 // definition inherits C linkage from the header's extern "C" declaration.
 // ============================================================================
 void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
-    CIBLTab* self = this;
     ml::FixStr<32> str;
     void* table;
-    self->count = 0;
-    self->field92 = kind;
+    count = 0;
+    field92 = kind;
     for (u16 i = 0; i < 12; i++) {
-        self->entries[i].Set(CIBLTabEntry(0, 0, false, false));
+        entries[i].Set(CIBLTabEntry(0, 0, false, false));
     }
-    if (self->field93 != 1) {
+    if (field93 != 1) {
         // Shop path: the shoplist row names up to 12 items per tab kind.
         const char* prefixes[14] = {
             NULL, NULL, "wpn", NULL, "head", "body", "arm", "waist", "legg", NULL, NULL, NULL, NULL, "arts",
@@ -169,25 +167,25 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         u32 money = CItemBlock_getMoney();
         void* arts;
         for (u16 i = 1; i <= 12; i++) {
-            str.format("%s%d", prefixes[self->field92], i);
+            str.format("%s%d", prefixes[field92], i);
             u16 item = BdatGetU16ByTableKey("shoplist", str.mString, row);
             if (item == 0) return;
-            CIBLTabEntry* entry = &self->entries[self->count++];
+            CIBLTabEntry* entry = &entries[count++];
             entry->f0 = item;
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->f4 = ItemBoxLine_CalcCountKey(self, item);
+            entry->f4 = calcCountKey(item);
             if (entry->f4 > money) entry->f8 = true;
             if (pc != 0) {
-                if (self->field92 == CIBLTab::ITEM_TAB_KIND_ARTS) {
+                if (field92 == CIBLTab::ITEM_TAB_KIND_ARTS) {
                     arts = ::cf::CfBdat::spItmArtsListFileData;
                     if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
                     }
                 } else {
                     table = NULL;
-                    switch (self->field92) {
+                    switch (field92) {
                     case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
@@ -195,7 +193,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
-                    if (self->field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -203,7 +201,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
                     }
-                    if (self->field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         arts = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
@@ -251,21 +249,21 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         };
         CItemBlock_getMoney();
         for (int j = 0; j < 2; j++) {
-            if (columns[self->field92][j] == NULL) return;
-            u16 item = BdatGetU16Direct(fp, columns[self->field92][j], listRow);
+            if (columns[field92][j] == NULL) return;
+            u16 item = BdatGetU16Direct(fp, columns[field92][j], listRow);
             if (item == 0) return;
-            CIBLTabEntry* entry = &self->entries[self->count++];
+            CIBLTabEntry* entry = &entries[count++];
             entry->f0 = item;
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->f4 = ItemBoxLine_CalcCountKey(self, item);
+            entry->f4 = calcCountKey(item);
             if (pc != 0) {
-                if (self->field92 == CIBLTab::ITEM_TAB_KIND_CRYSTAL) {
+                if (field92 == CIBLTab::ITEM_TAB_KIND_CRYSTAL) {
                     entry->f9 = true;
-                } else if (self->field92 <= CIBLTab::ITEM_TAB_KIND_LEGG) {
+                } else if (field92 <= CIBLTab::ITEM_TAB_KIND_LEGG) {
                     table = NULL;
-                    switch (self->field92) {
+                    switch (field92) {
                     case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
@@ -273,7 +271,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
-                    if (self->field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -281,7 +279,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = true;
                     }
-                    if (self->field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         void* equip = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
@@ -434,11 +432,10 @@ static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail
 // through the kind-owner tables directly.
 // ============================================================================
 char* CIBLTab::formatDisplayName(u16 index) {
-    CIBLTab* self = this;
-    if (index >= self->count) return NULL;
-    u16 f0 = self->entries[index].f0;
+    if (index >= count) return NULL;
+    u16 f0 = entries[index].f0;
     if (f0 == 0) return NULL;
-    u8 sel = self->field92;
+    u8 sel = field92;
     if (sel == 3) {
         BdatGetItemType(f0);
         u16 kind = BdatGetItemId(f0);
@@ -448,7 +445,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
         partName.format("%s", BdatTouchStringCell("MNU_shop", "name", n));
         u8 sub = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "rvs_type", kind);
         char* base = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "rvs_caption", kind);
-        self->strB8.format("%s", base);
+        strB8.format("%s", base);
         // Only some languages keep the full-width decoration around $-parts.
         int full = 1;
         if (CDeviceSC::getLanguage() == 3 || CDeviceSC::getLanguage() == 2) {
@@ -458,7 +455,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
         // NOTE: the exact per-sub-case sprintf format offsets are reconstructed;
         // the retail loop shuffles in-buffer pointers instead of concatenating.
         char work[0x20];
-        strcpy(work, self->strB8.mString);
+        strcpy(work, strB8.mString);
         char out[0x20];
         char tmp[0x20];
         out[0] = '\0';
@@ -499,8 +496,8 @@ char* CIBLTab::formatDisplayName(u16 index) {
                 w += adv;
             }
         }
-        strcpy(self->strB8.mString, out);
-        self->strB8.mLength = strlen(out);
+        strcpy(strB8.mString, out);
+        strB8.mLength = strlen(out);
     } else {
         // Non-composed selectors: resolve the name through the kind-owner
         // tables (a guarded alternate table pair when the selector exceeds 5).
@@ -510,9 +507,9 @@ char* CIBLTab::formatDisplayName(u16 index) {
         }
         u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment", f0);
         char* name = BdatGetPtrDirect((const void*)table, "comment", v);
-        self->strB8.format("%s", name);
+        strB8.format("%s", name);
     }
-    return &self->strB8.mString[0];
+    return &strB8.mString[0];
 }
 
 void CIBLTab::allocEntryStock(u32 index, u32 count) {
@@ -584,7 +581,7 @@ int CIBLTab::probeNameSlot(u32 index) {
 }
 
 // ============================================================================
-// ItemBoxLine_CalcCountKey: per-item display-count key (same shape as the equip item
+// CIBLTab::calcCountKey: per-item display-count key (same shape as the equip item
 // box's calcEIBCountKey). Category band selects the computation - cat 3 scales
 // the bdat count by a per-item float record, cats 2-8 accumulate a per-count
 // increment from two sdata2 floats, everything else passes the raw count
@@ -597,7 +594,7 @@ extern "C" u32 __cvt_fp2unsigned(double);
 // Item price in shop units: the item table's money column, scaled by the
 // rank rate for collectables (kind 3) or by 0.2 per jewel slot for
 // equipment (kinds 2..8); kind 9 has no price.
-u32 ItemBoxLine_CalcCountKey(void* self, unsigned int item) {
+u32 CIBLTab::calcCountKey(unsigned int item) {
     void* table = (void*)LookupItemTypeTable(item);
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);

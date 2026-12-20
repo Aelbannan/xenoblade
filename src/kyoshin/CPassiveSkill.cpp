@@ -1750,6 +1750,7 @@ void UI::CPassiveSkillLine::closeDispatch() {
 // unset by retail, so only the charSkills pointer is passed.
 // (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
 #include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 // Main input/update handler for the +0x28 skill-line sub-object (retail
 // CPassiveSkillLine::handleInput). When the lazily-attached syswin is armed and active it
@@ -3213,7 +3214,6 @@ namespace cf { class CfObjectPc; }
 // with a CHelpBattleObj* view return type, so the real CfObjectPc* form
 // cannot be redeclared here; import the retail name directly.
 extern "C" cf::CfObjectPc* getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfObjectMove* move);
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Equipment-state sync (retail CPassiveSkillLine::syncEquipState): for each of the five
 // category/equipment pairs read from the character data, when the equipped item exists
@@ -3283,7 +3283,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
             if (move != 0) {
                 cf::CfObjectPc* pc = getCfObjectPc__FPQ22cf12CfObjectMove(move);
                 if (pc != 0) {
-                    CfObjectPc_setupFrame(pc, 0);
+                    pc->setupFrame(0);
                 }
             }
         }

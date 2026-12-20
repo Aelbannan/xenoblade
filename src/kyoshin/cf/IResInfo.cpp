@@ -72,25 +72,20 @@ int IResInfo::cmpField4Eq(ResInfoEntry* entry, u32 val) {
     return 0;
 }
 
-} // namespace cf
-
-// CfRes_cancelPendingRead: cancel the parent entry's pending device-file handle (if
-// any), clear its state fields, then reset the load-progress field. The
-// `child` resource object is passed through by callers but not used here.
-void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent) {
-    if (parent->field_28 != 0) {
-        CDeviceFile::cancel(parent->field_28);
-        parent->field_04 = 0;
-        parent->field_08 = 0;
-        parent->field_28 = 0;
-        parent->field_00 = 0;
-        parent->field_24 = 0;
-        parent->field_20 = 0;
+// cancelPendingRead: cancel the entry's pending device-file handle (if any),
+// clear its state fields, then reset the cached resource base.
+void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
+    if (entry->field_0x28 != 0) {
+        CDeviceFile::cancel(entry->field_0x28);
+        entry->field_0x04 = 0;
+        entry->data = 0;
+        entry->field_0x28 = 0;
+        entry->field_0x00 = 0;
+        entry->field_0x24 = 0;
+        entry->field_0x20 = 0;
     }
-    parent->field_14 = 0;
+    entry->field_0x14 = 0;
 }
-
-namespace cf {
 
 void* IResInfo::getLazyField20(ResInfoEntry* entry) { return KyoshinHeap_GetField20(); }
 void* IResInfo::getLazyField10(ResInfoEntry* entry) { return KyoshinHeap_GetField10(); }

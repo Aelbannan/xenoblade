@@ -255,7 +255,7 @@ int cf::CtrlMovePC::updateTop() {
         ml::CVec3* pos = mObject->CfObject_getPosVector();
         mVecD8 = *pos;
         mFloatParam1 = 32.0f;      // 32.0
-        (mObject)->mColi.field_0xb2 = 100;
+        (mObject)->mColi.mLevel = 100;
         ctrlActUpdateData70(mpDataPtr);
         // Retail interleaves the ptmf-table address calc between the array
         // zeroing stores, so the assignment sits lexically after [17].
@@ -746,7 +746,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     mArr124[13] = 0;
     mFlags50 = 0;
     if (mObject != 0) {
-        (mObject)->mColi.field_0xb2 = 100;
+        (mObject)->mColi.mLevel = 100;
     }
     mFloatParam2 = 0.25f;
     mFlags4C &= 0xE1634F1Fu;
@@ -1014,8 +1014,8 @@ int cf::CtrlMovePC::updateWalk() {
 
     if ((mFlags4C & 0x02000000u) == 0) {
         // ---- steering path ----
-        u16 anim = plW->mColi.field_0xb2;
-        plW->mColi.field_0xb2 = anim - 3;
+        u16 anim = plW->mColi.mLevel;
+        plW->mColi.mLevel = anim - 3;
         if (mVec90.x == 0.0f && mVec90.z == 0.0f) {
             mArr124[3] = 0;
         } else {
@@ -1051,7 +1051,7 @@ int cf::CtrlMovePC::updateWalk() {
                 }
             }
         }
-        plW->mColi.field_0xb2 = anim;
+        plW->mColi.mLevel = anim;
     } else {
         // ---- nudge path ----
         goalPtr = &mVecC0;
@@ -1091,8 +1091,8 @@ int cf::CtrlMovePC::updateWalk() {
         }
 
         if (mFlags4C & 0x08000000u) {
-            u16 anim = plW->mColi.field_0xb2;
-            plW->mColi.field_0xb2 = anim - 3;
+            u16 anim = plW->mColi.mLevel;
+            plW->mColi.mLevel = anim - 3;
             f32 f28 = 0.5f;
             f32 f29 = ml::quarterpi;
             f32 f30 = f28 * f29;
@@ -1130,7 +1130,7 @@ int cf::CtrlMovePC::updateWalk() {
                 mVecC0 = dest;
                 break;
             }
-            plW->mColi.field_0xb2 = anim;
+            plW->mColi.mLevel = anim;
             if (notCommitted != 0) {
                 s16 c = mArr124[3];
                 mArr124[3] = c + 1;
@@ -2061,7 +2061,7 @@ int cf::CtrlMovePC::updateReposition() {
     }
 
     cf::CfObjectActor* obj = mObject;
-    obj->mColi.field_0xb2 = 0x64;
+    obj->mColi.mLevel = 0x64;
     if (flag != 0) {
         if (goal.y - height >= 1.7999999523162842f) {
             goal.y -= 1.7999999523162842f;
@@ -2252,9 +2252,9 @@ int cf::CtrlMovePC::tickState() {
         free = ((obj->mTarget[0]->field4EC & 2u) == 0);
     }
     if ((mFlags4C & 0x40u) && free != 0) {
-        obj->mColi.field_0xb2 = 0x65;
+        obj->mColi.mLevel = 0x65;
     } else {
-        obj->mColi.field_0xb2 = 0x64;
+        obj->mColi.mLevel = 0x64;
     }
     mArr124[4] = 0;
     if (flag != 0) {

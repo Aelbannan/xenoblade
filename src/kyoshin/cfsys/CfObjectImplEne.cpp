@@ -1,6 +1,7 @@
 // cf::CfObjectImplEne: enemy move impl (CfObjectImplMove + private CScheduleChild).
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -49,7 +50,7 @@ cf::CCharEffect* cf::CfObjectImplEne::getCharEffect() { return &mEffect; }
 void cf::CfObjectImplEne::resetFull() {
     CSchedule* v = mArrowEffect;
     if (v != 0) {
-        schedClearFlag15Update(v);
+        v->Retire();
         mArrowEffect = 0;
     }
     CfObjectImplMove::resetFull();
@@ -92,7 +93,7 @@ void cf::CfObjectImplEne::updateState() {
     syncEffectState(syncOk);
     if (syncOk != 0 || mDriver->mTarget[0] == 0) {
         if (mArrowEffect != 0) {
-            schedClearFlag15Update(mArrowEffect);
+            mArrowEffect->Retire();
             mArrowEffect = 0;
         }
     }
@@ -343,7 +344,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
                                      gmScene, 0xa5, 0, 0);
         mArrowEffect = effect;
         if (effect != 0) {
-            schedAttachChildSlot(effect, static_cast<CScheduleChild*>(this));
+            effect->AttachChild(static_cast<CScheduleChild*>(this));
         }
     }
 
@@ -361,13 +362,13 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
         f32 dt = simGetLeafDist7B0((CScnItemModel*)mActor->mSubObj98);
         ((CSchedule*)effect)->Update(dt);
-        schedReleaseAllItems((CSchedule*)effect);
+        ((CSchedule*)effect)->ReleaseAllItems();
     }
     return 1;
 
 fail:
     if (mArrowEffect != 0) {
-        schedClearFlag15Update(mArrowEffect);
+        mArrowEffect->Retire();
         mArrowEffect = 0;
     }
     return 0;
@@ -375,7 +376,7 @@ fail:
 
 void cf::CfObjectImplEne::OnScheduleDelete(CSchedule* pSchedule) {
     if (mArrowEffect == pSchedule) {
-        schedDetachChildSlot(mArrowEffect, static_cast<CScheduleChild*>(this));
+        mArrowEffect->DetachChild(static_cast<CScheduleChild*>(this));
         mArrowEffect = 0;
     }
 }

@@ -12,6 +12,7 @@
 #include <harness_catalog.h>
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "monolib/lod/LODMemMan.hpp"
+#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/util/MemManager.hpp"      // mtl::MemManager
 #include "monolib/device/CDeviceFile.hpp"   // CDeviceFile
 #include "monolib/work/CEventFile.hpp"      // CEventFile
@@ -26,22 +27,20 @@ extern "C" __declspec(section ".rodata") const char lbl_eu_80523D90[8] = {0};
 
 // .sbss 0x80665830..0x80665860: shared persistent buffer handle and the
 // unreferenced slots after it.
-extern "C" {
 int LodMemPersistentBuffer;
 u32 lbl_eu_80665834;
-u32 sMpfsysDrawState;
+mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
 u32 lbl_eu_8066583C;
-u32 sMpfDrawDataBase;
-u32 sDispListPtrTableBase;
-u32 MpfMapResFile;
+u8* sMpfDrawDataBase;
+u8* sDispListPtrTableBase;
+nw4r::g3d::ResFile* MpfMapResFile;
 Vec* sBillboardCornerTable;
-u32 sBillboardTexCoordTable;
-u32 MpfTevSetupState;
-u16 MpfBoundTextureIndex;
-u16 MpfGfxMode;
-u16 MpfFogIndex;
+u16* sBillboardTexCoordTable;
+s32 MpfTevSetupState;
+s16 MpfBoundTextureIndex;
+s16 MpfGfxMode;
+s16 MpfFogIndex;
 u16 gap_10_8066585E_sbss;
-}
 
 // 0x0C-byte element-list header at the shared-buffer base (initElementList).
 struct LODElemList {

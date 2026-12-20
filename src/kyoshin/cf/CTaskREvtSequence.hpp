@@ -24,7 +24,6 @@ void EvtSeqSetBgmGateFlag(int a);
 // (C-linkage, retail unmangled names), CfGameManager helpers, the id getter
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
-int CfRes_isGridLoadIdle();
 u32 getReloadParam2();
 void gmWalkByMask(void* arg);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,

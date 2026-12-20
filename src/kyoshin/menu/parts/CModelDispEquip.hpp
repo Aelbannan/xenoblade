@@ -26,6 +26,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -97,20 +98,6 @@ struct CModelDispCharRecord {
     u16 weaponId;   // +0x18
 };
 
-struct CModelDispParamSlot;
-
-// (was a +0x08 lookup pad here: virtual dispatch at +0x08 on the equipment param-slot
-// objects (param[idx].resInfo), taking the owning slot and the weapon id.
-// The +0x2C word is a cf::IResInfo (cf. CfResPcTableEntry in CfResPcImpl.hpp),
-// whose first virtual is getResourceBase(void*, int) at +0x08; call sites now
-// use the owning class directly.)
-
-// Per-equipment param slot (stride 0x3C); +0x2C holds a vtable-slot-0x8 obj.
-struct CModelDispParamSlot {
-    u8 _00[0x2C];
-    cf::IResInfo* resInfo; // +0x2C resource info (getResourceBase/isInUse target)
-    u8 _30[0x3C - 0x30];
-};
 
 // (was a display-model dispatch pad here: virtual dispatch on the built display model
 // (holder->field_0x00) at +0x48 (float), +0x64 (int), +0x9C (2 ints),
@@ -199,7 +186,6 @@ extern const u32 equipSignAnimTable[2];
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
 
 extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, CScn* scene, int r6, int r7, int r8);
-extern "C" void schedAttachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" int atoi(const char* str);
 
 extern "C" void ScnCamPointAt(void*, f32, void*, void*);
@@ -216,21 +202,15 @@ extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): t
 // buffer rides in r4 from the null-check load - keeps the check color r4.
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
-extern "C" void schedClearFlag15Update(CSchedule* effect);
-extern "C" void schedDetachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" CModelDispNameParam* CfModel_GetBdatString(u8 value);
 extern "C" int sprintf(char* str, const char* fmt, ...);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-int CfRes_isGridLoadIdle();
-extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void simSetLeafFlag4000(void* model, int flag);
 extern "C" void simMarkTree100000(void* model, int flag);
 #include "kyoshin/cf/CMcaFile.hpp"
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
 
 // into an s16 local, forcing the extsh into the home register at assignment.
-extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);
-extern "C" CModelDispParamSlot* CfRes_getArrayElem18Idx(s16 id);
 // Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
 void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
 // __construct_array is declared once by the MWCC runtime owner header above.

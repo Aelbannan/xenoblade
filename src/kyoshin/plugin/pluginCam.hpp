@@ -22,18 +22,18 @@ union F64Conv {
     f64 d;
 };
 
-extern "C" int select(VMThread* pThread);
+int select(VMThread* pThread);
 int restore(VMThread* pThread);
-extern "C" int setPos(VMThread* pThread);
-extern "C" int setLookat(VMThread* pThread);
-extern "C" int setDir(VMThread* pThread);
+int setPos(VMThread* pThread);
+int setLookat(VMThread* pThread);
+int setDir(VMThread* pThread);
 int setRotX(VMThread* pThread);
 int setRotY(VMThread* pThread);
-extern "C" int setFov(VMThread* pThread);
-extern "C" int setTarget(VMThread* pThread);
+int setFov(VMThread* pThread);
+int setTarget(VMThread* pThread);
 int setPosOfs(VMThread* pThread);
 int setLookatOfs(VMThread* pThread);
-extern "C" int getPos(VMThread* pThread);
+int getPos(VMThread* pThread);
 int getRot(VMThread* pThread);
 int keyBegin(VMThread* pThread);
 int keyEnd(VMThread* pThread);

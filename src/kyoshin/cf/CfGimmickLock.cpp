@@ -93,7 +93,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
     // Inner region (0x8C) was registered with the global manager.
     if (field_74 & 1) {
         if (sEneColiProbe != 0) {
-            Coli_ListRemoveNode(sEneColiProbe, &subA);
+            sEneColiProbe->RemoveNode(&subA);
             field_74 &= ~0x801;
         }
     }
@@ -101,7 +101,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
     // Outer region (0x140) was registered; reset its radius timer.
     if (field_74 & 0x1000) {
         if (sEneColiProbe != 0) {
-            Coli_ListRemoveNode(sEneColiProbe, &subB);
+            sEneColiProbe->RemoveNode(&subB);
         }
         field_74 &= ~0x1000;
         field_1F4 = 2.0f;
@@ -178,7 +178,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                     clearManagerBinding();
                     if ((field_74 & 0x1000) != 0) {
                         if (sEneColiProbe != 0) {
-                            Coli_ListRemoveNode(sEneColiProbe, &subB);
+                            sEneColiProbe->RemoveNode(&subB);
                         }
                         field_74 &= ~0x1000;
                         field_1F4 = 2.0f;
@@ -204,9 +204,9 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 } else if (field_1F8 <= 0) {
                     field_1F8 = 0;
                     player = cf::CfGameManager::getPlayer(0);
-                    f32 f31 = player->mColi.field_0x24[3];
-                    void* target = player->CfObject_getPosVector();
-                    if (ColiCheckMoveRadius(&subA, target, 1, 0, 0.01f + f31) != 0) {
+                    f32 f31 = player->mColi.mExtent.x;
+                    ml::CVec3* target = player->CfObject_getPosVector();
+                    if (subA.CheckMoveRadius(*target, 0.01f + f31, 1, 0) != 0) {
                         if ((field_74 & 0x8) == 0) {
                             CfGimmick_PostGimmickName(field_6A);
                             field_1F8 = 0x3c;
@@ -227,13 +227,13 @@ cleanup:
     // Deactivation path: release the registered regions.
     if ((field_74 & 1) != 0) {
         if (sEneColiProbe != 0) {
-            Coli_ListRemoveNode(sEneColiProbe, &subA);
+            sEneColiProbe->RemoveNode(&subA);
             field_74 &= ~0x801;
         }
     }
     if ((field_74 & 0x1000) != 0) {
         if (sEneColiProbe != 0) {
-            Coli_ListRemoveNode(sEneColiProbe, &subB);
+            sEneColiProbe->RemoveNode(&subB);
         }
         field_74 &= ~0x1000;
         field_1F4 = 2.0f;
@@ -243,7 +243,7 @@ cleanup:
         clearManagerBinding();
         if ((field_74 & 0x1000) != 0) {
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, &subB);
+                sEneColiProbe->RemoveNode(&subB);
             }
             field_74 &= ~0x1000;
             field_1F4 = 2.0f;
@@ -265,7 +265,7 @@ void gimmickLockClearBinding(cf::CfGimmickLock* lock) {
         lock->clearManagerBinding();
         if (lock->field_74 & 0x1000) {
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, &lock->subB);
+                sEneColiProbe->RemoveNode(&lock->subB);
             }
             lock->field_74 &= ~0x1000;
             lock->field_1F4 = 2.0f;
@@ -286,36 +286,36 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
     }
 
     if (mCollider.kind - 3 <= 1) {
-        f32 vec[3];
-        vec[1] = (mCollider.extents[1] - mCollider.extents[2]) * 0.5f;
-        vec[0] = mCollider.extents[0];
-        vec[2] = mCollider.extents[3];
-        ColiSetMoveVecFlagged(&subA, vec);
+        ml::CVec3 vec;
+        vec.y = (mCollider.extents[1] - mCollider.extents[2]) * 0.5f;
+        vec.x = mCollider.extents[0];
+        vec.z = mCollider.extents[3];
+        subA.SetMoveVecFlagged(&vec, flag);
     } else if (mCollider.kind - 1 <= 1) {
-        ColiSetMoveVec2(&subA, flag, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
+        subA.SetMoveVec2(flag, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
     }
 
     if (mCollider.kind - 3 <= 1) {
-        f32 vec[3];
-        vec[1] = ((field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2])) * 0.5f;
-        vec[0] = field_04.x;
-        vec[2] = field_04.z;
-        ColiSetAxisBlockRotInverse(&subA, vec, &field_10);
+        ml::CVec3 vec;
+        vec.y = ((field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2])) * 0.5f;
+        vec.x = field_04.x;
+        vec.z = field_04.z;
+        subA.SetPosRot(&vec, &field_10);
     } else if (mCollider.kind - 1 <= 1) {
-        f32 vec[3];
-        vec[0] = field_04.x;
-        vec[1] = field_04.y + mCollider.extents[2];
-        vec[2] = field_04.z;
-        ColiSetAxisBlockInverse(&subA, vec);
+        ml::CVec3 vec;
+        vec.x = field_04.x;
+        vec.y = field_04.y + mCollider.extents[2];
+        vec.z = field_04.z;
+        subA.SetPos(&vec);
     }
 
-    subA.field_0xb2 = 0x2710;
+    subA.mLevel = 0x2710;
     // Branchy select matching the retail li/beq/li + word store.
     u32 initState = 1;
     if (field_66 & 1) {
         initState = 6;
     }
-    subA.field_0xac = initState;
+    subA.mFilter = initState;
 }
 
 // Rebuild the lock geometry: register the inner region and place it per the
@@ -323,22 +323,22 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
 void cf::CfGimmickLock::Refresh() {
     if ((field_74 & 1) == 0) {
         if (sEneColiProbe != 0) {
-            ColiListAppend(sEneColiProbe, &subA);
+            sEneColiProbe->AppendNode(&subA);
         }
         field_74 |= 1;
         if (mCollider.kind - 3 <= 1) {
             f32 t = (field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2]);
-            f32 vec[3];
-            vec[0] = field_04.x;
-            vec[2] = field_04.z;
-            vec[1] = t * 0.5f;
-            ColiSetAxisBlockRotInverse(&subA, vec, &field_10);
+            ml::CVec3 vec;
+            vec.x = field_04.x;
+            vec.z = field_04.z;
+            vec.y = t * 0.5f;
+            subA.SetPosRot(&vec, &field_10);
         } else if (mCollider.kind - 1 <= 1) {
-            f32 vec[3];
-            vec[0] = field_04.x;
-            vec[1] = field_04.y + mCollider.extents[2];
-            vec[2] = field_04.z;
-            ColiSetAxisBlockInverse(&subA, vec);
+            ml::CVec3 vec;
+            vec.x = field_04.x;
+            vec.y = field_04.y + mCollider.extents[2];
+            vec.z = field_04.z;
+            subA.SetPos(&vec);
         }
     }
 
@@ -348,17 +348,17 @@ void cf::CfGimmickLock::Refresh() {
 
     if ((field_74 & 0x800) != 0) {
         // Closed state: pause the inner timer.
-        subA.field_0xac = 2;
-        subA.field_0xb2 = 0x2710;
+        subA.mFilter = 2;
+        subA.mLevel = 0x2710;
         return;
     }
 
-    subA.field_0xac = 6;
+    subA.mFilter = 6;
     if ((field_74 & 2) == 0) {
-        subA.field_0xb2 = 1;
+        subA.mLevel = 1;
         return;
     }
-    subA.field_0xb2 = 0x2710;
+    subA.mLevel = 0x2710;
 
     // Probe the lock area; on success mark it open and release the outer
     // region if it was registered.
@@ -369,7 +369,7 @@ void cf::CfGimmickLock::Refresh() {
         field_74 |= 0x800;
         if ((field_74 & 0x1000) != 0) {
             if (sEneColiProbe != 0) {
-                Coli_ListRemoveNode(sEneColiProbe, &subB);
+                sEneColiProbe->RemoveNode(&subB);
             }
             field_74 &= ~0x1000;
             field_1F4 = 2.0f;
@@ -386,35 +386,35 @@ void cf::CfGimmickLock::Refresh() {
 
     int flag = (field_66 & 4) != 0 ? 1 : 0;
     if (mCollider.kind - 3 <= 1) {
-        f32 vec[3];
-        vec[0] = mCollider.extents[0];
-        vec[1] = (mCollider.extents[1] - mCollider.extents[2]) * 0.5f;
-        vec[2] = mCollider.extents[3];
-        VEC3Scale((nw4r::math::VEC3*)vec, (const nw4r::math::VEC3*)vec, field_1F4);
-        ColiSetMoveVecFlagged(&subB, vec);
+        ml::CVec3 vec;
+        vec.x = mCollider.extents[0];
+        vec.y = (mCollider.extents[1] - mCollider.extents[2]) * 0.5f;
+        vec.z = mCollider.extents[3];
+        nw4r::math::VEC3Scale(vec, vec, field_1F4);
+        subB.SetMoveVecFlagged(&vec, flag);
 
-        f32 vec2[3];
-        vec2[0] = field_04.x;
-        vec2[1] = ((field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2])) * 0.5f;
-        vec2[2] = field_04.z;
-        ColiSetAxisBlockRotInverse(&subB, vec2, &field_10);
+        ml::CVec3 vec2;
+        vec2.x = field_04.x;
+        vec2.y = ((field_04.y + mCollider.extents[1]) + (field_04.y + mCollider.extents[2])) * 0.5f;
+        vec2.z = field_04.z;
+        subB.SetPosRot(&vec2, &field_10);
     } else if (mCollider.kind - 1 <= 1) {
-        ColiSetMoveVec2(&subB, flag, mCollider.extents[0] * field_1F4,
+        subB.SetMoveVec2(flag, mCollider.extents[0] * field_1F4,
                       field_1F4 * (mCollider.extents[1] - mCollider.extents[2]));
 
-        f32 vec[3];
-        vec[0] = field_04.x;
-        vec[1] = field_04.y + mCollider.extents[2];
-        vec[2] = field_04.z;
-        ColiSetAxisBlockInverse(&subB, vec);
+        ml::CVec3 vec;
+        vec.x = field_04.x;
+        vec.y = field_04.y + mCollider.extents[2];
+        vec.z = field_04.z;
+        subB.SetPos(&vec);
     }
 
-    subB.field_0xb2 = 1;
-    subB.field_0xac = 2;
+    subB.mLevel = 1;
+    subB.mFilter = 2;
     if ((field_74 & 0x1000) == 0) {
         field_74 |= 0x1000;
         if (sEneColiProbe != 0) {
-            ColiListAppend(sEneColiProbe, &subB);
+            sEneColiProbe->AppendNode(&subB);
         }
     }
 }

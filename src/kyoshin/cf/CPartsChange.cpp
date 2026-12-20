@@ -1203,7 +1203,7 @@ cf::CPartsChangeWorkSlot* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4
                     CfPartyInfo info;
                     info.InitRecord(copyVec3f(&pos, ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
                                     level, ((CfObjectPcExt*)ene)->GetField45C6(), scale,
-                                    *(f32*)ene->GetField60C()->GetField30() + *(f32*)ene->GetField60C()->GetField30());
+                                    ene->getColi()->GetExtent()->x + ene->getColi()->GetExtent()->x);
                     if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
                         info.SetField2D(0);
                     }                    noopAnimVec3(&out);
@@ -1304,9 +1304,9 @@ void CfObjectPcExt::SetField45C8(u16 val) { reinterpret_cast<CfObjectPcTailView*
 
 u16 CfObjectPcExt::GetField45C6() { return reinterpret_cast<CfObjectPcTailView*>(this)->field_45C6; }
 
-void* CColiNode804B09C8::GetField30() { return &field_0x24[3]; }
+ml::CVec3* CColiNode::GetExtent() { return &mExtent; }
 
-CColiNode804B09C8* cf::CfObjectMove::GetField60C() { return &mColi; }
+CColiNode* cf::CfObjectMove::getColi() { return &mColi; }
 
 void CfPartyInfo::SetField2D(u8 val) { field_2D = val; }
 
@@ -1652,7 +1652,7 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 pos.set(*ene->CfObject_getPosVector());
                 CfPartyInfo info;
                 info.InitRecord(&pos, ene->CfObject_getMoveHeadAngle(), level, kind, scale,
-                                ene->mColi.field_0x24[3] + ene->mColi.field_0x24[3]);
+                                ene->mColi.mExtent.x + ene->mColi.mExtent.x);
                 if (ene->unk64 & 0x08000000) {
                     info.field_2D = 0;
                 }

@@ -60,15 +60,12 @@ public:
 
 // CfRes_getInstPtr170: return the manager's +0x170 region (entry-table base) if
 // the CfRes manager exists (CfRes.cpp).
-char* CfRes_getInstPtr170();
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
 CScn* CfRes_getScene();
 // (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
 void CfObjectMove_setRegionAttached(void* parent, int flag);
-struct CColiNode804B09C8;
-extern "C" void ColiNodeSetWord0Rebuild(CColiNode804B09C8* node, u8* handle);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 

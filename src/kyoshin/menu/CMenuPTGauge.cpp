@@ -38,13 +38,8 @@
 // Batch 2026-07-14l: menu-ptgauge-init owns Init exclusively.
 // CLEANUP: renamed all unk fields to descriptive names.
 
-extern "C" {
-extern u32 gmPauseFlags; // Secondary mode bitfield (bit 21/IBM bit 10 = realtime event busy)
+#include "kyoshin/cf/CfGameManagerData.hpp" // gmPauseFlags (bit 21 = realtime event busy)
 extern char lbl_eu_805039C8[]; // String table base; offsets used for layout/animation/pane names
-
-// Unmangled retail names (distinct from C++-mangled decls in code_80135FDC.hpp).
-// Layout/anim helpers: declared extern "C" where the retail symbol is unmangled.
-}
 
 extern void playUISound(u32);
 

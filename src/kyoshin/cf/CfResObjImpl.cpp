@@ -2,6 +2,7 @@
 // family (siblings: CfResTboxImpl / CfResPcImpl / CfResReloadImpl).
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
 #include <string.h>
 
 #include "kyoshin/cf/CfResObjImpl.hpp"
@@ -75,7 +76,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     cf::CfObjectMove* parent = this->field_00;
     parent->field_0x94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
-    ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr170();
+    ResInfoEntry* entry = CfRes_getInstPtr170();
     int ok = 1;
     if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
     if (!ok) return;
@@ -115,10 +116,10 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     u32 handle = this->ResObj_GetWork_CCBC(1);
     u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {
-        ColiNodeSetWord0Rebuild(&this->field_00->mColi, obj);
+        this->field_00->mColi.SetTarget((CColiProcTarget*)obj);
         CfObjectMove_setRegionAttached(this->field_00, 1);
-        this->field_00->mColi.field_0xac = 2;
-        this->field_00->mColi.field_0xa8 |= 0x800;
+        this->field_00->mColi.mFilter = 2;
+        this->field_00->mColi.mFlags |= 0x800;
     }
     if (this->field_00->mSubObj38 != 0) {
         this->field_00->mSubObj38->pushEventId();

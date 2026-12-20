@@ -12,10 +12,11 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <nw4r/math.h>
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/MemManager.hpp"
 
-struct CColiQueryNode;
+class CColiNode;
 class CTaskColiManager;
 class CProcess;
 class CScn;
@@ -51,11 +52,15 @@ public:
 
     static CTaskColiManager* create(CProcess* parent, CScn* scene, CView* view);
 
+    // Node list maintenance: append the node at the tail / unlink it.
+    void AppendNode(CColiNode* node);
+    void RemoveNode(CColiNode* node);
+
     // create() stores the scene/view arguments at 0x54/0x58, zeroes the
     // six-word AABB at 0x60..0x6F, then clears the walk flag.
     CScn* mpScene;              //0x54
     CView* mpView;              //0x58
-    CColiQueryNode* mHead;      //0x5C
+    CColiNode* mHead;      //0x5C
     f32 mAabbMin[3];            //0x60
     f32 mAabbMax[3];            //0x6C
     u32 mFlags;                 //0x78
@@ -64,5 +69,5 @@ public:
 
 // Segment query against the manager's node list: returns non-zero on a hit and
 // leaves the hit box in mAabbMin/mAabbMax.
-extern "C" int ColiQuerySegment(CTaskColiManager* manager, const Vec* a, const Vec* b,
+extern "C" int ColiQuerySegment(CTaskColiManager* manager, const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
                                 u32 filter, int isFirst);

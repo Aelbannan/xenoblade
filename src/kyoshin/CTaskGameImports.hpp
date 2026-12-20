@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/code_800B06A4Api.hpp"
 
 // CTaskGame TU-private imports: retail flat-name callees, .data/.sdata labels and
 // layout views used by CTaskGame.cpp. The class itself is in kyoshin/CTaskGame.hpp.
@@ -122,7 +123,6 @@ extern u32 sErrMesWinActiveFlag;
 class CTaskGameEff;
 CTaskGameEff* getEffectTask();
 void noopGameEffTask();
-extern "C" void teardownGameMgr(void* obj);
 // Object-factory singleton accessor (C++ linkage -> retail getInstance__Fv).
 class UnkClass_805764CC;
 extern UnkClass_805764CC* getInstance();
@@ -281,7 +281,6 @@ CScn* CfRes_setScene(CScn* scene);
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
-void __dt__8047BFA8();
 void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
 extern char* sTaskGameSceneName;

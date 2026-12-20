@@ -210,8 +210,8 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     mManager->unkA0->releaseHandle();
     mManager->mMapObjList->freeSlots();
     cf::CfBdat::resetMapBdatFileDataPointers();
-    ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr170();
-    CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_0x2C, (CfResCleanupEntry*)entry);
+    ResInfoEntry* entry = CfRes_getInstPtr170();
+    entry->field_0x2C->cancelPendingRead(entry);
     cf::CfGameManager::loadPartyResources(1);
     mManager->syncGameTime(arg2, (u16)arg3);
     mManager->clearPartyMaskFlag();

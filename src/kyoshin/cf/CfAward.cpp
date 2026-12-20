@@ -169,106 +169,38 @@ s32 countCollepedia() {
     return count;
 }
 
-// Check if a value is within the valid range.
-// Returns 0 for specific values that are excluded, 1 otherwise.
-// Binary-search dispatch tree; transcribed 1:1 from retail.
+// Collepedia ids are 0..299 minus sixteen unused slots. Retail's compare
+// tree has a node for every boundary of 0..0x12B (the valid runs are case
+// labels sharing the trailing return; the default body comes first), so the
+// switch lists the valid ids as ranges (an explicit list of every label
+// compiles identically).
 int isCollepediaId(int v) {
-    if (v == 0x8B)
-        goto L_8029434C;
-    if (v >= 0x8B)
-        goto L_802942C4;
-    if (v == 0x13)
-        goto L_8029432C;
-    if (v >= 0x13)
-        goto L_802942A0;
-    if (v == 0x10)
-        goto L_80294314;
-    if (v >= 0x10)
-        goto L_80294294;
-    if (v >= 0xF)
-        goto L_8029430C;
-    if (v >= 0x0)
-        goto L_8029438C;
-    goto L_80294304;
-
-L_80294294:
-    if (v >= 0x12)
-        goto L_80294324;
-    goto L_8029431C;
-
-L_802942A0:
-    if (v == 0x6E)
-        goto L_8029433C;
-    if (v >= 0x6E)
-        goto L_802942B8;
-    if (v >= 0x6D)
-        goto L_80294334;
-    goto L_8029438C;
-
-L_802942B8:
-    if (v >= 0x70)
-        goto L_8029438C;
-    goto L_80294344;
-
-L_802942C4:
-    if (v == 0xE5)
-        goto L_80294374;
-    if (v >= 0xE5)
-        goto L_802942EC;
-    if (v == 0xE3)
-        goto L_80294364;
-    if (v >= 0xE3)
-        goto L_8029436C;
-    if (v == 0x8D)
-        goto L_8029435C;
-    if (v >= 0x8D)
-        goto L_8029438C;
-    goto L_80294354;
-
-L_802942EC:
-    if (v == 0xE7)
-        goto L_80294384;
-    if (v < 0xE7)
-        goto L_8029437C;
-    if (v >= 0x12C)
-        goto L_80294304;
-    goto L_8029438C;
-
-L_80294304:
-    return 0;
-L_8029430C:
-    return 0;
-L_80294314:
-    return 0;
-L_8029431C:
-    return 0;
-L_80294324:
-    return 0;
-L_8029432C:
-    return 0;
-L_80294334:
-    return 0;
-L_8029433C:
-    return 0;
-L_80294344:
-    return 0;
-L_8029434C:
-    return 0;
-L_80294354:
-    return 0;
-L_8029435C:
-    return 0;
-L_80294364:
-    return 0;
-L_8029436C:
-    return 0;
-L_80294374:
-    return 0;
-L_8029437C:
-    return 0;
-L_80294384:
-    return 0;
-L_8029438C:
+    switch (v) {
+    default:
+        return 0;
+    case 0xF: return 0;
+    case 0x10: return 0;
+    case 0x11: return 0;
+    case 0x12: return 0;
+    case 0x13: return 0;
+    case 0x6D: return 0;
+    case 0x6E: return 0;
+    case 0x6F: return 0;
+    case 0x8B: return 0;
+    case 0x8C: return 0;
+    case 0x8D: return 0;
+    case 0xE3: return 0;
+    case 0xE4: return 0;
+    case 0xE5: return 0;
+    case 0xE6: return 0;
+    case 0xE7: return 0;
+    case 0x0 ... 0xE:
+    case 0x14 ... 0x6C:
+    case 0x70 ... 0x8A:
+    case 0x8E ... 0xE2:
+    case 0xE8 ... 0x12B:
+        break;
+    }
     return 1;
 }
 

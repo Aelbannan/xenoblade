@@ -285,7 +285,7 @@ int countActiveSlots() {
 // Fetch the schedule holder for a slot: id 0 for the non-negative selector,
 // or the id looked up in the wstring table for negative selectors. When a
 // positive amount is given and a schedule is attached, drive its fixed
-// timestep via schedSetStepIntervals.
+// timestep via SetStepIntervals.
 CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
     CfObjectEff* result;
     if (sel >= 0) {
@@ -296,7 +296,7 @@ CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
         result = (CfObjectEff*)mField0C->CfObjectMove_loadResourceById(sEffectResIds[tblIdx]);
     }
     if (amount > 0 && result != NULL && result->mChildEff != NULL) {
-        schedSetStepIntervals(result->mChildEff, (f32)amount, 1.0f);
+        result->mChildEff->SetStepIntervals((f32)amount, 1.0f);
     }
     return result;
 }

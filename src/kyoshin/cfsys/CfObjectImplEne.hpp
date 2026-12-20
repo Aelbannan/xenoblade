@@ -18,14 +18,9 @@
 extern "C" {
 void attachOwner(void* self, void* owner);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-void schedClearFlag15Update(CSchedule* self);
-void schedAttachChildSlot(CSchedule* self, CScheduleChild* child);
-void schedDetachChildSlot(CSchedule* self, CScheduleChild* child);
 
-void* CfRes_findEntryById(void* self, u32 id);
 extern u32 gEffectSystem[];
 extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
-void schedReleaseAllItems(CSchedule* self);
 
 // TU-local view of CREvtEffect.hpp's CEffectInst (only fields touched here).
 // Copied verbatim for layout; CREvtEffect.hpp itself is not includable here
@@ -48,7 +43,6 @@ struct CEffectInst {
     /* 0x5C */ s32 mMode;
 };
 }
-void* CfRes_getInstPtr224();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // C++-mangled imports (declared so MWCC emits the retail mangled names).

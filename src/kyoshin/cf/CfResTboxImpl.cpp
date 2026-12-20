@@ -2,6 +2,7 @@
 // Resource textbox implementation.
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
 #include "kyoshin/cf/CfResTboxImpl.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
@@ -46,7 +47,7 @@ void CfResTboxImpl::ResTbox_OpenResource() {
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
-    ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr29C();
+    ResInfoEntry* entry = CfRes_getInstPtr29C();
     int ok = 1;
     if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
     if (!ok) return;

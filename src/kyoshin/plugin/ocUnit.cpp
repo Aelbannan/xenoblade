@@ -17,6 +17,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include <string.h>
 
 // .sdata2 pool plant: MWCC's implicit int->double conversion magic
 // (2^52 + 2^31). With this planted under its retail name AND the other
@@ -26,18 +28,13 @@
 
 // Fake vtables removed
 
-// C-linkage retail symbols referenced by the plugin functions below.
-extern "C" {
-    extern u32 gmPauseFlags;
-    extern u16 gmGlobalFlag42;
-    extern u16 gmGlobalFlag44;
-    extern char lbl_eu_804FA74C[];
+// CfGameManager.cpp .sbss area-id words (no owner header declares them).
+extern u16 gmGlobalFlag42;
+extern u16 gmGlobalFlag44;
+extern char lbl_eu_804FA74C[];
 
-    void CollObjStoreResIdRaw(void* obj, u16 param);
-    int strcmp(const char* s1, const char* s2);
-    void* memset(void* ptr, int val, u32 size);
-
-}
+// CfObjectColl.cpp C symbol (no owner header declaration).
+extern "C" void CollObjStoreResIdRaw(void* obj, u16 param);
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // Checks whether the current OC context object can start a battle/talk

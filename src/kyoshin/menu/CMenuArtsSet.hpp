@@ -502,6 +502,35 @@ public:
     u32 CMenuArtsSet_isArtsInfoActive();
     void CMenuArtsSet_setArmedFlag(u8 val);
     u32 CMenuArtsSet_isSlotWindowEmpty();
+    // Menu driver / state-machine helpers (defined in code_80231950.cpp).
+    int CMenuArtsSet_isListBusy();
+    void CMenuArtsSet_confirmLockedArt();
+    void CMenuArtsSet_completeLayoutIn();
+    void CMenuArtsSet_resetSubList();
+    void CMenuArtsSet_completeLayoutOut();
+    void CMenuArtsSet_teardown();
+    int CMenuArtsSet_isBusy();
+    void CMenuArtsSet_selectPrevChar();
+    void artsStepAhead();
+    void artsDriveMenu();
+    void CMenuArtsSet_advanceIdle();
+    void CMenuArtsSet_beginClose();
+    void CMenuArtsSet_cursorUp();
+    void CMenuArtsSet_cursorDown();
+    void CMenuArtsSet_slotCursorUp();
+    void CMenuArtsSet_slotCursorDown();
+    void CMenuArtsSet_confirmSelect();
+    int CMenuArtsSet_isWindowBusy();
+    void CArtsList_startLoad();
+    int CArtsList_isReady();
+    void CMenuArtsSet_draw(nw4r::lyt::DrawInfo* info);
+    void CMenuArtsSet_beginOpen();
+    u32 CMenuArtsSet_getHelpMode();
+    void CMenuArtsSet_refreshArtsInfo();
+    void CMenuArtsSet_enterInteract();
+    void CMenuArtsSet_returnFromInfo();
+    void CMenuArtsSet_armSysWin();
+    void artsStepState();
 
     UnkClass_8045F564 mMemRegion;   // 0x04 (0x10 bytes)
     CFileHandle* field_0x14;        // 0x14  file handle
@@ -557,10 +586,6 @@ public:
 namespace nw4r { namespace lyt { class DrawInfo; } }
 void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self);
 void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32 sub, u32 off);
-void CArtsList_startLoad(CArtsList* self);
-int CArtsList_isReady(CArtsList* self);
-void CMenuArtsSet_draw(CArtsList* self, nw4r::lyt::DrawInfo* info);
-void CMenuArtsSet_beginOpen(CArtsList* self);
 
 // ---- imports folded from the former CMenuArtsSetImports.hpp ----
 // Unit-private import declarations and helper views split out of
@@ -683,19 +708,15 @@ u16 artsGetRowPct(SArts322BC* self, int key);
 void ArtsTable_bumpUsage(SArts322BC* self, int key);
 void ArtsTableCursor_refresh(SArts327B0* self);
 void artsRenderRow(SArts327B0* self);
-int CMenuArtsSet_isListBusy(CArtsList* self);
 int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
 int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
-u32 CMenuArtsSet_getHelpMode(CArtsList* self);
 
 // Locked-entry refresh driven by artsDriveMenu when the 0x168 mode is 4.
-void CMenuArtsSet_confirmLockedArt(CArtsList* self);
 // CSysWin active/advance helpers (defined in CSysWin.cpp; C symbols).
 // CSysWin draw (defined in CSysWin.cpp; C-linkage retail name).
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
 // Drive/refresh helper (same TU, defined below; C-name for reloc parity).
-void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
 
 // Scroll-bar scroll-out request (CMenuArtsSet_completeLayoutOut state-4 tail).
 // Scroll-bar scroll-in with a 3-float init vector, and the tick that
@@ -709,16 +730,11 @@ void ArtsTableLayout_runTwinLayoutIn(SArts31648* self);
 void ArtsLayout_runLayoutOut(SArts31480* self);
 void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
 void ArtsTableLayout_advancePhases(SArts306F0* obj148);
-void CMenuArtsSet_completeLayoutIn(CArtsList* self);
-void CMenuArtsSet_resetSubList(CArtsList* self);
 // Arts-table row-check (defined in this TU): returns 1 when the row for key
 // (-1 = current cursor row) has state byte 4 with a clear +8 flag, or state
 // byte 7 with a clear +9 flag.
 int ArtsTable_isRowSelectable(SArts322BC* self, int key);
-void CMenuArtsSet_completeLayoutOut(CArtsList* self);
-void CMenuArtsSet_enterInteract(CArtsList* self);
 void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
-void CMenuArtsSet_returnFromInfo(CArtsList* self);
 // CMenuArtsSet sub-object release (CMenuArtsSet_teardown).
 void ArtsLayoutPair_releaseSlots(SArts3066C* self);
 // SArtsSub8022FA58 cursor-store helper (CMenuArtsSet_completeLayoutOut). Same-TU definition;
@@ -732,7 +748,6 @@ void ArtsTableLayout_release(SArts3066C* self);
 // code_80231950.cpp).
 void ArtsCharList_build(SArtsSub8022FA58* self);
 void ArtsTable_pageUp(SArts322BC* self);
-void CMenuArtsSet_teardown(CArtsList* self);
 void ArtsLayout_runLayoutIn(SArts3150C* self);
 
 // code_80135FDC helpers (retail C symbols; local decls because
@@ -805,19 +820,6 @@ extern "C" int sprintf(char*, const char*, ...);
 // Party-change notice gate (CUICfManager.cpp).
 u32 MenuTutorialIsCreated();
 // Dispatch helpers (defined in code_80231950.cpp).
-int CMenuArtsSet_isBusy(CArtsList* self);
-void CMenuArtsSet_armSysWin(CArtsList* self);
-void CMenuArtsSet_selectPrevChar(CArtsList* self);
-void artsStepAhead(CArtsList* self);
-void artsDriveMenu(CArtsList* self);
-void CMenuArtsSet_advanceIdle(CArtsList* self);
-void CMenuArtsSet_beginClose(CArtsList* self);
-void CMenuArtsSet_cursorUp(CArtsList* self);
-void CMenuArtsSet_cursorDown(CArtsList* self);
-void CMenuArtsSet_slotCursorUp(CArtsList* self);
-void CMenuArtsSet_slotCursorDown(CArtsList* self);
-void CMenuArtsSet_confirmSelect(CArtsList* self);
-int CMenuArtsSet_isWindowBusy(CArtsList* self);
 // Scene/fade helpers (imports).
 #include "kyoshin/CArtsInfo.hpp" // ArtsInfo_SetReadyFlag
 // Title/help bar close + mode-set (CTitleAHelp.cpp; free C symbols - the
@@ -837,8 +839,6 @@ int CMenuArtsSet_isWindowBusy(CArtsList* self);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
 void artsMenuInput(CMenuArtsSet* menu);
-void artsStepState(CArtsList* self);
-void CMenuArtsSet_teardown(CArtsList* self);
 extern const float lbl_eu_8066863C;     // 0x364 timer increment (.sdata2)
 extern const float lbl_eu_80668640;
 extern const float lbl_eu_8066865C;     // arts-list gauge scale (.sdata2)

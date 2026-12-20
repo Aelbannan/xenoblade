@@ -20,13 +20,6 @@
 // C-linkage retail import (declared at global scope so MWCC emits the name
 // unmangled; the definition lives in the sibling coli unit).
 extern "C" void ColiTranslatePoints(void* self);
-// Segment-query helpers imported from the sibling coli unit (stubs there).
-extern "C" void ColiInitPointSpec(void*, const void*, int);
-extern "C" void ColiCopyPointPair(void*, const void*);
-extern "C" int ColiQueryNodePoint(const void*, const void*, const void*);
-extern "C" void ColiInitPointRadius(void*, const Vec*, void*, f32);
-extern "C" void ColiMakeAabbRadius(void*, const Vec*, f32);
-extern "C" int ColiProcessSegmentPair(const CColiQueryNode*, const void*, int);
 
 
 // Model resource holder: nw4r ResMdl handle at +0x146C (node-table source).
@@ -324,7 +317,7 @@ struct CColiMgr {
 
 // Full node (ColiXformRigid): world matrix, inverse world matrix, a local
 // vector at +0x64 and a scalar bounds radius at +0x70.
-struct CColiNode {
+struct CColiXformShape {
     CColiHead hd; //0x0
     Mtx mtxW;     //0x4
     Mtx invW;     //0x34
@@ -361,7 +354,7 @@ extern "C" void Coli_FindNodeByName(CColiHead*, const char*, const CModelRes*);
 extern "C" void ColiSetSphereMtx(CColiSphereOb*, const CColiMgr*, const Vec*);
 extern "C" void ColiUpdateMtxNode(CColiMtxNode*, const CColiMgr*,
                               const CColiSphereOb*);
-extern "C" void ColiXformRigid(CColiNode*, const CColiMgr*, const CColiRigid*);
+extern "C" void ColiXformRigid(CColiXformShape*, const CColiMgr*, const CColiRigid*);
 
 // ---------------------------------------------------------------------------
 // Coli_FindNodeByName: scan the model's node table for the node named `name` and
@@ -563,7 +556,7 @@ extern "C" void Coli_ShiftMtxHist(CColiHead* hd, CColiMtxOut* dst, CColiMgr* mgr
 extern "C" void ColiUpdateCapsule(CColiCapsuleNode*, const CColiMgr*,
                               const CColiRigid*);
 extern "C" void ColiSetCapsulePos(CColiCapsuleNode*, const CColiMgr*, const Vec*);
-extern "C" void ColiXformFixed(const CColiNode*, const CColiMgr*,
+extern "C" void ColiXformFixed(const CColiXformShape*, const CColiMgr*,
                               const CColiPosVec*);
 
 // ---------------------------------------------------------------------------
@@ -651,7 +644,7 @@ void ColiUpdateCapsule(CColiCapsuleNode* self, const CColiMgr* mgr,
 // ellipsoid-ish half-extent into the shared Qx/Hx globals, and fold them
 // into the global AABB.
 // ---------------------------------------------------------------------------
-void ColiXformFixed(const CColiNode* unused, const CColiMgr* mgr,
+void ColiXformFixed(const CColiXformShape* unused, const CColiMgr* mgr,
                    const CColiPosVec* other) {
     const s16 idx = g_coliNodeIndex;
     const f32 (*src)[4] = mgr->mesh->boneTable[idx];
@@ -711,7 +704,7 @@ void Coli_ExpandGlobalBox() {
 // ColiXformRigid: transform a rigid reference node into self space, invert,
 // then expand the global AABB using the transformed position and magnitude.
 // ---------------------------------------------------------------------------
-void ColiXformRigid(CColiNode* self, const CColiMgr* mgr, const CColiRigid* other) {
+void ColiXformRigid(CColiXformShape* self, const CColiMgr* mgr, const CColiRigid* other) {
     const f32 (*src)[4];
     if (self->hd.flags & 2) {
         src = mgr->mesh->rootMtx;

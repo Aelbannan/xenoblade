@@ -47,7 +47,7 @@ void CColiWork::InitTriple(CColiProcTarget* target, u32 a) {
     this->field_0xC = 0;
 }
 
-void CColiWork::InitQuad(CColiProcTarget* target, u32 a, u32 b) {
+void CColiWork::InitQuad(CColiProcTarget* target, u32 a, u8* b) {
     this->field_0x0 = target;
     this->field_0x4 = a;
     this->field_0x8 = b;
@@ -202,7 +202,7 @@ static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
 // Sibling helpers (defined in the code_804A6C60 unit).
 extern "C" void ColiRegisterSubObjects(CColiObjDispatch* obj, const CColiSpecHead* spec);
 extern "C" u32 ColiSetDispatchIndex(CColiObjDispatch* obj, u32 val);
-extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u32 val);
+extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u8* shape);
 
 // Instance record head at the start of one work-buffer entry
 // CColiHead: signed bone index + flag halfword). The matrix handlers take the

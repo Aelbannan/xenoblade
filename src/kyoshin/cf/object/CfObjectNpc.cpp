@@ -64,8 +64,8 @@ int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
     mFlags68 |= 0x100000;
     ((cf::CfObjectMove*)this)->setModelDisplayFlag(1);
     CfObjectMove_setRegionAttached(this, 1);
-    ColiSetMoveVec2(&mColi, 0, 0.6f, 1.8f);
-    mColi.field_0xb2 = 0x15E;
+    mColi.SetMoveVec2(0, 0.6f, 1.8f);
+    mColi.mLevel = 0x15E;
     return 1;
 }
 

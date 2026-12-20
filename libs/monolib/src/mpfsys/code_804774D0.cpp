@@ -23,15 +23,6 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// mpfsys render-state globals (SDA-relative linker symbols). Plain
-// global-scope externs - MWCC does not mangle global-scope variable names,
-// so they emit the exact retail lbl_eu_* symbols without extern "C".
-extern u8* sDispListPtrTableBase;
-extern s32 MpfTevSetupState;
-extern s16 MpfBoundTextureIndex;
-extern s16 MpfGfxMode;
-extern s16 MpfFogIndex;
-extern u32 MpfTevZModeFlags;
 // Ambient-color / key-color globals used by func_80474E24/E68/74DAC. The
 // effective compiled header (libs/monolib/include/...) does not declare
 // these, so they are declared here like the other lbl_* externs in this file.
@@ -39,23 +30,13 @@ extern GXColor sMpfAmbientColor0;
 extern GXColor sMpfAmbientColor1;
 extern GXColor sMpfKeyColor;
 extern u32 MpfTevEntryTable;
-extern u16* sBillboardTexCoordTable;
 
-// Embedded-subobject pointer cache (written by initMpfDrawBuffer in
-// code_8047BB54.cpp); func_80471FCC registers `this` here.
-extern void* sMpfsysDrawState;
 
 // Per-view render state shared by the layer draw path. MpfMapResFile holds
 // the active map ResFile handle table (indexed by texture slot),
 // sBillboardCornerTable the per-view display-list offset table (12-byte entries),
 // and sMpfProbeRefVec3 the scratch camera block used by pushLayerDraw.
-extern void* sMpfDrawDataBase;
-extern u32* sMpfDispListBitMaskTable;
 extern u32 sLastBillDrawData;
-extern f32 sBillboardProbeScaleA;
-extern u32 sBillboardProbeScaleB;
-// Active map ResFile handle (single 4-byte sbss object).
-extern void* MpfMapResFile;
 extern u8 sMpfProbeRefVec3[];
 extern ml::CMat34 sMpfIdentityMatrix; // identity matrix (defined at the bottom of this TU)
 
@@ -117,7 +98,7 @@ static const GXColor sMpfWhiteColor = {0xFF, 0xFF, 0xFF, 0xFF};
 void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
     // Resolve the active map's texture dictionary entry.
     nw4r::g3d::ResTex tex =
-        ((nw4r::g3d::ResFile*)MpfMapResFile)->GetResTex(texIndex);
+        MpfMapResFile->GetResTex(texIndex);
     if (tex.ptr() == NULL) {
         nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName, sNw4rPanicFileStr,
                         sMpfRefTag0);
@@ -239,7 +220,7 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
     // The cached-index store above may alias the entry table, so the count
     // is re-read from the table rather than merged with the offset load.
     MpfsysTevItem* items =
-        (MpfsysTevItem*)((u8*)sMpfDrawDataBase +
+        (MpfsysTevItem*)(sMpfDrawDataBase +
                          ((MpfsysTevEntry*)&MpfTevEntryTable)[index].ofs);
     u32 count = ((MpfsysTevEntry*)&MpfTevEntryTable)[index].count;
     if (MpfTevSetupState != 1) {
@@ -337,7 +318,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
 
     GXSetCurrentMtx(0);
     GXLoadPosMtxImm(cam->inv.m, 0);
-    sMpfDrawDataBase = self;
+    sMpfDrawDataBase = (u8*)self;
 
     f32 lenSq2 = axis->x * axis->x + axis->y * axis->y +
                  axis->z * axis->z;
@@ -353,7 +334,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     // the call, ahead of GXClearVtxDesc (retail schedule).
     f32 halfFov = 0.5f * (fovScale * ml::deg2rad);
     f32 t = (f32)tan(0.024543693f * (40.743664f * halfFov));
-    *(f32*)&sBillboardProbeScaleB = 2.0f * t;
+    sBillboardProbeScaleB = 2.0f * t;
 
     GXClearVtxDesc();
     GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
@@ -404,7 +385,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     GXInitLightColor(&lightObj, keyColor);
     GXLoadLightObjImm(&lightObj, GX_LIGHT1);
 
-    ((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerColors(
+    sMpfsysDrawState->getLayerColors(
         &sMpfAmbientColor0, &sMpfAmbientColor1);
 
     GXColor ambColor = sMpfAmbientColor0;
@@ -574,8 +555,8 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
     sBillboardProbeScaleA = 1.0f / lenSq2;
     f32 t = (f32)tan(tanArg);
 
-    sMpfDrawDataBase = this;
-    *(f32*)&sBillboardProbeScaleB = 2.0f * t;
+    sMpfDrawDataBase = (u8*)this;
+    sBillboardProbeScaleB = 2.0f * t;
 
     // Refresh the display-list pointer table via the two-level offset chase:
     // field_0x24 points at a header whose entries are offsets from the object
@@ -585,7 +566,7 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
         (MpfsysDlHead*)(obj + ((MpfsysDrawSrc*)obj)->field_0x24);
     sBillboardCornerTable = (Vec*)(obj + head->field_0x0);
     sBillboardTexCoordTable = (u16*)(obj + head->field_0xC);
-    sMpfDispListBitMaskTable = ((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->mFlags;
+    sMpfDispListBitMaskTable = sMpfsysDrawState->mFlags;
 }
 
 void mpfsys::UnkClass_80471EC8::setupGfxMode0() {
@@ -805,7 +786,7 @@ void mpfsys::UnkClass_80471EC8::loadLayerMatrix(int idx, s32 layerIdx,
     PSMTXConcat(sMpfIdentityMatrix.m, m, out);
     GXLoadPosMtxImm(out, 3);
     if (layerIdx != 0) {
-        mpfsys::UnkClass_80471EC8* inst = (mpfsys::UnkClass_80471EC8*)sMpfsysDrawState;
+        mpfsys::UnkClass_80471EC8* inst = sMpfsysDrawState;
         u8* ent = (u8*)inst->getLayerRecord(layerSel);
         ent += (((u32)idx + layerIdx) & MpfBillboardIndexMask) * 0xB4;
         PSMTXConcat(m, *(Mtx*)(ent + 0x84), out);
@@ -938,5 +919,5 @@ MPFDrawCfg* MpfDrawWalkConfig;
 GXColor sMpfAmbientColor0; // name-guess: first GXColor output of getLayerColors, pushed by resetAmbient
 GXColor sMpfAmbientColor1; // name-guess: second GXColor output of getLayerColors, pushed by applyAmbient
 f32 sBillboardProbeScaleA;
-u32 sBillboardProbeScaleB;
+f32 sBillboardProbeScaleB;
 

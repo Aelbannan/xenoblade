@@ -40,7 +40,6 @@ static const s8 sCharEffTypeAction[0x30] = {
 // Default target used when registerSlot is given none.
 extern cf::CfObjectModel* sDefaultCfObjectModel;
 
-extern "C" void schedSetStepIntervals(CSchedule* sched, f32 interval, f32 scale);
 
 int CharEffIsTimeNot4(cf::CCharEffect* effect);
 int CharEffIsTime4(cf::CCharEffect* effect);
@@ -395,7 +394,7 @@ void CCharEffect::updateSlot(u32 idx) {
                 eff->CfObject_pushRefreshValue(mManager->CfObject_getMoveSpeedRate());
                 eff->mFieldB0 = reinterpret_cast<IObjectInfo*>(this);
                 if (mIntervals[idx] != 0 && eff->mChildEff != NULL) {
-                    schedSetStepIntervals(eff->mChildEff, (f32)mIntervals[idx], 1.0f);
+                    eff->mChildEff->SetStepIntervals((f32)mIntervals[idx], 1.0f);
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;

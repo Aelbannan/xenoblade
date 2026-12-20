@@ -26,19 +26,6 @@
 
 // ---- Declarations private to this unit (C-style imports). ----
 
-// C-linkage imports (retail-unmangled symbols: US strips the member
-// manglings for the func_ helpers, and the CfGameManager statics carry their
-// C++ mangling inside the identifier). Declared extern "C" so MWCC emits the
-// retail reloc names verbatim (same scheme as CfTFile.hpp / code_800A75FC.hpp).
-extern "C" {
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-
-
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_SetupRegion_3A24: CBgTex member (kyoshin/CBgTex.hpp)
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-}
 
 // CInfoCf vtable (retail .data:0x805309B0), the UI-state singleton pointer
 // (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor), and the
@@ -46,14 +33,12 @@ extern "C" {
 
 // Title/help name-string base used by CMenuItem::Init (retail rodata).
 
-// Render-gate mode bitfield (.sbss; bit 21 = busy), shared with the other
-// menu-screen TUs.
-extern u32 gmPauseFlags;
+// Render-gate mode bitfield gmPauseFlags (.sbss; bit 21 = busy).
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Menu/task-flow imports previously pulled in via CSkipTimer.hpp (that header
 // carries a conflicting __ct__7CSysWinFUc declaration, so they are declared here).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
+#include "kyoshin/CArtsInfo.hpp" // ArtsInfo_SetReadyFlag
 extern void playUISound(u32);
 
 

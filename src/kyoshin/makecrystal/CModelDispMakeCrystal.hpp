@@ -8,6 +8,7 @@ class CScnItemModel;
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "monolib/math/CVec3.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/core/CSchedule.hpp"
 
@@ -98,13 +99,6 @@ struct CMCryVec3 {
 };
 
 
-// Per-crystal param slot (stride 0x3c); +0x2c holds a cf::IResInfo.
-struct CMCCryParamSlot {
-    u8 _00[0x2c];
-    cf::IResInfo* field_2c;            // +0x2c
-    u8 _30[0x3c - 0x30];
-};
-
 // Crystal display sub-object (per 0x5cc slot, embedded at +0x44).
 // Real class: retail constructs the two slots with __construct_array
 // (element ctor MakeCrystal_InitSlotArray @0x8021E348, element dtor
@@ -117,19 +111,11 @@ struct CMCrystalDispSub {
     CScnItemModel* field_00;   // +0x00 built display model (CScn::loadModel)
     CScnItemAnim* field_04;    // +0x04 anim item (initMcaFile result)
     cf::CActParamAnimGame mAnim; // +0x08 inline act-param anim object (ends 0x544)
-    u32 mCrystalVals[6];       // +0x544
-    u8 _55c[0x5a0 - 0x55c];
-    u32 field_5a0;             // +0x5a0 file handle
-    u32 field_5a4;             // +0x5a4
-    u8 _5a8[0x5ac - 0x5a8];
+    u32 mCrystalVals[8];       // +0x544 (retail __as__ block-copies 8 words)
+    CMCrySubBuf mSubBufs[6];   // +0x564 (six 0xc sub-buffers; [5] holds the model file handle pair)
     u8 field_5ac;              // +0x5ac state (character index; signed when used as an index)
-    u8 _5ad[0x5b0 - 0x5ad];
-    u32 field_5b0;             // +0x5b0 pos group 1
-    u32 field_5b4;             // +0x5b4
-    u32 field_5b8;             // +0x5b8
-    u32 field_5bc;             // +0x5bc pos group 2
-    u32 field_5c0;             // +0x5c0
-    u32 field_5c4;             // +0x5c4
+    ml::CVec3 mPos1;           // +0x5b0 leaf position (copied to CAttrTransform::mPos)
+    ml::CVec3 mPos2;           // +0x5bc leaf rotation (copied to CAttrTransform::mRot)
     u8 field_5c8;              // +0x5c8 built flag
 };
 
@@ -224,8 +210,8 @@ public:
     // (= retail store) order; the tail is still raw.
     // +0x000/+0x004/+0x008 are the three base vptrs emitted by MWCC.
     CScn* mScene;                 // 0x00C owning scene
-    void* mField10;               // 0x010
-    void* mField14;               // 0x014
+    CSchedule* mField10;          // 0x010 effect schedule
+    CSchedule* mField14;          // 0x014 effect schedule
     CFileHandle* mFileHandle18;        // 0x018 (CModelDispMakeCrystal::InitFiles readFile slot)
     void* mField1C;               // 0x01C
     CScnItemModel* mField20;      // 0x020

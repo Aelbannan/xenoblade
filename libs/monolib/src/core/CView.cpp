@@ -1,13 +1,5 @@
 #include <types.h>
 
-// us-8043ef74: CViewFrame::~CViewFrame -- same deleting-dtor shell.
-extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
-    if (self != NULL && flags > 0) {
-        operator delete(self);
-    }
-    return self;
-}
-
 #include "monolib/core.hpp"
 #include "monolib/core/CViewRectData.hpp"
 #include "libs/monolib/src/core/CSplitFrame.hpp"
@@ -22,8 +14,6 @@ void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
 
 
-void getScissorRect1__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
-void getScissorRect2__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
 void pushScissorRects__9CViewRootFPvPv(void* viewRect, void* scissorRect, void* insetRect);
 void popScissorRects__9CViewRootFv();
 
@@ -35,17 +25,6 @@ void render__10CViewFrameFv(CViewFrame* frame);
 // UNIT_RULES["CView.o"] renames them to lbl_eu_8056B6D8 / lbl_eu_8056B6F0 /
 // lbl_eu_8056B6CC and the __RTTI__ typeinfos to lbl_eu_80663588 / 80663590 /
 // 80663580.
-//
-// Under this TU's flags (-ipa file -RTTI on) global-scope
-// `extern "C" void* __RTTI__10IWorkEvent` / `__RTTI__11CWorkThread`
-// declarations collide with MWCC's RTTI name table once CDeviceBase.hpp's
-// inline ctor is in scope (MWCC error 10322 "illegal name overloading"), so
-// they are declared inside a namespace (MWCC does not mangle extern "C"
-// names; the emitted reloc name is unchanged).
-namespace RTTIExterns {
-extern "C" void* __RTTI__10IWorkEvent;
-extern "C" void* __RTTI__11CWorkThread;
-}
 
 // Context-ring entry template used by CView's message fan-out (TU-local).
 // Mirrors CMsgParamEntry but groups the payload (offset 0x4..0x22) so the
@@ -261,9 +240,9 @@ CView* CView::sCurrentView;
 
 // Keep the not-yet-decompiled wkStandbyLogout check-timeout message alive.
 
-ml::CCol4 lbl_8065A0C8;
+ml::CCol4 lbl_8065A0C8(0.4f, 0.5f, 0.6f, 1.0f);
 
-ml::CCol4 CView::sFrameColor;
+ml::CCol4 CView::sFrameColor = ml::CCol4::white;
 
 void CView::setDefaultFrameColor(const ml::CCol4& color) {
     sFrameColor = color;
@@ -1370,12 +1349,10 @@ renderView_parent_split_scissor:
         splitView1 = frameParent->unk45C->getView1();
     renderView_split_which:
         if (splitView1 == this) {
-            getScissorRect1__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(
-                &scissorSrc, frameParent->unk45C);
+            CSplitFrame::getScissorRect1(scissorSrc, frameParent->unk45C);
             goto renderView_scissor_ready;
         }
-        getScissorRect2__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(
-            &scissorSrc, frameParent->unk45C);
+        CSplitFrame::getScissorRect2(scissorSrc, frameParent->unk45C);
         goto renderView_scissor_ready;
     }
 
@@ -1971,20 +1948,6 @@ login_fail:
 bool CView::CView_UnkVirtualFunc6() { return 0; }
 bool CView::CView_UnkVirtualFunc5() { return 0; }
 
-// Static init: copy CCol4::white into sFrameColor (u32 struct copy) and
-// set lbl_8065A0C8 from four float constants. Statement order matters:
-// retail materializes the lbl_8065A0C8 base (lis) before sFrameColor's, so
-// the float-field stores must precede the struct copy; direct member
-// assignment (not set()) reproduces the retail FPR coloring f3/f2/f1/f0.
-extern float lbl_eu_8066A2E0;
-extern float lbl_eu_8066A2E4;
-extern "C" void sinit_8043FB70() {
-    lbl_8065A0C8.r = lbl_eu_8066A2E0;
-    lbl_8065A0C8.g = lbl_eu_8066A2E4;
-    lbl_8065A0C8.b = 0.6f;
-    lbl_8065A0C8.a = 1.0f;
-    CView::sFrameColor = ml::CCol4::white;
-}
 
 // us-80441420: rect with zero origin and size = other->mRectData view size
 // minus its insets (left/right, top/bottom). Retail has no `this` use -- the

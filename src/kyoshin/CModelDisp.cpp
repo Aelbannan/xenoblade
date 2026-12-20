@@ -245,12 +245,12 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             if (modelData == 0)
                 ok = false;
             s16 idx = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
-            CModelDispParamSlot* table = CfRes_getPcGridEntry(idx, 0);
+            ResInfoEntry* table = CfRes_getPcGridEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) == 0)
                     continue;
-                CModelDispParamSlot* ps = &table[j];
-                if (ps->resInfo->getResourceBase((ResInfoEntry*)ps, actor->weaponId) == NULL) {
+                ResInfoEntry* ps = &table[j];
+                if (ps->field_0x2C->getResourceBase(ps, actor->weaponId) == NULL) {
                     ok = false;
                     break;
                 }
@@ -258,10 +258,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             if (actor->mcaData == 0 ||
                 static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()) == 0)
                 ok = false;
-            CModelDispParamSlot* e = CfRes_getArrayElem18Idx(idx);
-            if (e->resInfo->getResourceBase((ResInfoEntry*)e, 0) == NULL)
+            ResInfoEntry* e = CfRes_getArrayElem18Idx(idx);
+            if (e->field_0x2C->getResourceBase(e, 0) == NULL)
                 ok = false;
-            if (e->resInfo->isInUse((ResInfoEntry*)e) == 0)
+            if (e->field_0x2C->isInUse(e) == 0)
                 ok = false;
             if (reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags() == 0)
                 ok = false;
@@ -277,11 +277,11 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
             ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
             s16 idx2 = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
-            CModelDispParamSlot* table2 = CfRes_getPcGridEntry(idx2, 0);
+            ResInfoEntry* table2 = CfRes_getPcGridEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) != 0) {
-                    CModelDispParamSlot* ps = &table2[j];
-                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->resInfo->getResourceBase((ResInfoEntry*)ps, actor->weaponId));
+                    ResInfoEntry* ps = &table2[j];
+                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->weaponId));
                     simAttachModel((CScnItemModel*)h->field_0x00, p);
                     u32 bits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j);
                     // Slot words are addressed word-wise off the holder base.
@@ -333,10 +333,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             ((CDispHolderWordView*)h)->flags18 |= 0x160;
             ((CDispHolderWordView*)h)->owner10 = self;
             ((CDispHolderWordView*)h)->owner40 = self;
-            CModelDispParamSlot* e3 = CfRes_getArrayElem18Idx(idx2);
+            ResInfoEntry* e3 = CfRes_getArrayElem18Idx(idx2);
             if (actor->flags & 0x1000) {
                 h->animModelPtrs[0] =
-                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->resInfo->getResourceBase((ResInfoEntry*)e3, 0));
+                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
@@ -345,7 +345,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             }
             if (actor->flags & 0x2000) {
                 h->animModelPtrs[1] =
-                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->resInfo->getResourceBase((ResInfoEntry*)e3, 0));
+                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],

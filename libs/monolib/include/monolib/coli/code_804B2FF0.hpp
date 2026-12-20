@@ -12,7 +12,7 @@ struct CColiHx;
 struct CColiQx;
 class CColiManCall;
 class CColiProc;
-struct CColiQueryNode;
+class CColiNode;
 
 
 // C-linkage imports
@@ -22,16 +22,7 @@ extern "C" CColiQx* g_coliXformPos;
 extern "C" s16 g_coliNodeIndex; // master node index (lha)
 // .sdata2 0x8066AEB0.. (0, 1, 0.5) and 0x8066AEC0.. (0, 1, 1e6) are the
 // TU-local literal pools of code_804B2FF0 / CTaskColiManager.
-extern "C" void ColiSetMoveEnableFlag(void*, int);
 extern CColiManCall sColiWalkState;
 // Coli_WalkQuery still reads the 1e6 slot through its retail label (a
 // volatile read that pins the load schedule; open item).
 extern const f32 lbl_eu_8066AEC8;
-// The last argument is the segment's callback proc (null: the segment's own
-// embedded CColiProc).
-extern "C" void ColiInitSegment(void*, const Vec*, const Vec*, CColiProc*);
-extern "C" void ColiMakeAabbMinMax(void*, const Vec*, const Vec*);
-extern "C" int ColiTestAabbContains(const void*, const CColiQueryNode*);
-extern "C" int ColiProcessSegmentSelect(const CColiQueryNode*, const void*, int);
-extern "C" void ColiNodeRefreshAxes(CColiQueryNode* node);
-extern "C" void ColiNodeResortKeyed(CColiQueryNode* node);

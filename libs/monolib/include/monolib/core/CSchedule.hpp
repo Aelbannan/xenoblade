@@ -36,8 +36,8 @@ struct ScheduleEntry {
     u16 flags;
 };
 
-// Interface of objects registered on a CSchedule (schedAttachChildSlot /
-// schedDetachChildSlot). ~CSchedule calls OnScheduleDelete(this) on every
+// Interface of objects registered on a CSchedule (AttachChild /
+// DetachChild). ~CSchedule calls OnScheduleDelete(this) on every
 // registered child. Implemented (as a private base, so it does not appear in
 // the RTTI base lists) by cf::CREvtEffect (+0x14) and cf::CREvtModelObj (+0x3C).
 struct CScheduleChild {
@@ -81,6 +81,17 @@ struct CSchedule {
     void Update(f32 dt);
     void StepEntries(f32 delta);
     void FeedTargetDist();
+    // Release the effect objects of every resolved item.
+    void ReleaseAllItems();
+    // Clear the running bit and drop the schedule from both schedule lists.
+    void Retire();
+    // Set the fixed-timestep accumulator/interval (ignored when either is 0).
+    void SetStepIntervals(f32 accumulator, f32 interval);
+    // Name of the resource node bound to this schedule's entry table.
+    const char* FindName();
+    // Register / unregister a child in the four child slots.
+    void AttachChild(CScheduleChild* child);
+    void DetachChild(CScheduleChild* child);
     // 0xec: vtable pointer (__vt__9CSchedule); MWCC places it at the first
     // virtual declaration, which follows the data members.
 };

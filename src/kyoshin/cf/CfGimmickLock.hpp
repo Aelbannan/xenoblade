@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CfGimmick.hpp"
 class CView;
-#include "monolib/coli/CColiNode804B09C8.hpp"
+#include "monolib/coli/CColiNode.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // real type of field_78
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -26,8 +26,8 @@ public:
     void MarkSlots(int flag);
 
     /* 0x84 */ u16 lockId[4];
-    /* 0x8C */ CColiNode804B09C8 subA;   // collision node; field_0xac state, field_0xb2 timer
-    /* 0x140 */ CColiNode804B09C8 subB;
+    /* 0x8C */ CColiNode subA;   // collision node; field_0xac state, field_0xb2 timer
+    /* 0x140 */ CColiNode subB;
     /* 0x1F4 */ f32 field_1F4;
     /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmick_Update)
 };
@@ -47,16 +47,6 @@ typedef void (*CfGimmickLockSetScaleFn)(void*, f32);
 
 // CfGimmick TU helpers (defined in CfGimmick.cpp).
 
-// 0x804B0xxx region-object library (not decompiled here).
-extern "C" void ColiNodeInit(void* region);
-extern "C" void ColiListAppend(void* manager, void* region);
-extern "C" void Coli_ListRemoveNode(void* manager, void* region);
-extern "C" int ColiCheckMoveRadius(void* region, void* target, int arg2, int arg3, f32 dist);
-extern "C" void __dt__804B095C(void* self, int flag);
-extern "C" void ColiSetMoveVecFlagged(void* region, const f32* vec);
-extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
-extern "C" void ColiSetAxisBlockInverse(void* region, const f32* vec);
-extern "C" void ColiSetAxisBlockRotInverse(void* region, const f32* vec, const ml::CVec3* rot);
 
 // CfGameManager object factory / player accessors.
 // cf::CfGameManager::getPlayer(int) is declared in "kyoshin/cf/CfGameManager.hpp".

@@ -195,7 +195,6 @@ extern "C" cf::CfSoundSlot* CfSoundMan_TouchSlotById(u32 id);  // CfSoundMan.cpp
 void ScnData_FwdB7D9C(void* snd, u8 id);
 void ScnData_FwdB7DD4(void* snd, u8 id);
 #include "kyoshin/cf/CfMapObjList.hpp"
-void ColiSetMoveEnableFlag(void* self, int mode);
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

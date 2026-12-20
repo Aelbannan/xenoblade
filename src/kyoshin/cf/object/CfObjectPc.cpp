@@ -19,6 +19,8 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
 // name, while the uses below fold to pooled literals.
@@ -28,7 +30,7 @@ const float lbl_eu_80666B08 = 32.2f;
 // place on the CfObjectMove subobject (the upcast carries the retail null
 // guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
-    ((CfObjectPcSubFields*)this)->mPtr3F4C = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
+    mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
     CfObject_UnkVirtualFunc3();
 }
 
@@ -45,20 +47,15 @@ cf::CfObjectPc::~CfObjectPc() {
 // returns a string pointer; only its first byte is consumed).
 // Every retail caller loads r4 (0, or walkListByItemId's second argument)
 // before the call; it is forwarded untouched as loadPcState's argument.
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
-    CfObjectPcSubFields* f = (CfObjectPcSubFields*)obj;
-    f->mPtr3F4C->loadPcState(arg);
-    obj->resetArtsState();
-    obj->CActorParam_rearmAttackList();
-    obj->dispatchPlayerBranch();
-    u8* moveSub = (u8*)obj;
-    if (obj != NULL) {
-        moveSub = (u8*)&static_cast<cf::CfObjectMove&>(*obj);
-    }
-    if (moveSub == (u8*)cf::CfGameManager::getPlayer(0)) {
+void cf::CfObjectPc::setupFrame(u32 arg) {
+    static_cast<cf::CfResPcImpl*>(this->mSubObjB0)->loadPcState(arg);
+    this->resetArtsState();
+    this->CActorParam_rearmAttackList();
+    this->dispatchPlayerBranch();
+    if (this == cf::CfGameManager::getPlayer(0)) {
         UIBattleReleaseAll();
     }
-    if (f->field_0x3F28 == 4) {
+    if (this->unk8C_3 == 4) {
         // Declared in this order for MWCC register coloring
         // (names/file/data/col -> r31/r30/r29/r28); assigned in retail's
         // runtime order.
@@ -69,7 +66,7 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         BdatFileData* file;
         cf::CtrlObjectParamEntry* data;
         int col;
-        data = CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+        data = CtrlObjectParam_GetCharEntry(this->unk8C_3);
         file = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
@@ -79,15 +76,15 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
         // Union memory round-trip (same shape as CBattleState): MWCC homes
         // each union local to the stack, emitting stw/lbz pairs.
         union { u32 w; u8 b; } u0, u1, u2, u3;
-        u0.w = getBdatStringColumnValue(file, (const char*)lbl_eu_804FC5EC, col);
-        f->field_0x1629 = u0.b;
-        names = (const char*)lbl_eu_804FC5EC;
+        u0.w = getBdatStringColumnValue(file, lbl_eu_804FC5EC, col);
+        this->unk1629 = u0.b;
+        names = lbl_eu_804FC5EC;
         u1.w = getBdatStringColumnValue(file, names + 7, col);
-        f->field_0x162A = u1.b;
+        this->unk162A = u1.b;
         u2.w = getBdatStringColumnValue(file, names + 0xF, col);
-        f->field_0x162B = u2.b;
+        this->unk162B = u2.b;
         u3.w = getBdatStringColumnValue(file, names + 0x19, col);
-        f->field_0x162C = u3.b;
+        this->unk162C = u3.b;
         data->syncParamFromActorEx(1);
     }
 }
@@ -101,21 +98,20 @@ void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
 // not virtual dispatch.
 int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
     this->cf::CfObjectModel::CfObject_initialize(impl);
-    u8* self = (u8*)this;
     // Retail tests this with a record-form mask keeping only bit 0 (msb):
     // source shape (x & 0x80000000).
-    if (!(((CfObjectPcSubFields*)self)->field_0x3F00 & 0x80000000)) {
-        ((CfObjectPcSubFields*)self)->field_0x3F08 |= 1;
+    if (!(unk64 & 0x80000000)) {
+        field_0x6C |= 1;
     }
     this->setPointEnabled(1);
     (*(&static_cast<cf::CfObjectMove&>(*this))).setModelDisplayFlag(1);
     this->CfObjectModel_setModelVisible(1);
-    dispatchItemLoad(self, 0x8000000);
-    dispatchItemLoad(self, 0x10000000);
-    CfObjectMove_setRegionAttached((u8*)((u32)self + 0x3E9C), 1);
-    u8* region = self + 0x44A8;
-    ColiSetMoveVec2(region, 0, 0.6f, 1.8f);
-    *(u16*)(region + 0xB2) = 100;
+    dispatchItemLoad(this, 0x8000000);
+    dispatchItemLoad(this, 0x10000000);
+    CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
+    CColiNode* coli = &mColi;
+    coli->SetMoveVec2(0, 0.6f, 1.8f);
+    coli->mLevel = 100;
     return 1;
 }
 
@@ -127,15 +123,15 @@ void cf::CfObjectPc::CfObject_releaseMoveTargets() {
     // Look up the arts data object for this PC's index, then write the
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
-        ((CfObjectPcSubFields*)this)->field_0x3F28);
+        unk8C_3);
     CActorParam_copyAll(&artsData->mParam,
 reinterpret_cast<cf::CActorParam*>(CActorParam_getCopyParam()));
 }
 
 void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
-    ((CfObjectPcSubFields*)this)->field_0x4568 = 1;
-    dispatchItemLoad((u8*)this, 0x00100000);
-    ((CfObjectPcSubFields*)this)->field_0x45C0 = 0.0f;
+    field_6CC = 1;
+    dispatchItemLoad(this, 0x00100000);
+    mDamageTimer = 0.0f;
 }
 
 // vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
@@ -145,12 +141,12 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
 // vtable slot for the virtual member (same pattern as enablePcFlag).
 void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
-        ((CfObjectPcSubFields*)this)->field_0x3F28);
+        unk8C_3);
     // Recomputed lookup: retail keeps both results live (the first feeds
     // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
     cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(
-        ((CfObjectPcSubFields*)this)->field_0x3F28);
-    ((CfObjectPcSubFields*)this)->field_0x15E0 = (u32)&data2->mStatusTable;
+        unk8C_3);
+    unk15E0 = &data2->mStatusTable;
     data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
     // Plain virtual calls: they dispatch through the CfObjectMove base at
@@ -174,9 +170,9 @@ void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u
         // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
         CfObjectMove::CfObjectMove_attachEffectSlot(a, b, c, d, e);
     } else {
-        u8* obj = ((CfObjectPcSubFields*)this)->mPtr3ED4;
-        if (obj != NULL) {
-            reinterpret_cast<cf::CfObjectImplPc*>(obj)->forwardVf0C(a, b, c, d, e);
+        cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mSubObj38);
+        if (impl != NULL) {
+            impl->forwardVf0C(a, b, c, d, e);
         }
     }
 }
@@ -185,7 +181,7 @@ void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
-        ((CfObjectPcSubFields*)this)->field_0x3F28);
+        unk8C_3);
     for (int i = 0; i <= 5; i++) {
         if (data->equip.getStats(i)->field_1A != 0) break;
     }
@@ -195,31 +191,31 @@ void cf::CfObjectPc::scanArtsEntries() {
 // constructs the payload (dest), fills the entry object embedded at
 // artsData+0x17C through its vtable slot 0x20C, feeds the result to this
 // object's slot 0x21C, then runs slot 0x28C and stores via CActorParam_copyAll.
-void CfObjectPc_applyArtsEntry(cf::CfObjectPc* obj, void* dest, s32 itemId) {
-    if ((u32)itemId == (u32)((CfObjectPcSubFields*)obj)->field_0x3F28) {
-        CtrlObjectParam_CopyCharRow((u32)dest, itemId);
+void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
+    if ((u32)itemId == (u32)unk8C_3) {
+        CtrlObjectParam_CopyCharRow(destRow, itemId);
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
-        obj->CActorParam_copyArtsBlock17E4(
+        this->CActorParam_copyArtsBlock17E4(
             data->mParam.CActorParam_getArtsDataBlock());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(obj->CActorParam_getCopyParam()),
+        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(this->CActorParam_getCopyParam()),
             &data->mParam);
     }
 }
 
 // Looks up the data object for the index at +0x3F28, then runs its ctor.
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc166() {
-    __ct__8009F8B8((u8*)CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28));
+    __ct__8009F8B8(CtrlObjectParam_GetCharEntry(unk8C_3));
 }
 
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc167() {
-    (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->initArtsSlotSet();
+    (CtrlObjectParam_GetCharEntry(unk8C_3))->initArtsSlotSet();
 }
 
 int cf::CfObjectPc::resetArtsState() {
-    return (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->learnArtsSlots();
+    return (CtrlObjectParam_GetCharEntry(unk8C_3))->learnArtsSlots();
 }
 
 // Adjuster-style override (retail mangled name is arg-less Fv but the vtable
@@ -227,18 +223,14 @@ int cf::CfObjectPc::resetArtsState() {
 // by the index at +0x3F28, passing the extra value through.
 void cf::CfObjectPc::applyArtsParam(int param) {
     if (param == 0) return;
-    (CtrlObjectParam_GetCharEntry(((CfObjectPcSubFields*)this)->field_0x3F28))->claimArtsSlotRow(param);
+    (CtrlObjectParam_GetCharEntry(unk8C_3))->claimArtsSlotRow(param);
 }
 
 void cf::CfObjectPc::dispatchPlayerBranch() {
     // getPlayer(0) returns the player's CfObjectMove sub-object; compare it
     // against this object's CfObjectMove base (null-checked pointer adjust)
     // and dispatch to the matching per-frame handler.
-    u8* target = (u8*)this;
-    if (this != NULL) {
-        target += 0x3E9C;
-    }
-    if (target == (u8*)cf::CfGameManager::getPlayer(0)) {
+    if (this == cf::CfGameManager::getPlayer(0)) {
         this->resetActionTable();
     } else {
         this->setupActionTable();
@@ -260,13 +252,13 @@ void cf::CfObjectPc::resetActionTable() {
 
 void cf::CfObjectPc::setupActionTable() {
     resetEntries();
-    if (((CfObjectPcSubFields*)this)->field_0x3F28 == 4) {
+    if (unk8C_3 == 4) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
-            ((CfObjectPcSubFields*)this)->field_0x3F28);
+            unk8C_3);
         u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            (const char*)lbl_eu_804FC5EC + 0x24, artsData->field_02[5]);
+            lbl_eu_804FC5EC + 0x24, artsData->field_02[5]);
         if (*(s8*)&val == 1) {
         installArts(0x70, 0xd);
             return;
@@ -284,38 +276,33 @@ void cf::CfObjectPc::setupActionTable() {
 // player-only event branches; finally the move-subobject runMoveUpdate
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
-// Retail helper defined below (stub): gate check feeding the cancel path.
-int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag);
 
 // Retail symbol is the arg-less Fv member; defined as a free function with
 // C linkage so the first gate probe reads the state pointer straight off
 // the incoming parameter register like retail (lwz r3, 0x4(r3)).
 void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
-    CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     // Two gate probes against the +0x4 sub-object state getter, written as
     // single expressions (CSuddenCommu idiom): the state word is copied into
     // a local through the pointer returned by slot 0x30.
-    void* st1;
-    void* st2;
-    void* st3;
-    cf::CObjectState* s4a = *(cf::CObjectState**)((u8*)this + 4);
-    int chk1 = testActorStatus(this, (int*)&(st1 = *(void**)s4a->getStateData()), 0xE);
-    cf::CObjectState* s4b = *(cf::CObjectState**)((u8*)this + 4);
-    int chk2 = testActorStatus(this, (int*)&(st2 = *(void**)s4b->getStateData()), 0x803);
+    u32 st1;
+    u32 st2;
+    u32 st3;
+    int chk1 = testActorStatus(this, &(st1 = *CActorState::unk4->getStateData()), 0xE);
+    int chk2 = testActorStatus(this, &(st2 = *CActorState::unk4->getStateData()), 0x803);
 
     int any = (chk1 | chk2) != 0;
-    int dd = CfObjectPc_refreshGauge(this, any);
+    int dd = refreshGauge(any);
     if ((any | dd) != 0) {
         if (this->CBattleState_isStatusActive(0x35)) {
-            reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
+            this->CBattleState_clearStatusId(0x35);
         }
     } else {
         // Count entries in the battle-manager list at +0x48.
         cf::CBattleManager* bm =
             static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-        BmListNode* head = (BmListNode*)bm->mActorList3.mStartNodePtr;
+        _reslist_node<cf::CfObjectActor*>* head = bm->mActorList3.mStartNodePtr;
         int count = 0;
-        for (BmListNode* n = head->mNext; n != head; n = n->mNext) {
+        for (_reslist_node<cf::CfObjectActor*>* n = head->mNext; n != head; n = n->mNext) {
             count++;
         }
         // Busy with any listed action -> clear action 0x35; idle -> install it.
@@ -330,11 +317,11 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
             this->CBattleState_isStatusActive(0x6c) ||
             this->CBattleState_isStatusActive(0x6d)) {
             if (this->CBattleState_isStatusActive(0x35)) {
-                reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
+                this->CBattleState_clearStatusId(0x35);
             }
         } else {
             if (!this->CBattleState_isStatusActive(0x35)) {
-                reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_setBattleParam(0x35);
+                this->CBattleState_setBattleParam(0x35);
             }
         }
     }
@@ -344,24 +331,19 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     float scaled = gmScene->getFrameDelta() * gauge;
     CActorParam_updateTick(this, 1, scaled);
 
-    cf::CObjectState* s4c = *(cf::CObjectState**)((u8*)this + 4);
-    int chkFlag = testActorStatus(this, (int*)&(st3 = *(void**)s4c->getStateData()), 1);
-    if (chkFlag != 0 && f->mPtr3F60 != NULL) {
-        f->mPtr3F60->field_0x4EC |= 0x1000;
+    int chkFlag = testActorStatus(this, &(st3 = *CActorState::unk4->getStateData()), 1);
+    if (chkFlag != 0 && mTarget[0] != NULL) {
+        mTarget[0]->field4EC |= 0x1000;
     }
 
     // Player-only event handling (null-checked adjust to the move sub-object).
-    u8* moveSub = (u8*)this;
-    if (this != NULL) {
-        moveSub += 0x3E9C;
-    }
-    if (moveSub == (u8*)cf::CfGameManager::getPlayer(0)) {
+    if (this == cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100000)) {
             // Distinct fake types per +0x3E9C dispatch so MWCC re-materializes
             // addi r3, r31, 0x3E9C like retail instead of caching one temp.
             if (chkFlag == 0 && this->checkStateFlags(1) == 0) {
-                if (f->field_0x3F34 != NULL) {
-                    f->field_0x3F34->field_0x7A4 |= 0x8000;
+                if (mSubObj98 != NULL) {
+                    mSubObj98->flags7A4 |= 0x8000;
                 }
                 this->CfObject_refreshSubB0();
                 this->CfObject_updateMoveRate();
@@ -372,7 +354,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
                 dispatchItemLoad(this, 3);
                 this->CObjectParam_signalActionEnd(0);
                 this->cf::CfObjectModel::CfObjectModel_bindModelTo(0,
-                    (const char*)lbl_eu_804FC5EC + 0x2D);
+                    lbl_eu_804FC5EC + 0x2D);
             }
         }
     }
@@ -385,7 +367,6 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
 // literal through slot 0x308 and scales/divides +0x1824 by an indexed s16
 // from it, normalized by the three float constants.
 void cf::CfObjectPc::CActorParam_resetArtsStatus(void* arts) {
-    CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     // Direct (non-virtual) call to the CActorParam base implementation.
     ((cf::CActorParam*)this)->cf::CActorParam::CActorParam_resetArtsStatus(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
@@ -393,15 +374,15 @@ void cf::CfObjectPc::CActorParam_resetArtsStatus(void* arts) {
     if (n <= 1) {
         int idx = this->CActorParam_getStatusCount();
         float v = (float)scale[idx];
-        f->field_0x1824 =
-            f->field_0x1824 * (1.0f + v / 100.0f);
+        unk17E4.field_40 =
+            unk17E4.field_40 * (1.0f + v / 100.0f);
     } else {
         int n2 = this->CActorParam_getStatusCount();
         if (n2 >= 3) {
             int idx = this->CActorParam_getStatusCount();
             float v = (float)scale[idx];
-            f->field_0x1824 =
-                f->field_0x1824 / (1.0f + v / 100.0f);
+            unk17E4.field_40 =
+                unk17E4.field_40 / (1.0f + v / 100.0f);
         }
     }
 }
@@ -427,7 +408,7 @@ int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
     u32 idx = this->CActorParam_getArtsLevel() + 1;
     if (idx > 0x63) return 1;
     u32 sval = getBdatStringColumnValue(bdat,
-        (const char*)lbl_eu_804FC5EC + 0x34, idx);
+        lbl_eu_804FC5EC + 0x34, idx);
     return sval - this->CActorParam_getSpentCurrency();
 }
 
@@ -435,46 +416,44 @@ int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
 // Adds arg1/arg2 to the two clamped counters (+0x1604/+0x1608), refreshes
 // state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) {
-    CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     cf::CtrlObjectParamEntry* arts =
-        CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+        CtrlObjectParam_GetCharEntry(unk8C_3);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
-    u32 v1604 = f->field_0x1604 + arg1;
-    f->field_0x1604 = v1604;
+    u32 v1604 = unk1604 + arg1;
+    unk1604 = v1604;
     if (v1604 > 0x05F60000u - 0x1F01u) {
-        f->field_0x1604 = 0x05F60000u - 0x1F01u;
+        unk1604 = 0x05F60000u - 0x1F01u;
     }
-    u32 v1608 = f->field_0x1608 + arg2;
-    f->field_0x1608 = v1608;
+    u32 v1608 = unk1608 + arg2;
+    unk1608 = v1608;
     if (v1608 > 0x05F60000u - 0x1F01u) {
-        f->field_0x1608 = 0x05F60000u - 0x1F01u;
+        unk1608 = 0x05F60000u - 0x1F01u;
     }
-    Obj89cField* obj = (Obj89cField*)this->CActorParam_getStatusTable();
-    Counter_AddClamped((cf::CActorParamStatusTable*)(u8*)obj, obj->field_0x89C, arg3);
+    cf::CActorParamStatusTable* table = this->CActorParam_getStatusTable();
+    Counter_AddClamped(table, table->field_0x89C, arg3);
     int acted = 0;
     // Drain the action queue through slot 0x35C.
     while (this->CActorParam_consumeCurrencyStep() != 0) {
         acted = 1;
         arts->bumpArtsCounter(1);
     }
-    BpsStateQueueDamage(f->field_0x3F10, arg1, arg2, arg3);
+    BpsStateQueueDamage(field_0x74, arg1, arg2, arg3);
     if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
-        fireLvUpMode4(f->field_0x3F10);
+        fireLvUpMode4(field_0x74);
     }
     if (acted != 0) {
-        fireLvUpCombo(f->field_0x3F10, this->resetArtsState());
-        void* state;
-        void* state2;
-        if (cf::CBattleManager::getInstance()->isChainActive()) goto actedDone;
-        if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) goto actedDone;
-        state = *(void**)(*(cf::CObjectState**)((u8*)this + 4))->getStateData();
-        if (testActorStatus(this, (int*)&state, 6) ||
-            ((state2 = *(void**)(*(cf::CObjectState**)((u8*)this + 4))->getStateData()),
-                testActorStatus(this, (int*)&state2, 9))) {
-            setAnimModeArgs(0x1B, 0, 6, 1);
+        fireLvUpCombo(field_0x74, this->resetArtsState());
+        if (!cf::CBattleManager::getInstance()->isChainActive() &&
+            cf::CBattleManager::getInstance()->unk20C8.field_0 == 0) {
+            u32 state = *CActorState::unk4->getStateData();
+            u32 state2;
+            if (testActorStatus(this, &state, 6) ||
+                ((state2 = *CActorState::unk4->getStateData()),
+                    testActorStatus(this, &state2, 9))) {
+                setAnimModeArgs(0x1B, 0, 6, 1);
+            }
         }
-    actedDone:;
     }
     arts->syncParamFromActorEx(0);
     releaseVisionSlot(this, 0);
@@ -484,27 +463,26 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
 // declares this virtual returning void, so an int-returning member override
 // would not compile.
 int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
-    CfObjectPcSubFields* f = (CfObjectPcSubFields*)this;
     int spent = this->CActorParam_getCurrencyBalance();
     if (spent <= 0) {
         cf::CtrlObjectParamEntry* data =
-            CtrlObjectParam_GetCharEntry(f->field_0x3F28);
+            CtrlObjectParam_GetCharEntry(unk8C_3);
         data->raiseArtsLevelBy(1);
         this->CActorParam_copyArtsBlock1650(
-            (const void*)data->mParam.CActorParam_getArtsDataBlock());
+            data->mParam.CActorParam_getArtsDataBlock());
         u32 gained = this->CActorParam_getSpentCurrency();
-        u32 cur = f->field_0x1600;
+        u32 cur = unk1600;
         u32 total = (u32)spent + gained;
         // Best-of-N (19 formulations tried: inline chains x4 orders,
         // signed/mixed-sign casts, compound assigns, guard-folded store,
         // volatile pins, decl/textual reorders). MWCC collapses every
         // variant to "add r4, r4, r0"; retail has "add r4, r0, r4".
         total = cur + total;
-        f->field_0x1600 = total;
+        unk1600 = total;
         if (total > 0x05F60000u - 0x1F01u) {
-            f->field_0x1600 = 0x05F60000u - 0x1F01u;
+            unk1600 = 0x05F60000u - 0x1F01u;
         }
-        f->field_0x1604 = -spent;
+        unk1604 = -spent;
         return 1;
     }
     return 0;
@@ -516,90 +494,78 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
 // entry matching (level byte, key halfword), then applies the scaled
 // damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
 // matched row was applied.
-// C linkage: retail's symbol is the unmangled CfObjectPc_refreshGauge.
-int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag) {
+int cf::CfObjectPc::refreshGauge(int flag) {
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }
-    if (((CfObjectPcSubFields*)obj)->mPtr3F60 != NULL) {
-        if (((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4EC & 0x100000) {
+    if (this->mTarget[0] != NULL) {
+        if (this->mTarget[0]->field4EC & 0x100000) {
             // slot 0x210 false -> primary slot 0x608 cancel call
-            if (!obj->CfObjectMove_isEffectSlotUsed(0x25)) {
-                obj->CfObjectMove_attachEffectSlot(0x25, 0, -1, 0, 0);
+            if (!this->CfObjectMove_isEffectSlotUsed(0x25)) {
+                this->CfObjectMove_attachEffectSlot(0x25, 0, -1, 0, 0);
             }
         } else {
-            if (obj->CfObjectMove_isEffectSlotUsed(0x25)) {
-                obj->CfObjectMove_transferSlotBits(0x25);
+            if (this->CfObjectMove_isEffectSlotUsed(0x25)) {
+                this->CfObjectMove_transferSlotBits(0x25);
             }
         }
-        if ((((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4EC & 0x100) == 0 ||
-            obj->CActorParam_isBattleLocked() != 0) {
-            goto resetGauge;
-        }
-        cf::CBattleManager* bm =
-            static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-        u8 phase = bm->mChain.mHead.field_2;
-        if (phase >= cf::CHAIN_STATE_LINK_SCAN && phase <= cf::CHAIN_STATE_RELINK_18) {
-            return 0;
-        }
-        if (bm->mSuddenCommu.isStateActive()) {
-            return 0;
-        }
-        bm = static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-        if (bm->unk20C8.field_0 != 0) {
-            return 0;
-        }
-        u32 fourB0 =
-            ((CfObjectPcSubFields*)obj)->mPtr3F60->field_0x4B0;
-        // key lookup mirrors CfObjectEne.cpp: area word indexes a table at
-        // gmGlobalFlag44 with a x100 byte stride; result adds the offset back.
-        u32 modeOff = (u32)gmGlobalFlag42 * 100;
-        int channel = (int)*(u16*)((u8*)&gmGlobalFlag44 + modeOff) + (int)modeOff;
-        Bdat_GetTable_AA34();
-        void* mgr = ::cf::CfBdat::spFldDmObjListFileData;
-        int i = Bdat_GetRowBase_B41C(mgr);
-        int end = i + Bdat_GetMaxRow_B1EC(mgr);
-        const char* names = (const char*)lbl_eu_804FC5EC;
-        for (; i < end; i++) {
-            u32 vA = getBdatStringColumnValue(mgr, names + 0x3E, i);
-            if ((int)(u8)vA != (int)fourB0) continue;
-            u32 vB = getBdatStringColumnValue(mgr, names + 0x45, i);
-            if ((int)(u16)vB != channel) continue;
-            u32 vC = getBdatStringColumnValue(mgr, names + 0x49, i);
-            float sv = obj->CfObject_getMoveSpeedRate();
-            float newGauge = gmScene->getFrameDelta() * sv +
-                ((CfObjectPcSubFields*)obj)->field_0x45C0;
-            ((CfObjectPcSubFields*)obj)->field_0x45C0 = newGauge;
-            if (newGauge < (float)((u8)vC * 30)) return 1;
-            u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
-            float dmg = 0.01f * ((float)(u8)vD * obj->CActorParam_getDamageScale());
-            if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0xE9)) {
-                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CActorParam*)obj)->CBattleState_findStatusEntry(0xE9));
-                dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
+        if ((this->mTarget[0]->field4EC & 0x100) != 0 &&
+            this->CActorParam_isBattleLocked() == 0) {
+            cf::CBattleManager* bm =
+                static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
+            u8 phase = bm->mChain.mHead.field_2;
+            if (phase >= cf::CHAIN_STATE_LINK_SCAN && phase <= cf::CHAIN_STATE_RELINK_18) {
+                return 0;
             }
-            float dv = (float)(int)dmg;
-            if (dv == 0.0f) dv = 1.0f;
-            u8* moveSub = (u8*)obj;
-            if (obj != NULL) {
-                moveSub += 0x3E9C;
+            if (bm->mSuddenCommu.isStateActive()) {
+                return 0;
             }
-            if (moveSub != (u8*)cf::CfGameManager::getPlayer(0)) {
-                float hp = obj->CActorParam_getHp();
-                if (hp <= dv) {
-                    dv = obj->CActorParam_getHp() -
-                        1.0f;
+            bm = static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
+            if (bm->unk20C8.field_0 != 0) {
+                return 0;
+            }
+            u32 fourB0 = this->mTarget[0]->field4B0;
+            // Current map key: area id * 100 + area sub-id.
+            int channel = gmGlobalFlag44 + gmGlobalFlag42 * 100;
+            Bdat_GetTable_AA34();
+            void* mgr = ::cf::CfBdat::spFldDmObjListFileData;
+            int i = Bdat_GetRowBase_B41C(mgr);
+            int end = i + Bdat_GetMaxRow_B1EC(mgr);
+            const char* names = lbl_eu_804FC5EC;
+            for (; i < end; i++) {
+                if (BdatValue::toU8(getBdatStringColumnValue(mgr, names + 0x3E, i)) != fourB0) continue;
+                if (channel != BdatValue::toU16(getBdatStringColumnValue(mgr, names + 0x45, i))) continue;
+                u32 vC = getBdatStringColumnValue(mgr, names + 0x49, i);
+                float sv = this->CfObject_getMoveSpeedRate();
+                float newGauge = gmScene->getFrameDelta() * sv +
+                    this->mDamageTimer;
+                this->mDamageTimer = newGauge;
+                if (newGauge < (float)((u8)vC * 30)) return 1;
+                u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
+                float dmg = 0.01f * ((float)(u8)vD * this->CActorParam_getDamageScale());
+                if (this->CBattleState_isStatusActive(0xE9)) {
+                    cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->CBattleState_findStatusEntry(0xE9));
+                    dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
                 }
+                float dv = (float)(int)dmg;
+                if (dv == 0.0f) dv = 1.0f;
+                if (this != cf::CfGameManager::getPlayer(0)) {
+                    float hp = this->CActorParam_getHp();
+                    if (hp <= dv) {
+                        dv = this->CActorParam_getHp() -
+                            1.0f;
+                    }
+                }
+                if (dv != 0.0f) {
+                    this->CActorParam_addHp(-dv);
+                    cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
+                }
+                this->mDamageTimer = 0.0f;
+                return 1;
             }
-            if (dv != 0.0f) {
-                obj->CActorParam_addHp(-dv);
-                cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
-            }
-            ((CfObjectPcSubFields*)obj)->field_0x45C0 = 0.0f;
-            return 1;
         }
     }
-resetGauge:
-    ((CfObjectPcSubFields*)obj)->field_0x45C0 = 0.0f;
+    this->mDamageTimer = 0.0f;
     return 0;
 }
 

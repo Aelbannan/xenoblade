@@ -223,7 +223,7 @@ void CTaskGame::Init(){
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, unk74, unk70, mem2, 0);
     CTaskColiManager::create(CTaskManager::GetRootProcGame(), unk74, unk70);
-    __dt__8047BFA8();
+    UnkClass_8047BB54::createMpfInstance();
     UnkClass_8047CD0C::refreshPoolMemory();
     cf::CfNandManager::create(this, unk74);
     // addRenderCB receiver idiom: null-this passes this(0), else this+0x58.

@@ -50,14 +50,6 @@ struct RenderNode {
 
 // Light/material processor blocks driven by EffFxUpdateNodeToneLight (one call per block).
 
-extern "C" void SchedAnim_UpdateSpline14(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_AdvanceCursor(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_RefreshSlotHandles(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_AdvanceScale4(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_RefreshScaleVec(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_LerpVec24(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_AdvanceQuad(void* blk, void* src, void* mat, f32 v);
-extern "C" void SchedAnim_AdvanceColor10(void* blk, void* src, void* mat, f32 v);
 
 // Object behind EffectScene::field_0x32c whose slot-5 virtual applies the
 // accumulated direction weight (called at the end of EffFxUpdateNodeToneLight).
@@ -719,15 +711,6 @@ struct EffSrc3 {
 };
 
 // Anim-item initializers and lookup helpers (defined in code_804DEDA8.cpp).
-struct CSchedAnimItem;
-void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref);
-void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base);
-void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base);
-void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base);
-void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
-extern "C" void SchedAnim_InitRand3Ch(CSchedAnimItem* item, u8* base);
-extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, bool sel);
-extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base);
 // Resource lookup query (code_804DEDA8.cpp).
 // Light attachment init (CETrail.cpp).
 // (memberized: TrailLight_Init -> CETrailLight::Init; declaration moved into class CETrailLight)
@@ -857,16 +840,16 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     *(ml::CMat34*)out->field_0x1dc = ml::CMat34::identity;
 
     // Eight anim blocks built from the sub-object's resource pointers.
-    SchedAnim_InitRandDir14((CSchedAnimItem*)&out->field_0x20c, (u8*)out->field_0x0c->field_0xf8,
+    ((CSchedAnimItem*)&out->field_0x20c)->InitRandDir14((u8*)out->field_0x0c->field_0xf8,
                   (f32*)type);
-    SchedAnim_InitRand08((CSchedAnimItem*)&out->field_0x238, (u8*)out->field_0x0c->field_0xfc);
-    SchedAnim_InitSlots((CSchedAnimItem*)&out->field_0x24c, (u8*)out->field_0x0c->field_0x104);
-    SchedAnim_InitQuad14((CSchedAnimItem*)&out->field_0x25c, (u8*)out->field_0x0c->field_0x108);
-    SchedAnim_InitRand3Ch((CSchedAnimItem*)&out->field_0x278, (u8*)out->field_0x0c->field_0x110);
-    SchedAnim_InitColor10((CSchedAnimItem*)&out->field_0x2e8, (u8*)out->field_0x0c->field_0x114);
-    SchedAnim_InitPosDir((CSchedAnimItem*)&out->field_0x2a8, (u8*)out->field_0x0c->field_0x10c,
+    ((CSchedAnimItem*)&out->field_0x238)->InitRand08((u8*)out->field_0x0c->field_0xfc);
+    ((CSchedAnimItem*)&out->field_0x24c)->InitSlots((u8*)out->field_0x0c->field_0x104);
+    ((CSchedAnimItem*)&out->field_0x25c)->InitQuad14((u8*)out->field_0x0c->field_0x108);
+    ((CSchedAnimItem*)&out->field_0x278)->InitRand3Ch((u8*)out->field_0x0c->field_0x110);
+    ((CSchedAnimItem*)&out->field_0x2e8)->InitColor10((u8*)out->field_0x0c->field_0x114);
+    ((CSchedAnimItem*)&out->field_0x2a8)->InitPosDir((u8*)out->field_0x0c->field_0x10c,
                   EffFxSubScreenSpace(out->field_0x0c));
-    SchedAnim_InitVec10((CSchedAnimItem*)&out->field_0x310, (u8*)out->field_0x0c->field_0x118);
+    ((CSchedAnimItem*)&out->field_0x310)->InitVec10((u8*)out->field_0x0c->field_0x118);
 
     if (type == 0xe) {
         // class 0xe never fades
@@ -1020,24 +1003,24 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
         // set, passing its own storage block and the current weight.
         AnimProcFlags f = node->field_0x210;
         if (f.isActive() || f.mode != 0) {
-            SchedAnim_UpdateSpline14(&node->field_0x20c, (void*)node->field_0x0c->field_0xf8,
-                                     (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x20c)->UpdateSpline14((CEntryElem*)node->field_0x0c->field_0xf8,
+                                     val, (CSchedule*)node->field_0x08);
         }
         if (node->field_0x23c.isActive()) {
-            SchedAnim_AdvanceCursor(&node->field_0x238, (void*)node->field_0x0c->field_0xfc,
-                                    (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x238)->AdvanceCursor((CEntryElem*)node->field_0x0c->field_0xfc,
+                                    val, (CSchedule*)node->field_0x08);
         }
         if (node->field_0x250.isActive()) {
-            SchedAnim_RefreshSlotHandles(&node->field_0x24c, (void*)node->field_0x0c->field_0x104,
-                                         (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x24c)->RefreshSlotHandles((CEntryElem*)node->field_0x0c->field_0x104,
+                                         val, (CSchedule*)node->field_0x08);
         }
         if (node->field_0x260.isActive()) {
-            SchedAnim_AdvanceScale4(&node->field_0x25c, (void*)node->field_0x0c->field_0x108,
-                                    (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x25c)->AdvanceScale4((CEntryElem*)node->field_0x0c->field_0x108,
+                                    val, (CSchedule*)node->field_0x08);
         }
         if (node->field_0x314.isActive()) {
-            SchedAnim_RefreshScaleVec(&node->field_0x310, (void*)node->field_0x0c->field_0x118,
-                                      (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x310)->RefreshScaleVec((CEntryElem*)node->field_0x0c->field_0x118,
+                                      val, (CSchedule*)node->field_0x08);
         }
     }
 
@@ -1045,12 +1028,12 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     // material's tone state into node+0x278..0x2a7.
     if (EffResParam((u8*)node->field_0x0c->field_0x110, -0x1c, 0) == 0) {
         if (!clamped && node->field_0x27c.isActive()) {
-            SchedAnim_LerpVec24(&node->field_0x278, (void*)node->field_0x0c->field_0x110,
-                                (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x278)->LerpVec24((CEntryElem*)node->field_0x0c->field_0x110,
+                                val, (CSchedule*)node->field_0x08);
         }
     } else {
         SceneSubObj* sub = node->field_0x0c;
-        *(f32*)&node->field_0x278 = sub->field_0x194;
+        node->field_0x278 = sub->field_0x194;
         node->field_0x27c.raw = sub->field_0x198;
         node->field_0x27d = sub->field_0x199;
         node->field_0x27e = sub->field_0x19a;
@@ -1063,12 +1046,12 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     // Second tone block (node+0x2a8..0x2e7), gated by the 0x10c resource.
     if (EffResParam((u8*)node->field_0x0c->field_0x10c, -0x19, 0) == 0) {
         if (!clamped && node->field_0x2ac.isActive()) {
-            SchedAnim_AdvanceQuad(&node->field_0x2a8, (void*)node->field_0x0c->field_0x10c,
-                                  (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x2a8)->AdvanceQuad((CEntryElem*)node->field_0x0c->field_0x10c,
+                                  val, (CSchedule*)node->field_0x08);
         }
     } else {
         SceneSubObj* sub = node->field_0x0c;
-        *(f32*)&node->field_0x2a8 = sub->field_0x1c4;
+        node->field_0x2a8 = sub->field_0x1c4;
         node->field_0x2ac.raw = sub->field_0x1c8;
         node->field_0x2ad = sub->field_0x1c9;
         node->field_0x2ae = sub->field_0x1ca;
@@ -1084,14 +1067,14 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     // Third tone block (node+0x2e8..0x30f).
     if (EffResParam((u8*)node->field_0x0c->field_0x114, -0x18, 0) == 0) {
         if (!clamped && node->field_0x2ec.isActive()) {
-            SchedAnim_AdvanceColor10(&node->field_0x2e8, node->field_0x0c->field_0x114,
-                                     (MatFlags*)node->field_0x08, val);
+            ((CSchedAnimItem*)&node->field_0x2e8)->AdvanceColor10((CEntryElem*)node->field_0x0c->field_0x114,
+                                     val, (CSchedule*)node->field_0x08);
         }
     } else {
         u32 v;
         u32 w;
         SceneSubObj* sub = node->field_0x0c;
-        *(f32*)&node->field_0x2e8 = sub->field_0x204;
+        node->field_0x2e8 = sub->field_0x204;
         node->field_0x2ec.raw = sub->field_0x208;
         node->field_0x2ed = sub->field_0x209;
         node->field_0x2ee = sub->field_0x20a;

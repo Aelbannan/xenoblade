@@ -85,14 +85,6 @@ struct CEquipItemData {
     u8 unk7;    // 0x7
 };
 
-/* Item instance (retail CItemBase-ish). Only the id word at +0x0, the
-   flag halfword at +0x4 and the byte at +0x7 are read by this TU's helpers. */
-struct CItemInstance {
-    u32 word;   // 0x0 id/kind word
-    u16 flags;  // 0x4
-    u8 unk6;    // 0x6
-    u8 unk7;    // 0x7
-};
 
 /* CEquipItemGrid - 8-byte item list used by the equip-box helpers. Header
    fields (count / category / cursor row) sit right after the element array.
@@ -104,9 +96,9 @@ public:
     CEquipItemGrid();
     ~CEquipItemGrid();
 
-    double getEIBProgress(CItemInstance* item);
-    u32 hasEIBSlotFlag(CItemInstance* item);
-    u8 getEIBNameKey(CItemInstance* item);
+    double getEIBProgress(CItemData* item);
+    u32 hasEIBSlotFlag(CItemData* item);
+    u8 getEIBNameKey(CItemData* item);
     CItemData* getEIBItemObj(u16 idx);
     u32 getEIBItemKind(u16 idx);
     s16 getEIBItemId(u16 idx);
@@ -121,8 +113,8 @@ public:
     u8 getEIBByte2(u16 idx);
     char* fmtEIBItemName(u32 param);
     void sortEIBGridByPage();
-    u32 calcEIBCountKey(CItemInstance* item);
-    u32 getEIBJewelKey(CItemInstance* item);
+    u32 calcEIBCountKey(CItemData* item);
+    u32 getEIBJewelKey(CItemData* item);
     void sortEIBGridByCat(u32 cat);
     void sortEIBByFlags();
     void sortEIBByCount();
@@ -207,7 +199,7 @@ public:
     void bindEIBCellTexture(u16 kind, void* itemPtr,
                                                    u8 i, u32 b7);
     void refreshEIBCellText(s8 v,
-                                                   CItemInstance* item, u8 i);
+                                                   CItemData* item, u8 i);
     void bindEIBCellIcon(u16 kind, void* item, u8 i);
     void bindEIBCellMark(u8 mode, int num, int flag, u32 show);
     void rebuildEIBPage(int a);
@@ -438,7 +430,6 @@ extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 namespace cf { class CfObjectMove; class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Equipment-slot clear helpers (retail plain names; declared here instead of
 // pulling in the big cf/CtrlObjectParam headers).

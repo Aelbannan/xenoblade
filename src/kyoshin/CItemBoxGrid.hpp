@@ -194,7 +194,7 @@ struct CItemBoxGridEntry {
     }
 };
 
-// Sort keys come from CItemBoxItem (CItemBoxInfo.hpp).
+// Sort keys come from the CItemExt item record (CItem_kindPtr).
 
 // Item-cell grid embedded in CItemBoxGrid at +0x54C (retail ctor
 // __ct__801C5514, dtor __dt__801C5670): 0x400 cells plus count/category/
@@ -210,7 +210,7 @@ public:
     void DecGridPageIndex();
     s16 GetCellItemId(u16 idx);
     u32 GetCellSellPrice(u16 idx);
-    u32 GetScaledItemValue(u16 id, void* item, int reserved);
+    u32 GetScaledItemValue(u16 id, CItemData* item, int reserved);
     u32 GetCellKind(u16 idx);
     CItemData* GetCellItemPtr(u16 idx);
     s32 CheckCellState(u16 idx);
@@ -229,8 +229,8 @@ public:
     char* FormatCellItemName(u16 idx);
     void ResortGridEntries(u16 idx);
     void CompactGridEntries();
-    u32 GetItemBasePrice(void* item);
-    s32 GetShopItemValue(u32 id, void* item);
+    u32 GetItemBasePrice(CItemData* item);
+    s32 GetShopItemValue(u32 id, CItemData* item);
     void SortGridEntries(u32 mode);
     void GroupBySlotStat(u32 target);
     void GroupBySlotAlt(u32 target);
@@ -242,7 +242,7 @@ public:
     void SortGridByMsgKeyDesc();
     void GroupByKindName(u32 target);
     float GetItemValueFloat(void* entry);
-    u32 HasEquippedSlot(void* item);
+    u32 HasEquippedSlot(CItemData* item);
     u8 FindKindPoolIdx(void* entry);
     void SortByItemU16();
     void SortByPriceDesc();
@@ -344,7 +344,7 @@ public:
     void HandleSysWinOK();
     void FinishSysWin();
     void SetGridReady();
-    void SetCellCaption(s8 kind, void* item, u16 idx);
+    void SetCellCaption(s8 kind, CItemData* item, u16 idx);
     void ShowCellCount(u32 kind, void* flag2, void* flag3, u32 idx);
     void SetTabHeader(int cat, int idx);
     void SetCellMarkVis(bool val, u32 idx);
@@ -356,11 +356,11 @@ public:
     void UpdateCursors();
     void func_801D0BD8();
     void UnequipPartyItem(int kind, int id);
-    void DispatchItemEvt(void* item, int count);
+    void DispatchItemEvt(CItemData* item, int count);
     u32 GetCatLabelMsg();
     u32 IsItemTeachable(u32 kind);
-    void ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt);
-    void ShowCellBadge(u32 kind, void* item, u16 idx);
+    void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
+    void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
 
     u32 field_04;                         // +0x04
     UnkClass_8045F564 mRegion08;          // +0x08
@@ -434,7 +434,6 @@ extern "C" void copyVEC3(void*, const void*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CErrMes.hpp"
 int IsSkillItem(void*);

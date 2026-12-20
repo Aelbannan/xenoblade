@@ -34,9 +34,6 @@ extern const s32 MpfBillboardCount = 32;
 extern const u32 MpfBillboardIndexMask = 0x1F;
 extern const f32 MpfBillboardInvCount = 0.03125f;
 
-// Embedded-subobject pointer cache (written by initMpfDrawBuffer in
-// code_8047BB54.cpp); func_80471FCC registers `this` here.
-extern void* sMpfsysDrawState;
 // Panic file-name / message strings (retail rodata).
 extern const char sG3dResfileAcFileName[];
 extern const char sNw4rAssertAlign32Msg[];
@@ -45,8 +42,6 @@ extern const char sNw4rAssertAlign32Msg[];
 // the active map ResFile handle table (indexed by texture slot),
 // sBillboardCornerTable the per-view display-list offset table (12-byte entries),
 // and sMpfProbeRefVec3 the scratch camera block used by pushLayerDraw.
-// Active map ResFile handle (single 4-byte sbss object).
-extern void* MpfMapResFile;
 extern u8 sMpfProbeRefVec3[];
 
 // sdata2 constants used by the five functions below.

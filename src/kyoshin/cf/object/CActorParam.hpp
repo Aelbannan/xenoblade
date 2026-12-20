@@ -227,7 +227,7 @@ namespace cf {
     //
     // The +0x1650/+0x17E4 arts/param block. Field split recovered from the
     // retail memberwise copies (resetArtsStatus copies 0x1650 -> 0x17E4,
-    // CfObjectEne's ParamCopyBlock copies land here): MWCC copies each
+    // CActorParam_UnkVirtualFunc92/98 copy whole blocks): MWCC copies each
     // declared field with its own width and skips the three interior padding
     // holes (0x22, 0x3D, 0x59), which is exactly the retail load/store set.
     struct CActorParam_UnkStruct3 {
@@ -324,24 +324,7 @@ namespace cf {
     };
 
     // The declared layout below matches retail field for field (verified with
-    // an offsetof probe against every retail displacement), so accesses use
-    // plain member syntax. The two Views further down predate that check and
-    // are kept only because CfObjectEne.cpp still spells them.
-
-    // Absolute-offset view of the 8-entry CActorParam_UnkStruct5 array at
-    // 0x1928. Used by CfObjectEne.cpp (its Func141/143/144/1928-block
-    // helpers); this TU uses self->unk1928 directly.
-    struct CActorParamUnk1928View {
-        u8 _pad[0x1928];
-        CActorParam_UnkStruct5 entries[8];
-    };
-
-    // Absolute-offset view of the status flag byte at 0x3354. Used by
-    // CfObjectEne.cpp (its getStatsSlot override); this TU uses unk3354.
-    struct CActorParam3354View {
-        u8 _pad[0x3354];
-        u8 field_0x3354;
-    };
+    // an offsetof probe against every retail displacement).
 
     // Argument passed through the CActorParam_UnkVirtualFunc179 slot (retail
     // ABI r4): u16 dispatch id at +0xC (same shape as CfActorParamArg in
@@ -535,13 +518,13 @@ virtual u32 CActorParam_getTotalCurrency();  //0x1E4
         virtual void CActorParam_setSecondCurrency(u32 val);  //0x1F8 (was UnkVirtualFunc89)
         virtual void CActorParam_addSecondCurrency(u32 val);  //0x1FC
         virtual u32 CActorParam_getSecondCurrency();  //0x200 (was UnkVirtualFunc91)
-        virtual void CActorParam_UnkVirtualFunc92(const void* src);  //0x204
+        virtual void CActorParam_UnkVirtualFunc92(const CActorParam_UnkStruct3* src);  //0x204
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc93();  //0x208
         virtual CActorParam_UnkStruct3* CActorParam_getArtsDataBlock();  //0x20C
         virtual void* CActorParam_getStatusSyncBlock();  //0x210 (retail impl returns the +0x16C8 block)
         virtual void* CActorParam_getArtsSyncBlock();  //0x214 (was UnkVirtualFunc96; retail impl returns the +0x1740 block)
         virtual CActorParam_UnkStruct4* CActorParam_UnkVirtualFunc97();  //0x218
-        virtual void CActorParam_UnkVirtualFunc98(const void* src);  //0x21C
+        virtual void CActorParam_UnkVirtualFunc98(const CActorParam_UnkStruct3* src);  //0x21C
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc99();  //0x220
         virtual CActorParam_UnkStruct3* CActorParam_getBattleParams(); //0x224
 virtual CActorParam_UnkStruct3* CActorParam_getBaseStats(); //0x228 (returns the +0x185c block)
@@ -674,8 +657,8 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     void CActorParam_UnkVirtualFunc103() { CActorParam_refreshBattleAction(); } //0x230: legacy Unk spelling
     // (getArtsSetBlock promoted to virtual +0x278 in Wave-64)
     float CActorParam_getArtsGaugeRatio() { return CActorParam_UnkVirtualFunc51(); } //0x160: arts gauge current/max (+0x17F0/+0x17FC), frame-progress fraction
-    void CActorParam_copyArtsBlock1650(const void* src) { CActorParam_UnkVirtualFunc92(src); } //0x204: copies ParamCopyBlock to +0x1650 (base impl in CfObjectEne.cpp)
-    void CActorParam_copyArtsBlock17E4(const void* src) { CActorParam_UnkVirtualFunc98(src); } //0x21C: copies ParamCopyBlock to +0x17E4 (base impl in CfObjectEne.cpp)
+    void CActorParam_copyArtsBlock1650(const CActorParam_UnkStruct3* src) { CActorParam_UnkVirtualFunc92(src); } //0x204: copies the whole UnkStruct3 to +0x1650 (base impl in CfObjectEne.cpp)
+    void CActorParam_copyArtsBlock17E4(const CActorParam_UnkStruct3* src) { CActorParam_UnkVirtualFunc98(src); } //0x21C: copies the whole UnkStruct3 to +0x17E4 (base impl in CfObjectEne.cpp)
     int CActorParam_consumeCurrencyStep() { return CActorParam_UnkVirtualFunc178(); } //0x35C: drains one queued currency unit, 1 when acted (base returns 0)
     // Wave-62: Unk primaries flipped for 0x254/0x25C/0x26C; Unk aliases below.
     // Hand-built tables keep Unk Fv linker names (Ene forced-name bodies).

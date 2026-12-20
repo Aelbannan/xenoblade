@@ -49,14 +49,9 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-// CtrlPc.cpp's camera/object helpers (mask-3 resets). Include-only: owned
-// elsewhere.
-#define cfCam_setClear04 ctrlPcFunc_8006BBF4
-
+// CtrlPc.cpp's object helpers. Include-only: owned elsewhere.
 #define GetZealResult ctrlPcFunc_8017FD4C
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
-#undef cfCam_setClear04
-
 #undef GetZealResult
 // Full battle-manager class for resetBattlePresentation's real slot-0x1C call
 // (setPartyMaskFlag) and +0x94/+0x194 member access. Include-only: the class
@@ -136,7 +131,6 @@ extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 extern u8 gSoundSystemInitFlag;
-extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
 void loadLayoutScales();
 class UnkClass_805764CC;
 extern "C" void setTrackedTarget(UnkClass_805764CC* gmObj, void* target, int flag, float value);
@@ -570,10 +564,8 @@ struct Unk80EE4Data {
 
 
 // The +0xC4 move target (a cf::CActParamAnimGame).
-extern "C" void* cfCam_loadUnkC4(cf::CfObjectMove* player);
 extern "C" u32 testAnimMoveBit(const CActParamAnim* gmObj);
 // Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
-extern "C" unsigned int cfCam_getBit1_4EC(const void* gmObj);
 
 void loadLayoutScales();
 void CfRes_callFunc_67FE0();
@@ -790,7 +782,7 @@ DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectEneFv)
 #undef DEFINE_POD_DTOR
 
 
-extern "C" void cfCam_zeroVec3(void* gmObj);
+extern "C" void cfCam_zeroVec3(ml::CVec3* out);
 extern "C" f32 cosAnimFIdx(f32 angle);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" void* writeVec3f(void* out, f32 x, f32 y, f32 z);
@@ -3055,12 +3047,12 @@ void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
 // object's position is added last. A missing object gives the origin.
 void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) {
     if (gmObj == nullptr) {
-        cfCam_zeroVec3(out);
+        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
         return;
     }
     f32 heading = gmObj->CfObject_getMoveHeadAngle();
     if (mode == 0) {
-        cfCam_zeroVec3(out);
+        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
         static_cast<ml::CVec3*>(out)->y = 1.0f;
     } else if (mode == 1) {
         // 135 degrees to one side of the heading.
@@ -4068,7 +4060,7 @@ bool cf::CfGameManager::isPlayerReadyForEvent(int playerIndex, bool requireFlag)
             !player->testFlags(0x100000)) {
             return false;
         }
-        if (cfCam_loadUnkC4(player)) {
+        if (player->getAnimTarget()) {
             result = true;
         }
     }
@@ -4090,14 +4082,14 @@ bool cf::CfGameManager::isPlayerInEventRange(int) {
     if (actor != nullptr &&
         static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::CfObject_isMoveActiveNow() &&
         static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
-        cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
-            cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
+        cf::CActParamAnimGame* state =
+            static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
             if (state->hasFlag10000()) {
                 result = false;
             } else if (actor->CActorParam_getHp() <= 0.0f) {
                 result = false;
-            } else if (testAnimMoveBit(state) || cfCam_getBit1_4EC(state)) {
+            } else if (testAnimMoveBit(state) || state->getBit1_4EC()) {
                 if (!state->hasFlag80()) {
                     result = true;
                 }
@@ -4116,8 +4108,8 @@ bool cf::CfGameManager::func_80083118(int playerIndex) {
     if (actor != nullptr &&
         static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::CfObject_isMoveActiveNow() &&
         static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
-        cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
-            cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
+        cf::CActParamAnimGame* state =
+            static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
             if (state->hasFlag10000() || state->hasFlag100000()) {
                 float duration = actor->CActorParam_getDamageScale() *
@@ -5207,7 +5199,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
         // The field player's driver impl (mSubObj38) answers the 0x400 flag
         // query; without it the camera-event mode is reset.
         if (player->mSubObj38->hasAnyFlags(0x400) == 0) {
-            cfCam_setClear04(cam, 3, 1);
+            cam->setFlag(3, 1);
         }
     }
 

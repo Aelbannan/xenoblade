@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <nw4r/math/math_types.h>
 #include "monolib/effect/EffectNode.hpp"
 
 // Partial layouts for cross-TU data/helpers declared below (retail C-linkage
@@ -40,7 +41,7 @@ EffectNode* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);
 extern "C" s32 SchedNode_ClaimActivate(s32 index);
 u32 SchedNode_CountTotal(void);
-extern "C" void cfCam_nopCtorSlot(void* self);
+extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);
 extern "C" void noopAnimVec3(void*);
 extern "C" void lytBindRefreshPlayer(void* obj);
 extern "C" void lytBindRefreshMatrix(void* obj, void* node);

@@ -81,6 +81,8 @@ struct CfCamEventShakeUnit {
 
 // Camera-event manager (0x4E4), owned by cf::CfGameManager (+0xB4) and
 // published as cfCamEventManagerPtr while alive.
+struct MenuFxList;
+
 class CfCamEventManager {
 public:
     CfCamEventManager();
@@ -116,7 +118,7 @@ public:
     u32 field_0x24;      // 0x24
     u8  _28[0x34 - 0x28];
     u32 field_0x34;      // 0x34 - pointer/result slot
-    u32 field_0x38;     // 0x38
+    MenuFxList* mFxList; // 0x38 camera shake entries
     s16 field_0x3C;     // 0x3C (retail lha)
     s16 field_0x3E;     // 0x3E - cam state id
     u16 field_0x40;     // 0x40

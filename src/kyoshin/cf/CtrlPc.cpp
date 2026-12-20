@@ -101,7 +101,7 @@ void cf::CtrlPad::updateAim() {
     if (unlock != 0) {
         player()->mSubObj38->toggleObjectMask8(0x2000, 1);
         if ((gmSub->field_0x04 & 0x10) != 0) {
-            cfCam_andcUnk04(gmSub, 0x10);
+            gmSub->clearFlag(0x10);
             if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
             }
@@ -110,7 +110,7 @@ void cf::CtrlPad::updateAim() {
     if (lock != 0) {
         if ((gmSub->field_0x04 & 0x10) == 0) {
             if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
-                cfCam_setClear04(gmSub, 0x10, 1);
+                gmSub->setFlag(0x10, 1);
                 aimOn = 1;
             }
         }
@@ -119,9 +119,9 @@ void cf::CtrlPad::updateAim() {
         gmSub->setLookatSrc(vh->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
-        cfCam_setClear04(gmSub, 0x20, 1);
+        gmSub->setFlag(0x20, 1);
     }
-    cfCam_setClear04(gmSub, 3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
+    gmSub->setFlag(3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
     if (isPressed(getPadConfigEntry(0x14))) {
         int on = player()->mSubObj38->hasAnyFlags(0x1000);
         if (on != 0) {

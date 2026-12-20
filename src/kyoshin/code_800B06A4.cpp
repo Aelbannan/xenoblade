@@ -2246,11 +2246,11 @@ void fileObjIntoReslist(UnkClass_805764CC* mgr, cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
-    if (cfCam_bit1At0x64(obj)) {
+    if (obj->getBit1_64()) {
         unlinkMatchingNode(&mgr->field_0xB28, obj);
     } else if (testObj64bit8(obj)) {
         unlinkMatchingNode(&mgr->field_0xC08, obj);
-    } else if (cfCam_getBit2_64(obj)) {
+    } else if (obj->getBit2_64()) {
         unlinkMatchingNode(&mgr->field_0xB48, obj);
     } else if (testFlag64b3(obj)) {
         unlinkMatchingNode(&mgr->field_0xB68, obj);
@@ -2982,7 +2982,7 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
             }
         }
     }
-    if (cfCam_bit1At0x64(obj)) {
+    if (obj->getBit1_64()) {
         s32 id = ((cf::CfObjectMove*)obj)->getSubB0FieldE();
         CfRes_decResRefByHandle(obj->getDataIndex());
         if (id >= 0) {
@@ -2990,7 +2990,7 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
         }
     } else if (testObj64bit31((u8*)obj)) {
         CfRes_decResRefByHandle(obj->getDataIndex());
-    } else if (cfCam_getBit2_64(obj)) {
+    } else if (obj->getBit2_64()) {
         // Recover the enclosing container (obj sits at +0x3E9C within it).
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
         int flag = 0;
@@ -3033,7 +3033,7 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
 
     if (testObj64bit9(obj)) {
         poolInsertFront((FactoryPoolList*)mgr, &obj);
-    } else if (cfCam_bit1At0x64(obj)) {
+    } else if (obj->getBit1_64()) {
         // Scan the game-manager list once, remembering the position after
         // the last object of each family; a node of neither family ends the
         // scan.
@@ -3043,7 +3043,7 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
             cf::CfObject* node = *it++;
             if (testObj64bit9(node)) {
                 itMain = it;
-            } else if (cfCam_bit1At0x64(node)) {
+            } else if (node->getBit1_64()) {
                 itOther = it;
             } else {
                 break;
@@ -3066,11 +3066,11 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
     // Single-exit else-if chain matches retail's shared return tail.
     flag = 0;
     ringInsertSorted(&mgr->field_0x20, (UnkClass_805764CC**)&obj, &flag);
-    if (cfCam_bit1At0x64(obj)) {
+    if (obj->getBit1_64()) {
         poolInsertThunk(&mgr->field_0xB28, obj);
     } else if (testObj64bit8(obj)) {
         poolInsertThunk(&mgr->field_0xC08, obj);
-    } else if (cfCam_getBit2_64(obj)) {
+    } else if (obj->getBit2_64()) {
         poolInsertThunk(&mgr->field_0xB48, obj);
     } else if (testFlag64b3(obj)) {
         poolInsertThunk(&mgr->field_0xB68, obj);
@@ -3892,7 +3892,8 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
 
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
-        B5994Obj* obj = (B5994Obj*)*it;
+        cf::CfObject* cfObj = *it;
+        B5994Obj* obj = reinterpret_cast<B5994Obj*>(cfObj);
         it++;
         if (testObj68bit6(obj) == 0) {
             float f17 = f23;
@@ -3904,7 +3905,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
                     atMaxLevel = 1;
                 }
             }
-            if (cfCam_getBit2_64(obj) != 0) {
+            if (cfObj->getBit2_64() != 0) {
                 // Name-probe on the embedded controller view (obj-0x3e9c);
                 // bits 4/3/1 of the result select the per-object branches.
                 u8* minus = (obj != 0) ? (u8*)obj - 0x3e9c : 0;
@@ -3940,7 +3941,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
             }
             int sel = (bit8Flag != 0 || bit2Flag != 0) ? 1 : 0;
             float f18v = (bit8Flag != 0 || bit2Flag != 0) ? f24 : f23;
-            s32 df = cfCam_getBit2_64(obj);
+            s32 df = cfObj->getBit2_64();
             B47Vec3* pos = obj->pos2B();
             float tmp20 = 0;               // sp+0x20 out-param of B47A8
             s32 audible = ((B47Fn)checkAudibleDistance)(0, f18v, pos,  // DEBT(callcast): C symbol; retail callers use all-GPR or mixed-FPR views incompatible with one canonical decl
@@ -3962,10 +3963,10 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
                 goto big15;
             }
             // r15==0 path: controller-view status walk.
-            if (reinterpret_cast<cf::CfObject*>(obj)->testFlags(0x800)) {
+            if (cfObj->testFlags(0x800)) {
                 goto ctrl_tail;
             }
-            if (cfCam_getBit2_64(obj) == 0 || audible != 0) {
+            if (cfObj->getBit2_64() == 0 || audible != 0) {
                 goto ctrl_tail;
             }
             {
@@ -4019,7 +4020,7 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
             }
         big15:
             // r15!=0 path: emit the {object, weight} event record.
-            if (!reinterpret_cast<cf::CfObject*>(obj)->testFlags(0x10)) {
+            if (!cfObj->testFlags(0x10)) {
                 if (andObj6Cmask((u8*)obj, 2) != 0) {
                     goto next;
                 }
@@ -4106,12 +4107,12 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
             }
             {
                 float f17n = f22 - tmp20;
-                if (gFlag20 != 0 && cfCam_getBit2_64(obj) != 0 && obj->q74() != 0) {
+                if (gFlag20 != 0 && cfObj->getBit2_64() != 0 && obj->q74() != 0) {
                     ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
                     goto loop_end;
                 }
                 if (bit8Flag != 0 || bit2Flag != 0) {
-                    if (cfCam_getBit2_64(obj) != 0 &&
+                    if (cfObj->getBit2_64() != 0 &&
                         obj->lvl16C() > lbl_eu_806669D8) {
                         ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
                     }

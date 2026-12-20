@@ -87,7 +87,6 @@ extern cf::CtrlEneAiCall sEneColiProbeBuffer;
 
 // Float constants in .sdata2 (values recovered from the retail binary).
 extern f32 lbl_eu_806665AC;
-extern f32 lbl_eu_8066AF20;
 
 // Canonical declarations for the free helpers defined in CtrlMoveBase.cpp.
 // Forward declarations keep the caller TUs independent of the defining TU's

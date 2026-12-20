@@ -41,7 +41,7 @@ struct CScnItemCameraLayout {
     u32 mPosY;                  // 0x58 - mTransform.mPos.y
     u32 mPosZ;                  // 0x5C - mTransform.mPos.z
     u8 pad_0x60[0x10C - 0x60];
-    f32 field_0x10C[3];         // 0x10C - base aim offset (ScnCamTurnAim)
+    f32 field_0x10C[3];         // 0x10C - base aim offset (turnAim)
     u8 pad_0x118[0x138 - 0x118];
     u32 mCamParam0;             // 0x138 (raw bits)
     u32 mCamParam1;             // 0x13C
@@ -153,7 +153,7 @@ void ScnCamDepthUp(CScnItemCamera* camera) {
 }
 
 // ============================================================
-// ScnCamShiftBy - add a world-space offset vector to the camera
+// CScnItemCamera::shiftBy - add a world-space offset vector to the camera
 // parameter vector (0x138) and to the transform position (0x54),
 // then refresh through vtable slot 9. VEC3Add performs the
 // paired-single add on the camera parameters; the transform
@@ -161,16 +161,16 @@ void ScnCamDepthUp(CScnItemCamera* camera) {
 // mTransform.mPos. The offset is read-only so both updates share
 // the loaded vector components without reloading between them.
 // ============================================================
-extern "C" void ScnCamShiftBy(CScnItemCamera* self, const ml::CVec3* v) {
+void CScnItemCamera::shiftBy(const ml::CVec3* v) {
     // Aim point (0x138) += v.
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&self->mCamParam0,
-                        (nw4r::math::VEC3*)&self->mCamParam0,
+    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->mCamParam0,
+                        (nw4r::math::VEC3*)&this->mCamParam0,
                         (const nw4r::math::VEC3*)v);
 
     // Position (0x54) += v.
-    self->mTransform.mPos = self->mTransform.mPos + *v;
+    this->mTransform.mPos = this->mTransform.mPos + *v;
 
-    self->rebuild();
+    this->rebuild();
 }
 
 // __sinit_CScnItemCamera_cpp is emitted automatically by MWCC for
@@ -468,35 +468,35 @@ void CScnItemCamera::apply() {
 }
 
 // ============================================================
-// ScnCamTurnAim - apply a rotation delta to the camera and rebuild its aim
+// CScnItemCamera::turnAim - apply a rotation delta to the camera and rebuild its aim
 // point: add `delta` to the embedded rotation, build the combined Z-then-X
 // rotation matrix from the FIdx-scaled angles, rotate the base aim offset
 // (0x10C) by the matrix scaled by the camera distance, and store the result
 // as the new camera parameter vector, then refresh via vtable slot 9.
 // ============================================================
-extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
+void CScnItemCamera::turnAim(const ml::CVec3* delta) {
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
     // Add the rotation delta to the embedded rotation.
     nw4r::math::VEC3 rot;
     nw4r::math::VEC3Add((nw4r::math::VEC3*)&rot,
-                        (const nw4r::math::VEC3*)&self->mTransform.mRot,
+                        (const nw4r::math::VEC3*)&this->mTransform.mRot,
                         (const nw4r::math::VEC3*)delta);
     // Retail routes the sum through a second buffer with word bit-copies
     // into mRot (sp+68..76 intermediate).
     nw4r::math::VEC3 newRot = rot;
-    self->mTransform.mRot.x = *(u32*)&newRot.x;
-    self->mTransform.mRot.y = *(u32*)&newRot.y;
-    self->mTransform.mRot.z = *(u32*)&newRot.z;
+    this->mTransform.mRot.x = *(u32*)&newRot.x;
+    this->mTransform.mRot.y = *(u32*)&newRot.y;
+    this->mTransform.mRot.z = *(u32*)&newRot.z;
 
     // All six trig values computed first (retail keeps them live across
     // the last CosFIdx call -> 9 callee-saved FPRs).
-    f32 sinZ = nw4r::math::SinFIdx(40.743664f * self->mTransform.mRot.z);
-    f32 cosZ = nw4r::math::CosFIdx(40.743664f * self->mTransform.mRot.z);
-    f32 sinX = nw4r::math::SinFIdx(40.743664f * self->mTransform.mRot.x);
-    f32 cosX = nw4r::math::CosFIdx(40.743664f * self->mTransform.mRot.x);
-    f32 sinY = nw4r::math::SinFIdx(40.743664f * self->mTransform.mRot.y);
-    f32 cosY = nw4r::math::CosFIdx(40.743664f * self->mTransform.mRot.y);
+    f32 sinZ = nw4r::math::SinFIdx(40.743664f * this->mTransform.mRot.z);
+    f32 cosZ = nw4r::math::CosFIdx(40.743664f * this->mTransform.mRot.z);
+    f32 sinX = nw4r::math::SinFIdx(40.743664f * this->mTransform.mRot.x);
+    f32 cosX = nw4r::math::CosFIdx(40.743664f * this->mTransform.mRot.x);
+    f32 sinY = nw4r::math::SinFIdx(40.743664f * this->mTransform.mRot.y);
+    f32 cosY = nw4r::math::CosFIdx(40.743664f * this->mTransform.mRot.y);
 
     // M_A @retail sp+224..252: {cz,-sz,0 | sz,cz,0 | 0,0,1}.
     f32 mz[3][3];
@@ -551,7 +551,7 @@ extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
     cam->mCamParam1 = *(const u32*)&aim.y;
     cam->mCamParam2 = *(const u32*)&aim.z;
 
-    self->rebuild();
+    this->rebuild();
 }
 
 // ============================================================

@@ -19,6 +19,9 @@ namespace cf {
     //size: 0x90
     class CfObject : public CObjectParam {
     public:
+        int getBit1_64();  // unk64 bit 1 (out of line in CfCam.cpp)
+        int getBit2_64();  // unk64 bit 2
+        int getBit27_64(); // unk64 bit 27
         // Inline ctor: retail inlines it into every direct subclass ctor
         // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
         // fills, then the slot-0x5C hook dispatched through the just-stored

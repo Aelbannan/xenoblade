@@ -459,7 +459,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     mActor->CActorState::unk4->clearStateFlags8(0x800000);
     cf::CfCam* gm = cf::CfGameManager::getInstance()->getCameraDataBlock();
     if (gm != 0) {
-        cfCam_setClear04(gm, 0x10, 1);
+        gm->setFlag(0x10, 1);
         if (Selector_GetInstance() != 0) {
             void* obj = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
             if (obj != 0) {

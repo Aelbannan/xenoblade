@@ -6229,3 +6229,25 @@ compiles byte-exact. Land it together with the unified shake-state type
   to the free-function form.
 - bans.py ptr_to_int_cast: float locals count as scalars (`(s32)rate` with `f32 rate`), so
   a same-named pointer param elsewhere no longer flags a float->int conversion.
+
+## 2026-12-20 CfCam group (MC13-MC17)
+
+- The camera-shake entries at CfCamEventManager+0x38 are a real `MenuFxList` (eight
+  `MenuFxObj`, one 0xC40 allocation) declared in `src/kyoshin/code_802405F4.hpp`. The
+  MapFx/MenuFx free functions are members (`MapFxChannel::update`, `MenuFxObj::update`,
+  `MenuFxList::clear/update/apply/alloc/clearClampFlags/reset`).
+  `CScnItemCamera::shiftBy` / `turnAim` replace the `ScnCam*` self functions.
+- Shake parameters are `FxParams` (posWidth/rotWidth are ml::CVec3). `cfCamEventWeightTable`
+  is a 12-row aggregate. The compiler-generated `__sinit_\CfCamEvent_1_cpp` (scope:local)
+  replaces the hand `sinit_8007BE74` and is objdiff 100%. Its ◇ is .sdata2 pool order, which
+  stays open until the rest of the TU's float users match.
+- `CamEvtForwardShakeFlag` / `MenuFxList::alloc` take `bool`. Retail's forwarder has no
+  `clrlwi`, so the parameter is already bool-normalised. pluginCam's open-coded
+  `(u32)(-b|b)>>31` is the compiler's own lowering of `boolParam != 0`.
+- `lbl_eu_8066AF20` (0.7071f, monolibdata2 .sdata2) is named `ScnRes_slopeCos45`. It is
+  declared once in `monolib/scn/code_804BD8E8.hpp`.
+- DEBT, CfGameManager string pool `lbl_eu_804FB824`: the pool cannot be converted to
+  literals as things stand. "mapID"/"rlt_lnd" (0xB3/0xB9) are first used by a function
+  retail dead-stripped, which sits between `syncGameTime` and `warpToLandmark`.
+  `readLandmarkPose` only uses "mapID" after "jump_rotY", and no live code uses "rlt_lnd".
+  No region names the stripped function, so the dead-strip policy keeps the label.

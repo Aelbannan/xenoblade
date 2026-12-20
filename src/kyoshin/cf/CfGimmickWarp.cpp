@@ -26,7 +26,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
 int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
 void cfCam_syncFollowD(void);
-extern f32 lbl_eu_8066AF20;
 }
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlagD0000();
@@ -428,7 +427,7 @@ void CfGimmickWarp::doWarp() {
             }
 
             ml::CVec3 probe = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&probe, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
+            if (ScnRes_VertRayForward_E398(&probe, 0, 0, 0, -4.0f, ScnRes_slopeCos45)) {
                 ScnRes_CopyEntryHead(&pos, 0);
             }
             leader->CfObject_syncMoveTarget(&pos);

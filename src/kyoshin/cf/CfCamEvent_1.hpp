@@ -8,6 +8,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/code_802405F4.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
@@ -84,11 +85,6 @@ struct CfCamEventVecWords {
     u32 w[3];
 };
 
-// Plain POD triplet for dead prototype locals (no union: keeps the array
-// contiguous so sinit stores run through a compact stack block).
-struct CamPrototypeVec {
-    f32 x, y, z;
-};
 
 // Camera event manager - only forward-declared elsewhere; the complete layout
 // is reconstructed here from the cam-event accessors.
@@ -233,25 +229,8 @@ struct CfCamShakeState {
 struct CamEventMtx {
     f32 m[9];
 };
-// 0x34-byte cam-table entry: two aim vectors at +0x04/+0x10 plus four floats
-// (+0x1C..+0x28). The 12-entry table lives at 0x805273C8 and is filled by
-// sinit_8007BE74 (which also fills a discarded local prototype array).
-// POD triplet for static .data init (ml::CVec3 has user ctors, so it cannot
-// hold retail static bytes; layout/offsets identical, member access same).
-struct CamEventVecPOD {
-    f32 x, y, z;
-};
-struct CamEventTableEntry {
-    u8        _00[0x04];
-    CamEventVecPOD v0;    // +0x04
-    CamEventVecPOD v1;    // +0x10
-    f32       f_1C;  // +0x1C
-    f32       f_20;  // +0x20
-    f32       f_24;  // +0x24
-    f32       f_28;  // +0x28
-    u8        _2C[0x34 - 0x2C];
-};
-extern CamEventTableEntry cfCamEventWeightTable[12];
+// Per-event camera shake parameters (CfCamEvent_1.cpp).
+extern FxParams cfCamEventWeightTable[12];
 
 // 0x28-byte camera-source region read by CamEvtDispatchState: two aim vectors at
 // +0x00/+0x0C, a third triplet at +0x18, and a scalar at +0x24. The triplets
@@ -296,15 +275,11 @@ using nw4r::db::Warning;
 // CfGameManager cam-event hooks (defined in this TU; retail symbols unmangled).
 
 // GameManager helpers used by the cam-event advance.
-extern "C" void MapFxStepAllEntries(u32 state);
-extern "C" void MapFxApplyEntryPositions(u32 state, void* p);
 extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                                                       CfCamEventObj* third, CfCamEventObj* fourth,
                                                       CfCamEventObj* fifth,
                                                       CfCamDataTable* sixth,
                                                       CfCamEventObj* seventh);
-extern "C" void  cfCam_andcUnk04(void* obj, u32 mask);
-extern "C" void  cfCam_setClear04(void* obj, u32 mask, int flag);
 // cfCam_recomputeEyeTarget -> cf::CfCamFollow::recomputeEyeTarget
 extern "C" void CamEvtBlendSlotVecs(void* out, void* a,
                                                        void* b, u16 c, u16 d,
@@ -312,7 +287,7 @@ extern "C" void CamEvtBlendSlotVecs(void* out, void* a,
 extern "C" int CamEvtMapActionToCampaign(int action, int param);
 
 // Pose-solver helper called by CamEvtSolveAimPair.
-extern "C" void cfCam_applyBasis(void* out, void* in, void* vec, f32 f);
+extern "C" void cfCam_applyBasis(ml::CVec3* out, const ml::CVec3* in, ml::CVec3* vec, f32 f);
 extern "C" void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a,
                                cf::CfObjectActor* b, ml::CVec3* v1, ml::CVec3* v2,
                                u16 c1, u16 c2, u8 s0, u8 s1);
@@ -322,7 +297,6 @@ extern "C" void VecMath_CatmullRom(f32* out, CfCamEventElem* a, CfCamEventElem* 
                               CfCamEventElem* c, CfCamEventElem* d, f32 t);
 extern "C" void VecMath_LerpVec(f32* out, CfCamEventElem* a, CfCamEventElem* b,
                               f32 t);
-extern "C" int MapFxAllocEntry(int state, int arg0, int arg1);
 
 
 #include "kyoshin/cf/CfCamEventApi.hpp"

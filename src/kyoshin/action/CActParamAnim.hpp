@@ -188,6 +188,8 @@ public:
     CActParamAnim();
     virtual ~CActParamAnim();
     static void clrAnimGate();
+    ml::CVec3* getPos3D8(); // &vec3D8() (out of line in CfCam.cpp)
+    int getBit19_0C();
     static int getAnimGate();
     static void setAnimGate();
     virtual float getAttachedAnimTime();
@@ -478,7 +480,6 @@ void* getScnHandle();
 int ScnData_FwdBC9A0();
 
 // Extra sdata2/sdata float constants.
-extern float lbl_eu_8066AF20;
 
 // nw4r debug strings used by the FSqrt-style assert (file/msg pair).
 // nw4r acos-domain assert strings (alignAnimQuat, line 0xef).

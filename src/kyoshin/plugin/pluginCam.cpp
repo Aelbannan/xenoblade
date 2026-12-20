@@ -1,6 +1,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/pluginGame.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
+#include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -382,10 +383,10 @@ int waitKeyMove(VMThread* pThread) {
 
 int shake(VMThread* pThread) {
     // Args 2..0xE: intensity (int), 11 fixed-point values (fixed1..11), then a
-    // bool flag. The data block is 13 floats: data[0] is the raw int,
-    // data[1..6]/data[8..12] are the fixed values /4096, and data[7] is 0.0f
-    // (the gap between the two fixed groups). The bool is passed separately as
-    // the second arg, booleanized via the neg/or/srwi idiom.
+    // bool flag. The shake parameters take the int as the amplitude and the
+    // fixed values /4096 as the position/rotation widths and timings (the
+    // hold-in time stays 0). The bool is passed separately as the second
+    // arg, booleanized via the neg/or/srwi idiom.
     s32 intParam = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     s32 fixed1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixed2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -400,24 +401,24 @@ int shake(VMThread* pThread) {
     s32 fixed11 = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
     s32 boolParam = vmArgBoolGet(14, vmArgPtrGet(pThread, 13));
 
-    f32 data[13];
-    memset(data, 0, sizeof(data));
+    FxParams params;
+    memset(&params, 0, sizeof(params));
 
-    data[0] = (f32)intParam;
-    data[1] = (f32)fixed1 / 4096.0f;
-    data[2] = (f32)fixed2 / 4096.0f;
-    data[3] = (f32)fixed3 / 4096.0f;
-    data[4] = (f32)fixed4 / 4096.0f;
-    data[5] = (f32)fixed5 / 4096.0f;
-    data[6] = (f32)fixed6 / 4096.0f;
-    data[7] = 0.0f; // 0.0f
-    data[8] = (f32)fixed7 / 4096.0f;
-    data[9] = (f32)fixed8 / 4096.0f;
-    data[10] = (f32)fixed9 / 4096.0f;
-    data[11] = (f32)fixed10 / 4096.0f;
-    data[12] = (f32)fixed11 / 4096.0f;
+    params.swingAmplitude = (f32)intParam;
+    params.posWidth.x = (f32)fixed1 / 4096.0f;
+    params.posWidth.y = (f32)fixed2 / 4096.0f;
+    params.posWidth.z = (f32)fixed3 / 4096.0f;
+    params.rotWidth.x = (f32)fixed4 / 4096.0f;
+    params.rotWidth.y = (f32)fixed5 / 4096.0f;
+    params.rotWidth.z = (f32)fixed6 / 4096.0f;
+    params.holdInTime = 0.0f;
+    params.durationAfterHoldIn = (f32)fixed7 / 4096.0f;
+    params.leadInFadeTime = (f32)fixed8 / 4096.0f;
+    params.tailFadeTime = (f32)fixed9 / 4096.0f;
+    params.endScalePrimary = (f32)fixed10 / 4096.0f;
+    params.endScaleSecondary = (f32)fixed11 / 4096.0f;
 
-    CamEvtForwardShakeFlag((int)(uintptr_t)data, (u32)(-boolParam | boolParam) >> 31);
+    CamEvtForwardShakeFlag(&params, boolParam != 0);
     return 0;
 }
 

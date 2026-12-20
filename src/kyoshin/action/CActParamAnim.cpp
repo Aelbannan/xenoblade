@@ -2545,7 +2545,7 @@ bool CActParamAnim::isAnimFrameActive() { return false; }
 
 // [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
 // from the shared sdata2 constant by the TU's __sinit.
-float sAnimGateThreshold = lbl_eu_8066AF20;
+float sAnimGateThreshold = ScnRes_slopeCos45;
 
 extern "C" u32 getAnimEff(CActParamAnim* anim) {
     return anim->field4C0;

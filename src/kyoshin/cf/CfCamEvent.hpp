@@ -51,12 +51,6 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
-// Camera source object referenced by CfCamEvent::unk160 (ctor arg2).
-struct CfCamSrc160 {
-    u8 unk00[0x9C];       // 0x00
-    CfCamBlock48 block;   // 0x9C
-};
-
 // Linked-list node iterated by the cam-event flush loop in CfCamEvt_Update.
 struct CfCamNode {
     CfCamNode* next;      // 0x00
@@ -123,13 +117,11 @@ extern "C" float cfCam_vecToAngles(const ml::CVec3* from, const ml::CVec3* to, f
 extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel);
 extern "C" void cfCam_posFromLookat(ml::CVec3* out, const ml::CVec3* lookat, const ml::CVec3* dir, f32 dist);
 extern "C" void cfCam_posMinusOff(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* dir, f32 dist);
-extern "C" void cfCam_andcUnk04(void* self, u32 mask);  // clears bits in the 0x04 flag word
 
 // Camera-event factory imports.
 u32 CfRes_getHeapHandle();
 
 // Per-frame update imports.
-extern "C" void cfCam_nopVirtFloat(void* self, float f);
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
 extern "C" cf::CfObjectMove* func_800BBC0C(void*);
 int lookupWorkAtAddr(void*);

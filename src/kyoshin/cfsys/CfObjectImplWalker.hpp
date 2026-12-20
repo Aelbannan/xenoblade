@@ -396,7 +396,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 cf::CfObjectMove* func_800BBC0C(void* objParam);
 int UIWin_HasPendingUpdate(int v);
 void UIWin_ControlWindowLists(u32 a, u32 b);
-void cfCam_setClear04(void* obj, u32 mask, int flag);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);

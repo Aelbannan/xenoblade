@@ -1457,7 +1457,7 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
     vecEC.z = -norm.z * sStepContactRadius + hit.z;
     setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     if (ScnRes_VertRayForward_E398(&vecEC, self->field4A8, 0, 0,
-                                 -2.0f, lbl_eu_8066AF20) != 0) {
+                                 -2.0f, ScnRes_slopeCos45) != 0) {
         ScnRes_CopyEntryHead(&self->vec514, 0);
     } else {
         self->vec514.x = vecEC.x;
@@ -1495,7 +1495,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
         return false;
     }
     if (ScnRes_VertRayForward_E398(&destC, self->field4A8, 0, 0,
-                                 -2.0f, lbl_eu_8066AF20) != 0) {
+                                 -2.0f, ScnRes_slopeCos45) != 0) {
         return false;
     }
     ml::CVec3 step = dir * 2.0f;
@@ -1526,7 +1526,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     base.y = self->field3AC + lbl_eu_80666044;
     base.z = -norm.z * sRefineHitNormScale + land.z;
     if (ScnRes_VertRayForward_E398(&base, self->field4A8, 0, 0,
-                                 -2.0f, lbl_eu_8066AF20) != 0) {
+                                 -2.0f, ScnRes_slopeCos45) != 0) {
         ScnRes_CopyEntryHead(&self->vec514, 0);
     } else {
         self->vec514.x = base.x;
@@ -1556,7 +1556,7 @@ bool probeStandGnd(cf::CActParamAnimGame* selfV) {
             dir.y = dir.y * lbl_eu_80666044 + vec.y;
             dir.z = dir.z * lbl_eu_80666044 + vec.z;
             if (ScnRes_SegQueryForward_E348(&vec, &dir, self->field4A8, 0, 0) == 0) {
-                if (ScnRes_VertRayForward_E398(&dir, self->field4A8, 0, 0, -2.0f, lbl_eu_8066AF20) != 0) {
+                if (ScnRes_VertRayForward_E398(&dir, self->field4A8, 0, 0, -2.0f, ScnRes_slopeCos45) != 0) {
                     ml::CVec3 g;
                     ScnRes_CopyEntryHead(&g, 0);
                     if (g.y - self->field3AC <= 2.0f) {
@@ -1794,7 +1794,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 v80(0.0f, 2.5f, 0.0f);
         ml::CVec3 v20 = v98 + v80;
         ml::CVec3 va4 = v20;
-        if (ScnRes_VertRayForward_E398(&va4, field4A8 & ~0x2000, 0, 1, -5.0f, lbl_eu_8066AF20)) {
+        if (ScnRes_VertRayForward_E398(&va4, field4A8 & ~0x2000, 0, 1, -5.0f, ScnRes_slopeCos45)) {
             if (field4EC & 0x8) {
                 f32 f29v = -1e+06f;
                 int topIdx = -1;
@@ -1840,7 +1840,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 vF8(moveV.x, 0.0f, moveV.z);
         v104.y = field510;
         ScnRes_ResolveGroundHeight(&v104, &vF8, field4A8, 0, (field0C & 0x10000) != 0, 1,
-                                 field494, field490, -1.0f, lbl_eu_8066AF20, field484);
+                                 field494, field490, -1.0f, ScnRes_slopeCos45, field484);
         field510 = v104.y;
         v104.x -= pos->x;
         v104.z -= pos->z;
@@ -1911,12 +1911,12 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             ScnRes_XCrossCbThunk_E628(1);
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
-                        field494, field490, f29v, lbl_eu_8066AF20, field484)) != 0;
+                        field494, field490, f29v, ScnRes_slopeCos45, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
-                        field494, field490, f29v, lbl_eu_8066AF20, field484)) != 0;
+                        field494, field490, f29v, ScnRes_slopeCos45, field484)) != 0;
         }
         if (ScnRes_GetCrossFlagA_E5B8()) {
             field4EC |= 0x2000000;
@@ -1973,12 +1973,12 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             ScnRes_XCrossCbThunk_E628(1);
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
-                        field494, field490, f30v, lbl_eu_8066AF20, field484)) != 0;
+                        field494, field490, f30v, ScnRes_slopeCos45, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
                         (field0C & 0x10000) != 0, 1,
-                        field494, field490, f30v, lbl_eu_8066AF20, field484)) != 0;
+                        field494, field490, f30v, ScnRes_slopeCos45, field484)) != 0;
         }
         if (groundOk != 0) {
             field4EC |= 0x8000;

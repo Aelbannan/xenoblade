@@ -1,4 +1,5 @@
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical isTimerActive declaration
@@ -90,7 +91,7 @@ void CfCamEvent::setRotY(f32 rot) {
 
 void CfCamEvent::setDir(const ml::CVec3* dir) {
     mState.unk2C = 0.0f;
-    cfCam_andcUnk04(this, 0x1200);
+    this->clearFlag(0x1200);
     mState.dir = *dir;
     getCamIntf()->setDir(this, dir);
 }
@@ -132,7 +133,7 @@ void CfCamEvent::frameDriver() {
     ml::CVec3 diff;
     ml::CVec3 probe1;
     ml::CVec3 probe2;
-    CfCamBlock48 srcBlock;
+    ml::CMat34 srcBlock;
     CfCamNodeList* nodeList;
     CfCamNode* node;
     cf::CfObjectModel* payload;
@@ -147,7 +148,7 @@ void CfCamEvent::frameDriver() {
     // the follow dispatch once and bail out.
     if ((field_0x04 & 0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
         if ((field_0x04 & 0x04000000) != 0) {
-            cfCam_nopVirtFloat(this, getFov());
+            this->nopVirtFloat(getFov());
             return;
         }
     }
@@ -222,16 +223,17 @@ void CfCamEvent::frameDriver() {
     // Copy the source block, run the camera-position hook, then compute
     // the yaw angle from the direction vector and gate the node flush on
     // the countdown trigger.
-    srcBlock = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
+    srcBlock = mScnCamera->mTransform.mLocalMat;
     applyRelPos(&aim, &pos, 0, mState.fov, mState.dir.z);
     field_0x34 = aim;
-    unk130 = reinterpret_cast<CfCamSrc160*>(mScnCamera)->block;
+    unk130 = mScnCamera->mTransform.mLocalMat;
     field_0x58 = pos;
     field_0x40 = pos;
     if (follow == 0) {
         field_0x64 = pos;
     }
-    f32 ang = ml::CVec3::dot(srcBlock.dir, reinterpret_cast<CfCamSrc160*>(mScnCamera)->block.dir);
+    const ml::CMat34& cur = mScnCamera->mTransform.mLocalMat;
+    f32 ang = srcBlock.m[2][0] * cur.m[2][0] + srcBlock.m[2][1] * cur.m[2][1] + srcBlock.m[2][2] * cur.m[2][2];
     if (ang < -1.0f) {
         ang = -1.0f;
     } else if (ang > 1.0f) {

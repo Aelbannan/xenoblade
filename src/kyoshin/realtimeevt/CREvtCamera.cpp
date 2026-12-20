@@ -14,7 +14,6 @@
 
 // External function declarations
 extern "C" {
-    void cfCam_setClear04(void* mgr, u32 mask, int flag);
 
     u32 REvtCam_IsTaskListEmpty();
     u32 REvtCam_GetFieldA5Flag();
@@ -71,7 +70,7 @@ cf::CREvtCamera::~CREvtCamera() {
     // function calls) - retail makes 3 calls before cfCam_setClear04.
     if (cf::CfGameManager::getCameraDataBlock()) {
         if (cf::CfGameManager::getCameraDataBlock()->mCamera) {
-            cfCam_setClear04(cf::CfGameManager::getCameraDataBlock(), 0x04000000, 0);
+            (cf::CfGameManager::getCameraDataBlock())->setFlag(0x04000000, 0);
 
             if (mFieldA4) {
                 // Mirror the camera position into the game manager.
@@ -191,7 +190,7 @@ void cf::CREvtCamera::vfunc_04() {
 // ============================================================================
 void cf::CREvtCamera::vfunc_1C() {
     if (cf::CfGameManager::getCameraDataBlock()) {
-        cfCam_setClear04(cf::CfGameManager::getCameraDataBlock(), 0x04000000, 1);
+        (cf::CfGameManager::getCameraDataBlock())->setFlag(0x04000000, 1);
     }
     if (!mField1C) return;
     if (cf::CfGameManager::isSceneLoading()) return;

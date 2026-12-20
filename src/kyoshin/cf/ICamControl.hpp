@@ -47,61 +47,63 @@ struct CPad;
 
 namespace cf {
 
+class CfCam;
+
 class __declspec(novtable) ICamControl {
 public:
     virtual CPad* fetchPad(); // vtable +0x08 - pad-status provider
     virtual u32 isShortPress11(); // vtable +0x0C
-    virtual u32 isPressed12(int controllerId); // vtable +0x10
-    virtual u32 isPadBit4(int controllerId); // vtable +0x14
-    virtual u32 isPadBit5(int controllerId); // vtable +0x18
-    virtual u32 isHeld2(int) = 0; // vtable +0x1C - per-leaf
-    virtual u32 isHeld3(int) = 0; // vtable +0x20 - per-leaf
-    virtual u32 isHeld0(int) = 0; // vtable +0x24 - per-leaf
-    virtual u32 isHeld1(int) = 0; // vtable +0x28 - per-leaf
-    virtual u32 isLongHold11(int); // vtable +0x2C
+    virtual u32 isPressed12(CfCam* cam); // vtable +0x10
+    virtual u32 isPadBit4(CfCam* cam); // vtable +0x14
+    virtual u32 isPadBit5(CfCam* cam); // vtable +0x18
+    virtual u32 isHeld2(CfCam* cam) = 0; // vtable +0x1C - per-leaf
+    virtual u32 isHeld3(CfCam* cam) = 0; // vtable +0x20 - per-leaf
+    virtual u32 isHeld0(CfCam* cam) = 0; // vtable +0x24 - per-leaf
+    virtual u32 isHeld1(CfCam* cam) = 0; // vtable +0x28 - per-leaf
+    virtual u32 isLongHold11(CfCam* cam); // vtable +0x2C
 };
 
 class ICamControlRemote : public ICamControl {
 public:
-    virtual u32 isHeld2(int); // vtable +0x1C override
-    virtual u32 isHeld3(int); // vtable +0x20 override
-    virtual u32 isHeld0(int); // vtable +0x24 override
-    virtual u32 isHeld1(int); // vtable +0x28 override
+    virtual u32 isHeld2(CfCam* cam); // vtable +0x1C override
+    virtual u32 isHeld3(CfCam* cam); // vtable +0x20 override
+    virtual u32 isHeld0(CfCam* cam); // vtable +0x24 override
+    virtual u32 isHeld1(CfCam* cam); // vtable +0x28 override
 };
 
 class ICamControlGc : public ICamControlRemote {
 public:
-    virtual u32 isHeld2(int); // vtable +0x1C override (retail DD8 body)
-    virtual u32 isHeld3(int); // vtable +0x20 override (retail E0C body)
-    virtual u32 isHeld0(int); // vtable +0x24 override (retail E40 body)
-    virtual u32 isHeld1(int); // vtable +0x28 override (retail E74 body)
+    virtual u32 isHeld2(CfCam* cam); // vtable +0x1C override (retail DD8 body)
+    virtual u32 isHeld3(CfCam* cam); // vtable +0x20 override (retail E0C body)
+    virtual u32 isHeld0(CfCam* cam); // vtable +0x24 override (retail E40 body)
+    virtual u32 isHeld1(CfCam* cam); // vtable +0x28 override (retail E74 body)
 };
 
 class ICamControlClassic : public ICamControl {
 public:
     virtual CPad* fetchPad(); // vtable +0x08 override (retail EA8 body)
     virtual u32 isShortPress11(); // vtable +0x0C override (retail EB0 body)
-    virtual u32 isPressed12(int controllerId); // +0x10 (retail EE4 body)
-    virtual u32 isPadBit4(int controllerId); // +0x14 (retail F34 body)
-    virtual u32 isPadBit5(int controllerId); // +0x18 (retail F94 body)
-    virtual u32 isHeld2(int); // vtable +0x1C override (retail FF4 body)
-    virtual u32 isHeld3(int); // vtable +0x20 override (retail 5028 body)
-    virtual u32 isHeld0(int); // vtable +0x24 override (retail 505C body)
-    virtual u32 isHeld1(int); // vtable +0x28 override (retail 5090 body)
-    virtual u32 isLongHold11(int); // vtable +0x2C override (retail 50C4 body)
+    virtual u32 isPressed12(CfCam* cam); // +0x10 (retail EE4 body)
+    virtual u32 isPadBit4(CfCam* cam); // +0x14 (retail F34 body)
+    virtual u32 isPadBit5(CfCam* cam); // +0x18 (retail F94 body)
+    virtual u32 isHeld2(CfCam* cam); // vtable +0x1C override (retail FF4 body)
+    virtual u32 isHeld3(CfCam* cam); // vtable +0x20 override (retail 5028 body)
+    virtual u32 isHeld0(CfCam* cam); // vtable +0x24 override (retail 505C body)
+    virtual u32 isHeld1(CfCam* cam); // vtable +0x28 override (retail 5090 body)
+    virtual u32 isLongHold11(CfCam* cam); // vtable +0x2C override (retail 50C4 body)
 };
 
 } // namespace cf
 
 // Pad-type dispatcher (kyoshin/cf/ICamControl.cpp): the active controller's
-// camera-control instance, and helpers forwarding the controller id
-// (padId, passed as void* by retail callers) through its virtual slots.
+// camera-control instance, and helpers forwarding the querying camera
+// (the querying camera) through its virtual slots.
 cf::ICamControl* initCamControlInstances();
-int camPadPress12(void* padId);
-int camPadBit4Reg(void* padId);
-int camPadBit5Reg(void* padId);
-int camPadIsHeld2(void* padId);
-int camPadIsHeld3(void* padId);
-int camPadIsHeld0(void* padId);
-int camPadIsHeld1(void* padId);
-int camPadLngHld11(void* padId);
+int camPadPress12(cf::CfCam* cam);
+int camPadBit4Reg(cf::CfCam* cam);
+int camPadBit5Reg(cf::CfCam* cam);
+int camPadIsHeld2(cf::CfCam* cam);
+int camPadIsHeld3(cf::CfCam* cam);
+int camPadIsHeld0(cf::CfCam* cam);
+int camPadIsHeld1(cf::CfCam* cam);
+int camPadLngHld11(cf::CfCam* cam);

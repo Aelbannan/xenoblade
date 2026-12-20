@@ -1085,14 +1085,14 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
                     (0.9f * thresh);
     }
 
-    CfMoveCd460Shake shake;
+    FxParams shake;
     memcpy(&shake, &param->shake, sizeof(shake));
     // VEC3Scale is the inlined PS kernel behind retail's ps_muls0 pairs.
-    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.vecA,
-                          (nw4r::math::VEC3*)&shake.vecA, scale);
-    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.vecB,
-                          (nw4r::math::VEC3*)&shake.vecB, scale);
-    CamEvtForwardShakeFlag((int)(uintptr_t)&shake, 0);
+    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.posWidth,
+                          (nw4r::math::VEC3*)&shake.posWidth, scale);
+    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.rotWidth,
+                          (nw4r::math::VEC3*)&shake.rotWidth, scale);
+    CamEvtForwardShakeFlag(&shake, 0);
 }
 
 void CfObjectMove_setRegionAttached(void*, int);

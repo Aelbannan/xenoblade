@@ -88,8 +88,8 @@
    "void_ptr": 1
   },
   "include/kyoshin/code_800B06A4.hpp": {
-   "extern_c_nonlbl_decl": 80,
-   "void_ptr": 126
+   "extern_c_nonlbl_decl": 78,
+   "void_ptr": 124
   },
   "include/kyoshin/code_802B9064.hpp": {
    "extern_c_nonlbl_decl": 3
@@ -259,7 +259,7 @@
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
    "extern_c_nonlbl_decl": 12,
    "self_params": 3,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {
    "void_ptr": 1
@@ -1234,7 +1234,7 @@
    "ptr_arith": 3,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 4,
-   "void_ptr": 24
+   "void_ptr": 22
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
    "c_style_ptr_cast": 1,
@@ -1360,9 +1360,8 @@
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 15,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 2,
    "ptr_pun_deref": 24,
-   "self_params": 9,
+   "self_params": 7,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
@@ -3101,7 +3100,7 @@
   "src/kyoshin/cf/CVision.cpp": {
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "extern_cpp_decl": 2,
    "memset_this": 1,
    "ptr_arith": 5,
@@ -3137,34 +3136,29 @@
    "void_ptr": 6
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "c_style_prim_ptr_cast": 73,
-   "c_style_ptr_cast": 13,
-   "const_cast": 1,
-   "cpp_undef": 1,
-   "extern_c_nonlbl_decl": 21,
-   "extern_c_nonlbl_def": 73,
-   "pseudo_member": 52,
-   "ptr_to_int_cast": 92,
+   "c_style_prim_ptr_cast": 7,
+   "c_style_ptr_cast": 4,
+   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_def": 44,
    "reg_local": 6,
-   "reinterpret_cast": 305,
-   "self_params": 71,
-   "void_ptr": 86
+   "reinterpret_cast": 113,
+   "self_params": 11,
+   "void_ptr": 19
   },
   "src/kyoshin/cf/CfCam.hpp": {
-   "extern_c_nonlbl_decl": 96,
-   "self_params": 26,
-   "void_ptr": 46
+   "extern_c_nonlbl_decl": 65,
+   "self_params": 8,
+   "void_ptr": 5
   },
   "src/kyoshin/cf/CfCamBase.hpp": {
    "void_ptr": 10
   },
   "src/kyoshin/cf/CfCamEvent.cpp": {
-   "reinterpret_cast": 5
+   "reinterpret_cast": 2
   },
   "src/kyoshin/cf/CfCamEvent.hpp": {
-   "extern_c_nonlbl_decl": 8,
-   "self_params": 2,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 6,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfCamEventApi.hpp": {},
   "src/kyoshin/cf/CfCamEventManager.hpp": {
@@ -3172,32 +3166,30 @@
   },
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 34,
+   "c_style_ptr_cast": 32,
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1,
    "goto_count": 17,
    "memset_this": 1,
-   "ptr_to_int_cast": 10,
+   "ptr_to_int_cast": 7,
    "reg_local": 3,
    "reinterpret_cast": 1,
    "self_params": 1,
    "void_ptr": 27
   },
   "src/kyoshin/cf/CfCamEvent_1.hpp": {
-   "extern_c_nonlbl_decl": 18,
+   "extern_c_nonlbl_decl": 13,
    "reg_local": 6,
    "self_params": 2,
-   "void_ptr": 17
+   "void_ptr": 13
   },
-  "src/kyoshin/cf/CfCamSymbols.hpp": {
-   "self_params": 1
-  },
+  "src/kyoshin/cf/CfCamSymbols.hpp": {},
   "src/kyoshin/cf/CfGameManager.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 17,
    "const_cast": 1,
-   "cpp_undef": 8,
-   "extern_c_nonlbl_decl": 88,
+   "cpp_undef": 7,
+   "extern_c_nonlbl_decl": 85,
    "extern_c_nonlbl_def": 9,
    "extern_cpp_decl": 30,
    "goto_count": 9,
@@ -3205,7 +3197,7 @@
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 9,
    "reinterpret_cast": 68,
-   "void_ptr": 91
+   "void_ptr": 87
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -3666,9 +3658,9 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CtrlPlayerObj.hpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 7,
    "self_params": 3,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CtrlRemote.cpp": {
    "c_style_prim_ptr_cast": 6,
@@ -3703,15 +3695,8 @@
   "src/kyoshin/cf/IBattleEvent.hpp": {
    "void_ptr": 2
   },
-  "src/kyoshin/cf/ICamControl.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "ptr_to_int_cast": 8,
-   "reinterpret_cast": 8,
-   "void_ptr": 8
-  },
-  "src/kyoshin/cf/ICamControl.hpp": {
-   "void_ptr": 8
-  },
+  "src/kyoshin/cf/ICamControl.cpp": {},
+  "src/kyoshin/cf/ICamControl.hpp": {},
   "src/kyoshin/cf/IFactoryEvent.hpp": {},
   "src/kyoshin/cf/IFlagEvent.hpp": {},
   "src/kyoshin/cf/IResInfo.cpp": {
@@ -4361,9 +4346,9 @@
    "void_ptr": 15
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
-   "extern_c_nonlbl_decl": 32,
+   "extern_c_nonlbl_decl": 31,
    "self_params": 1,
-   "void_ptr": 17
+   "void_ptr": 16
   },
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {
    "void_ptr": 3
@@ -4410,7 +4395,7 @@
    "ptr_arith": 44,
    "ptr_to_int_cast": 7,
    "reg_local": 19,
-   "reinterpret_cast": 9,
+   "reinterpret_cast": 8,
    "void_ptr": 186
   },
   "src/kyoshin/code_80135FDC.cpp": {
@@ -4480,18 +4465,10 @@
   },
   "src/kyoshin/code_802405F4.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_def": 3,
-   "pre_include_define": 1,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 17,
-   "void_ptr": 1
+   "c_style_ptr_cast": 1,
+   "reinterpret_cast": 17
   },
-  "src/kyoshin/code_802405F4.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "reinterpret_cast": 1,
-   "void_ptr": 2
-  },
+  "src/kyoshin/code_802405F4.hpp": {},
   "src/kyoshin/code_8025FB10.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 1,
@@ -5356,13 +5333,13 @@
   },
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
    "c_style_ptr_cast": 25,
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "pseudo_member": 1,
    "ptr_arith": 7,
    "ptr_to_int_cast": 2,
    "reg_local": 1,
    "self_params": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {

@@ -762,7 +762,7 @@ void cf::CfResPcImpl::advance() {
         zero.y = 0.0f;
         zero.z = 0.0f;
         ScnRes_ResolveGroundHeight(&pos, &zero, 0x44A05, 0, 0, 0, 0.7f,
-                      1.4f, -0.1f, lbl_eu_8066AF20,
+                      1.4f, -0.1f, ScnRes_slopeCos45,
                       0.3f);
         field_00->CfObject_applyMoveOffset(&pos, 3.0f);
         flag = 1;

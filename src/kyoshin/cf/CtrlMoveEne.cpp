@@ -1088,7 +1088,7 @@ void cf::CtrlMoveEne::CheckActorState(
                 ml::CVec3 probe;
                 probe = *reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_getPosVector() + dir;
                 if (ScnRes_VertRayForward_E398(&probe, 0x4A11, 0, 0, -8.0f,
-                                               lbl_eu_8066AF20) != 0 &&
+                                               ScnRes_slopeCos45) != 0 &&
                     ((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                     fall = 0;
                 }

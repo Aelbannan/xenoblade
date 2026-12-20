@@ -2,6 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -28,13 +29,10 @@ class CfObjectActor;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 
-extern "C" u32 cfCam_loadUnk08(void* self);                          // CfCam sibling gate
-extern "C" int cfCam_testUnk04M(int controllerId, int unk); // CfCam sibling pad check
 // Copies a 12-byte vector (dst, src); returns dst (retail: copyVec3Words leaves
 // its first arg in r3). C linkage so call relocs keep the unmangled retail
 // symbol name (MWCC mangles plain C++ global declarations).
 extern "C" void* copyVec3Words(void* dst, const void* src);
-extern "C" int cfCam_bit1At0x64(void* arg);           // CfCam sibling (FULL_MATCH us-8006cc08)
 extern "C" void cfCam_reloadDefaults(int arg1, int arg2); // CfCam sibling (us-8006c178)
 extern "C" float cfCamTuneRatesC[];
 extern "C" float cfCamFollowDistance;     // .sbss float (retail 0x80663DE4)
@@ -49,17 +47,14 @@ extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner:
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // CfCamFollow::selectCamTarget callees (flat retail names, same naming class)
-extern "C" int cfCam_testPad100(void* self);
 extern "C" int cfCam_getE28Bit24();
 
-extern "C" int cfCam_maskUnk1D4(int self, int mask);        // CfCam sibling flag probe (0x1D4 word)
-extern "C" u8* cfCam_vec3AtIndex(u8*, int); // CfCam sibling (retail 0x8006BF14), body at bottom of CfCam.cpp; noinline keeps the retail bl at call sites
+extern "C" Vec* cfCam_vec3AtIndex(Vec* hist, int index); // CfCam sibling (retail 0x8006BF14), body at bottom of CfCam.cpp; noinline keeps the retail bl at call sites
 // In-TU ctor helpers whose bodies MWCC would otherwise inline; noinline keeps
 // the retail `bl func_8006BE*` calls in the CfCamFollow ctor.
-extern "C" void cfCam_nopBef8(void* self);
-extern "C" void cfCam_nopCtorSlot(void* self);
+extern "C" void cfCam_nopBef8(Vec* hist);
 // cfCam_zeroUnk04 -> cf::CfCamFollow::zeroUnk04
-extern "C" void cfCam_storeZeroU32(void* self);
+extern "C" void cfCam_storeZeroU32(u32* self);
 extern "C" void cfCam_storeZeroU16(u16* self);
 // .data lookup tables (retail 0x80527208 / 0x8052721C, 20 bytes each). Sized
 // >8B so MWCC uses full lis/@l addressing (SDA threshold).
@@ -69,15 +64,14 @@ extern "C" float cfCamTuneRatesB[5];
 // 0x80661B74). Scalar stores - only the .data tables below are indexed.
 extern "C" u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
 extern "C" void Env_BuildRotY(void*, float);        // retail 0x80059C78
-extern "C" void cfCam_setClear04(void* obj, u32 mask, int flag); // CfCam sibling flag set (retail 0x8006BBF4)
 extern "C" void cfCam_refreshBA8();                              // CfCam sibling (retail 0x8006B948)
-extern "C" void cfCam_nopCtorSlot(void* self);                    // CfCam sibling no-op (retail 0x8006BEC0)
+extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);                    // CfCam sibling no-op (retail 0x8006BEC0)
 extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* self); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
 extern "C" void cfCam_offsetFromDir(ml::CVec3* a, cf::CfCamFollow* b, ml::CVec3* c, const f32* d, float f); // (retail 0x80073C7C)
 extern "C" float* cfCam_makeYRotMtx(float* mtx, float scale);       // CfCam sibling (retail 0x800742FC)
 extern "C" void cfCam_setTransCol(float* mtx, const float* v);    // CfCam sibling (retail 0x800743A4)
 // extern-C-only views of in-TU C++ definitions (differing signature keeps the bl):
-extern "C" void cfCam_multMtxVec(void* dst, const Mtx mtx, const void* src); // in-TU def
+extern "C" void cfCam_multMtxVec(ml::CVec3* dst, const Mtx mtx, const ml::CVec3* src); // in-TU def
 extern "C" void cfCam_invertRigid(nw4r::math::MTX34* mtx);
 extern "C" void cfCam_loadTuneTbl();
 extern "C" void Env_MtxMulVec(void*, void*, void*); // retail 0x80059F10
@@ -89,14 +83,15 @@ extern "C" float cfCam_yawFromVec(const ml::CVec3* v);      // CfCam sibling (re
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // bl instead of letting MWCC inline the local definition):
 extern "C" float cfCam_acosF32(float x);       // acos wrapper (retail 0x8006D41C)
-extern "C" float cfCam_vecLength(const void* v); // CfCam sibling (retail 0x8006C558): `b PSVECMag` tail call
+extern "C" int cfCam_isVecNear0(const ml::CVec3* v);
+extern "C" void cfCam_zeroVec3(ml::CVec3* self);
+extern "C" void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f);
+extern "C" float cfCam_vecLength(const ml::CVec3* v); // CfCam sibling (retail 0x8006C558): `b PSVECMag` tail call
 extern "C" void subVec3f(f32* out, const f32* a, const f32* b); // vec3 subtract out = a - b (retail 0x8004CB80)
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b); // sin wrapper; CfCam call sites pass 2 args (retail 0x8004D2D8)
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
 // frameDriver cross-TU imports (flat retail names).
-extern "C" void cfCam_nopVirtFloat(void* self, float f);
 extern "C" ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam);  // &cam->mTransform.mLocalMat
-extern "C" void* cfCam_getPlus3D8(void* obj);  // sub-object getter (+4 vec)
 
 namespace cf {
 
@@ -121,12 +116,6 @@ inline ml::CVec3* CfCam::getDir() {
 // declaration here to avoid a redefinition in TUs that include both.
 class CfCamEvent;
 
-// Row-id halfword view of the active camera object (read at +0x8C).
-struct CfCamRowView {
-    u8 field_0x00[0x8C];
-    u16 rowId; // +0x8C
-};
-
 } // namespace cf
 
 // Additional retail C-ABI imports used by CfCam call sites (same naming
@@ -148,9 +137,8 @@ void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // retail 0x800721
 // cfCam_applyRelPos/nop07C0/correctCamGround -> cf::CfCamFollow methods
 
 
-void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
+void cfCam_prepFollowVec(ml::CVec3* out, cf::CfCamFollow* self, ml::CVec3* dir, int sel); // follow-cam vector prep
 
-int cfCam_getSignBit04(void* self);                           // CfCam sibling (retail 0x8006D374)
 CTaskColiManager* cfCam_getColiManager();                       // retail 0x80072708
 ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x80072710
 f32* cfCam_getColiAabbMax(CTaskColiManager* coli);              // retail 0x80072718, in-TU body at bottom of CfCam.cpp
@@ -159,7 +147,6 @@ f32* cfCam_getColiAabbMax(CTaskColiManager* coli);              // retail 0x8007
 // Scene ground-probe result-list walkers (retail C-ABI; same shape as
 // CtrlAct.hpp / CPartsChange.hpp).
 
-extern float lbl_eu_8066AF20;                               // owned elsewhere (not this split)
 // The CfCam_ps.inl kernel body is visible in this TU; MWCC would otherwise
 // inline it. noinline keeps the retail `bl cfCam_psAddVec3` at call sites.
 extern "C" void cfCam_psAddVec3(nw4r::math::VEC3* out,
@@ -181,33 +168,15 @@ extern CamDefaultsBlock sCameraDefaults;
 extern const char* cfCamJointNamePtrTable[7];               // .data joint-name table (retail 0x80527244)
 float cfCamDebugVecA[3];                            // .bss vec3 (retail 0x80570A74)
 float cfCamDebugVecB[3];                            // .bss vec3 (retail 0x80570A80)
-extern const char lbl_eu_804FB4F0[];                       // .rodata message string (retail 0x804FB4F0)
-int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
-// Per-camera-id default entry (retail .data 0x80527160, stride 0x34). The
+// Per-camera-id default shake parameters (retail .data 0x80527160, stride 0x34). The
 // vec3s are filled by the sinit; the scalars are static.
-struct CamDefEntry {
-    f32 field_0x00;
-    ml::CVec3 unk04;
-    ml::CVec3 unk10;
-    f32 field_0x1C;
-    f32 field_0x20;
-    f32 field_0x24;
-    f32 field_0x28;
-    f32 field_0x2C;
-    f32 field_0x30;
-};
-extern CamDefEntry sCamDefaultTable[3];
+extern FxParams sCamDefaultTable[3];
 extern const char* sCamBdatTableNameTable[];                // .data bdat-table-name entries (retail 0x805271FC)
 CScn* cfCam_getScnParent(CScnItem* item);              // item->mParent
 float cfCam_getScnFovY(CScnItemCamera* cam);           // cam->mFovY
-void cfCam_setBit9_04(void* self);                      // CfCam sibling (retail 0x8006D440)
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // retail flat-name bl instead of a C++-mangled reloc).
-extern "C" void cfCam_updateHead(void* self, const void* arg2, float* out1,
-                   float* out2, int flag, float dist);
-extern "C" void cfCam_updateYaw(void* self, const void* arg2, float* out1,
-                   float* out2, int flag);
 }
 class CScn;
 CScn* CfRes_getScene();
@@ -219,39 +188,21 @@ class CfCamEventManager;
 // / cfCam_pushStateToActive (same naming class as the blocks above: unmangled retail
 // func_* names + lbl_eu_* data, so call relocs keep the retail symbol).
 extern "C" {
-void cfCam_copyWordA(void*, void*);         // CfCam sibling block copy (dst, src)
-int cfCam_histCount(void* self);            // CfCam sibling count (ignores its arg)
-void cfCam_copyWordB(void*, void*);         // CfCam sibling word copy (dst, src)
-void cfCam_copyHalf(void*, void*);         // CfCam sibling halfword copy (dst, src)
+void cfCam_copyWordA(u32* dst, const u32* src);         // CfCam sibling block copy (dst, src)
+int cfCam_histCount(const Vec* hist);            // CfCam sibling count (ignores its arg)
+void cfCam_copyWordB(u32* dst, const u32* src);         // CfCam sibling word copy (dst, src)
+void cfCam_copyHalf(u16* dst, const u16* src);         // CfCam sibling halfword copy (dst, src)
 
 cf::CfObjectMove* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
-void* cfCam_loadUnkC4(void* obj);           // CfCam sibling
-int cfCam_testBit0530(void* self);            // CfCam sibling: bit 0 of the +0x530 halfword
-int cfCam_testBitsC530(void* self);           // CfCam sibling: bits 0xC of the +0x530 halfword
-int cfCam_testBits30530(void* self);          // CfCam sibling: bits 0x30 of the +0x530 halfword
 void cfCam_mtxGetTrans(float* dst, const float* src); // CfCam sibling: 3x4 matrix translation
-extern "C" unsigned int cfCam_getBit1_4EC(const void* self); // CfCam sibling (in-TU def typed)
-void cfCam_andcUnk04(void* self, int mask); // CfCam sibling flag clear
-int cfCam_getBit12_04(void* self);            // CfCam sibling
-void cfCam_clearBits1200(void* self);            // CfCam sibling
-int cfCam_getBit9_04(void* self);            // CfCam sibling gate
-int cfCam_getBit26_4EC(void* x);               // CfCam sibling probes
-int cfCam_getBit24_4EC(void* x);
-int cfCam_testMask4EC(void* x, u32 mask);
-int cfCam_getBit25_4EC(void* x);
-int cfCam_getBit23_4EC(void* x);
-float cfCam_getFloat4FC(void* x);
-float cfCam_getFloat4F8(void* x);
-float cfCam_getFloat508(void* x);
-int cfCam_getBit13_4EC(void* x);
 int testAnimMoveBit(void* x);               // vec helper probe
 void noopAnimQuat(void* v);              // vec helper
 float cfCamTuneScaledVec[3];                 // .bss vec3 (retail 0x80570A2C)
-u8 cfCamStateBackupBuffer[];                     // .bss fallback camera-state buffer
+extern cf::CfCamSaveState cfCamStateBackupBuffer;                   // .bss fallback camera-state buffer
 // In-TU definitions (CfCam.cpp) whose differing signatures keep the bl at
 // call sites (see the extern-C-only-views pattern above).
 extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t);
-extern "C" Quaternion* cfCam_normQuat(void* q);                       // in-TU def
+extern "C" ml::CQuat* cfCam_normQuat(ml::CQuat* q);                       // in-TU def
 // cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU def: quat -> 3x3 rotation matrix (mixed linkage keeps the unmangled bl)
 }
@@ -261,12 +212,10 @@ int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 // CfCamFollow::updateCamHeading (flat retail names).
 namespace cf { class CfObjectSelectorData; }
 extern "C" {
-int cfCam_getBit2_64(void* obj);
-int cfCam_artsGateClr(void* obj); // in-TU def (follow-cam arts gate)
+int cfCam_artsGateClr(cf::CfObject* obj); // in-TU def (follow-cam arts gate)
 int testResInfoFlag(unsigned int mask);
 // cfCam_getInt90E4 -> cf::CfObjectSelectorData::getPrimaryResult
 int findObjectById__Fi(int arg);
-int cfCam_getBit27_64(void* obj);
 float dotVec3f(const f32* a, const f32* b); // vec dot product
 float cfCam_mulSda2Const(float x);
 }

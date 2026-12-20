@@ -24,6 +24,10 @@ extern "C" s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u
 extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound);
 
+// name-guess: shared .sdata2 0.7071f (cos 45 deg) slope limit that callers pass
+// to the ray / ground probes (retail 0x8066AF20 eu/us).
+extern f32 ScnRes_slopeCos45;
+
 // Registers a scene collision callback; arguments are raw word values.
 void ScnRes_Notify4Word_E3E0(u32 cb, u32 mtx, u32 mask, u32 flags);
 

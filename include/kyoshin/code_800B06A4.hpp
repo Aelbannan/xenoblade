@@ -1398,8 +1398,6 @@ void orObj68bit6(void* data);
 void orObj68bits5_6(void* data);
 
 // --- imports for fileObjIntoReslist (us-800b4a1c) ---
-extern "C" int cfCam_bit1At0x64(void* obj);
-extern "C" int cfCam_getBit2_64(void* obj);
 int testObj64bit8(void* obj);
 int testFlag64b3(void* obj);
 int testObj64bit5(void* obj);

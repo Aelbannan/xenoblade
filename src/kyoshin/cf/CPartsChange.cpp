@@ -1254,11 +1254,11 @@ cf::CPartsChangeWorkSlot* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4
                     info.InitRecord(copyVec3f(&pos, ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
                                     level, ((CfObjectPcExt*)ene)->GetField45C6(), scale,
                                     *(f32*)ene->GetField60C()->GetField30() + *(f32*)ene->GetField60C()->GetField30());
-                    if (cfCam_getBit27_64(&static_cast<CfObjectMove&>(*ene))) {
+                    if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
                         info.SetField2D(0);
                     }                    noopAnimVec3(&out);
                     if (CPartsChange_ProcessPartyInfo(&info, &out)) {
-                        if (cfCam_getBit27_64(&static_cast<CfObjectMove&>(*ene))) {
+                        if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
                             ene->CfObject_setMoveTargetVec(&out);
                         } else {
                             ene->CfObject_applyMoveOffset(&out, 50.0f);

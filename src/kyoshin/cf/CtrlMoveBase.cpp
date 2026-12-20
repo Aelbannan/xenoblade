@@ -162,7 +162,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, in
                     }
                     ml::CVec3 probeHi;
                     ScnRes_CopyEntryMid(&probeHi, 0);
-                    if (probeHi.y > lbl_eu_8066AF20) {
+                    if (probeHi.y > ScnRes_slopeCos45) {
                         *out = dir;
                     } else {
                         ml::CVec3 probeLo;

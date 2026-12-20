@@ -28,7 +28,7 @@
 // --- Cross-TU math/scene helpers invoked by MdlDyn_Update ---
 extern "C" void noopAnimVec3(nw4r::math::VEC3* p);
 extern "C" void noopAnimQuat(void* p);
-extern "C" void cfCam_nopCtorSlot(void* p);
+extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* p);
 extern "C" void cfCam_zeroVec3(void* p);
 extern "C" s32 testFlagMask(u32* flagsPtr, u32 flags);
 extern "C" void* copyVec3Words(void* dst, const void* src);
@@ -48,7 +48,7 @@ extern "C" void cfCam_psAddVec3(nw4r::math::VEC3* out, const nw4r::math::VEC3* a
                               const nw4r::math::VEC3* b);
 extern "C" void quatFromToVec(void* out, const void* a, const void* b);
 extern "C" void cfCam_extractTrans(void* out, const Mtx m);
-extern "C" void cfCam_copyBlock48(void* out, const nw4r::math::MTX34* m);
+extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* out, const nw4r::math::MTX34* m);
 extern "C" s32 cfCam_isVecNear0(void* vecData);
 extern "C" void normVec3(void* vecData);
 extern "C" void clearFlagMask(u32* flagsPtr, u32 flags);

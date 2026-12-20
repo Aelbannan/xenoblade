@@ -48,6 +48,20 @@ public:
     bool hasFlag80() const { return (field4EC & 0x80) != 0; }
     int getField532() const { return static_cast<s16>(field532); }
     u32 getFlags4EC() const { return field4EC; }
+    // Flag/float accessors emitted out of line in CfCam.cpp.
+    unsigned int getBit1_4EC() const;
+    int getBit13_4EC();
+    int getBit23_4EC();
+    int getBit24_4EC();
+    int getBit25_4EC();
+    int getBit26_4EC();
+    int testMask4EC(u32 mask);
+    f32 getFloat4F8();
+    f32 getFloat4FC();
+    f32 getFloat508();
+    int testBit0530();
+    int testBitsC530();
+    int testBits30530();
     bool tryGroundStep(u32 type, u32 state);
     bool dashStartGate(u32 type);
     bool scanActorList(u32 type);

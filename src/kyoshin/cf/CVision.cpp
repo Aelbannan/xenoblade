@@ -6,6 +6,7 @@
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <types.h>
@@ -125,7 +126,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
-extern "C" void cfCam_copySavedState(int id);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
 u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
@@ -315,7 +315,7 @@ void CVision::openVisionPairEngage() {
     // Retail materializes the equality test via mfcr/extrwi (value context).
     bool atBase = (0.0f == this->field_2619C);
     if (atBase) {
-        cfCam_copySavedState(0);
+        cf::CfCamFollow::copySavedState(0);
         CBattleManager::getInstance()->CBattleMan_ResetTimer();
     }
     if (isStateTimeReached(0.0f)) {
@@ -476,7 +476,7 @@ void CVision::runVisionIdleWindows() {
     }
     if (isStateTimeReached(0.5f)) {
         cf::CfGameManager::lookupEffectForResource(0, 0, 0);
-        cfCam_pushStateToActive((cf::CfCamFollow*)0);
+        cf::CfCamFollow::pushStateToActive(0);
     }
     if (isStateTimeReached(3.0f)) {
         this->teardownVisionFx(0);
@@ -784,7 +784,7 @@ void CVision::runVisionResetWindows() {
         this->driveVisionFxUpdates();
         this->clearVisionEffect(1);
         cf::CfGameManager::lookupEffectForResource(0, 0, 0);
-        cfCam_pushStateToActive((cf::CfCamFollow*)0);
+        cf::CfCamFollow::pushStateToActive(0);
     }
     if (isStateTimeReached(0.6666667f)) {
         setState(&CVision::evalVisionTrigger);
@@ -1317,7 +1317,7 @@ void CVision::teardownVisionFx(int releaseFx) {
     this->clearVisionEffect(1);
     if (releaseFx != 0) {
         cf::CfGameManager::lookupEffectForResource(1, 0, 0);
-        cfCam_pushStateToActive((cf::CfCamFollow*)0);
+        cf::CfCamFollow::pushStateToActive(0);
     }
     CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
     resetVisionSlots(0);

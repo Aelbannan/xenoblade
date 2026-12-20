@@ -1,60 +1,18 @@
-// Auto-scaffolded catalog TU for kyoshin/code_802405F4
-// Replace stubs with high-level C/C++ during decomp.
-
-// CMapSelImports.hpp carries a legacy (void*, float) pseudo-import for AnimRewindFrame;
-// code_80135FDC.hpp (included below) declares the canonical
-// (nw4r::lyt::AnimTransform*, float). Skip the legacy decl so the two
-// extern "C" declarations don't clash (10197). Must be defined before any
-// header that pulls in CMapSelImports.hpp (code_802405F4.hpp includes it).
-#define KYOSHIN_SKIP_CMAPSEL_LEGACY_LAYOUT_IMPORTS
-// code_80135FDC.hpp declares ml::epsilon as u32; we need the float
-// (.sdata2 epsilon) view, so rename that declaration away.
-// (BdatGetU16ByTableKey: CFloorMap.hpp's legacy u32-returning copy moved TU-local
-// into CFloorMap.cpp; the canonical u16 decl on code_80135FDC.hpp is now the
-// only shared one - no rename guard needed here.)
-#include <types.h>
-#include "monolib/scn/CScn.hpp"
-#include <monolib/math/CVec3.hpp>
-#include <monolib/math/MTRand.hpp>
-
+// Camera shake entries (CfCamEventManager +0x38): per-entry pulse channels that
+// wobble the camera position and aim.
 #include "kyoshin/code_802405F4.hpp"
-#include "kyoshin/code_80135FDC.hpp"
-#include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"
-#include <monolib/scn/CScn.hpp>
-#include <monolib/math/CVec3.hpp>
-#include "kyoshin/CBgTex.hpp"
-#include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CMapSel.hpp"
-#include "kyoshin/CFade.hpp"
+#include <types.h>
 #include <monolib/math/MTRand.hpp>
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/math.h>
+#include "monolib/math/FloatUtils.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // name-guess: no retail name at .sbss:0x80664788 in config/{us,eu,jp}/symbols.txt;
 // the only xref is the skip-zero wrap counter bumped by MapFxAllocEntry.
 u32 sMapFxAllocCounter;
-
-// Entry within an array of map landmark positions (stride 0x188, 8 entries)
-// One 0x3C status/value slot per landmark; value is a live counter cleared
-// when it drops back to the epsilon floor.
-struct MapPointSlot {
-    u8 _00[0x18];       // +0x00 - lead padding (array starts at entry +0x08)
-    u8 flag;            // +0x18 - enabled byte
-    u8 _19[0x13];
-    float value;        // +0x2C
-    u8 _30[0x0C];
-};
-
-struct MapPointEntry {
-    u8 flag;            // +0x000 - active flag (non-zero = enabled)
-    u8 _01[3];
-    u32 id;             // +0x004 - entry id
-    MapPointSlot slots[6]; // +0x008..0x16F (stride 0x3C, flag/value live at slot+0x18/+0x2C)
-    ml::CVec3 pos;      // +0x170 - primary position
-    ml::CVec3 pos2;     // +0x17C - secondary position
-};
 
 // Initializes one landmark pulse channel from the shared parameter block.
 // Zeroes the channel first; when both duration reference and width are
@@ -98,7 +56,8 @@ static inline void InitFxChannel(MapFxChannel* fx, const FxParams* p, float widt
 /* Per-landmark pulse channel step. Advances the playback time and computes
    the vertical offset (verticalOffset) from a damped sine wobble with lead-in /
    tail-out fading. Returns whether the channel is still alive. */
-bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
+bool MapFxChannel::update(float delta) {
+    MapFxChannel* fx = this;
     if (fx->duration <= ml::epsilon) return false;
     if (delta <= ml::epsilon) return true;
 
@@ -189,7 +148,8 @@ MenuFxObj::MenuFxObj() : flag(0), id(0) {}
 // Indexed position writes keep the store anchored at +0x170 off the
 // object base (retail strength-reduces them to a +4 byte walker); the
 // !(x <= eps) form reproduces retail's cror eq,lt,eq branch fusion.
-void MapFxStepMenuChannels(MenuFxObj* obj) {
+void MenuFxObj::update() {
+    MenuFxObj* obj = this;
     float delta = CfRes_getScene()->getFrameDelta();
 
     obj->pos = ml::CVec3::zero;
@@ -208,7 +168,7 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
         // fcmpo + cror eq,lt,eq + mfcr/extrwi sequence.
         done = fx->duration <= ml::epsilon;
         if (!done) {
-            MapFxStepPulseChannel(fx, delta);
+            fx->update(delta);
             posOut[0x5C + i] = fx->verticalOffset;
             mainHit = true;
         }
@@ -219,7 +179,7 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
         MapFxChannel* fx = &obj->fx[j];
         done = fx->duration <= ml::epsilon;
         if (!done) {
-            MapFxStepPulseChannel(fx, delta);
+            fx->update(delta);
             posOut[0x5C + j] = fx->verticalOffset;
             subHit = true;
         }
@@ -233,8 +193,7 @@ void MapFxStepMenuChannels(MenuFxObj* obj) {
     }
 }
 
-void MenuFx_ClearSlotFlags(u8* base) {
-    MenuFxObj* entries = (MenuFxObj*)base;
+void MenuFxList::clear() {
     entries[0].flag = 0;
     entries[0].id = 0;
     entries[1].flag = 0;
@@ -254,12 +213,12 @@ void MenuFx_ClearSlotFlags(u8* base) {
 }
 
 // Advances the landmark FX for every active map point entry.
-extern "C" void MapFxStepAllEntries(MenuFxObj* entries) {
+void MenuFxList::update() {
     u32 base = (u32)entries;
     u32 off = 0;
     for (u32 i = 0; i < 8; i++) {
         if (*(u8*)(base + off) != 0)
-            MapFxStepMenuChannels((MenuFxObj*)(base + off));
+            ((MenuFxObj*)(base + off))->update();
         off += sizeof(MenuFxObj);
     }
 }
@@ -269,7 +228,7 @@ extern "C" void MapFxStepAllEntries(MenuFxObj* entries) {
 // Retail keeps four zero-assigned locals (two are dead after optimization)
 // and walks the 8 entries as an unrolled pair inside a 4-iteration ctr loop;
 // the sums are in-place nw4r VEC3Add paired-single operations.
-extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
+void MenuFxList::apply(CScnItemCamera* target) {
     if (cf::CfGameManager::isSceneLoading() != 0) {
         return;
     }
@@ -288,7 +247,7 @@ extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
     // (lbzx/add r4 form) instead of a dedicated cursor register.
     u32 off = 0;
     for (int i = 0; i < 4; i++) {
-        MapPointEntry* e = reinterpret_cast<MapPointEntry*>(reinterpret_cast<u8*>(entries) + off);
+        MenuFxObj* e = reinterpret_cast<MenuFxObj*>(reinterpret_cast<u8*>(entries) + off);
         if (e->flag != 0) {
             nw4r::math::VEC3Add(reinterpret_cast<nw4r::math::VEC3*>(&acc[0]),
                                 reinterpret_cast<const nw4r::math::VEC3*>(&acc[0]),
@@ -298,8 +257,8 @@ extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
                                 reinterpret_cast<const nw4r::math::VEC3*>(&e->pos2));
             anyActive = true;
         }
-        off += sizeof(MapPointEntry);
-        e = reinterpret_cast<MapPointEntry*>(reinterpret_cast<u8*>(entries) + off);
+        off += sizeof(MenuFxObj);
+        e = reinterpret_cast<MenuFxObj*>(reinterpret_cast<u8*>(entries) + off);
         if (e->flag != 0) {
             nw4r::math::VEC3Add(reinterpret_cast<nw4r::math::VEC3*>(&acc[0]),
                                 reinterpret_cast<const nw4r::math::VEC3*>(&acc[0]),
@@ -309,12 +268,12 @@ extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
                                 reinterpret_cast<const nw4r::math::VEC3*>(&e->pos2));
             anyActive = true;
         }
-        off += sizeof(MapPointEntry);
+        off += sizeof(MenuFxObj);
     }
 
     if (anyActive) {
-        ScnCamShiftBy(target, &acc[0]);
-        ScnCamTurnAim(target, &acc[1]);
+        target->shiftBy(&acc[0]);
+        target->turnAim(&acc[1]);
     }
 }
 
@@ -323,7 +282,7 @@ extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
 // for channels 3-5 come pre-scaled by pi/2), the active flag is set, live
 // channels inherit the caller's enable byte, and a shared counter value is
 // stamped into the entry id. Always returns 0.
-extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal) {
+s32 MenuFxList::alloc(FxParams* params, bool flagVal) {
     MenuFxObj* obj = entries;
     for (int i = 0; i < 8; i++, obj++) {
         if (obj->flag != 0) continue;
@@ -331,17 +290,17 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
         // inactive entry (returns the new counter value); 0 only when all
         // 8 entries were already active.
 
-        InitFxChannel(&obj->fx[0], params, params->swingWidth0, params->endScalePrimary);
-        InitFxChannel(&obj->fx[1], params, params->swingWidth1, params->endScalePrimary);
-        InitFxChannel(&obj->fx[2], params, params->swingWidth2, params->endScalePrimary);
+        InitFxChannel(&obj->fx[0], params, params->posWidth.x, params->endScalePrimary);
+        InitFxChannel(&obj->fx[1], params, params->posWidth.y, params->endScalePrimary);
+        InitFxChannel(&obj->fx[2], params, params->posWidth.z, params->endScalePrimary);
 
         // Channels 3-5 take pi/2-scaled widths from the reserved param block.
         // volatile pins the pi/2-scaled widths to stack slots across the
         // intervening randFloat1 calls (retail keeps no f14+ live ranges).
         float pi2 = ml::deg2rad;
-        volatile float w3 = params->swingWidth3 * pi2;
-        volatile float w4 = params->swingWidth4 * pi2;
-        volatile float w5 = params->swingWidth5 * pi2;
+        volatile float w3 = params->rotWidth.x * pi2;
+        volatile float w4 = params->rotWidth.y * pi2;
+        volatile float w5 = params->rotWidth.z * pi2;
         InitFxChannel(&obj->fx[3], params, w3, params->endScaleSecondary);
         InitFxChannel(&obj->fx[4], params, w4, params->endScaleSecondary);
         InitFxChannel(&obj->fx[5], params, w5, params->endScaleSecondary);
@@ -371,15 +330,15 @@ extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal)
 
 // Clears each landmark slot flag whose live counter has risen above the
 // epsilon floor, for active entries matching id (or all when id == 0).
-void MapFxClearSlotFlags(MapPointEntry* entries, u32 id) {
-    MapPointEntry* e = entries;
+void MenuFxList::clearClampFlags(u32 id) {
+    MenuFxObj* e = entries;
     for (int i = 0; i < 8; i++, e++) {
         if (e->flag == 0) continue;
         if (!(id == e->id || id == 0)) continue;
-        MapPointSlot* s = e->slots;
+        MapFxChannel* s = e->fx;
         for (int j = 6; j != 0; j--) {
-            u8 stop = s->value <= ml::epsilon;
-            if (!stop) s->flag = 0;
+            u8 stop = s->duration <= ml::epsilon;
+            if (!stop) s->clampEnable = 0;
             s++;
         }
     }
@@ -387,15 +346,15 @@ void MapFxClearSlotFlags(MapPointEntry* entries, u32 id) {
 
 // Resets active landmark entries matching id (or all when id == 0):
 // clears each live slot counter and zeroes the stored positions.
-void MapFxResetEntries(MapPointEntry* entries, u32 id) {
-    MapPointEntry* e = entries;
+void MenuFxList::reset(u32 id) {
+    MenuFxObj* e = entries;
     for (int i = 0; i < 8; i++, e++) {
         if (e->flag == 0) continue;
         if (!(id == e->id || id == 0)) continue;
-        MapPointSlot* s = e->slots;
+        MapFxChannel* s = e->fx;
         for (int j = 0; j < 6; j++, s++) {
-            u8 stop = s->value <= ml::epsilon;
-            if (!stop) s->flag = 0;
+            u8 stop = s->duration <= ml::epsilon;
+            if (!stop) s->clampEnable = 0;
         }
         e->pos = ml::CVec3::zero;
         e->pos2 = ml::CVec3::zero;

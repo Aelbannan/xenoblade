@@ -65,7 +65,7 @@ extern u16 gmGlobalFlag42;   // mode words checked by CfObject_UnkVirtualFunc26 
 extern u16 gmGlobalFlag44;
 #include "kyoshin/cf/CfGameManagerData.hpp"  // canonical gmScene owner
 // ScnRes_ResolveGroundHeight tail factor used by CfObjectMove_resetMoveTarget.
-extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/10505 on mixed spellings)
+#include "monolib/scn/code_804BD8E8.hpp" // ScnRes_slopeCos45
 
 // Scene-time query (CfGameManager.cpp, retail unmangled name): returns the
 // current time value from the shared scene object. extern "C" keeps the
@@ -122,6 +122,7 @@ namespace cf {
     // __vt__Q22cf12CfObjectMove.
     class CfObjectMove : public CfObjectModel {
     public:
+        CActParamAnimGame* getAnimTarget(); // mTarget[0] (out of line in CfCam.cpp)
         CfObjectMove();
         virtual ~CfObjectMove();                                        //0x54
 

@@ -1464,16 +1464,16 @@ void EffFxNormalizeDirDelta(EffectScene* scene, const ml::CVec3* a, const ml::CV
 // name-guess: sets up axis rotation, inherit dir, light colour and the matrix pair.
 void EffFxSetupSceneMatrices(EffectScene* scene, Vec* p1, Vec* p3) {
     u32 type = EffFxGetSubWord04(scene->field_0x0c);
-    Mtx stackA;
+    nw4r::math::MTX34 stackA;
     Vec stackB;
-    cfCam_nopCtorSlot((Vec*)&stackA);
+    cfCam_nopCtorSlot(&stackA);
     noopAnimVec3(&stackB);
-    EffFxSetupAxisRotation(scene, &stackA, type, p3);
+    EffFxSetupAxisRotation(scene, &stackA.mtx, type, p3);
     EffFxComputeInheritDir(scene, &stackB, type);
     EffFxUpdateLightColor(scene, &scene->field_0x1cc, p1);
     ((SceneFlagBits*)&scene->field_0x06)->b10 = scene->field_0x1d8 != lbl_eu_8066B0DC;
     EffFxSetupMatrixPair(scene, &scene->field_0x19c.mtx, &scene->field_0x1dc, type, p1,
-                  &stackA, &stackB);
+                  &stackA.mtx, &stackB);
     if (scene->field_0x32c) {
         scene->EffFxApplySceneMatrix((CFBC8Target*)scene->field_0x32c, &scene->field_0x19c, &stackB, (const f32*)&scene->field_0x1cc, EffFxGetSubWord5C((const SceneSubObj*)scene->field_0x08) != 0);
     }

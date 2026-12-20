@@ -2,6 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -228,21 +229,11 @@ extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
 
 // getInstance__Q22cf14CBattleManagerFv: the one shared declaration lives in
 // kyoshin/cf/CBattleManager.hpp (included at the top of this header).
-// Camera-shake parameter block
-// vectors at +0x04 / +0x10 are scaled by the distance falloff factor before
-// the call.
-struct CfMoveCd460Shake {
-    f32 field_00;                   // 0x00 intensity
-    CfMoveVec3f vecA;               // 0x04
-    CfMoveVec3f vecB;               // 0x10
-    u8 _1C_34[0x34 - 0x1c];
-};
-
 // Parameter block for CfObjectImplMove::triggerCamShake: embedded shake data plus a distance
 // threshold (0 means derive it from the event object's effect scale).
 struct CfMoveCd460Arg {
     u8 _00_0B[0xc];
-    CfMoveCd460Shake shake;         // 0x0c-0x3f
+    FxParams shake;                 // 0x0c-0x3f (widths scaled by the distance falloff)
     f32 field_40;                   // 0x40 threshold override
 };
 

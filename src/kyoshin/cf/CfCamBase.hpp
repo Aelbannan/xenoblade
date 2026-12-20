@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
+#include <monolib/math/CMat34.hpp>
 
 // cf::CfCam - base camera object. Split out of CfCam.hpp so TUs that only
 // dispatch through the camera vtable (CfCamEvent_1, pluginCam, the map
@@ -11,11 +12,6 @@
 class CScnItemCamera;
 struct CPad;
 namespace nw4r { namespace math { struct VEC3; } }
-
-// 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.
-struct CfCamWordBlock48 {
-    u32 words[12];
-};
 
 namespace cf {
 
@@ -57,33 +53,45 @@ public:
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
+    // +0x04 flag-word accessors (out of line in CfCam.cpp).
+    int testFlag(int mask);
+    void setFlag(u32 mask, int on);
+    void clearFlag(int mask);
+    int testFlag100();
+    void nopVirtFloat(float f);
+    bool isModeOff();
+    u32 getType();
+    int getFlagBit9();
+    int getFlagBit12();
+    int getFlagBit31();
+    void setFlagBit9();
+    void clearFlagBits1200();
+
     u32 field_0x04;           // 0x04 flag word
     u32 mType;                // 0x08 camera type id
     CScnItemCamera* mCamera;  // 0x0C scene camera (ctor arg)
     ml::CVec3 mLookatSrc;     // 0x10
 };
 
-// 3x4 camera view matrix: the scene camera's local matrix (CScnItemCamera
-// +0x9C) and the follow camera's copy at +0x130. Each row is one camera axis
-// plus its translation term; the forward axis used by the angle check is the
-// third row (+0x20).
-struct CfCamBlock48 {
-    ml::CVec3 right;      // 0x00
-    f32 transX;           // 0x0C
-    ml::CVec3 up;         // 0x10
-    f32 transY;           // 0x1C
-    ml::CVec3 dir;        // 0x20
-    f32 transZ;           // 0x2C
-};
-
 // Derived follow camera; base CfCam occupies +0x00..+0x1C, follow extends
 // through 0x25C. Retail vtable __vt__Q22cf11CfCamFollow is emitted in
 // CfCam.o (~CfCamFollow is the key function); the inline accessors are
 // emitted weak in the first TU whose vtable references them.
+struct CfCamSaveState;
+
 class CfCamFollow : public CfCam {
 public:
     CfCamFollow(CfObject* target, CScnItemCamera* camera);
     static CfCamFollow* create(CfObject* target, CScnItemCamera* camera);
+    // +0x1D4 follow-state flag test (out of line in CfCam.cpp).
+    int testFollowFlag(int mask);
+    // Save the active follow camera's state into dst (the shared backup when
+    // null) / restore it from src; both act on CfCamEventManager's active cam.
+    static void copySavedState(CfCamSaveState* dst);
+    static void pushStateToActive(CfCamSaveState* src);
+    bool isClassicPad(float input);
+    void updateHead(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
+    void updateYaw(const ml::CVec3* arg2, float* out1, float* out2, int flag);
 
     // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
     // slot, +0x10..+0x70 and +0x168..+0x1D4).
@@ -94,10 +102,8 @@ public:
     ml::CVec3 field_0x4C;
     ml::CVec3 field_0x58; // state-block vector
     ml::CVec3 field_0x64;
-    u8 unk70[0x9C - 0x70]; // 0x70..0x9C
-    CfCamWordBlock48 field_0x9C; // 0x9C..0xCC (real type: cfCam_copyBlock48 block)
-    u8 unkCC[0x130 - 0xCC]; // 0xCC..0x130
-    CfCamBlock48 unk130; // 0x130 copy of the scene camera's local matrix
+    Vec mHistory[16]; // 0x70..0x130 position history (POD samples; cfCam_vec3AtIndex / cfCam_histCount)
+    ml::CMat34 unk130; // 0x130 copy of the scene camera's local matrix (mTransform.mLocalMat)
     CScnItemCamera* mScnCamera; // 0x160 scene camera item (ctor arg2)
     CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
     ml::CVec3 mRotA;  // 0x168 name-guess: rotation angles fed to setRotZXY (quat A)
@@ -199,6 +205,65 @@ public:
     void applyRelPos(void* src, void* arg, int c, float f1, float f2);
     int groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
     int correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
+};
+
+// Saved follow-camera state (0x204 bytes): the CfCamFollow fields from
+// +0x10 onward packed without the vtable, scene camera and target links.
+// Filled by CfCamFollow::copySavedState, replayed by pushStateToActive.
+struct CfCamSaveState {
+    Vec        mLookatSrc; // 0x000
+    Vec        mTarget; // 0x00C
+    Vec        mEye; // 0x018
+    Vec        field_0x34; // 0x024
+    Vec        field_0x40; // 0x030
+    Vec        field_0x4C; // 0x03C
+    Vec        field_0x58; // 0x048
+    Vec        mHistory[16]; // 0x054
+    Vec        mRotA; // 0x114
+    Vec        mRotB; // 0x120
+    Vec        field_0x180; // 0x12C
+    Vec        field_0x18C; // 0x138
+    Vec        field_0x198; // 0x144
+    Vec        field_0x1A4; // 0x150
+    Vec        field_0x1B0; // 0x15C
+    Vec        field_0x1BC; // 0x168
+    Vec        field_0x1C8; // 0x174
+    u32        mFlags; // 0x180
+    u32        unk1D4; // 0x184
+    u16        unk1D8; // 0x188
+    u8         pad18A[2]; // 0x18A
+    f32        unk1DC; // 0x18C
+    f32        unk1E0; // 0x190
+    f32        unk1E4; // 0x194
+    f32        unk1E8; // 0x198
+    f32        unk1EC; // 0x19C
+    f32        unk1F0; // 0x1A0
+    f32        unk1F4; // 0x1A4
+    f32        unk1F8; // 0x1A8
+    f32        unk1FC; // 0x1AC
+    f32        unk200; // 0x1B0
+    f32        unk204; // 0x1B4
+    f32        unk208; // 0x1B8
+    f32        unk20C; // 0x1BC
+    f32        unk210; // 0x1C0
+    u32        unk214; // 0x1C4
+    f32        unk218; // 0x1C8
+    f32        unk21C; // 0x1CC
+    f32        unk220; // 0x1D0
+    f32        unk224; // 0x1D4
+    f32        unk228; // 0x1D8
+    f32        unk22C; // 0x1DC
+    f32        unk230; // 0x1E0
+    f32        unk234; // 0x1E4
+    f32        unk238; // 0x1E8
+    f32        unk23C; // 0x1EC
+    f32        unk240; // 0x1F0
+    f32        unk244; // 0x1F4
+    f32        unk248; // 0x1F8
+    s16        unk250; // 0x1FC
+    u16        unk254; // 0x1FE
+    s16        unk256; // 0x200
+    s16        unk258; // 0x202
 };
 
 } // namespace cf

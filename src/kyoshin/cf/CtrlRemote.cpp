@@ -615,15 +615,15 @@ void cf::CtrlRemote::updateAim()
             if ((s2->mShortPressButtonFlags & mask2) != 0) {
                 if ((gm8->field_0x04 & 0x8000) != 0) {
                     flagA = 1;
-                    cfCam_andcUnk04(gm8, 0x100);
-                    cfCam_andcUnk04(gm8, 0x8000);
+                    gm8->clearFlag(0x100);
+                    gm8->clearFlag(0x8000);
                 } else {
                     if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                         flagA = 1;
-                        cfCam_andcUnk04(gm8, 0x100);
+                        gm8->clearFlag(0x100);
                     } else {
                         flagB = 1;
-                        cfCam_setClear04(gm8, 0x100, 1);
+                        gm8->setFlag(0x100, 1);
                         player()->mSubObj38->clearObjectMask8(0x2000);
                     }
                 }
@@ -635,16 +635,16 @@ void cf::CtrlRemote::updateAim()
                 if ((s3->mReleasedButtonFlags & mask3) != 0) {
                     if ((gm8->field_0x04 & 0x8000) != 0) {
                         flagA = 1;
-                        cfCam_andcUnk04(gm8, 0x100);
-                        cfCam_andcUnk04(gm8, 0x8000);
+                        gm8->clearFlag(0x100);
+                        gm8->clearFlag(0x8000);
                     } else {
                         if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                             flagB = 1;
-                            cfCam_setClear04(gm8, 0x100, 1);
+                            gm8->setFlag(0x100, 1);
                             player()->mSubObj38->clearObjectMask8(0x2000);
                         } else {
                             flagA = 1;
-                            cfCam_andcUnk04(gm8, 0x100);
+                            gm8->clearFlag(0x100);
                         }
                     }
                 } else {
@@ -653,7 +653,7 @@ void cf::CtrlRemote::updateAim()
                                     : sPadMasks[29];
                     CPad* s4 = getPad();
                     if ((s4->mReleasedButtonFlags & mask4) != 0) {
-                        cfCam_setClear04(gm8, 0x100, 1);
+                        gm8->setFlag(0x100, 1);
                         u32 mask5 = cf::CfGameManager::isClassicController(-1)
                                         ? sPadMasksClassic[18]
                                         : sPadMasks[18];
@@ -680,7 +680,7 @@ void cf::CtrlRemote::updateAim()
                                     player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                                 }
                                 flagB = 1;
-                                cfCam_andcUnk04(gm8, 0x100);
+                                gm8->clearFlag(0x100);
                             }
                         } else {
                             if ((gm8->field_0x04 & 0x10) != 0) {
@@ -706,9 +706,9 @@ void cf::CtrlRemote::updateAim()
                     }
                 } else {
                     player()->mSubObj38->clearObjectMask8(0x2000);
-                    cfCam_setClear04(gm8, 0x100, 1);
+                    gm8->setFlag(0x100, 1);
                 }
-                cfCam_andcUnk04(gm8, 0x8000);
+                gm8->clearFlag(0x8000);
             } else {
                 u32 mask8 = cf::CfGameManager::isClassicController(-1)
                                 ? sPadMasksClassic[18]
@@ -717,9 +717,9 @@ void cf::CtrlRemote::updateAim()
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
                     if ((gm8->field_0x04 & 0x8000) == 0) {
                         player()->mSubObj38->clearObjectMask8(0x2000);
-                        cfCam_setClear04(gm8, 0x100, 1);
+                        gm8->setFlag(0x100, 1);
                     }
-                    cfCam_andcUnk04(gm8, 0x8000);
+                    gm8->clearFlag(0x8000);
                 } else {
                     u32 mf4 = gm8->field_0x04;
                     if ((mf4 & 0x10) != 0) {
@@ -741,7 +741,7 @@ void cf::CtrlRemote::updateAim()
                                 if ((sA->mHeldButtonFlags & maskA) != 0) {
                                     flagB = 1;
                                     player()->mSubObj38->toggleObjectMask8(0x2000, 1);
-                                    cfCam_andcUnk04(gm8, 0x8000);
+                                    gm8->clearFlag(0x8000);
                                 }
                             }
                         } else {
@@ -762,7 +762,7 @@ void cf::CtrlRemote::updateAim()
                             if ((mf4b & 0x8000) == 0) {
                                 flagB = 1;
                                 if ((mf4b & 0x100) != 0) {
-                                    cfCam_andcUnk04(gm8, 0x100);
+                                    gm8->clearFlag(0x100);
                                 }
                             }
                         }
@@ -776,7 +776,7 @@ void cf::CtrlRemote::updateAim()
             flagB = 1;
         }
         if ((gm8->field_0x04 & 0x100) != 0) {
-            cfCam_andcUnk04(gm8, 0x100);
+            gm8->clearFlag(0x100);
         }
     }
 
@@ -785,14 +785,14 @@ void cf::CtrlRemote::updateAim()
         flagB = 1;
     }
     if (flagB != 0 && (gm8->field_0x04 & 0x10) != 0) {
-        cfCam_andcUnk04(gm8, 0x10);
+        gm8->clearFlag(0x10);
     }
     if (flagA != 0) {
         if ((gm8->field_0x04 & 0x100) != 0) {
-            cfCam_andcUnk04(gm8, 0x100);
+            gm8->clearFlag(0x100);
         }
         if ((gm8->field_0x04 & 0x10) == 0 && actionSrc != 0) {
-            cfCam_setClear04(gm8, 0x10, 1);
+            gm8->setFlag(0x10, 1);
         }
     }
     if ((gm8->field_0x04 & 0x10) != 0 && actionSrc != 0) {
@@ -807,12 +807,12 @@ void cf::CtrlRemote::updateAim()
                         : sPadMasks[19];
         CPad* sC = getPad();
         if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->field_0x04 & 0x220) == 0) {
-            cfCam_setClear04(gm8, 0x20, 1);
+            gm8->setFlag(0x20, 1);
         }
     }
 
     // Mirror the 0x400 flag range state into the 0x3 range.
-    cfCam_setClear04(gm8, 0x3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
+    gm8->setFlag(0x3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
 }
 
 // Target us-8009b858. Menu/battle-state sweep: probe the player control

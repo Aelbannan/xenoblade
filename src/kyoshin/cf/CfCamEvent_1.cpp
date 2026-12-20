@@ -24,24 +24,22 @@ using nw4r::math::CosFIdx;
 #include "kyoshin/code_802405F4.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
-// Typed float table cfCamEventWeightTable (0x168..0x3D8 = 12 x 0x34).
-// Retail static bytes decoded from the former absorb: v0/v1 are zeros,
-// f_1C is 0, _00 is 1.0 (entries 0-8) / 2.0 (9-11); f_20/f_24/f_28/_2C
-// per entry as below. v0/v1 are POD (see header) so MWCC emits static
-// .data bytes with no ctor/sinit code.
-CamEventTableEntry cfCamEventWeightTable[12] = {
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 4.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 4.0f, 0.5f, 0.5f, {0x3F,0x80,0x00,0x00, 0x3F,0x80,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.5f, 1.0f, {0x3E,0x80,0x00,0x00, 0x3F,0x00,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 0.2f, 0.8f, {0x3F,0x00,0x00,0x00, 0x3F,0x00,0x00,0x00} },
-    { {0x3F,0x80,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 3.0f, 1.0f, 4.0f, {0x3E,0x4C,0xCC,0xCD, 0x3F,0x33,0x33,0x33} },
-    { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 2.0f, 0.0f, 3.0f, {0x3E,0x99,0x99,0x9A, 0x3E,0x99,0x99,0x9A} },
-    { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 2.0f, 0.0f, 3.0f, {0x3E,0x99,0x99,0x9A, 0x3E,0x99,0x99,0x9A} },
-    { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 1.0f, 0.0f, 4.0f, {0x3F,0x80,0x00,0x00, 0x3D,0x8F,0x5C,0x29} },
+// Per-event camera shake parameters (12 x 0x34). The vec3 widths are built
+// from ml::CVec3 temporaries, so the compiler's static initializer fills them
+// (scalar members are static .data).
+FxParams cfCamEventWeightTable[12] = {
+    {1.0f, ml::CVec3(0.01f, 0.01f, 0.0f), ml::CVec3(0.01f, 0.01f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.02f, 0.02f, 0.0f), ml::CVec3(0.02f, 0.02f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.03f, 0.03f, 0.0f), ml::CVec3(0.03f, 0.03f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.05f, 0.05f, 0.03f), ml::CVec3(0.05f, 0.05f, 0.03f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.1f, 0.1f, 0.08f), ml::CVec3(0.1f, 0.1f, 0.08f), 0.0f, 4.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.1f, 0.1f, 0.08f), ml::CVec3(0.1f, 0.1f, 0.08f), 0.0f, 4.0f, 0.5f, 0.5f, 1.0f, 1.0f},
+    {1.0f, ml::CVec3(0.0f, 0.01f, 0.0f), ml::CVec3(0.03f, 0.01f, 0.0f), 0.0f, 3.0f, 0.5f, 1.0f, 0.25f, 0.5f},
+    {1.0f, ml::CVec3(0.01f, 0.02f, 0.01f), ml::CVec3(0.13f, 0.03f, 0.0f), 0.0f, 3.0f, 0.2f, 0.8f, 0.5f, 0.5f},
+    {1.0f, ml::CVec3(0.03f, 0.01f, 0.01f), ml::CVec3(0.45f, 0.05f, 0.03f), 0.0f, 3.0f, 1.0f, 4.0f, 0.2f, 0.7f},
+    {2.0f, ml::CVec3(0.0f, 0.01f, 0.0f), ml::CVec3(0.03f, 0.02f, 0.0f), 0.0f, 2.0f, 0.0f, 3.0f, 0.3f, 0.3f},
+    {2.0f, ml::CVec3(0.03f, 0.02f, 0.01f), ml::CVec3(0.6f, 0.2f, 0.05f), 0.0f, 2.0f, 0.0f, 3.0f, 0.3f, 0.3f},
+    {2.0f, ml::CVec3(0.02f, 0.1f, 0.01f), ml::CVec3(1.0f, 0.05f, 0.05f), 0.0f, 1.0f, 0.0f, 4.0f, 1.0f, 0.07f},
 };
 // Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
 __attribute__((used)) char sCfCamEventCamName1[0xA] = "cam_name1";
@@ -72,9 +70,6 @@ static inline u8 getCol8(void* table, const char* col, int row) {
 // Memory-resident triplet locals (POD: ml::CVec3 would emit default ctor
 // calls). Used by CamEvtBuildFollowState's column reads and CamEvtCreateSlotObj's out
 // vectors.
-struct CamTripletLocals {
-    f32 x, y, z;
-};
 
 // Re-seat a cam slot. Categorises `first` into a 0/1/2 slot index via
 // CamEvtClassId; when the slot at that index does not already hold the
@@ -159,10 +154,9 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
     {
         CfCamEventManager* g = cfCamEventManagerPtr;
         for (int i = 0; i < 3; i++) {
-            if (g->slots[i] != 0) cfCam_andcUnk04(g->slots[i], 0x8000);
+            if (g->slots[i] != 0) g->slots[i]->clearFlag(0x8000);
         }
-        cfCam_setClear04(cfCamEventManagerPtr->slots[idx],
-                      0x8000, 1);
+        cfCamEventManagerPtr->slots[idx]->setFlag(0x8000, 1);
     }
 
     if (cur != 0) {
@@ -193,10 +187,10 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                 // stack map (out vectors at 0x08..0x2C, table at 0x38).
                 // Plain POD triplets: ml::CVec3 locals would emit default
                 // ctor calls that retail does not have.
-                CamTripletLocals toutD;
-                CamTripletLocals toutC;
-                CamTripletLocals toutB;
-                CamTripletLocals toutA;
+                ml::CVec3 toutD;
+                ml::CVec3 toutC;
+                ml::CVec3 toutB;
+                ml::CVec3 toutA;
                 CfCamDataTable tbl;
 
                 tbl.h00 = sixth->h00;
@@ -270,10 +264,8 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                 result = (CfCamEventObj*)cfCamEventManagerPtr->buildFollowState(first, second, (u32)fifth);
             }
             if (result == 0 && oldState != idx) {
-                cfCam_andcUnk04(
-                    cfCamEventManagerPtr->slots[idx], 0x8000);
-                cfCam_setClear04(
-                    cfCamEventManagerPtr->slots[0], 0x8000, 1);
+                cfCamEventManagerPtr->slots[idx]->clearFlag(0x8000);
+                cfCamEventManagerPtr->slots[0]->setFlag(0x8000, 1);
                 idx = 0;
                 first = 0;
                 cfCamEventManagerPtr->field_0x3C = 0;
@@ -427,7 +419,7 @@ void func_800B24B0(){}
 // seeds the camera vectors from CVec3::zero. Finally allocates the 0xC40
 // byte slot block (8 elements of 0x188) and stores it at 0x38.
 CfCamEventManager::CfCamEventManager() {
-    field_0x38 = 0;
+    mFxList = 0;
     field_0x3C = 0;
     field_0x3E = 0;
     field_0x40 = 0;
@@ -456,7 +448,7 @@ CfCamEventManager::CfCamEventManager() {
     field_0x42 = 0;
     field_0x44 = 0;
     field_0x46 = 0;
-    field_0x38 = (u32)new (CfRes_getAllocHandle()) MenuFxList;
+    mFxList = new (CfRes_getAllocHandle()) MenuFxList;
 }
 
 // CfCamEventManager destructor. Releases the three effect slots (virtual
@@ -478,9 +470,9 @@ CfCamEventManager::~CfCamEventManager() {
         i++;
         walk++;
     } while (i < 3);
-    if (field_0x38 != 0) {
-        operator delete((void*)field_0x38);
-        field_0x38 = 0;
+    if (mFxList != 0) {
+        operator delete(mFxList);
+        mFxList = 0;
     }
     cfCamEventManagerPtr = 0;
 }
@@ -640,7 +632,7 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
 
         if (anchor != nullptr && (src->unk64 & 4) &&
             (u32)src->mTarget70 == Tok_Pack20(5, 4, 1)) {
-            CamTripletLocals av;
+            ml::CVec3 av;
             f32 az = anchor->_23;
             f32 ay = anchor->_13;
             f32 ax = anchor->_03;
@@ -700,20 +692,20 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     }
 
     // Blended aim accumulator; CamEvtCalcAimPoint fills it from source a.
-    CamTripletLocals aimA; // retail stack slot 0x1E8
-    CamEvtCalcAimPoint((ml::CVec3*)&aimA, static_cast<cf::CfObjectMove*>(a));
+    ml::CVec3 aimA; // retail stack slot 0x1E8
+    CamEvtCalcAimPoint(&aimA, static_cast<cf::CfObjectMove*>(a));
 
-    CamTripletLocals anchB; // b's follow limits snapshot (retail 0x1F4)
+    ml::CVec3 anchB; // b's follow limits snapshot (retail 0x1F4)
     if (b != 0) {
-        CamTripletLocals aimB; // retail stack slot 0x194
-        CamEvtCalcAimPoint((ml::CVec3*)&aimB, static_cast<cf::CfObjectMove*>(b));
+        ml::CVec3 aimB; // retail stack slot 0x194
+        CamEvtCalcAimPoint(&aimB, static_cast<cf::CfObjectMove*>(b));
 
         // Sum the two aims, then scale by the constant yaw factor.
-        CamTripletLocals sum; // retail stack slot 0x110
+        ml::CVec3 sum; // retail stack slot 0x110
         sum.x = aimB.x + aimA.x;
         sum.y = aimB.y + aimA.y;
         sum.z = aimB.z + aimA.z;
-        CamTripletLocals sc; // retail stack slot 0x104
+        ml::CVec3 sc; // retail stack slot 0x104
         sc.x = sum.x * 0.024543693f;
         sc.y = sum.y * 0.024543693f;
         sc.z = sum.z * 0.024543693f;
@@ -723,7 +715,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
 
         CinemVecOut* va = (CinemVecOut*)a->CfObject_getPosVector();
         CinemVecOut* vb = (CinemVecOut*)b->CfObject_getPosVector();
-        CamTripletLocals diff; // retail stack slot 0xF8
+        ml::CVec3 diff; // retail stack slot 0xF8
         diff.x = vb->v.x - va->v.x;
         diff.y = vb->v.y - va->v.y;
         diff.z = vb->v.z - va->v.z;
@@ -742,9 +734,9 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     }
 
     // Working copies of both input vectors; s1 mirrors x of the second.
-    CamTripletLocals p1; // retail stack slot 0x1D0
+    ml::CVec3 p1; // retail stack slot 0x1D0
     p1.x = v1->x; p1.y = v1->y; p1.z = v1->z;
-    CamTripletLocals p2; // retail stack slot 0x1C4
+    ml::CVec3 p2; // retail stack slot 0x1C4
     p2.x = v2->x; p2.y = v2->y; p2.z = v2->z;
     if (s1 != 0) p1.x = -p1.x;
 
@@ -753,7 +745,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     if (c1 == 1) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
-        CamTripletLocals w;
+        ml::CVec3 w;
         w.x = p1.x; w.y = p1.y; w.z = p1.z;
         if (flags & 3) {
             f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
@@ -768,7 +760,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     } else if (c2 == 1) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
-        CamTripletLocals w;
+        ml::CVec3 w;
         w.x = p2.x; w.y = p2.y; w.z = p2.z;
         if (flags & 3) {
             f32 lim = static_cast<cf::CfObjectMove*>(a)->mColi.field_0x24[3];
@@ -783,7 +775,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     } else if (c1 == 2) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
-        CamTripletLocals w;
+        ml::CVec3 w;
         w.x = p1.x; w.y = p1.y; w.z = p1.z;
         if (flags & 3) {
             f32 lim = anchB.x;
@@ -798,7 +790,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     } else if (c2 == 2) {
         CfCamEventManager* g = cfCamEventManagerPtr;
         u32 flags = g->field_0x4C;
-        CamTripletLocals w;
+        ml::CVec3 w;
         w.x = p2.x; w.y = p2.y; w.z = p2.z;
         if (flags & 3) {
             f32 lim = anchB.x;
@@ -815,11 +807,11 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     // Build out1 from c1.
     if (c1 == 1 || c1 == 2) {
         cf::CfObjectActor* src = (c1 == 1) ? a : b;
-        CamTripletLocals in;  // retail 0xE0 / 0xC8
+        ml::CVec3 in;  // retail 0xE0 / 0xC8
         ml::CVec3 res; // retail 0xEC / 0xD4
         cf::CfObjectMove* v = static_cast<cf::CfObjectMove*>(src);
         if (v != 0) {
-            CamEvtCalcAimPoint((ml::CVec3*)&in, v);
+            CamEvtCalcAimPoint(&in, v);
             cfCam_applyBasis(&res, &in, &p1, scale);
         } else {
             res.x = p1.x; res.y = p1.y; res.z = p1.z;
@@ -834,11 +826,11 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     // Build out2 from c2.
     if (c2 == 1 || c2 == 2) {
         cf::CfObjectActor* src = (c2 == 1) ? a : b;
-        CamTripletLocals in;  // retail 0xB0 / 0x98
+        ml::CVec3 in;  // retail 0xB0 / 0x98
         ml::CVec3 res; // retail 0xBC / 0xA4
         cf::CfObjectMove* v = static_cast<cf::CfObjectMove*>(src);
         if (v != 0) {
-            CamEvtCalcAimPoint((ml::CVec3*)&in, v);
+            CamEvtCalcAimPoint(&in, v);
             cfCam_applyBasis(&res, &in, &p2, scale);
         } else {
             res.x = p2.x; res.y = p2.y; res.z = p2.z;
@@ -864,7 +856,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
                 if (((CamGroundQueryFn)ScnRes_VertRayForward_E398)(  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
                         (float*)out2, 0x4044a05, 0, 0,
                         1.5f, lbl_eu_8066641C)) {
-                    CamTripletLocals t; // retail 0x1B8
+                    ml::CVec3 t; // retail 0x1B8
                     ((CamGroundRecordFn)ScnRes_CopyEntryHead)((float*)&t, 0);  // DEBT(callcast): C symbol; retail caller passes a stale second GPR argument
                     out2->y = t.y + 1.0f;
                 } else {
@@ -888,7 +880,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
 static inline void camEventAnglePair(ml::CVec3* o1, ml::CVec3* o2,
                                      CfCamEventElem* dst1, CfCamEventElem* dst2) {
     if (cfCamEventDataTable.h00 != 0) {
-        CamTripletLocals d;
+        ml::CVec3 d;
         d.x = o1->x - o2->x;
         d.y = o1->y - o2->y;
         d.z = o1->z - o2->z;
@@ -1293,27 +1285,27 @@ void* CfCamEventManager::setupFollowCam(int unk34,
         stateArg = 0x1E;
     }
 
-    CamTripletLocals o1, o2;
+    ml::CVec3 o1, o2;
     if ((field_0x48 & 0x4) == 0) {
-        CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (cf::CfObjectActor*)srcVoice,
+        CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)srcVoice,
                       (cf::CfObjectActor*)otherVoice,
                       (ml::CVec3*)&cam->f1C, (ml::CVec3*)&cam->f28,
                       cam->h0A, cam->h0C,
                       (u8)((field_0x48 >> 1) & 1),
                       (u8)((field_0x48 >> 16) & 1));
-        pushCamEntry(stateArg, (ml::CVec3*)&o1, (ml::CVec3*)&o2, cam->h08,
+        pushCamEntry(stateArg, &o1, &o2, cam->h08,
                       0, cam->f14);
         stateArg += cam->h06;
     }
-    CamEvtSolveAimPair((ml::CVec3*)&o1, (ml::CVec3*)&o2, (cf::CfObjectActor*)srcVoice,
+    CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)srcVoice,
                   (cf::CfObjectActor*)otherVoice,
                   (ml::CVec3*)&cam->f34, (ml::CVec3*)&cam->f40,
                   cam->h0E, cam->h10,
                   (u8)((field_0x48 >> 1) & 1),
                   (u8)((field_0x48 >> 16) & 1));
-    pushCamEntry((u16)stateArg, (ml::CVec3*)&o1, (ml::CVec3*)&o2, 0, 0,
+    pushCamEntry((u16)stateArg, &o1, &o2, 0, 0,
                   cam->f18);
-    pushCamEntry((u16)stateArg, (ml::CVec3*)&o1, (ml::CVec3*)&o2, 4, 0,
+    pushCamEntry((u16)stateArg, &o1, &o2, 4, 0,
                   cam->f18);
     if (field_0x48 & 0x40) {
         CamEventVecSrc tmp2;
@@ -1419,10 +1411,10 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
     s32 colVal[14];   // 0x08..0x3C
     u32 row;          // 0x40 - filled via the picker's 6th arg / override
     u32 colTmp;       // 0x44 - picker's 5th arg, unused afterwards
-    CamTripletLocals t4;
-    CamTripletLocals t3;
-    CamTripletLocals t2;
-    CamTripletLocals t1;
+    ml::CVec3 t4;
+    ml::CVec3 t3;
+    ml::CVec3 t2;
+    ml::CVec3 t1;
     CfCamDataTable tbl;
     CamConvTmp convA;
     CamConvTmp convB;
@@ -1522,17 +1514,17 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
     colVal[13] = getBdatStringColumnValue(bdat, colBase + 0xea, row);
     u16 hEA = (u16)colVal[13];
     if (flag != 0 && hEA != 0) {
-        CamEventTableEntry* e = &cfCamEventWeightTable[(u16)(flag - 1)];
+        FxParams* e = &cfCamEventWeightTable[(u16)(flag - 1)];
         u16 hDF = (u16)colVal[12];
-        e->f_1C = (f32)((f32)(u16)hDF / 3e+01f);
+        e->holdInTime = (f32)((f32)(u16)hDF / 3e+01f);
         f32 t = (f32)(u16)hEA / 3e+01f;
-        e->f_20 = t;
-        e->f_24 = 0.2f * ((f32)(u16)hEA /
+        e->durationAfterHoldIn = t;
+        e->leadInFadeTime = 0.2f * ((f32)(u16)hEA /
                                      3e+01f);
-        e->f_28 = 0.2f * t;
+        e->tailFadeTime = 0.2f * t;
         CfCamEventManager* g = cfCamEventManagerPtr;
-        if (g != 0 && g->field_0x38 != 0) {
-            MapFxAllocEntry(g->field_0x38, (int)e, 0);
+        if (g != 0 && g->mFxList != 0) {
+            g->mFxList->alloc(e, 0);
         }
     }
     return (void*)1;
@@ -1627,7 +1619,7 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
     if (st == 9) {
         // Scale the +0x18 triplet into a temp, append it (p5 stays the raw
         // source pointer).
-        CamTripletLocals tmp;
+        ml::CVec3 tmp;
         // Compound-scale per component: keeps MWCC's lfs/fmuls/stfs
         // per-component schedule closest to retail.
         tmp.x = c->v2.x;
@@ -1636,12 +1628,12 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
         tmp.x *= ml::rad2deg;
         tmp.y *= ml::rad2deg;
         tmp.z *= ml::rad2deg;
-        pushCamEntry(a, (ml::CVec3*)c, (ml::CVec3*)&tmp, b, 0, c->f_24);
+        pushCamEntry(a, (ml::CVec3*)c, &tmp, b, 0, c->f_24);
     } else if (st == 8) {
         // Copy both aim vectors, then (when the follow cam exists) subtract
         // its aim vector from each.
-        CamTripletLocals v1;
-        CamTripletLocals v2;
+        ml::CVec3 v1;
+        ml::CVec3 v2;
         v1.x = c->v0.x;
         v1.y = c->v0.y;
         v1.z = c->v0.z;
@@ -1657,10 +1649,10 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
             nw4r::math::VEC3Sub(pv1, pv1, pd);
             nw4r::math::VEC3Sub(pv2, pv2, pd);
         }
-        pushCamEntry(a, (ml::CVec3*)&v1, (ml::CVec3*)&v2, b, 0, c->f_24);
+        pushCamEntry(a, &v1, &v2, b, 0, c->f_24);
     } else if (st == 0xA) {
-        CamTripletLocals v1;
-        CamTripletLocals v2;
+        ml::CVec3 v1;
+        ml::CVec3 v2;
         v1.x = c->v0.x;
         v1.y = c->v0.y;
         v1.z = c->v0.z;
@@ -1668,9 +1660,9 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
         v2.y = c->v1.y;
         v2.z = c->v1.z;
         if (field_0x34 != 0) {
-            ((cf::CfObject*)field_0x34)->xformAimPairInv((ml::CVec3*)&v1, (ml::CVec3*)&v2);
+            ((cf::CfObject*)field_0x34)->xformAimPairInv(&v1, &v2);
         }
-        pushCamEntry(a, (ml::CVec3*)&v1, (ml::CVec3*)&v2, b, 0, c->f_24);
+        pushCamEntry(a, &v1, &v2, b, 0, c->f_24);
     } else {
         // Default: only append while the global cam state is in its busy
         // frame range.
@@ -1717,7 +1709,7 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
     s16 state = field_0x3E;
     if (state == 9) {
         // Scale the r6 aim vector and normalize it; all three tables get it.
-        CamTripletLocals sv;
+        ml::CVec3 sv;
         f32 k = ml::deg2rad;
         f32 sx = aimVec->x * k;
         f32 sy = aimVec->y * k;
@@ -1725,7 +1717,7 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
         sv.x = sx;
         sv.y = sy;
         sv.z = sz;
-        VecMath_WrapAnglesPi((ml::CVec3*)&sv);
+        VecMath_WrapAnglesPi(&sv);
 
         // table0 (0x7C) - elements start at the table base; count at 0x1E2.
         // Retail stores the raw p5 words here; the scaled vector goes to
@@ -1850,16 +1842,16 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
         } else {
             // One-shot clear path: table0 gets the raw r6 vector, table1 the
             // yaw/pitch angles of the (p5 - r6) difference.
-            CamTripletLocals d;
+            ml::CVec3 d;
             d.x = p5->x - aimVec->x;
             d.y = p5->y - aimVec->y;
             d.z = p5->z - aimVec->z;
             f32 len = (f32)sqrt((f64)(d.z * d.z + d.x * d.x));
-            CamTripletLocals out;
+            ml::CVec3 out;
             out.x = 0.024543693f * Atan2FIdx(d.y, len);
             out.y = 0.024543693f * Atan2FIdx(d.x, d.z);
             out.z = lbl_eu_8066641C;
-            VecMath_WrapAnglesPi((ml::CVec3*)&out);
+            VecMath_WrapAnglesPi(&out);
             if ((f32)__fabs((f64)d.x) <= ml::epsilon &&
                 (f32)__fabs((f64)d.y) <= ml::epsilon &&
                 (f32)__fabs((f64)d.z) <= ml::epsilon)
@@ -1925,16 +1917,16 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
         }
     } else if (state == 0xA) {
         // Same angle pair as state 8's clear path.
-        CamTripletLocals d;
+        ml::CVec3 d;
         d.x = p5->x - aimVec->x;
         d.y = p5->y - aimVec->y;
         d.z = p5->z - aimVec->z;
         f32 len = (f32)sqrt((f64)(d.z * d.z + d.x * d.x));
-        CamTripletLocals out;
+        ml::CVec3 out;
         out.x = 0.024543693f * Atan2FIdx(d.y, len);
         out.y = 0.024543693f * Atan2FIdx(d.x, d.z);
         out.z = lbl_eu_8066641C;
-        VecMath_WrapAnglesPi((ml::CVec3*)&out);
+        VecMath_WrapAnglesPi(&out);
         if ((f32)__fabs((f64)d.x) <= ml::epsilon &&
             (f32)__fabs((f64)d.y) <= ml::epsilon &&
             (f32)__fabs((f64)d.z) <= ml::epsilon)
@@ -2006,9 +1998,9 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
             if (g >= 0x10 && g <= 0x2b) busy = 1;
         }
         if (busy) {
-            CamTripletLocals t0, t1;
+            ml::CVec3 t0, t1;
             if (cfCamEventDataTable.h00 != 0) {
-                CamTripletLocals d;
+                ml::CVec3 d;
                 d.x = p5->x - aimVec->x;
                 d.y = p5->y - aimVec->y;
                 d.z = p5->z - aimVec->z;
@@ -2019,7 +2011,7 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
                 t1.x = 0.024543693f * Atan2FIdx(d.y, len);
                 t1.y = 0.024543693f * Atan2FIdx(d.x, d.z);
                 t1.z = lbl_eu_8066641C;
-                VecMath_WrapAnglesPi((ml::CVec3*)&t1);
+                VecMath_WrapAnglesPi(&t1);
                 if ((f32)__fabs((f64)d.x) <= ml::epsilon &&
                     (f32)__fabs((f64)d.y) <= ml::epsilon &&
                     (f32)__fabs((f64)d.z) <= ml::epsilon)
@@ -2558,28 +2550,28 @@ void CfCamEventManager::stopShake() {
 }
 
 // Forward shake state to the shared handler if the global cam state is alive.
-int CamEvtForwardShakeFlag(int arg0, int arg1) {
+int CamEvtForwardShakeFlag(FxParams* params, bool flag) {
     CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g != 0 && g->field_0x38 != 0) goto docall;
+    if (g != 0 && g->mFxList != 0) goto docall;
     return 0;
 docall:
-    return MapFxAllocEntry(g->field_0x38, arg0, arg1);
+    return g->mFxList->alloc(params, flag);
 }
 
 void CamEvtLookupStateVal(int val) {
     CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr || g->field_0x38 == 0) {
+    if (g == nullptr || g->mFxList == 0) {
         return;
     }
-    MapFxClearSlotFlags((MapPointEntry*)g->field_0x38, val);
+    g->mFxList->clearClampFlags(val);
 }
 
 void CamEvtSearchStateVal(int val) {
     CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr || g->field_0x38 == 0) {
+    if (g == nullptr || g->mFxList == 0) {
         return;
     }
-    MapFxResetEntries((MapPointEntry*)g->field_0x38, val);
+    g->mFxList->reset(val);
 }
 
 // bdat column reads as function-like macros: MWCC ignores inline hints for
@@ -2639,17 +2631,17 @@ void CamEvtProgramEventCam(int idx) {
         // Retail quirk: v == 0 and v == 0xfffa both bail out.
         if (v == 0 || (u16)(v + 6) == 0 || h38 == 0) return;
 
-        CamEventTableEntry* entry = &cfCamEventWeightTable[(u16)(v + 5)];
-        entry->f_1C = (f32)h3c / 3e+01f;
-        entry->f_20 = (f32)h38 / 3e+01f;
-        f32 t = entry->f_20;
-        entry->f_24 = 0.2f * t;
-        entry->f_28 = 0.2f * t;
+        FxParams* entry = &cfCamEventWeightTable[(u16)(v + 5)];
+        entry->holdInTime = (f32)h3c / 3e+01f;
+        entry->durationAfterHoldIn = (f32)h38 / 3e+01f;
+        f32 t = entry->durationAfterHoldIn;
+        entry->leadInFadeTime = 0.2f * t;
+        entry->tailFadeTime = 0.2f * t;
 
         CfCamEventManager* g = cfCamEventManagerPtr;
         if (g == 0) return;
-        if (g->field_0x38 == 0) return;
-        MapFxAllocEntry(g->field_0x38, (int)entry, 0);
+        if (g->mFxList == 0) return;
+        g->mFxList->alloc(entry, 0);
         return;
     }
 
@@ -2762,15 +2754,15 @@ void CamEvtProgramEventCam(int idx) {
         u16 w5c = getColH(mgr, COLN(k).mString, idx);
         u16 nextIdx = angle + w70;
         if (w84 != 0 && (u16)(w84 + 6) != 0 && w5c != 0) {
-            CamEventTableEntry* e2 = &cfCamEventWeightTable[(u16)(w84 + 5)];
-            e2->f_1C = (f32)nextIdx / 3e+01f;
-            e2->f_20 = (f32)w5c / 3e+01f;
-            f32 t2 = e2->f_20;
-            e2->f_24 = 0.2f * t2;
-            e2->f_28 = 0.2f * t2;
+            FxParams* e2 = &cfCamEventWeightTable[(u16)(w84 + 5)];
+            e2->holdInTime = (f32)nextIdx / 3e+01f;
+            e2->durationAfterHoldIn = (f32)w5c / 3e+01f;
+            f32 t2 = e2->durationAfterHoldIn;
+            e2->leadInFadeTime = 0.2f * t2;
+            e2->tailFadeTime = 0.2f * t2;
             CfCamEventManager* g = cfCamEventManagerPtr;
-            if (g != 0 && g->field_0x38 != 0)
-                MapFxAllocEntry(g->field_0x38, (int)e2, 0);
+            if (g != 0 && g->mFxList != 0)
+                g->mFxList->alloc(e2, 0);
         }
         angle += colA;
     }
@@ -2877,198 +2869,15 @@ void CfCamEventManager::checkAimAngles() {
         cf::CfMapEffectManager::pushFlash(1e+01f, 1.0f);
     }
 
-    if (field_0x38 != 0) {
-        MapFxStepAllEntries(field_0x38);
+    if (mFxList != 0) {
+        mFxList->update();
         // Retail reloads the slot pointer and its vector block here.
         cf::CfCam* tail =
             slots[field_0x3C];
-        MapFxApplyEntryPositions(field_0x38, tail->mCamera);
+        mFxList->apply(tail->mCamera);
     }
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static initializer: fills a discarded local prototype array (back to
-// front, local[23] first) and the global cam-table (0x805273C8, 12 entries
-// x 0x34 with two aim vectors each) front to back, one interleaved pair of
-// triplets at a time. Members are assigned x,y,z directly (not via set())
-// so MWCC allocates the pool constants in retail's first-use order.
-void sinit_8007BE74() {
-    // Discarded prototype vectors, declared front-to-back. POD region: an
-    // ml::CVec3 array would emit a default-ctor loop retail doesn't have.
-    CamPrototypeVec local[24];
-    // Retail walks the prototypes through a pointer: address-taken
-    // arrays stay contiguous on the stack, dead direct-indexed stores
-    // get scattered into unique slots.
-    CamEventTableEntry* tbl = cfCamEventWeightTable;
-    CamPrototypeVec* p = &local[23];
-    p->x = 0.01f;
-    p->y = 0.01f;
-    p->z = lbl_eu_8066641C;
-    tbl[0].v0.x = 0.01f;
-    tbl[0].v0.y = 0.01f;
-    tbl[0].v0.z = lbl_eu_8066641C;
-    p = &local[22];
-    p->x = 0.01f;
-    p->y = 0.01f;
-    p->z = lbl_eu_8066641C;
-    tbl[0].v1.x = 0.01f;
-    tbl[0].v1.y = 0.01f;
-    tbl[0].v1.z = lbl_eu_8066641C;
-    p = &local[21];
-    p->x = 0.02f;
-    p->y = 0.02f;
-    p->z = lbl_eu_8066641C;
-    tbl[1].v0.x = 0.02f;
-    tbl[1].v0.y = 0.02f;
-    tbl[1].v0.z = lbl_eu_8066641C;
-    p = &local[20];
-    p->x = 0.02f;
-    p->y = 0.02f;
-    p->z = lbl_eu_8066641C;
-    tbl[1].v1.x = 0.02f;
-    tbl[1].v1.y = 0.02f;
-    tbl[1].v1.z = lbl_eu_8066641C;
-    p = &local[19];
-    p->x = 0.03f;
-    p->y = 0.03f;
-    p->z = lbl_eu_8066641C;
-    tbl[2].v0.x = 0.03f;
-    tbl[2].v0.y = 0.03f;
-    tbl[2].v0.z = lbl_eu_8066641C;
-    p = &local[18];
-    p->x = 0.03f;
-    p->y = 0.03f;
-    p->z = lbl_eu_8066641C;
-    tbl[2].v1.x = 0.03f;
-    tbl[2].v1.y = 0.03f;
-    tbl[2].v1.z = lbl_eu_8066641C;
-    p = &local[17];
-    p->x = 0.05f;
-    p->y = 0.05f;
-    p->z = 0.03f;
-    tbl[3].v0.x = 0.05f;
-    tbl[3].v0.y = 0.05f;
-    tbl[3].v0.z = 0.03f;
-    p = &local[16];
-    p->x = 0.05f;
-    p->y = 0.05f;
-    p->z = 0.03f;
-    tbl[3].v1.x = 0.05f;
-    tbl[3].v1.y = 0.05f;
-    tbl[3].v1.z = 0.03f;
-    p = &local[15];
-    p->x = 0.1f;
-    p->y = 0.1f;
-    p->z = 0.08f;
-    tbl[4].v0.x = 0.1f;
-    tbl[4].v0.y = 0.1f;
-    tbl[4].v0.z = 0.08f;
-    p = &local[14];
-    p->x = 0.1f;
-    p->y = 0.1f;
-    p->z = 0.08f;
-    tbl[4].v1.x = 0.1f;
-    tbl[4].v1.y = 0.1f;
-    tbl[4].v1.z = 0.08f;
-    p = &local[13];
-    p->x = 0.1f;
-    p->y = 0.1f;
-    p->z = 0.08f;
-    tbl[5].v0.x = 0.1f;
-    tbl[5].v0.y = 0.1f;
-    tbl[5].v0.z = 0.08f;
-    p = &local[12];
-    p->x = 0.1f;
-    p->y = 0.1f;
-    p->z = 0.08f;
-    tbl[5].v1.x = 0.1f;
-    tbl[5].v1.y = 0.1f;
-    tbl[5].v1.z = 0.08f;
-    p = &local[11];
-    p->x = lbl_eu_8066641C;
-    p->y = 0.01f;
-    p->z = lbl_eu_8066641C;
-    tbl[6].v0.x = lbl_eu_8066641C;
-    tbl[6].v0.y = 0.01f;
-    tbl[6].v0.z = lbl_eu_8066641C;
-    p = &local[10];
-    p->x = 0.03f;
-    p->y = 0.01f;
-    p->z = lbl_eu_8066641C;
-    tbl[6].v1.x = 0.03f;
-    tbl[6].v1.y = 0.01f;
-    tbl[6].v1.z = lbl_eu_8066641C;
-    p = &local[9];
-    p->x = 0.01f;
-    p->y = 0.02f;
-    p->z = 0.01f;
-    tbl[7].v0.x = 0.01f;
-    tbl[7].v0.y = 0.02f;
-    tbl[7].v0.z = 0.01f;
-    p = &local[8];
-    p->x = 0.13f;
-    p->y = 0.03f;
-    p->z = lbl_eu_8066641C;
-    tbl[7].v1.x = 0.13f;
-    tbl[7].v1.y = 0.03f;
-    tbl[7].v1.z = lbl_eu_8066641C;
-    p = &local[7];
-    p->x = 0.03f;
-    p->y = 0.01f;
-    p->z = 0.01f;
-    tbl[8].v0.x = 0.03f;
-    tbl[8].v0.y = 0.01f;
-    tbl[8].v0.z = 0.01f;
-    p = &local[6];
-    p->x = 0.45f;
-    p->y = 0.05f;
-    p->z = 0.03f;
-    tbl[8].v1.x = 0.45f;
-    tbl[8].v1.y = 0.05f;
-    tbl[8].v1.z = 0.03f;
-    p = &local[5];
-    p->x = lbl_eu_8066641C;
-    p->y = 0.01f;
-    p->z = lbl_eu_8066641C;
-    tbl[9].v0.x = lbl_eu_8066641C;
-    tbl[9].v0.y = 0.01f;
-    tbl[9].v0.z = lbl_eu_8066641C;
-    p = &local[4];
-    p->x = 0.03f;
-    p->y = 0.02f;
-    p->z = lbl_eu_8066641C;
-    tbl[9].v1.x = 0.03f;
-    tbl[9].v1.y = 0.02f;
-    tbl[9].v1.z = lbl_eu_8066641C;
-    p = &local[3];
-    p->x = 0.03f;
-    p->y = 0.02f;
-    p->z = 0.01f;
-    tbl[10].v0.x = 0.03f;
-    tbl[10].v0.y = 0.02f;
-    tbl[10].v0.z = 0.01f;
-    p = &local[2];
-    p->x = 0.6f;
-    p->y = 0.2f;
-    p->z = 0.05f;
-    tbl[10].v1.x = 0.6f;
-    tbl[10].v1.y = 0.2f;
-    tbl[10].v1.z = 0.05f;
-    p = &local[1];
-    p->x = 0.02f;
-    p->y = 0.1f;
-    p->z = 0.01f;
-    tbl[11].v0.x = 0.02f;
-    tbl[11].v0.y = 0.1f;
-    tbl[11].v0.z = 0.01f;
-    p = &local[0];
-    p->x = 1.0f;
-    p->y = 0.05f;
-    p->z = 0.05f;
-    tbl[11].v1.x = 1.0f;
-    tbl[11].v1.y = 0.05f;
-    tbl[11].v1.z = 0.05f;
-}
 
 // BDAT column names: prefix kept until the orphaned s_*/e_* columns get real use sites.
 __attribute__((aligned(8))) __attribute__((used)) const char cfCamEventAssertStrings[0xf4] =

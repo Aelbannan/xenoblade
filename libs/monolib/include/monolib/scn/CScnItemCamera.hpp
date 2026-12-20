@@ -37,6 +37,9 @@ public:
     virtual bool testSphere(const void* sphere) = 0; // 0x20
     virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
 
+    void shiftBy(const ml::CVec3* v);
+    void turnAim(const ml::CVec3* delta);
+
     s32 mIndex;                                  // 0x0C = -1
     ml::FixStr<64> mName;                        // 0x10 - name (length at 0x50)
 

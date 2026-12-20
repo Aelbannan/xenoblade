@@ -1774,7 +1774,7 @@ void loadActionSrc(cf::CtrlAct* self) {
         ml::CVec3 probe = point + up;
         ml::CVec3 probeCopy = probe;
         if (ScnRes_VertRayForward_E398(&probeCopy, 0x40004a05, 0, 0, -3.0f,
-                          lbl_eu_8066AF20) != 0) {
+                          ScnRes_slopeCos45) != 0) {
             if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                 blocked = 0;
             }
@@ -2132,7 +2132,7 @@ int testFacingGap(cf::CtrlAct* self, cf::CfObjectActor* src) {
         ml::CVec3 probe = sum + offset;
         int probeClear = 1;
         if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -3.0f,
-                          lbl_eu_8066AF20) != 0) {
+                          ScnRes_slopeCos45) != 0) {
             if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                 probeClear = 0;
             }
@@ -2167,7 +2167,7 @@ int isMoveBlocked(cf::CtrlAct* self) {
                 *self->mPlayer->CfObject_getPosVector();
             ml::CVec3 sum = pos + local;
             if (ScnRes_VertRayForward_E398(&sum, 0x4a11, 0, 1, 4.0f,
-                              lbl_eu_8066AF20) != 0) {
+                              ScnRes_slopeCos45) != 0) {
                 int best = -1;
                 f32 bestY = -1e+06f;
                 // Retail scans with an unsigned counter here but a signed
@@ -2223,7 +2223,7 @@ int testHeightGap(cf::CtrlAct* self, int flag) {
     local.y = y;
     local.z = z;
     if (ScnRes_VertRayForward_E398(&local, 0x4a05, 0, 1, -13.0f,
-                      lbl_eu_8066AF20) != 0) {
+                      ScnRes_slopeCos45) != 0) {
         f32 bestY = -1e+06f;
         int best = -1;
         // Retail scans with an unsigned counter here.
@@ -2574,7 +2574,7 @@ probe_done:
         local2.y = f30;
         local2.z = f29;
         if (ScnRes_VertRayForward_E398(&local2, 0x4a11, 0, 0, -13.0f,
-                          lbl_eu_8066AF20) != 0) {
+                          ScnRes_slopeCos45) != 0) {
             u16 v = self->mField74;
             if (v & 0x400) {
                 self->mField14 = 0.0f;

@@ -666,7 +666,7 @@ void cf::CfObjectMove::resetMoveTarget() {
         }
         float f3 = ((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
         ScnRes_ResolveGroundHeight(&this->mPos, &step, id, 0, 0, 0,
-                      0.7f, 1.4f, f3, lbl_eu_8066AF20, 0.3f);
+                      0.7f, 1.4f, f3, ScnRes_slopeCos45, 0.3f);
     }
     // Store the position difference against the snapshot into the +0x54 area.
     ml::CVec3 diff;
@@ -905,7 +905,7 @@ void cf::CfObjectMove::initAnimTarget() {
         CScnItemModelNw4r* sub = this->mSubObj98;
         IScnPolyShadow* p = sub->mPolyShadow;
         if (p != 0) {
-            p->pickScale(1, lbl_eu_8066AF20);
+            p->pickScale(1, ScnRes_slopeCos45);
         }
     }
     u32 moveMode = this->mMode6C9.mid4;

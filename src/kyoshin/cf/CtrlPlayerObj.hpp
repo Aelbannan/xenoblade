@@ -45,8 +45,6 @@ struct CBattleManagerViewPc {
 // (testActorStatus comes from CtrlMovePC.hpp.)
 extern "C" void clrAnimEff(void* obj);
 // Declared by kyoshin/CMainMenu.hpp.
-extern "C" void cfCam_andcUnk04(void* obj, u32 mask);
-extern "C" void cfCam_setClear04(void* obj, u32 mask, int flag);
 // In-TU function, C-linkage so the call reloc is the retail name.
 extern "C" u32 CtrlPc_FindSyncSource(cf::CtrlPc* self);
 extern "C" u32 getPadConfigEntry(int index);

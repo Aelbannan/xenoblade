@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 #include "monolib/util/FixStr.hpp"
 #include "monolib/work.hpp"
@@ -67,7 +68,6 @@ namespace cf{
 
 // Cross-unit imports used by tickExitCheck (retail unmangled symbols).
 u8* getGlobalSda();
-u32 UIWin_GetInstance();
 u32 evtGetManagerAddr();
 extern u32 gmPauseFlags;   // .sbss mode bitfield (bit 0x01000000)
 
@@ -81,7 +81,6 @@ class CView;
 extern "C" void init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs(CScnNw4r* scene, CView* view, int arg3);
 // Alias so the call site reads cleanly next to the other manager setup calls.
 #define UnkClass_8007DAE0_init init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs
-extern "C" void UIWin_CreateManager(void* self, CScnNw4r* pScene, u32 memHandle);
 class CUIBattleManager;
 CUIBattleManager* UIBattleGetOrCreate(CProcess* self, CScnNw4r* pScene, u32 memHandle);
 extern "C" void CUICfManager_createInstance(CProcess* pParent, CScnNw4r* pScene, s32 memHandle);

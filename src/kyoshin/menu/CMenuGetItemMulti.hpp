@@ -6,6 +6,7 @@
 #define CTTASK_INLINE_DTOR
 
 #include <types.h>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -124,7 +125,7 @@ public:
 // --- unit imports ---
 
 // Get-item-multi singleton instance pointer (retail SDA symbol).
-extern u32 gpItemMultiInstance;
+extern CMenuGetItemMulti* gpItemMultiInstance;
 
 // Currently-loaded item file buffer pointer (released by Term/GetItemMulti_OnFileEvent).
 extern u32 gpItemMultiSkillBdat;
@@ -181,7 +182,6 @@ extern "C" void* Bdat_GetTable_AA34();                    // bdat refresh (paire
 // and notify the item system.
 extern "C" void CItemData_lookupOrAlloc(CItemExt* entry, u32 flags);
 extern "C" void CItem_thunkAllocRecord(u32 id, u32 flags);
-extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 id, u32 b);
 // Slot-window name source used by GetItemMulti_HandlePad's A-press open (no args).
 // Cursor position + window selection helpers (pad-input handlers).
 // cursor visibility setter
@@ -233,4 +233,4 @@ class CProcess;
 IUIWindow* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene,
                                        u32 a, u32 b, u32 c, u32 d, u32 e,
                                        u32 f, u8 g);
-u8* GetItemMulti_CreateSimple(CProcess* pParent, u32 arg2, u32 arg3);
+CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* pParent, CScn* pScene, CItemFour* pItems);

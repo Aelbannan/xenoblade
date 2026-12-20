@@ -336,10 +336,18 @@ void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
 void MenuSnd_StopAllSlots_89C88() {
     for (s32 i = 0; i <= 4; i++) {
         SoundSlot* s = sptr(i);
-        if (s != nullptr && isValid(s->live.handle)) {
-            if (i <= 1) {
-                if (isValid(s->backup.handle)) {
-                    CLibCri::stopStream(s->backup.handle);
+        if (s != nullptr) {
+            s32 inRange = 0;
+            if (0 <= i) {
+                if (1 < i)
+                    ;
+                else
+                    inRange = 1;
+            }
+            if (inRange) {
+                CLibCri* cri = CLibCri::getInstance();
+                if ((u32)s->backup.handle != 0xFFFFFFFF) {
+                    cri->stopStream(s->backup.handle);
                     s->backup.reset();
                 }
             } else {

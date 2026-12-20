@@ -74,11 +74,8 @@ public:
     u32 mParam;                            // 0xB8
 };
 
-// C-Linkage entry points: the retail symbols are unmangled (factory and the
-// queue helpers are globals, not members).
-extern "C" {
+// Global entry points (the factory and the queue helpers are not members).
 CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode, u32 param);
-}
 void advanceBattleEndQueue(CMenuBattleEnd* obj);
 void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 // TU-private imports for kyoshin/cf/chain/CChainActorList.cpp (moved out of the public
 // CChainActorList.hpp, which keeps the classes).
@@ -9,8 +10,6 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-u32 UIWin_GetInstance();
-extern "C" void UIWin_Create6F8B0Win(int);
 extern int sChainActorEventCount;
 extern "C" float lbl_eu_8050EDE0[4];
 // Retail .sdata2 zero-float pair (this TU defines it); code reads element [0].

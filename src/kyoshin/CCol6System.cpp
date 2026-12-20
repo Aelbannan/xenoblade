@@ -4,6 +4,7 @@
 // Cleaned-up C++ for CCol6CheckBat; other stubs pending decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/core/CPadManager.hpp"  // CPad (getCurrentPad result)
@@ -22,6 +23,7 @@ namespace cf {
 class CfGameManager;
 }
 #include "kyoshin/CCol6System.hpp"
+#include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 
@@ -61,20 +63,17 @@ extern "C" void col6Win2PerPl(CCol6System* sys);
 extern "C" void col6JoinCheck(CCol6System* sys);
 void col6HintInput(CCol6Hint* hint);
 
-// Singleton instance (retail: sCol6CheckBatInstance).
-CCol6CheckBat* gCol6CheckBat;
-
-int sCol6CheckBatInstance;
-int sCol6SystemInstance;
-int sCol6InviteInstance;
+CCol6CheckBat* CCol6CheckBat::sInstance;
+CCol6Hint* CCol6Hint::sInstance;
+CCol6System* CCol6System::sInstance;
 int sCol6QueuedWindowId = -1;
 
 char* sCol6ArcPath = "menu/jp/Col6Sys.arc"; // .sdata arc-path pointer
 
 void Col6_ClearGlobals_D0B8() {
-    sCol6CheckBatInstance = 0;
-    sCol6SystemInstance = 0;
-    sCol6InviteInstance = 0;
+    CCol6CheckBat::sInstance = NULL;
+    CCol6Hint::sInstance = NULL;
+    CCol6System::sInstance = NULL;
     sCol6QueuedWindowId = -1;
 }
 
@@ -89,7 +88,7 @@ void CCol6CheckBat::Init() {}
 
 // CCol6CheckBat::Term() - clears singleton pointer.
 void CCol6CheckBat::Term() {
-    *(CCol6CheckBat**)&sCol6CheckBatInstance = nullptr;
+    sInstance = NULL;
 }
 
 // CCol6CheckBat::Move() - once the game is running, shows the two check-bat
@@ -121,26 +120,26 @@ void CCol6CheckBat::Move() {
 }
 
 
-// CCol6CheckBat ctor - self-allocating factory (retail symbol
-// __ct__CCol6CheckBat). Returns NULL if the singleton already exists;
+// CCol6CheckBat::Create - singleton factory (the ctor is inlined into it).
+// Returns NULL if the singleton already exists;
 // otherwise allocates 0x74 bytes from work memory, constructs the CProcess
 // base, fills the callback/field block, stores itself as the singleton and
 // registers as a child of `parent`. Mirrors retail control flow: the
 // singleton store + Regist run even when the allocation failed (obj stays
 // NULL) and the (possibly NULL) object is returned.
-extern "C" CCol6CheckBat* __ct__CCol6CheckBat(CProcess* parent) {
-    if (sCol6CheckBatInstance != 0) {
-        return 0;
+CCol6CheckBat* CCol6CheckBat::Create(CProcess* parent) {
+    if (sInstance != NULL) {
+        return NULL;
     }
 
-    CCol6CheckBat* obj = new (CWorkThreadSystem::getWorkMem()) CCol6CheckBat(parent);
+    CCol6CheckBat* obj = new (CWorkThreadSystem::getWorkMem()) CCol6CheckBat();
 
-    sCol6CheckBatInstance = (int)(uintptr_t)obj;
-    ((CProcess*)obj)->Regist(parent, false);
-    return (CCol6CheckBat*)(uintptr_t)sCol6CheckBatInstance;
+    sInstance = obj;
+    obj->Regist(parent, false);
+    return sInstance;
 }
 
-CCol6CheckBat::CCol6CheckBat(CProcess* parent) {
+CCol6CheckBat::CCol6CheckBat() {
     mFlag70 = 0;
 }
 
@@ -181,8 +180,8 @@ void Col6_ReserveBoxSlot_D3A0() {
 // CCol6Hint::CCol6Hint - real member ctor. The IUIWindow/CTTask/IWorkEvent/
 // IScnRender base ctors emit the primary, +0x6C and +0x70 vptr stores and the
 // null PTMF slots; the body only initializes this class's own members.
-CCol6Hint::CCol6Hint(CProcess* parent)
-    : mParentPtr(parent), mField88(0), mField90(0), mField94(0), mFlag98(0),
+CCol6Hint::CCol6Hint(CScn* scene)
+    : mScene(scene), mField88(0), mField90(0), mField94(0), mFlag98(0),
       mState(CCol6Hint::COL6_HINT_STATE_START), mHintCount(0), mCursorRow(0), mTopRow(0), mCur18(0),
       mScrollBar(0) {
     memset(mHintIds, 0, 0x80);
@@ -221,7 +220,7 @@ void CCol6Hint::Term() {
     if (this != 0) {
         render = &static_cast<IScnRender&>(*this);
     }
-    reinterpret_cast<CScn*>(mParentPtr)->removeRenderCB(render);
+    mScene->removeRenderCB(render);
 
     mFlag98 = 0;
     mScrollBar.Teardown();
@@ -236,7 +235,7 @@ void CCol6Hint::Term() {
 
     releaseArcResourceAccessor(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mField8C));
     mMemRegion.deleteRegion();
-    sCol6SystemInstance = 0;
+    sInstance = NULL;
 }
 
 // CCol6Hint::Move() - hint-bubble state machine (states 0-5) driving the
@@ -368,7 +367,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
         if (this != 0) {
             render = &static_cast<IScnRender&>(*this);
         }
-        reinterpret_cast<CScn*>(mParentPtr)->addRenderCB(render, 0xd, 0);
+        mScene->addRenderCB(render, 0xd, 0);
 
         mField88 = 0;
         mMemRegion.validateHeap();
@@ -399,24 +398,19 @@ void CCol6Hint::cbRenderBefore(CScn*) {
     mCur18.DrawLayout(&drawInfo);
 }
 
-// IUIWindow return type for the window factories below (declared extern "C"
-// in CUIWindowManager.hpp).
-class IUIWindow;
-
 // col6HintAlloc - hint-window factory: allocate 0x17c bytes of work memory,
 // construct the CCol6Hint into it and register it under pParent. The store
 // to the singleton global and Regist run even when allocation failed (obj
 // stays NULL); returns the (possibly NULL) singleton.
-IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
-    if (sCol6SystemInstance != 0) {
-        return 0;
+CCol6Hint* col6HintAlloc(CProcess* pParent, CScn* pScene) {
+    if (CCol6Hint::sInstance != NULL) {
+        return NULL;
     }
 
-    CCol6Hint* obj =
-        new (CWorkThreadSystem::getWorkMem()) CCol6Hint(reinterpret_cast<CProcess*>(pScene));
-    sCol6SystemInstance = (int)(uintptr_t)obj;
-    reinterpret_cast<CProcess*>((uintptr_t)sCol6SystemInstance)->Regist(pParent, false);
-    return reinterpret_cast<IUIWindow*>((uintptr_t)sCol6SystemInstance);
+    CCol6Hint* obj = new (CWorkThreadSystem::getWorkMem()) CCol6Hint(pScene);
+    CCol6Hint::sInstance = obj;
+    obj->Regist(pParent, false);
+    return CCol6Hint::sInstance;
 }
 
 // col6HintBuild - builds the CCol6Hint layout: attaches the arc, loads the two
@@ -772,8 +766,8 @@ static void initCol6CamBlocks(CCol6System* sys) {
 
 // CCol6System::CCol6System - real member ctor; base ctors emit all three vptrs
 // and the PTMF slots. The body initializes only this class's own members.
-CCol6System::CCol6System(CProcess* parent)
-    : mScn(reinterpret_cast<CScn*>(parent)), mFileHandle(0), mAnim90(0),
+CCol6System::CCol6System(CScn* scene)
+    : mScn(scene), mFileHandle(0), mAnim90(0),
       mAnim94(0), mAnim98(0), mAnim9C(0), mFlagA0(0), mFlagA1(0),
       mFieldA2(0), mFieldA4(CCol6System::COL6_SYS_STATE_0), mCurPlayer(0), mPadA5_1(0), mCur1(0), mCur2(0),
       mSysWin1(0), mSysWin2(0) {
@@ -838,7 +832,7 @@ void CCol6System::Term() {
     releaseArcResourceAccessor(mArcAccessor);
     mArcAccessor = 0;
     mMemRegion.deleteRegion();
-    sCol6InviteInstance = 0;
+    sInstance = NULL;
 }
 
 // CCol6System::Move() - main state machine (mFieldA4 switch, states 0..0x28):
@@ -1106,7 +1100,7 @@ void CCol6System::Move() {
     case CCol6System::COL6_SYS_STATE_21:
         // Fade idle: fade out and clear the block flags.
         {
-            CCol6Fade* fade = getFadeMenu();
+            CMenuFade* fade = getFadeMenu();
             if (fade == 0) break;
             if (isFadeActive(fade) != 0) break;
         }
@@ -1377,17 +1371,16 @@ void CCol6System::cbRenderBefore(CScn*) {
 
 // col6SysCreate - item-box system-window factory (same shape as
 // col6HintAlloc, but constructs a 0x240-byte CCol6System and uses its own
-// singleton global sCol6InviteInstance).
-IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
-    if (sCol6InviteInstance != 0) {
-        return 0;
+// singleton, CCol6System::sInstance).
+CCol6System* col6SysCreate(CProcess* pParent, CScn* pScene) {
+    if (CCol6System::sInstance != NULL) {
+        return NULL;
     }
 
-    CCol6System* obj =
-        new (CWorkThreadSystem::getWorkMem()) CCol6System(reinterpret_cast<CProcess*>(pScene));
-    sCol6InviteInstance = (int)(uintptr_t)obj;
-    reinterpret_cast<CProcess*>((uintptr_t)sCol6InviteInstance)->Regist(pParent, false);
-    return reinterpret_cast<IUIWindow*>((uintptr_t)sCol6InviteInstance);
+    CCol6System* obj = new (CWorkThreadSystem::getWorkMem()) CCol6System(pScene);
+    CCol6System::sInstance = obj;
+    obj->Regist(pParent, false);
+    return CCol6System::sInstance;
 }
 
 // col6SysLayout - builds the second CCol6System layout: attaches the arc
@@ -1576,7 +1569,7 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
                                      "name", 3);
             LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00", s3, 0);
             setLayoutTextBoxNumber(
-                self->mLayout, "txt_gold01_01", CItemBlock_getPtr20E8());
+                self->mLayout, "txt_gold01_01", CItemBlock_getMoney());
             char* s4 = BdatTouchStringCell("MNU_item",
                                      "name", 3);
             LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00_01", s4, 0);
@@ -1683,7 +1676,7 @@ void CCol6System::SyncBoxSlot_0EE4(s32 arg) {
     u16 id = (u16)BdatGetU16ByTableKey(
         "CL6_materiallist", "money",
         (u32)n);
-    CItemBlock_setCount((s32)CItemBlock_getPtr20E8() - (s32)id * 100);
+    CItemBlock_setMoney(CItemBlock_getMoney() - id * 100);
 
     char buf1[0x20];
     char buf2[0x20];
@@ -1717,7 +1710,7 @@ int CCol6System::ValidateBox_1024() {
     u16 id = BdatGetU16ByTableKey(
         "CL6_materiallist", "money",
         (u32)((s32)f + mCurPlayer * 5 + 1));
-    if ((u32)CItemBlock_getPtr20E8() < (u32)id * 100) {
+    if (CItemBlock_getMoney() < id * 100) {
         return 0;
     }
 
@@ -2062,7 +2055,7 @@ void col6DoOpenBox(CCol6System* sys) {
     u32 i;
     s32 cnt;
     u8 b;
-    CCol6Fade* fade = getFadeMenu();
+    CMenuFade* fade = getFadeMenu();
     if (fade == 0) return;
     if (isFadeActive(fade) != 0) return;
 
@@ -2377,7 +2370,7 @@ void Col6Win2_2C40(CCol6System* sys) {
 // position/look-at, then post the item-box entry messages for the current
 // player-count bucket (0x802), optionally re-seeding the task/LOD audio.
 void CCol6System::OpenBox_2DB4() {
-    CCol6Fade* fade = getFadeMenu();
+    CMenuFade* fade = getFadeMenu();
     if (fade == 0) {
         return;
     }
@@ -2767,15 +2760,13 @@ void CCol6Invite::Move() {
 #include <stdio.h>
 #include <stdarg.h>
 
-// Retail data symbol referenced by __ct__CCol6Invite.
 CCol6Invite* CCol6Invite::sInstance;
 
-// Constructor/factory for the CCol6Invite singleton (retail unmangled symbol
-// __ct__CCol6Invite). Allocates 0x78 bytes from work memory, constructs the
+// CCol6Invite::Create - singleton factory. Allocates 0x78 bytes from work memory, constructs the
 // real IUIWindow/IWorkEvent bases, stores itself as the singleton and registers
 // as a child of `parent`. The singleton store + Regist run even when the
 // allocation failed (the object register stays NULL).
-extern "C" CCol6Invite* __ct__CCol6Invite(CCol6Invite* parent, u16 arg2, u8 arg3, u8 arg4) {
+CCol6Invite* CCol6Invite::Create(CProcess* parent, u16 arg2, u8 arg3, u8 arg4) {
     if (CCol6Invite::sInstance != 0) {
         return 0;
     }
@@ -2783,7 +2774,7 @@ extern "C" CCol6Invite* __ct__CCol6Invite(CCol6Invite* parent, u16 arg2, u8 arg3
     CCol6Invite* obj = new (workMem) CCol6Invite(arg2, arg3, arg4);
 
     CCol6Invite::sInstance = obj;
-    ((CProcess*)obj)->Regist(parent, false);
+    obj->Regist(parent, false);
     return CCol6Invite::sInstance;
 }
 

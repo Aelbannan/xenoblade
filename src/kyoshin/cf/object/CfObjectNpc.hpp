@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -10,7 +11,6 @@ extern "C" void* Bdat_GetTable_AA34();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 extern "C" void ColiSetMoveVec2(void* obj, int param, float a, float b);
 u32 CfRes_getAllocHandle();
-extern "C" int UIWin_HasPendingUpdate(int v);
 
 
 // CfResPcImpl.cpp / CfResReloadImpl.cpp). Only forward declarations here -

@@ -43,6 +43,22 @@ struct PtmfNullWordsArts {
 
 CMenuArtsSet::~CMenuArtsSet() {}
 
+void CMenuArtsSet::Init() {
+    cf::CfGameManager::setPresentationFlag(1);
+
+    mBgTex = CBgTex(0);
+    mBgTex.BgTex_Acquire_3C14();
+
+    char* name = BdatTouchStringCell("MNU_battle", "name", 0x16);
+    mTitleAHelp = CTitleAHelp(name, 0);
+    mTitleAHelp.CTitleAHelp_load();
+
+    mList = CArtsList();
+    CArtsList_startLoad(&mList);
+
+    mScene->addRenderCB(this, 0xd, 0);
+}
+
 void CMenuArtsSet::Term() {
     CDeviceVI::waitForDrawDone();
     static_cast<CScn*>(mScene)->removeRenderCB(this);

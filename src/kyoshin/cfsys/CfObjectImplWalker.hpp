@@ -2,6 +2,8 @@
 
 namespace cf { class CfObjectMove; }
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/menu/CMenuKizunagram.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -377,11 +379,9 @@ extern void* findObjectById(int id);
 
 extern "C" {
 extern "C" void updatePosition(void* self);
-void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 bool QstCnt_HasInstance_6B94(void);
 
 int isQuestLogMenuActive(void);
-int KizunagramIsCreated(void);
 int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -394,8 +394,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 // Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
 // from CVision.hpp / CtrlPc.hpp (already in scope); the rest are TU-local.
 cf::CfObjectMove* func_800BBC0C(void* objParam);
-int UIWin_HasPendingUpdate(int v);
-void UIWin_ControlWindowLists(u32 a, u32 b);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);
@@ -405,8 +403,6 @@ void CItem_openAreaEventBox(u32 a, u32 b);
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);
 u32 Bdat_GetMaxRow_B1EC(void* bdat);
-void UIWin_CreateTalkWin(u32 obj, const char* str, int flag);
-int UIWin_PackHiLo(u32 a, int b);
 void awardCount91(void);
 void awardCount8F(void);
 int rand(void);
@@ -419,14 +415,9 @@ void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
 int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 int TalkWin_IsActive_CD24(void);
-void UIWin_ShowTalkWindow(void* obj);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 void awardQuestFlags(void);
 void CtrlObjectParam_SetWorkTailValue(u32 id);
-void* UIWin_BuildFlagBufBySlot(u32 id);
-void* UIWin_BuildFlagBufCanShow(u32 id);
-int UIWin_GetTimer(void);
-void UIWin_ClearTimer(void);
 
 // Enum-list constructors (decompiler placeholder addresses; same pattern as
 // __dt__16CfEnumListHolderFv).

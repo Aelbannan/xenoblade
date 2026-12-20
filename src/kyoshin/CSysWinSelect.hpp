@@ -13,13 +13,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// Minimal view of cf::CfPadData for SysWinSelectHandleInput (offsets match retail).
-struct CSysPadData {
-    u8  _00[0x4];
-    u32 field_04;       // +0x4 CPad::mPressedButtonFlags
-    u8  _08[0x104 - 8];
-    u32 field_104;      // +0x104 mTurboPressButtonFlags
-};
 
 /*
  * System window "select" process (singleton, created by SysWinSelectCreate).
@@ -41,7 +34,7 @@ struct CSysPadData {
  */
 class CSysWinSelect : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CSysWinSelect(void* a2, void* a3, void* a4, void* a5);
+    CSysWinSelect(CScn* scene, const char* strA, const char* strB, const char* strC);
     virtual ~CSysWinSelect();
     virtual void Init();
     virtual void Term();
@@ -66,12 +59,12 @@ public:
     };
 };
 
+CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str1, const char* str2,
+                                  const char* str3);
+
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-
-// CSysWinView (vtable view used by Init) comes from CSysWinBuff.hpp in the
-// shared CSystemWindow.cpp TU.
 
 void SysWinSelectHandleInput(CSysWinSelect* self);  // C-linkage: retail symbol is unmangled
 

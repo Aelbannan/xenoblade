@@ -48,5 +48,4 @@ public:
 // the retail call sites verbatim.
 extern "C" void CUICfManager_queueTutorialMenu(u32 param0, UNKWORD param1, UNKWORD param2);
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
-extern "C" void* UIWin_CreateMenuUpdate(int, u32, s32, s32);
 u32 MenuTutorialIsCreated();

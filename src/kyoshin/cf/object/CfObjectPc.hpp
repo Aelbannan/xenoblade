@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
 #include <types.h>
@@ -38,7 +39,6 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // C
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta); // CActorParam.cpp
-extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp
 extern "C" void BpsStateQueueDamage(u8* obj, int a, int b, int c);
 extern "C" void fireLvUpMode4(u8* obj);
 extern "C" void fireLvUpCombo(u8* obj, int learned);

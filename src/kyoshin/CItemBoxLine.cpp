@@ -40,6 +40,7 @@ extern "C" void CItem_thunkAllocRecord(u32, u32);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" s32 CItemBlock_countEmpty(u32);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
 u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
@@ -165,7 +166,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         const char* prefixes[14] = {
             NULL, NULL, "wpn", NULL, "head", "body", "arm", "waist", "legg", NULL, NULL, NULL, NULL, "arts",
         };
-        u32 money = (u32)CItemBlock_getPtr20E8();
+        u32 money = CItemBlock_getMoney();
         void* arts;
         for (u16 i = 1; i <= 12; i++) {
             str.format("%s%d", prefixes[self->field92], i);
@@ -248,7 +249,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             {"body1", NULL}, {"arm1", NULL}, {"waist1", NULL}, {"legg1", NULL}, {NULL, NULL},
             {"collect1", "collect2"}, {"materia1", "materia2"}, {NULL, NULL}, {NULL, NULL},
         };
-        CItemBlock_getPtr20E8();
+        CItemBlock_getMoney();
         for (int j = 0; j < 2; j++) {
             if (columns[self->field92][j] == NULL) return;
             u16 item = BdatGetU16Direct(fp, columns[self->field92][j], listRow);
@@ -324,7 +325,7 @@ u32 CIBLTab::getTabEntryValue(unsigned int index) const {
 // ============================================================================
 // ItemBoxLine_ProbePageSlot: page-slot probe on a tab-format entry. Start from 99, then
 // scan the entry's per-page capacity (f4) for the smallest page whose
-// cumulative total exceeds the current count (CItemBlock_getPtr20E8), returning the
+// cumulative total exceeds the current count (CItemBlock_getMoney), returning the
 // page's item offset rounded via the float path; finally clamp against the
 // kind-owner count (field92 == 0xD uses the item-name owner table instead).
 // ============================================================================
@@ -334,7 +335,7 @@ u8 CIBLTab::probePageSlot(u32 index) {
     if (index < tab->count) {
         CIBLTabEntry* entry = &tab->entries[index];
         u16 f0 = entry->f0;
-        u32 cur = (u32)CItemBlock_getPtr20E8();
+        u32 cur = CItemBlock_getMoney();
         for (u8 i = 1; i < 100; i++) {
             u32 prod = entry->f4 * i;
             if (cur < prod) {
@@ -528,7 +529,7 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
     } else {
         CItem_thunkAllocRecord(entry->f0, count);
     }
-    CItemBlock_setCount((s32)((u32)CItemBlock_getPtr20E8() - entry->f4 * count));
+    CItemBlock_setMoney(CItemBlock_getMoney() - entry->f4 * count);
 }
 
 // ============================================================================

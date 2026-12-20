@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/device/CDeviceSC.hpp" // CDeviceSC::getLanguage
-
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -14,7 +14,7 @@ struct CItemData;
 struct CItemExt;
 
 extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); // zero-line fix: decls w/o shifting -ipa line numbers
-extern "C" void UIWin_CreateB4790Win(CItemFour* box, int flags); char* spItemBlock;
+char* spItemBlock;
 
 // Data definitions in retail emission order (.sdata column pointers here; the
 // .data name tables and remaining .sdata objects follow CItemRec_packFromBdat,
@@ -891,7 +891,7 @@ extern "C" void __dt__801570F0() {
 }
 
 // Release the global item block: frees spItemBlock and nulls it.
-// name-guess: not a destructor (no this); sibling of CItemBlock_setCount.
+// name-guess: not a destructor (no this); sibling of CItemBlock_setMoney.
 void CItemBlock_free() {
     if (spItemBlock != 0) {
         operator delete(spItemBlock);
@@ -899,22 +899,22 @@ void CItemBlock_free() {
     }
 }
 
-// Clamp the value to 999999999 and publish it as the item-count word.
-extern "C" void CItemBlock_setCount(u32 value) {
+// Set the party's money, clamped to 999999999.
+void CItemBlock_setMoney(u32 value) {
     u32 idx = 999999999u;
     if (value <= 999999999u) {
         idx = value;
     }
     CItemBlockCounters* blk = (CItemBlockCounters*)spItemBlock;
-    blk->mCountE8 = idx;
+    blk->mMoney = idx;
 }
 
-// Add value to the shared item-count word, saturating at 999999999.
+// Add to the party's money, saturating at 999999999.
 // 64-bit arithmetic keeps the retail addc/addze + two-stage compare
 // (high-word subfe chain, then low-word cmplw).
-extern "C" void CItem_AddBlockCountClamped(u32 value) {
+void CItemBlock_addMoney(u32 value) {
     CItemBlockCounters* blk = (CItemBlockCounters*)spItemBlock;
-    u32* w = &blk->mCountE8;
+    u32* w = &blk->mMoney;
     unsigned long long sum = (unsigned long long)*w + value;
     if (sum > 999999999ULL)
         sum = 999999999ULL;
@@ -924,7 +924,7 @@ extern "C" void CItem_AddBlockCountClamped(u32 value) {
     *w = v > 999999999 ? 999999999 : v;
 }
 
-u32 CItemBlock_getPtr20E8(void) { return ((CItemBlockCounters*)spItemBlock)->mCountE8; }
+u32 CItemBlock_getMoney() { return ((CItemBlockCounters*)spItemBlock)->mMoney; }
 
 u16 sItemFamFlagTable[6] = {3, 5, 6, 7, 8, 0xB};
 

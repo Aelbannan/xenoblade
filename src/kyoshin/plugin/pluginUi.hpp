@@ -5,6 +5,7 @@
 // pointer tables registered with the VM plugin system.
 
 #include <types.h>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/vm/yvm2.h"
@@ -67,23 +68,16 @@ void InitCol6LodTables();
 // The last argument is an int->float cast: MWCC's inline expansion emits
 // xoris/0x43300000 word-pair + fsubs against the shared sdata2 magic
 // (renamed to lbl_eu_80665DC0 by the unit's postprocess pool rule).
-void CUICfManager_queueFadeMenu(int r3, int r4, float f1, float f2, float f3);
 
 // Item-grant helper: 8 register args + 1 stack arg.
 
 // Talk-window factory (window id, text, mode); used by winTalk.
-void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
-
-void UIWin_CreateMenuUpdate(u32 first, u32 second, s32 third, s32 fourth);
 extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
 // Copies an entry out of a script string table into the given buffer.
 // BDAT row-name lookup: resolve key row in the character table.
 // Open a party-talk window over an existing message box.
 // Talk-state probe (window manager): nonzero when a talk is active.
-int UIWin_HasPendingUpdate(int v);
 // SE-talk voice busy probe (code80135FDC split unit).
-void UIWin_CreateKizunaTalk(int id);
-void UIWin_CreateEveTalkWin(int mode, const char* str);
 // Opens a system window with the given text.
 
 int winTalk(VMThread* pThread);
@@ -118,13 +112,11 @@ int save();
 int kizunaTalkStart();
 int kizunaTalkEnd();
 // Select-window result probe (window manager): current select item index.
-int UIWin_GetTimer();
 // Busy/slot-state probe used by isPrioReq (nonzero when a priority request
 // window is active).
 int CUICfManager_isUIBusy();
 // Fade-state probes: 1 when a fade is in progress / fade-wait pending.
 
-BOOL isFadeActive();
 int isPrioReq(VMThread* pThread);
 int gameClear(VMThread* pThread);
 // Set the last-talked NPC by script index: find the row whose key equals
@@ -135,9 +127,6 @@ int isSETalkVoiceWait(VMThread* pThread);
 
 
 // Open a system select window from three strings.
-void UIWin_Create25070Win(const char* a, const char* b, const char* c);
-// Colosseum 6 invite: (u16 mode, u8 a, u8 b).
-void UIWin_CreateCol6Invite(int a, int b, int c);
 // Record the last-talk NPC ordinal.
 void CtrlObjectParam_SetWorkTailValue(int id);
 // Character-table row count / keyed lookup helpers (setLastTalkNpc).
@@ -145,9 +134,6 @@ u32 Bdat_GetMaxRow_B1EC(void* tbl);
 // Character-table object used by setLastTalkNpc (.sbss pointer).
 
 }
-BOOL getFadeMenu();
 int uiSetSETalkVoiceWait(VMThread* pThread);
 int uiClearSETalkVoiceWait(VMThread* pThread);
-IUIWindow* UIWin_Create602F4Win();
-IUIWindow* UIWin_Create5DCD0Win();
 IUIWindow* UIWin_CreateSaveWin();

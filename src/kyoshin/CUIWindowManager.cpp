@@ -1,12 +1,31 @@
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/menu/CMenuSelectShop.hpp"
+#include "kyoshin/CSimpleEveTalkWin.hpp"
+#include "kyoshin/CSysWinSave.hpp"
+#include "kyoshin/menu/CMenuItemExchange.hpp"
+#include "kyoshin/menu/CMenuBattleChain.hpp"
+#include "kyoshin/menu/CMenuKizunaTalk.hpp"
+#include "kyoshin/menu/CMenuLandTelop.hpp"
+#include "kyoshin/menu/CMenuBattleEnd.hpp"
+#include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
+#include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/CSysWinSelect.hpp"
+#include "kyoshin/CSysWinScenarioLog.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CTalkWindow.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CCol6SystemApi.hpp"
+#include "kyoshin/CCol6System.hpp"
+#include "kyoshin/CCol6Invite.hpp"
+#include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getPlayer
@@ -59,7 +78,7 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 CFlagBuffer sWindowFlagBuffer;
 
 CUIWindowManager* CUIWindowManager::spInstance;
-s16 sUiWinTimer;
+u16 sUiWinTimer;
 void CtrlRemote_ResetSlotArrayObj(void* obj);
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
@@ -107,7 +126,7 @@ void CUIWindowManager::Move() {
                 timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
-                sUiWinTimer = (s16)timer;
+                sUiWinTimer = (u16)timer;
                 break;
             }
         }
@@ -123,7 +142,7 @@ void CUIWindowManager::Move() {
                 timer = window->mTagProc->field_828;
             }
             if (timer > 0) {
-                sUiWinTimer = (s16)timer;
+                sUiWinTimer = (u16)timer;
                 break;
             }
         }
@@ -205,8 +224,8 @@ void CUIWindowManager::Move() {
     mForceUpdateMarkRequest = false;
 }
 
-u32 UIWin_GetInstance() {
-    return (u32)CUIWindowManager::spInstance;
+CUIWindowManager* UIWin_GetInstance() {
+    return CUIWindowManager::spInstance;
 }
 // Window-queue sweep (retail UIWin_SweepQueue): walk the secondary queue. With
 // mode == 0 mark each window for removal (mIsRemove + field_0x66) and collect
@@ -242,11 +261,11 @@ void UIWin_SweepQueue(int mode) {
         }
     }
 }
-extern "C" unsigned short UIWin_GetTimer()
+u32 UIWin_GetTimer()
 {
     return sUiWinTimer;
 }
-extern "C" void UIWin_ClearTimer() {
+void UIWin_ClearTimer() {
     sUiWinTimer = 0;
 }
 // Bulk window-list control (retail UIWin_ControlWindowLists). With arg1 set, marks every
@@ -259,7 +278,7 @@ extern "C" void UIWin_ClearTimer() {
 // STATUS: body shape matches retail modulo 2 spilled callee-saved regs
 // (decomp 1108B vs retail 1084B) - same MWCC 8x-unroll unlink Chaitin
 // coloring artifact documented for CUIWindowManager::Move (soft-cap).
-extern "C" void UIWin_ControlWindowLists(bool arg1, bool arg2) {
+void UIWin_ControlWindowLists(bool arg1, bool arg2) {
     // NOTE: do not cache the singleton in a local - retail re-reads the
     // global in every loop condition/init (only the null-check load is CSE'd
     // into the first head fetch), and a cached local forces callee-saved
@@ -346,28 +365,12 @@ extern "C" void UIWin_ControlWindowLists(bool arg1, bool arg2) {
 }
 void CUIWindowManager::CTest::Draw() {}
 void CUIWindowManager::CTest::Init() {}
-// Window-dispatch entry (retail keeps a flat unmangled free-function
-// symbol, so C linkage is required for the call relocs to bind). The first
-// arg is ignored by the retail body.
-void UIWin_OpenWindow(u32 arg0, int id = 0, int arg2 = 0, int arg3 = 0);
-
-void* UIWin_ThunkCBB4(void* manager) {
-    // Retail tail-jumps into UIWin_OpenWindow and forwards whatever it leaves in
-    // r3; route through a matching prototype so no extra r3 setup is emitted.
-    typedef void* (*ThunkFn)(u32);
-    return ((ThunkFn)&UIWin_OpenWindow)((u32)((char*)manager - 0x54));  // DEBT(callcast): C symbol with 4 params/defaults; retail thunk tail-jumps with only r3 set
-}
-extern "C" void __dt__16CUIWindowManagerFv(CUIWindowManager*);
-void UIWin_DtorAdaptor(CUIWindowManager* p) {
-    __dt__16CUIWindowManagerFv((CUIWindowManager*)((char*)p - 0x54));
-}
-
 // Retail dtor: destroys the two reslist window queues (the reslist dtors
 // inline to the vtable-store + clear + free shape), then the CProcess base
 // and the delete-this guard driven by the r4 delete flag.
 CUIWindowManager::~CUIWindowManager() {}
 void CFlagBuffer::resetThunk() { reset(); }
-extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1) { unsigned int low = arg0 & 0xffff; unsigned int high = arg0 >> 16; if (arg1 >= (int)low) return -1; return (int)(high + arg1); }
+int UIWin_PackHiLo(unsigned int arg0, int arg1) { unsigned int low = arg0 & 0xffff; unsigned int high = arg0 >> 16; if (arg1 >= (int)low) return -1; return (int)(high + arg1); }
 
 // Singleton ctor: CProcess base first, then the complete-object vtable, the
 // IFlagEvent sub-vtable, the scene, and the two window queues (each reslist
@@ -395,7 +398,7 @@ CTTask<CUIWindowManager>::~CTTask() {}
 // it on the primary window list; the quest path (0x221..0x607) additionally
 // gates on flag-memory resources, the talk-event bit and the player's
 // current target.
-void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
+void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
     // One dedicated memory-resident window-result slot per case (retail
     // keeps four stack locals at +0x8/+0xc/+0x10/+0x14 and reloads them in
     // the queue phase).
@@ -657,48 +660,28 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
     }
     }
 }
-// Retail keeps a flat unmangled ctor symbol (__ct__CUIWindowManager); route
-// the creator's call through this shim so the call reloc binds to the literal
-// retail name. The recursive null path is unreachable from the creator (the
-// allocation is null-checked first) and exists only to keep the shim outlined.
-extern "C" __declspec(noinline) void* __ct__CUIWindowManager(
-    CUIWindowManager* self, CScn* pScene, mtl::ALLOC_HANDLE mHandle) {
-    if (self == NULL) {
-        return __ct__CUIWindowManager(self, pScene, mHandle);
-    }
-    return new (self) CUIWindowManager(pScene, mHandle);
-}
-
 // Singleton accessor/creator: return the existing manager, or allocate a
 // 0xA4-byte instance from the work heap, construct it (falling back to the
 // MEM2 handle when the caller passes -1), register it under `pParent`, and
 // cache it in the global singleton slot.
-extern "C" CUIWindowManager* UIWin_CreateManager(CProcess* pParent, CScn* pScene,
+CUIWindowManager* CUIWindowManager::create(CProcess* pParent, CScnNw4r* pScene,
                                            mtl::ALLOC_HANDLE mHandle) {
-    if (CUIWindowManager::spInstance != NULL) {
-        return CUIWindowManager::spInstance;
+    if (spInstance != NULL) {
+        return spInstance;
     }
     if ((u32)mHandle == 0xFFFFFFFF) {
         mHandle = mtl::MemManager::getHandleMEM2();
     }
-    // Allocate result flows straight into the ctor and then into the global:
-    // retail has no separate null-initialized local.
-    CUIWindowManager* inst =
-        (CUIWindowManager*)mtl::MemManager::allocate(
-            0xA4, CWorkThreadSystem::getWorkMem());
-    if (inst != NULL) {
-        inst = (CUIWindowManager*)__ct__CUIWindowManager(inst, pScene, mHandle);
-    }
-    CUIWindowManager::spInstance = inst;
+    CUIWindowManager* inst = new (CWorkThreadSystem::getWorkMem()) CUIWindowManager(pScene, mHandle);
+    spInstance = inst;
     inst->Regist(pParent, false);
-    return CUIWindowManager::spInstance;
+    return spInstance;
 }
 
 
 // existing window with the same id first (retail splices the node out of the
 // reslist). Returns 0 when the singleton or layout manager is absent.
-extern "C" IUIWindow* UIWin_CreateTalkWin(u32 id, const u8* msgSrc, u32 a3) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateTalkWin(u32 id, const char* msgSrc, u32 a3) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -707,82 +690,40 @@ extern "C" IUIWindow* UIWin_CreateTalkWin(u32 id, const u8* msgSrc, u32 a3) {
         return NULL;
     }
 
+    // An open window with the same id is retired and unlinked (first match
+    // only); the new window is then told whether it replaced one.
     bool found = false;
     {
-        // Retail unlinks the first match only, walking test-at-bottom through
-        // the reloaded singleton. n is defined before sentinel on purpose:
-        // that def order makes MWCC put the sentinel in r3 (retail alloc).
+        // A node walk, not reslist iterators: through operator*'s reference
+        // MWCC emits the id compare with its operands swapped. n is defined
+        // before sentinel: that order puts the sentinel in r3 (retail alloc).
         WindowNode* n = CUIWindowManager::spInstance->mWindowList2.mStartNodePtr->mNext;
         WindowNode* sentinel = CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
-        goto check;
-    body:
-        if (n->mItem->mField68 == id) {
-            n->mItem->SetRemove();
-            found = true;
-            WindowNode* prev = n->mPrev;
-            WindowNode* next = n->mNext;
-            prev->mNext = next;
-            next->mPrev = prev;
-            n->mNext = NULL;
-            goto done;
-        }
-    advance:
-        n = n->mNext;
-    check:
-        if (n != sentinel) goto body;
-    done:;
-    }
-
-    // Reload the singleton for the factory args (its live range ends at the
-    // search loop) and again for the inlined push_back below.
-    {
-        // NOTE: retail does NOT null-check the factory result here - the
-        // window (or 0) is queued regardless.
-        u32 tempRet = (u32)TalkWin_Create_CC78((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         (u32)CUIWindowManager::spInstance->mScene, id,
-                                         msgSrc, found, 0, a3);
-        savedRet = tempRet;
-    }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList2.mStartNodePtr;
-    capacity = inst->mWindowList2.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList2.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList2.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
+        for (; n != sentinel; n = n->mNext) {
+            if (n->mItem->mField68 == id) {
+                n->mItem->SetRemove();
+                found = true;
+                WindowNode* prev = n->mPrev;
+                WindowNode* next = n->mNext;
+                prev->mNext = next;
+                next->mPrev = prev;
+                n->mNext = NULL;
+                break;
             }
         }
     }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+
+    // Retail queues the factory result without a null check.
+    CTalkWindow* win = TalkWin_Create_CC78(CUIWindowManager::spInstance->mChildCTestProcess,
+                                           CUIWindowManager::spInstance->mScene, id, msgSrc,
+                                           found, 0, a3);
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList2;
+    list.insert(list.end(), win);
+    return win;
 }
 // Window-list lookup: find the secondary-queue window whose id matches,
 // then dynamic_cast it to the talk-window type and set its +0xAC show flag.
-extern "C" void UIWin_ShowTalkWindow(u32 id) {
+void UIWin_ShowTalkWindow(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return;
@@ -805,8 +746,7 @@ extern "C" void UIWin_ShowTalkWindow(u32 id) {
 // Window factory: create the simple eve-talk window on the secondary queue.
 // Returns 0 when the manager singleton is absent, the layout manager is not
 // ready, or the factory declined (message handed to the existing window).
-extern "C" IUIWindow* UIWin_CreateEveTalkWin(u32 text, const u8* msgSrc) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateEveTalkWin(u32 text, const char* msgSrc) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -814,62 +754,21 @@ extern "C" IUIWindow* UIWin_CreateEveTalkWin(u32 text, const u8* msgSrc) {
     if (CUICfManager_getArcResourceAccessor() == NULL) {
         return NULL;
     }
-    {
-        // Retail reloads the singleton for the factory args (its live range
-        // ends at the guard check) instead of keeping it in a saved register.
-        u32 tempRet = (u32)eveTalkWinCreateRegister((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         CUIWindowManager::spInstance->mScene, text, msgSrc,
-                                         0);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    // Retail reloads the singleton for the factory args (its live range
+    // ends at the guard check) instead of keeping it in a saved register.
+    CSimpleEveTalkWin* win = eveTalkWinCreateRegister(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, text, msgSrc, 0);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList2.mStartNodePtr;
-    capacity = inst->mWindowList2.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList2.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList2.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList2;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Window factory: create a system window on the primary queue. `str` is a
 // non-empty string (the window title); returns 0 when the singleton is absent,
 // the string is empty, or the entry check rejects the request.
-IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateSysWin0(const char* str, CScn* scene, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -877,119 +776,39 @@ IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2) {
     if (str[0] == 0) {
         return NULL;
     }
-    if (arg2 == 0 && CUICfManager_claimSlotFormatted() != 0) {
+    if (force == 0 && CUICfManager_claimSlotFormatted(str) != 0) {
         return NULL;
     }
-    {
-        // Volatile stack-homed result: the store lands between the compare
-        // and the branch, as in retail.
-        u32 tempRet = (u32)SysWinCreateSingleton(
-            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-            arg1 != NULL ? arg1 : CUIWindowManager::spInstance->mScene, 0, (u32)str, 0);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CSystemWindow* win = SysWinCreateSingleton(
+        CUIWindowManager::spInstance->mChildCTestProcess,
+        scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 0, str, NULL);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Window factory: create a system window on the primary queue (flag = 1
 // variant). Returns 0 when the singleton is absent or the entry check rejects.
-IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateSysWin1(const char* str1, const char* str2, CScn* scene, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (arg3 == 0 && CUICfManager_claimSlotByTwoIds() != 0) {
+    if (force == 0 && CUICfManager_claimSlotByTwoIds(str1, str2) != 0) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)SysWinCreateSingleton((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         arg2 != NULL ? arg2
-                                                      : CUIWindowManager::spInstance->mScene,
-                                         1, arg0, (u32)arg1);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CSystemWindow* win = SysWinCreateSingleton(
+        CUIWindowManager::spInstance->mChildCTestProcess,
+        scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 1, str1, str2);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create a CSysWinBuff window under the manager's
 // parent/scene and queue it on the primary window list.
@@ -997,228 +816,72 @@ queue_found:
 // factory result in a volatile stack-homed savedRet, re-read the singleton,
 // walk the free-slot list with an i/byteOff cursor pair, then setItem+splice.
 IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)CSysWinBuff::create((CProcess*)inst->mChildCTestProcess, inst->mScene, (u16)id);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CSysWinBuff* win = CSysWinBuff::create(inst->mChildCTestProcess, inst->mScene, (u16)id);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Window creator (void): create through SysWinLog_Create and queue on the
 // primary window list. Retail spills the result to the frame across the
 // inlined push_back scan.
-CSysWinScenarioLog* SysWinLog_Create(CProcess* pProc, u8* param);
-int UIWin_CreateExtraWin() {
-    volatile u32 savedRet;
-    CUIWindowManager* inst = CUIWindowManager::spInstance;
-    if (inst == NULL) {
-        return 0;
-    }
-    {
-        u32 tempRet = (u32)SysWinLog_Create((CProcess*)inst->mChildCTestProcess, (u8*)inst->mScene);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return 0;
-        }
-    }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return savedRet;
-}
-// Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-extern "C" IUIWindow* UIWin_Create25070Win(u32 a1, u32 a2, u32 a3) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateExtraWin() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)SysWinSelectCreate((CProcess*)inst->mChildCTestProcess, inst->mScene,
-                                         a1, a2, a3);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CSysWinScenarioLog* win = SysWinLog_Create(inst->mChildCTestProcess, inst->mScene);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
+}
+// Retail window creator (same body shape as UIWin_CreateSysWinBuff).
+IUIWindow* UIWin_Create25070Win(const char* str1, const char* str2, const char* str3) {
+    CUIWindowManager* inst = CUIWindowManager::spInstance;
+    if (inst == NULL) {
+        return NULL;
     }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
+    CSysWinSelect* win = SysWinSelectCreate(inst->mChildCTestProcess, inst->mScene, str1, str2, str3);
+    if (win == NULL) {
+        return NULL;
     }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Window factory: create the quest window on the primary queue. Returns 0
 // when the manager singleton is absent or the entry check rejects the id;
 // note this creator does NOT null-check the factory result before queueing.
-IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateQuestWin(u32 id, u32 flag, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (arg2 == 0 && CUICfManager_claimSlotByIdState((u16)id) != 0) {
+    if (force == 0 && CUICfManager_claimSlotByIdState(id, flag) != 0) {
         return NULL;
     }
-    {
-        // Note this creator does NOT null-check the factory result before
-        // queueing - retail stores it and walks the list unconditionally.
-        u32 tempRet = (u32)createQuestWindow((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         CUIWindowManager::spInstance->mScene, id,
-                                         (u32)arg1);
-        savedRet = tempRet;
-    }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    // Retail queues the factory result without a null check.
+    CQuestWindow* win = createQuestWindow(CUIWindowManager::spInstance->mChildCTestProcess,
+                                          CUIWindowManager::spInstance->mScene, id, flag);
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Window factory: create a window through the CMenuUpdate factory and queue
 // it on the primary window list. Type 1 (quest) windows are rejected when the
 // quest table already reports the row as shown. Retail inlines
 // reslist::push_back (find-first-empty-slot + splice onto the sentinel).
-extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
+IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
                                     s32 fourth) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
@@ -1280,55 +943,17 @@ queue_found:
 }
 // Retail window creator (same body shape as UIWin_CreateSysWinBuff).
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)createLandTelop((CProcess*)inst->mChildCTestProcess, inst->mScene,
-                                         (u16)a1, (u8)a2);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuLandTelop* win = createLandTelop(inst->mChildCTestProcess, inst->mScene, (u16)a1, (u8)a2);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // reslist<IUIWindow*>::push_back expanded exactly as retail inlines it into
 // every window creator below: free-slot scan, setItem (whose try/catch emits
@@ -1339,110 +964,32 @@ queue_found:
 // Retail window creator: create the window from col6SysCreate and queue it
 // on the primary window list.
 IUIWindow* UIWin_Create602F4Win() {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)col6SysCreate((CProcess*)inst->mChildCTestProcess, inst->mScene);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CCol6System* win = col6SysCreate(inst->mChildCTestProcess, inst->mScene);
+    if (win == NULL) {
+        return NULL;
     }
-    // Re-read the singleton: its live range ends at the factory call, so
-    // retail reloads the global for the inlined push_back.
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create the Col6 hint window and queue it on the
 // primary window list.
 IUIWindow* UIWin_Create5DCD0Win() {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)col6HintAlloc((CProcess*)inst->mChildCTestProcess, inst->mScene);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CCol6Hint* win = col6HintAlloc(inst->mChildCTestProcess, inst->mScene);
+    if (win == NULL) {
+        return NULL;
     }
-    // Re-read the singleton: its live range ends at the factory call, so
-    // retail reloads the global for the inlined push_back.
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // NOTE: retail inlines reslist<IUIWindow*>::push_back into every window
@@ -1452,120 +999,38 @@ queue_found:
 
 // Retail window creator: construct a CCol6Invite subobject on the manager's
 // flagged child window and queue the resulting window handle.
-extern "C" IUIWindow* UIWin_CreateCol6Invite(u32 a1, u32 a2, u32 a3) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateCol6Invite(u32 a1, u32 a2, u32 a3) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet =
-            (u32)__ct__CCol6Invite((CCol6Invite*)inst->mChildCTestProcess, (u16)a1, (u8)a2,
-                                   (u8)a3);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CCol6Invite* win = CCol6Invite::Create(inst->mChildCTestProcess, a1, a2, a3);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Window creator (int): construct a CCol6CheckBat subobject on the flagged
 // child (mChildCTestProcess) and queue the result on the primary window list.
-extern "C" void* __ct__CCol6CheckBat(void* obj);
-int UIWin_CreateCol6Check() {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateCol6Check() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
-        return 0;
+        return NULL;
     }
-    {
-        u32 tempRet = (u32)__ct__CCol6CheckBat(inst->mChildCTestProcess);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return 0;
-        }
+    CCol6CheckBat* win = CCol6CheckBat::Create(inst->mChildCTestProcess);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == NULL) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded node::setItem: reading the volatile savedRet inside the
-        // guard keeps the reload after the addic./beq, as in retail.
-        IUIWindow** ptr = &temp->mItem;
-        if (ptr != NULL) {
-            try {
-                *ptr = (IUIWindow*)savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create the shop-select window and queue it on the
 // primary list (expanded inlined reslist::push_back). A quest-menu open guard
 // can veto the creation.
 IUIWindow* UIWin_CreateShopWin(u32 id) {
-    volatile u32 savedRet;
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
     }
@@ -1573,105 +1038,28 @@ IUIWindow* UIWin_CreateShopWin(u32 id) {
         return NULL;
     }
     CUIWindowManager* inst = CUIWindowManager::spInstance;
-    u32 tempRet = (u32)ShopSel_CreateSingleton((CProcess*)inst->mChildCTestProcess, inst->mScene, id);
-    savedRet = tempRet;
-    if (tempRet == 0) {
+    CMenuSelectShop* win = ShopSel_CreateSingleton(inst->mChildCTestProcess, inst->mScene, id);
+    if (win == NULL) {
         return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext != NULL) {
-        byteOff += 0xc;
-        i++;
-    } else {
-        goto queue_found;
-    }
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded node::setItem: the volatile read inside the guard keeps
-        // the window reload after the addic./beq, as in retail.
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)(void*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return (IUIWindow*)(void*)win;
 }
 // Retail window creator: create the item-exchange window and queue it on the
 // primary window list.
 IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet =
-            (u32)ItemEx_Create((CProcess*)inst->mChildCTestProcess, inst->mScene, id);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuItemExchange* win = ItemEx_Create(inst->mChildCTestProcess, inst->mScene, id);
+    if (win == NULL) {
+        return NULL;
     }
-    // Re-read the singleton: its live range ends at the factory call, so
-    // retail reloads the global for the inlined push_back.
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Window factory: create an item-multi window on the primary queue. The
@@ -1740,117 +1128,37 @@ queue_found:
 // Window factory: create an item-multi related window on the primary queue.
 // Returns 0 when the singleton is absent, the entry guard rejects (only
 // consulted when arg2 is clear), or the factory returned 0.
-IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateB4790Win(CItemFour* box, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (arg2 == 0 && CUICfManager_claimSlotByTemplate() != 0) {
+    if (force == 0 && CUICfManager_claimSlotByTemplate(box) != 0) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)GetItemMulti_CreateSimple((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                                         (u32)CUIWindowManager::spInstance->mScene, arg1);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuGetItemMulti* win = GetItemMulti_CreateSimple(CUIWindowManager::spInstance->mChildCTestProcess,
+                                               CUIWindowManager::spInstance->mScene, box);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create the kizuna-talk window and queue it on the
 // primary window list.
-extern "C" IUIWindow* UIWin_CreateKizunaTalk(u32 charId) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateKizunaTalk(u32 charId) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet =
-            (u32)createKizunaTalkSingleton((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
-                               CUIWindowManager::spInstance->mScene, charId);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuKizunaTalk* win = createKizunaTalkSingleton(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, charId);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Retail window creator: create the quest-log menu window and queue it.
@@ -1968,63 +1276,22 @@ queue_found:
 // Retail window creator (same body shape as UIWin_CreateSysWinBuff): factory call,
 // volatile stack-homed savedRet, singleton re-read, free-slot cursor walk,
 // expanded setItem + splice.
-extern "C" IUIWindow* UIWin_Create6F8B0Win(u32 id) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_Create6F8B0Win(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet =
-            (u32)createBattleEndMenu((CProcess*)inst->mChildCTestProcess, inst->mScene, 2, id);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuBattleEnd* win = createBattleEndMenu(inst->mChildCTestProcess, inst->mScene, 2, id);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create the party-change-notice window and queue it.
 // When flag is clear, an entry guard can still veto the creation.
 IUIWindow* UIWin_CreatePTChange(u32 flag) {
-    volatile u32 savedRet;
     // No local caching of the singleton here: retail reloads the global
     // around each call instead of keeping it in a saved register.
     if (CUIWindowManager::spInstance == NULL) {
@@ -2033,167 +1300,49 @@ IUIWindow* UIWin_CreatePTChange(u32 flag) {
     if (flag == 0 && CUICfManager_tryResetSlots()) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)PTNotice_Create_3B9C(
-            (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuPTChangeNotice* win = PTNotice_Create_3B9C(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene);
+    if (win == NULL) {
+        return NULL;
     }
-    CUIWindowManager* inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        // Expanded setItem: reading the volatile savedRet inside the guard
-        // keeps the reload after the addic./beq, as in retail.
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Retail window creator: create the save window (CSysWinSave) and queue it on
 // the primary window list.
 IUIWindow* UIWin_CreateSaveWin() {
-    volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet = (u32)SysWinSave_Create((CProcess*)inst->mChildCTestProcess, inst->mScene);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CSysWinSave* win = SysWinSave_Create(inst->mChildCTestProcess, inst->mScene);
+    if (win == NULL) {
+        return NULL;
     }
-    // Re-read the singleton: its live range ends at the factory call, so
-    // retail reloads the global for the inlined push_back.
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 
 // Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-extern "C" IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
-    volatile u32 savedRet;
+IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    {
-        u32 tempRet =
-            (u32)createBattleChainMenu((CProcess*)inst->mChildCTestProcess, inst->mScene, (u8)id);
-        savedRet = tempRet;
-        if (tempRet == 0) {
-            return NULL;
-        }
+    CMenuBattleChain* win = createBattleChainMenu(inst->mChildCTestProcess, inst->mScene, (u8)id);
+    if (win == NULL) {
+        return NULL;
     }
-    inst = CUIWindowManager::spInstance;
-    int i = 0;
-    int byteOff = 0;
-    WindowNode* temp;
-    int capacity;
-    WindowNode* startNode;
-    startNode = inst->mWindowList1.mStartNodePtr;
-    capacity = inst->mWindowList1.mCapacity;
-    goto queue_check;
-queue_body:
-    if (((WindowNode*)((u8*)&inst->mWindowList1.mList[0] + byteOff))->mNext == 0) {
-        goto queue_found;
-    }
-    byteOff += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = &inst->mWindowList1.mList[i];
-    {
-        u32* ptr = (u32*)&temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = savedRet;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIWindow*)savedRet;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    list.insert(list.end(), win);
+    return win;
 }
 // Pending-update query: returns 1 when any window on either queue has its
 // 0x67 pending flag set, or when one of the external activity guards reports
 // nonzero.
-int getFadeMenu();
-extern "C" int isFadeActive();
 int ItemEx_HasInstance();
-extern "C" int UIWin_HasPendingUpdate() {
+int UIWin_HasPendingUpdate(int) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return 0;
@@ -2208,8 +1357,9 @@ extern "C" int UIWin_HasPendingUpdate() {
             return 1;
         }
     }
-    if (getFadeMenu() != 0) {
-        if (isFadeActive() != 0) {
+    CMenuFade* fade = getFadeMenu();
+    if (fade != NULL) {
+        if (isFadeActive(fade) != 0) {
             return 1;
         }
     }
@@ -2224,7 +1374,7 @@ extern "C" int UIWin_HasPendingUpdate() {
 CUIWindowManager::CTest::~CTest() {}
 // Clamp the +0x52 page id into the 544..1543 range, then when the clamp is
 // valid run the +0xC4 layout resize (0, 0, 8) and a 4-byte memset.
-extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
+void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
     u16 page = flagBuf->mQuestId;
     int idx = ((s32)page < 1000) ? page + 544 : -1;
     if (idx != -1) {
@@ -2904,7 +2054,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
 // set the flag for that table and, when the window-open guard is clear
 // (flagBuf[9] == 0 and UIWin_FlagBufCanShow accepts), clear the +4 slot and return
 // the buffer, otherwise 0.
-extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
+CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
     CFlagOffsets tmp;
     CFlagOffsets work;
     void** table;
@@ -2946,7 +2096,7 @@ void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c) {}
 // Flag-slot availability query: map the page id into the flag-memory index
 // (1000..1543 -> 544..1087) and report whether the slot is not locked to the
 // 0xFE/0xFF pair.
-extern "C" int UIWin_QueryPageFlag(s32 page) {
+int UIWin_QueryPageFlag(s32 page) {
     int id = -1;
     if (page < 0x3E8) {
         id = page + 0x220;

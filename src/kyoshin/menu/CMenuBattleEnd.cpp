@@ -149,7 +149,7 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
 // request onto it; otherwise allocate (0xbc bytes on the work heap), construct
 // and register the battle-end screen under `parent`.
 // ---------------------------------------------------------------------------
-extern "C" CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode,
+CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode,
                                          u32 param) {
     if (CMenuBattleEnd::sInstance != 0) {
         queueBattleEndEntry(CMenuBattleEnd::sInstance, mode, param);

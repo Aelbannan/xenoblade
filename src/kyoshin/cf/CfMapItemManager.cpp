@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfMapItemManager
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -56,7 +57,6 @@ int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 void* CItem_thunkAllocRecord(int v);
-void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 // cf::CfGameManager::getPlayer(int) declared in CfGameManager.hpp.

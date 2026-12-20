@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
 #include "kyoshin/CTagProcessor.hpp"

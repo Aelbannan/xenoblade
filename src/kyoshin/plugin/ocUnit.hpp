@@ -6,6 +6,7 @@
  */
 
 #include <cstring>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -87,11 +88,6 @@ struct Vec3f {
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-
-void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
-void UIWin_CreateEveTalkWin(u32 obj, const char* str);
-unsigned int UIWin_GetTimer();
 // Retail caller compares the raw register (cmpwi), so declare as int, not u8.
 
 // VM array element accessor (defined in libs/monolib/src/vm/yvm2.c).
@@ -101,7 +97,6 @@ VMArg* vmArrayGet(VMThread* pThread, VMArg* pArray, int index);
 // (retail mangled symbols; member declarations in CfGameManager.hpp carry
 // placeholder signatures).
 void* Bdat_GetTable_AA34(void);
-unsigned int UIWin_GetTimer();
 
 #ifdef __cplusplus
 }

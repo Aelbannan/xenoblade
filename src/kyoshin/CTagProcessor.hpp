@@ -225,7 +225,6 @@ extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);  // talk-source getter (r
 extern "C" void startAnimSlot(void* w, int a, int b, int c, int d);
 
 void CtrlRemote_SetSharedBit(u32 owner, u32 value);
-void UIWin_CreateMenuUpdate(u32 a, u32 b, u32 c, u32 d);
 // cf::CfGameManager controller-mode query. Retail name keeps the Fv suffix
 // but the call passes -1 in r3 (same convention as CTalkWindow.hpp).
 // Local context-walk helpers (defined in CTagProcessor.cpp).

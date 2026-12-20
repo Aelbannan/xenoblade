@@ -2,6 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
 #include <revolution/MTX.h>  // nw4r::math::VEC3 (segment-projection helper decl)
@@ -34,7 +35,7 @@ struct CCtrlNpcChar {
     u8 _pad08[0x68 - 0x08];       // 0x08..0x67
     u32 mFlags68;                 // 0x68 flags word (bits 0x00100000 / 0x2000 tested; CfObject::mFlags68)
     u8 _pad6C[0x74 - 0x6C];       // 0x6C..0x73
-    u8* mTalkWindow;              // 0x74 name-guess: talk-window/text object passed as self to UIWin_CreateTalkWin/UIWin_ShowTalkWindow
+    u32 mTalkWinId;               // 0x74 talk-window id handed to UIWin_CreateTalkWin/UIWin_ShowTalkWindow
     u8 _pad78[0x8C - 0x78];       // 0x78..0x8B
     u16 mNpcKind;                 // 0x8C name-guess: NPC-kind row index in FLD_npclist (bdat row selector; values 0x91/0x2FA gate special moves)
     u8 _pad8E[0x98 - 0x8E];       // 0x8E..0x97
@@ -151,11 +152,8 @@ union CtrlNpcCvtDbl {
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
-extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" void UIWin_CreateTalkWin(void* self, char* text, int flag);
-extern "C" void UIWin_ShowTalkWindow(void* self);
 // C++-linkage decl: MWCC mangles the call to findObjectById__Fi (actor id ->
 // action source object; the result has a position getter at vtable +0xac).
 void* findObjectById(int id);

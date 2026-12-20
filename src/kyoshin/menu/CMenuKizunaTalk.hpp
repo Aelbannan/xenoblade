@@ -100,6 +100,9 @@ public:
     };
 };
 
+// Singleton factory: NULL when the talk screen already exists.
+CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 charId);
+
 // Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
 void kickoffKizunaWindow(CMenuKizunaTalk* window);
 void updateKizunaTalkWindow(CMenuKizunaTalk* window);

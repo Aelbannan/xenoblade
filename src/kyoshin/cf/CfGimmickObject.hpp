@@ -14,6 +14,7 @@
  */
 
 #include "kyoshin/cf/CfGimmick.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include "types.h"
@@ -215,9 +216,7 @@ s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 // declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
 void CPartsChange_FireIdEffect(int id);
 // Step-table / sound helpers (GimObjUpdateStep / GimObjCleanupStepMachine).
-void UIWin_BuildFlagBuf(u32 a, u32 b, u32 c);
 void CItem_createBoxContents(u16 id);
-extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 // Single shared flat-name form (extern "C" keeps MWCC from re-mangling;
 // see CfObjectImplMove.hpp).
 int CPartsChange_SpawnById(int id);

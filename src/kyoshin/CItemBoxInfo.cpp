@@ -468,7 +468,7 @@ void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u16 arg4) {
     // FixStr(bool) ctor once it has 2+ call sites in a TU, the default one it
     // always inlines.
     ml::FixStr<32> text;
-    text.format("%d%s", CItemBlock_getPtr20E8(), label);
+    text.format("%d%s", CItemBlock_getMoney(), label);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                   text.c_str(), NULL);
 }
@@ -3517,7 +3517,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         if ((u8)(mKind + 255) <= 1) {
             char* label = BdatTouchStringCell("MNU_item", "name", 3);
             ml::FixStr<32> caption;
-            caption.format("%d%s", CItemBlock_getPtr20E8(), label);
+            caption.format("%d%s", CItemBlock_getMoney(), label);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), 0);
         } else if (mKind == 3) {
@@ -3779,7 +3779,7 @@ void CItemBoxInfo2::SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
     // Not named textBuffer: the textBuffer raw-storage macro from
     // setupItemBoxDetail is still in scope until its #undef below.
     ml::FixStr<32> caption;
-    caption.format("%d%s", CItemBlock_getPtr20E8(), s);
+    caption.format("%d%s", CItemBlock_getMoney(), s);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00", caption.c_str(), 0);
 }
 void CItemBoxInfo2::SetNamedText(int index, char* text) {
@@ -6016,7 +6016,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         if ((u8)(mKind + 255) <= 1) {
             char* label = BdatTouchStringCell("MNU_item", "name", 3);
             ml::FixStr<32> caption;
-            caption.format("%d%s", CItemBlock_getPtr20E8(), label);
+            caption.format("%d%s", CItemBlock_getMoney(), label);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), 0);
         } else if (mKind == 3) {

@@ -185,10 +185,10 @@ CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 f
 CMenuFade* getFadeMenu() {
     return spFadeMenu;
 }
-extern "C" u8 isFadeActive(CMenuFade* fade) {
+BOOL isFadeActive(CMenuFade* fade) {
     return fade->mFadeActive;
 }
-extern "C" void triggerFadeMenu(CMenuFade* fade) {
+void triggerFadeMenu(CMenuFade* fade) {
     fade->mField54 = 1;
 }
 

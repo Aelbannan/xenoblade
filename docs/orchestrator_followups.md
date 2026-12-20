@@ -6419,3 +6419,34 @@ compiles byte-exact. Land it together with the unified shake-state type
     stops reading it as u32.
   - CItemExt/CItemData are duplicate item-record views. Folding them removes the `(CItemData*)`
     casts at the CItemData_initFromFamily call sites.
+- CUIWindowManager window factories and flag-buffer helpers (UIWin_*), CUICfManager_claimSlot*,
+  TalkWin_Create_CC78 and eveTalkWinCreateRegister have C++ linkage, typed parameters and one
+  declaration each in CUIWindowManagerApi.hpp / CUICfManager.hpp (2026-12-20).
+  - Widths come from the retail callers: `UIWin_GetTimer` returns u32 (callers don't mask) from a
+    u16 global (lhz); the claimSlotByIdState state is u32 (no clrlwi at the QuestWin caller).
+  - The claimFreeSlotFormatted/ByTwoIds format blob starts with "%s", so those args are `const char*`.
+  - `UIWin_CreateB4790Win` stores the `CMenuGetItemMulti*` from the typed
+    `GetItemMulti_CreateSimple(CProcess*, CScn*, CItemFour*)`, and the derived-to-base temporary
+    bound to `reslist::insert(iterator, const T&)` is retail's stack slot. It replaces the
+    volatile + open-coded try/catch form.
+  - The fake `__ct__CUIWindowManager` shim and the flat UIWin_ThunkCBB4/DtorAdaptor were the
+    compiler's `@84@` MI thunks for FlagEvent1 / the dtor.
+- Other session's parked edits (gated 2026-12-20). Dropped: lbl_ float-label hacks in
+  CMenuArtsSelect/EnemyState/GetItem/LvUp/Zeal; they gained nothing or only through labels.
+  - Landed: CMenuArtsSet::Init with "MNU_battle"/"name" literals. The label became the
+    retail `@stringBase0` string table.
+  - Landed: QstData's weak implicit dtor (0x80228EA8), emitted through two dead-stripped
+    `delete` helpers. With one caller, -O4,s inlines the dtor and drops the weak copy. This
+    replaces the `#ifdef QSTDATA_OUTLINE_DTOR` header switch.
+  OPEN: MenuUpdate_SpawnProcessForMode. The TU is `-inline off` (retail: every accessor is out
+  of line), yet retail calls `MemManager::allocate` directly instead of `__nw__FUlUl`.
+  `#pragma always_inline` on the header operator new does not help. This is the same blocker as
+  the CfGameManager region ctors. The premangled extern "C" ctor-call form is not acceptable.
+- CMenuKizunagram's 0x5C member is the scene (`CScn* mScene`): ctor `(CScn*, int)`,
+  `KizunagramCreateSingleton(CProcess*, CScn*, int)` and `KizunagramIsCreated()` have C++ linkage,
+  one declaration each in CMenuKizunagram.hpp.
+- Reviewed ceiling raises (2026-12-20):
+  - CTalkWindow void* 1 -> 5. `findObjectById` returns void* tree-wide: 276 call sites and
+    ~8 duplicate declarations. Next step: type it `cf::CfObject*` with one declaration.
+  - CViewRoot void* 1 -> 2. `pushScissorRects__9CViewRootFPvPv` is a real member now; retail
+    callers pass the first rect as `this`.

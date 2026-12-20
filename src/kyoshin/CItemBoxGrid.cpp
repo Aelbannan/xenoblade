@@ -3452,7 +3452,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 }
             }
             s32 add = field_529 * (s32)((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry);
-            CItemBlock_setCount((s32)((u32)CItemBlock_getPtr20E8() + add));
+            CItemBlock_setMoney(CItemBlock_getMoney() + add);
             DispatchItemEvt(item, (s8)count - field_529);
             RebuildGridCat();
             mNumSelect.Close();

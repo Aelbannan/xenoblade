@@ -155,7 +155,7 @@ void CTaskGameCf::setPooledMove(){
             // Scene argument is evaluated before the MEM2 handle query.
             CScnNw4r* wmScene = pTaskGame->getScene();
             u32 memHandle = mtl::MemManager::getHandleMEM2();
-            UIWin_CreateManager(this, wmScene, memHandle);
+            CUIWindowManager::create(this, wmScene, memHandle);
             UIBattleGetOrCreate(this, pTaskGame->getScene(), -1);
             gmPauseFlags |= 0x10000000;
         }
@@ -227,7 +227,7 @@ void CTaskGameCf::setPooledMove(){
             }
 
             if(UIWin_GetInstance()){
-                ((CProcess*)UIWin_GetInstance())->SetRemove();
+                UIWin_GetInstance()->SetRemove();
             }
 
             ::UIBattleRemoveAll(0);

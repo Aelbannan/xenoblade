@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 #include <types.h>
 #include <string.h>
@@ -49,8 +50,6 @@ UnkClass_805764CC* getInstance();
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
                                    const CfSpawnRecord* payload, u32 arg);
 extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
-
-extern "C" int UIWin_HasPendingUpdate(int v);
 int CMainMenu_IsOpen();
 
 

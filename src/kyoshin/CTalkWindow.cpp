@@ -29,6 +29,7 @@
 #include <string.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 // .data (retail 0x8052DF70): page-pane names indexed by mPageIndex. The two
 // short literals are also spelled directly in Init, hence the duplicate
 // .sdata2 copies retail carries.
@@ -441,17 +442,17 @@ void CTalkWindow::cbRenderBefore(CScn*) {
 // allocate the 0xB8-byte CTalkWindow on the work heap, run the ctor and
 // register it under the caller's parent.
 // ---------------------------------------------------------------------------
-CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
-                                      const u8* msgSrc, u32 arg3, u32 arg4,
-                                      u32 arg5) {
+CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId,
+                                 const char* msgSrc, u32 defaultAnimFlag,
+                                 u32 tailOverFlag, u32 voiceEnable) {
     u8 buf[0x800];
     memset(buf, 0, 0x800);
-    Utf8ToWcsCopyFix((const char*)msgSrc, (u16*)buf, 0x400);
+    Utf8ToWcsCopyFix(msgSrc, (u16*)buf, 0x400);
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CTalkWindow* obj = new (workMem)
-        CTalkWindow((CScn*)arg1, arg2, buf, arg3, arg4, arg5);
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
+        CTalkWindow(scene, sourceId, buf, defaultAnimFlag, tailOverFlag, voiceEnable);
+    obj->Regist(parent, 0);
     return obj;
 }
 
@@ -739,9 +740,9 @@ void driveTalkIntro(CTalkWindow* self) {
     if (advanceAnimTransform(self->mAnimIn, frame) == 0) return;
     if (self->mVoiceEnable != 0) {
         if (code80135FDC_getByte_64058() == 0) {
-            if (findObjectById(self->mField68) != 0) {
-                CTalkWinTalkSrc* src =
-                    reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C());
+            void* obj = findObjectById(self->mField68);
+            if (obj != 0) {
+                CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                 // Re-read mTalkC4 at each use: retail reloads the field
                 // around the voice call (memory-clobber), and keeping it in
                 // a local would shrink the body by two loads.
@@ -756,9 +757,9 @@ void driveTalkIntro(CTalkWindow* self) {
                 }
             }
         } else if (code80135FDC_getByte_64059() != 0) {
-            if (findObjectById(self->mField68) != 0) {
-                CTalkWinTalkSrc* src =
-                    reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C());
+            void* obj = findObjectById(self->mField68);
+            if (obj != 0) {
+                CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                 src->mVoice->play(1, 0);
             }
         }
@@ -821,9 +822,9 @@ void driveTalkMessage(CTalkWindow* self) {
         if (self->mField65 != 0) self->mField65 = 0;
         if (self->mVoiceEnable != 0) {
             if (code80135FDC_getByte_64058() == 0) {
-                if (findObjectById(self->mField68) != 0) {
-                    CTalkWinTalkSrc* src =
-                        reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C());
+                void* obj = findObjectById(self->mField68);
+                if (obj != 0) {
+                    CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                     CActParamAnim* talkC4 = src->mTalkC4;
                     if (talkC4 != 0) {
                         src->mVoice->play(0, 0);
@@ -834,9 +835,9 @@ void driveTalkMessage(CTalkWindow* self) {
                     }
                 }
             } else if (code80135FDC_getByte_64059() != 0) {
-                if (findObjectById(self->mField68) != 0) {
-                    CTalkWinTalkSrc* src =
-                        reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C());
+                void* obj = findObjectById(self->mField68);
+                if (obj != 0) {
+                    CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                     src->mVoice->play(0, 0);
                 }
             }

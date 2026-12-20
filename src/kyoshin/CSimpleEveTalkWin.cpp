@@ -18,6 +18,7 @@
 #include <string.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // ----- typified retail data -----
 // .sbss singletons (MWCC auto-routes zero-init small data here).
@@ -221,10 +222,10 @@ void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
 // a CProcess under `parent`. If the singleton already exists the message is
 // handed to eveTalkWinSetReuseText instead and 0 is returned.
 CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* parent, CScn* scene, u32 text,
-                                 const u8* msgSrc, u8 flag) {
+                                 const char* msgSrc, u8 flag) {
     u8 buf[0x800];
     memset(buf, 0, 0x800);
-    Utf8ToWcsCopyFix((const char*)msgSrc, (u16*)buf, 0x400);
+    Utf8ToWcsCopyFix(msgSrc, (u16*)buf, 0x400);
 
     if (spEveTalkWinInstance != 0) {
         eveTalkWinSetReuseText(spEveTalkWinInstance, text, buf);

@@ -48,8 +48,6 @@ extern "C" {
 
 
     int CItemBlock_addSlotCount(int);
-    void CItemBlock_setCount(int);
-    void CItem_AddBlockCountClamped(int);
     // CItemBlock_setKindFlag / CItemBlock_getKindSlot / CItemBlock_getSlotU16 / CItem_initItemImplInstances:
     // declared by kyoshin/cf/CfGameManager.hpp above - local
     // re-declarations with different types trip MWCC 10197.
@@ -1803,7 +1801,7 @@ int setMoney(VMThread* vmThread) {
         amount = vmArgIntGet(2, arg);
     }
 
-    CItemBlock_setCount(amount);
+    CItemBlock_setMoney(amount);
     return 0;
 }
 
@@ -1816,7 +1814,7 @@ int addMoney(VMThread* vmThread) {
         amount = vmArgIntGet(2, arg);
     }
 
-    CItem_AddBlockCountClamped(amount);
+    CItemBlock_addMoney(amount);
     return 0;
 }
 

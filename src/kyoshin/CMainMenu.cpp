@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/CSystemWindowApi.hpp"
+#include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include <types.h>
 #include "monolib/lib/CLibLayout.hpp"
@@ -37,7 +38,6 @@ public:
 unsigned long ItemMenu_IsPresent();
 u32 isMapSelectActive();   // map-select menu active (CMenuMapSelect.cpp)
 u32 Colle_HasInstance();   // collepedia active (CMenuCollepedia.cpp)
-extern "C" u32 KizunagramIsCreated();   // kizunagram active (CMenuKizunagram.cpp)
 u32 PlayAward_IsActive();   // play-award active (CMenuPlayAward.cpp)
 u32 KizunaList_IsPresent();   // kizuna-talk-list active (CMenuKizunaTalkList.cpp)
 extern "C" u32 hasOptionMenu();   // option menu active (CMenuOption.cpp)

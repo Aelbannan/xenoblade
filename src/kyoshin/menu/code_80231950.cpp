@@ -204,8 +204,7 @@ void artsShiftProg(SArtsSub8022FA58* slotCursor, int arg2) {
     cf::CtrlObjectParamEntry* root =
         CtrlObjectParam_GetCharEntry(ArtsCharList_getId(slotCursor, slotCursor->field_0x14));
     cf::CActorParam* obj = &root->mParam;
-    s32 prev = obj->CActorParam_getSecondCurrency();
-    obj->CActorParam_setSecondCurrency(prev - arg2);
+    obj->CActorParam_setSecondCurrency(obj->CActorParam_getSecondCurrency() - arg2);
     ArtsCharList_refreshDisplay(slotCursor);
 }
 

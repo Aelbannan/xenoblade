@@ -1,4 +1,5 @@
 #include "kyoshin/help/CHelp.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 namespace cf {
 

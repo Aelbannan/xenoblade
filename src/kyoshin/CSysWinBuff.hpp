@@ -95,47 +95,6 @@ public:
     };
 };
 
-// Abstract view into the embedded CSysWin vtable: MWCC adds 2 implicit entries
-// (offset-to-top / RTTI) before the first user virtual, so virtual index 32
-// lands at vtable +0x88 (the layout-build dispatch Init performs). Pure
-// abstract -> MWCC emits no vtable for this view. Same idiom as
-// CSysWinSave::CSysWinView / CCollepedia::CSysWinProxy.
-struct CSysWinView {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual void v09() = 0;
-    virtual void v0A() = 0;
-    virtual void v0B() = 0;
-    virtual void v0C() = 0;
-    virtual void v0D() = 0;
-    virtual void v0E() = 0;
-    virtual void v0F() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v1A() = 0;
-    virtual void v1B() = 0;
-    virtual void v1C() = 0;
-    virtual void v1D() = 0;
-    virtual void v1E() = 0;
-    virtual void v1F() = 0;
-    virtual void v20() = 0;  // virtual index 32 -> vtable +0x88 - Init layout build
-};
-
 // C++-linkage helpers (MWCC mangles the plain names to the retail forms
 // closeFileHandle__FPP11CFileHandle / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 

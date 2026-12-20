@@ -111,9 +111,6 @@ struct CSimpleTalkFields {        // findObjectById(id) result data
 extern "C" {
 // arg1 is the singleton pointer left in r3 by the caller's flag test (retail
 // does not set r3 for the call).
-
-
-void CUICfManager_queueFadeMenu(u8 a, int b, float c, float d, float e);
 int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
 int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* paneArg);
 
@@ -130,3 +127,4 @@ void* findObjectById(int id);
 extern CSimpleEveTalkWin* spEveTalkWinInstance;  // singleton instance (.sbss)
 extern u8 sEveTalkWinTerminated;                  // Term flag (.sbss)
 extern u32 gmPauseFlags;                 // cbRenderBefore flag (.sbss)
+CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* pParent, CScn* pScene, u32 text, const char* msgSrc, u8 flag);

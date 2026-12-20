@@ -74,6 +74,9 @@ public:
     };
 };
 
+// Singleton factory: NULL when the screen already exists.
+CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene, u32 arg);
+
 #include "monolib/scn/CScn.hpp"
 
 // Retail-unmangled callee names (US strips the member manglings for the

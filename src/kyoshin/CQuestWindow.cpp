@@ -246,17 +246,17 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
 // ---------------------------------------------------------------------------
 // createQuestWindow (us-80123608): quest-window factory. The singleton guard
 // (spQuestWindow) returns 0 when the window already exists; otherwise the
-// 0xEC-byte object is allocated on the work heap, constructed (retail C-ABI
-// __ct__CQuestWindow) and registered under `parent`.
+// 0xEC-byte object is allocated on the work heap, constructed and registered
+// under `parent`.
 // ---------------------------------------------------------------------------
-CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3) {
+CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag) {
     if (spQuestWindow != 0) {
         return 0;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
     spQuestWindow = new (mem)
-        CQuestWindow((CScn*)arg1, arg2, arg3);
-    static_cast<CProcess*>(spQuestWindow)->Regist(parent, 0);
+        CQuestWindow(scene, id, flag);
+    spQuestWindow->Regist(parent, 0);
     return spQuestWindow;
 }
 
@@ -404,7 +404,7 @@ void closeQuestWindow(QuestWinObj* self) {
             }
         }
     }
-    CItemBlock_setCount((s32)((char*)CItemBlock_getPtr20E8() + self->mRewardMoney));
+    CItemBlock_setMoney(CItemBlock_getMoney() + self->mRewardMoney);
     if (self->mRewardMesKind != 1 && self->mRewardItemId0 != 0) {
         UIWin_CreateItemMulti(self->mRewardItemId0, self->mRewardItemId1, self->mRewardItemId2,
                       0, 1, 1, 0, 1, 0);

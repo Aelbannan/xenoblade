@@ -54,7 +54,7 @@ CMenuGetItemColor gItemMultiPaneColor0B(0xff, 0xff, 0xff, 0);
 CMenuGetItemColor gItemMultiPaneColor0C(0xb3, 0x09, 0xc0, 0);
 CMenuGetItemColor gItemMultiPaneColor0D(0xff, 0xff, 0xff, 0);
 u32 gItemMultiClosePaneWord;
-u32 gpItemMultiInstance;
+CMenuGetItemMulti* gpItemMultiInstance;
 u32 gpItemMultiSkillBdat;
 
 
@@ -1000,24 +1000,23 @@ IUIWindow* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u
     }
     CMenuGetItemMulti* obj = new (CWorkThreadSystem::getWorkMem())
         CMenuGetItemMulti(pScene, a, b, c, d, e, f, g);
-    gpItemMultiInstance = reinterpret_cast<u32>(obj);
-    reinterpret_cast<CProcess*>(obj)->Regist(pParent, false);
-    return reinterpret_cast<IUIWindow*>(gpItemMultiInstance);
+    gpItemMultiInstance = obj;
+    obj->Regist(pParent, false);
+    return gpItemMultiInstance;
 }
 
 // Create the single get-item-multi task object (retail SDA slot
 // gpItemMultiInstance) under the given parent process. Returns the instance
 // pointer, or 0 when one already exists.
-u8* GetItemMulti_CreateSimple(CProcess* parent, u32 arg2, u32 arg3) {
+CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* parent, CScn* pScene, CItemFour* pItems) {
     if (gpItemMultiInstance != 0) {
         return 0;
     }
     CMenuGetItemMulti* obj = new (CWorkThreadSystem::getWorkMem())
-        CMenuGetItemMulti(reinterpret_cast<CScn*>(arg2),
-                          *reinterpret_cast<const CItemFour*>(arg3));
-    gpItemMultiInstance = reinterpret_cast<u32>(obj);
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
-    return (u8*)gpItemMultiInstance;
+        CMenuGetItemMulti(pScene, *pItems);
+    gpItemMultiInstance = obj;
+    obj->Regist(parent, false);
+    return gpItemMultiInstance;
 }
 
 unsigned long GetItemMulti_IsActiveFlag() { return gpItemMultiInstance != 0; }
@@ -1384,8 +1383,8 @@ void CMenuGetItemMulti::ShowDetail(int arg2, CItemExt* arg3) {
         pane->SetVisible(arg2 != 0);
     }
     if (arg2 != 0) {
-        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItem_sumFamilyByte6((u16)((arg3 != 0) ? arg3->mWord.mId : arg2)));
-        u8 cat = (arg3 != 0) ? (u16)arg3->mWord.mKind : BdatGetItemType(arg2);
+        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItem_sumFamilyByte6((arg3 != 0) ? arg3->mWord.mId : arg2));
+        u8 cat = (arg3 != 0) ? arg3->mWord.mKind : BdatGetItemType(arg2);
         switch (cat) {
         case 2:
             ShowEquipped(arg2, arg3);

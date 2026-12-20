@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CSysWin.hpp"
@@ -40,7 +41,6 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 // CTitleAHelp / CFade draw + reset helpers.
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 // UI/sound + scene-active helpers.
-extern "C" void UIWin_ControlWindowLists(u32 a, u32 b);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 #include "kyoshin/CScrollBar.hpp"

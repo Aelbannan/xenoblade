@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/CSystemWindowApi.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -199,6 +200,5 @@ extern "C" void ObjPoint_SetName_13FC(void* obj, const char* name, int arg);
 extern "C" CfGimmickObject* spawnMaskedObject(void* mgr, int a, int b, int c);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
-u32 UIWin_GetInstance();
 // Shared message format buffer (retail .data, absolute-address access).
 extern "C" char gGimmickMessageBuffer[128];

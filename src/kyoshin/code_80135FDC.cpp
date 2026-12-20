@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/code_80135FDC
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -2665,7 +2666,6 @@ int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
 extern "C" void MenuStateSet64059Notify() {
-    extern void UIWin_ControlWindowLists(u32, u32);
     gMenuNotifyFlag = 1;
     UIWin_ControlWindowLists(0, 0);
 }

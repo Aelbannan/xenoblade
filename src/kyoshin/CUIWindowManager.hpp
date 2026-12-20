@@ -26,38 +26,12 @@ class CMenuKizunaTalk;
 class CSysWinScenarioLog;
 class CSysWinSave;
 
-// Retail-unmangled window-factory imports (owning TUs: CCol6System /
-// CSysWinSave / CMenuItemExchange / CMenuKizunaTalk / CSysWinBuff). Each
-// creates a window under the manager's parent/scene and returns it (or 0).
-// C linkage so call relocs bind to the literal retail names - a C++
-// declaration would mangle them (e.g. col6HintAllocFP8CProcessP4CScn) and
-// drift at the reloc gate.
-IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene);
-IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene);
-// Defined in CSysWinSave.cpp with C++ linkage (name-guess, see CSysWinSave.hpp).
-CSysWinSave* SysWinSave_Create(CProcess* pParent, CScn* pScene);
-IUIWindow* ItemEx_Create(CProcess* pParent, CScn* pScene, u32 id);
-// Defined in CMenuKizunaTalk.cpp with C++ linkage.
-CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* pParent, CScn* pScene, u32 charId);
-extern "C" IUIWindow* createBattleEndMenu(CProcess* pParent, CScn* pScene, u32 type, u32 id);
-IUIWindow* createBattleChainMenu(CProcess* pParent, CScn* pScene, u8 id);
-extern "C" IUIWindow* SysWinSelectCreate(CProcess* pParent, CScn* pScene, u32 a2, u32 a3, u32 a4);
-extern "C" IUIWindow* createLandTelop(CProcess* pParent, CScn* pScene, u16 a3, u8 a4);
 
 // C-ABI factory/guard imports used by the remaining window creators in this
 // TU (retail unmangled symbols; owning TUs: CQuestWindow / CSystemWindow /
 // CSimpleEveTalkWin / code_80135FDC). C linkage so call relocs bind to the
 // literal retail names.
-extern "C" {
-IUIWindow* createQuestWindow(CProcess* pParent, CScn* pScene, u32 a2, u32 a3);
-} // these two factories are C++ (retail mangled names in symbols.txt).
-CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* pParent, CScn* pScene, u32 text, const u8* msgSrc, u8 flag);
-extern "C" IUIWindow* SysWinCreateSingleton(CProcess* pParent, void* pSceneOrWin, u32 flag, u32 a3, u32 a4);
-CSysWinScenarioLog* SysWinLog_Create(CProcess* pParent, u8* param);
 extern "C" { // C-ABI guard imports resume here.
-int CUICfManager_claimSlotByIdState(u16 arg);
-int CUICfManager_claimSlotFormatted();
-int CUICfManager_claimSlotByTwoIds();
 namespace nw4r { namespace lyt { class ArcResourceAccessor; } }
 void* Bdat_GetTable_AA34();
 u32 Bdat_GetMaxRow_B1EC(void* fp);
@@ -67,13 +41,9 @@ u32 Bdat_GetMaxRow_B1EC(void* fp);
 
 // Multi-item entry guard (owning TU: CUICfManager): 5 u16 args, nonzero
 // blocks the window creation.
-int CUICfManager_claimSlotByIds(u16 a, u16 b, u16 c, u16 d, u16 e);
 
 // Entry guard (owning TU: code_80135FDC family): nonzero blocks creation.
-int CUICfManager_claimSlotByTemplate();
 
-// Party-change-notice factory (owning TU: CMenuPTChangeNotice).
-IUIWindow* PTNotice_Create_3B9C(CProcess* pParent, CScn* pScene);
 
 // Quest-log menu factory (owning TU: CMenuQstCnt). The trailing entry bytes
 // come from the caller's (masked) args plus a literal.
@@ -84,10 +54,7 @@ IUIWindow* QstCnt_GetOrCreate(CProcess* pParent, CScn* pScene, u16 a3, u16 a4,
 int QstCnt_HasInstance_6B94();
 
 // Shop window factory (owning TU: CMenuSelectShop).
-IUIWindow* ShopSel_CreateSingleton(CProcess* pParent, CScn* pScene, u32 a4);
 
-// CCol6Invite constructor (owning TU: CCol6System; unmangled retail symbol).
-CCol6Invite* __ct__CCol6Invite(CCol6Invite* self, u16 arg2, u8 arg3, u8 arg4);
 
 
 // Talk-window factory (owning TU: CTalkWindow) - creates the window under
@@ -102,8 +69,6 @@ IUIWindow* MenuUpdate_SpawnProcessForMode(CProcess* self, CScn* pScene, int r5, 
 // Quest text lookup: returns a byte value for the entry/text/row.
 
 // Flag-buffer helpers (owning TU: this unit).
-CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target);
-void UIWin_SweepQueue(int mode);
 
 
 // C-ABI imports used by the window-manager ctor and the flag-buffer helpers
@@ -129,14 +94,11 @@ void CItem_consumeFamilyCnt(unsigned int family, int count);
 }
 void GetItemMulti_ClearDoneLatch();
 void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
-CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
-const u8* msgSrc, u32 arg3, u32 arg4, u32 arg5);
 void TalkWin_ClearFlag_BDD0();
 
 // Item-multi factories (owning TU: CMenuGetItemMulti); real C++ linkage.
 IUIWindow* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
                           u32 d, u32 e, u32 f, u8 g);
-u8* GetItemMulti_CreateSimple(CProcess* pParent, u32 arg2, u32 arg3);
 // Retail forwards the last byte unmasked (u32 in r11); keep that call shape.
 typedef IUIWindow* (*GetItemMultiCreateInstanceFn)(CProcess*, CScn*, u32, u32,  // DEBT(callcast): retail passes unmasked u32 for the Uc last param of GetItemMulti_CreateInstance (CALLCAST census)
                                                    u32, u32, u32, u32, u32);
@@ -170,11 +132,8 @@ extern const u8 lbl_804FC1D0[0x70];  // per-table base offsets (rodata)
 // Flag-buffer builder (defined in this TU): zeroes the 0xC8-byte flag
 // buffer, marks it active, refreshes per-table entry pointers, scans every
 // table's rows for `row + baseOffset[i] == target`.
-extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
 // Clears every byte flag of a built flag buffer (defined in this TU).
-extern "C" void UIWin_FlagBufClear(CFlagBuffer* flagBuf);
 // Record-building sibling that callers reach through the retail C name.
-extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 
 // Pair of consecutive per-table base offsets; the flag-buffer builders copy
 // the 28-entry offset table as 14 x 8-byte chunks.
@@ -221,15 +180,15 @@ public:
         virtual void Draw();
     };
 
-    static CUIWindowManager* getInstance();
     static CUIWindowManager* create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle);
 
-    // Retail creator UIWin_CreateManager is an unmangled free function, so the ctor
-    // must be reachable from it.
     CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle);
 
     void Term();
     void Move();
+
+    // cf::IFlagEvent: window-open dispatch keyed on the flag-event id.
+    virtual void FlagEvent1(int id, int arg2, int arg3);
 
 public:
     //0x00-0x54 CTTask
@@ -263,6 +222,4 @@ public:
     // TODO: add fields
 };
 
-int UIWin_CreateExtraWin();
-int UIWin_CreateCol6Check();
 

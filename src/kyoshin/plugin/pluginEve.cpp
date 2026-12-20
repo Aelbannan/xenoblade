@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/CCol4.hpp"
@@ -11,8 +12,6 @@
 extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
-
-extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 extern "C" void awardQuestFlags();
 
 

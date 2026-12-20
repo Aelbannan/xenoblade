@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -424,8 +425,6 @@ public:
 void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
-void* CItemBlock_getPtr20E8(void);
-extern "C" void CItemBlock_setCount(int);
 
 
 extern "C" void copyVEC3(void*, const void*);
@@ -453,7 +452,6 @@ extern "C" void showPresentRank(void*);
 extern "C" u32 getPresentRankA(void*);
 extern "C" u32 getPresentRankB(void*);
 extern "C" void CItem_thunkAllocRecord(u32, u32);
-extern "C" void UIWin_BuildFlagBufRec(u32, u32, u32);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
  extern "C" CBaseCur* __ct__CCur07(void*, void*);

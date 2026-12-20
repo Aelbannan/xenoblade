@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -16,7 +17,6 @@ u8 sBattleStateParamBlock[8] = {0};
 #pragma pop      // .sdata object; CBattleState_UnkVirtualFunc3 returns its address
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
-extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s32 fourth);
 
 // name-guess: getTelopDbgString. Debug sibling of getTelopString reading the
 // "name_dbg" column; its stripped out-of-line copy is why retail pools

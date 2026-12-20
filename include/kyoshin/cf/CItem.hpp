@@ -403,7 +403,7 @@ u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b);
 
 // Window over the global item block (lbl_eu_806641B8). 0x10000 is the base of
 // the per-slot region (CItemBlock_getKindSlot / CItemBlock_getSlotU16 index it), 0x12038 holds a
-// u16 slot/sub-slot table, 0x120E8 the item-count word (CItemBlock_setCount),
+// u16 slot/sub-slot table, 0x120E8 the party's money (CItemBlock_setMoney),
 // 0x120EC a u16 flag table (CItemBlock_getFlag120EC / CItemBlock_setFlag120EC), and 0x12108 the
 // 32-bit counters.
 struct CItemBlockCounters {
@@ -411,7 +411,7 @@ struct CItemBlockCounters {
     u8 field_10000[0x2038];
     /* 0x12038 */ u16 mSlots12038[1];  // grows: CItemBlock_getSlotU16 indexes (b + (a-1)*8) beyond [0]
     u8 field_1203A[0xAE];
-    /* 0x120E8 */ u32 mCountE8;
+    /* 0x120E8 */ u32 mMoney;
     /* 0x120EC */ u16 mFlags120EC[0x0E];
     /* 0x12108 */ u32 mCount08;
     /* 0x1210C */ u32 mCount0C;

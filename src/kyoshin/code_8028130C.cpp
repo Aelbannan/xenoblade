@@ -99,15 +99,6 @@ static inline void scenarioLadder(u32 id) {
 // When the battle list holds members and the scene is ready, force the
 // scenario-sequence close for a fixed id, then mark the window as shown.
 // ---------------------------------------------------------------------------
-struct CBattleListNode {
-    struct CBattleListNode* next;   // 0x0
-};
-
-
-struct CBattleListOwner {
-    u8 _0[0x28];
-    CBattleListNode* list;          // 0x28
-};
 
 
 extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount) {
@@ -191,17 +182,8 @@ void SysWinLog_ResetState() {
 
 
 void SysWinLog_PollBattleStart() {
-    CBattleListNode* p;
-    s32 count;
-    CBattleListNode* head =
-        ((CBattleListOwner*)cf::CBattleManager::getInstance())->list;
-    count = 0;
-    p = head->next;
-    while (p != head) {
-        p = p->next;
-        ++count;
-    }
-    if (count > 0) {
+    s32 partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
+    if (partyCount > 0) {
         if (sSysWinLogSequenceGate != 0) {
             bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
             if (!booting && isSceneActive()) {

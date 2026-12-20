@@ -204,6 +204,9 @@ struct CArtsSelectStateView {
     s8 field_1; // 0x1
 };
 
+// Singleton factory (chain-attack menu of the given chain type).
+CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType);
+
 // C-linkage imports (retail unmangled symbols - keep linkage verbatim).
 extern "C" {
 

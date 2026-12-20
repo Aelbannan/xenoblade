@@ -81,7 +81,7 @@ public:
     };
 }; // size: 0x9C
 
-extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);
+CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);
 u32 PTNotice_IsActive_3C10();
 
 // Arc path of the notice layout (.sdata pointer to the .rodata literal).

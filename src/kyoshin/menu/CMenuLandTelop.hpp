@@ -78,26 +78,14 @@ public:
 
 #include "kyoshin/CTaskGame.hpp"
 
-// cf::CBattleManager battle-list view (only the +0x8 list head is touched by
-// createLandTelop's non-empty check).
-struct CBattleListNode {
-    CBattleListNode* next;   // 0x0
-};
-struct CBattleListHead {     // view at cf::CBattleManager + 0
-    u8 _0[0x8];
-    CBattleListNode* list;   // 0x8
-};
-
-namespace cf {
-class CBattleManager;  // forward decl only (list head at +0x8 via CBattleListHead)
-}
 
 // C-linkage imports/definitions: retail symbols in this TU are unmangled, so
 // they are declared `extern "C"` to stop MWCC suffixing the reloc name
 // (CSysWinSave.hpp / CMenuQstCnt.hpp idiom). The cpp definitions inherit the
 // linkage; __dt__14CMenuLandTelopFv satisfies the member dtor at link time.
-extern "C" {
+// Singleton factory: NULL when a telop already exists.
 CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param);
+extern "C" {
 int consumeTelopEntry(CMenuLandTelop* telop);
 void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param);
 
@@ -148,7 +136,7 @@ u32 MenuTutorialIsCreated();                      // party-change notice gate
 void* BpsStateSingletonToInt();                    // system menu open gate
 unsigned char CMenuGetItem_IsActive();
 int CMenuGetItem_GetField90();
-u32 hasQuestWindow();                      // quest-menu gate
+bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
 

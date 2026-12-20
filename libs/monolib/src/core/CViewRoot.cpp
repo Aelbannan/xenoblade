@@ -226,12 +226,12 @@ bool CViewRoot::isInitialized() {
 
 struct PoolPair { u32 w0; u32 w1; };
 
-// Retail symbol is FPvPv but call sites pass three rect pointers (r3/r4/r5);
-// defined under its retail mangled name so parameters land in r3/r4/r5.
 // Three inline signed ring pushes (divw/mullw/subf shape); fields are always
 // re-read through the freshly loaded instance so each used++ reads the
-// reloaded instance, matching retail.
-void pushScissorRects__9CViewRootFPvPv(void* a, void* b, void* c) {
+// reloaded instance, matching retail. The first scissor rect arrives in r3,
+// i.e. the member's this pointer.
+void CViewRoot::pushScissorRects(void* b, void* c) {
+    void* a = this;
     CViewRoot* root;
     s32 sum;
     s32 q;

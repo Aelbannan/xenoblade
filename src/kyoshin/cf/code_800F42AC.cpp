@@ -16,8 +16,6 @@
 
 
 void* findObjectById(int id);
-
-extern "C" void* UIWin_QueryPageFlag(u32 a);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
 // Rounds a float

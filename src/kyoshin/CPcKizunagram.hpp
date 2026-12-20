@@ -122,6 +122,7 @@ struct CPcKizunaVec3 {
 // ---------------------------------------------------------------------------
 
 // Intra-TU callees defined in CPcKizunagram.cpp (free unmangled functions).
+void KizunagramBeginFileRead(CPcKizunagram* pKizunagram);
 void KizunagramRefreshRows(CPcKizunagram* self);
 void KizunagramStepRow(CPcKizunagram* self, u32 arg);
 extern "C" void KizunagramPlaceCursor(CPcKizunagram* self);

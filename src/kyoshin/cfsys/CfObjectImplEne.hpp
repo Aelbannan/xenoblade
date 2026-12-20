@@ -47,8 +47,6 @@ struct CEffectInst {
     /* 0x5A */ u8 mPad5A[0x2];
     /* 0x5C */ s32 mMode;
 };
-
-void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 }
 void* CfRes_getInstPtr224();
 void CfObjectMove_setRegionAttached(void* obj, int flag);

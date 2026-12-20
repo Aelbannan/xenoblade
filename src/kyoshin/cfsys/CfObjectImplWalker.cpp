@@ -730,7 +730,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (testActorStatus(bo, &v2, 4) != 0) goto L3B20;
     L3ADC:
             if (src->t04(8) == 0) goto L3B48;
-            UIWin_ShowTalkWindow((void*)(uintptr_t)src->objectHandle);
+            UIWin_ShowTalkWindow(src->objectHandle);
             src->t08(8);
             goto L3B48;
     L3B20:
@@ -1437,7 +1437,7 @@ void cf::CfObjectImplWalker::finishLeave() {
             f32 dist = sub->vf14() - 1.0f;
             if (sub->vf0C() == dist) {
                 CItem_openAreaEventBox(obj->areaId, obj->areaStep);
-                UIWin_CreateB4790Win((u32)&sItemFourBlock, 0);
+                UIWin_CreateB4790Win(&sItemFourBlock, 0);
                 gmGameFlags &= ~0x200000;
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.

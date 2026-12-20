@@ -61,8 +61,8 @@ public:
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / playUISound__FUl.
 
 // Singleton factory (args forwarded to the CSystemWindow ctor).
-extern "C" CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt,
-                             const char* str1, const char* str2);
+CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, const char* str1,
+                                     const char* str2);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 gmPauseFlags;              // cbRenderBefore flag (.sbss)

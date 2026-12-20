@@ -12,7 +12,11 @@
 */
 class CCol6CheckBat : public IUIWindow, public IWorkEvent {
 public:
-    CCol6CheckBat(CProcess* parent);
+    static CCol6CheckBat* sInstance;
+
+    CCol6CheckBat();
+
+    static CCol6CheckBat* Create(CProcess* parent);
     // CProcess overrides
     void Init();
     void Term();
@@ -22,6 +26,3 @@ public:
 
     /* 0x70 */ u8 mFlag70;        // byte flag, init 0
 };
-
-// Singleton instance pointer (lbl_eu_80664230 in retail).
-extern CCol6CheckBat* gCol6CheckBat;

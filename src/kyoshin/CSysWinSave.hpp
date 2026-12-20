@@ -74,53 +74,6 @@ CSysWinSave* SysWinSave_Create(CProcess* registerParent, CScn* scene);
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// CSysWin vtable view exposing the layout-build virtual at +0x88 (slot 34)
-// invoked by Init. Leading pure virtuals occupy inherited slots so the target
-// lands at virtual index 32 (-> vtable +0x88 after the RTTI prefix).
-class CSysWinView {
-public:
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual void v09() = 0;
-    virtual void v0A() = 0;
-    virtual void v0B() = 0;
-    virtual void v0C() = 0;
-    virtual void v0D() = 0;
-    virtual void v0E() = 0;
-    virtual void v0F() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v1A() = 0;
-    virtual void v1B() = 0;
-    virtual void v1C() = 0;
-    virtual void v1D() = 0;
-    virtual void v1E() = 0;
-    virtual void v1F() = 0;
-    virtual void v20() = 0;  // index 32 -> +0x88 - Init
-};
-
-// Minimal view of cf::CfPadData for SysWinSaveHandleInput (offsets match retail).
-struct CSysPadData {
-    u8  _00[0x4];
-    u32 field_04;      // +0x4 CPad::mPressedButtonFlags
-    u8  _08[0x104 - 8];
-    u32 field_104;     // +0x104 mTurboPressButtonFlags (short-press state)
-};
 
 // Data body of the embedded CSysWin (0x3C bytes). The Init body copy skips the
 // vtable (+0) only, copying every other field so MWCC emits the exact

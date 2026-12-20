@@ -16,11 +16,9 @@
  *                                   because -O4,s does not inline functions
  *                                   with several call sites; CMenuQuestLog
  *                                   (one site) inlines it.
- *   QstData::~QstData() is implicit (CQstLogList inlines it); no live
- *                       CMenuQstCnt function references it, so this TU does
- *                       not emit the retail copy at 0x80228EA8 (its retail
- *                       position suggests a dead-stripped user between the
- *                       QstData ctor and Refresh).
+ *   QstData::~QstData() is implicit (CQstLogList inlines it); this TU emits
+ *                       the retail weak copy at 0x80228EA8 through two
+ *                       dead-stripped delete helpers after the QstData ctor.
  *   QstInfo(QstInfo&)      0x80229498  weak, after QstData::Sort; non-const
  *                                         source -> loads are not hoisted
  *                                         above the stores (may alias)

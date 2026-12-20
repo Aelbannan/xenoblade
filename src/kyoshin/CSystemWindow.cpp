@@ -10,6 +10,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CSysWinSelect.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -139,15 +140,15 @@ void CSystemWindow::cbRenderBefore(CScn*) {
 
 // Creates the singleton CSystemWindow on the work heap and registers it as a
 // CProcess under `parent`. Returns 0 if the singleton already exists.
-extern "C" CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt,
-                             const char* str1, const char* str2) {
+CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, const char* str1,
+                                     const char* str2) {
     if (spSystemWindow != 0) return 0;
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CSystemWindow* obj =
         new (workMem) CSystemWindow(scene, opt, str1, str2);
     spSystemWindow = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
+    obj->Regist(parent, 0);
     return spSystemWindow;
 }
 
@@ -171,20 +172,20 @@ CSysWinSelect::~CSysWinSelect() {}
 // CSysWinSelect::CSysWinSelect (us-8012565c)
 // CProcess ctor, inlined CTTask<IUIWindow>/IUIWindow state + vptrs, the embedded
 // CSysWin / CCur18, the three scalar fields, then the three optional strings.
-CSysWinSelect::CSysWinSelect(void* a2, void* a3, void* a4, void* a5)
-    : mScene((CScn*)a2), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
+CSysWinSelect::CSysWinSelect(CScn* scene, const char* a3, const char* a4, const char* a5)
+    : mScene(scene), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
     if (a3 != 0) {
-        strcpy(mStrA, (char*)a3);
+        strcpy(mStrA, a3);
     } else {
         mStrA[0] = 0;
     }
     if (a4 != 0) {
-        strcpy(mStrB, (char*)a4);
+        strcpy(mStrB, a4);
     } else {
         mStrB[0] = 0;
     }
     if (a5 != 0) {
-        strcpy(mStrC, (char*)a5);
+        strcpy(mStrC, a5);
     } else {
         mStrC[0] = 0;
     }
@@ -273,15 +274,15 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
 // Allocate the CSysWinSelect singleton (0x250 bytes) from work memory, run its
 // constructor, store it in the .sbss global, and register it as a CProcess
 // child of `parent`. Returns 0 when the singleton already exists.
-extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, char* str1,
-                                        char* str2, char* str3) {
+CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str1,
+                                  const char* str2, const char* str3) {
     if (spSysWinSelect != 0)
         return 0;
 
     CSysWinSelect* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSelect(scene, str1, str2, str3);
     spSysWinSelect = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
+    obj->Regist(parent, 0);
     return spSysWinSelect;
 }
 
@@ -293,18 +294,18 @@ extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, char
 // both arms, so keep them out of shared locals or MWCC hoists them above the
 // branch and the function grows an extra saved register.
 void SysWinSelectHandleInput(CSysWinSelect* window) {
-    CSysPadData* pad = (CSysPadData*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Co-op: D-pad rows read from the turbo-press flags, confirm from bit 21.
-        up = (pad->field_104 & 0x8004) != 0;
-        down = (pad->field_104 & 0x10008) != 0;
-        confirm = (pad->field_04 >> 21) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
     } else {
         // Single-player: confirm is bit 4.
-        up = (pad->field_104 & 0x8004) != 0;
-        down = (pad->field_104 & 0x10008) != 0;
-        confirm = (pad->field_04 >> 4) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
     }
 
     if (confirm != 0) {

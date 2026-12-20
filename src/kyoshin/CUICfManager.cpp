@@ -79,8 +79,6 @@ void __ct__Q34nw4r2ut10PackedFontFv(void*);
 extern "C" {
 int sQuestBdatRowOffset;
 // Kizuna-gram singleton factory (CMenuKizunagram.cpp, us-802594c8).
-CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, int b);
-void UIWin_CreateQuestWin(int, int, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 u8 lbl_eu_805000A8[];
 u16 lbl_eu_804FFFDC[];
@@ -113,13 +111,12 @@ extern "C" int CUICfManager_claimFreeSlotByCopy(CUICfSlotList* list, CItemFour* 
 extern "C" int CUICfManager_claimFreeSlotByIds(CUICfSlotList* list, u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
 // CUICfManager_claimSlotByIdState: forwards both args (id, state) to the slot claim
 // CUICfManager_claimFreeSlotByIdState after the null gate (retail: or r5,r4,r4; or r4,r3,r3).
-extern "C" int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u8 state);
-// CUICfManager_claimSlotFormatted: forwards its first argument as the (u16) second arg of the
-// sprintf-based slot claim CUICfManager_claimFreeSlotFormatted (same null-gate shape as the other
-// slot helpers).
-extern "C" int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1);
-// CUICfManager_claimSlotByTwoIds: same two-arg forward to CUICfManager_claimFreeSlotByTwoIds (slot claim with id + arg).
-extern "C" int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, u16 a1, u16 a2);
+extern "C" int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u32 state);
+// CUICfManager_claimSlotFormatted: forwards its string to the "%s"-formatting slot claim
+// CUICfManager_claimFreeSlotFormatted (same null-gate shape as the other slot helpers).
+extern "C" int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, const char* str);
+// CUICfManager_claimSlotByTwoIds: same forward of two strings to CUICfManager_claimFreeSlotByTwoIds.
+extern "C" int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, const char* str1, const char* str2);
 
 // us-80134774: create + queue the CMenuSkipTimer-style menu. Same create+queue
 // body as CUICfManager_queueMoveBaseMenu above; only the factory differs (no gates in retail).
@@ -213,7 +210,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list) {
         break;
     }
     case 3:
-        UIWin_CreateB4790Win((u32)(uintptr_t)&slot->mItems, 1);
+        UIWin_CreateB4790Win(&slot->mItems, 1);
         break;
     case 2:
         UIWin_CreateItemMulti(slot->mItemIds[0], slot->mItemIds[1], slot->mItemIds[2], slot->mItemIds[3],
@@ -226,7 +223,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list) {
         UIWin_CreateSysWin0(slot->strE6.b, 0, 1);
         break;
     case 6:
-        UIWin_CreateSysWin1((u32)(uintptr_t)slot->strE6.b, slot->str126.b, 0, 1);
+        UIWin_CreateSysWin1(slot->strE6.b, slot->str126.b, 0, 1);
         break;
     default:
         break;
@@ -363,7 +360,7 @@ int CUICfManager_claimFreeSlotByIds(CUICfSlotList* list, u16 a1, u16 a2, u16 a3,
 // CUICfManager_claimFreeSlotByIdState (us-80131648): slot claim. When idle, fills the first free
 // init slot (state 7) with flag 4, the passed id (u16 at +0xE2) and state
 // (u8 at +0xE4), then rebuilds the slot list unless the 0xb40 byte is set.
-int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u8 state) {
+int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u32 state) {
     if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
@@ -385,9 +382,9 @@ int CUICfManager_claimFreeSlotByIdState(CUICfSlotList* list, u16 id, u8 state) {
 }
 
 // CUICfManager_claimFreeSlotFormatted (us-80131854): single-arg slot claim that sprintf-formats
-// the passed id into the slot's +0xE6 buffer. Same gate/scan skeleton as
-// CUICfManager_claimFreeSlotByIds; the claim body sets slot flag 5 and formats the id.
-int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1) {
+// the passed string into the slot's +0xE6 buffer. Same gate/scan skeleton as
+// CUICfManager_claimFreeSlotByIds; the claim body sets slot flag 5 and formats the string.
+int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, const char* str) {
     if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
@@ -395,7 +392,7 @@ int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1) {
             if (slot->field_0 == 7) {
                 slot->field_0 = 5;
                 changed = 1;
-                sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, arg1);
+                sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, str);
                 break;
             }
         }
@@ -408,9 +405,9 @@ int CUICfManager_claimFreeSlotFormatted(CUICfSlotList* list, u16 arg1) {
 }
 
 // CUICfManager_claimFreeSlotByTwoIds (us-80131a6c): two-arg slot claim that sprintf-formats both
-// ids into the slot's +0xE6 and +0x126 buffers. Same gate/scan skeleton as
+// strings into the slot's +0xE6 and +0x126 buffers. Same gate/scan skeleton as
 // CUICfManager_claimFreeSlotFormatted.
-int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, u16 a1, u16 a2) {
+int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, const char* str1, const char* str2) {
     if (CUICfManager_isSlotBusy(list)) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
@@ -418,8 +415,8 @@ int CUICfManager_claimFreeSlotByTwoIds(CUICfSlotList* list, u16 a1, u16 a2) {
             if (slot->field_0 == 7) {
                 slot->field_0 = 6;
                 changed = 1;
-                sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, a1);
-                sprintf(slot->str126.b, (const char*)lbl_eu_805000A8, a2);
+                sprintf(slot->strE6.b, (const char*)lbl_eu_805000A8, str1);
+                sprintf(slot->str126.b, (const char*)lbl_eu_805000A8, str2);
                 break;
             }
         }
@@ -1395,7 +1392,7 @@ CMenuKizunagram* CUICfManager_queueKizunagramMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuKizunagram* menu = KizunagramCreateSingleton(CUICfManager::spInstance->unk144, (int)CUICfManager::spInstance->unk11C, arg);
+    CMenuKizunagram* menu = KizunagramCreateSingleton(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
     if (menu == NULL) {
         return NULL;
     }
@@ -1611,7 +1608,7 @@ CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg) {
 
 // us-80135f38: create the fade menu via createFadeMenu and queue it. The first
 // two float params reach the factory swapped (retail fmr f0,f1 / f1=f2 / f2=f0).
-extern "C" CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut) {
+CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
@@ -1676,7 +1673,7 @@ int CUICfManager_tryResetSlots() {
     return CUICfManager_tryResetFreeSlot(&m->mSlotList);
 }
 
-extern "C" int CUICfManager_claimSlotByTemplate(CItemFour* src) {
+int CUICfManager_claimSlotByTemplate(CItemFour* src) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
@@ -1685,7 +1682,7 @@ extern "C" int CUICfManager_claimSlotByTemplate(CItemFour* src) {
         &m->mSlotList, src);
 }
 
-extern "C" int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
+int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
@@ -1695,7 +1692,7 @@ extern "C" int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a
         a1, a2, a3, a4, a5);
 }
 
-extern "C" int CUICfManager_claimSlotByIdState(u16 id, u8 state) {
+int CUICfManager_claimSlotByIdState(u16 id, u32 state) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
@@ -1704,22 +1701,22 @@ extern "C" int CUICfManager_claimSlotByIdState(u16 id, u8 state) {
         &m->mSlotList, id, state);
 }
 
-extern "C" int CUICfManager_claimSlotFormatted(u16 arg1) {
+int CUICfManager_claimSlotFormatted(const char* str) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
     }
     return CUICfManager_claimFreeSlotFormatted(
-        &m->mSlotList, arg1);
+        &m->mSlotList, str);
 }
 
-extern "C" int CUICfManager_claimSlotByTwoIds(u16 a1, u16 a2) {
+int CUICfManager_claimSlotByTwoIds(const char* str1, const char* str2) {
     CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
     if (m == 0) {
         return 0;
     }
     return CUICfManager_claimFreeSlotByTwoIds(
-        &m->mSlotList, a1, a2);
+        &m->mSlotList, str1, str2);
 }
 
 // CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe: an open window,
@@ -1784,17 +1781,8 @@ int CUICfManager::checkMenuOpenGate() {
     if (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) <= 4) {
         return 1;
     }
-    {
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        CBattleListHead* blh = reinterpret_cast<CBattleListHead*>(bm);
-        CUICfListLink* head = blh->head;
-        count = 0;
-        for (CUICfListLink* node = head->next; node != head; node = node->next) {
-            count++;
-        }
-        if (count != 0) {
-            return 2;
-        }
+    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
+        return 2;
     }
     {
         CfEnumListHolder holder(0x20, 0x800);

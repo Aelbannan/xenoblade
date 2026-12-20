@@ -227,12 +227,12 @@ __declspec(noinline) void CSysWinScenarioLog::cbRenderBefore(CScn*) {
 // store it, and register it as a child of `parent`. Returns null when already
 // created. (Regist is called even if the allocation failed, matching retail.)
 // ---------------------------------------------------------------------------
-CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, u8* param) {
+CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, CScn* scene) {
     if (sSysWinScenarioLogInstance != 0) {
         return nullptr;
     }
     CSysWinScenarioLog* obj = new (CWorkThreadSystem::getWorkMem())
-        CSysWinScenarioLog((CScn*)param);
+        CSysWinScenarioLog(scene);
     sSysWinScenarioLogInstance = obj;
     obj->Regist(parent, false);
     return sSysWinScenarioLogInstance;

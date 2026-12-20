@@ -34,7 +34,9 @@
 
 class CCol6Hint : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CCol6Hint(CProcess* parent);
+    static CCol6Hint* sInstance;
+
+    CCol6Hint(CScn* scene);
     void Init();
     void Term();
     void Move();
@@ -43,7 +45,7 @@ public:
     virtual ~CCol6Hint();
 
     /* 0x74 */ UnkClass_8045F564 mMemRegion;
-    /* 0x84 */ CProcess* mParentPtr;       // stored parent pointer
+    /* 0x84 */ CScn* mScene;               // owning scene (render-CB receiver)
     /* 0x88 */ CFileHandle* mField88;      // loaded arc file handle
     /* 0x8C */ u32 mField8C;               // ArcResourceAccessor*
     /* 0x90 */ nw4r::lyt::AnimTransform* mField90;  // AnimTransform* (out anim)
@@ -71,7 +73,9 @@ public:
 
 class CCol6System : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CCol6System(CProcess* parent);
+    static CCol6System* sInstance;
+
+    CCol6System(CScn* scene);
     void Init();
     void Term();
     void Move();
@@ -161,7 +165,7 @@ public:
 };
 
 // CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).
-class CCol6Fade; struct CItemExt;  // CItemExt: cf/CItem.hpp (findRec result below)
+struct CItemExt;  // CItemExt: cf/CItem.hpp (findRec result below)
 
 // C++-linkage (mangled retail symbols) declared with the unmangled identifier
 // so MWCC derives the retail mangled name (moved from code_80135FDC.hpp, which
@@ -173,14 +177,11 @@ extern "C" {
 
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
 
-void CItemBlock_setCount(s32);                                             // CItemBoxInfo.cpp
 u32 CItem_sumFamilyByte6(u16);                                              // CItemBoxInfo.cpp
 // CItem_initItemImplInstances is declared extern "C" by
 // include/kyoshin/cf/CfGameManager.hpp (pulled in via harness_catalog); a
 // local redeclaration here would mangle and trip MWCC 10197.
 
-int isFadeActive(CCol6Fade* fade);                                    // CMenuFade.cpp (byte result, tested unmasked)
-void CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y, f32 z);                // CUICfManager.cpp
 
 void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
 
@@ -193,11 +194,8 @@ void ScnData_FwdB7D9C(void*, u8);                                        // code
 void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
-IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);                         // CUICfManager.cpp
 void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
 u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)
-CCol6Fade* getFadeMenu();                                           // CMenuFade.cpp
-s32 CItemBlock_getPtr20E8();                                                 // CItemBoxInfo.cpp
 
 
 // C++-linkage (mangled retail symbols) anim/layout helpers - MUST stay
@@ -217,5 +215,4 @@ void Col6_ClearGlobals_D0B8();
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
 extern "C" void CUICfManager_setMessageWindowVisible(u8 enable);                                // message-window show/hide
-extern "C" void UIWin_CreateQuestWin(int id, int a, int b);                     // window open request
 extern u32 gmPauseFlags;  // .sbss mode bitfield (bit 0x400000 gates hint draws)

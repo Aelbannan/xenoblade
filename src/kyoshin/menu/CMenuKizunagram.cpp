@@ -107,14 +107,14 @@ extern u32 gmPauseFlags;    // global mode bitfield (bit 0x200000 = kizuna gate)
 
 // ---------------------------------------------------------------------------
 // CMenuKizunagram::CMenuKizunagram (us-80258ba4) - constructor with two args:
-// `parentRef` becomes the parent-scene reference at 0x5C, `b` the byte at
+// `pScene` becomes the scene at 0x5C, `b` the byte at
 // 0x21E. The IUICf base (vtables, PMF slots, 0x54/0x55 flags) and the
 // IScnRender base are built by the compiler; the CTitleAHelp member is a real
 // member. The opaque sub-object regions are constructed by hand in ascending
 // address order.
 // ---------------------------------------------------------------------------
-CMenuKizunagram::CMenuKizunagram(CProcess* parentRef, int b)
-    : mParentRef(parentRef), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
+CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
+    : mScene(pScene), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
 
     mState = 0;
     mHelpVisible = 1;
@@ -130,13 +130,42 @@ CMenuKizunagram::CMenuKizunagram(CProcess* parentRef, int b)
 // ---------------------------------------------------------------------------
 CMenuKizunagram::~CMenuKizunagram() {}
 
-void CMenuKizunagram::Init() {}
+void CCharVoiceMan_FlushAll();
+void MenuSnd_StopAllSlots_89C88();
+void CTaskGame_stopVision();
+
+void CMenuKizunagram::Init() {
+    CCharVoiceMan_FlushAll();
+    MenuSnd_StopAllSlots_89C88();
+    CTaskGame_stopVision();
+    cf::CfGameManager::setPresentationFlag(1);
+    code80135FDC_postIncByte_64080();
+
+    mFade = CFade();
+    mFade.StartLoad();
+
+    mLoad = CLoad(0);
+    CLoadBeginFileRequest(&mLoad);
+
+    mKizunagram = CKizunagram(field_0x21E);
+    mKizunagram.loadKizBindFiles();
+
+    char* name = BdatTouchStringCell("MNU_relate", "name", 1);
+    mTitleAHelp = CTitleAHelp(name, 0);
+    mTitleAHelp.CTitleAHelp_load();
+
+    mPcKizunagram = CPcKizunagram();
+    KizunagramBeginFileRead(&mPcKizunagram);
+
+    mScene->addRenderCB(this, 0xd, 1);
+    mScene->setPauseFlag(0);
+}
 
 void CMenuKizunagram::Term() {
     CDeviceVI::waitForDrawDone();
-    (reinterpret_cast<CScn*>(mParentRef))->setPauseFlag(1);
+    mScene->setPauseFlag(1);
 
-    (reinterpret_cast<CScn*>(mParentRef))->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
     mKizunagram.teardownKizuna();
@@ -233,12 +262,12 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
 // constructs it, stores the singleton and registers it as a CProcess child
 // of `parent`.
 // ---------------------------------------------------------------------------
-extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, int b) {
+CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, CScn* pScene, int b) {
     if (sKizunaInstance != 0) {
         return 0;
     }
 
-    CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(reinterpret_cast<CProcess*>(a), b);
+    CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(pScene, b);
     sKizunaInstance = obj;
     obj->Regist(parent, false);
     return sKizunaInstance;
@@ -521,4 +550,4 @@ void CMenuKizunagram::KizunagramReopenCharWindow() {
     }
 }
 
-extern "C" unsigned long KizunagramIsCreated(void) { return sKizunaInstance != 0; }
+unsigned long KizunagramIsCreated(void) { return sKizunaInstance != 0; }

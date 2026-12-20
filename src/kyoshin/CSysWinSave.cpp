@@ -81,7 +81,8 @@ void CSysWinSave::Init() {
     sw->f_38 = tw->f_38;
     sw->f_39 = tw->f_39;
     }
-    reinterpret_cast<CSysWinView*>(&mSysWin)->v20();
+    CSysWin* sysWin = &mSysWin;
+    sysWin->loadSystemArc();
 
     // Rebuild the embedded CCur18 cursor the same way (shared arc accessor).
     mCur18 = CCur18(CUICfManager_getArcResourceAccessor());

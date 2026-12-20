@@ -526,7 +526,7 @@ fp2, "npcmeet_no", count);
                     fp2, "auto_mes", count);
                 msg.len = strlen(text);
                 strcpy(msg.text, text);
-                UIWin_CreateTalkWin(NpcCharView(this->mField28)->mTalkWindow, msg.text, 0);
+                UIWin_CreateTalkWin(NpcCharView(this->mField28)->mTalkWinId, msg.text, 0);
                 this->mBdatRowIndex = count;
                 break;
             }
@@ -543,7 +543,7 @@ fp2, "npcmeet_no", count);
         }
 
         if (reinterpret_cast<cf::CObjectState*>(this->mField28)->setStateBitMask0(0x2000, 1) != 0)
-            UIWin_ShowTalkWindow(NpcCharView(this->mField28)->mTalkWindow);
+            UIWin_ShowTalkWindow(NpcCharView(this->mField28)->mTalkWinId);
     }
 }
 
@@ -942,7 +942,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
     bool flag20 = gmPauseFlags & 0x20;
     cf::CfObjectMove* ch = npc->mField28;
     if (!flag20 &&
-        (((u32)tick & 3) != ((u32)reinterpret_cast<u32>(NpcCharView(ch)->mTalkWindow) & 3)))
+        (((u32)tick & 3) != (NpcCharView(ch)->mTalkWinId & 3)))
         return;
 
     reinterpret_cast<cf::CObjectParam*>(ch)->CObjectParam_getParamPtr();

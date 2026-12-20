@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/CUIWindowManagerApi.hpp"
 class CActParamAnim;
 
 #include "monolib/work/CProcess.hpp"
@@ -87,6 +88,9 @@ public:
     };
 }; // size: 0xB8
 
+CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId, const char* msgSrc,
+                                 u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
+
 // Page-pane names indexed by CTalkWindow::mPageIndex (retail .data +0x00).
 // The two short literals are also used directly by Init, which is why they
 // appear in the .sdata2 pool as well as here.
@@ -155,6 +159,8 @@ struct CTalkActorId {
 // Opaque CScn::findCamera(scene, -1) pose block passed to CamMan_ProjectToScreen.
 struct CTalkWinPose;
 
+namespace cf { class CfObjectMove; }
+
 // C-ABI function imports: these retail symbols are unmangled (or carry a
 // pre-mangled name), so they must be declared `extern "C"` to stop MWCC
 // appending a __F<argtypes> suffix to the emitted reloc names.
@@ -162,17 +168,13 @@ extern "C" {
 void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
-CTalkWinTalkSrc* func_800BBC0C();
+cf::CfObjectMove* func_800BBC0C(void* objParam);
 int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                    nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
-void CUICfManager_queueFadeMenu(u8 a, int b, float c, float d, float e);
-extern "C" IUIWindow* UIWin_CreateQuestWin(u32 id, void* arg1, u32 arg2);
-extern "C" IUIWindow* UIWin_CreateShopWin(u32 id);
-extern "C" IUIWindow* UIWin_CreateBEDE0Win(u32 id);
 void TagProcRenderPage(void* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                     nw4r::lyt::Pane* c, int flag);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,

@@ -157,6 +157,8 @@ struct CScenarioLogArg2 {
 // ---------------------------------------------------------------------------
 
 #include "kyoshin/cf/CBattleManager.hpp"
+CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, CScn* scene);
+
 extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
 extern "C" u16  gmGlobalFlag42;          // current area id (SysWinLog_DriveCounters gate)
 

@@ -45,3 +45,6 @@ extern u32 gmPauseFlags; // .sbss pause bitfield (bit 21 holds menus)
 // Fade menu factory (us-80114760), queued by CUICfManager_queueFadeMenu.
 CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait,
                                      f32 fadeOut);
+CMenuFade* getFadeMenu();
+BOOL isFadeActive(CMenuFade* fade);
+void triggerFadeMenu(CMenuFade* fade);

@@ -29,6 +29,13 @@ QstData::QstData() {
     mSortFilter = 0xff;
 }
 
+// Dead-stripped in retail: users of the weak implicit QstData::~QstData that
+// retail emits at 0x80228EA8, between the QstInfo helpers this ctor pulls in
+// and Refresh. With a single caller -O4,s inlines the destructor and drops the
+// weak copy, so retail had at least two.
+void destroyQuestData(QstData* data) { delete data; }
+void destroyQuestTable(QstData* table) { delete table; }
+
 // Rebuild the 0x400-entry quest-info table from the game's quest catalog.
 // Categories 1..0x1A (ranges from GetU16PairEntry) each contribute their quests;
 // entries whose kind is 0 / 0xC8 are skipped.

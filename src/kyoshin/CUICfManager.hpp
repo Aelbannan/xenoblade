@@ -82,9 +82,6 @@ extern "C" int isQuestLogMenuActive();
 bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
-extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2);
-IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
-IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
 // __ct__16CfEnumListHolderFUlUl takes the holder itself (declared in the .cpp next to the
 // CUICfEnumListHolder type).
@@ -114,15 +111,6 @@ struct CUICfSwapStr {
 // (CfObjectActor = CActorParam + CAIAction + CfObjectMove, size 0x45C0.)
 // The flag meanings are documented on CActParamAnimGame's fields.
 
-// CBattleManager's battle-object circular list (head pointer at +0x8; nodes
-// are single-linked {next@0}).
-struct CUICfListLink {
-    CUICfListLink* next;         // +0x0
-};
-struct CBattleListHead {
-    u8 pad[0x8];
-    CUICfListLink* head;         // +0x8
-};
 
 
 // Quest-window request argument; copied as one 4-byte block.
@@ -274,6 +262,7 @@ class CMenuArtsSet;
 class CMenuCollepedia;
 class CMenuGCItem;
 class CMenuGameClear;
+class CMenuFade;
 class CMenuGetItem;
 class CMenuItem;
 class CMenuKizunaTalkList;
@@ -314,7 +303,13 @@ CMenuGCItem* CUICfManager_queueGCItemMenu(u32 arg);
 CMenuOption* CUICfManager_queueOptionMenu(u32 arg);
 CMenuTutorialList* CUICfManager_queueTutorialListMenu(u32 arg);
 CMenuGameClear* CUICfManager_queueGameClearMenu();
+CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
 CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg);
 CMenuGetItem* CUICfManager_queueGetItemMenuById(u32 arg);
 CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg);
 int CUICfManager_tryResetSlots();
+int CUICfManager_claimSlotByTemplate(CItemFour* src);
+int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
+int CUICfManager_claimSlotByIdState(u16 id, u32 state);
+int CUICfManager_claimSlotFormatted(const char* str);
+int CUICfManager_claimSlotByTwoIds(const char* str1, const char* str2);

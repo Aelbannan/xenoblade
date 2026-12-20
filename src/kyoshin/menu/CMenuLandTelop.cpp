@@ -235,15 +235,7 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
 CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt,
                               u8 param) {
     if (param == 1) {
-        CBattleListNode* p;
-        s32 count;
-        CBattleListNode* head =
-            ((CBattleListHead*)cf::CBattleManager::getInstance())->list;
-        count = 0;
-        for (p = head->next; p != head; p = p->next) {
-            count++;
-        }
-        if (count != 0) return 0;
+        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 0;
     }
     if (landTelopInstance != 0) {
         retargetLandTelop(landTelopInstance, opt, param);

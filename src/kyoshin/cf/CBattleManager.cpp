@@ -8751,7 +8751,7 @@ void cf::CBattleManager::onActorsEmpty() {
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {
-                        UIWin_CreateB4790Win((u32)(uintptr_t)&sCItemFourSharedBlock, 0);
+                        UIWin_CreateB4790Win(&sCItemFourSharedBlock, 0);
 
                         CItem_clearSharedBox();
 

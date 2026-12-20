@@ -1,4 +1,5 @@
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
@@ -11,7 +12,6 @@
 
 // C-ABI import from the UI window manager (retail .text:0x8013F594, unmangled;
 // cf/object/CfObjectPc.hpp declares the same prototype).
-extern "C" int UIWin_HasPendingUpdate(int flag);
 
 // Returns the object only when its +0x64 flags word marks it as a point
 // object (bit 0x4000); otherwise NULL. Retail symbol getValidObject__FPv.

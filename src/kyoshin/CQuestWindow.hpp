@@ -255,7 +255,6 @@ void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
 
-void CItemBlock_setCount(s32 value);
 
 // CUICfManager font helpers (onQuestFileEvent binds the font and rebuilds the
 // cursor). CUICfManager_getPackedFont9C returns the font string, CUICfManager_getArcResourceAccessor the shared
@@ -268,19 +267,14 @@ void CItemBlock_setCount(s32 value);
 // unmasked value in a callee-saved register between the call and the mask).
 
 
-void UIWin_CreateMenuUpdate(u32, u32, u32, u32);
-
-
 // Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
 }
 #include "kyoshin/KyoshinHeap.hpp"
-IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
 u32 PTNotice_IsActive_3C10();                       // party-change notice screen active?
 u32 CtrlObjectParam_GetWorkField50();
 void CtrlObjectParam_SetWorkField50(u16);
 u32 GetItemMulti_IsActiveFlag();
 u32 menuPTStateIsActive();                       // party-state screen active?
-void* CItemBlock_getPtr20E8();
 
 // Same-TU quest-window free functions. The retail names are unmangled, so the
 // calls from updateWindow keep C linkage (the definitions below inherit it).
@@ -291,7 +285,6 @@ void enableAnimA(QuestWinObj* win);
 void handleQuestInput(QuestWinObj* win);
 void closeQuestWindow(QuestWinObj* win);
 void placeQuestCursor(QuestWinObj* win);
-CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3);
 // CQuestWindow::OnFileEvent tail-calls onQuestFileEvent with this - 0x6C; the
 // event's file handle selects the window-arc (mpWindowArcFile) or common-archive
 // (mpCommonArcFile) build branch. refreshQuestContent refreshes the window content after
@@ -299,6 +292,7 @@ CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3);
 bool onQuestFileEvent(CQuestWindow* win, CEventFile* event);
 void refreshQuestContent(CQuestWindow* win);
 }
+CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag);
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

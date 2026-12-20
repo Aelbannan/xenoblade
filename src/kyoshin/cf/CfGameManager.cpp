@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfSpawnRecord.hpp"
@@ -113,7 +114,6 @@ void CfScript_InitPath(int);
 void CmText_DispatchCallbacks();
 void MenuSnd_CanPlayGate_9450();
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
-extern "C" void UIWin_SweepQueue(u32 value);
 extern "C" void CfScript_SleepReq2();
 extern "C" void evtUpdateSequenceKick();
 
@@ -758,7 +758,6 @@ union ResourceDestination {
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 extern "C" const ResourceIndexTable lbl_eu_804FB7B0;
-extern "C" void* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s32 fourth);
 
 #define DEFINE_POD_DTOR(name) \
 extern "C" UnkDestructible* name(UnkDestructible* object, s32 deleteFlag) { \
@@ -876,9 +875,6 @@ void cfResNopValueSink(u32 value);
 extern "C" s32 gmDeferredFileEventId;
 
 
-class UnkClass_80113E1C;
-UnkClass_80113E1C* getFadeMenu();
-extern "C" void triggerFadeMenu(UnkClass_80113E1C* object);
 extern "C" void evtStartSeqFromPath(ml::FixStr<64>* text, u32 second, u32 third);
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
@@ -926,7 +922,6 @@ void UIBattleReleaseAll();
 
 extern "C" bool evtIsBusyBitSet();
 int CTaskGame_hasLoadScreen();
-extern "C" u8 isFadeActive(void* object);
 
 extern "C" void gmFileObject(void* object);
 
@@ -1438,7 +1433,7 @@ void cf::CfGameManager::func_8007CBEC() {
     }
 
     int ready = 1;
-    UnkClass_80113E1C* fade = getFadeMenu();
+    CMenuFade* fade = getFadeMenu();
     if (fade != nullptr && isFadeActive(fade) != 0) {
         ready = 0;
     }

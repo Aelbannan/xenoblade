@@ -27,7 +27,7 @@ class CProcess;
 //  0x21C: u8 mState (screen state machine byte, Move dispatch 0..10)
 class CMenuKizunagram : public IUICf, public IScnRender {
 public:
-    CMenuKizunagram(CProcess* parentRef, int b);
+    CMenuKizunagram(CScn* pScene, int b);
     virtual ~CMenuKizunagram();
 
     virtual void Init();
@@ -50,7 +50,7 @@ private:
 
 public:
 
-    /* 0x5C */ CProcess* mParentRef;
+    /* 0x5C */ CScn* mScene;
     /* 0x60 */ CTitleAHelp mTitleAHelp;
     /* 0x98 */ CKizunagram mKizunagram;
     /* 0x178 */ CPcKizunagram mPcKizunagram;
@@ -60,3 +60,5 @@ public:
     /* 0x21D */ u8 mHelpVisible;
     /* 0x21E */ u8 field_0x21E;
 }; // size: 0x220 (allocation size used by KizunagramCreateSingleton)
+CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, CScn* pScene, int b);
+u32 KizunagramIsCreated();

@@ -1,5 +1,6 @@
 // World map screen UI process (kyoshin/menu/CMenuMapSelect).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelect.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
@@ -28,9 +29,6 @@ void handleFloorMapInput(CMenuMapSelect* menu);
 extern "C" {
 extern char lbl_eu_8050B498[];
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-
-void UIWin_ControlWindowLists(u32, u32);
 
 
 

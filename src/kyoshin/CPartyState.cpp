@@ -16,6 +16,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 // Retail rodata prefix: archive path and pane-position table.
 
@@ -612,7 +613,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         }
         refreshPartyHeader(this);
         char* s8 = BdatTouchStringCell("MNU_party", "name", 8);
-        sprintf(buf28, "%d%s", CItemBlock_getPtr20E8(), s8);
+        sprintf(buf28, "%d%s", CItemBlock_getMoney(), s8);
         LayoutSetTextBoxText(mLayout, "txt_othval01", buf28, 0);
         char* s9 = BdatTouchStringCell("MNU_party", "name", 9);
         LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", s9, 0);

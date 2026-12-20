@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -153,7 +154,8 @@ const void* pluginCommandTable[76] = {
 
 // Fade-wait script command: park the thread while a fade is running.
 int fadeWait_1(VMThread* pThread) {
-    if (getFadeMenu() && isFadeActive()) {
+    CMenuFade* fade = getFadeMenu();
+    if (fade && isFadeActive(fade)) {
         vmWaitModeSet(pThread);
     }
     return 0;
@@ -376,7 +378,7 @@ int mesGetArts(VMThread* pThread) {
 
     ml::FixStr<64> str;
     str.format("%s%s%s", row, sName, sIdx);
-    UIWin_CreateSysWin1((u32)(uintptr_t)str.mString, sFoot, 0, 0);
+    UIWin_CreateSysWin1(str.mString, sFoot, 0, 0);
     return 0;
 }
 
@@ -385,10 +387,7 @@ int mesGetArts(VMThread* pThread) {
 // caption comes from the fixed string-table entry at +0xD (index 11/12).
 static void mesPTSet(int id, int captionIdx) {
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", id);
-    UIWin_CreateSysWin1((u32)(uintptr_t)name,
-                  (void*)BdatTouchStringCell("MNU_sysmes", "name",
-                                captionIdx),
-                  0, 0);
+    UIWin_CreateSysWin1(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), 0, 0);
 }
 int mesAddPT(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);

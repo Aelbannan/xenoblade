@@ -334,10 +334,10 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatFileData** holder, i
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatFileData** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
-    col[6][0] = (u8)c;
-    col[5][0] = (u8)c;
-    col[4][0] = (u8)c;
-    col[3][0] = (u8)c;
+    col[6][0] = c;
+    col[5][0] = c;
+    col[4][0] = c;
+    col[3][0] = c;
     u32 rawA = getBdatStringColumnValue(*holder, col[3], field_64);
     out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
     u32 rawB = getBdatStringColumnValue(*holder, col[4], field_64);
@@ -820,7 +820,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
             // B41C's result stays in a callee-saved register across B1EC.
             s32 cap = Bdat_GetRowBase_B41C(bdat);
             s32 cnt = Bdat_GetMaxRow_B1EC(bdat);
-            if ((s32)(cap + cnt) <= index)
+            if ((cap + cnt) <= index)
                 goto defaultName;
             // Patch the requested column's prefix, then read its value.
             u8* col = *(u8**)(gGimmickBdatColumns + 0x44);

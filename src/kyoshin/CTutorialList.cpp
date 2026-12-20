@@ -85,7 +85,7 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     // a full pass performs no swap.
     for (int i = 0; i < mCount; i++) {
         int swapped = 0;
-        for (int j = 0; j < (int)(mCount - 1 - i); j++) {
+        for (int j = 0; j < (mCount - 1 - i); j++) {
             u16 a = mIds[j];
             u16 b = mIds[j + 1];
             u8 oa = BdatGetU8Direct(table, "order", a);
@@ -309,11 +309,11 @@ void CTutorialList::TutorialList_PageUpWrap() {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
             mSelRow = mSelRow + 1;
-            if ((s8)mSelRow >= 10) {
+            if (mSelRow >= 10) {
                 int limit = count - 10;
                 mSelRow = 9;
-                mScrollBase = (s16)mScrollBase + 1;
-                if ((int)(s16)mScrollBase > limit) {
+                mScrollBase = mScrollBase + 1;
+                if ((int)mScrollBase > limit) {
                     mSelRow = 0;
                     mScrollBase = 0;
                 }
@@ -380,7 +380,7 @@ void CTutorialList::TutorialList_PageDownBlock() {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
             int limit = count - 10;
-            s16 v = (s16)mScrollBase + 10;
+            s16 v = mScrollBase + 10;
             mScrollBase = v;
             if ((int)v > limit) {
                 u8 d = (u8)((int)v - limit);
@@ -406,7 +406,7 @@ void CTutorialList::TutorialList_PageDownBlock() {
 }
 
 u16 CTutorialList::TutorialList_GetSelectedEntryId() {
-    return mIdTable.GetEntryIdAt((u16)((s8)mSelRow + (s16)mScrollBase));
+    return mIdTable.GetEntryIdAt((u16)(mSelRow + mScrollBase));
 }
 
 void CTutorialList::TutorialList_RefreshRowTexts() { TutorialList_UpdateRowTexts(); }
@@ -540,7 +540,7 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
         // Retail computes the id-table index early (live across the layout
         // calls, kept in callee-saved r28); the mScrollBase read sign-extends
         // (lha).
-        u8 idx = (u8)(i + (s16)mScrollBase);
+        u8 idx = (u8)(i + mScrollBase);
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane();
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
@@ -553,7 +553,7 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
             char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
             LayoutSetTextBoxFmtValue(mLayout, buf, txt, 0);
             if (BdatGetU8Direct(sTutorialListBdatData, (const char*)("type"), sel) == 0) {
-                if (CtrlRemote_TouchBitByArg((u16)sel + 0x33bf) == 0) {
+                if (CtrlRemote_TouchBitByArg(sel + 0x33bf) == 0) {
                     setPaneVisible(text, 1);
                 }
             }

@@ -200,7 +200,7 @@ void cf::CfObjectSelectorObj::runRequest() {
         ml::CVec3* spot = mSource->CfObject_getPosVector();
         mList.sortEntriesByDistance(spot);
         u32 got =
-            (u32)mList.findFirstCleanObjectId();
+            mList.findFirstCleanObjectId();
         mResult = got;
         mFlags &= ~0xCu;
         if (got == 0) {

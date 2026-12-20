@@ -263,13 +263,13 @@ void clpOpenDetail(CLPPageInfo* this_) {
 // Return whether the row's cells have all been collected.
 u32 clpGetRowDone(CLPCatalog* obj, u32 index) {
     if (index >= 6) return 0;
-    return obj->mPageTable.mPages[(s8)obj->mCurrentPage].mRows[index].mDone;
+    return obj->mPageTable.mPages[obj->mCurrentPage].mRows[index].mDone;
 }
 
 // Return the BDAT sub-category recorded for a row.
 u8 clpGetRowSubc(CLPCatalog* obj, u32 index) {
     if (index >= 6) return 0;
-    return obj->mPageTable.mPages[(s8)obj->mCurrentPage].mRows[index].mSubCategory;
+    return obj->mPageTable.mPages[obj->mCurrentPage].mRows[index].mSubCategory;
 }
 
 // If the page is open (2), start closing (3) and play SE 0xE
@@ -379,7 +379,7 @@ void clpBuildPages(CLPCatalog* self_) {
             break;
         }
         for (u16 j = 1; j <= (u16)numA; j++) {
-            if ((u8)BdatGetU8Direct((const void*)tblA, "mapID", j) == cat &&
+            if (BdatGetU8Direct((const void*)tblA, "mapID", j) == cat &&
                 BdatGetU8Direct((const void*)tblA, "category", j) == 0 &&
                 CtrlRemote_TouchBitByArg(j + 0x20c8) != 0) {
                 u8 cnt = self_->mCount;
@@ -398,8 +398,8 @@ void clpBuildPages(CLPCatalog* self_) {
             CLPPage& pg = self_->mPageTable.mPages[j];
             u8 keyCur = pg.mCategory;
             u8 keyNext = self_->mPageTable.mPages[j + 1].mCategory;
-            if ((u8)BdatGetU8Direct((const void*)tblB, "index", keyCur) >
-                (u8)BdatGetU8Direct((const void*)tblB, "index", keyNext)) {
+            if (BdatGetU8Direct((const void*)tblB, "index", keyCur) >
+                BdatGetU8Direct((const void*)tblB, "index", keyNext)) {
                 pg.mCategory = keyNext;
                 self_->mPageTable.mPages[j + 1].mCategory = keyCur;
                 swapped = 1;
@@ -439,10 +439,10 @@ void clpBuildPages(CLPCatalog* self_) {
         for (u16 c = 0; c < n; c++) {
             u16 itemId = ids[c];
             u16 kind = BdatGetItemId(itemId);
-            if ((u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "mapID", kind) != cat) {
+            if (BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "mapID", kind) != cat) {
                 continue;
             }
-            u8 sub = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", kind);
+            u8 sub = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", kind);
             if (row == 0) {
                 grp.mRows[0].mSubCategory = sub;
                 clpFillEntry(self_, g, row, 0, itemId);
@@ -466,7 +466,7 @@ void clpBuildPages(CLPCatalog* self_) {
 bool clpIsClaimabl(CLPCatalog* this_, u32 arg1, u32 arg2) {
     if (arg1 >= 6) return false;
     if (arg2 >= 5) return false;
-    return this_->mPageTable.mPages[(s8)this_->mCurrentPage].mRows[arg1].mCells[arg2].mState == 2;
+    return this_->mPageTable.mPages[this_->mCurrentPage].mRows[arg1].mCells[arg2].mState == 2;
 }
 
 // us-80256178
@@ -481,15 +481,15 @@ void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
     if (col >= 5) return;
 
     CtrlObjectParam_SetStateBitFlag(
-        self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[row].mCells[col].mKind, 1);
+        self_->mPageTable.mPages[self_->mCurrentPage].mRows[row].mCells[col].mKind, 1);
 
-    self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[row].mCells[col].mState = 3;
+    self_->mPageTable.mPages[self_->mCurrentPage].mRows[row].mCells[col].mState = 3;
 
     u8 count = clpGetCellCnt(self_, row, col);
     s32 remaining = count - 1;
 
     u16 itemId =
-        self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[row].mCells[col].mItemId;
+        self_->mPageTable.mPages[self_->mCurrentPage].mRows[row].mCells[col].mItemId;
     CItemExt* res = CItem_findRecByFamily(itemId);
 
     // Grant path falls through first in retail; consume call is branched to
@@ -507,7 +507,7 @@ void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
 // Increment selected page, wrap to 0 at the catalog count.
 void clpNextPageIx(CLPCatalog* obj) {
     obj->mCurrentPage++;
-    if ((s8)obj->mCurrentPage >= (s32)obj->mCount) {
+    if (obj->mCurrentPage >= (s32)obj->mCount) {
         obj->mCurrentPage = 0;
     }
 }
@@ -520,7 +520,7 @@ void clpPrevPageIx(CLPCatalog* obj) {
 }
 
 char* clpGetPageNam(CLPCatalog* catalog) {
-    u8 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mCategory;
+    u8 val = catalog->mPageTable.mPages[catalog->mCurrentPage].mCategory;
     if (val == 0x1a) {
         return BdatTouchStringCell("MNU_collect", "name", 0x14);
     } else {
@@ -529,13 +529,13 @@ char* clpGetPageNam(CLPCatalog* catalog) {
 }
 
 u8 clpGetPageCat(CLPCatalog* thisPtr) {
-    return thisPtr->mPageTable.mPages[(s8)thisPtr->mCurrentPage].mCategory;
+    return thisPtr->mPageTable.mPages[thisPtr->mCurrentPage].mCategory;
 }
 
 // Return a formatted string for the row's sub-category if it is set.
 char* clpGetRowName(CLPCatalog* catalog, u32 index) {
     if (index >= 6) return 0;
-    u8 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[index].mSubCategory;
+    u8 val = catalog->mPageTable.mPages[catalog->mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
         return BdatTouchStringCell("MNU_collect", "name", val);
     }
@@ -544,34 +544,34 @@ char* clpGetRowName(CLPCatalog* catalog, u32 index) {
 
 // name-guess: current page's row count (callers wrap/clamp the row cursor by it)
 u32 clpGetPageRowCnt(CLPCatalog* ptr) {
-    return ptr->mPageTable.mPages[(s8)ptr->mCurrentPage].mRowCount;
+    return ptr->mPageTable.mPages[ptr->mCurrentPage].mRowCount;
 }
 
 // Return the cell's unlock-state byte.
 u8 clpGetCelStat(CLPCatalog* catalog, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    return catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[arg2].mCells[arg3].mState;
+    return catalog->mPageTable.mPages[catalog->mCurrentPage].mRows[arg2].mCells[arg3].mState;
 }
 
 // name-guess: cell sort key at (row, col) on the current page
 u16 clpGetCelSortKey(CLPCatalog* p1, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    return p1->mPageTable.mPages[(s8)p1->mCurrentPage].mRows[arg2].mCells[arg3].mSortKey;
+    return p1->mPageTable.mPages[p1->mCurrentPage].mRows[arg2].mCells[arg3].mSortKey;
 }
 
 u16 clpGetCelIcon(CLPCatalog* this_, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    u16 val = this_->mPageTable.mPages[(s8)this_->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
+    u16 val = this_->mPageTable.mPages[this_->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val == 0) return 0;
     return BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon_base", val);
 }
 
 // Load the collected-progress float of the current page.
 float clpGetPagePrg(CLPCatalog* this_) {
-    return this_->mPageTable.mPages[(s8)this_->mCurrentPage].mProgress;
+    return this_->mPageTable.mPages[this_->mCurrentPage].mProgress;
 }
 
 // us-8025650c
@@ -611,7 +611,7 @@ char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
 u8 clpGetCellCnt(CLPCatalog* catalog, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
-    u16 val = catalog->mPageTable.mPages[(s8)catalog->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
+    u16 val = catalog->mPageTable.mPages[catalog->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val != 0) {
         return (u8)CItem_sumFamilyByte6(val);
     }
@@ -620,7 +620,7 @@ u8 clpGetCellCnt(CLPCatalog* catalog, u32 arg2, u32 arg3) {
 
 // Whether the current page has been fully collected.
 bool clpIsPageDone(CLPCatalog* this_) {
-    CLPPage* page = &this_->mPageTable.mPages[(s8)this_->mCurrentPage];
+    CLPPage* page = &this_->mPageTable.mPages[this_->mCurrentPage];
     return *(bool*)&page->mDone;
 }
 
@@ -1211,10 +1211,10 @@ void clpOnConfirm(CCollepedia* this_) {
     clpSetPageNum(&this_->mPageInfo,
         clpGetCellCnt(&this_->mCatalog, this_->field_D9, this_->field_D8));
 
-    char* name1 = MakeTplNameSysFile((u16)clpGetCelIcon(&this_->mCatalog, this_->field_D9, this_->field_D8));
+    char* name1 = MakeTplNameSysFile(clpGetCelIcon(&this_->mCatalog, this_->field_D9, this_->field_D8));
     void* tex1 = this_->field_30->GetResource(0x74696D67, name1, NULL);
 
-    char* name2 = MakeTplNameSysFile((u16)clpGetCelSortKey(&this_->mCatalog, this_->field_D9, this_->field_D8));
+    char* name2 = MakeTplNameSysFile(clpGetCelSortKey(&this_->mCatalog, this_->field_D9, this_->field_D8));
     void* tex2 = this_->field_34->GetResource(0x74696D67, name2, NULL);
 
     clpSetPageTex(&this_->mPageInfo, (char*)tex1, (char*)tex2);

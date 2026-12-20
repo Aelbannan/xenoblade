@@ -156,10 +156,10 @@ cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
     // Retail calls getQueuedFileEventCount() for EACH branch condition (not once).
     // Cast to u32 ensures unsigned compare (cmpli) matches retail.
     int voiceId;
-    if ((u32)cf::CfGameManager::getQueuedFileEventCount() < 0x38u) {
+    if (cf::CfGameManager::getQueuedFileEventCount() < 0x38u) {
         // Early phase: voice IDs 0x65-0x66.
         voiceId = ml::math::mtRand(2) + 0x65;
-    } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() < 0x62u) {
+    } else if (cf::CfGameManager::getQueuedFileEventCount() < 0x62u) {
         // Mid phase: voice IDs 0x67-0x68.
         voiceId = ml::math::mtRand(2) + 0x67;
     } else {

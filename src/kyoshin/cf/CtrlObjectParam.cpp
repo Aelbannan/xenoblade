@@ -457,7 +457,7 @@ void cf::CtrlObjectParamEntry::setSlotRowId(u16 index, u16 value) {
 u32 cf::CtrlObjectParamEntry::getSlotRes(u16 value) {
     // Read the equip-slot row id at index (u16)value; a 0xFFFF entry marks
     // an empty slot and resolves as item 0.
-    u16 entry = field_02[(u16)value];
+    u16 entry = field_02[value];
     u32 itemId = entry;
     if (entry == 0xFFFF) itemId = 0;
     if (itemId != 0)
@@ -1395,7 +1395,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
 int cf::CtrlObjectParamEntry::learnArtsSlots() {
     u8 learnFlag = 0;   // retail keeps this in a stack slot across all calls
     if (field_00 == 3) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {   // retail cmpli
+        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {   // retail cmpli
             return 0;
         }
     }
@@ -1451,11 +1451,11 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             if (field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(field_02[4]);
                 void* armorBdat = reinterpret_cast<void*>(::cf::CfBdat::spItmEquipListFileData);
-                if ((u16)level == 0) {
+                if (level == 0) {
                     row->palette[2][0] = artsId;
                     row->dirty = 1;
                 } else {
-                    u32 v2 = getBdatStringColumnValue(armorBdat, &strBase[0x66], (u16)level);
+                    u32 v2 = getBdatStringColumnValue(armorBdat, &strBase[0x66], level);
                     artsId = (u8)(artsId + (u8)v2 - 4);
                     if (slotRow->mLevel != 0) {
                         row->palette[2][0] = artsId;
@@ -1569,7 +1569,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     rows[rowIdx].arts[col].mLevel = 1;
     CtrlObjectParamOffsetTable stackArr = sCtrlObjectParamOffsetTable;
     for (; i < 8; i++) {
-        int flag = ((u16)field_00 == 1 && col > 7) ? 1 : 0;
+        int flag = (field_00 == 1 && col > 7) ? 1 : 0;
         int elem = stackArr.words[i];
         u8* slot = &rows[rowIdx].palette[flag][elem];
         if (*slot == 0) {
@@ -1611,7 +1611,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
 // arts-change write (Counter884_AddClamped) on party membership.
 void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
     void* actor = findObjB28ById(field_00);
     if (actor != 0) {
@@ -1631,10 +1631,10 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
         void* artsBdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlGrowListFileData);
         u32 level = mParam.CActorParam_getArtsLevel();
         int deficit;
-        if ((u32)(level + 1) > 0x63) {
+        if ((level + 1) > 0x63) {
             deficit = 1;
         } else {
-            u32 col = getBdatStringColumnValue(artsBdat, &strBase[0x263], (u32)(level + 1));
+            u32 col = getBdatStringColumnValue(artsBdat, &strBase[0x263], (level + 1));
             deficit = (int)col - (int)mParam.CActorParam_getSpentCurrency();
         }
         if (deficit > 0) break;
@@ -1678,7 +1678,7 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
             // not a party member: skip the arts-change gate
         } else {
             if (field_00 == 3) {
-                if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {
+                if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {
                     // skip
                 } else {
                     Counter884_AddClamped(&mStatusTable, 1);
@@ -1906,7 +1906,7 @@ void cf::CtrlObjectParamEntry::runPartyArtsFlow(int arg4, int arg5, int arg6, in
         }
         if (field_00 == 3) {
             // Unsigned compare (retail cmpli cr0,0,r3,0x1D).
-            if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+            if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
         }
         findObjB28ById(field_00);
         adjustPartyArtsLevel(&v[0], &v[1], &v[2], arg6, arg7, arg8);
@@ -1928,7 +1928,7 @@ void cf::CtrlObjectParamEntry::bumpArtsCounter(int arg4) {
         if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
     }
     if (field_00 == 3) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
     Counter884_AddClamped(&mStatusTable, arg4);
 }
@@ -1944,7 +1944,7 @@ void cf::CtrlObjectParamEntry::writeArtsCounter(u16 arg2) {
         if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
     }
     if (field_00 == 3) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
     Counter884_SetClamped(reinterpret_cast<u8*>(&mStatusTable), arg2);
 }
@@ -1978,7 +1978,7 @@ void cf::CActorParam::CActorParam_setSpentCurrency(u32 val) {
 int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     int learned = 0;
     if (field_00 >= 9) return 0;
-    if (field_00 == 3 && (u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return 0;
+    if (field_00 == 3 && cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return 0;
 
     // Lifetime/order mirror of the retail register map:
     //   row(r27) strBase(r22) table(r26) grpCursor(r31) cap(r28)
@@ -2118,7 +2118,7 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     }
     if (item != 0) {
         int i = 0;
-        while (i < (u16)(CItem_initItemImplInstances(reinterpret_cast<CItemData*>(item))->getSlotNum(reinterpret_cast<CItemData*>(item)))) {
+        while (i < CItem_initItemImplInstances(reinterpret_cast<CItemData*>(item))->getSlotNum(reinterpret_cast<CItemData*>(item))) {
             void* srcRow = CItem_initItemImplInstances(reinterpret_cast<CItemData*>(item))->getSlotGem(reinterpret_cast<CItemData*>(item), i);
             if (srcRow != 0) {
                 CtrlObjectParam_WriteArtsSlotIn(&table,

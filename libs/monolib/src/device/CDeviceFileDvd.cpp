@@ -552,9 +552,9 @@ bool CFileHandle::checkExistRsrc(CBM cbm) {
 }
 
 CFileHandle::~CFileHandle() {
-    if ((s32)field_0x00 == 2 || (s32)field_0x00 == 0) {
+    if (field_0x00 == 2 || field_0x00 == 0) {
         if (field_0x04 != 0 && field_0x30 == 0) {
-            if ((s32)field_0x00 == 2) {
+            if (field_0x00 == 2) {
                 // DVD-backed cache must be released before freeing.
                 if (!CRsrc::releaseCache((const void*)field_0x04) && field_0x04 != 0) {
                     delete (void*)field_0x04;

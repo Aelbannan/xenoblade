@@ -2125,7 +2125,7 @@ int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
         }
     }
     int flags = cf::CfGameManager::getE24Bit22() | (int)cfCam_testGlobalE24() |
-                (int)cfCam_getE28Bit24();
+                cfCam_getE28Bit24();
     int uiBusy = 1;
     if (battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
         uiBusy = 0;
@@ -2151,7 +2151,7 @@ int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
         }
     }
     int flags2 = cf::CfGameManager::getE24Bit22() | (int)cf::CfGameManager::isGlobalCamFlagSet(0xABA40000) |
-                 (int)cfCam_getE28Bit24();
+                 cfCam_getE28Bit24();
     if (this->testFlag(0xC10) == 0 && uiBusy == 0) {
         if (unk254 != 0) {
             unk254 -= 1;
@@ -2201,7 +2201,7 @@ void cf::CfCamFollow::syncFollowSnapshot(void* arg, void* srcPos) {
     }
     if (this->testFlag(0x20) != 0 &&
         this->testFlag(0x404000) == 0 &&
-        (s16)unk256 > 0) {
+        unk256 > 0) {
         this->clearFlag(0x20);
     }
     if (this->testFlag(0x30000020) != 0) {
@@ -2448,12 +2448,12 @@ void cf::CfCamFollow::decayCamHeading(const ml::CVec3* dir, float input) {
             field_0x180.x = field_0x180.x + 0.3f * d;
         } else if (this->testFlag(0x40000000) != 0) {
             unk256 = 8;
-        } else if ((s16)unk256 > 0) {
-            s16 n = (s16)unk256 - 1;
+        } else if (unk256 > 0) {
+            s16 n = unk256 - 1;
             f32 d = this->unk1F8 - field_0x180.x;
             unk256 = n;
             field_0x180.x = field_0x180.x + 0.15f * d;
-            if ((s16)n <= 0) {
+            if (n <= 0) {
                 // countdown finished: snap to unk1F8 once both error terms are tiny
                 f32 mag23C = unk23C - unk23C;
                 snap = 1;
@@ -3131,7 +3131,7 @@ void cf::CfCam::nopVirtFloat(float f) { (void)f; }
 // enumeration produced a result.
 int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
     int ret = ScnRes_SegQueryForward_E348(arg1, arg2, arg3, 0, 0);
-    int probe = (int)(((unsigned int)(-(int)ret) | (unsigned int)ret) >> 31);
+    int probe = (int)(((unsigned int)(-ret) | (unsigned int)ret) >> 31);
     if (probe != 0) {
         cfCam_seedProbeVec(reinterpret_cast<ml::CVec3*>(cfCamProbeVec),
                       reinterpret_cast<ml::CVec3*>(cfCamProbeWeights));
@@ -3877,7 +3877,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     int gt = dy > 0.0f ? 1 : 0;
     // (retail neg/or/srwi idiom)
     int probe = ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x4a03, 0, 0);
-    int hit = (int)(((unsigned int)(-(int)probe) | (unsigned int)probe) >> 31);
+    int hit = (int)(((unsigned int)(-probe) | (unsigned int)probe) >> 31);
     int useBlend = 1;
     int allowSnap = 0;
     int result = 0;

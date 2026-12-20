@@ -349,8 +349,8 @@ void CfMapItemManager::collectItems() {
                 *(u32*)&item->pos.y = buf.field_08;
                 *(u32*)&item->pos.z = buf.field_0C;
                 item->field_10_f = buf.field_10;
-                item->field_14 = (u16)buf.field_14;
-                item->field_16 = (s16)buf.field_16;
+                item->field_14 = buf.field_14;
+                item->field_16 = buf.field_16;
                 item->field_18 = buf.field_18;
             } else if (placeItem(row, &buf)) {
                 u16 n2 = self->mCount;
@@ -361,8 +361,8 @@ void CfMapItemManager::collectItems() {
                 *(u32*)&item->pos.y = buf.field_08;
                 *(u32*)&item->pos.z = buf.field_0C;
                 item->field_10_f = buf.field_10;
-                item->field_14 = (u16)buf.field_14;
-                item->field_16 = (s16)buf.field_16;
+                item->field_14 = buf.field_14;
+                item->field_16 = buf.field_16;
                 item->field_18 = buf.field_18;
             }
             i++;
@@ -398,8 +398,8 @@ void CfValueItemManager::collectItems() {
                     *(u32*)&item->pos.y = buf.field_08;
                     *(u32*)&item->pos.z = buf.field_0C;
                     item->field_10_f = buf.field_10;
-                    item->field_14 = (u16)buf.field_14;
-                    item->field_16 = (s16)buf.field_16;
+                    item->field_14 = buf.field_14;
+                    item->field_16 = buf.field_16;
                     item->field_18 = buf.field_18;
                     self->mCount++;
                 }
@@ -672,7 +672,7 @@ void CfMapItemManager::tryPickupMapItem() {
             count++;
         } while (cur != sentinel);
         // Retail-shaped nonzero test on the walked length.
-        pv = ((u32)(-(s32)count | count)) >> 31;
+        pv = ((-(s32)count | count)) >> 31;
     }
     pick = 0;
     if (pv == 0) {

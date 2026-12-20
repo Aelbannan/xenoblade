@@ -218,7 +218,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         if (result == 0x7d8) {
             flag = 0;
             if (m1 == 2 && t2 == 6 &&
-                (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x91) {
+                cf::CfGameManager::getQueuedFileEventCount() < 0x91) {
                 flag = 1;
             }
             if (flag != 0) result = 0xc25;
@@ -322,7 +322,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     cf::CChainMemberListMirror* mirror = (cf::CChainMemberListMirror*)this;
     if (!chainIsComboType(this)) return;
 
-    s8 idx = (s8)mHead.field_0;
+    s8 idx = mHead.field_0;
     cf::CChainActor* actor;
     if ((int)idx < (int)mirror->mChainMember.mCount) {
         actor = mirror->mChainMember.mActors[idx];
@@ -498,17 +498,17 @@ void cf::CChain::TickChain() {
         // chain-voice flag, arm the chain time and reset the chain records.
         cf::CChainActor* actor0;
         cf::CChainActor* actor;
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor0 = ((cf::CChainMemberListMirror*)this)
-                         ->mChainMember.mActors[(s8)mHead.field_0];
+                         ->mChainMember.mActors[mHead.field_0];
         } else {
             actor0 = 0;
         }
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
@@ -517,10 +517,10 @@ void cf::CChain::TickChain() {
         if (src != 0) {
             mChainActorList.FindOrCreateActor((cf::CfObjectActor*)src);
         }
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
@@ -531,18 +531,18 @@ void cf::CChain::TickChain() {
         }
         visionSharedStateFlags |= 1;
         requestArtsRef((CBattleChainMenuState*)&unk1F0C[0]);
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
         actor->unk0->setAnimModeArgs(0x1b, 0, 3, 1);
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
@@ -561,7 +561,7 @@ void cf::CChain::TickChain() {
         // not report an active chain; then the member / actor-list gates and
         // a voice sweep over every member move to state 3.
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -602,7 +602,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_EXTEND: {
         // Chain-extend: clear the per-chain state bytes, re-run the actor's
         // run key, arm the chain-voice scratch records and the chain timer.
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         cf::CChainActor* actor;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
@@ -645,7 +645,7 @@ void cf::CChain::TickChain() {
         // whether the link is accepted (err-mes register + timer re-arm) or
         // rejected (move-flag cleanup, then state 0xd once the timer runs out).
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -708,7 +708,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_WAIT_VOICE: {
         if (mChainTimer1.unk0 > 0) break;
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -724,9 +724,9 @@ void cf::CChain::TickChain() {
         // Member advance: re-register the last member on the list, then move
         // the current index (direction from field_5) and gate on the new
         // actor's chainable probe / the chain-voice flags.
-        if ((s8)mHead.field_1 != -1) {
+        if (mHead.field_1 != -1) {
             ((cf::CChainList*)&mChainMember)->LinkList(0,
-                          (s8)mHead.field_1);
+                          mHead.field_1);
         }
         u8 idx = (u8)mHead.field_0;
         mHead.field_1 = idx;
@@ -803,7 +803,7 @@ void cf::CChain::TickChain() {
         mChainTime.mEnabled = 0;
         mChainTime.mPaused = 1;
         ((cf::CChainList*)&mChainMember)->LinkList(1,
-                      (s8)mHead.field_0);
+                      mHead.field_0);
         if (mHead.field_7 != 0) {
             actor->reloadVoice(1, nextActor);
         } else {
@@ -814,7 +814,7 @@ void cf::CChain::TickChain() {
     }
     case cf::CHAIN_STATE_MEMBER_SWITCH: {
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -837,7 +837,7 @@ void cf::CChain::TickChain() {
                               1);
         }
         mHead.field_0 = newIdx;
-        if ((s8)mHead.field_0 >=
+        if (mHead.field_0 >=
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount - 1) {
             mHead.field_7 = 0;
         }
@@ -847,7 +847,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_CHANCE_ROLL: {
         // Chain-message gate: the chance check (current + next battle object)
         // decides whether the link continues or drops to state 0x16.
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         s8 newIdx;
         if (mHead.field_5 == 0) {
             newIdx = (s8)(idx + 1);
@@ -871,7 +871,7 @@ void cf::CChain::TickChain() {
         } else {
             actor = 0;
         }
-        s8 lookIdx = (s8)newIdx;
+        s8 lookIdx = newIdx;
         if ((int)lookIdx < count) {
             nextActor = ((cf::CChainMemberListMirror*)this)
                             ->mChainMember.mActors[lookIdx];
@@ -912,7 +912,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_TARGET_STATUS: {
         if (mChainTimer1.unk0 > 0) break;
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -930,7 +930,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_ACTION_CHECK: {
         mChainTimer1.unk0 = 0x1e;
         cf::CChainActor* actor;
-        s8 idx = (s8)mHead.field_0;
+        s8 idx = mHead.field_0;
         if ((int)idx <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
@@ -950,10 +950,10 @@ void cf::CChain::TickChain() {
         // id; otherwise refresh the voice-act marker. Both paths drop to
         // state 0xd (shared store in the retail).
         cf::CChainActor* actor;
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
@@ -962,10 +962,10 @@ void cf::CChain::TickChain() {
         if (mHead.field_C ==
             battleObj->CObjectParam_getSelfObjectId()) {
             if (mChainTimer1.unk0 > 0) break;
-            if ((int)(s8)mHead.field_0 <
+            if ((int)mHead.field_0 <
                 (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                 actor = ((cf::CChainMemberListMirror*)this)
-                            ->mChainMember.mActors[(s8)mHead.field_0];
+                            ->mChainMember.mActors[mHead.field_0];
             } else {
                 actor = 0;
             }
@@ -973,10 +973,10 @@ void cf::CChain::TickChain() {
             int localC = *(int*)static_cast<cf::CObjectState*>(b214->cf::CActorState::unk4)->getStateData();
             if (testActorStatus(b214, &localC, 6) == 0) break;
         } else {
-            if ((int)(s8)mHead.field_0 <
+            if ((int)mHead.field_0 <
                 (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                 actor = ((cf::CChainMemberListMirror*)this)
-                            ->mChainMember.mActors[(s8)mHead.field_0];
+                            ->mChainMember.mActors[mHead.field_0];
             } else {
                 actor = 0;
             }
@@ -1006,13 +1006,13 @@ void cf::CChain::TickChain() {
         if (((cf::CChainList*)&mChainMember)->CheckCondition(6, 1) == 0) break;
         if (mHead.field_8 != 0) {
             s8 j;
-            for (j = 0; (s8)j < (s16)((cf::CChainMemberListMirror*)this)->mChainMember.mCount;
+            for (j = 0; j < (s16)((cf::CChainMemberListMirror*)this)->mChainMember.mCount;
                  j++) {
                 cf::CChainActor* actor;
-                if ((int)(s8)j <
+                if ((int)j <
                     (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                     actor = ((cf::CChainMemberListMirror*)this)
-                                ->mChainMember.mActors[(s8)j];
+                                ->mChainMember.mActors[j];
                 } else {
                     actor = 0;
                 }
@@ -1022,15 +1022,15 @@ void cf::CChain::TickChain() {
             mHead.field_5 =
                 (u8)(ml::math::mtRand(2) != 0);
             cf::CChainActor* actor;
-            if ((int)(s8)mHead.field_0 <
+            if ((int)mHead.field_0 <
                 (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                 actor = ((cf::CChainMemberListMirror*)this)
-                            ->mChainMember.mActors[(s8)mHead.field_0];
+                            ->mChainMember.mActors[mHead.field_0];
             } else {
                 actor = 0;
             }
             actor->reloadVoice(4, 0);
-            s8 idx2 = (s8)mHead.field_0;
+            s8 idx2 = mHead.field_0;
             s8 newIdx;
             if (mHead.field_5 == 0) {
                 newIdx = (s8)(idx2 + 1);
@@ -1077,23 +1077,23 @@ void cf::CChain::TickChain() {
         if (mHead.field_0 !=
             mHead.field_1) {
             cf::CChainActor* actor;
-            if ((int)(s8)mHead.field_0 <
+            if ((int)mHead.field_0 <
                 (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                 actor = ((cf::CChainMemberListMirror*)this)
-                            ->mChainMember.mActors[(s8)mHead.field_0];
+                            ->mChainMember.mActors[mHead.field_0];
             } else {
                 actor = 0;
             }
             if (actor->queryVoice() == 0) {
-                if ((int)(s8)mHead.field_0 <
+                if ((int)mHead.field_0 <
                     (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                     actor = ((cf::CChainMemberListMirror*)this)
-                                ->mChainMember.mActors[(s8)mHead.field_0];
+                                ->mChainMember.mActors[mHead.field_0];
                 } else {
                     actor = 0;
                 }
                 actor->reloadVoice(5, 0);
-                s8 idx = (s8)mHead.field_0;
+                s8 idx = mHead.field_0;
                 s8 newIdx;
                 if (mHead.field_5 == 0) {
                     newIdx = (s8)(idx + 1);
@@ -1140,23 +1140,23 @@ void cf::CChain::TickChain() {
         if (mHead.field_0 !=
             mHead.field_1) {
             cf::CChainActor* actor;
-            if ((int)(s8)mHead.field_0 <
+            if ((int)mHead.field_0 <
                 (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                 actor = ((cf::CChainMemberListMirror*)this)
-                            ->mChainMember.mActors[(s8)mHead.field_0];
+                            ->mChainMember.mActors[mHead.field_0];
             } else {
                 actor = 0;
             }
             if (actor->queryVoice() == 0) {
-                if ((int)(s8)mHead.field_0 <
+                if ((int)mHead.field_0 <
                     (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
                     actor = ((cf::CChainMemberListMirror*)this)
-                                ->mChainMember.mActors[(s8)mHead.field_0];
+                                ->mChainMember.mActors[mHead.field_0];
                 } else {
                     actor = 0;
                 }
                 actor->reloadVoice(5, 0);
-                s8 idx = (s8)mHead.field_0;
+                s8 idx = mHead.field_0;
                 s8 newIdx;
                 if (mHead.field_5 == 0) {
                     newIdx = (s8)(idx + 1);
@@ -1174,10 +1174,10 @@ void cf::CChain::TickChain() {
             }
         }
         cf::CChainActor* actor;
-        if ((int)(s8)mHead.field_0 <
+        if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
             actor = ((cf::CChainMemberListMirror*)this)
-                        ->mChainMember.mActors[(s8)mHead.field_0];
+                        ->mChainMember.mActors[mHead.field_0];
         } else {
             actor = 0;
         }
@@ -1211,7 +1211,7 @@ void cf::CChain::TickChain() {
 // tracked player, and only when a voice is loaded re-arm the chain menu.
 void cf::CChain::AdvanceChainLink() {
     cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)this;
-    s8 idx = (s8)mHead.field_0;
+    s8 idx = mHead.field_0;
     int runKey;
     int i;
     cf::CChainActor* actor;
@@ -1236,7 +1236,7 @@ void cf::CChain::AdvanceChainLink() {
     }
     actor->unk0->CBattleState_clearStatusId(0xeb);
     cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(actor->unk0));
-    if ((s8)mHead.field_1 != -1) {
+    if (mHead.field_1 != -1) {
         reinitChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
         actor->reloadVoice(2, 0);
         Chain_EmitCountEvents((cf::CChainFlag*)actor->unk0);
@@ -1254,7 +1254,7 @@ void cf::CChain::TryExtend() {
     cf::CChainActor* actor;
     // Mirror casts stay inline: a named mirror local lives across the virtual
     // calls and costs extra callee-saved registers versus retail (r30/r31).
-    s8 idx = (s8)mHead.field_0;
+    s8 idx = mHead.field_0;
     if ((int)idx <
         (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
         actor = ((cf::CChainMemberListMirror*)this)
@@ -1351,7 +1351,7 @@ void cf::CChain::TryExtend() {
 // second timer is still running.
 void cf::CChain::DriveChainExtend() {
     cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)this;
-    s8 idx = (s8)mHead.field_0;
+    s8 idx = mHead.field_0;
     cf::CChainActor* actor;
     if ((int)idx < (int)v->mChainMember.mCount) {
         actor = v->mChainMember.mActors[idx];

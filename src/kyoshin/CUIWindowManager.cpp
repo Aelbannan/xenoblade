@@ -890,7 +890,7 @@ IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
     }
     if (first == 1) {
         int idx = (int)SearchThresholdIdx(second);
-        if ((u8)BdatGetU8Direct((const void*)gQuestBdatTables[idx], (const char*)sQuestWindowText,
+        if (BdatGetU8Direct((const void*)gQuestBdatTables[idx], (const char*)sQuestWindowText,
                               second) == 2) {
             return NULL;
         }
@@ -898,7 +898,7 @@ IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
     {
         u32 tempRet = (u32)MenuUpdate_SpawnProcessForMode(
             (CProcess*)CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene,
-            (int)first, (int)second, (int)third, (int)fourth);
+            first, (int)second, (int)third, (int)fourth);
         savedRet = tempRet;
         if (tempRet == 0) {
             return NULL;
@@ -1528,7 +1528,7 @@ int CFlagBuffer::canShow() {
         colA.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, sBdatColumnNames,
                                           v60);
         id = -1;
-        if ((int)(u16)colA.h < 0x12C) {
+        if ((int)colA.h < 0x12C) {
             id = colA.h + 0xA20;
         }
         if (id == -1) {
@@ -1544,7 +1544,7 @@ int CFlagBuffer::canShow() {
         colB.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, sBdatColumnNames,
                                           v62);
         id = -1;
-        if ((int)(u16)colB.h < 0x12C) {
+        if ((int)colB.h < 0x12C) {
             id = colB.h + 0xA20;
         }
         if (id == -1) {
@@ -1925,7 +1925,7 @@ int CFlagBuffer::queryItemAvail(u32 arg1, u32 arg2) {
     }
     // No explicit item-id local: MWCC CSEs the (int)mFlagMemoryState load until the
     // CItem_sumFamilyByte6 call forces a reload in the type-2 tail.
-    if ((u32)(mFlagMemoryState - 0xFC) <= 3) {
+    if ((mFlagMemoryState - 0xFC) <= 3) {
         return 1;
     }
     // Dispatch on the per-row entry type; cases 3/5/6 share a body.
@@ -2105,7 +2105,7 @@ int UIWin_QueryPageFlag(s32 page) {
         return 0;
     }
     u32 res = CtrlRemote_TouchBitByArg((u32)id);
-    return ((u32)(res - 0xFE) <= 1);
+    return ((res - 0xFE) <= 1);
 }
 // Flag-buffer build: zero the 0xC8-byte flag buffer, mark it active, refresh
 // the per-table entry pointers (Bdat_GetTable_AA34), then scan every table's rows

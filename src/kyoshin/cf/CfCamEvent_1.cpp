@@ -607,7 +607,7 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src) {
         *out = pos;
 
         if (anchor != nullptr && (src->unk64 & 4) &&
-            (u32)src->mTarget70 == Tok_Pack20(5, 4, 1)) {
+            src->mTarget70 == Tok_Pack20(5, 4, 1)) {
             ml::CVec3 av;
             f32 az = anchor->_23;
             f32 ay = anchor->_13;
@@ -1456,10 +1456,10 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
     if (flag != 0 && hEA != 0) {
         FxParams* e = &cfCamEventWeightTable[(u16)(flag - 1)];
         u16 hDF = (u16)colVal[12];
-        e->holdInTime = (f32)((f32)(u16)hDF / 3e+01f);
-        f32 t = (f32)(u16)hEA / 3e+01f;
+        e->holdInTime = (f32)((f32)hDF / 3e+01f);
+        f32 t = (f32)hEA / 3e+01f;
         e->durationAfterHoldIn = t;
-        e->leadInFadeTime = 0.2f * ((f32)(u16)hEA /
+        e->leadInFadeTime = 0.2f * ((f32)hEA /
                                      3e+01f);
         e->tailFadeTime = 0.2f * t;
         CfCamEventManager* g = cfCamEventManagerPtr;

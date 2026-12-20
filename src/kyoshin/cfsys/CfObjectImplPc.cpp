@@ -226,7 +226,7 @@ L_table:
     for (u32 j = 0; j < 6; j++) {
         if (counts[j] == 0) {
             if (mActor->CBattleState_isStatusActive((int)ids[j])) {
-                cf::CBattleManager::getInstance()->clearActorStatus(mActor, (u32)ids[j]);
+                cf::CBattleManager::getInstance()->clearActorStatus(mActor, ids[j]);
             }
         }
     }
@@ -453,7 +453,7 @@ L_tail:
                     if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
                         if (h40.get()->mObjList.mCount
                             == 1) {
-                            cf::CBattleManager::getInstance()->unk194.addClamped((s32)w38);
+                            cf::CBattleManager::getInstance()->unk194.addClamped(w38);
                         }
                     }
                 }
@@ -723,7 +723,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
         u32* p = list->unk8;
         for (u32 i = 0; i < 2 && !resolved; i++) {
             for (u32 j = 0; j < 8; j++) {
-                if (p[j] == (u32)list->unk4) {
+                if (p[j] == list->unk4) {
                     actor = MapFx_ResolveOwner((u8*)findObjectById((int)list->unk4));
                     resolved = true;
                     break;
@@ -1875,7 +1875,7 @@ void cf::CfObjectImplPc::startDispatch()
     CfObjectImplMove::startDispatch();
     mActor->mTarget[0]->field0C |= 0x400000;
     if (mDriver->unk8C_3 == 8) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
             mDriver->mSubObj98->vfunc28("core", 0);
         }
     }

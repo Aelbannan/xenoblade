@@ -416,7 +416,7 @@ void CTaskGame::moveFadeTick() {
     }
     unk78--;
     if ((s32)unk78 > 0) {
-        if ((u32)unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
+        if (unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
             if (padConfirm() != 0) {
                 unk78 = CDeviceVI::getTargetFramerate() >> 1;
                 GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC),
@@ -1327,7 +1327,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
             this->unk8C++;
             if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
-                if ((s16)this->unk8C > 0x1e) {
+                if (this->unk8C > 0x1e) {
                     if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
                         scene->getFadeColor()->b == scene->getFadeColor()->g &&
                         scene->getFadeColor()->r == 0.0f) {
@@ -1909,7 +1909,7 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
         }
     }
     CTaskGame_resetStream();
-    if ((u32)(a3 + 0x10000) == 0xFFFF) {
+    if ((a3 + 0x10000) == 0xFFFF) {
         a3 = gmScene->getBaseHandle();
     }
     ml::FixStr<256> filename(false);
@@ -1984,7 +1984,7 @@ int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         // after the allocate block: the unkE8 == -1 case is the fall-through,
         // the != -1 case is the else.
         if ((u32)(gTaskGameInstance->unkE8 + 0x10000) == 0xFFFF) {
-            if ((u32)(c + 0x10000) == 0xFFFF) {
+            if ((c + 0x10000) == 0xFFFF) {
                 c = static_cast<u32>(mtl::MemManager::getHandleMEM2());
             }
             u32 budget = static_cast<u32>(CLibCri::calcStreamBufferSize(1)) + 0x800;
@@ -2100,7 +2100,7 @@ int CTaskGame_playTimeGate() {
 // itself when flag > 0. The redundant second pointer test mirrors MWCC's
 // `delete` expansion (retail emits two beq against one cmpwi).
 CfEnumListHolder::~CfEnumListHolder() {
-    if ((u32)this->handle != 0xFFFFFFFFu) {
+    if (this->handle != 0xFFFFFFFFu) {
         if (this->list != nullptr) {
             // Retail `delete list` (virtual deleting-dtor dispatch at vtable+8 with flag 1).
             delete this->list;

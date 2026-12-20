@@ -942,7 +942,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
     bool flag20 = gmPauseFlags & 0x20;
     cf::CfObjectMove* ch = npc->mField28;
     if (!flag20 &&
-        (((u32)tick & 3) != (NpcCharView(ch)->mTalkWinId & 3)))
+        ((tick & 3) != (NpcCharView(ch)->mTalkWinId & 3)))
         return;
 
     reinterpret_cast<cf::CObjectParam*>(ch)->CObjectParam_getParamPtr();

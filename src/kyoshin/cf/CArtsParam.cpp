@@ -458,7 +458,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             if (IdTable_GetSum(obj->CActorParam_UnkVirtualFunc128(), 0x77, &sv) != 0) {
                                 if (p->unk78 & 2) {
                                     if (f31 <= 15.0f) {
-                                        f31 += (f32)(s32)sv;
+                                        f31 += (f32)sv;
                                         if (f31 > 25.0f) f31 = 25.0f;
                                     }
                                 }
@@ -678,7 +678,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
     // Gate: range flag (0x10).
     if (!(flags & 0x10)) {
         if (a->CBattleState_isStatusActive(0x31) == 0) {
-            int dmg = (int)(s16)p->unk34;
+            int dmg = (int)p->unk34;
             if (dmg > 0 && (f32)dmg > a->CActorParam_getArtsGauge()) {
                 result |= 0x10;
             } else if (p->unk78 & 0x40) {

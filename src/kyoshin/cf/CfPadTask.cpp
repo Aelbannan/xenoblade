@@ -434,7 +434,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
         }else{
             if(sDpadDisableTimer < SECONDS_TO_FRAMES(1)){
                 sDpadDisableTimer++;
-                if((u8)sDpadDisableTimer == SECONDS_TO_FRAMES(1)){
+                if(sDpadDisableTimer == SECONDS_TO_FRAMES(1)){
                     KPADDisableDPD(mainPadChannel);
                 }
             }

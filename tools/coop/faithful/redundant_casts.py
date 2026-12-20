@@ -40,7 +40,7 @@ PAREN_FIXES = [
     (re.compile(r"(?<=[(,])( ?)\((" + SIMPLE + r")\)(?=\s*[,)])"), r"\1\2"),
     (re.compile(r"(?<== )\((" + SIMPLE + r")\)(?=;)"), r"\1"),
     (re.compile(r"(?<=return )\((" + SIMPLE + r")\)(?=;)"), r"\1"),
-    (re.compile(r"\(([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|->)[A-Za-z_][A-Za-z0-9_]*)*)\)(?=->)"), r"\1"),
+    (re.compile(r"(?<![A-Za-z0-9_\]])\(([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|->)[A-Za-z_][A-Za-z0-9_]*)*)\)(?=->)"), r"\1"),
     # `*(T*)&x` with x already a T leaves `*(&x)`
     (re.compile(r"\*\(&([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|->)[A-Za-z_][A-Za-z0-9_]*)*)\)"), r"\1"),
 ]
@@ -63,7 +63,7 @@ def run_tidy(tu: str, outdir: str) -> str:
     return y
 
 
-def collect(yamls: list[str], exclude: re.Pattern | None):
+def collect(yamls: list[str], exclude: re.Pattern | None, scalar_too: bool = False):
     edits: dict[str, set] = {}
     scalar = 0
     for y in yamls:
@@ -77,7 +77,8 @@ def collect(yamls: list[str], exclude: re.Pattern | None):
                 continue
             if not t.group(1).rstrip().endswith("*"):
                 scalar += 1
-                continue
+                if not scalar_too or t.group(1) == "T":
+                    continue
             reps = []
             for rep in m.get("Replacements", []):
                 rel = os.path.relpath(os.path.join(ROOT, rep["FilePath"]), ROOT)
@@ -133,6 +134,8 @@ def main() -> int:
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--exclude", help="regex on repo-relative paths never to edit")
+    ap.add_argument("--scalar", action="store_true",
+                    help="also remove scalar identity casts (can change codegen: gate per file and revert losers)")
     ap.add_argument("-j", type=int, default=10)
     a = ap.parse_args()
     tus = tus_for(a.paths)
@@ -142,7 +145,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         with ThreadPoolExecutor(a.j) as ex:
             yamls = list(ex.map(lambda tu: run_tidy(tu, td), tus))
-        edits, scalar = collect(yamls, re.compile(a.exclude) if a.exclude else None)
+        edits, scalar = collect(yamls, re.compile(a.exclude) if a.exclude else None, a.scalar)
         total = apply(edits, a.dry)
     print(f"{'would remove' if a.dry else 'removed'} {total} pointer identity cast(s) in {len(tus)} TU(s); "
           f"{scalar} scalar identity cast(s) left alone")

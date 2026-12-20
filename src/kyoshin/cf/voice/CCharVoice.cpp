@@ -71,7 +71,7 @@ extern "C" void attachOwner(cf::CCharVoice* voice, cf::CfObjectModel* owner)
         float px;
         u32   posType;
         float pz;
-        Tok_Unpack((u32)owner->mTarget70,
+        Tok_Unpack(owner->mTarget70,
                       (u32*)&pz, &posType, (u32*)&px, (u32*)&py);
 
         if (posType == 8) posType = 3;

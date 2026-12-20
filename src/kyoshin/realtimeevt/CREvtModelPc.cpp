@@ -464,7 +464,7 @@ void CREvtModelPc::checkLoaded() {
 
 void CREvtModelPc::updatePos() {
     if (mModel != 0) {
-        simRefreshFlag8(mModel, (int)EvtSeqGetCounter100());
+        simRefreshFlag8(mModel, EvtSeqGetCounter100());
     }
 
     if (mFlags & 0x800) {

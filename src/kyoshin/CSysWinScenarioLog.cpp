@@ -268,7 +268,7 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     u16 count = (u16)Bdat_GetMaxRow_B1EC(sSysWinScenarioLogBdat);
     int i = 1;
     while ((u16)i <= count) {
-        if ((u16)BdatGetU16Direct(sSysWinScenarioLogBdat, "flag",
+        if (BdatGetU16Direct(sSysWinScenarioLogBdat, "flag",
                                (u16)i) >= maxId) {
             chosen = i;
             break;
@@ -285,7 +285,7 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                           ? "fileID_2"
                           : "fileID_1";
-    u16 msgId = (u16)BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
+    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
     tex = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
     void* mat = mgr->GetResource(0x74696d67, (const char*)tex, 0);

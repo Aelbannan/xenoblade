@@ -77,7 +77,7 @@ static inline u32 scenarioBump(u32 id) {
 }
 
 static inline void scenarioClose(u32 id) {
-    bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+    bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
     if (!booting && isSceneActive()) {
         cf::CfGameManager::queueEventId(id);
     }
@@ -116,7 +116,7 @@ extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount)
 }
 
 extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id) {
-    bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+    bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
     if (!booting && gNandTeardownFlag == 0) {
         cf::CfGameManager::queueEventId(id);
     }
@@ -141,7 +141,7 @@ void SysWinLog_PollBattleEnd() {
         }
         if (count <= 0) {
             if (sSysWinLogSequenceShown == 0) {
-                bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+                bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
                 if (!booting && isSceneActive()) {
                     cf::CfGameManager::queueEventId(0xC);
                 }
@@ -159,7 +159,7 @@ void SysWinLog_PollBattleEnd() {
                 inRange = false;
             }
             if (inRange) {
-                bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+                bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
                 if (!booting && isSceneActive()) {
                     cf::CfGameManager::queueEventId(0x3B);
                 }
@@ -185,7 +185,7 @@ void SysWinLog_PollBattleStart() {
     s32 partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
     if (partyCount > 0) {
         if (sSysWinLogSequenceGate != 0) {
-            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+            bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
             if (!booting && isSceneActive()) {
                 cf::CfGameManager::queueEventId(0x3A);
             }
@@ -490,7 +490,7 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
     }
 
     if (gmGlobalFlag42 != 0x16) {
-        if ((u32)(dev - 1) <= 1) {
+        if ((dev - 1) <= 1) {
             u32 vd = scenarioBump(0xD);
             if (vd >= 0x1E) {
                 scenarioClose(0xD);
@@ -721,7 +721,7 @@ void SysWinLog_TickCounter0B(void* flagObj) {
     if ((owner->unk64 & 0x2) != 0) {
         u32 n = scenarioBump(0xB);
         if (n >= 0x64) {
-            bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+            bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
             if (!booting && gNandTeardownFlag == 0) {
                 cf::CfGameManager::queueEventId(0xB);
             }
@@ -735,19 +735,19 @@ void SysWinLog_TickCounter2C(s32 value) {
     }
     u32 seq = scenarioBump(0x2C);
     if (seq >= 0x1) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x2C);
         }
     }
     if (seq >= 0x32) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x2D);
         }
     }
     if (seq >= 0xC8) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x2E);
         }
@@ -764,19 +764,19 @@ void SysWinLog_TickCounter2C(s32 value) {
 void SysWinLog_TickCounter23() {
     u32 n = scenarioBump(0x23);
     if (n >= 0xA) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x23);
         }
     }
     if (n >= 0x64) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x24);
         }
     }
     if (n >= 0x1F4) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x25);
         }
@@ -787,19 +787,19 @@ void SysWinLog_TickCounter23() {
 void SysWinLog_TickCounter29() {
     u32 n = scenarioBump(0x29);
     if (n >= 0x1) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x29);
         }
     }
     if (n >= 0x64) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x2A);
         }
     }
     if (n >= 0x3E8) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x2B);
         }
@@ -813,19 +813,19 @@ void SysWinLog_TickCounter29() {
 void SysWinLog_TickCounter5A() {
     u32 n = scenarioBump(0x5A);
     if (n >= 0x1) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x5A);
         }
     }
     if (n >= 0x12C) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x5B);
         }
     }
     if (n >= 0x7D0) {
-        bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
+        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
             cf::CfGameManager::queueEventId(0x5C);
         }

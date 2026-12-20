@@ -44,7 +44,7 @@ void CErrorWii::removeCallback(IErrorWii* pError){
     for(int i = 0; i < spInstance->mCallbackList.size(); i++){
         if(spInstance->mCallbackList[i] == pError){
             //Shift all elements that come after left by 1 to remove the entry
-            while(index < (int)spInstance->mCallbackList.mCount - 1){
+            while(index < spInstance->mCallbackList.mCount - 1){
                 IErrorWii** entry = &spInstance->mCallbackList[index++];
                 entry[0] = entry[1];
             }

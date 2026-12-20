@@ -360,7 +360,7 @@ bool CDeviceFileCri::beginRead() {
     if (layout->mLength != 0) {
         readSize = layout->mLength;
     }
-    if ((u32)(readSize + layout->field_0x38) > (u32)fileSize) {
+    if ((readSize + layout->field_0x38) > (u32)fileSize) {
         readSize -= (readSize + layout->field_0x38) - fileSize;
     }
 

@@ -255,7 +255,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
                                                     m1C);
         m2C = h;
-        SndSlotRef* slot = CfSoundMan_TouchSlotById((u16)h);
+        SndSlotRef* slot = CfSoundMan_TouchSlotById(h);
         if (slot != NULL && slot->mSound != NULL) {
             slot->mSound->SetPlayerPriority(0x50);
         }
@@ -618,9 +618,9 @@ void CtrlWork::tick() {
                 tc92.v = Bdat_ReadCell_B434(tbl, "pos_eflg2", colH[0], idx);
                 u16 hiD = tc92.h[0];
                 int ok = 0;
-                if ((u16)counter >= loA && (u16)counter <= hiB && hiB != 0) {
+                if (counter >= loA && counter <= hiB && hiB != 0) {
                     ok = 1;
-                } else if ((u16)counter >= loC && (u16)counter <= hiD &&
+                } else if (counter >= loC && counter <= hiD &&
                            hiD != 0) {
                     ok = 1;
                 }

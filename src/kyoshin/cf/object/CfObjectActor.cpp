@@ -184,8 +184,8 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                     if (f <= 0.0f) {
                         ep->field_0x14 -= -f;
                         BtlDmg_FilterNotifyDamage(field_0x74, 3, 0x10);
-                        if ((s16)ep->field_0x14 <= 0) {
-                            f = (float)(s16)ep->field_0x14;
+                        if (ep->field_0x14 <= 0) {
+                            f = (float)ep->field_0x14;
                             CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
                             if (0.0f == f) return;
                         } else {
@@ -226,7 +226,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 f = 1.0f;
                 if (ep->field_0x10 != 0) {
-                    f = (float)(s32)ep->field_0x10 * (this->CActorParam_getDamageScale() / 100.0f);
+                    f = (float)ep->field_0x10 * (this->CActorParam_getDamageScale() / 100.0f);
                 }
                 if (this->CActorParam_getHp() < f) {
                     this->CActorParam_setHp(f);
@@ -260,7 +260,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
-                    f = lbl_eu_80667764 * ((float)(s32)ep->field_0x10 * g);
+                    f = lbl_eu_80667764 * ((float)ep->field_0x10 * g);
                     cf::CBattleManager::getInstance();
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
@@ -275,7 +275,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
-                    f = lbl_eu_80667764 * ((float)(s32)ep->field_0x10 * g);
+                    f = lbl_eu_80667764 * ((float)ep->field_0x10 * g);
                     cf::CBattleManager::getInstance();
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);

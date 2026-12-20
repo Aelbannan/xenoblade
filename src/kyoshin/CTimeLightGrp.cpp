@@ -72,7 +72,7 @@ extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayou
     // Allocate and initialise node array
     base->mList = (_reslist_node<CVirtualLightObjPtr>*)
         mtl::MemManager::allocate_array(
-            0x180, (u32)parent->getAllocHandle());
+            0x180, parent->getAllocHandle());
 
     for (i = 0; i < 32; i++) {
         base->mList[i].mNext = nullptr;

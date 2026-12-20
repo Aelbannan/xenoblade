@@ -1628,7 +1628,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         } else if (unkB18) {
             cf::CfObjectActor* v = MapFx_ResolveOwner(findObjectById((int)unkB18));
             if (v && v->CActorParam_isBattleLocked() == 0)
-                holder.get()->appendObjectById((u32)unkB18);
+                holder.get()->appendObjectById(unkB18);
             else
                 unkB18 = 0;
         } else {
@@ -1664,7 +1664,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         } else if (unkB18) {
             cf::CfObjectActor* v = MapFx_ResolveOwner(findObjectById((int)unkB18));
             if (v && v->CActorParam_isBattleLocked() == 0)
-                holder.get()->appendObjectById((u32)unkB18);
+                holder.get()->appendObjectById(unkB18);
             else
                 unkB18 = 0;
         } else {
@@ -1893,7 +1893,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_25:
     case cf::CAIActionEntry::AI_ACTION_FILTER_26:
     case cf::CAIActionEntry::AI_ACTION_FILTER_27:
-        holder.get()->filterValueAtLeast(0, (f32)(s32)(op - 18) / 10.0f);
+        holder.get()->filterValueAtLeast(0, (f32)(op - 18) / 10.0f);
         break;
 
     case cf::CAIActionEntry::AI_ACTION_FILTER_28:
@@ -1905,7 +1905,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_34:
     case cf::CAIActionEntry::AI_ACTION_FILTER_35:
     case cf::CAIActionEntry::AI_ACTION_FILTER_36:
-        holder.get()->filterValueBelow(0, (f32)(s32)(op - 27) / 10.0f);
+        holder.get()->filterValueBelow(0, (f32)(op - 27) / 10.0f);
         holder.get()->filterActorStatus(0x1C, 2);
         break;
 
@@ -1922,7 +1922,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_44:
     case cf::CAIActionEntry::AI_ACTION_FILTER_45:
     case cf::CAIActionEntry::AI_ACTION_FILTER_46:
-        holder.get()->filterValue2AtLeast(0, (f32)(s32)(op - 37) / 10.0f);
+        holder.get()->filterValue2AtLeast(0, (f32)(op - 37) / 10.0f);
         break;
 
     case cf::CAIActionEntry::AI_ACTION_FILTER_47:
@@ -1934,7 +1934,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_53:
     case cf::CAIActionEntry::AI_ACTION_FILTER_54:
     case cf::CAIActionEntry::AI_ACTION_FILTER_55:
-        holder.get()->filterValue2Below(0, (f32)(s32)(op - 46) / 10.0f);
+        holder.get()->filterValue2Below(0, (f32)(op - 46) / 10.0f);
         break;
 
     case cf::CAIActionEntry::AI_ACTION_FILTER_56:
@@ -2277,8 +2277,8 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_169:
     case cf::CAIActionEntry::AI_ACTION_FILTER_170:
     case cf::CAIActionEntry::AI_ACTION_FILTER_171: {
-        if (findObjB28ById((s32)op - 163) != 0) {
-            cf::CfObjectActor* actor = (cf::CfObjectActor*)findObjB28ById((s32)(op - 163));
+        if (findObjB28ById(op - 163) != 0) {
+            cf::CfObjectActor* actor = (cf::CfObjectActor*)findObjB28ById((op - 163));
             holder.get()->filterNotTargeting(actor->getTargetId(), 0);
         } else {
             aiListClear(holder.get());

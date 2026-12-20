@@ -46,12 +46,12 @@ int CmText_DecodeSjisChar(const char* str, int* type, int* len) {
             return ((unsigned char)str[0] << 8) | (unsigned char)str[1];
         }
     }
-    if ((unsigned char)c == (unsigned char)'\n') {
+    if (c == (unsigned char)'\n') {
         *len = 1;
         *type = 3;
         return '\n';
     }
-    if ((unsigned char)c == (unsigned char)'\r' && (unsigned char)str[1] == (unsigned char)'\n') {
+    if (c == (unsigned char)'\r' && (unsigned char)str[1] == (unsigned char)'\n') {
         *len = 2;
         *type = 3;
         return '\n';

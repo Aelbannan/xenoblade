@@ -400,7 +400,7 @@ void closeQuestWindow(QuestWinObj* self) {
                 (i == 4 && obj->getCurrentRowKey() != 0)) {
                 int v = 0x64;
                 IdTable_ApplyBonusPercent(&obj->mStatusTable, 0x89, v);
-                obj->applyArtsRankUp(ml::math::round((f32)(u32)(self->mRewardExp * v) * 0.01f), 0, 0);
+                obj->applyArtsRankUp(ml::math::round((f32)(self->mRewardExp * v) * 0.01f), 0, 0);
             }
         }
     }

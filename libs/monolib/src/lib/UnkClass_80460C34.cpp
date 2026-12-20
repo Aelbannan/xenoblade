@@ -38,7 +38,7 @@ int ZlibInflateInit2(
         return Z_VERSION_ERROR;
     if (strm == 0) return Z_STREAM_ERROR;
     strm->msg = 0;
-    state = (z_inflate_state*)((z_alloc_func)strm->zalloc)(
+    state = (z_inflate_state*)(strm->zalloc)(
         strm->opaque, 1, sizeof(z_inflate_state));
     if (state == 0) return Z_MEM_ERROR;
     strm->state = state;
@@ -50,7 +50,7 @@ int ZlibInflateInit2(
 
     }
     if ((z_uint)(windowBits - 8) > 7U) {
-        ((z_free_func)strm->zfree)(strm->opaque, state);
+        (strm->zfree)(strm->opaque, state);
         strm->state = 0;
         return Z_STREAM_ERROR;
     }
@@ -76,7 +76,7 @@ int updatewindow(z_stream* strm, z_uint out) { // name-guess: zlib 1.2.3
 
     state = strm->state;
     if (state->window == 0) {
-        state->window = (z_uchar*)((z_alloc_func)strm->zalloc)(
+        state->window = (z_uchar*)(strm->zalloc)(
             strm->opaque, 1U << state->wbits, sizeof(z_uchar));
         if (state->window == 0) return 1;
     }
@@ -117,8 +117,8 @@ int inflateEnd(z_stream* strm) {
     if (strm == 0 || strm->state == 0 || strm->zfree == 0)
         return Z_STREAM_ERROR;
     if (strm->state->window != 0)
-        ((z_free_func)strm->zfree)(strm->opaque, strm->state->window);
-    ((z_free_func)strm->zfree)(strm->opaque, strm->state);
+        (strm->zfree)(strm->opaque, strm->state->window);
+    (strm->zfree)(strm->opaque, strm->state);
     strm->state = 0;
     return Z_OK;
 }
@@ -274,7 +274,7 @@ int inflate_table( // name-guess: zlib 1.2.3
                 drop = root;
             next += min;
             curr = len - drop;
-            left = (int)(1 << curr);
+            left = (1 << curr);
             while (curr + drop < max) {
                 left -= count[curr + drop];
                 if (left <= 0) break;

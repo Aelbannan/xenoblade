@@ -130,13 +130,13 @@ void cf::CREvtEffect::refreshChrAnim() {
     // Distinct result locals per anim group: each dies after its Get*
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
-        scnImN4AnimFn(model, eff, (f32)(int)EvtSeqGetCounter100());
+        scnImN4AnimFn(model, eff, (f32)EvtSeqGetCounter100());
     resultEff->GetTranslate((nw4r::math::VEC3*)mAnm2Translate);
     resultEff->GetRotateDeg((nw4r::math::VEC3*)mAnm2Rotate);
     resultEff->GetScale((nw4r::math::VEC3*)mAnm2Scale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
-        scnImN4AnimFn(model, effAtr, (f32)(int)EvtSeqGetCounter100());
+        scnImN4AnimFn(model, effAtr, (f32)EvtSeqGetCounter100());
     resultAtr->GetTranslate((nw4r::math::VEC3*)mAnm1Translate);
     resultAtr->GetRotateDeg((nw4r::math::VEC3*)mAnm1Rotate);
     resultAtr->GetScale((nw4r::math::VEC3*)mAnm1Scale);
@@ -161,7 +161,7 @@ void cf::CREvtEffect::refreshChrAnim() {
 
     // "effTgt" animation -> mAnm3Translate
     nw4r::g3d::ChrAnmResult* resultTgt =
-        scnImN4AnimFn(model, effTgt, (f32)(int)EvtSeqGetCounter100());
+        scnImN4AnimFn(model, effTgt, (f32)EvtSeqGetCounter100());
     resultTgt->GetTranslate((nw4r::math::VEC3*)mAnm3Translate);
 
     // Refresh the spawned effects when the translate.y threshold is crossed

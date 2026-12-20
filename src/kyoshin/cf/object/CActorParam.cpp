@@ -118,16 +118,16 @@ void advanceItemTimer(CfMapItem* self, f32 delta) {
             (int)(self->field_10_f * (f32)(u32)self->data[self->field_02]) / 2) {
             stepItemNotch(self, -2);
             u32 b = self->data[self->field_02];
-            if (self->field_00 < (int)(self->field_10_f * (f32)(u32)b) / 2) {
-                self->field_00 = (int)(self->field_10_f * (f32)(u32)b) / 2;
+            if (self->field_00 < (int)(self->field_10_f * (f32)b) / 2) {
+                self->field_00 = (int)(self->field_10_f * (f32)b) / 2;
             }
         } else {
             if (self->field_00 <
                 (int)(self->field_10_f * (f32)(u32)self->data[self->field_02]) / 2) {
                 stepItemNotch(self, 4);
                 u32 b = self->data[self->field_02];
-                if (self->field_00 > (int)(self->field_10_f * (f32)(u32)b) / 2) {
-                    self->field_00 = (int)(self->field_10_f * (f32)(u32)b) / 2;
+                if (self->field_00 > (int)(self->field_10_f * (f32)b) / 2) {
+                    self->field_00 = (int)(self->field_10_f * (f32)b) / 2;
                 }
             }
         }
@@ -197,7 +197,7 @@ s16 stepItemNotch(CfMapItem* self, int delta) {
 // byte at +6 divided by 2.
 void initItemNotch(CfMapItem* self) {
     self->field_02 = 2;
-    f32 v = self->field_10_f * (f32)(u8)self->data[self->field_02];
+    f32 v = self->field_10_f * (f32)self->data[self->field_02];
     self->field_00 = (s16)((s32)v / 2);
 }
 
@@ -1952,7 +1952,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             if (this->CBattleState_isStatusActive(188)) {
                 cf::CBattleStateEntry* e =
                     (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(188);
-                float factor = (float)(100 - (s32)e->unk10) / 100.0f;
+                float factor = (float)(100 - e->unk10) / 100.0f;
                 float cur = this->unk3368;
                 if (cur != factor) {
                     this->unk3368 = factor;
@@ -2122,10 +2122,10 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xD, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
-                    float f0 = (float)(s16)this->unk17E4.field_2E;
+                    float f0 = (float)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
                     float g2 = (float)(u16)row->field_18;
-                    float g0 = (float)(s16)this->unk17E4.field_32;
+                    float g0 = (float)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x24, &sv)) {
@@ -2136,10 +2136,10 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xC, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
-                    float f0 = (float)(s16)this->unk17E4.field_2E;
+                    float f0 = (float)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
                     float g2 = (float)(u16)row->field_18;
-                    float g0 = (float)(s16)this->unk17E4.field_32;
+                    float g0 = (float)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
                 break;
@@ -2147,10 +2147,10 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
                 if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xB, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
-                    float f0 = (float)(s16)this->unk17E4.field_2E;
+                    float f0 = (float)this->unk17E4.field_2E;
                     this->unk17E4.field_2E = (s16)(int)(f2 * (f1 / scale) + f0);
                     float g2 = (float)(u16)row->field_18;
-                    float g0 = (float)(s16)this->unk17E4.field_32;
+                    float g0 = (float)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
                 break;
@@ -2278,8 +2278,8 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     else if (sum4 > 0x32) sum4 = 0x32;
     if (sum5 < -0x64) sum5 = -0x64;
     else if (sum5 > 0x64) sum5 = 0x64;
-    float f31 = f1 / ((float)(int)(sum4 + 100) / 100.0f);
-    float f30 = f1 / ((float)(int)(sum5 + 100) / 100.0f);
+    float f31 = f1 / ((float)(sum4 + 100) / 100.0f);
+    float f30 = f1 / ((float)(sum5 + 100) / 100.0f);
     float f29 = f31;
     float f28 = f30;
     if (this->CActorParam_getStatusTable() != NULL) {
@@ -2375,7 +2375,7 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
     float cur = 1.0f;
     float max = 0.0f;
     if (this->CBattleState_isStatusActive(0x98) != 0) {
-        cur = 1.0f + (float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0x98) + 0x10) / 100.0f;
+        cur = 1.0f + (float)(*(u32*)((u8*)this->CBattleState_findStatusEntry(0x98) + 0x10)) / 100.0f;
         max = 0.0f + (float)(u32)*(s16*)((u8*)this->CBattleState_findStatusEntry(0x98) + 0x14);
     }
     if (tgt->field_0x78 & 0x40000000) {
@@ -2385,7 +2385,7 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
                 cf::CfObjectActor* o2 = this->CBattleState_getOwner();
                 if (o2->unk8C_3 == 5) {
                     if (this->CBattleState_isStatusActive(0xC9) != 0) {
-                        cur = cur * (1.0f - (float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC9) + 0x10) / 100.0f);
+                        cur = cur * (1.0f - (float)(*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC9) + 0x10)) / 100.0f);
                     }
                 }
             }
@@ -2399,7 +2399,7 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
     } else {
         this->CActorParam_addArtsGauge((float)this->unk1629 * cur + max);
         if (this->CBattleState_isStatusActive(0xC8) != 0) {
-            this->CActorParam_addArtsGauge((float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC8) + 0x10));
+            this->CActorParam_addArtsGauge((float)(*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC8) + 0x10)));
         }
     }
 }
@@ -2453,7 +2453,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
 
     if (this->CBattleState_isStatusActive(0x121)) {
         cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x121);
-        this->CActorParam_addArtsGauge((float)(s32)e->unk10);
+        this->CActorParam_addArtsGauge((float)e->unk10);
     }
 
     if (this->CBattleState_isStatusActive(0x6)) {
@@ -3125,7 +3125,7 @@ void cf::CActorParam::CActorParam_raiseTensionValue(int val) {
 // (arg <= 0) cancels it for dead arts.
 s16 cf::CActorParam::CActorParam_UnkVirtualFunc155() { return (s16)this->unk3358; }
 void cf::CActorParam::CActorParam_resetTensionState(int arg) {
-    s16 orig = (s16)this->unk335A;
+    s16 orig = this->unk335A;
     if (arg < orig) {
         cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->CBattleState_getOwner());
         if (obj != NULL) {
@@ -3162,7 +3162,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
     }
     SysWinLog_TickCounter2C(arg);
     this->unk3358 = 0;
-    s16 clamped = (s16)this->unk335A;
+    s16 clamped = this->unk335A;
     u8* obj = (u8*)this->CBattleState_getOwner();
     if (obj != NULL) {
         CCharVoiceMan_EnqueueGaugeClampVoice((int)obj, clamped, orig);
@@ -3172,9 +3172,9 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
 // (s16)delta to the 0x335A status counter clamped to [0, 4], zeroes 0x3358,
 // then if the actor (Func2) exists forwards (actor, clamped, original) to
 // CCharVoiceMan_EnqueueGaugeClampVoice.
-int cf::CActorParam::CActorParam_getStatusCount() { return (s16)this->unk335A; }
+int cf::CActorParam::CActorParam_getStatusCount() { return this->unk335A; }
 void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
-    s16 cur = (s16)this->unk335A;
+    s16 cur = this->unk335A;
     s16 orig = *(const s16*)&this->unk335A;
     s16 sum = (s16)(cur + (s16)delta);
     this->unk335A = (u16)sum;
@@ -3185,7 +3185,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
     }
     SysWinLog_TickCounter2C(delta);
     this->unk3358 = 0;
-    s16 clamped = (s16)this->unk335A;
+    s16 clamped = this->unk335A;
     u8* obj = (u8*)this->CBattleState_getOwner();
     if (obj != NULL) {
         CCharVoiceMan_EnqueueGaugeClampVoice((int)obj, clamped, orig);
@@ -3206,7 +3206,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
             return;
         }
     }
-    s16 cur = (s16)this->unk335A;
+    s16 cur = this->unk335A;
     s16 orig = *(const s16*)&this->unk335A; // signed reload (retail lha at +0x335A)
     int raw = cur - (s16)arg;
     s16 sum = (s16)raw;
@@ -3219,7 +3219,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
     SysWinLog_TickCounter2C(arg);
     s16 idx = *(const s16*)&this->unk335A; // signed counter read (retail lha at +0xa8)
     this->unk3358 = (u16)(int)(this->unk3368 * (float)this->unk335C[idx]);
-    if ((s16)this->unk335A <= 0) {
+    if (this->unk335A <= 0) {
         if (this->CActorParam_getStatusTable() != NULL) {
             cf::CfObjectActor* o = this->CBattleState_getOwner();
             if (o->unk64 & 2) {
@@ -3247,7 +3247,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
             }
         }
     }
-    clamped = (s16)this->unk335A;
+    clamped = this->unk335A;
     u8* o = (u8*)this->CBattleState_getOwner();
     if (o != NULL) {
         CCharVoiceMan_EnqueueGaugeClampVoice((int)o, clamped, orig);

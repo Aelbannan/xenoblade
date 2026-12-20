@@ -422,7 +422,7 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                                 (u32)1, GX_FALSE, (u8)0);
 
                             if (entry->mAction == 0) {
-                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_tail(                                    (u32)entry->mAllocHandle, entry->mTexBufYSize, 0x20));
+                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_tail(                                    entry->mAllocHandle, entry->mTexBufYSize, 0x20));
                             } else if (entry->mAction == 3) {
                                 MemManager::setOptimalAlloc(true);
                                 entry->mTexBufY = static_cast<u8*>(MemManager::allocate_head(                                    entry->mAllocHandle2, entry->mTexBufYSize, 0x20));
@@ -456,7 +456,7 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                                 cw, ch, (u32)3, GX_FALSE, (u8)0);
 
                             if (entry->mAction == 0) {
-                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_tail(                                    (u32)entry->mAllocHandle, entry->mTexBufCbCrSize, 0x20));
+                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_tail(                                    entry->mAllocHandle, entry->mTexBufCbCrSize, 0x20));
                             } else if (entry->mAction == 3) {
                                 MemManager::setOptimalAlloc(true);
                                 entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_head(                                    entry->mAllocHandle2, entry->mTexBufCbCrSize, 0x20));

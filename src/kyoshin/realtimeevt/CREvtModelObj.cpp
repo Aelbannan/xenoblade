@@ -644,7 +644,7 @@ void CScnItemModel::vfunc78(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {
-        simRefreshFlag8(mModel, (int)EvtSeqGetCounter100());
+        simRefreshFlag8(mModel, EvtSeqGetCounter100());
     }
     checkRunGuard();
     scanPlayers();

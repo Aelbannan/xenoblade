@@ -905,7 +905,7 @@ range_221_607: {
 
     int idx = SearchThresholdIdx(off);
     const void* tableVal = gQuestBdatTables[idx];
-    u8 res = (u8)BdatGetU8Direct(tableVal, (char*)lbl_eu_805000A8 + 0x43, sQuestBdatRowOffset);
+    u8 res = BdatGetU8Direct(tableVal, (char*)lbl_eu_805000A8 + 0x43, sQuestBdatRowOffset);
     if (res == 2) {
         goto end;
     }
@@ -918,7 +918,7 @@ range_221_607: {
         u8 i = 0;
         goto id_check;
     id_body:
-        if ((u16)idTable.ids[i] == target) {
+        if (idTable.ids[i] == target) {
             incrementEventCounter(0xb9);
             goto end;
         }

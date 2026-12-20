@@ -312,10 +312,10 @@ void CMapSel::movePageUp() {
     u8 count = mCount;
     if (count >= 10) {
         mSelX -= 10;
-        if ((s8)mSelX < 0) {
+        if (mSelX < 0) {
             mSelY = mSelX + 9;
             mSelX = 0;
-            if ((s8)mSelY < 0) mSelY = 0;
+            if (mSelY < 0) mSelY = 0;
         }
     } else {
         mSelY = 0;
@@ -430,11 +430,11 @@ void CMapSel::refreshGridText() {
     char* base = lbl_eu_8050B4A8;
     for (u32 i = 0; i < 10; i++) {
         sprintf(buf, base + 0x1f, (u8)i + 1);
-        if ((s8)mSelX + (u8)i < mCount) {
-            u8 g = mGrid[(s8)mSelX + (u8)i];
+        if (mSelX + (u8)i < mCount) {
+            u8 g = mGrid[mSelX + (u8)i];
             char* res = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, base + 0x2b, g);
             LayoutSetTextBoxFmtValue(mLayout, buf, res, 0);
-            if ((s8)mSelY == (u8)i) {
+            if (mSelY == (u8)i) {
                 LayoutSetTextBoxFmtValue(mLayout, base + 0x30, res, 0);
                 char* res2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, base + 0x3a, g);
                 LayoutSetTextBoxFmtValue(mLayout, base + 0x46, res2, 0);
@@ -487,7 +487,7 @@ void CMapSel::loadSelectedMapResource() {
     }
     char buf[64];
     char* base = lbl_eu_8050B4A8;
-    u8 idx = mGrid[(s8)mSelX + (s8)mSelY];
+    u8 idx = mGrid[mSelX + mSelY];
     u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, base + 0x6e, idx);
     char* name = MakeTplNameSysFile(res);
     sprintf(buf, base + 0x79, name);

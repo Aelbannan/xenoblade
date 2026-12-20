@@ -187,7 +187,7 @@ int CfResBuffer::requestResourceLoad(u16 arg2, u32 arg3, u32*, u32) {
     if (CfRes_resolveSelfPacked(arg3, 5) != 0) {
         gmPauseFlags &= ~0x10000;
     } else {
-        pushBackwards(0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
+        pushBackwards(0x26, (u16)(arg2 + 1), arg3, 0, 0);
         result = 1;
     }
     return result;
@@ -346,11 +346,11 @@ void CfResBuffer::refreshMapAreaEvents() {
     CamEvtSearchStateVal(0);
     loadLayoutScales();
     if (gmGameFlags & 0x80000) {
-CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)4);
+CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 4);
         pushRec(0x1b, 0,
                       ((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 0, 0);
     } else {
-CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)5);
+CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), 5);
     }
     if (!(gmPauseFlags & 0x2000000)) {
         cf::CfScript_FlagSlot0();
@@ -364,18 +364,18 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
             // moments earlier); volatile keeps MWCC from CSE-eliminating the
             // second read (same pattern as CfResPcImpl_handleFileEventLoad).
             *(volatile u32*)&gmPauseFlags |= 0x2;
-        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
+        } else if (cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
                    gmGlobalFlag42 == 2 && gmGlobalFlag44 == 1 &&
                    CtrlRemote_TouchBitByArg(0x1e85) == 0) {
             gmPauseFlags |= 0x2;
-        } else if ((u32)cf::CfGameManager::getQueuedFileEventCount() == 0x53 &&
+        } else if (cf::CfGameManager::getQueuedFileEventCount() == 0x53 &&
                    gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1 &&
                    ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
             gmPauseFlags |= 0x2;
         }
         cf::CfResPcAreaEntry* entry = sMapAreaEventTable;
         for (u32 i = 0; i < 8; i++, entry++) {
-            if ((u32)cf::CfGameManager::getQueuedFileEventCount() == entry->field_00 &&
+            if (cf::CfGameManager::getQueuedFileEventCount() == entry->field_00 &&
                 entry->field_04 == gmGlobalFlag42 &&
                 entry->field_06 == gmGlobalFlag44 &&
                 ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {

@@ -225,11 +225,11 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         // Ternary keeps both format strings as immediate addi offsets
         // (retail preloads 0xe2 then overwrites with 0xd9 when nonzero).
-        u16 val = static_cast<u16>(BdatGetU16ByTableKey(
+        u16 val = BdatGetU16ByTableKey(
             "MNU_kyeassign",
             cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2"
                                                            : "fileID_1",
-            0x2b));
+            0x2b);
         char* mssg = MakeTplNameSysFile(val);
 
         // Look up the persistent shop message object by its 'timg' key.

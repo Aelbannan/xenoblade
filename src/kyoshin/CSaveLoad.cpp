@@ -510,10 +510,10 @@ void CSaveLoad::curUp() {
     
     // Underflow again: wrap to last row
     {
-        s32 maxRows = (s32)gSaveSlotCount;
+        s32 maxRows = gSaveSlotCount;
         if (maxRows >= 3) {
             mCursorRow = 2;
-            mScrollTop = (u16)((s32)gSaveSlotCount - 3);
+            mScrollTop = (u16)(gSaveSlotCount - 3);
         } else {
             u8 prev = (u8)(maxRows - 1);
             mCursorRow = prev;
@@ -559,7 +559,7 @@ void CSaveLoad::curDown() {
         if ((s8)f124 >= 3) {
             s16 row;
             mCursorRow = 2;
-            row = (s16)mScrollTop + 1;
+            row = mScrollTop + 1;
             mScrollTop = (u16)row;
             if (row > (gSaveSlotCount - 3)) {
                 mCursorRow = 0;
@@ -591,8 +591,8 @@ void CSaveLoad::pageUp() {
     if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
-    if ((s32)gSaveSlotCount >= 3) {
-        s16 sval = (s16)mScrollTop;
+    if (gSaveSlotCount >= 3) {
+        s16 sval = mScrollTop;
         s16 newVal = sval - 3;
         mScrollTop = (u16)newVal;
         if (newVal < 0) {
@@ -620,9 +620,9 @@ void CSaveLoad::pageDown() {
     if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
-    if ((s32)gSaveSlotCount >= 3) {
+    if (gSaveSlotCount >= 3) {
         // Advance row cursor by 3; clamp/wrap when past the last page
-        s16 newVal = (s16)mScrollTop + 3;
+        s16 newVal = mScrollTop + 3;
         mScrollTop = (u16)newVal;
         if ((int)newVal > gSaveSlotCount - 3) {
             // Wrapped past the final row: derive column and clamp to 2
@@ -1204,7 +1204,7 @@ void CSaveLoad::renderSlots() {
                     }
                     // Look up the award icon texture and attach it
                     char* iconName = MakeTplNameSysFile(
-                        (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", (u8)rec));
+                        BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", (u8)rec));
                     void* awardRes =
                         ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
                             ->GetResource(0x74696D67, iconName, 0);

@@ -1498,7 +1498,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
         // message chars live at msg+4+2*i (u16 buffer behind a header);
         // codes 0/3/4 end the page, the walk stops after 0x3ff chars
         while ((code = msg->buf[pos + 2]) != 0 && code != 3 && code != 4 &&
-               (int)((u16)pos - msg->field_810) < 0x3ff) {
+               (int)(pos - msg->field_810) < 0x3ff) {
             if (code == 6) {
                 // <6> name-list tag: hdr low byte = entry count; bit0 adds a
                 // padding half-slot. The next ceil(m/2) chars pack two count

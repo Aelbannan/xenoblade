@@ -177,12 +177,12 @@ void CTutorial::Tutorial_AdvanceState3To4() {
 // last page, else advance it clamped to bound-1, then refresh and play the
 // confirm sound.
 void CTutorial::Tutorial_NextPage() {
-    if ((s8)field_50 == (s8)field_51 - 1) {
+    if (field_50 == field_51 - 1) {
         field_52 = 1;
         return;
     }
     field_50 = field_50 + 1;
-    if ((s8)(u8)(field_50) >= (s8)field_51) {
+    if ((s8)(u8)(field_50) >= field_51) {
         field_50 = field_51 - 1;
     }
     Tutorial_RefreshPage();
@@ -269,7 +269,7 @@ void CTutorial::Tutorial_ReloadTutorialData() {
     field_44 = 1;
     field_50 = 0;
     field_51 =
-        (s8)(u8)BdatGetU8Direct((const void*)gTutorialBdatTable, (const char*)("page"), field_48);
+        (s8)BdatGetU8Direct((const void*)gTutorialBdatTable, (const char*)("page"), field_48);
     Tutorial_RefreshPage();
 }
 

@@ -166,7 +166,7 @@ bool CLibCri::wkStandbyLogin() {
         AIInit(nullptr);
         AXInit();
         MIXInit();
-        sOldAXCallback = AXRegisterCallback((void (*)(void))&CLibCri::handleAxCallback);
+        sOldAXCallback = AXRegisterCallback((&CLibCri::handleAxCallback));
         ADXT_Init();
 
         CREATE_WORKTHREAD(CLibCriMoviePlay, this);

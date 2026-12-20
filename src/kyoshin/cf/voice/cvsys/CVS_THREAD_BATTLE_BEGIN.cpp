@@ -63,7 +63,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
     if ((int)A->CActorParam_getActorLevel() <= (int)handle->CActorParam_getActorLevel() - 6)
         count = 0;
     else
-        count = (int)((int)A->CActorParam_getActorLevel() < (int)handle->CActorParam_getActorLevel() + 6 ? 1 : 2);
+        count = ((int)A->CActorParam_getActorLevel() < (int)handle->CActorParam_getActorLevel() + 6 ? 1 : 2);
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.

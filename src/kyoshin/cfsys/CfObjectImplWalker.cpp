@@ -620,7 +620,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
                     // Retail converts the sdata2 constant through
                     // __cvt_fp2unsigned for the fourth argument.
                     ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x65, 0,
-                                  (u32)__cvt_fp2unsigned(80.0f),
+                                  __cvt_fp2unsigned(80.0f),
                                   1.0f, 30.0f);
                 }
             }
@@ -912,9 +912,9 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
             // Column reads use the deref-of-storage idiom: binding the accessor
             // result to an address-taken u32 gives it a stack home, so the
             // first-byte test compiles to retail's stw/lbz round-trip.
-            u32 cKind = (u32)getBdatStringColumnValue(fp, "type", idx);
+            u32 cKind = getBdatStringColumnValue(fp, "type", idx);
             if (*(const u8*)&cKind == battleId) {
-                u32 cType = (u32)getBdatStringColumnValue(fp, "server", idx);
+                u32 cType = getBdatStringColumnValue(fp, "server", idx);
                 u16 v = mActor->unk8C_3;
                 if (v == 8) v = 3;
                 if (v == *(const u8*)&cType) {
@@ -955,13 +955,13 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
         // colors this counter freshly (r23) instead of extending the param.
         for (int row = 0; row < rowCount; row++) {
             int idx = row + 1;
-            u32 cKind = (u32)getBdatStringColumnValue(fp, "type", idx);
+            u32 cKind = getBdatStringColumnValue(fp, "type", idx);
             if (*(const u8*)&cKind == battleId) {
-                u32 cType = (u32)getBdatStringColumnValue(fp, "server", idx);
+                u32 cType = getBdatStringColumnValue(fp, "server", idx);
                 u16 v = mActor->unk8C_3;
                 if (v == 8) v = 3;
                 if (v == *(const u8*)&cType) {
-                    u32 cFight = (u32)getBdatStringColumnValue(fp, "receiver", idx);
+                    u32 cFight = getBdatStringColumnValue(fp, "receiver", idx);
                     if (*(const u8*)&cFight == t8c) {
                         // This column is indexed beyond byte 0, so it stays a
                         // real pointer in a register (no round-trip).
@@ -973,7 +973,7 @@ int cf::CfObjectImplWalker::stepBattleArts(u32 battleId, u32 slot) {
                             digit = (s8)pTime[0xa] + digit * 10 - '0';
                         }
                         mField390 = 0;
-                        u32 hit = (u32)CtrlRemote_TouchBitByArg(
+                        u32 hit = CtrlRemote_TouchBitByArg(
                             (u32)UIWin_PackHiLo(0x280016, digit + 1));
                         u32 rem = (u32)rand();
                         f32 rate = (f32)(s32)hit;
@@ -1123,7 +1123,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x220, 0);
-        for (u32 i = 0; i < (u32)holder.get()->mObjList.mCount; i++) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfWalkTalkSrc* talk =
                 (cf::CfWalkTalkSrc*)func_800BBC0C(
                     findObjectById(holder.get()->getObjectIdAt(i)));
@@ -1164,7 +1164,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
             UIWin_CreateTalkWin(mgr->objectHandle, col, 1);
             // Retail converts the sdata2 constant through __cvt_fp2unsigned.
             ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x65, 0,
-                          (u32)__cvt_fp2unsigned(80.0f),
+                          __cvt_fp2unsigned(80.0f),
                           1.0f, 30.0f);
             mField388++;
         }
@@ -1184,7 +1184,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
                               mField38C),
                           1);
             ((cf::CfObjectMove*)mgr)->relaySubB0Slot54(0x66, 0,
-                          (u32)__cvt_fp2unsigned(80.0f),
+                          __cvt_fp2unsigned(80.0f),
                           1.0f, 30.0f);
             mField388++;
         } else {
@@ -1261,7 +1261,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     const u16 effA = 0x44;
     const u16 effB = 0x45;
     const u16 effC = 0x2;
-    for (u32 i = 0; i < (u32)holder.get()->mObjList.mCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
             holder.get()->getObjectAt((int)i));
         if (rec->CActorParam_getStatusTable() == 0) continue;
@@ -1284,7 +1284,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.unk0C = effA;
             spawn.unk10 = val10;
             spawn.unk20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
+            for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x20);
@@ -1298,7 +1298,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.unk0C = effB;
             spawn.unk10 = val10;
             spawn.unk20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
+            for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x21);
@@ -1310,7 +1310,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             spawn.unk0C = effC;
             spawn.unk10 = val10;
             spawn.unk20 = val8;
-            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
+            for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x33);
@@ -1318,7 +1318,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         }
         sub = rec->CActorParam_getStatusTable();
         if (IdTable_GetSum(sub, 0x36, &val10) != 0) {
-            for (u32 j = 0; j < (u32)holder.get()->mObjList.mCount; j++) {
+            for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = (cf::CfObjectActor*)MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 item->CActorParam_accumulateTension(val10);

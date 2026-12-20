@@ -1298,7 +1298,7 @@ void NandDispatchPendingEvent(void* manager) {
         }
         if (mgr->mPending.mCb != 0) {
             ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
-                mgr->mPending.mType, (u8)mgr->mPending.mSubtype, ok, result);
+                mgr->mPending.mType, mgr->mPending.mSubtype, ok, result);
         }
 
         if (type == 8 || type == 9 || type == 4 || type == 5 ||
@@ -1518,7 +1518,7 @@ void NandFlushEvts(void* manager) {
         NandResolveOp(mgr, type, &ok, &result);
         if (mgr->mPending.mCb != 0) {
             ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
-                mgr->mPending.mType, (u8)mgr->mPending.mSubtype, ok, result);
+                mgr->mPending.mType, mgr->mPending.mSubtype, ok, result);
         }
         mgr->mPending.mType = 0;
         mgr->mPending.mPayload = 0;

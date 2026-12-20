@@ -47,7 +47,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
-    if (static_cast<s16>(cf::CBattleManager::getInstance()->unk20C8.field_0) != 0) {
+    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
         // Battle is active: jump straight to playback.
         self->PlayThreadVoice();
         return;
@@ -92,7 +92,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
-    if (static_cast<s16>(cf::CBattleManager::getInstance()->unk20C8.field_0) != 0) {
+    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
         self->PlayThreadVoice();
         return;
     }

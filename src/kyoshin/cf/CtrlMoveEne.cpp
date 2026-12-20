@@ -1654,7 +1654,7 @@ d51c_97c:
     if ((mStateFlags & 0x80u) != 0) {
         if ((mStateFlags & 0x100u) != 0) {
             s16 t = (s16)(mAnimDelayTimer - 1);
-            mAnimDelayTimer = (s16)t;
+            mAnimDelayTimer = t;
             if (t <= 0) {
                 mStateFlags &= ~0x180u;
                 if (f60 != 0) {
@@ -2542,7 +2542,7 @@ void cf::CtrlMoveEne::StepMoveList() {
     view->mStateFlags |= 0x10000000;
     if ((view->field_0x70 & 0x80u) != 0) {
         s16 t74 = (s16)(view->field_0x74 - 1);
-        view->field_0x74 = (s16)t74;
+        view->field_0x74 = t74;
         view->mFloatParam2 = 0.05000000074505806f;
         if (t74 <= 0) {
             view->field_0x70 &= ~0x80u;
@@ -2691,14 +2691,14 @@ void cf::CtrlMoveEne::StepMoveList() {
         view->mStepTimer = entry5->mWaitTime * 30;
         if ((view->field_0x70 & 1u) != 0) {
             s16 t5 = (s16)(view->mCurrMoveEntryIndex - 1);
-            view->mCurrMoveEntryIndex = (s16)t5;
+            view->mCurrMoveEntryIndex = t5;
             if (t5 < 0) {
                 view->mCurrMoveEntryIndex = 1;
                 view->field_0x70 &= ~1u;
             }
         } else {
             s16 t5 = (s16)(view->mCurrMoveEntryIndex + 1);
-            view->mCurrMoveEntryIndex = (s16)t5;
+            view->mCurrMoveEntryIndex = t5;
             if (t5 >= view->mListFlags) {
                 view->mCurrMoveEntryIndex = 0;
             }

@@ -318,7 +318,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
         if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
 
         const nw4r::math::VEC3* elems = (const nw4r::math::VEC3*)(
-            obj->field_0xC + (u32)view->field_0x4 * 0xC);
+            obj->field_0xC + view->field_0x4 * 0xC);
         f32 radiusSq = entry->field_0xC * entry->field_0xC;
         f32 f1v = entry->field_0x10;
         f32 f27v;

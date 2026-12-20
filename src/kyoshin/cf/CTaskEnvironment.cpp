@@ -174,14 +174,14 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
     // r3 across the call (retail stores the post-ctor r3 at the merge point).
     CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
-                                           (u32)self->mScene->getAllocHandle()));
+                                           self->mScene->getAllocHandle()));
     if (grpA != NULL) {
         grpA = __ct__CTimeLightGrp(grpA, self->mScene);
     }
     self->mUnkE0 = grpA;
 
     CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
-                                           (u32)self->mScene->getAllocHandle()));
+                                           self->mScene->getAllocHandle()));
     if (grpB != NULL) {
         grpB = __ct__CTimeLightGrp(grpB, self->mScene);
     }
@@ -783,7 +783,7 @@ void CTaskEnvironment::AdvanceClock(float delta) {
 // 1 (within 60 of the 0x41A boundary) or 2.
 u32 Env_RegionCode() {
     u32 x = (u32)(spTaskEnvironmentManager->field_0x6C + spTaskEnvironmentManager->field_0x68 * 60);
-    if ((u32)(x - 270) <= 779) {
+    if ((x - 270) <= 779) {
         return 0;
     }
     return ((x - 1050) <= 59) ? 1 : 2;

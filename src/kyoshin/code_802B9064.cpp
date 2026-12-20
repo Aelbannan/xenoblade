@@ -42,7 +42,7 @@ extern "C" bool BattleGaugeTierVoiceGate(BattleGauge* obj, f32 curVal, f32 prevV
     }
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (static_cast<s16>(bm->unk20C8.field_0) != 0) {
+    if (bm->unk20C8.field_0 != 0) {
         return false;
     }
 

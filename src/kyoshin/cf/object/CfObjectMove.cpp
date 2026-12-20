@@ -843,7 +843,7 @@ void cf::CfObjectMove::initAnimTarget() {
         // unless the busy bit is set.
         int top3 = this->mMode6C9.top3;
         startAnimSlot(reinterpret_cast<CActParamAnim*>(this->mTarget[0]), this->mField6C4,
-                      top3 != 0, (s8)this->mField6C8, 0);
+                      top3 != 0, this->mField6C8, 0);
         if ((this->unk64 & 0x8) == 0) {
             this->mField6C4 = 1;
             this->mField6C8 = -1;
@@ -977,7 +977,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
             }
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
-                u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
+                u32 anim = reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
                 (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), mField6D8, anim);
                 if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
@@ -1783,7 +1783,7 @@ namespace cf {
 void* cf::CfObjectMove::CfObjectMove_loadResourceById(u32 param) {
     bool cond = (this->mField6DC != 0 && this->mField6E0 != 0);
     if (cond) {
-        return cf::CfGameManager::createEffectForPlayer(param, (u32)this->mField6DC, (u32)this->mField6E0);
+        return cf::CfGameManager::createEffectForPlayer(param, (u32)this->mField6DC, this->mField6E0);
     }
     return 0;
 }

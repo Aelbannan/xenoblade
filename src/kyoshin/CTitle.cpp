@@ -508,7 +508,7 @@ void CTitle::teardown() {
 
 int CTitle::isLoadDone() {
     int r = 0;
-    if (field_0x1C != 0 && (s8)field_0x25 != -1) {
+    if (field_0x1C != 0 && field_0x25 != -1) {
         r = 1;
     }
     return r;

@@ -834,7 +834,7 @@ after_dispatch:
                     return;
                 }
 
-                if (slot->unk10 > (s32)arg->unk10) {
+                if (slot->unk10 > arg->unk10) {
                     if (!(slot->unk20 <= arg->unk20))
                         return;
                 }
@@ -1669,7 +1669,7 @@ case133_138:
 
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((u32)(id - 0x139) == (u32)(u.b - 4)) {
+            if ((id - 0x139) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;
@@ -1829,7 +1829,7 @@ case139_13E:
         if (kind == 0) {
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((u32)(id - 0x139) == (u32)(u.b - 4)) {
+            if ((id - 0x139) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;
@@ -1989,7 +1989,7 @@ case13F_144:
         if (kind == 1) {
             u.w = getBdatStringColumnValue(
                 ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((u32)(id - 0x13f) == (u32)(u.b - 4)) {
+            if ((id - 0x13f) == (u32)(u.b - 4)) {
                 bitPos = i & 0x1F;
                 if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
                     return 1;

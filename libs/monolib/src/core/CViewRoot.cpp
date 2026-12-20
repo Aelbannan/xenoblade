@@ -339,11 +339,11 @@ void CViewRoot::popScissorRects() {
 
     // Ring-slot addresses of the newest entry in each pool.
     sum0 = *(u32*)&root->mPool0.mList + root->mPool0.mUsed;
-    slot0 = (sum0 - 1) % (s32)root->mPool0.mCapacity;
+    slot0 = (sum0 - 1) % root->mPool0.mCapacity;
     sum1 = *(u32*)&root->mPool1.mList + root->mPool1.mUsed;
-    slot1 = (sum1 - 1) % (s32)root->mPool1.mCapacity;
+    slot1 = (sum1 - 1) % root->mPool1.mCapacity;
     sum2 = *(u32*)&root->mPool2.mList + root->mPool2.mUsed;
-    slot2 = (sum2 - 1) % (s32)root->mPool2.mCapacity;
+    slot2 = (sum2 - 1) % root->mPool2.mCapacity;
 
     cacheScissor__8CGXCacheFPvPvPv(
         CDeviceGX::getCacheInstance(),
@@ -372,11 +372,11 @@ void CViewRoot::updateViewRoot() {
     // Ring-slot addresses: (list + used - 1) % capacity * sizeof(Pair)
     // past each pool's node array start.
     sum0 = *(u32*)&root->mPool0.mList + root->mPool0.mUsed;
-    slot0 = (sum0 - 1) % (s32)root->mPool0.mCapacity;
+    slot0 = (sum0 - 1) % root->mPool0.mCapacity;
     sum1 = *(u32*)&root->mPool1.mList + root->mPool1.mUsed;
-    slot1 = (sum1 - 1) % (s32)root->mPool1.mCapacity;
+    slot1 = (sum1 - 1) % root->mPool1.mCapacity;
     sum2 = *(u32*)&root->mPool2.mList + root->mPool2.mUsed;
-    slot2 = (sum2 - 1) % (s32)root->mPool2.mCapacity;
+    slot2 = (sum2 - 1) % root->mPool2.mCapacity;
 
     cacheScissor__8CGXCacheFPvPvPv(
         CDeviceGX::getCacheInstance(),
@@ -921,9 +921,9 @@ bool CViewRoot::wkStandbyLogout() {
             // ((list + used - 1) % capacity), computed inline in the call.
             cacheScissor__8CGXCacheFPvPvPv(
                 CDeviceGX::getCacheInstance(),
-                &reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr)[(*(s32*)&root->mPool0.mList + (s32)root->mPool0.mUsed - 1) % (s32)root->mPool0.mCapacity],
-                &reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr)[(*(s32*)&root->mPool1.mList + (s32)root->mPool1.mUsed - 1) % (s32)root->mPool1.mCapacity],
-                &reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr)[(*(s32*)&root->mPool2.mList + (s32)root->mPool2.mUsed - 1) % (s32)root->mPool2.mCapacity]);
+                &reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr)[(*(s32*)&root->mPool0.mList + (s32)root->mPool0.mUsed - 1) % root->mPool0.mCapacity],
+                &reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr)[(*(s32*)&root->mPool1.mList + (s32)root->mPool1.mUsed - 1) % root->mPool1.mCapacity],
+                &reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr)[(*(s32*)&root->mPool2.mList + (s32)root->mPool2.mUsed - 1) % root->mPool2.mCapacity]);
         }
 
 wkStandbyLogout_base:

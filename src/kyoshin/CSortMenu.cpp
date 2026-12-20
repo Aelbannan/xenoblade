@@ -133,7 +133,7 @@ void CSortMenu::SetPos(const nw4r::math::VEC3* pos) {
 nw4r::math::VEC3 CSortMenu::GetCursorPos() {
     nw4r::math::VEC3 pos;
     char name[0x1c];
-    sprintf(name, "%s", sRowPaneNames[(s8)mCursor]);
+    sprintf(name, "%s", sRowPaneNames[mCursor]);
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     nw4r::lyt::Pane* paneProp = rootPane->FindPaneByName("nul_proportion", true);

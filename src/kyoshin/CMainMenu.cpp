@@ -1233,7 +1233,7 @@ void CMainMenu::refreshFlags() {
         d0 = 1;
     } else {
         BuildSlotItemLists(1);
-        d0 = (u8)code80135FDC_getByte_64077() < 2;
+        d0 = code80135FDC_getByte_64077() < 2;
     }
     menu->field_0xD0 = d0;
 

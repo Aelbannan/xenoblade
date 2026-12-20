@@ -235,7 +235,7 @@ void CPadManager::updatePadExtensions(){
 
 void CPad::setJoystickValues(CWpadStatus* pPadStatus){
     //Update joystick/trigger values
-    switch((u32)mPadType){
+    switch(mPadType){
         case PAD_TYPE_FS:
         case PAD_TYPE_6:
             //Nunchuck
@@ -284,7 +284,7 @@ void CPad::setAcceleration(CWpadStatus* pPadStatus){
     }
 
     //Update nunchuck acceleration values
-    switch((u32)mPadType){
+    switch(mPadType){
         case PAD_TYPE_FS:
         case PAD_TYPE_6:
             mNunchuckAccelData.mAcc.x = pPadStatus->ex_status.fs.acc.x;

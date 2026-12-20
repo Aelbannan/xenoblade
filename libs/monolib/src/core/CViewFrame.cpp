@@ -747,7 +747,7 @@ void CViewFrame_ComputeContentRect(
 // stored type straight to the shared detach helper.
 void CViewFrame::detachRenderWork(CWorkThread* pThread) {
     if ((int)unk38 == 8) {
-        updateViewFrameRect((int)hitTestFrame(pThread));
+        updateViewFrameRect(hitTestFrame(pThread));
     } else {
         updateViewFrameRect((int)unk38);
     }

@@ -409,7 +409,7 @@ int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
 
     int result = 0;
     if (iterA == 2) {
-        if (iterB == 6 && (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x91u) {
+        if (iterB == 6 && cf::CfGameManager::getQueuedFileEventCount() < 0x91u) {
             result = 1;
         }
     }
@@ -463,7 +463,7 @@ int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
 
     int result = 0;
-    if (iterA == 1 && iterB == 3 && (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
+    if (iterA == 1 && iterB == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
         result = 1;
     }
     return result;
@@ -498,7 +498,7 @@ int HpVoice_CheckHpBase(cf::CfObjectActor* handle) {
     }
 
     int result = 0;
-    if (iter == 3 && (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
+    if (iter == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
         result = 1;
     }
     return result;
@@ -551,7 +551,7 @@ int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
 
     int result = 0;
-    if (iterA == 7 && iterB == 1 && (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x85u) {
+    if (iterA == 7 && iterB == 1 && cf::CfGameManager::getQueuedFileEventCount() < 0x85u) {
         result = 1;
     }
     return result;
@@ -617,5 +617,5 @@ int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
 // Returns whether the cf sequence counter is below the battle-end shutdown
 // threshold (0x94) (MWCC emits the branchless cntlzw/shift unsigned compare).
 int HpVoice_SeqBelow94() {
-    return (u32)cf::CfGameManager::getQueuedFileEventCount() < 0x94;
+    return cf::CfGameManager::getQueuedFileEventCount() < 0x94;
 }

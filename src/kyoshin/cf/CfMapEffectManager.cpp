@@ -344,7 +344,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
                     u32 wa7 = getBdatStringColumnValue(bdat, "calc_frame", index);
                     flashArg = (float)(u16)wa7;
                 }
-                newObj->setChildScl__((float)(u16)flashCol, flashArg);
+                newObj->setChildScl__((float)flashCol, flashArg);
             }
         }
     }

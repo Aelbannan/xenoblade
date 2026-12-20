@@ -175,7 +175,7 @@ void CfCamEvent::frameDriver() {
     }
     follow = 0;
     flagByte = field_0x294;
-    if ((u32)mType >= 0x10 && (u32)mType <= 0x2B) {
+    if (mType >= 0x10 && mType <= 0x2B) {
         follow = 1;
     }
     evtFlags = gmGameFlags;

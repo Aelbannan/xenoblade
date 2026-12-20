@@ -171,7 +171,7 @@ CMiniMap::CMiniMap()
     self->mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
     self->mMarkerScale = (f32)BdatGetU8Direct((const void*)bdat, "minimap_rate", row) * 0.1f;
     self->mMarkerListTable = (char*)getFP("scmarkerlist");
-    self->mGimmickTable = (u32)getFP(sMiniMapLayoutNames[(u32)gCurFldMapRow - 1u]);
+    self->mGimmickTable = (u32)getFP(sMiniMapLayoutNames[gCurFldMapRow - 1u]);
 }
 
 // m834 then m824 destroyed in reverse construction order by their real members.
@@ -180,7 +180,7 @@ CMiniMap::~CMiniMap() {}
 inline CMMTableBlock::CMMTableBlock(const char* fmt) {
     spMiniMapBdat = 0;
     char buf[0x20];
-    sprintf(buf, fmt, sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
+    sprintf(buf, fmt, sMiniMapRowIds[gCurFldMapRow - 1u]);
     spMiniMapBdat = getFP(buf);
     MiniMapInitTable3x5((MiniMapTable*)this);
 }
@@ -550,12 +550,12 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
         {
             u16 row = (u16)CtrlRemote_TouchBitByArg(32);
             if (row != 0) {
-                if ((u8)BdatGetU8Direct((const void*)self->m24, "map", row) ==
+                if (BdatGetU8Direct((const void*)self->m24, "map", row) ==
                     (u8)gCurFldMapRow) {
                     clamp = 60.0f * self->m20;
                     zero = 0.0f;
                     type = BdatGetU8Direct((const void*)self->m24, "type", row);
-                    mapId = BdatGetU16Direct((void*)(u32)self->m24, "marker", row);
+                    mapId = BdatGetU16Direct((void*)self->m24, "marker", row);
                     if (mapId == 0) {
                         diff1.x = 0.0f;
                         name1[0] = 0;
@@ -1019,11 +1019,11 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     }
                     if (!found) continue;
                     for (u16 k = (u16)rowB;
-                         (s32)(u16)k < (s32)((u16)rowB + rowCount); k++) {
-                        if (BdatGetU16Direct(bdat2, "npc_id", (u16)k) !=
+                         (s32)k < (s32)((u16)rowB + rowCount); k++) {
+                        if (BdatGetU16Direct(bdat2, "npc_id", k) !=
                             o->unk8C_3)
                             continue;
-                        if (!CheckEntryConditions((const char*)bdat2, (u32)(u16)k)) continue;
+                        if (!CheckEntryConditions((const char*)bdat2, (u32)k)) continue;
                         {
                             ml::CVec3* otherPos = o->CfObject_getPosVector();
                             ml::CVec3* selfPos =
@@ -1615,7 +1615,7 @@ void CMenuMiniMap2::Init() {
         mMiniMap.m834.createRegion(
             handle, -0x8000, "MiniMap2_ObjM", 0);
 
-        sprintf(nameBuf, "menu/jp/mm%04d.arc", sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
+        sprintf(nameBuf, "menu/jp/mm%04d.arc", sMiniMapRowIds[gCurFldMapRow - 1u]);
         mMiniMap.mFileHandle = CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), nameBuf,
             (IWorkEvent*)&mMiniMap, 0, 0);
@@ -1628,7 +1628,7 @@ void CMenuMiniMap2::Init() {
         sub.mRow = 0;
         sub.mMode = 0;
         spMiniMapBdat = NULL;
-        sprintf(rowBuf, "minimaplist%04d", sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
+        sprintf(rowBuf, "minimaplist%04d", sMiniMapRowIds[gCurFldMapRow - 1u]);
         spMiniMapBdat = getFP(rowBuf);
         mMiniMap.mSub.mFileHandle = sub.mFileHandle;
         mMiniMap.mSub.mData = sub.mData;
@@ -1707,17 +1707,17 @@ void MiniMapUpdateSubobject(CMiniMap* map) {
             u8 gateC = BdatGetU8Direct((const void*)spMiniMapBdat,
                                          "val1", curBand);
             u8 newFlag;
-            if ((u16)unlockA != 0 && (u32)CtrlRemote_TouchBitByArg(0x20) >= (u16)unlockA) {
-                if ((u16)unlockB == 0) {
+            if (unlockA != 0 && CtrlRemote_TouchBitByArg(0x20) >= unlockA) {
+                if (unlockB == 0) {
                     newFlag = 1;
-                } else if ((u32)CtrlRemote_TouchBitByArg((u16)unlockB + 0x220) >= gateC) {
+                } else if (CtrlRemote_TouchBitByArg(unlockB + 0x220) >= gateC) {
                     newFlag = 2;
                 } else {
                     newFlag = 1;
                 }
-            } else if ((u16)unlockB == 0) {
+            } else if (unlockB == 0) {
                 newFlag = 0;
-            } else if ((u32)CtrlRemote_TouchBitByArg((u16)unlockB + 0x220) >= gateC) {
+            } else if (CtrlRemote_TouchBitByArg(unlockB + 0x220) >= gateC) {
                 newFlag = 1;
             } else {
                 newFlag = 0;
@@ -1798,7 +1798,7 @@ static inline void SyncClockHand(CMMClock& clock) {
     u16 b = 0;
     CfT_GetPlayClock(&a, &b);
     f32 frame = sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
-    f32 maxF = (f32)((u16)clock.mAnimTrans1->GetFrameSize());
+    f32 maxF = (f32)(clock.mAnimTrans1->GetFrameSize());
     if (frame > maxF) frame -= maxF;
     clock.mAnimTrans1->SetFrame(frame);
 }
@@ -2071,10 +2071,10 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
     f32 zero = 0.0f;
     u8 n = 0;
     for (u16 i = 1; i <= count; i++) {
-        if ((int)gCurFldMapRow != (int)(u8)BdatGetU8Direct((const void*)this->mBdatTable,
+        if ((int)gCurFldMapRow != (int)BdatGetU8Direct((const void*)this->mBdatTable,
                                    "mapID", i))
             continue;
-        if ((u8)BdatGetU8Direct((const void*)this->mBdatTable,
+        if (BdatGetU8Direct((const void*)this->mBdatTable,
                               "category", i) == 2)
             continue;
 
@@ -2263,14 +2263,14 @@ void CMMMapImg::MiniMapRequestMapImage() {
     // Unlock-gated resource variant: 2 needs both progress caps met,
     // 1 only the second, 0 neither.
     s32 mode;
-    if ((u16)va != 0 && CtrlRemote_TouchBitByArg(0x20) >= (u16)va) {
-        if ((u16)vb == 0 || CtrlRemote_TouchBitByArg((u16)vb + 0x220) < vc) {
+    if (va != 0 && CtrlRemote_TouchBitByArg(0x20) >= va) {
+        if (vb == 0 || CtrlRemote_TouchBitByArg(vb + 0x220) < vc) {
             mode = 1;
         } else {
             mode = 2;
         }
     } else {
-        if ((u16)vb != 0 && CtrlRemote_TouchBitByArg((u16)vb + 0x220) >= vc) {
+        if (vb != 0 && CtrlRemote_TouchBitByArg(vb + 0x220) >= vc) {
             mode = 1;
         } else {
             mode = 0;
@@ -2292,7 +2292,7 @@ void CMMMapImg::MiniMapRequestMapImage() {
 
     u16 nameId = BdatGetU16Direct(spMiniMapBdat, variant, this->mRow);
     ml::FixStr<128> path;
-    path.format("menu/jp/tpl/%s", MakeTplNameSysFile((u16)nameId));
+    path.format("menu/jp/tpl/%s", MakeTplNameSysFile(nameId));
 
     this->mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), path.mString,
@@ -2577,7 +2577,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
         if (view->mQuestValidFlags[i] == 0) {
             // Row inactive: hide the stale pane unless its resource is gone.
             u16 pid = BdatGetU16Direct((void*)view->mBdatTable, "relate_no", i + 1);
-            if ((u16)pid != 0 && CtrlRemote_TouchBitByArg((u16)pid + 0x220) == 0) kind = 0xa;
+            if (pid != 0 && CtrlRemote_TouchBitByArg(pid + 0x220) == 0) kind = 0xa;
         } else {
             if (clockPane == NULL) {
                 kind = 5;

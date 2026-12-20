@@ -34,7 +34,7 @@ void clearHelpList(cf::CHelpListHolder* holder) {
         // virtual calls block CSE), so each access re-indexes (r29/r30/r31
         // coloring with no extra saved reg).
         // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
-        bool isActive = CtrlRemote_TouchBitByArg((u32)((cf::CHelp*)holder->mItems[i])->mOwner) != 0;
+        bool isActive = CtrlRemote_TouchBitByArg(((cf::CHelp*)holder->mItems[i])->mOwner) != 0;
         if (!isActive) {
             if (((cf::CHelp*)holder->mItems[i])->isTriggered() != 0) {
                 ((cf::CHelp*)holder->mItems[i])->dispatchHelp();

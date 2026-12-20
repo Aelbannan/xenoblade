@@ -169,7 +169,7 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
 // base CfObjectMove implementation; larger ones forward a sub-object pointer
 // to cf::CfObjectImplPc::forwardVf0C.
 void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
-    if ((int)a < 0x2c) {
+    if (a < 0x2c) {
         // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
         // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
         CfObjectMove::CfObjectMove_attachEffectSlot(a, b, c, d, e);
@@ -440,12 +440,12 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
         CtrlObjectParam_GetCharEntry(f->field_0x3F28);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
-    u32 v1604 = f->field_0x1604 + (u32)arg1;
+    u32 v1604 = f->field_0x1604 + arg1;
     f->field_0x1604 = v1604;
     if (v1604 > 0x05F60000u - 0x1F01u) {
         f->field_0x1604 = 0x05F60000u - 0x1F01u;
     }
-    u32 v1608 = f->field_0x1608 + (u32)arg2;
+    u32 v1608 = f->field_0x1608 + arg2;
     f->field_0x1608 = v1608;
     if (v1608 > 0x05F60000u - 0x1F01u) {
         f->field_0x1608 = 0x05F60000u - 0x1F01u;
@@ -570,7 +570,7 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* obj, int flag) {
             float newGauge = gmScene->getFrameDelta() * sv +
                 ((CfObjectPcSubFields*)obj)->field_0x45C0;
             ((CfObjectPcSubFields*)obj)->field_0x45C0 = newGauge;
-            if (newGauge < (float)(int)((u8)vC * 30)) return 1;
+            if (newGauge < (float)((u8)vC * 30)) return 1;
             u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
             float dmg = 0.01f * ((float)(u8)vD * obj->CActorParam_getDamageScale());
             if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0xE9)) {

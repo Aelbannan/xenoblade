@@ -95,7 +95,7 @@ void CGame::setTaskManagerUpdateCount(u32 count) {
 // manager update loop mTaskManUpdateCount times per frame.
 // Scene requests arrive via external setters (mSceneReqId/mSceneReqId2).
 void CGame::wkUpdate() {
-    if ((s16)mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
+    if (mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
         if (unk1FC.size() == 0) {
             CTaskGame::getInstance()->setLoadingCaption(mSceneReqId, mSceneReqId2, nullptr, mSceneReqFlag);
         } else {
@@ -163,7 +163,7 @@ void CGame::setLetterbox(bool wide) {
     if (!wide) {
         // Letterbox: visible height = efbHeight - 2*mLetterboxBorder.
         // mLetterboxBorder is shifted left by 1 (= *2) to account for both top and bottom.
-        height = (s16)((u16)CDeviceVI::getRenderModeObj()->efbHeight
+        height = (s16)(CDeviceVI::getRenderModeObj()->efbHeight
             - ((u32)(u16)spInstance->mLetterboxBorder << 1));
         setViewRect(self->mView, 0, (s16)((u16)self->mLetterboxBorder - 1),
             CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
@@ -209,7 +209,7 @@ bool CGame::wkStandbyLogin() {
         setViewRect(mView, 0,
             (s16)((u16)mLetterboxBorder - 1),
             CDeviceVI::getRenderModeObj()->fbWidth,
-            (s16)((u16)CDeviceVI::getRenderModeObj()->efbHeight
+            (s16)(CDeviceVI::getRenderModeObj()->efbHeight
                 - ((u32)(u16)mLetterboxBorder << 1)));
     }
 

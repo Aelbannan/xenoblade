@@ -193,7 +193,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     this->CActorParam_setActorType(c10.b);
     c17.w = getBdatStringColumnValue(bdat, "named", this->unk8C_3);
     this->unk15F0 = (u32)c17.b;
-    u32 flags = this->unk3374 | (u32)getBdatStringColumnValue(bdat, "flag", this->unk8C_3);
+    u32 flags = this->unk3374 | getBdatStringColumnValue(bdat, "flag", this->unk8C_3);
     this->unk3374 = flags;
     // rlwinm bit 20 -> mask 0x00100000
     if (!(flags & 0x00100000)) {
@@ -294,9 +294,9 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         s32 sum = (s32)u0A.b + (s32)s2;
         // rlwinm bit 26 -> mask 0x20 picks between raw and scaled HP scaling
         if (u129.b & 0x20) {
-            this->CActorParam_propagateScale((f32)(s32)sum);
+            this->CActorParam_propagateScale((f32)sum);
         } else {
-            this->CActorParam_propagateScale(0.1f * (f32)(s32)sum);
+            this->CActorParam_propagateScale(0.1f * (f32)sum);
         }
         g->field_00 = g->field_00 + (u32)sn;
         g->field_04 = (f32)sn * (f32)u102.h + g->field_04;
@@ -322,8 +322,8 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     base13F.w = getBdatStringColumnValue(bdat, "exp", this->unk8C_3);
     s32 base = (s32)base13F.h + 10;
     // mulhwu 0xcccd/srwi 3 division: unsigned 32-bit domain throughout
-    this->unk1604 = (u32)((u32)w132.h * (u32)base) / 10;
-    this->unk1608 = (u32)((u32)w139.h * (u32)base) / 10;
+    this->unk1604 = ((u32)w132.h * (u32)base) / 10;
+    this->unk1608 = ((u32)w139.h * (u32)base) / 10;
     n1634.w = getBdatStringColumnValue(bdat, "spike_elem", this->unk8C_3);
     this->unk1634 = (u32)n1634.b;
     if (n1634.b != 0) {
@@ -676,7 +676,7 @@ bmCheck:
     if (bm2->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 =
         static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-    s16 idx = (s16)bm3->unk20C8.field_0;
+    s16 idx = bm3->unk20C8.field_0;
     if (idx != 0) return;
     // mode word is read SDA-indexed by the (always-zero) idx register
     u32 modeOff = (u32)*(u16*)((u8*)&gmGlobalFlag42 + idx) * 100;

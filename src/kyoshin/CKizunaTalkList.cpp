@@ -58,8 +58,8 @@ void TalkListEntryArray::Build() {
     u16 ccount = 0;
 
     // Pass A: collect IDs of characters that have a talk flag set.
-    for (u16 c = 1; (u32)(u16)c <= (u32)charCount; c++) {
-        if (CtrlRemote_TouchBitByArg((u32)((u16)c + 0x3440)) != 0)
+    for (u16 c = 1; (u32)c <= (u32)charCount; c++) {
+        if (CtrlRemote_TouchBitByArg((u32)(c + 0x3440)) != 0)
             collect[ccount++] = c;
     }
 
@@ -73,8 +73,8 @@ void TalkListEntryArray::Build() {
         if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = (u8)BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = (u8)BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
@@ -87,9 +87,9 @@ void TalkListEntryArray::Build() {
 
         u32 v1 = FindIcon(m1);
         u32 v2 = FindIcon(m2);
-        u8 x = (u8)BdatGetU8Direct((const void*)fp, "mapID", id);
+        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
         char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = (u8)BdatGetU8Direct((const void*)fp, "list", id);
+        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)1, (s16)n4, y);
         collect[k] = 0;
@@ -106,8 +106,8 @@ void TalkListEntryArray::Build() {
         if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = (u8)BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = (u8)BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
@@ -119,9 +119,9 @@ void TalkListEntryArray::Build() {
 
         u32 v1 = FindIcon(m1);
         u32 v2 = FindIcon(m2);
-        u8 x = (u8)BdatGetU8Direct((const void*)fp, "mapID", id);
+        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
         char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = (u8)BdatGetU8Direct((const void*)fp, "list", id);
+        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)2, (s16)n4, y);
         collect[k] = 0;
@@ -135,8 +135,8 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) != 0) continue;
 
-        u8 m1 = (u8)BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = (u8)BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
@@ -145,9 +145,9 @@ void TalkListEntryArray::Build() {
 
         u32 v1 = FindIcon(0);
         u32 v2 = FindIcon(0);
-        u8 x = (u8)BdatGetU8Direct((const void*)fp, "mapID", id);
+        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
         char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = (u8)BdatGetU8Direct((const void*)fp, "list", id);
+        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)3, (s16)-1, y);
         collect[k] = 0;
@@ -162,8 +162,8 @@ void TalkListEntryArray::Build() {
 
         char* name0 = BdatGetPtrDirect(fp, "title", id);
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = (u8)BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = (u8)BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x113) {
             if ((u32)m1 == 3) m1 = 8;
@@ -172,9 +172,9 @@ void TalkListEntryArray::Build() {
 
         u32 v1 = FindIcon(m1);
         u32 v2 = FindIcon(m2);
-        u8 x = (u8)BdatGetU8Direct((const void*)fp, "mapID", id);
+        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
         char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = (u8)BdatGetU8Direct((const void*)fp, "list", id);
+        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry((u32)name0, (u32)cond, v1, v2, (s8)0, (s16)n4, y);
         collect[k] = 0;

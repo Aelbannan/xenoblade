@@ -611,14 +611,14 @@ void cf::CTaskREvent::Term() {
 static inline void evtSubtitleSetup(cf::CTaskREvent* self) {
     u32* entry = reinterpret_cast<u32*>(
         sCTaskREventSubtitleTable + sCTaskREventSubtitleTable[0x130 + self->field_0x1D8] * 4);
-    double d0 = (double)(u32)entry[0];
+    double d0 = (double)entry[0];
     self->field_0x1EC = 0;
     self->field_0x1E8 = 0.0f;
     self->field_0x1EC = 1;
     self->field_0x1E4 = (f32)d0;
     if ((s32)entry[3] > 0) {
-        self->field_0x1E8 = (f32)(((double)(u32)entry[2] - (double)(u32)entry[3]) /
-                                  (double)(u32)entry[3]);
+        self->field_0x1E8 = (f32)(((double)entry[2] - (double)entry[3]) /
+                                  (double)entry[3]);
     }
 }
 

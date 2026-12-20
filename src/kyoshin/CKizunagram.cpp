@@ -284,8 +284,8 @@ void CKizunaLine::buildKizLineLayout() {
         nw4r::lyt::Pane* resB = rootP->FindPaneByName("face_icon", true);
         nw4r::math::VEC3 posB = resB->GetTranslate();
 
-        s16 vx = (s16)BdatGetS16Direct(mgr, "rlt_posX", id);
-        s16 vy = (s16)BdatGetS16Direct(mgr, "rlt_posY", id);
+        s16 vx = BdatGetS16Direct(mgr, "rlt_posX", id);
+        s16 vy = BdatGetS16Direct(mgr, "rlt_posY", id);
         nw4r::math::VEC3 delta;
         delta.x = (f32)vx;
         delta.y = (f32)vy;
@@ -318,8 +318,8 @@ void CKizunaLine::buildKizLineLayout() {
                 pic->SetName(picNameBuf);
 
                 // Position the picture from the same BDAT columns (z fixed).
-                s16 px = (s16)BdatGetS16Direct(mgr, "rlt_posX", id);
-                s16 py = (s16)BdatGetS16Direct(mgr, "rlt_posY", id);
+                s16 px = BdatGetS16Direct(mgr, "rlt_posX", id);
+                s16 py = BdatGetS16Direct(mgr, "rlt_posY", id);
                 nw4r::math::VEC3 picPos;
                 picPos.x = (f32)px;
                 picPos.y = (f32)py;
@@ -432,11 +432,11 @@ void CKizunaLine::buildKizLineLayout() {
         if ((s32)(u16)j > (s32)rowCount) {
             break;
         }
-        u32 rowProg = (u16)BdatGetU16Direct(mgr, "rlt_meet", (u16)j);
+        u32 rowProg = BdatGetU16Direct(mgr, "rlt_meet", (u16)j);
         if (rowProg != 0 && CtrlRemote_TouchBitByArg(rowProg + 0xa20) != 0) {
             char* nm = BdatGetPtrDirect(mgr, "rlt_face", (u16)j);
             if (strcmp(nm, "") != 0) {
-                u32 colv = (u16)BdatGetU16Direct(mgr, "rlt_lnd", (u16)j);
+                u32 colv = BdatGetU16Direct(mgr, "rlt_lnd", (u16)j);
                 u32 state =
                     MapValueToRank6(BdatGetU8ByTableKey("landmarklist", "mapID", colv));
                 sprintf(nameBuf, "pc_map%02d", (u8)state);
@@ -972,8 +972,8 @@ bool CKizunaLine::buildKizEntryPanes() {
                 char name[0x40];
                 sprintf(name, "%s", nameStr);
                 pic->SetName(name);
-                s16 px = (s16)BdatGetS16Direct(mgr, "rlt_posX", id);
-                s16 py = (s16)BdatGetS16Direct(mgr, "rlt_posY", id);
+                s16 px = BdatGetS16Direct(mgr, "rlt_posX", id);
+                s16 py = BdatGetS16Direct(mgr, "rlt_posY", id);
                 nw4r::math::VEC3 v;
                 v.x = (f32)px;
                 v.y = (f32)py;
@@ -1010,10 +1010,10 @@ bool CKizunaLine::revealKizEntries() {
 
     for (u32 i = 0; i < 0x10; i++) {
         u16 cnt = sKizRevealCursor;
-        if ((u32)(u16)cnt >= count) {
+        if ((u32)cnt >= count) {
             return true;
         }
-        u32 id = ((u16)cnt + 1) & 0xffff;
+        u32 id = (cnt + 1) & 0xffff;
         char* rowName = BdatGetPtrDirect(fp, "pain1", id);
         nw4r::lyt::Pane* pane =
             this->field0C->GetRootPane()->FindPaneByName(rowName, true);
@@ -1176,7 +1176,7 @@ u16 CKizunaLine::findKizByName(const char* name) {
     for (u16 id = 1; (u32)id <= count; id++) {
         if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", id),
                    name) == 0 &&
-            CtrlRemote_TouchBitByArg((u16)BdatGetU16Direct(mgr, "rlt_meet",
+            CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet",
                                                        id) + 0xa20) != 0) {
             return id;
         }

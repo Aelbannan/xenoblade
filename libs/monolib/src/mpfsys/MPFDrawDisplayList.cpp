@@ -1238,7 +1238,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                     probe->counter = 0;
                                 } else {
                                     probe->counter--;
-                                    shade = ((u8)probe->counter << 4) + (u8)probe->counter;
+                                    shade = (probe->counter << 4) + probe->counter;
                                     slot->field_0xe |= 8;
                                     goto emit;
                                 }
@@ -1269,7 +1269,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             // depth-shaded alpha from the ring distance.
                             if (probe->counter < 15) {
                                 probe->counter++;
-                                shade = ((u8)probe->counter << 4) + (u8)probe->counter;
+                                shade = (probe->counter << 4) + probe->counter;
                             } else {
                                 shade = 0xff;
                             }
@@ -1300,7 +1300,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                         probe->counter = 0;
                                     } else {
                                         probe->counter--;
-                                        shade = ((u8)probe->counter << 4) + (u8)probe->counter;
+                                        shade = (probe->counter << 4) + probe->counter;
                                         goto emit;
                                     }
                                 }
@@ -1458,7 +1458,7 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
         iz - (iz / spacing) * spacing == oz - (oz / spacing) * spacing) {
         MPFDrawNode* node = d->field_0x4;
         s16 next = g->field_0x2E12 + 1;
-        if ((u32)node->field_0x4 <= (u32)next) {
+        if (node->field_0x4 <= (u32)next) {
             next = 0;
         }
         g->field_0x2E12 = next;
@@ -1663,7 +1663,7 @@ failReset:
     {
         MPFDrawNode* node = d->field_0x4;
         s16 next = g->field_0x2E12 + 1;
-        if ((u32)node->field_0x4 <= (u32)next) {
+        if (node->field_0x4 <= (u32)next) {
             next = 0;
         }
         g->field_0x2E12 = next;
@@ -2241,7 +2241,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     for (i = 0; i < count; i++) {
         cellIdx = sMpfsysDrawState->field_0x2E12;
         doneMask = 0;
-        for (k = 0; k < (u32)d->field_0x4->field_0x4; k++) {
+        for (k = 0; k < d->field_0x4->field_0x4; k++) {
             // Cells outside the current round-robin slot are only touched in
             // multi-cell mode (mask bit alone).
             if (cellIdx == (s32)k || flagA != 0) {

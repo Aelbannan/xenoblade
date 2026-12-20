@@ -463,15 +463,15 @@ float sSkipTimerFrameOffset = 11.0f * (60.0f * sSkipTimerFrameScale); // name-gu
 
 void CSkipTimer::UpdateSlotFrame() {
     float cur;
-    int total = (int)mField2C * 0x3c + (int)(s16)mField2E;
+    int total = (int)mField2C * 0x3c + (int)mField2E;
     cur = sSkipTimerFrameScale * (float)total + sSkipTimerFrameOffset;
-    float max = (float)(u16)mAnimTransform24->GetFrameSize();
+    float max = (float)mAnimTransform24->GetFrameSize();
     if (cur > max) {
         cur -= max;
     }
     mAnimTransform24->SetFrame(cur);
     mLayout2->Animate(0);
-    CSkipTimerStampSlotText(&mSkipTimer2, mField2C, (s16)mField2E);
+    CSkipTimerStampSlotText(&mSkipTimer2, mField2C, mField2E);
 }
 
 int CSkipTimerMapKeyToAction(CSkipTimer* timer) {

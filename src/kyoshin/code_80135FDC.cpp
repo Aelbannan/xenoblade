@@ -1180,7 +1180,7 @@ u32 func_80138574(const char* name, u32 id) {
             void* result = getBdatStringColumnValue(fp, "wtrType", (const char*)key);
             v6 = *(u8*)&result;
         }
-        if (v6 != 0 && v6 != (u16)getReloadParam0()) return 0;
+        if (v6 != 0 && v6 != getReloadParam0()) return 0;
     } else {
         u16 tick = 0;
         u16 other = 0;
@@ -1762,7 +1762,7 @@ void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 sr
         if (result != NULL) {
             if (result != NULL) {
                 // 8-byte color field (0xDC..0xE3): both 32-bit words carry the same value
-                u32 words[2] = { (u32)src, (u32)src };
+                u32 words[2] = { src, src };
                 u8* d = (u8*)result;
                 u8* s = (u8*)words;
                 d[0xDC] = s[0];
@@ -1789,8 +1789,8 @@ void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u
                 // two 32-bit locals spilled to the stack.
                 // hi declared first: MWCC assigns the later slot to it,
                 // matching retail (lo -> sp+8, hi -> sp+0xC).
-                u32 hi = (u32)b;
-                u32 lo = (u32)a;
+                u32 hi = b;
+                u32 lo = a;
                 u8* d = (u8*)result;
                 u8* p = (u8*)&lo;
                 d[0xDC] = p[0];
@@ -2206,7 +2206,7 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
         if (((u16)a == arg1 && (u16)b == arg2) || ((u16)a == arg2 && (u16)b == arg1)) {
             int idx = i + 0x28;
             s16 v = (s16)CtrlRemote_TouchBitByArg(idx);
-            v += (s8)delta;
+            v += delta;
             if (v < 0) v = 0;
             if (v > 0x1388) v = 0x1388;
             CtrlRemote_SetSharedBit(idx, v);
@@ -2473,7 +2473,7 @@ void incrementEventCounter(u32 value) {
     // use re-masks it (clrlwi) exactly like retail (call arg + each case body)
     u16 n = (u16)CtrlRemote_TouchBitByArg(m + 0x40);
     n++;
-    CtrlRemote_SetSharedBit(m + 0x40, (u16)n);
+    CtrlRemote_SetSharedBit(m + 0x40, n);
 
     int flag = 0;
     switch (m) {
@@ -2484,24 +2484,24 @@ void incrementEventCounter(u32 value) {
         if (CtrlRemote_TouchBitByArg(0x323) < 0xFE) break;
         if (CtrlRemote_TouchBitByArg(0x324) >= 0xFE) flag = 1;
         break;
-    case 0x79: if ((u16)n == 0x1) flag = 1; break;
-    case 0x7A: if ((u16)n == 0xFA) flag = 1; break;
-    case 0x7B: if ((u16)n == 0x1F4) flag = 1; break;
-    case 0x7C: if ((u16)n == 0x1) flag = 1; break;
-    case 0x7D: if ((u16)n == 0x3) flag = 1; break;
-    case 0x7E: if ((u16)n == 0x1) flag = 1; break;
-    case 0x7F: if ((u16)n == 0x5) flag = 1; break;
-    case 0x80: if ((u16)n == 0x1) flag = 1; break;
-    case 0x86: if ((u16)n == 0x15) flag = 1; break;
-    case 0x87: if ((u16)n == 0x14) flag = 1; break;
-    case 0x89: if ((u16)n == 0x14) flag = 1; break;
-    case 0x8B: if ((u16)n == 0x14) flag = 1; break;
-    case 0x8C: if ((u16)n == 0x1E) flag = 1; break;
-    case 0x8D: if ((u16)n == 0x1E) flag = 1; break;
-    case 0x9F: if ((u16)n == 0xA) flag = 1; break;
-    case 0xA0: if ((u16)n == 0x32) flag = 1; break;
-    case 0xA1: if ((u16)n == 0x64) flag = 1; break;
-    case 0xA2: if ((u16)n == 0xC8) flag = 1; break;
+    case 0x79: if (n == 0x1) flag = 1; break;
+    case 0x7A: if (n == 0xFA) flag = 1; break;
+    case 0x7B: if (n == 0x1F4) flag = 1; break;
+    case 0x7C: if (n == 0x1) flag = 1; break;
+    case 0x7D: if (n == 0x3) flag = 1; break;
+    case 0x7E: if (n == 0x1) flag = 1; break;
+    case 0x7F: if (n == 0x5) flag = 1; break;
+    case 0x80: if (n == 0x1) flag = 1; break;
+    case 0x86: if (n == 0x15) flag = 1; break;
+    case 0x87: if (n == 0x14) flag = 1; break;
+    case 0x89: if (n == 0x14) flag = 1; break;
+    case 0x8B: if (n == 0x14) flag = 1; break;
+    case 0x8C: if (n == 0x1E) flag = 1; break;
+    case 0x8D: if (n == 0x1E) flag = 1; break;
+    case 0x9F: if (n == 0xA) flag = 1; break;
+    case 0xA0: if (n == 0x32) flag = 1; break;
+    case 0xA1: if (n == 0x64) flag = 1; break;
+    case 0xA2: if (n == 0xC8) flag = 1; break;
     case 0xA9: {
         // separate counter: retail reuses the (dead) n register for the loop
         // and calls queueEventId with the ORIGINAL m afterwards
@@ -2512,14 +2512,14 @@ void incrementEventCounter(u32 value) {
         flag = 1;
         break;
     }
-    case 0xB4: if ((u16)n == 0x1) flag = 1; break;
-    case 0xB5: if ((u16)n == 0xA) flag = 1; break;
-    case 0xB6: if ((u16)n == 0x64) flag = 1; break;
-    case 0xB7: if ((u16)n == 0xC8) flag = 1; break;
-    case 0xB8: if ((u16)n == 0x12C) flag = 1; break;
-    case 0xBB: if ((u16)n == 0x1) flag = 1; break;
-    case 0xBC: if ((u16)n == 0x14) flag = 1; break;
-    case 0xBD: if ((u16)n == 0x64) flag = 1; break;
+    case 0xB4: if (n == 0x1) flag = 1; break;
+    case 0xB5: if (n == 0xA) flag = 1; break;
+    case 0xB6: if (n == 0x64) flag = 1; break;
+    case 0xB7: if (n == 0xC8) flag = 1; break;
+    case 0xB8: if (n == 0x12C) flag = 1; break;
+    case 0xBB: if (n == 0x1) flag = 1; break;
+    case 0xBC: if (n == 0x14) flag = 1; break;
+    case 0xBD: if (n == 0x64) flag = 1; break;
     default: flag = 1; break;
     }
     if (flag) {

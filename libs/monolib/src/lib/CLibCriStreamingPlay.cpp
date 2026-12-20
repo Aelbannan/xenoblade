@@ -720,11 +720,11 @@ static StreamEntry* findSlotById(u32 id) {
     StreamEntry* entry = spStreamingPlay->mEntries;
 
     return
-        (u32)entry->id == (u32)id ? entry :
-        (u32)(++entry)->id == (u32)id ? entry :
-        (u32)(++entry)->id == (u32)id ? entry :
-        (u32)(++entry)->id == (u32)id ? entry :
-        (u32)(++entry)->id == (u32)id ? entry :
+        (u32)entry->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
+        (u32)(++entry)->id == id ? entry :
         (entry = NULL);
 }
 

@@ -130,7 +130,7 @@ void CQstLogList::PageUp() {
             if (v < 0) {
                 field_0x17D = (s8)(v + 9);
                 field_0x17E = 0;
-                if ((s8)field_0x17D < 0) {
+                if (field_0x17D < 0) {
                     field_0x17D = 0;
                 }
             }
@@ -166,7 +166,7 @@ void CQstLogList::PageDown() {
         } else {
             field_0x17D = (s8)(sQuestListScrollBase - 1);
             field_0x17E = 0;
-            if ((s8)field_0x17D < 0) {
+            if (field_0x17D < 0) {
                 field_0x17D = 0;
             }
         }
@@ -429,7 +429,7 @@ void CQstLogList::RefreshRows() {
             sSelectedQuestResource = res;
         }
     }
-    sQuestListScrollBase = (u16)total;
+    sQuestListScrollBase = total;
     if (mScrollBar.isVisible()) {
         mScrollBar.UpdateThumb(10, (u16)sQuestListScrollBase);
     }

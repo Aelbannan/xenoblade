@@ -343,7 +343,7 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
             }
             mrand2 = (u16)ml::math::mtRand(0x64);
             u16 ret = calcReloadPrm(*counter, mrand, rnd, &spA, &spB);
-            u16 spBv = (u16)spB;
+            u16 spBv = spB;
             if (spBv == 0) {
                 goto dec;
             }
@@ -363,10 +363,10 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
             if (mrand2 >= sel) {
                 goto dec;
             }
-            *out1 = (u16)spA;
+            *out1 = spA;
             *out2 = mrand2;
             *out3 = sel;
-            return (u16)spB;
+            return spB;
         dec:
             (*counter)--;
         }

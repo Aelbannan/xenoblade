@@ -1362,7 +1362,7 @@ int CCharVoiceMan_IsNodeActive(u32 arg) {
     cf::CVS_THREAD* node = FindVoiceNodeById(arg);
     if (node == 0)
         return 0;
-    return (int)IsThreadVoiceActive(node);
+    return IsThreadVoiceActive(node);
 }
 // Factory tick: if the incoming actor is in an interact/battle state (any of
 // bits 0x2/0x4/0x8 at +0x64), broadcast to every matching type of voice node.
@@ -1405,7 +1405,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
 
     // Open-coded this-adjust kept: the static_cast form colours actor/other
     // swapped (r30/r31) against retail.
-    cf::CfObjectActor* other = reinterpret_cast<cf::CfObjectActor*>(findObjectById((BOOL)(u32)mv));
+    cf::CfObjectActor* other = reinterpret_cast<cf::CfObjectActor*>(findObjectById((BOOL)mv));
     if (other != 0)
         other = (cf::CfObjectActor*)((u8*)other - 0x3E9C);
     if (other == 0)

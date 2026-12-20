@@ -6486,3 +6486,6 @@ compiles byte-exact. Land it together with the unified shake-state type
   never applied). 783 casts removed in TUs no helper owned this round; gate PASS.
 - One exception found: `*(u32*)&gmGameFlags` in CHelpManager (isHelpPopupReady/updateHelpManager) is load-bearing
   (✓ -> ✗ without it); kept. Treat `*(T*)&global` puns as suspect when the gate rejects.
+- SC1 (2026-12-20): `redundant_casts.py --scalar` removed the scalar identity casts in unowned TUs; five files
+  where they were load-bearing were reverted whole (CCol6System, CPartyState, CPcKizunagram extab, CItem
+  refreshSlots, CView insetRectToView) -- those casts change MWCC codegen (narrowing/extension decisions) and stay.

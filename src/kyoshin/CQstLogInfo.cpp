@@ -597,14 +597,14 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
             if ((u16)val != 0) {
                 u16 v1 = BdatGetItemType((u16)val);
                 u16 v2 = BdatGetItemId((u16)val);
-                switch ((u16)v1) {
+                switch (v1) {
                 case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 3:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 4:
                 case 5:
@@ -612,33 +612,33 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 case 7:
                 case 8:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 9:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 10:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 11:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 12:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 13:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 default:
                     break;
                 }
                 sprintf(buf48, "txt_item%02d", i + 1);
-                if ((u16)v1 == 3) {
+                if (v1 == 3) {
                     u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
                                          "rankType", (u16)val);
                     const char* itemTable = "MNU_item";
@@ -701,14 +701,14 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
             if ((u16)val != 0) {
                 u16 v1 = BdatGetItemType((u16)val);
                 u16 v2 = BdatGetItemId((u16)val);
-                switch ((u16)v1) {
+                switch (v1) {
                 case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 3:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 4:
                 case 5:
@@ -716,33 +716,33 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 case 7:
                 case 8:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 9:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 10:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 11:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 12:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 case 13:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
-                                        "name", (u16)v2);
+                                        "name", v2);
                     break;
                 default:
                     break;
                 }
                 sprintf(buf8, "txt_item%02d", i + 1);
-                if ((u16)v1 == 3) {
+                if (v1 == 3) {
                     u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
                                          "rankType", (u16)val);
                     const char* itemTable = "MNU_item";

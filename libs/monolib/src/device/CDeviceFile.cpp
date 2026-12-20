@@ -265,13 +265,13 @@ bool CDeviceFile::isStandbyReady() { return sStandbyReadyFlag; }
 
 int CDeviceFile::setParent(CWorkThread* parent) {
     // spInstance (sDeviceFileInstance)->field_1C8 = parent; return true
-    ((CDeviceFile*)(u32)sDeviceFileInstance)->field_0x1C8 = parent;
+    ((CDeviceFile*)sDeviceFileInstance)->field_0x1C8 = parent;
     return 1;
 }
 
 bool CDeviceFile::clearParent() {
     // spInstance (sDeviceFileInstance)->field_0x1C8 = 0; return true
-    ((CDeviceFile*)(u32)sDeviceFileInstance)->field_0x1C8 = 0;
+    ((CDeviceFile*)sDeviceFileInstance)->field_0x1C8 = 0;
     return true;
 }
 

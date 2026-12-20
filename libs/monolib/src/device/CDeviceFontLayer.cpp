@@ -449,7 +449,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
             if (info2 == 0) {
                 h = 0;
             } else {
-                h = (u32)((f32)(u16)info2->GetTextLength() * scaleY);
+                h = (u32)((f32)info2->GetTextLength() * scaleY);
             }
             ml::CRect16 rect(x, y, w, h);
             draw->renderRect(rect);
@@ -457,7 +457,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     }
 
     u32 lastTex = 0;
-    u32 textLen = (u16)info->GetTextLength();
+    u32 textLen = info->GetTextLength();
     // Copy kept by retail (unused afterwards); mirrors the color layout.
     ml::CCol4 colCopy = drawCol;
     ml::CCol4 lineCol[2];

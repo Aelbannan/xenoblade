@@ -565,19 +565,9 @@ void CfMapMineManager::ScanPoints() {
 // ---------------------------------------------------------------------------
 // mineDropItem - generate a collectible item drop for a mine point.
 // ---------------------------------------------------------------------------
-// Drop payload built into the caller's buffer (0x34 bytes initialized).
-struct MineDrop {
-    u32 mHead00;           // 0x00
-    u16 mField04;          // 0x04
-    u8 mByte06;            // 0x06
-    u8 mKind07;            // 0x07 (low 6 bits = drop sfx kind)
-    u8 mPad08[0x16 - 0x08];
-    u8 mState16;           // 1 = normal drop, 2 = rare drop
-    u8 mPad17[0x34 - 0x17];
-};
-
+// Fills the caller's crystal item record (crs_type 1 = normal, 2 = rare drop).
 int CfMapMineManager::DropItem(MinePoint* pt,
-                             MineDrop* item, u8* outFlag) {
+                             CItemData* item, u8* outFlag) {
     if (sMineNameInitialized == 0) {
         sMineNameLength = strlen(sMineItemNameScratch) - 1;
         sMineNameInitialized = 1;
@@ -594,9 +584,9 @@ int CfMapMineManager::DropItem(MinePoint* pt,
         return 0;
     }
 
-    ((CItemData*)item)->enableFamFlag(rowVal);
-    CItemImpl* impl = CItem_initItemImplInstances((CItemData*)item);
-    impl->setup((CItemData*)item);
+    (item)->enableFamFlag(rowVal);
+    CItemImpl* impl = CItem_initItemImplInstances(item);
+    impl->setup(item);
 
     u8 colA;
     u8 colB;
@@ -624,9 +614,9 @@ int CfMapMineManager::DropItem(MinePoint* pt,
     u32 q = ((s32)x >> 1) - (x & weighted);
     *outFlag = q >> 31;
     if (*outFlag != 0) {
-        item->mState16 = 2;
+        item->mCrystal.mCrystalType = 2;
     } else {
-        item->mState16 = 1;
+        item->mCrystal.mCrystalType = 1;
     }
 
     // Area 4 raises the drop kind to a global cap.
@@ -634,17 +624,17 @@ int CfMapMineManager::DropItem(MinePoint* pt,
     if (cap > kind && gmGlobalFlag42 == 4) {
         kind = cap;
     }
-    ((CItemData*)item)->setRank(kind);
+    (item)->setRank(kind);
 
     int rangeIdx = ((pt->mFlags >> 16) & 1) * 2 + *outFlag;
     u8 lo = sMineRangeBounds[rangeIdx * 2];
     u8 hi = sMineRangeBounds[rangeIdx * 2 + 1];
 
     for (int k = 0; k < 4; k++) {
-        CItemImpl* im = CItem_initItemImplInstances((CItemData*)item);
-        im->setSlotSkill((CItemData*)item, k, 0);
-        CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)item);
-        im2->setSlotSkillValue((CItemData*)item, k, 0);
+        CItemImpl* im = CItem_initItemImplInstances(item);
+        im->setSlotSkill(item, k, 0);
+        CItemImpl* im2 = CItem_initItemImplInstances(item);
+        im2->setSlotSkillValue(item, k, 0);
     }
 
     // Rare drops allow up to 4 items, normal drops only 2 (need at least 1).
@@ -688,10 +678,10 @@ int CfMapMineManager::DropItem(MinePoint* pt,
             }
             if (dup == 0) {
                 u16 qty = ml::math::mtRand(lo, hi);
-                CItemImpl* im = CItem_initItemImplInstances((CItemData*)item);
-                im->setSlotSkill((CItemData*)item, got, itemId);
-                CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)item);
-                im2->setSlotSkillValue((CItemData*)item, got, qty);
+                CItemImpl* im = CItem_initItemImplInstances(item);
+                im->setSlotSkill(item, got, itemId);
+                CItemImpl* im2 = CItem_initItemImplInstances(item);
+                im2->setSlotSkillValue(item, got, qty);
                 *dst++ = itemId;
                 got++;
                 if (got >= limit) {
@@ -780,13 +770,11 @@ void CfMapMineManager::UpdateAll() {
     if ((pad->mPressedButtonFlags & 0x00000010) == 0) return;
 
     // Generate the drop payload for this mine point.
-    MineDrop drop;
+    CItemData drop;
     u8 dropFlag = 0;
-    drop.mField04 = 0;
-    drop.mHead00 = 0;
     if (DropItem(&nearest->mItem, &drop, &dropFlag) == 0) return;
 
-    if (((CItemData*)&drop)->lookupOrAlloc(0) == 0) {
+    if (drop.lookupOrAlloc(0) == 0) {
         const char* cols = lbl_eu_80508424;
         u32 msg = getBdatStringColumnValue(
             (BdatFilePointer*)getFP(cols + 0x77), cols + 0x4E, 0x1B);
@@ -840,7 +828,7 @@ void CfMapMineManager::UpdateAll() {
     }
 
     mgr->mTime = 60.0f;
-    PlayCollectSfx(drop.mKind07 & 0x3F, &nearest->mItem.mPosX);
+    PlayCollectSfx(drop.field_07 & 0x3F, &nearest->mItem.mPosX);
     cf::CfSoundMan::playActorSound(0, 0x3C, 0, 0, 0.6f);
 
     // Register a one-shot sound timer in the first free slot.
@@ -856,8 +844,8 @@ void CfMapMineManager::UpdateAll() {
     // Push a message into the ring buffer (evicting the oldest when full).
     char msgText[0x40];
     msgText[0] = 0;
-    CItemImpl* im = CItem_initItemImplInstances((CItemData*)&drop);
-    const char* nm = im->getName((CItemData*)&drop);
+    CItemImpl* im = CItem_initItemImplInstances(&drop);
+    const char* nm = im->getName(&drop);
     u32 msgLen = strlen(nm);
     strcpy(msgText, nm);
     f32 msgTime = 22.0f;
@@ -890,8 +878,8 @@ void CfMapMineManager::UpdateAll() {
     else if (cval == 0x32) cf::CfGameManager::queueEventId(0x71);
     else if (cval == 0x1F4) cf::CfGameManager::queueEventId(0x72);
 
-    CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)&drop);
-    u32 rarity = im2->getRank((CItemData*)&drop);
+    CItemImpl* im2 = CItem_initItemImplInstances(&drop);
+    u32 rarity = im2->getRank(&drop);
     if ((rarity & 0xFFFF) >= 5) {
         cf::CfGameManager::queueEventId(0x76);
     }

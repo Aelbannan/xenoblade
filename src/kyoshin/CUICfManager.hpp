@@ -103,7 +103,7 @@ struct CUICfQuestArg {
 // the manager's slot array and Init's per-slot template run; the user copy
 // constructor re-prints the two strings with "%s" (the two sdata format
 // strings), while assignment stays implicit (member-wise: the four
-// CItemExt::operator= calls, then a plain copy of the trailing words).
+// CItemData::operator= calls, then a plain copy of the trailing words).
 struct CUICfSwapSlot {
     CUICfSwapSlot() {
         field_0 = 7;

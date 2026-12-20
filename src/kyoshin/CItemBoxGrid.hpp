@@ -180,7 +180,7 @@ struct CItemBoxGridEntry {
     }
 };
 
-// Sort keys come from the CItemExt item record (CItem_kindPtr).
+// Sort keys come from the CItemData item record (CItem_kindPtr).
 
 // Item-cell grid embedded in CItemBoxGrid at +0x54C (retail ctor
 // __ct__801C5514, dtor __dt__801C5670): 0x400 cells plus count/category/
@@ -421,7 +421,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 namespace cf { class CfObjectMove; class CfObjectPc; }
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CErrMes.hpp"
-int IsSkillItem(void*);
 // Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 u16 CItemBlock_getFlag120EC(int);

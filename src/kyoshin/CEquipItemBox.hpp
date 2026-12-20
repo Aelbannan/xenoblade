@@ -212,12 +212,12 @@ public:
     void refreshEIBSortTabs();
     void bindEIBPageTexture(u8 v, u8 i);
     void refreshEIBSortPages(int a);
-    void dispatchEIBKind(int a, int b);
+    void dispatchEIBKind(int a, CItemData* b);
     void resetEIBPageView();
-    void rebuildEIBEquipPage(int a, int b);
-    void rebuildEIBKind48Page(int kind, int item);
-    void rebuildEIBKind3Page(int kind, int item);
-    void rebuildEIBKind2Cells(int a, int b);
+    void rebuildEIBEquipPage(int a, CItemData* b);
+    void rebuildEIBKind48Page(int kind, CItemData* item);
+    void rebuildEIBKind3Page(int kind, CItemData* item);
+    void rebuildEIBKind2Cells(int a, CItemData* b);
     int useEIBSelectedItem();
     char* getEIBPageHint();
 
@@ -339,8 +339,6 @@ CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 
 void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
-// Item-object validity/type check used by bindEIBCellIcon's texture pick.
-int IsSkillItem(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Item randomizer: reads the low 16 bits of the first word of the object
 // returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).

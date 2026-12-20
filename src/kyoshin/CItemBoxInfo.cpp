@@ -576,7 +576,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         if (rec.flags[0][(u8)i] == 0) continue;
         rec.f38 += GetFloatTableEntry((u8)slot);
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)slot);
-        CItemData* item = (CItemData*)CItem_kindPtr(2, lookup->equip.items[5]);
+        CItemData* item = CItem_kindPtr(2, lookup->equip.items[5]);
         if (item == NULL || item->field_00 == 0) continue;
         u32 cat = BdatGetItemId(item->mWord.mId);
         u16 a = BdatGetU16Direct(global, "dmg_low", cat);
@@ -646,7 +646,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
             case 8: value = member->equip.items[4]; break;
         }
         if (value < 0) continue;
-        CItemData* equipped = (CItemData*)CItem_kindPtr((u16)type, value);
+        CItemData* equipped = CItem_kindPtr((u16)type, value);
         if (equipped == NULL || equipped->field_00 == 0) continue;
         u32 cat = BdatGetItemId(equipped->mWord.mId);
         u8 n1 = BdatGetU8Direct(global, "arm_phy", cat);
@@ -922,7 +922,7 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 // Fixed equip category 2: candidate value read at member+0x26.
-                CItemData* item = (CItemData*)CItem_kindPtr(2, member->equip.items[5]);
+                CItemData* item = CItem_kindPtr(2, member->equip.items[5]);
                 if (item != NULL && item->field_00 != 0 && arg3 == item) {
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
                     u8 otherSlot = (u8)GetCollectedFlagByte((arg4 >> 8) & 0xFF);
@@ -1033,7 +1033,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
             case 7: value = lookup->equip.items[3]; break;
             case 8: value = lookup->equip.items[4]; break;
         }
-        CItemData* r = (CItemData*)CItem_kindPtr((u16)cat, value);
+        CItemData* r = CItem_kindPtr((u16)cat, value);
         if (r == NULL || r->field_00 == 0 || record != r) continue;
         sprintf(buf2, "pic_eq%02d", (u8)i + 1);
         int curSlot = GetCollectedFlagByte((arg4 >> 8) & 0xFF);
@@ -1086,7 +1086,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                 s16 v40 = (s16)CItem_initItemImplInstances(record)->getSlotGemId(record, (u8)i);
                 if (v40 != -1) {
                     // regular item path: look the item up and format its name.
-                    CItemData* rec = (CItemData*)CItem_kindPtr(3, v40);
+                    CItemData* rec = CItem_kindPtr(3, v40);
                     u32 cat = rec->mWord.mId;
                     CItemBoxNameRecord rec2 = BuildNameRec(cat, rec);
                     switch (rec2.e1) {
@@ -1450,13 +1450,13 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
         s16 ids[6] = { member->equip.items[5], member->equip.items[0], member->equip.items[1],
                        member->equip.items[2], member->equip.items[3], member->equip.items[4] };
         for (u32 j = 0; (u8)j < 6; j++) {
-            CItemData* cand = (CItemData*)CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
+            CItemData* cand = CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
             if (cand == NULL || cand->field_00 == 0) continue;
             u8 cnt = CItem_initItemImplInstances(cand)->getSlotNum(cand);
             for (u32 k = 0; (u8)k < cnt; k++) {
                 int itemVal =
                     CItem_initItemImplInstances(cand)->getSlotGemId(cand, (u8)k);
-                CItemData* hit = (CItemData*)CItem_kindPtr(3, itemVal);
+                CItemData* hit = CItem_kindPtr(3, itemVal);
                 if (hit == NULL || hit->field_00 == 0 || arg3 != hit) continue;
                 caption.format("pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
@@ -1934,7 +1934,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
     }
 
     // ---- current weapon block ----
-    CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+    CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
     if (item2 != NULL && item2->field_00 != 0) {
         CItemBoxCompRecord e2 = BuildCmpRecord((u16)(item2->mWord.mId));
         s32 atk1 = bar2 + CalcBonus1(member, (u16)e2.s2C, NULL);
@@ -2077,7 +2077,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         case 7: slotId = charObj->equip.items[3]; break;
         case 8: slotId = charObj->equip.items[4]; break;
         }
-        CItemData* item = (CItemData*)CItem_kindPtr(type, slotId);
+        CItemData* item = CItem_kindPtr(type, slotId);
         if (type == 2) {
             // ---- weapon block (0x801E7300) ----
             // Member assign -> li r0,6 + trailing word. Open: retail e_cur@1916 /
@@ -2227,7 +2227,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 agilityDelta;
             s16 b14;
             // embedded weapon block
-            CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+            CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->field_00 != 0) {
                 BuildCmpRecord((u16)(item2->mWord.mId));
                 s16 newPercent = (0.01f * ((100.0f + (f32)stC->field_22) *
@@ -2358,7 +2358,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, resistanceDelta);
 
         s32 attackDelta = 0;
-        CItemData* currentWeaponItem = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+        CItemData* currentWeaponItem = CItem_kindPtr(2, charObj->equip.items[5]);
         if (currentWeaponItem != NULL && currentWeaponItem->field_00 != 0) {
             CItemBoxCompRecord weaponStats = BuildCmpRecord((u16)(currentWeaponItem->mWord.mId));
             s16 oldAttackBase = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)currentEquipBonus) * (f32)(stA->field_1C + GetEffect(member, 0x01, NULL))));
@@ -2396,7 +2396,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             case 7: slotId = charObj->equip.items[3]; break;
             case 8: slotId = charObj->equip.items[4]; break;
             }
-            CItemData* item = (CItemData*)CItem_kindPtr(type, slotId);
+            CItemData* item = CItem_kindPtr(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0));
             CItemBoxSlotFlags c_new = BuildSlotFlags(arg3->mWord.mId);
             c_cur.v[2] = (s16)SumTypeCounts(member, (u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0));
@@ -2512,7 +2512,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + GetEffect(member, 0x41, arg3))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
-            CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+            CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->field_00 != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord((u16)(item2->mWord.mId));
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->field_0C) * (f32)(stA->field_1C + GetEffect(member, 0x1, NULL))));
@@ -2606,13 +2606,13 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         s16 armId = charObj->equip.items[2];
         s16 legId = charObj->equip.items[3];
         s16 footId = charObj->equip.items[4];
-        CItemData* itemW = (CItemData*)CItem_kindPtr(2, weaponId);
+        CItemData* itemW = CItem_kindPtr(2, weaponId);
         CItemData* items[5];
-        items[0] = (CItemData*)CItem_kindPtr(4, headId);
-        items[1] = (CItemData*)CItem_kindPtr(5, torsoId);
-        items[2] = (CItemData*)CItem_kindPtr(6, armId);
-        items[3] = (CItemData*)CItem_kindPtr(7, legId);
-        items[4] = (CItemData*)CItem_kindPtr(8, footId);
+        items[0] = CItem_kindPtr(4, headId);
+        items[1] = CItem_kindPtr(5, torsoId);
+        items[2] = CItem_kindPtr(6, armId);
+        items[3] = CItem_kindPtr(7, legId);
+        items[4] = CItem_kindPtr(8, footId);
         if (itemW != NULL) {
             CItemImpl* itemImpl = CItem_initItemImplInstances(itemW);
             u8 cnt = itemImpl->getSlotNum(itemW);
@@ -2746,7 +2746,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                     charObj->equip.items[3], charObj->equip.items[4]
                 };
                 for (u8 equipmentIndex = 0; equipmentIndex < 6; equipmentIndex++) {
-                    CItemData* equipped = (CItemData*)CItem_kindPtr(
+                    CItemData* equipped = CItem_kindPtr(
                                                     (u8)equippedTypes[equipmentIndex],
                                                     equippedIds[equipmentIndex]);
                     if (equipped != NULL && equipped->field_00 != 0) {
@@ -2756,7 +2756,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                             CItemImpl* indexImpl = CItem_initItemImplInstances(equipped);
                             s16 crystalId = (s16)indexImpl->getSlotGemId(equipped, itemIndex);
                             if (crystalId != -1) {
-                                CItemData* crystal = (CItemData*)CItem_kindPtr(3, crystalId);
+                                CItemData* crystal = CItem_kindPtr(3, crystalId);
                                 if (crystal != NULL && crystal->field_00 != 0 &&
                                     crystal == replacement) {
                                     if (equipmentIndex == 0) {
@@ -3071,7 +3071,7 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
     for (u32 slot = 0; slot < 6; slot++) {
         s16 id = slotIds[(u8)slot];
         if (id != -1) {
-            CItemData* item = (CItemData*)CItem_kindPtr(bytes[(u8)slot], id);
+            CItemData* item = CItem_kindPtr(bytes[(u8)slot], id);
             if (arg3 != NULL &&
                 (s32)bytes[(u8)slot] == (s32)(arg3)->mWord.mKind)
                 item = arg3;
@@ -3082,7 +3082,7 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
                     CItemImpl* inst2 = CItem_initItemImplInstances(item);
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                        CItemData* r = CItem_kindPtr(3, v);
                         if (r != NULL && r->field_00 != 0) {
                             CItemImpl* inst3 = CItem_initItemImplInstances(r);
                             u16 cat = inst3->getSkillId(r);
@@ -3117,7 +3117,7 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
                         CItemImpl* inst2B = CItem_initItemImplInstances(itemB);
                         s16 v = inst2B->getSlotGemId(itemB, j);
                         if (v != -1) {
-                            CItemData* rB = (CItemData*)CItem_kindPtr(3, v);
+                            CItemData* rB = CItem_kindPtr(3, v);
                             if (rB != NULL && rB->field_00 != 0) {
                                 CItemImpl* inst3B = CItem_initItemImplInstances(rB);
                                 u16 catB = inst3B->getSkillId(rB);
@@ -3191,7 +3191,7 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
     for (u32 i = 0; i < 6; i++) {
         s16 id = ids[(u8)i];
         if (id == -1) continue;
-        CItemData* item = (CItemData*)CItem_kindPtr(bytes[(u8)i], id);
+        CItemData* item = CItem_kindPtr(bytes[(u8)i], id);
         if (item == NULL || (item)->field_00 == 0) continue;
         CItemImpl* inst = CItem_initItemImplInstances(item);
         u8 count = inst->getSlotNum(item);
@@ -3199,7 +3199,7 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
             CItemImpl* inst2 = CItem_initItemImplInstances(item);
             s16 v = inst2->getSlotGemId(item, (u8)j);
             if (v == -1) continue;
-            CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+            CItemData* r = CItem_kindPtr(3, v);
             if (r == NULL || (r)->field_00 == 0) continue;
             if (r == candidate) {
                 candidate = NULL;
@@ -3215,7 +3215,7 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
         s16 id = ids[(u8)i];
         if (id == -1) continue;
         u8 slotB = bytes[(u8)i];
-        CItemData* item = (CItemData*)CItem_kindPtr(slotB, id);
+        CItemData* item = CItem_kindPtr(slotB, id);
         if (item == NULL || (item)->field_00 == 0) continue;
         CItemImpl* inst = CItem_initItemImplInstances(item);
         u8 count = inst->getSlotNum(item);
@@ -3231,7 +3231,7 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
                 CItemImpl* instC = CItem_initItemImplInstances(item);
                 s16 v = instC->getSlotGemId(item, (u8)j);
                 if (v != -1) {
-                    CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                    CItemData* r = CItem_kindPtr(3, v);
                     if (r != NULL && (r)->field_00 != 0) {
                         CItemImpl* instD = CItem_initItemImplInstances(r);
                         u16 cat2 = instD->getSkillId(r);
@@ -3293,7 +3293,7 @@ u32 CItemBoxInfo::SumTypeCounts(u16 arg2, u32 arg3) {
         }
         if (val == -1) continue;
         // Retail passes the slot id (u8)i and the slot value val (2-arg form).
-        CItemData* r = (CItemData*)CItem_kindPtr((u8)i, val);
+        CItemData* r = CItem_kindPtr((u8)i, val);
         if (r == NULL) continue;
         if (r->field_00 == 0) continue;
         result += (u8)BdatGetU8Direct(g, "eva_rate", (u16)BdatGetItemId(r->mWord.mId));
@@ -3322,7 +3322,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
             u8 slot = bytes[i];
             // Retail passes (slot, id): id already sits in r4 from the lhax,
             // so MWCC reuses it as the second argument (2-arg form).
-            CItemData* item = (CItemData*)CItem_kindPtr(slot, id);
+            CItemData* item = CItem_kindPtr(slot, id);
             if (arg3 != NULL && slot == (s32)arg3->mWord.mKind) item = arg3;
             if (item != NULL && (item)->field_00 != 0) {
                 CItemImpl* inst = CItem_initItemImplInstances(item);
@@ -3331,7 +3331,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
                     CItemImpl* inst2 = CItem_initItemImplInstances(item);
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                        CItemData* r = CItem_kindPtr(3, v);
                         if (r != NULL && (r)->field_00 != 0) return 0;
                     } else {
                         CItemImpl* inst3 = CItem_initItemImplInstances(item);
@@ -3353,7 +3353,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
                         CItemImpl* inst2 = CItem_initItemImplInstances(item);
                         s16 v = inst2->getSlotGemId(item, j);
                         if (v != -1) {
-                            CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                            CItemData* r = CItem_kindPtr(3, v);
                             if (r != NULL && (r)->field_00 != 0) return 0;
                         } else {
                             CItemImpl* inst3 = CItem_initItemImplInstances(item);
@@ -3855,7 +3855,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             // Accumulate the slot's stat contribution into the ratio total.
             rec.f38 += GetFloatTableEntry((u8)slot);
             cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)slot);
-            CItemData* item = (CItemData*)CItem_kindPtr(2, lookup->equip.items[5]);
+            CItemData* item = CItem_kindPtr(2, lookup->equip.items[5]);
             if (item == NULL || item->field_00 == 0) continue;
             u32 cat = BdatGetItemId(item->mWord.mId);
             u16 n1 = BdatGetU16Direct(global, "dmg_low", cat);
@@ -3929,7 +3929,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
             case 8: value = member->equip.items[4]; break;
         }
         if (value < 0) continue;
-        CItemData* equipped = (CItemData*)CItem_kindPtr((u16)type, value);
+        CItemData* equipped = CItem_kindPtr((u16)type, value);
         if (equipped == NULL || equipped->field_00 == 0) continue;
         u32 cat = BdatGetItemId(equipped->mWord.mId);
         u8 n1 = BdatGetU8Direct(global, "arm_phy", cat);
@@ -4173,7 +4173,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u16 arg3) {
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 // Fixed equip category 2: candidate value read at member+0x26.
-                CItemData* item = (CItemData*)CItem_kindPtr(2, member->equip.items[5]);
+                CItemData* item = CItem_kindPtr(2, member->equip.items[5]);
                 if (item != NULL && item->field_00 != 0) {
                     if (arg2 == item || arg1 == (u32)(item->mWord.mId)) {
                         sprintf(label, "pic_eq%02d", (u8)i + 1);
@@ -4247,7 +4247,7 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u16 arg4) {
                     case 7: value = member->equip.items[3]; break;
                     case 8: value = member->equip.items[4]; break;
                 }
-                CItemData* item = (CItemData*)CItem_kindPtr((u16)category, value);
+                CItemData* item = CItem_kindPtr((u16)category, value);
                 if (item != NULL && item->field_00 != 0) {
                     if (arg3 == item || arg2 == (item->mWord.mId)) {
                         sprintf(bufName, "pic_eq%02d", (u8)i + 1);
@@ -4389,13 +4389,13 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u16 arg4) {
         s16 ids[6] = { member->equip.items[5], member->equip.items[0], member->equip.items[1],
                        member->equip.items[2], member->equip.items[3], member->equip.items[4] };
         for (u32 j = 0; (u8)j < 6; j++) {
-            CItemData* cand = (CItemData*)CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
+            CItemData* cand = CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
             if (cand == NULL || cand->field_00 == 0) continue;
             u8 cnt = CItem_initItemImplInstances(cand)->getSlotNum(cand);
             for (u32 k = 0; (u8)k < cnt; k++) {
                 int itemVal =
                     CItem_initItemImplInstances(cand)->getSlotGemId(cand, (u8)k);
-                CItemData* hit = (CItemData*)CItem_kindPtr(3, itemVal);
+                CItemData* hit = CItem_kindPtr(3, itemVal);
                 if (hit == NULL || hit->field_00 == 0 || arg3 != hit) continue;
                 sprintf(buf2, "pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
@@ -4810,7 +4810,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
 
     // ---- current weapon block ----
     {
-        CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+        CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
         if (item2 != NULL && item2->field_00 != 0) {
             CItemBoxCompRecord e2 = BuildCmpRecord((u16)(item2->mWord.mId));
             s32 atk1 = (s16)bar2 + CalcBonus1(member, (u16)e2.s2C, NULL);
@@ -4945,7 +4945,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
         case 7: slotId = charObj->equip.items[3]; break;
         case 8: slotId = charObj->equip.items[4]; break;
         }
-        CItemData* item = (CItemData*)CItem_kindPtr(type, slotId);
+        CItemData* item = CItem_kindPtr(type, slotId);
         if (type == 2) {
             // ---- weapon block (0x801E7300) ----
             u16 w0 = (item != NULL && item->field_00 != 0) ? (u16)(item->mWord.mId) : 0;
@@ -5103,7 +5103,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             dW = (s16)(b14 - b27);
             s32 attackDelta = 0;
             // embedded weapon block
-            CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+            CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->field_00 != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord((u16)(item2->mWord.mId));
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)eq1) * (f32)(stA->field_1C + GetEffect(member, 0x1, NULL))));
@@ -5139,7 +5139,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
                 case 7: slotId = charObj->equip.items[3]; break;
                 case 8: slotId = charObj->equip.items[4]; break;
             }
-            CItemData* item = (CItemData*)CItem_kindPtr(type, slotId);
+            CItemData* item = CItem_kindPtr(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0));
             CItemBoxSlotFlags c_new = BuildSlotFlags(arg2);
             c_cur.v[2] = (s16)SumTypeCounts(member, ((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
@@ -5252,7 +5252,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->field_1E - c_new.v[2]) + GetEffect(member, 0x41, arg2))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
-            CItemData* item2 = (CItemData*)CItem_kindPtr(2, charObj->equip.items[5]);
+            CItemData* item2 = CItem_kindPtr(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->field_00 != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord((u16)(item2->mWord.mId));
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->field_0C + (f32)eq1) * (f32)(stA->field_1C + GetEffect(member, 0x1, NULL))));
@@ -5346,13 +5346,13 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
         s16 armId = charObj->equip.items[2];
         s16 legId = charObj->equip.items[3];
         s16 footId = charObj->equip.items[4];
-        CItemData* itemW = (CItemData*)CItem_kindPtr(2, weaponId);
+        CItemData* itemW = CItem_kindPtr(2, weaponId);
         CItemData* items[5];
-        items[0] = (CItemData*)CItem_kindPtr(4, headId);
-        items[1] = (CItemData*)CItem_kindPtr(5, torsoId);
-        items[2] = (CItemData*)CItem_kindPtr(6, armId);
-        items[3] = (CItemData*)CItem_kindPtr(7, legId);
-        items[4] = (CItemData*)CItem_kindPtr(8, footId);
+        items[0] = CItem_kindPtr(4, headId);
+        items[1] = CItem_kindPtr(5, torsoId);
+        items[2] = CItem_kindPtr(6, armId);
+        items[3] = CItem_kindPtr(7, legId);
+        items[4] = CItem_kindPtr(8, footId);
         if (itemW != NULL) {
             u8 cnt = CItem_initItemImplInstances(itemW)->getSlotNum(itemW);
             for (u8 i = 0; i < 3; i++) {
@@ -5709,7 +5709,7 @@ s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
         s16 id = slotIds[(u8)slot];
         if (id != -1) {
             u8 slotByte = bytes[(u8)slot];
-            CItemData* item = (CItemData*)CItem_kindPtr(slotByte, id);
+            CItemData* item = CItem_kindPtr(slotByte, id);
             if (d != NULL && slotByte == equipSlot) {
                 // candidate slot: name-based lookup over the item names
                 u8 count = BdatGetU8Direct(nameObj, "jwl_slot", (u16)nameId);
@@ -5730,7 +5730,7 @@ s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
                     CItemImpl* inst2 = CItem_initItemImplInstances(item);
                     s16 v = inst2->getSlotGemId(item, (u8)j);
                     if (v != -1) {
-                        CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                        CItemData* r = CItem_kindPtr(3, v);
                         if (r != NULL && r->field_00 != 0) {
                             CItemImpl* inst3 = CItem_initItemImplInstances(r);
                             u16 cat = (u16)inst3->getSkillId(r);
@@ -5812,7 +5812,7 @@ u32 CItemBoxInfo2::SumTypeCounts(u16 arg2, u32 arg3) {
         }
         if (val == -1) continue;
         // Retail passes the slot id (u8)i and the slot value val (2-arg form).
-        CItemData* r = (CItemData*)CItem_kindPtr((u8)i, val);
+        CItemData* r = CItem_kindPtr((u8)i, val);
         if (r == NULL) continue;
         if (r->field_00 == 0) continue;
         result += (u8)BdatGetU8Direct(g, "eva_rate", BdatGetItemId(r->mWord.mId));
@@ -5850,7 +5850,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u32 c) {
         u8 count;
         if (ids[i] != -1) {
             u8 slot = tbl[i];
-            CItemData* item = (CItemData*)CItem_kindPtr(slot, ids[i]);
+            CItemData* item = CItem_kindPtr(slot, ids[i]);
             if (c != NULL && slot == slotId) {
                 // candidate matches the equipped slot: verify every indexed
                 // item name still resolves.
@@ -5867,7 +5867,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u32 c) {
                     CItemImpl* inst2 = CItem_initItemImplInstances(item);
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = (CItemData*)CItem_kindPtr(3, v);
+                        CItemData* r = CItem_kindPtr(3, v);
                         if (r != NULL && r->field_00 != 0) return false;
                     } else {
                         CItemImpl* inst3 = CItem_initItemImplInstances(item);

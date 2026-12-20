@@ -42,7 +42,7 @@ unsigned long gpCrystalBoxSkillBdat;
 
 #include <math.h>
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
-struct CItemExt;
+struct CItemData;
 
 // ---------------------------------------------------------------------------
 // CMCCrystalData (retail 0x802152E0..0x80215710, formerly the code_80213488
@@ -85,7 +85,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     u16 i = 0;
     while ((u16)i < total) {
         CItemData* obj =
-            (CItemData*)CItem_kindPtr(category, (s16)i);
+            CItem_kindPtr(category, (s16)i);
         if (obj != 0 && obj->field_00 != 0) {
                 CItemImpl* inst =
                     CItem_initItemImplInstances(obj);
@@ -153,7 +153,7 @@ u16 CMCCrystalData::getSubCategory(u8 idx) {
     u16 adj = (u16)(idx + current * 30);
     if (adj < count) {
         CItemData* obj =
-            (CItemData*)CItem_kindPtr(category, entries[adj].id);
+            CItem_kindPtr(category, entries[adj].id);
         if (obj != 0) {
             u32 v = obj->field_00;
             if (v != 0) return v >> 20;
@@ -166,7 +166,7 @@ CItemData* CMCCrystalData::getItemObject(u8 idx) {
     u16 adj = (u16)(idx + current * 30);
     if (adj < count) {
         CItemData* obj =
-            (CItemData*)CItem_kindPtr(category, entries[adj].id);
+            CItem_kindPtr(category, entries[adj].id);
         if (obj != 0 && obj->field_00 != 0) return obj;
     }
     return 0;
@@ -223,7 +223,7 @@ char* CMCCrystalData::getItemName(int v) {
     int cur = current;
     u16 adj = (u16)(v + cur * 30);          // row-scaled index
     if ((u32)adj < count) {
-        CItemData* obj = (CItemData*)CItem_kindPtr(category, entries[adj].id);
+        CItemData* obj = CItem_kindPtr(category, entries[adj].id);
         if (obj != 0 && obj->field_00 != 0) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             const char* itemName = inst->getName(obj);
@@ -270,8 +270,8 @@ void CMCCrystalData::sortIdOrder() {
         for (j = 0; j < count - 1 - i; j++) {
             pa = &entries[j];
             pb = &entries[j + 1];
-            o1 = (CItemData*)CItem_kindPtr(9, pa->id);
-            o2 = (CItemData*)CItem_kindPtr(9, pb->id);
+            o1 = CItem_kindPtr(9, pa->id);
+            o2 = CItem_kindPtr(9, pb->id);
             // Retail loads *o2 before *o1 and keeps (*o2)>>20 live across
             // the first category call; a's home doubles as that temp.
             a = o2->mWord.mId;
@@ -316,10 +316,10 @@ void CMCCrystalData::sortKeyOrder() {
             CMCCrystalDataEntry* pb = &entries[i + 1];
             // Retail keeps obj1 in a saved register across the second call
             // and loads both %+4 keys only after both resolves.
-            CItemExt* obj1 = CItem_kindPtr(9, pa->id);
-            CItemExt* obj2 = CItem_kindPtr(9, pb->id);
-            u32 av = obj1->field_04;
-            u32 bv = obj2->field_04;
+            CItemData* obj1 = CItem_kindPtr(9, pa->id);
+            CItemData* obj2 = CItem_kindPtr(9, pb->id);
+            u32 av = obj1->mHalf04;
+            u32 bv = obj2->mHalf04;
             if (av > bv) {
                 swapEntry(pa, pb);
                 swapped = 1;
@@ -1166,11 +1166,11 @@ void CMCCrystalSelTable::buildIdList() {
             // retail never names the facade temp (it would claim a
             // callee-saved register).
             u32 id = CItem_initItemImplInstances(item)
-                         ->getSlotSkillId((CItemData*)item, j);
+                         ->getSlotSkillId(item, j);
             if ((u16)id == 0) continue;
             // Raw 32-bit result: retail folds it into the count unmasked.
             s32 cnt =
-                CItem_initItemImplInstances(item)->getSlotSkillValue((CItemData*)item, j);
+                CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
             int found = 0;
             // u8 bounds replicate retail's masked counters (n==0 still runs
             // the (u8)(n-1) == 0xFF sort passes harmlessly).

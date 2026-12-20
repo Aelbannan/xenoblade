@@ -2167,7 +2167,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
         case 4: kind = 8; break;
         case 5: kind = 2; break;
         }
-        CItemData* stored = static_cast<CItemData*>(CItemBlock_getKindSlot(kind, charId, 0));
+        CItemData* stored = CItemBlock_getKindSlot(kind, charId, 0);
         if (joining) {
             CItemBlock_setKindFlag(charId, 0, kind);
             if (row == 0 && slot == 5) {
@@ -2197,7 +2197,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                     storedKind = 2;
                 }
                 CItemData* previous =
-                    static_cast<CItemData*>(CItemBlock_getKindSlot(storedKind, charId, 0));
+                    CItemBlock_getKindSlot(storedKind, charId, 0);
                 if (previous != nullptr && (previous->field_00 >> 20) != 0) {
                     int gemCount = CItem_initItemImplInstances(previous)->getSlotNum(previous);
                     if (gemCount > 4) {
@@ -2210,12 +2210,12 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                                 char* owner = CItemBlock_getSlotU16(charId, i);
                                 if (slot == owner[0] - 1 && gem == owner[1]) {
                                     CItemData* stash =
-                                        static_cast<CItemData*>(CItemBlock_getKindSlot(3, charId, i));
+                                        CItemBlock_getKindSlot(3, charId, i);
                                     if (stash->field_00 != 0) {
                                         owner[0] = 0;
                                         owner[1] = 0;
                                         s16 gemIndex;
-                                        CItemExt* rec = stash->lookupOrAlloc(&gemIndex);
+                                        CItemData* rec = stash->lookupOrAlloc(&gemIndex);
                                         CItem_initItemImplInstances(stash)->clear(stash);
                                         if (rec == nullptr || gemIndex == -1) {
                                             cf::CfGameManager::syncItemGroups();
@@ -2236,17 +2236,17 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
             s16 index = entry->getShortAt1C(slot);
             CItemData* equipped = entry->equip.getItem(slot);
             if (index != -1) {
-                memcpy(stored, equipped, sizeof(CItemExt));
+                memcpy(stored, equipped, sizeof(CItemData));
                 if (1 <= charId && charId <= 11) {
                     for (int gem = 0;
                          gem < CItem_initItemImplInstances(equipped)->getSlotNum(equipped); ++gem) {
-                        CItemRec* rec = reinterpret_cast<CItemExt*>(equipped)->slotRec(gem);
+                        CItemRec* rec = reinterpret_cast<CItemData*>(equipped)->slotRec(gem);
                         if (rec != nullptr) {
                             char* owner = CItemBlock_getSlotU16(charId, gemSlot);
-                            CItemExt* stash = static_cast<CItemExt*>(CItemBlock_getKindSlot(3, charId, gemSlot));
+                            CItemData* stash = CItemBlock_getKindSlot(3, charId, gemSlot);
                             owner[0] = slot + 1;
                             owner[1] = gem;
-                            *stash = *reinterpret_cast<CItemExt*>(rec);
+                            *stash = *reinterpret_cast<CItemData*>(rec);
                             CItemData* gemItem = reinterpret_cast<CItemData*>(rec);
                             CItem_initItemImplInstances(gemItem)->clear(gemItem);
                             gemSlot++;
@@ -2265,7 +2265,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
     if (!joining && 1 <= charId && charId <= 11) {
         for (; gemSlot < 8; ++gemSlot) {
             char* owner = CItemBlock_getSlotU16(charId, gemSlot);
-            CItemData* stash = static_cast<CItemData*>(CItemBlock_getKindSlot(3, charId, gemSlot));
+            CItemData* stash = CItemBlock_getKindSlot(3, charId, gemSlot);
             owner[0] = 0;
             owner[1] = 0;
             CItem_initItemImplInstances(stash)->clear(stash);
@@ -2287,13 +2287,12 @@ CItemData* loadBdatGroupData(cf::CtrlObjectParamEntry* data, u32 index) {
 }
 
 
-u32 cf::CfGameManager::getPackedResourceBits() {
-    const u32* packed = reinterpret_cast<const u32*>(this);
-    return *packed >> 20;
+u32 CItemData::getItemId() {
+    return field_00 >> 20;
 }
 
 
-// Canonical CItem_initItemImplInstances(CItemData*) comes from CfGameManager.hpp.
+// Canonical CItem_initItemImplInstancescomes from CfGameManager.hpp.
 u16 cf::CfGameManager::getGemSlotNum(CItemData* item) {
     return CItem_initItemImplInstances(item)->getSlotNum(item);
 }
@@ -2360,10 +2359,9 @@ void cf::CfGameManager::syncItemGroups() {
         for (s32 index = 0; index <= 5; ++index) {
             if (CItemBlock_testKindFlag(
                     dataId, cf::CfGameManager::getBdatIndexMapping(index))) {
-                cf::CfGameManager* packed = static_cast<cf::CfGameManager*>(CItemBlock_getKindSlot(
-                    cf::CfGameManager::getBdatIndexMapping(index), dataId, 0));
-                bdatGetItemName(static_cast<u16>(
-                    packed->getPackedResourceBits()));
+                CItemData* packed = CItemBlock_getKindSlot(
+                    cf::CfGameManager::getBdatIndexMapping(index), dataId, 0);
+                bdatGetItemName(static_cast<u16>(packed->getItemId()));
             }
         }
         for (s32 slot = 0; slot < 8; ++slot) {

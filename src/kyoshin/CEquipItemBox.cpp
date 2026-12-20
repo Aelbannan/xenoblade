@@ -128,7 +128,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     u32 total = CItemBlock_countKindSlots(v);
     CEquipItemBoxCatWordTable catsTemp = equipItemBoxCatWordTable;
     for (u16 n = 0; n < (u16)total; n++) {
-        CItemData* obj = (CItemData*)CItem_kindPtr(v, (s16)n);
+        CItemData* obj = CItem_kindPtr(v, (s16)n);
         if (obj == 0 || obj->field_00 == 0) continue;
         u16 slotIdx = count;
         count = slotIdx + 1;
@@ -142,7 +142,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                 u16 cnt2 = (u16)CItemBlock_countKindSlots(cat);
                 u32 kplus3 = (u32)(k + 3);
                 for (u16 m = 0; m < cnt2; m++) {
-                    CItemData* obj2 = (CItemData*)CItem_kindPtr(cat, (s16)m);
+                    CItemData* obj2 = CItem_kindPtr(cat, (s16)m);
                     if (obj2 == 0 || obj2->field_00 == 0) continue;
                     CItemImpl* impl2 = CItem_initItemImplInstances(obj2);
                     u16 num = (u16)impl2->getSlotNum(obj2);
@@ -352,7 +352,7 @@ u32 CEquipItemGrid::getEIBItemKind(u16 index) {
 CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     u16 offset = (u16)((s8)idx * 0x1e + index);
     if ((u32)offset < (u32)count) {
-        CItemData* obj = (CItemData*)CItem_kindPtr(cat, mItems[offset].unk0);
+        CItemData* obj = CItem_kindPtr(cat, mItems[offset].unk0);
         if (obj && obj->field_00) {
             return obj;
         }
@@ -369,7 +369,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
     u16 offset = (u16)((s8)idx * 0x1e + param);
     if ((u32)offset < (u32)count) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = (CItemData*)CItem_kindPtr(cat, item->unk0);
+        CItemData* obj = CItem_kindPtr(cat, item->unk0);
         if (obj != 0 && obj->field_00 != 0) {
             int cat = this->cat;
             switch (cat) {
@@ -475,7 +475,7 @@ u8 CEquipItemGrid::getEIBByte2(u16 index) {
 char* CEquipItemGrid::fmtEIBItemName(u32 param) {
     u16 offset = (u16)((s8)idx * 0x1e + param);
     if ((u32)offset < (u32)count) {
-        CItemData* obj = (CItemData*)CItem_kindPtr(cat, mItems[offset].unk0);
+        CItemData* obj = CItem_kindPtr(cat, mItems[offset].unk0);
         if (obj != 0) {
             if (obj->field_00 != 0) {
                 sprintf(&field_2006[0], "%s",
@@ -713,8 +713,8 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
             u32 kindB;
-            CItemData* objA = (CItemData*)CItem_kindPtr(this->cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(this->cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(this->cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(this->cat, b->unk0);
             if (cat == 3) {
                 // Descending vf54 name-key sort.
                 u16 keyB = CItem_initItemImplInstances(objB)->getSkillId(objB);
@@ -785,9 +785,9 @@ void CEquipItemGrid::sortEIBByFlags() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemExt* objA = CItem_kindPtr(cat, a->unk0);
-            CItemExt* objB = CItem_kindPtr(cat, b->unk0);
-            if ((u32)objA->field_04 > (u32)objB->field_04) {
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
+            if ((u32)objA->mHalf04 > (u32)objB->mHalf04) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -809,8 +809,8 @@ void CEquipItemGrid::sortEIBByCount() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             if (calcEIBCountKey(objA) < calcEIBCountKey(objB)) {
                 CEquipItemData tC;
                 CEquipItemData tB;
@@ -834,8 +834,8 @@ void CEquipItemGrid::sortEIBByVf08() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            objB = CItem_kindPtr(cat, b->unk0);
             u16 keyB = (u16)CItem_initItemImplInstances(objB)->getRank(objB);
             if ((u16)CItem_initItemImplInstances(objA)->getRank(objA) < keyB) {
                 CEquipItemData tC;
@@ -859,8 +859,8 @@ void CEquipItemGrid::sortEIBBySkillCategory(int param) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 keyA = CItem_initItemImplInstances(objA)->getSkillId(objA);
             u16 keyB = CItem_initItemImplInstances(objB)->getSkillId(objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyA);
@@ -889,8 +889,8 @@ void CEquipItemGrid::sortEIBBySkillAttach(int param) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 keyA = CItem_initItemImplInstances(objA)->getSkillId(objA);
             u16 keyB = CItem_initItemImplInstances(objB)->getSkillId(objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyA);
@@ -920,8 +920,8 @@ void CEquipItemGrid::sortEIBByProg() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             double keyA = getEIBProgress(objA);
             double keyB = getEIBProgress(objB);
             if (keyA < keyB) {
@@ -947,8 +947,8 @@ void CEquipItemGrid::sortEIBByVf30() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            objB = CItem_kindPtr(cat, b->unk0);
             u16 keyB = CItem_initItemImplInstances(objB)->getSlotNum(objB);
             u16 keyA = CItem_initItemImplInstances(objA)->getSlotNum(objA);
             if (keyA < keyB) {
@@ -974,8 +974,8 @@ void CEquipItemGrid::sortEIBFlagAsc() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u32 keyA = hasEIBSlotFlag(objA);
             u32 keyB = hasEIBSlotFlag(objB);
             if (keyA < keyB) {
@@ -1003,8 +1003,8 @@ void CEquipItemGrid::sortEIBFlagDesc() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u32 keyA = hasEIBSlotFlag(objA);
             u32 keyB = hasEIBSlotFlag(objB);
             if (keyA > keyB) {
@@ -1030,8 +1030,8 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u8 keyA = getEIBNameKey(objA);
             u8 keyB = getEIBNameKey(objB);
             if (mode != 0) {
@@ -1069,8 +1069,8 @@ void CEquipItemGrid::sortEIBByAttLev() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
@@ -1097,8 +1097,8 @@ void CEquipItemGrid::sortEIBByGrdRate() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
@@ -1124,8 +1124,8 @@ void CEquipItemGrid::sortEIBByArmPhy() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->field_00 >> 20);
             u16 kindB = BdatGetItemId(objB->field_00 >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
@@ -1151,8 +1151,8 @@ void CEquipItemGrid::sortEIBByArmEth() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->field_00 >> 20);
             u16 kindB = BdatGetItemId(objB->field_00 >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
@@ -1179,8 +1179,8 @@ void CEquipItemGrid::sortEIBByArmType(int key) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->field_00 >> 20);
             u16 kindB = BdatGetItemId(objB->field_00 >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
@@ -1208,8 +1208,8 @@ void CEquipItemGrid::sortEIBByEvaRate() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            CItemData* objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->field_00 >> 20);
             u16 kindB = BdatGetItemId(objB->field_00 >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
@@ -1237,8 +1237,8 @@ void CEquipItemGrid::sortEIBByVf90() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            objA = (CItemData*)CItem_kindPtr(cat, a->unk0);
-            CItemData* objB = (CItemData*)CItem_kindPtr(cat, b->unk0);
+            objA = CItem_kindPtr(cat, a->unk0);
+            CItemData* objB = CItem_kindPtr(cat, b->unk0);
             u32 keyA = CItem_initItemImplInstances(objA)->getSkillValue(objA);
             u32 keyB = CItem_initItemImplInstances(objB)->getSkillValue(objB);
             if ((u8)keyA < (u8)keyB) {
@@ -2171,7 +2171,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         pieceId = entry->equip.items[4];
                         break;
                     }
-                    CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
+                    CItemData* piece = CItem_kindPtr(cat, pieceId);
                     if (piece != 0 && piece->field_00 != 0) {
                         CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
                     }
@@ -2232,7 +2232,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 pieceId = entry->equip.items[4];
                 break;
             }
-            CItemData* piece = (CItemData*)CItem_kindPtr(cat, pieceId);
+            CItemData* piece = CItem_kindPtr(cat, pieceId);
             if (piece != 0 && piece->field_00 != 0) {
                 CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
             }
@@ -2248,7 +2248,7 @@ void CEquipItemBox::handleEIBConfirm() {
                       entry->equip.items[2], entry->equip.items[3], entry->equip.items[4]};
         u8 filled = 0;
         for (u8 i = 0; i < 6; i++) {
-            CItemData* item = (CItemData*)CItem_kindPtr(cats[i], ids[i]);
+            CItemData* item = CItem_kindPtr(cats[i], ids[i]);
             if (item == 0) break;
             u8 n = CItem_initItemImplInstances(item)->getSlotNum(item);
             for (u8 k = 0; k < n; k++) {
@@ -2445,7 +2445,7 @@ int CEquipItemBox::isEIBSelectBlocked() {
         CItemData* item = 0;
         s16 id = equipped[unk_36c[(s8)unk_373]];
         if (id != -1) {
-            item = (CItemData*)CItem_kindPtr(unk_36c[(s8)unk_373], id);
+            item = CItem_kindPtr(unk_36c[(s8)unk_373], id);
         }
         if (item != 0 && item->field_00 != 0) {
             bool keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
@@ -2501,7 +2501,7 @@ u32 CEquipItemBox::findEIBEquipSlot() {
     for (u8 e = 0; e < 6; e++) {
         s16 item = table.slots[e].item;
         if (item == -1) continue;
-        CItemData* obj = (CItemData*)CItem_kindPtr(table.slots[e].cat, item);
+        CItemData* obj = CItem_kindPtr(table.slots[e].cat, item);
         if (obj == 0) continue;
         if (obj->field_00 == 0) continue;
         u8 count = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
@@ -3000,7 +3000,7 @@ void CEquipItemBox::refreshEIBItemList() {
     u16 kind;
     if ((s8)unk_1f5 == -1) kind = 0;
     else kind = grid->getEIBItemKind(idx);
-    dispatchEIBKind(kind, (int)item);
+    dispatchEIBKind(kind, item);
     CItemBoxPage* list = &mpItemBoxInfo->mPage;
     for (u32 i = 0; i < 0xc; i++) {
                 u16 v = ArrayGet12(&mPage.mItemIds[0], (u8)i);
@@ -3304,7 +3304,7 @@ void CEquipItemBox::refreshEIBSortPages(int a) {
 
 // Dispatch an equip-box interaction by the window kind byte: kinds 2/3 and
 // the 4..8 band go to their dedicated handlers, anything else is ignored.
-void CEquipItemBox::dispatchEIBKind(int a, int b) {
+void CEquipItemBox::dispatchEIBKind(int a, CItemData* b) {
     resetEIBPageView();
     int v = (u8)BdatGetItemType(a);
     switch (v) {
@@ -3374,7 +3374,7 @@ void CEquipItemBox::resetEIBPageView() {
 // computed texts (0x522/0x546/0x552/0x52e/0x53a), re-tint the stat panes and
 // hand the box to the per-cell grid rebuild (rebuildEIBKind2Cells). -O4,s
 // selects retail's _savegpr prologue for this 13-saved-reg frame.
-void CEquipItemBox::rebuildEIBEquipPage(int a, int b) {
+void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
     // Declaration order follows retail's saved-register allocation
     // (this=r19, a=r20, b=r21, rateB=r22, rateA=r23, g=r24,
     // kind2=r26, name72=r27, name7a=r28, name61=r29, hi=r30, name69=r31).
@@ -3483,7 +3483,7 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, int b) {
 // sort-menu sound by the name byte, recolour the 7 stat panes, then hand the
 // box to the kind-specific helper. -O4,s selects retail's stmw
 // r24 prologue for this 8-saved-reg frame.
-void CEquipItemBox::rebuildEIBKind48Page(int kind, int item) {
+void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
     u16 kind2;
     u8 nameA, nameB, nameC;
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
@@ -3562,7 +3562,7 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, int item) {
 // count/name/detail texts, position the cursor anchor between the detail and
 // anchor panes, then store the selection into the page tables (+0x220 kind,
 // +0x2c0 state byte 3, +0x2cc count byte) and the embedded item-box index.
-void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
+void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
     // All pane lookups in this handler go through the layout's pane-finder
     // sub-object (vtable slot 13), not the root pane.
     setPaneVisible(field_38->GetRootPane()
@@ -3582,7 +3582,7 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
                   1);
     BdatGetItemType(kind);
     BdatGetItemId(kind);
-    CItemData* obj = (CItemData*)item;
+    CItemData* obj = item;
     u16 key = CItem_initItemImplInstances(obj)->getSkillId(obj);
     // Count text: "xN" scaled by the vf08 slot count.
     u32 id = CItem_initItemImplInstances(obj)->getRank(obj);
@@ -3643,11 +3643,11 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, int item) {
 // the pane, and store the per-cell ids/bytes/shorts into the page tables at
 // +0x210/+0x2B8/+0x2C4/+0x2D0 (+ the page VEC3 records at +0x228). The
 // slot==-1 path reads the item's flag list instead.
-void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
+void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
     if (b == 0) return;
-    if (((CItemData*)b)->field_00 == 0) return;
-    CItemImpl* impl = CItem_initItemImplInstances((CItemData*)b);
-    u16 count = (u16)impl->getSlotNum((CItemData*)b);
+    if ((b)->field_00 == 0) return;
+    CItemImpl* impl = CItem_initItemImplInstances(b);
+    u16 count = (u16)impl->getSlotNum(b);
     int idx = 0;
     do {
         char buf[0x20];
@@ -3667,10 +3667,10 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
             LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
         } else {
             setPaneVisible(pane, 1);
-            s16 slot = CItem_initItemImplInstances((CItemData*)b)
-                           ->getSlotGemId((CItemData*)b, (u8)idx);
+            s16 slot = CItem_initItemImplInstances(b)
+                           ->getSlotGemId(b, (u8)idx);
             if (slot != -1) {
-                CItemData* item = (CItemData*)CItem_kindPtr(3, slot);
+                CItemData* item = CItem_kindPtr(3, slot);
                 BdatFileData* g = ::cf::CfBdat::spBtlSkillListFileData;
                 u16 kind = (u16)CItem_initItemImplInstances(item)->getSkillId(item);
                 storeKind = kind;
@@ -3720,8 +3720,8 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, int b) {
                 storeKey = (s16)CItem_initItemImplInstances(item)->getSkillValue(item);
                 PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
             } else {
-                CItemRec* entry = CItem_initItemImplInstances((CItemData*)b)
-                                           ->getSlotGem((CItemData*)b, (u8)idx);
+                CItemRec* entry = CItem_initItemImplInstances(b)
+                                           ->getSlotGem(b, (u8)idx);
                 if (entry != 0 && (entry->field_04 & 1)) {
                     u16 kind2 = (u16)((entry->field_00 >> 16) & 0xFFF);
                     BdatFileData* g2 = ::cf::CfBdat::spBtlSkillListFileData;
@@ -3878,7 +3878,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                             u8 cat = cats[c];
                             u16 n = CItemBlock_countKindSlots(cat);
                             for (u16 j = 0; j < n; j++) {
-                                CItemData* piece = (CItemData*)CItem_kindPtr(cat, j);
+                                CItemData* piece = CItem_kindPtr(cat, j);
                                 if (piece != 0 && piece->field_00 != 0) {
                                     u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                                     for (u8 k = 0; k < slots; k++) {
@@ -3927,7 +3927,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 u8 cat = cats[c];
                 u16 n = CItemBlock_countKindSlots(cat);
                 for (u16 j = 0; j < n; j++) {
-                    CItemData* piece = (CItemData*)CItem_kindPtr(cat, j);
+                    CItemData* piece = CItem_kindPtr(cat, j);
                     if (piece != 0 && piece->field_00 != 0) {
                         u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                         for (u8 k = 0; k < slots; k++) {

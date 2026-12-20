@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include <types.h>
@@ -243,7 +244,6 @@ int isCrystalKindGem(CItemData* item);
 // Message-resource / text helpers shared with the other kyoshin menu TUs.
 extern "C" void copyVEC3(void*, const void*);
 
-int IsSkillItem(void*);
 
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.
 u16 CItemBlock_getFlag120EC(int);

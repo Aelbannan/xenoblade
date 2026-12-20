@@ -689,23 +689,23 @@ int CArtsInfo::GetEquipValue(int arg2) {
 
     for (u8 i = 0; i < 6; i++) {
         if (ids[i] == -1) continue;
-        CItemExt* e = CItem_kindPtr(kinds[i], ids[i]);
+        CItemData* e = CItem_kindPtr(kinds[i], ids[i]);
         if (e == 0) continue;
         if (e->field_00 == 0) continue;
         // Retail re-fetches the impl object at every dispatch (5 bl's); a
         // hoisted local would drop two of them.
-        u8 count = CItem_initItemImplInstances((CItemData*)e)->getSlotNum((CItemData*)e);
+        u8 count = CItem_initItemImplInstances(e)->getSlotNum(e);
         for (u8 j = 0; j < count; j++) {
-            s16 id = CItem_initItemImplInstances((CItemData*)e)->getSlotGemId((CItemData*)e, j);
+            s16 id = CItem_initItemImplInstances(e)->getSlotGemId(e, j);
             if (id != -1) {
-                CItemExt* e3 = CItem_kindPtr(3, id);
+                CItemData* e3 = CItem_kindPtr(3, id);
                 if (e3 != 0 && e3->field_00 != 0) {
-                    if ((u32)arg2 == (u16)CItem_initItemImplInstances((CItemData*)e3)->getSkillId((CItemData*)e3)) {
-                        result += CItem_initItemImplInstances((CItemData*)e3)->getSkillValue((CItemData*)e3);
+                    if ((u32)arg2 == (u16)CItem_initItemImplInstances(e3)->getSkillId(e3)) {
+                        result += CItem_initItemImplInstances(e3)->getSkillValue(e3);
                     }
                 }
             } else {
-                CArtsItemInfo* p = (CArtsItemInfo*)CItem_initItemImplInstances((CItemData*)e)->getSlotGem((CItemData*)e, j);
+                CArtsItemInfo* p = (CArtsItemInfo*)CItem_initItemImplInstances(e)->getSlotGem(e, j);
                 if (p != 0) {
                     if ((u32)arg2 == ((p->field_0x4 >> 4) & 0xfff)) {
                         result += (s16)((p->field_0x0 >> 10) & 0x7ff);
@@ -776,7 +776,7 @@ int CArtsInfo::CalcDmg52() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemExt* e = CItem_kindPtr(2, weapon);
+        CItemData* e = CItem_kindPtr(2, weapon);
         if (e != 0) {
             u32 v0 = e->field_00;
             if (v0 != 0) {
@@ -805,7 +805,7 @@ int CArtsInfo::CalcDmg53() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemExt* e = CItem_kindPtr(2, weapon);
+        CItemData* e = CItem_kindPtr(2, weapon);
         if (e != 0) {
             u32 v0 = e->field_00;
             if (v0 != 0) {

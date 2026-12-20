@@ -421,7 +421,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[5];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(2, id);
+        CItemData* item = CItem_kindPtr(2, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -437,7 +437,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[0];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(4, id);
+        CItemData* item = CItem_kindPtr(4, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -453,7 +453,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[1];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(5, id);
+        CItemData* item = CItem_kindPtr(5, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -469,7 +469,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[2];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(6, id);
+        CItemData* item = CItem_kindPtr(6, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -485,7 +485,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[3];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(7, id);
+        CItemData* item = CItem_kindPtr(7, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -501,7 +501,7 @@ int CEquipChange::RunMainFlow() {
         s16 id = obj->equip.items[4];
         if (id == -1)
             return 0;
-        void* item = CItem_kindPtr(8, id);
+        CItemData* item = CItem_kindPtr(8, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
             u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
@@ -579,10 +579,10 @@ int CEquipChange::RunMainFlow() {
     case 8: id = obj->equip.items[4]; break;
     default: break;
     }
-    kind = (int)CItem_kindPtr((u8)kind, id);
-    if (kind != 0 && *(u32*)kind != 0) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)kind);
-        inst->setSlotGemId((CItemData*)kind, (u8)v, -1);
+    CItemData* item = CItem_kindPtr((u8)kind, id);
+    if (item != 0 && item->field_00 != 0) {
+        CItemImpl* inst = CItem_initItemImplInstances(item);
+        inst->setSlotGemId(item, (u8)v, -1);
     }
     RebuildCursorList();
     mItemBoxInfo.HidePanes((u8)MapCursorToCat());
@@ -658,7 +658,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         // signed compare (retail cmpi chain) - category value 2/4/5/6/7/8
         int r0 = (u8)mEquipItemBox.getEIBSelCat();
-        CItemExt* item;
+        CItemData* item;
         switch (r0) {
         case 2: item = CItem_kindPtr(2, obj->equip.items[5]); break;
         case 4: item = CItem_kindPtr(4, obj->equip.items[0]); break;
@@ -675,7 +675,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
         // box gate closed - key off the cursor-run flag field_98
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         s8 r0 = field_98;
-        CItemExt* item;
+        CItemData* item;
         // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
         switch (r0) {
         case 0: item = CItem_kindPtr(2, obj->equip.items[5]); break;
@@ -918,8 +918,8 @@ void CEquipChange::RebuildCursorList() {
     s16 w7 = cd->equip.items[3];
     s16 w8 = cd->equip.items[4];
 
-    void* weaponItem = CItem_kindPtr(2, cd->equip.items[5]);
-    void* catItems[5];
+    CItemData* weaponItem = CItem_kindPtr(2, cd->equip.items[5]);
+    CItemData* catItems[5];
     catItems[0] = CItem_kindPtr(4, w4);
     catItems[1] = CItem_kindPtr(5, w5);
     catItems[2] = CItem_kindPtr(6, w6);
@@ -937,10 +937,10 @@ void CEquipChange::RebuildCursorList() {
 
     if (weaponItem != NULL) {
         LayoutSetTextBoxFmtValue(layout, &base[0x92],
-                      CItem_initItemImplInstances((CItemData*)weaponItem)->getName((CItemData*)weaponItem), 0);
+                      CItem_initItemImplInstances(weaponItem)->getName(weaponItem), 0);
         LayoutSetTextBoxFmtValue(layout, &base[0x9f],
-                      CItem_initItemImplInstances((CItemData*)weaponItem)->getName((CItemData*)weaponItem), 0);
-        u8 equipped = CItem_initItemImplInstances((CItemData*)weaponItem)->getSlotNum((CItemData*)weaponItem);
+                      CItem_initItemImplInstances(weaponItem)->getName(weaponItem), 0);
+        u8 equipped = CItem_initItemImplInstances(weaponItem)->getSlotNum(weaponItem);
         if (equipped != 0) {
             LayoutSetTextBoxFmtValue(layout, &base[0x55], getErrMesText16(), 0);
             PaneMatSetTevColorsByName(layout, &base[0x55], &sEquipCursorColorA0, &sEquipCursorColorB0);
@@ -957,11 +957,11 @@ void CEquipChange::RebuildCursorList() {
             setPaneVisible(pane, 1);
             texRes = field_2C->GetResource(0x74696D67, &base[0xec], NULL);
             if ((u8)i < equipped) {
-                int slot = (s16)CItem_initItemImplInstances((CItemData*)weaponItem)->getSlotGemId((CItemData*)weaponItem, (u8)i);
+                int slot = (s16)CItem_initItemImplInstances(weaponItem)->getSlotGemId(weaponItem, (u8)i);
                 if (slot == -1) {
                     // bdat-rebuild path: packed equip record from impl v9
                     CEquipV9Result* res =
-                        (CEquipV9Result*)CItem_initItemImplInstances((CItemData*)weaponItem)->getSlotGem((CItemData*)weaponItem, 0);
+                        (CEquipV9Result*)CItem_initItemImplInstances(weaponItem)->getSlotGem(weaponItem, 0);
                     if (res != NULL && (res->field_04 & 1)) {
                         u32 packed = res->field_00;
                         marks[count++] = 2;
@@ -1008,18 +1008,18 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(textBuf1, &base[0x1b5], lbl);
                     }
                 } else {
-                    void* item = CItem_kindPtr(3, (s16)slot);
+                    CItemData* item = CItem_kindPtr(3, (s16)slot);
                     if (item != NULL) {
                         marks[count++] = 3;
-                        tmp.field_04 = (u32)CItem_initItemImplInstances((CItemData*)item)->getSkillValue((CItemData*)item);
+                        tmp.field_04 = (u32)CItem_initItemImplInstances(item)->getSkillValue(item);
                         tmp.field_00 = BdatGetItemId(*(u32*)item >> 20);
                         recs[nRecs++].set(tmp);
-                        u8 cat = CItem_initItemImplInstances((CItemData*)item)->getRank((CItemData*)item);
+                        u8 cat = CItem_initItemImplInstances(item)->getRank(item);
                         char* lbl = BdatTouchStringCell(&base[0xff], &base[0x108], 0x1E - (cat - 1));
                         sprintf(textBuf1, &base[0x10d],
-                                CItem_initItemImplInstances((CItemData*)item)->getName((CItemData*)item), lbl);
+                                CItem_initItemImplInstances(item)->getName(item), lbl);
                         u32 iconRow =
-                            CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
+                            CItem_initItemImplInstances(item)->getSkillId(item);
                         void* tbl = lbl_eu_806640D8_arr[cat - 1];
                         u8 code =
                             BdatGetU8Direct(tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
@@ -1076,7 +1076,7 @@ void CEquipChange::RebuildCursorList() {
             field_34->GetRootPane()->FindPaneByName(paneName3, true);
         setPaneVisible(pane, 1);
         texRes = field_2C->GetResource(0x74696D67, &base[0xec], NULL);
-        void* item = catItems[i];
+        CItemData* item = catItems[i];
         if (item == NULL) {
             char* lbl = BdatTouchStringCell(&base[0xff], &base[0x108], 0x6d);
             LayoutSetTextBoxFmtValue(layout, iconName2, lbl, 0);
@@ -1086,18 +1086,18 @@ void CEquipChange::RebuildCursorList() {
             setPaneVisible(pane, 0);
         } else {
             LayoutSetTextBoxFmtValue(layout, iconName2,
-                          CItem_initItemImplInstances((CItemData*)item)->getName((CItemData*)item), 0);
+                          CItem_initItemImplInstances(item)->getName(item), 0);
             LayoutSetTextBoxFmtValue(layout, labelName2,
-                          CItem_initItemImplInstances((CItemData*)item)->getName((CItemData*)item), 0);
-            if (CItem_initItemImplInstances((CItemData*)item)->getSlotNum((CItemData*)item) != 0) {
+                          CItem_initItemImplInstances(item)->getName(item), 0);
+            if (CItem_initItemImplInstances(item)->getSlotNum(item) != 0) {
                 sprintf(rebuildName, &base[0x1d8], i + 1);
                 LayoutSetTextBoxFmtValue(layout, rebuildName, getErrMesText16(), 0);
                 PaneMatSetTevColorsByName(layout, rebuildName, &sEquipCursorColorA0, &sEquipCursorColorB0);
                 int slot =
-                    (s16)CItem_initItemImplInstances((CItemData*)item)->getSlotGemId((CItemData*)item, 0);
+                    (s16)CItem_initItemImplInstances(item)->getSlotGemId(item, 0);
                 if (slot == -1) {
                     CEquipV9Result* res =
-                        (CEquipV9Result*)CItem_initItemImplInstances((CItemData*)item)->getSlotGem((CItemData*)item, 0);
+                        (CEquipV9Result*)CItem_initItemImplInstances(item)->getSlotGem(item, 0);
                     if (res != NULL && (res->field_04 & 1)) {
                         u32 packed = res->field_00;
                         marks[count++] = 2;
@@ -1143,20 +1143,20 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(textBuf2, &base[0x1b5], lbl);
                     }
                 } else {
-                    void* item2 = CItem_kindPtr(3, (s16)slot);
+                    CItemData* item2 = CItem_kindPtr(3, (s16)slot);
                     if (item2 != NULL) {
                         marks[count++] = 3;
                         tmp.field_04 =
-                            (u32)CItem_initItemImplInstances((CItemData*)item2)->getSkillValue((CItemData*)item2);
+                            (u32)CItem_initItemImplInstances(item2)->getSkillValue(item2);
                         tmp.field_00 = BdatGetItemId(*(u32*)item2 >> 20);
                         recs[nRecs++].set(tmp);
-                        u8 cat = CItem_initItemImplInstances((CItemData*)item2)->getRank((CItemData*)item2);
+                        u8 cat = CItem_initItemImplInstances(item2)->getRank(item2);
                         char* lbl = BdatTouchStringCell(&base[0xff], &base[0x108], 0x1E - (cat - 1));
                         sprintf(textBuf2, &base[0x10d],
-                                CItem_initItemImplInstances((CItemData*)item2)->getName((CItemData*)item2),
+                                CItem_initItemImplInstances(item2)->getName(item2),
                                 lbl);
                         u32 iconRow =
-                            CItem_initItemImplInstances((CItemData*)item2)->getSkillId((CItemData*)item2);
+                            CItem_initItemImplInstances(item2)->getSkillId(item2);
                         void* tbl = lbl_eu_806640D8_arr[cat - 1];
                         u8 code =
                             BdatGetU8Direct(tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
@@ -1361,12 +1361,12 @@ void CEquipChange::RefreshCategory(u8 cat) {
             if (id == -1) {
                 field_98 = 0;
             } else {
-                void* item = CItem_kindPtr(2, id);
+                CItemData* item = CItem_kindPtr(2, id);
                 if (item == NULL || *(u32*)item == 0) {
                     field_98 = 0;
                 } else {
-                    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-                    u8 equipped = inst->getSlotNum((CItemData*)item);
+                    CItemImpl* inst = CItem_initItemImplInstances(item);
+                    u8 equipped = inst->getSlotNum(item);
                     if (equipped < (u8)cur3a)
                         field_98 = (s8)equipped;
                     else
@@ -1385,10 +1385,10 @@ void CEquipChange::RefreshCategory(u8 cat) {
             s16 id = ids[idx];
             if (id != -1) {
                 // category byte is read indexed out of the {word,byte} block
-                void* item = CItem_kindPtr(((u8*)&catWord)[idx], id);
+                CItemData* item = CItem_kindPtr(((u8*)&catWord)[idx], id);
                 if (item != NULL && *(u32*)item != 0) {
-                    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-                    if (inst->getSlotNum((CItemData*)item) != 0)
+                    CItemImpl* inst = CItem_initItemImplInstances(item);
+                    if (inst->getSlotNum(item) != 0)
                         flag = 1;
                 }
             }
@@ -1433,7 +1433,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
         case 7: id = obj->equip.items[3]; break;
         case 8: id = obj->equip.items[4]; break;
         }
-        return (CItemData*)CItem_kindPtr((u8)cat, id);
+        return CItem_kindPtr((u8)cat, id);
     } else {
     // Weapon-row path: map the sub-cursor index to a category. Indices 1..3
     // collapse to category 2; 4..8 pass through; anything else stays 3.
@@ -1472,7 +1472,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
     case 7: wid = obj->equip.items[3]; break;
     case 8: wid = obj->equip.items[4]; break;
     }
-    CItemData* item = (CItemData*)CItem_kindPtr((u8)mapped, wid);
+    CItemData* item = CItem_kindPtr((u8)mapped, wid);
     if (item == NULL)
         return 0;
     if (item->field_00 == 0)
@@ -1483,14 +1483,14 @@ CItemData* CEquipChange::ResolveEquipItem() {
     if (res != NULL && (res->field_04 & 1) == 0) {
         // Direct-equip path: second hook returns the crystal id to equip.
         u32 r = impl->getSlotGemId(item, (u8)flag);
-        return (CItemData*)CItem_kindPtr(3, (s16)r);
+        return CItem_kindPtr(3, (s16)r);
     }
     if (res == NULL)
         return 0;
     // bdat-rebuild fallback: clear the scratch item once, find the last bdat
     // row whose string column reads 3, rebuild sEquipChangeWorkItem from it.
     if (sEquipWorkItemInitialized == 0) {
-        sEquipChangeWorkItem.field_04 = 0;
+        sEquipChangeWorkItem.mHalf04 = 0;
         sEquipChangeWorkItem.field_00 = 0;
         sEquipWorkItemInitialized = 1;
     }
@@ -1505,10 +1505,10 @@ CItemData* CEquipChange::ResolveEquipItem() {
     }
     u32 w = res->field_00;
     u16 h = res->field_04;
-    ((CItemData*)&sEquipChangeWorkItem)->initSlot(row, ((u32)h >> 16) & 0xFFF, (w >> 22) & 7);
-    CItemImpl* impl2 = CItem_initItemImplInstances((CItemData*)&sEquipChangeWorkItem);
-    impl2->setSkillValue((CItemData*)&sEquipChangeWorkItem, (s16)((w >> 11) & 0x7FF));
-    return (CItemData*)&sEquipChangeWorkItem;
+    sEquipChangeWorkItem.initSlot(row, ((u32)h >> 16) & 0xFFF, (w >> 22) & 7);
+    CItemImpl* impl2 = CItem_initItemImplInstances(&sEquipChangeWorkItem);
+    impl2->setSkillValue(&sEquipChangeWorkItem, (s16)((w >> 11) & 0x7FF));
+    return &sEquipChangeWorkItem;
     }
 }
 

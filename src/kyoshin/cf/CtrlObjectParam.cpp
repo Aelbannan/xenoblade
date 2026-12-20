@@ -2169,7 +2169,7 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
     // Recipe variant: advance a row-typed cursor manually; both reads share
     // the address computation (single IV at the row base) while keeping
     // retail's +0x1C load displacement.
-    CItemExt* inst;
+    CItemData* inst;
     int j;
     cf::CtrlObjectParamEntry* vp;
     for (u32 row = 1; row <= 13; ++row) {
@@ -2196,7 +2196,7 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
     }
 }
 
-u32 CtrlObjectParam_FindCharByItemInst(CItemExt* arg) {
+u32 CtrlObjectParam_FindCharByItemInst(CItemData* arg) {
     // Look a character up in the party's equip slots: walk the 9 party ids
     // (arr1 + arr2); for each non-empty one, walk its 6 equip entries and
     // compare the resolved item instance against arg.
@@ -2211,7 +2211,7 @@ u32 CtrlObjectParam_FindCharByItemInst(CItemExt* arg) {
                     // Element reference for the test; the call re-reads the slot
                     // (same shape as CtrlObjectParamEquipStats::getItem).
                     s16& slot = row->equip.items[j];
-                    CItemExt* inst = 0;
+                    CItemData* inst = 0;
                     if (slot > -1) {
                         inst = CItem_kindPtr((u32)j > 4 ? 2 : j + 4, row->equip.items[j]);
                     }

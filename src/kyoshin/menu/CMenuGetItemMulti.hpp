@@ -68,15 +68,15 @@ public:
     void SetCursorToSelection();
     void FitPanes();
     void RefreshList();
-    void ShowDetail(int arg2, CItemExt* arg3);
+    void ShowDetail(int arg2, CItemData* arg3);
     void ClearRanks();
-    void ShowEquipped(int arg2, CItemExt* arg3);
-    void ShowEntryDetailPanes(int arg2, CItemExt* arg3);
-    void ShowItemRank(int arg2, CItemExt* arg3);
+    void ShowEquipped(int arg2, CItemData* arg3);
+    void ShowEntryDetailPanes(int arg2, CItemData* arg3);
+    void ShowItemRank(int arg2, CItemData* arg3);
     void ShowIdCategoryPanes(int arg2);
-    void FillEntryRankPane(CItemExt* arg3);
+    void FillEntryRankPane(CItemData* arg3);
     void ShowCat13(int arg2);
-    void FillRankSlots(int arg2, CItemExt* arg3);
+    void FillRankSlots(int arg2, CItemData* arg3);
     void HandlePad();
     void PruneEntries();
     void HandleWindowPadAuto();
@@ -100,7 +100,7 @@ public:
     u8 mMaxVisibleItems;                     // +0x1C8
     u8 mHasSpecialItem;                      // +0x1C9
     bool mPaneVisible[6];                    // +0x1CA
-    CItemExt* mVisibleEntries[6]; // +0x1D0
+    CItemData* mVisibleEntries[6]; // +0x1D0
     u16 mVisibleItemIds[6];                  // +0x1E8
     u8 mWindowPaneIndex;  // name-guess: +0x1F4 selected CSysWin pane (0/1); passed to CSysWin::getPaneScreenPos, left/right wraps it in the window pad handlers
     u8 mConfirmPending;   // name-guess: +0x1F5 set by HandleWindowPadOnce up-branch when pane index is 0; Move case 7 consumes it to queue the pause item menu

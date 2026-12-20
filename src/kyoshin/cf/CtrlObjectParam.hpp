@@ -15,7 +15,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (defining TU: ocBdat.cpp)
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-struct CItemExt;
+struct CItemData;
 
 
 // C-ABI imports used by CtrlObjectParam_ClaimArtsSlotRow (bdat file lookup / bdat init hook).
@@ -59,7 +59,7 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 
 u16 CItem_getNameIdFromFam(u16 value);                                        // CItem.cpp (arts level lookup)
 
-// NOTE: CItem_initItemImplInstances(CItemData*) is declared by
+// NOTE: CItem_initItemImplInstancesis declared by
 // kyoshin/cf/CItem.hpp and kyoshin/cf/CfGameManager.hpp; do not redeclare it.
 
 

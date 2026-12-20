@@ -185,14 +185,9 @@ struct CEquipV9Result {
     u16 field_04;
 };
 
-// Scratch CItem record rebuilt from bdat by CEquipChange::ResolveEquipItem's fallback path
+// Scratch item record rebuilt from bdat by CEquipChange::ResolveEquipItem's fallback path
 // (cleared once, guarded by sEquipWorkItemInitialized).
-struct CEquipWorkItem {
-    u32 field_00;
-    u16 field_04;
-    u8 _pad06[0xF8];
-};
-extern CEquipWorkItem sEquipChangeWorkItem;
+extern CItemData sEquipChangeWorkItem;
 extern s8 sEquipWorkItemInitialized;
 
 // bdat helpers used by CEquipChange::ResolveEquipItem's rebuild path.
@@ -211,8 +206,8 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 // subcur visibility setter (CSubCur::ShowTwoSubPanes; see CCur.cpp).
 
 // Canonical return type from the owner header (cf/CItem.hpp). Kept attribute-
-// free here: CItemExt is only ever used through this pointer.
-struct CItemExt;
+// free here: CItemData is only ever used through this pointer.
+struct CItemData;
 
 // CEquipItemBox gate/handler imports used by the equip-change handlers.
 

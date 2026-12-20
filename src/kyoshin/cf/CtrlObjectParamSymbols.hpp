@@ -10,7 +10,7 @@ struct CtrlObjectParamEntry;
 struct CtrlObjectParamEquipStats;
 struct CtrlObjectParamArtsBlock;
 }
-struct CItemExt;
+struct CItemData;
 
 // Canonical C++ declarations for the free helpers defined in CtrlObjectParam.cpp.
 void CtrlObjectParam_SetItemBitFlag(unsigned int idx, int flag);
@@ -19,7 +19,7 @@ u32 CtrlObjectParam_GetArtsListMaxSize(cf::CtrlObjectParamArtsList* list);
 int CtrlObjectParam_GetItemBitFlag(unsigned int idx);
 int CtrlObjectParam_GetStateBitFlag(unsigned int idx);
 void CtrlObjectParam_SetWorkTailValue(unsigned long val);
-u32 CtrlObjectParam_FindCharByItemInst(CItemExt* inst);
+u32 CtrlObjectParam_FindCharByItemInst(CItemData* inst);
 char* func_8009EB2C(u16 arg1, u16 arg2, const char* srcStr);
 // Block-list allocator: buffers are handed out and taken back as data pointers
 // (row + 0x20). The allocators' third argument is passed by every caller but

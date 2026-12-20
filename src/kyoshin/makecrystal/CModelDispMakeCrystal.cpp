@@ -1268,18 +1268,18 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     u8 v = mGauge.getLevel();
     mEffCylinder.setNumber(v);
     CMCCrystalParamTable* entries = mEntries;
-    CItemExt item;
-    ((CItemData*)&item)->initKind9Rec(1);
-    (CItem_initItemImplInstances((CItemData*)&item))->setup((CItemData*)&item);
-    (CItem_initItemImplInstances((CItemData*)&item))->setCylinder((CItemData*)&item, 1);
-    ((CItemData*)&item)->setRank(entries->mItemId);
+    CItemData item;
+    (&item)->initKind9Rec(1);
+    (CItem_initItemImplInstances(&item))->setup(&item);
+    (CItem_initItemImplInstances(&item))->setCylinder(&item, 1);
+    (&item)->setRank(entries->mItemId);
     for (u8 i = 0; i < 4; i++) {
-        (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, i, 0);
-        (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, i, 0);
+        (CItem_initItemImplInstances(&item))->setSlotSkill(&item, i, 0);
+        (CItem_initItemImplInstances(&item))->setSlotSkillValue(&item, i, 0);
     }
     // Retail re-reads the cursor row/page at every use (no index local).
-    (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
-    (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
+    (CItem_initItemImplInstances(&item))->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
+    (CItem_initItemImplInstances(&item))->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
     mStepTable[field_2DC0++] = item;
     entries->clearSlot((u16)(mRow + mPage));
     entries->refreshCount();
@@ -1402,7 +1402,7 @@ void CModelDispMakeCrystal::PickPassFail() {
     u8 count = field_2DC0;
     int found = 0;
     for (u8 i = 0; i < count; i++) {
-        CItemExt* p = &mStepTable[i];
+        CItemData* p = &mStepTable[i];
         if (p && p->mWord.mKind == 9) {
             found = 1;
             break;
@@ -1495,7 +1495,7 @@ void CModelDispMakeCrystal::openItemBoxIfStepType3()
     // While-form loop: retail jumps to the condition before the first body
     // iteration; element-pointer formation matches retail's add/addic. split.
     for (u8 i = 0; i < count; i++) {
-        CItemExt* p = &mStepTable[i];
+        CItemData* p = &mStepTable[i];
         if (p && p->mWord.mKind == 3) {
             found = 1;
             break;
@@ -2132,7 +2132,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
         idx--;
     }
     if (count >= 0xc8) ch = (u8)(ch + 1);
-    CItemExt item;
+    CItemData item;
     u8 tier;
     if (ch < 1) {
         tier = 1;
@@ -2141,8 +2141,8 @@ void CModelDispMakeCrystal::AppendItemSteps()
     } else {
         tier = ch;
     }
-    ((CItemData*)&item)->initSlot(idx, n, tier);
-    (CItem_initItemImplInstances((CItemData*)&item))->setSkillId((CItemData*)&item, n);
+    (&item)->initSlot(idx, n, tier);
+    (CItem_initItemImplInstances(&item))->setSkillId(&item, n);
     void* g2 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 first = 0;
     u32 second = 0;
@@ -2201,7 +2201,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
         u16 countB = (u16)(count - b);
         result = (u8)((s32)((float)diff * ((float)countB * 0.01f)) + first);
     }
-    (CItem_initItemImplInstances((CItemData*)&item))->setSkillValue((CItemData*)&item, result);
+    (CItem_initItemImplInstances(&item))->setSkillValue(&item, result);
     // Append the step record (stride 0x34 at +0x13c0) the requested times.
     for (u8 k = 0; k < copyCount; k++) {
         u8 stepN = field_2DC0;

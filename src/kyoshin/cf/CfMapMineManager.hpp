@@ -105,7 +105,6 @@ struct MineMsgRing {
     u32 mCapacity;         // 0x48C  (= 16)
 };
 
-struct MineDrop;
 
 namespace cf {
 
@@ -162,7 +161,7 @@ public:
     void ReleasePoints();
     int FillPointFromRow(u32 rowId, MinePoint* pt, int isNew);
     int RespawnPoint(MinePoint* pt);
-    int DropItem(MinePoint* pt, MineDrop* item, u8* outFlag);
+    int DropItem(MinePoint* pt, CItemData* item, u8* outFlag);
     void UpdatePoint(MinePoint* pt);
     void UpdateMsgRing();
     void UpdateAll();

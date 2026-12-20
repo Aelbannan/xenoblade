@@ -6555,3 +6555,17 @@ land it on its own with a snapshot refresh.
   `listHasValue(cf::CfObjectActor*)` and the ~20 `(unsigned int)` caller casts are gone. The object code is byte-identical
   (pointer and u32 compares both lower to cmplw); the gate showed no losses.
   Lesson: check `git log -S` on a mangled name before treating its parameter types as retail evidence.
+
+## 2026-12-21 — CItemExt folded into CItemData
+
+- Both `CItemData` (0x1C) and `CItemExt` (0x34) were our names for the same item record. The inventory tables store each
+  record at its category size (`CItem_catSize`: 52/28/16/8), so the 0x1C type was just a short view of the 0x34 record.
+  They are now one `struct CItemData` (0x34), with `mHalf04` covering the u16 read of bytes 4..5 that the sort comparators do.
+  15 `8CItemExt` -> `9CItemData` renames were made, and 224 redundant `(CItemData*)` casts were removed.
+- Views folded into the real record: `cf::CfMapMineManager::MineDrop` (the DropItem param, plus a stack `CItemData drop`
+  whose ctor replaces the hand zeroing) and `CEquipWorkItem` (`sEquipChangeWorkItem` is a `CItemData`).
+- `CfGameManager::getPackedResourceBits` became `CItemData::getItemId()` (it was always a read of the record's top 12 bits).
+  `CItemBlock_getKindSlot` returns `CItemData*`. The CEquipItemBox page builders and `IsSkillItem` take `CItemData*`, and
+  the latter is declared once in `CItemBoxGridApi.hpp`.
+- Floor: the `(CItemData*)((char*)list + i*stride)` walks in CItem.cpp, and the 7 offset casts in `CItemBlock_getKindSlot`,
+  are retail-faithful. The stride varies by category, so there is no typed array to index.

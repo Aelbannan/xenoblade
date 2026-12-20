@@ -80,7 +80,7 @@ void CMCItemBoxSub::initMCItemSub() {
     shortName.mLength = 0;
     name.mString[0] = 0;
     name.mLength = 0;
-    listBase = (CItemExt*)0;
+    listBase = 0;
     field_1D4 = 0;
     // Second pass over the same table: u16 index drives an mtctr/bdnz loop.
     // -O4,s keeps MWCC from unrolling it (retail stays rolled).
@@ -91,7 +91,7 @@ void CMCItemBoxSub::initMCItemSub() {
 // offset table to 0xFFFF, then re-index every entry whose type word matches
 // pad_102, and finally compute the page limit as ceil(filled-count / 30).
 // -O4,s keeps the retail stmw r28 frame.
-void CMCItemBoxSub::refillMCItemSubTable(u16 type, CItemExt* list, u8 num) {
+void CMCItemBoxSub::refillMCItemSubTable(u16 type, CItemData* list, u8 num) {
     listBase = list;
     field_1D4 = num;
     count = 0;
@@ -100,7 +100,7 @@ void CMCItemBoxSub::refillMCItemSubTable(u16 type, CItemExt* list, u8 num) {
     // Cached byte limit lets MWCC hoist the bound out of the loop (retail).
     u8 entryCount = field_1D4;
     for (u16 i = 0; i < entryCount; i++) {
-        CItemExt* e = &listBase[(u16)i];
+        CItemData* e = &listBase[(u16)i];
         if (e != 0) {
             // Type nibble lives at bit 16 here (retail rlwinm rot 16).
             if (pad_102 == (int)((e->field_00 >> 16) & 0xF)) {
@@ -139,12 +139,12 @@ void CMCItemBoxSub::prevMCItemSubPage() {
 // Look up the entry at `index` in the offset table and return the derived
 // index-table word >> 20, or 0 when out of range.
 u16 CMCItemBoxSub::getMCItemSubItemId(u32 index) {
-    CItemExt* base = listBase;
+    CItemData* base = listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
         s16 off = table[idx];
-        CItemExt* p = base + off;
+        CItemData* p = base + off;
         if (p != 0) {
             return p->field_00 >> 20;
         }
@@ -153,14 +153,14 @@ u16 CMCItemBoxSub::getMCItemSubItemId(u32 index) {
 }
 
 s8 CMCItemBoxSub::getMCItemSubKind(u32 index) {
-    CItemExt* base = listBase;
+    CItemData* base = listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        CItemExt* p = base + table[idx];
+        CItemData* p = base + table[idx];
         if (p != 0) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)p);
-            u32 r = inst->getRank((CItemData*)p);
+            CItemImpl* inst = CItem_initItemImplInstances(p);
+            u32 r = inst->getRank(p);
             return (s8)(u16)r;
         }
     }
@@ -171,16 +171,16 @@ s8 CMCItemBoxSub::getMCItemSubKind(u32 index) {
 // (object offset 0x41C). Returns that FixStr, or null when out of range.
 // -O4,s keeps the retail stmw r28 frame.
 char* CMCItemBoxSub::getMCItemSubName(u16 index) {
-    CItemExt* base = listBase;
+    CItemData* base = listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        CItemExt* p = base + table[idx];
+        CItemData* p = base + table[idx];
         if (p != 0) {
-            ((ml::FixStr<64>*)&shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->getName((CItemData*)p));
+            ((ml::FixStr<64>*)&shortName)->format("%s", CItem_initItemImplInstances(p)->getName(p));
             if (pad_102 == 3) {
                 // Gems get their rank's name appended.
-                u8 rank = CItem_initItemImplInstances((CItemData*)p)->getRank((CItemData*)p);
+                u8 rank = CItem_initItemImplInstances(p)->getRank(p);
                 char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
                 CMCSubFixStr64 name;
                 name = shortName;
@@ -198,33 +198,33 @@ char* CMCItemBoxSub::getMCItemSubName(u16 index) {
 // tags expanded (Shift-JIS lead bytes are stepped over in pairs), and
 // everything else its item-list comment.
 char* CMCItemBoxSub::getMCItemSubText(u16 index) {
-    CItemExt* base = listBase;
+    CItemData* base = listBase;
     if (base == 0) return 0;
     // Retail sign-extends the page counter, scales by 30 and folds the u16
     // clamp into an unsigned compare against count.
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx >= count) goto fail;
     // The s16 table offset sign-extends before the *52 scale.
-    CItemExt* p = base + table[idx];
+    CItemData* p = base + table[idx];
     if (p == 0) goto fail;
     if (IsSkillItem(p) != 0) {
-        u32 v = CItem_initItemImplInstances((CItemData*)p)->getDropRow((CItemData*)p);
+        u32 v = CItem_initItemImplInstances(p)->getDropRow(p);
         char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         ((ml::FixStr<128>*)&name)->format("%s", s);
-    } else if (((CItemData*)p)->IsKind9State3()) {
+    } else if ((p)->IsKind9State3()) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
         ((ml::FixStr<128>*)&name)->format("%s", s);
     } else if (pad_102 == 3) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
         void* skills = (void*)::cf::CfBdat::spBtlSkillListFileData;
-        u16 skill = CItem_initItemImplInstances((CItemData*)p)->getSkillId((CItemData*)p);
-        u8 rank = CItem_initItemImplInstances((CItemData*)p)->getRank((CItemData*)p);
+        u16 skill = CItem_initItemImplInstances(p)->getSkillId(p);
+        u8 rank = CItem_initItemImplInstances(p)->getRank(p);
         CMCSubFixStr128 text;
         char tailBuf[0x80];
         char buf[0x20];
         char tmp[0x20];
-        sprintf(buf, "%d", CItem_initItemImplInstances((CItemData*)p)->getSkillValue((CItemData*)p));
+        sprintf(buf, "%d", CItem_initItemImplInstances(p)->getSkillValue(p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         ((ml::FixStr<128>*)&name)->format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
         text = name;
@@ -460,7 +460,7 @@ int CMCGetItemBox::isMCGetItemBoxGridMode() { return mField303; }
 // Open the item box from an external caller: guard on the current state, reset
 // the item-box info and refresh both the layout text and the cursor widgets.
 // -O4,s keeps the retail stmw r28 frame.
-void CMCGetItemBox::openMCGetItemBox(u16 arg, CItemExt* entries, u8 count) {
+void CMCGetItemBox::openMCGetItemBox(u16 arg, CItemData* entries, u8 count) {
     if (field_4D != CMCGetItemBox::ITEM_BOX_STATE_CLOSED) return;
     field_4D = CMCGetItemBox::ITEM_BOX_STATE_OPEN_PHASE1;
     mField55 = 0;
@@ -472,14 +472,14 @@ void CMCGetItemBox::openMCGetItemBox(u16 arg, CItemExt* entries, u8 count) {
     itemBox.HidePanes(arg);
     // Declared in this order so MWCC colors the callee-saved regs like retail
     // (entry->r31, idx->r30, sub->r29).
-    CItemExt* entry;
+    CItemData* entry;
     u8 idx;
     CMCItemBoxSub* sub;
     idx = (u8)(field_301 * 10 + field_300);
     sub = &sub_314;
     entry = sub->getMCItemSubEntry(idx);
     u16 iconId = sub->getMCItemSubItemId(idx);
-    itemBox.SetItem(iconId, (CItemData*)entry, 1);
+    itemBox.SetItem(iconId, entry, 1);
     itemBox.SetNamedText(1, sub->getMCItemSubName(idx));
 }
 
@@ -715,18 +715,18 @@ u32 CMCGetItemBox::getMCGetItemBoxPageState() {
 void CMCGetItemBox::cacheMCGetItemBoxEntries() {
     CMCItemBoxSub* x = &sub_314;
     for (u32 i = 0; (u32)(u16)i < x->count; i++) {
-        ((CItemData*)x->getMCItemSubEntry((u16)i))->lookupOrAlloc(0);
+        (x->getMCItemSubEntry((u16)i))->lookupOrAlloc(0);
     }
 }
 
 // Look up the entry at `index` in the offset table and return its pointer.
-CItemExt* CMCItemBoxSub::getMCItemSubEntry(u32 index) {
-    CItemExt* base = listBase;
+CItemData* CMCItemBoxSub::getMCItemSubEntry(u32 index) {
+    CItemData* base = listBase;
     if (base == 0) return 0;
     u32 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
         s16 off = table[(u16)idx];
-        CItemExt* p = base + off;
+        CItemData* p = base + off;
         if (p != 0) return p;
     }
     return 0;
@@ -860,15 +860,15 @@ void CMCGetItemBox::activateMCGetItemBox() {
 // icon database (BdatGetU8Direct) and the 0x144-0x149 icon-name chain for both
 // the gem (type 3) and item (type 9) paths, plus a %d pane-name format at
 // &lbl[0x14e].
-void CMCGetItemBox::setMCSlotIconTex(u32 idx, CItemExt* entry, u8 n) {
-    CItemExt* e = entry != 0 ? entry : 0;
+void CMCGetItemBox::setMCSlotIconTex(u32 idx, CItemData* entry, u8 n) {
+    CItemData* e = entry != 0 ? entry : 0;
     TPLPalette* h = 0;
     if (e != 0) {
         u32 type = (e->field_00 >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            u16 k = inst->getSkillId((CItemData*)e);
+            CItemImpl* inst = CItem_initItemImplInstances(e);
+            u16 k = inst->getSkillId(e);
             u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
                 case 4: name = MakeTplNameSysFile(0x144); break;
@@ -883,8 +883,8 @@ void CMCGetItemBox::setMCSlotIconTex(u32 idx, CItemExt* entry, u8 n) {
             else
                 h = (TPLPalette*)arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            u32 cnt = inst->isCylinder((CItemData*)e);
+            CItemImpl* inst = CItem_initItemImplInstances(e);
+            u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
                 // Empty slot: a bdat-managed entry uses the 0x155 chain,
                 // otherwise the gem-icon chain keyed on byte 7 >> 2.
@@ -941,15 +941,15 @@ void CMCGetItemBox::setMCSlotIconTex(u32 idx, CItemExt* entry, u8 n) {
 
 // Retail 0x80298FB4: item icon-name resolution for the grid cells.
 // -O4,s keeps the retail stmw r27 frame.
-void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n) {
-    CItemExt* e = entry != 0 ? entry : 0;
+void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemData* entry, u8 n) {
+    CItemData* e = entry != 0 ? entry : 0;
     TPLPalette* h = 0;
     if (e != 0) {
         u32 type = (e->field_00 >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            switch ((u16)inst->getRank((CItemData*)e)) {
+            CItemImpl* inst = CItem_initItemImplInstances(e);
+            switch ((u16)inst->getRank(e)) {
                 case 1: name = MakeTplNameSysFile(0x197); break;
                 case 2: name = MakeTplNameSysFile(0x196); break;
                 case 3: name = MakeTplNameSysFile(0x195); break;
@@ -962,8 +962,8 @@ void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n) {
             else
                 h = (TPLPalette*)arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
-            if ((u16)inst->isCylinder((CItemData*)e) == 0) {
+            CItemImpl* inst = CItem_initItemImplInstances(e);
+            if ((u16)inst->isCylinder(e) == 0) {
                 // Empty slot: only resolve a name when the entry is a valid
                 // type-9 item (bdat-managed or flagged in byte 7).
                 do {
@@ -974,8 +974,8 @@ void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n) {
                         if (f == 0 && ex != 9) break;
                     }
                     char* name = 0;
-                    CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
-                    switch ((u16)inst2->getRank((CItemData*)e)) {
+                    CItemImpl* inst2 = CItem_initItemImplInstances(e);
+                    switch ((u16)inst2->getRank(e)) {
                         case 1: name = MakeTplNameSysFile(0x191); break;
                         case 2: name = MakeTplNameSysFile(0x190); break;
                         case 3: name = MakeTplNameSysFile(0x18f); break;
@@ -990,8 +990,8 @@ void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n) {
             } else {
                 // Item present: kind-keyed name chain 0x19c..
                 char* name = 0;
-                CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)e);
-                switch ((u16)inst2->getRank((CItemData*)e)) {
+                CItemImpl* inst2 = CItem_initItemImplInstances(e);
+                switch ((u16)inst2->getRank(e)) {
                     case 1: name = MakeTplNameSysFile(0x19c); break;
                     case 2: name = MakeTplNameSysFile(0x19b); break;
                     case 3: name = MakeTplNameSysFile(0x19a); break;
@@ -1039,7 +1039,7 @@ void CMCGetItemBox::setMCGetItemBoxLabelText(int kind, u32 idx) {
 // Rebuild the item-box index table from the caller's entry list (the item
 // type, list and count pass straight through in r4/r5/r6), then refresh the
 // layout text. -O4,s keeps the retail stmw r29 frame (box/arg/sub live across calls).
-void CMCGetItemBox::initMCGetItemBoxList(u16 arg, CItemExt* entries, u8 count) {
+void CMCGetItemBox::initMCGetItemBoxList(u16 arg, CItemData* entries, u8 count) {
     CMCItemBoxSub* sub = &sub_314;
     sub->refillMCItemSubTable(arg, entries, count);
     // Scoped string-table base: the first use dies at the call (retail computes
@@ -1093,7 +1093,7 @@ void CMCGetItemBox::refreshMCGetItemBoxSlots() {
     }
     for (u8 i = 0; i < 0x1e; i++) {
         u16 icon = sub->getMCItemSubItemId(i);
-        CItemExt* entry = sub->getMCItemSubEntry(i);
+        CItemData* entry = sub->getMCItemSubEntry(i);
         setMCSlotIconTex(icon, entry, i);
         setMCSlotNameTex(icon, entry, i);
         s8 kind = sub->getMCItemSubKind(i);
@@ -1111,9 +1111,9 @@ void CMCGetItemBox::refreshMCGetItemBoxTexts() {
     LayoutSetTextBoxFmtValue(layout40, "txt_name", sub->getMCItemSubName((u16)idx), 0);
     LayoutSetTextBoxFmtValue(layout40, "txt_comment", sub->getMCItemSubText((u16)idx), objAt50);
     if (itemBox.GetState() != 0) {
-        CItemExt* entry = sub->getMCItemSubEntry((u16)idx);
+        CItemData* entry = sub->getMCItemSubEntry((u16)idx);
         u16 iconId = sub->getMCItemSubItemId((u16)idx);
-        box_->itemBox.SetItem(iconId, (CItemData*)entry, 1);
+        box_->itemBox.SetItem(iconId, entry, 1);
         box_->itemBox.SetNamedText(1, sub->getMCItemSubName((u16)idx));
     }
 }

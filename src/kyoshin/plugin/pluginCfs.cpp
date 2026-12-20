@@ -50,7 +50,7 @@ extern "C" {
 
     // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
     // CItem_initItemImplInstances now uses its definition's
-    // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
+    // CItemImpl*signature from CfGameManager.hpp; item pointers
     // are cast at the call sites.
 
 
@@ -1301,7 +1301,7 @@ int equipItem(VMThread* vmThread) {
             else if (slot == 5) type = 2;
 
             if (1 <= charId && charId <= 11) {
-                CItemData* invSlot = static_cast<CItemData*>(CItemBlock_getKindSlot(type, charId, 0));
+                CItemData* invSlot = CItemBlock_getKindSlot(type, charId, 0);
                 if (itemId == 0) {
                     // Empty equip: refresh the inventory entry's item view
                     CItem_initItemImplInstances(invSlot)->clear(invSlot);
@@ -1368,13 +1368,13 @@ int equipWeapon(VMThread* pThread) {
 
         if (charId >= 1 && charId <= 11) {
             s16 syncId;
-            CItemData* invSlot = static_cast<CItemData*>(CItemBlock_getKindSlot(2, charId, 0));
+            CItemData* invSlot = CItemBlock_getKindSlot(2, charId, 0);
             if (weaponId == 0) {
                 // Empty equip: refresh the inventory entry's item view (discarded)
                 CItem_initItemImplInstances(invSlot)->clear(invSlot);
             } else {
                 invSlot->initFromFamily(weaponId & 0xFFFF, 1);
-                ((CItemExt*)invSlot)->reCount();
+                (invSlot)->reCount();
             }
 
             for (int k = 0; k < 8; k++) {
@@ -1413,12 +1413,12 @@ int getWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (charId > 11) break;
-            u32* invSlot = (u32*)CItemBlock_getKindSlot(2, charId, 0);
+            CItemData* invSlot = CItemBlock_getKindSlot(2, charId, 0);
             // Item-type nibble sits at bits 16-19; reading it unsigned lets
             // MWCC fold shift+mask into a single rotate and emit cmpli.
-            if ((*invSlot >> 16 & 0xF) == 2) {
-                CItemImpl* inst = CItem_initItemImplInstances((CItemData*)invSlot);
-                itemId = inst->getSlotNum((CItemData*)invSlot) & 0xFFFF;
+            if ((invSlot->field_00 >> 16 & 0xF) == 2) {
+                CItemImpl* inst = CItem_initItemImplInstances(invSlot);
+                itemId = inst->getSlotNum(invSlot) & 0xFFFF;
             }
         } while (0);
     }
@@ -1454,9 +1454,9 @@ int setWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (11 < charId) break;
-            int* invSlot = (int*)CItemBlock_getKindSlot(2, charId, 0);
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)invSlot);
-            inst->setSlotNum((CItemData*)invSlot, itemId);
+            CItemData* invSlot = CItemBlock_getKindSlot(2, charId, 0);
+            CItemImpl* inst = CItem_initItemImplInstances(invSlot);
+            inst->setSlotNum(invSlot, itemId);
         } while (0);
     }
 

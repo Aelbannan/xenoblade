@@ -581,7 +581,7 @@ void artsSyncSlots(SArtsSub8022FA58* slotCursor, u8 v) {
                 msg = 0x77;
                 break;
             }
-            CItemExt* e = CItem_kindPtr(8, cd->field_0x24);
+            CItemData* e = CItem_kindPtr(8, cd->field_0x24);
             if (e == NULL || e->field_00 == 0) {
                 msg = 0x77;
                 break;
@@ -807,7 +807,7 @@ u8 artsReadSelId(SArtsSub8022FA58* slotCursor) {
                 result = 0x77;
                 break;
             }
-            CItemExt* entry = CItem_kindPtr(8, rec->field_0x24);
+            CItemData* entry = CItem_kindPtr(8, rec->field_0x24);
             if (entry == 0 || entry->field_00 == 0) {
                 result = 0x77;
                 break;

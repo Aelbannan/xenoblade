@@ -208,7 +208,7 @@ public:
     CMCGetItemBox mItemBox;       // 0xECC (0x4EC bytes)
     u8 mCrystalIds[7];            // 0x13B8
     u8 mCrystalNum;               // 0x13BF
-    CItemExt mStepTable[0x80];    // 0x13C0 (128 step item records)
+    CItemData mStepTable[0x80];    // 0x13C0 (128 step item records)
     u8 field_2DC0;                // 0x2DC0
     s8 mRow;                      // 0x2DC1 tune-list cursor row within the page (0..7)
     s8 mPage;                     // 0x2DC2 tune-list first visible entry
@@ -238,7 +238,7 @@ extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows ind
 
 // C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::FinalizeCylCount):
 // item-step-list setup and scrollbar refresh.
-// CItem_initItemImplInstances: canonical CItemImpl*(CItemData*) declaration
+// CItem_initItemImplInstances: canonical CItemImpl*declaration
 // comes from kyoshin/cf/CfGameManager.hpp.
 
 // C-linkage imports for the constructor (retail bare-name symbols - the

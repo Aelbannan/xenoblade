@@ -1690,15 +1690,15 @@ void CCol6System::SyncBoxSlot_0EE4(s32 arg) {
         sprintf(buf2, "number%d", idx);
         u8 v = (u8)BdatGetU8ByTableKey(
             "CL6_materiallist", buf2, (u32)n);
-        CItemExt* item = CItem_findRecByFamily(id2);
+        CItemData* item = CItem_findRecByFamily(id2);
         if (item == 0) continue;
         s32 count = (s32)CItem_sumFamilyByte6(id2);
         if (count == (s32)v) {
             CItemImpl* inst =
-                CItem_initItemImplInstances((CItemData*)item);
-            inst->clear((CItemData*)item);
+                CItem_initItemImplInstances(item);
+            inst->clear(item);
         } else {
-            ((CItemData*)item)->initFromFamily(id2, (u32)(count - v));
+            (item)->initFromFamily(id2, (u32)(count - v));
         }
     }
 }
@@ -1728,7 +1728,7 @@ int CCol6System::ValidateBox_1024() {
         u8 v = BdatGetU8ByTableKey(
             "CL6_materiallist", buf2,
             (u32)((s32)f + mCurPlayer * 5 + 1));
-        CItemExt* item = CItem_findRecByFamily(id2);
+        CItemData* item = CItem_findRecByFamily(id2);
         if (item == 0) return 0;
         if ((s32)CItem_sumFamilyByte6(id2) < (s32)v) return 0;
     }

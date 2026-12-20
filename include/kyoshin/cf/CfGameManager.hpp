@@ -191,7 +191,6 @@ public:
     static void clearGameFlagMask(u32 mask);
     static u32 getBdatIndexMapping(u32 value);
     static bool transferMemberEquipment(u16 charId, u32 joining);
-    u32 getPackedResourceBits();
     // Gem-slot access through the item's ItemImpl (count / record / id).
     static u16 getGemSlotNum(CItemData* item);
     static void resetItemGroupState(u16 dataId);

@@ -2343,7 +2343,7 @@ void CMenuArtsSelect::refreshHelpText() {
                 code = 0x77;
                 break;
             }
-            CItemExt* rec = CItem_kindPtr(8, id);
+            CItemData* rec = CItem_kindPtr(8, id);
             if (rec == NULL || rec->field_00 == 0) {
                 code = 0x77;
                 break;
@@ -2441,7 +2441,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
                 code = 0x77;
                 break;
             }
-            CItemExt* rec = CItem_kindPtr(8, id);
+            CItemData* rec = CItem_kindPtr(8, id);
             if (rec == NULL || rec->field_00 == 0) {
                 code = 0x77;
                 break;

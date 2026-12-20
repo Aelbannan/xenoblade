@@ -175,7 +175,7 @@ struct CArtsStatBlock {
 };
 
 
-// (List entries come from CItem_kindPtr as CItemExt*; see kyoshin/cf/CItem.hpp.)
+// (List entries come from CItem_kindPtr as CItemData*; see kyoshin/cf/CItem.hpp.)
 
 // Sub-entry returned by the slot-info virtual (vtable +0x2C). The arts list
 // loop reads an id field at +0x4 (bits 4..15 of the u16) and a value at
@@ -201,7 +201,7 @@ struct CArtsItemInfo {
 // Full-width return: retail callers keep the raw result in a register and
 // narrow explicitly ((u16) casts); a u16 decl forces an early clrlwi.
 // (CItem_kindPtr is declared by kyoshin/cf/CItem.hpp: the real 2-arg
-// CItemExt* form. Call sites pass the slot id that retail leaves in r4.)
+// CItemData* form. Call sites pass the slot id that retail leaves in r4.)
 extern "C" int sprintf(char*, const char*, ...);
 
 // Item-implementation object for an entry (real owner: CItemImpl in

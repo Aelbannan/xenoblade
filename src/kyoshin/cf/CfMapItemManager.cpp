@@ -690,7 +690,7 @@ void CfMapItemManager::tryPickupMapItem() {
 
     CfMapItem* rec = pick = &self->mItems[idx];
     unsigned short kind = rec->field_14;
-    CItemExt* helpRow = CItem_thunkAllocRecord(kind, 1);
+    CItemData* helpRow = CItem_thunkAllocRecord(kind, 1);
     if (helpRow == 0) return;
     if (((*(u32*)helpRow >> 12) & 0xF) == 0xa) {
         cf::CHelpManager::sInstance->mField14 = 1;

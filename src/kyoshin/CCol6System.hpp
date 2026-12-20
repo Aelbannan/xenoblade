@@ -165,7 +165,7 @@ public:
 };
 
 // CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).
-struct CItemExt;  // CItemExt: cf/CItem.hpp (findRec result below)
+struct CItemData;  // CItemData: cf/CItem.hpp (findRec result below)
 
 // C++-linkage (mangled retail symbols) declared with the unmangled identifier
 // so MWCC derives the retail mangled name (moved from code_80135FDC.hpp, which

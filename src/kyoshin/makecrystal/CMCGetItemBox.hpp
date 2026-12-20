@@ -57,11 +57,11 @@ struct CMCItemBoxSub {
     ~CMCItemBoxSub() {}
 
     void initMCItemSub();
-    void refillMCItemSubTable(u16 type, CItemExt* list, u8 num);
+    void refillMCItemSubTable(u16 type, CItemData* list, u8 num);
     void nextMCItemSubPage();
     void prevMCItemSubPage();
     u16 getMCItemSubItemId(u32 index);
-    CItemExt* getMCItemSubEntry(u32 index);
+    CItemData* getMCItemSubEntry(u32 index);
     s8 getMCItemSubKind(u32 index);
     char* getMCItemSubName(u16 index);
     char* getMCItemSubText(u16 index);
@@ -73,7 +73,7 @@ struct CMCItemBoxSub {
     u8  counter;                    // 0x104
     CMCSubFixStr64 shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
     CMCSubFixStr128 name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
-    CItemExt* listBase;      // 0x1D0: 52-byte Entry array base
+    CItemData* listBase;      // 0x1D0: 52-byte Entry array base
     u8  field_1D4;                  // 0x1D4
 };
 
@@ -96,7 +96,7 @@ public:
     void drawMCGetItemBox(nw4r::lyt::DrawInfo* di);
     void teardownMCGetItemBox();
     int isMCGetItemBoxActive();
-    void openMCGetItemBox(u16 arg, CItemExt* entries, u8 count);
+    void openMCGetItemBox(u16 arg, CItemData* entries, u8 count);
     void confirmMCGetItemBox();
     void moveMCGetItemBoxLeft();
     void moveMCGetItemBoxRight();
@@ -116,10 +116,10 @@ public:
     void closeMCGetItemBoxPhase1();
     void closeMCGetItemBoxPhase2();
     void activateMCGetItemBox();
-    void setMCSlotIconTex(u32 idx, CItemExt* entry, u8 n);
-    void setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n);
+    void setMCSlotIconTex(u32 idx, CItemData* entry, u8 n);
+    void setMCSlotNameTex(u32 idx, CItemData* entry, u8 n);
     void setMCGetItemBoxLabelText(int kind, u32 idx);
-    void initMCGetItemBoxList(u16 arg, CItemExt* entries, u8 count);
+    void initMCGetItemBoxList(u16 arg, CItemData* entries, u8 count);
     void refreshMCGetItemBoxSlots();
     void refreshMCGetItemBoxTexts();
     void moveMCGetItemBoxCursor();
@@ -171,7 +171,6 @@ public:
 // ---------------------------------------------------------------------------
 
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
-int   IsSkillItem(void*);
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 // Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).

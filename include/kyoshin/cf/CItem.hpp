@@ -219,7 +219,70 @@ struct CItemCrystalBody {
     /* 0x17 */ u8 field_17;
 };
 
+
+// Category-sized record copy (CItem.cpp); backs CItemData's copy constructor.
+void* CItem_copyRecordByCat(void* dst, const void* src);
+// Record stride for an item category (CItem.cpp).
+int CItem_catSize(u32 kind);
+
+// Item record (52 bytes): packed item word at 0x00, flags at 0x04-0x07, the
+// category body at 0x08, gem-slot entries at 0x28 with their count at 0x30.
+// Inventory tables store each record at its category size (CItem_catSize).
 struct CItemData {
+    // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
+    CItemData() {
+        mHalf04 = 0;
+        field_00 = 0;
+    }
+    // Copies only the category-sized prefix of the source record.
+    CItemData(const CItemData& other) { CItem_copyRecordByCat(this, &other); }
+    // Copies only the category-sized prefix of the source record (CItem.cpp).
+    CItemData& operator=(const CItemData& other);
+
+    // Packs the item id, category and per-category row into the item word.
+    void SetIdent(u32 id, u32 kind, u32 row) {
+        mWord.mId = id;
+        mWord.mKind = kind;
+        mWord.mRow = row;
+    }
+    u8 getSlotNum() const { return mCount; }
+    s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
+    void clearSlotGems();
+    CItemRec* slotRec(s32 idx);
+    // Recount the gem slots from the family's "jwl_slot" column.
+    void reCount();
+
+    // Rank through the item's impl (defined after CItem_initItemImplInstances).
+    // Retail callers narrow the virtual's u32 to u16 right after the call
+    // (clrlwi 16) and only then to u8, which is this inline's return type.
+    u16 getRank();
+    // Skill id/value through the item's impl (same shape as getRank).
+    u16 getSkillId();
+    int getSkillValue();
+
+    // Kind-9 items whose low state bits are both set (names show MNU_item
+    // row 0x9C instead of their own).
+    bool IsKind9State3() const {
+        bool r = false;
+        if (mWord.mKind == 9 && mByte7.mState == 3) r = true;
+        return r;
+    }
+
+    CItemData* findFreeRec(s32* pStride, s16* pOut);
+
+    // Record helpers (CItem.cpp).
+    u32 lookupBdatCol(const char* colName);
+    // Set the rank through the item's CItemImpl.
+    void setRank(u32 rank);
+    // (Re)initialize from a family id with a stack count.
+    void initFromFamily(u32 family, u32 count);
+    void initKind9Rec(u16 id);
+    void enableFamFlag(u32 family);
+    CItemData* lookupOrAlloc(s16* pOut);
+    void initSlot(u32 family, u32 row, u16 kind);
+    // Item family id (top 12 bits of the item word); out of line in CfGameManager.cpp.
+    u32 getItemId();
+
     /* 0x00 */ union {
         u32 field_00;
         CItemWord mWord;
@@ -236,98 +299,21 @@ struct CItemData {
         u8 field_07;
         CItemByte7 mByte7;
     };
-    /* 0x08 */ union {
-        u8 field_08[0x10];
-        CItemRec mGem;              // kessyou (kind 3): the gem's skill record
-        CItemCrystalBody mCrystal;  // crystal (kind 9)
-    };
-    /* 0x18 */ union {
-        u16 field_18;
-        CItemHalf18 mHalf18;
-    };
-    /* 0x1A */ u16 field_1A;
-
-    // Rank through the item's impl (defined after CItem_initItemImplInstances).
-    // Retail callers narrow the virtual's u32 to u16 right after the call
-    // (clrlwi 16) and only then to u8, which is this inline's return type.
-    u16 getRank();
-    // Skill id/value through the item's impl (same shape as getRank).
-    u16 getSkillId();
-    int getSkillValue();
-
-    // Packs the item id, category and per-category row into the item word.
-    void SetIdent(u32 id, u32 kind, u32 row) {
-        mWord.mId = id;
-        mWord.mKind = kind;
-        mWord.mRow = row;
-    }
-
-    CItemRec* slotRec(s32 idx);
-
-    // Kind-9 items whose low state bits are both set (names show MNU_item
-    // row 0x9C instead of their own).
-    bool IsKind9State3() const {
-        bool r = false;
-        if (mWord.mKind == 9 && mByte7.mState == 3) r = true;
-        return r;
-    }
-
-    struct CItemExt* findFreeRec(s32* pStride, s16* pOut);
-
-    // Record helpers (CItem.cpp).
-    u32 lookupBdatCol(const char* colName);
-    // Set the rank through the item's CItemImpl.
-    void setRank(u32 rank);
-    // (Re)initialize from a family id with a stack count.
-    void initFromFamily(u32 family, u32 count);
-    void initKind9Rec(u16 id);
-    void enableFamFlag(u32 family);
-    struct CItemExt* lookupOrAlloc(s16* pOut);
-    void initSlot(u32 family, u32 row, u16 kind);
-};
-
-// Item extension block (52 bytes): packed item word at 0x00, 8-byte sub
-// records at 0x08, s16 entry array at 0x28 with u8 count at 0x30.
-// CItemExt_getEntry returns mEntries[idx] when idx < mCount else 0;
-// CItem_clearUsedSubs clears the 0x08 sub-records and the entries in place.
-// Category-sized record copy (CItem.cpp); backs CItemExt's copy constructor.
-void* CItem_copyRecordByCat(void* dst, const void* src);
-// Record stride for an item category (CItem.cpp).
-int CItem_catSize(u32 kind);
-
-struct CItemExt {
-    // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
-    CItemExt() {
-        field_04 = 0;
-        field_00 = 0;
-    }
-    // Copies only the category-sized prefix of the source record.
-    CItemExt(const CItemExt& other) { CItem_copyRecordByCat(this, &other); }
-    // Copies only the category-sized prefix of the source record (CItem.cpp).
-    CItemExt& operator=(const CItemExt& other);
-
-    // Packs the item id, category and per-category row into the item word.
-    void SetIdent(u32 id, u32 kind, u32 row) { mWord.mId = id; mWord.mKind = kind; mWord.mRow = row; }
-    u8 getSlotNum() const { return mCount; }
-    s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
-    void clearSlotGems();
-    CItemRec* slotRec(s32 idx);
-    // Recount the gem slots from the family's "jwl_slot" column.
-    void reCount();
-
-    /* 0x00 */ union {
-        u32 field_00;
-        CItemWord mWord;
-    };
-    /* 0x04 */ u16 field_04;
-    /* 0x06 */ u8 field_06;
-    /* 0x07 */ union {
-        u8 field_07;
-        CItemByte7 mByte7;
-    };
+    // Category body: records are stored at the category's size (CItem_catSize),
+    // so only the body of the record's kind is valid.
     /* 0x08 */ union {
         u8 field_08[0x20];
-        CItemRec mGems[4];  // equip: the gem record socketed in each slot
+        CItemRec mGem;              // kessyou (kind 3): the gem's skill record
+        CItemCrystalBody mCrystal;  // crystal (kind 9)
+        CItemRec mGems[4];          // equip: the gem record socketed in each slot
+        struct {
+            u8 _08[0x10];
+            /* 0x18 */ union {
+                u16 field_18;
+                CItemHalf18 mHalf18;
+            };
+            /* 0x1A */ u16 field_1A;
+        };
     };
     /* 0x28 */ s16 mEntries[4];
     /* 0x30 */ u8 mCount;
@@ -342,7 +328,7 @@ struct CItemExt {
 // halfword and the count) makes the globals non-trivial, which is what
 // generates retail's sinit_8015B9D8 static initializer.
 struct CItemFour {
-    /* 0x00 */ CItemExt mItems[4];
+    /* 0x00 */ CItemData mItems[4];
     /* 0xD0 */ u32 mCount;
     // mem-initializer form: CMenuGetItemMulti's ctor re-derives &mCount
     // after the record loop (retail 0x801B2690), which the body-assignment
@@ -350,8 +336,8 @@ struct CItemFour {
     CItemFour() : mCount(0) {}
 
     // Appends a copy of the category-sized prefix of rec.
-    void Append(const CItemExt* rec) {
-        CItemExt* dst = &mItems[mCount++];
+    void Append(const CItemData* rec) {
+        CItemData* dst = &mItems[mCount++];
         memcpy(dst, rec, (u32)CItem_catSize(rec->mWord.mKind));
     }
 
@@ -522,7 +508,7 @@ int CItem_compactRecList(u32 arg, s16* out, s32 capacity);
 
 // Find a free record in the item-block list for arg (writes the record
 // index to *pOut).
-CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family);
+CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family);
 
 
 

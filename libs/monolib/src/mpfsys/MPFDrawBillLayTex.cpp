@@ -51,14 +51,11 @@ extern "C" {
     extern MPFDrawBillData* sLastBillDrawData;
     extern void* sMpfsysDrawState;
     extern Mtx sBillboardViewMatrix;
-    extern Vec* sBillboardCornerTable;
     extern u16* sBillboardTexCoordTable;
 
     extern const u32 sBillBlendOrderAsc[4];
     extern const u32 sBillBlendOrderDesc[4];
 
-    extern u32 lbl_eu_8066A72C;
-    extern f32 lbl_eu_8066A730;
 
     Vec* Coli_GetBitTable_5A68(void);
 }
@@ -100,7 +97,7 @@ void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
             MPFDrawBillLayer* layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             s32 count = MpfBillboardCount;
             f32 v = 1.0f;
-            f32 step = billboard->layerDepth * lbl_eu_8066A730;
+            f32 step = billboard->layerDepth * MpfBillboardInvCount;
             f32 scale = 0.5f;
             v -= scale * billboard->layerDepth;
             f32 zero = 0.0f;
@@ -153,7 +150,7 @@ void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
         (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
         s32 count = MpfBillboardCount;
         f32 v = 1.0f;
-        f32 step = billboard->layerDepth * lbl_eu_8066A730;
+        f32 step = billboard->layerDepth * MpfBillboardInvCount;
         f32 scale = 0.5f;
         v -= scale * billboard->layerDepth;
         f32 zero = 0.0f;
@@ -202,7 +199,7 @@ void drawBillIndexed(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillInde
     const u32* index = list->indices + 1;
     for (u32 i = 0; i < count - 1; i++, index++) {
         u32 value = *index;
-        u32 first = ((value & lbl_eu_8066A72C) << 1 & mask) + 2;
+        u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
         const Vec* corner = &sBillboardCornerTable[value];
         nw4r::math::VEC3 vertex0;
         nw4r::math::VEC3 vertex2;
@@ -244,7 +241,7 @@ void drawBillPaired(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillPairL
         mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->parameter);
 
         u32 value = pair->index;
-        u32 base = (value & lbl_eu_8066A72C) << 1;
+        u32 base = (value & MpfBillboardIndexMask) << 1;
         base &= mask;
         u32 first = base + 2;
         const Vec* corner = &sBillboardCornerTable[value];
@@ -335,7 +332,7 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
         Vec* out = positions;
         if (billboard->layerDepth != 0.0f) {
             layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
-            f32 step = billboard->layerDepth * lbl_eu_8066A730;
+            f32 step = billboard->layerDepth * MpfBillboardInvCount;
             count = MpfBillboardCount;
             f32 v = 0.5f * step + (1.0f - 0.5f * billboard->layerDepth);
             f32 zero = 0.0f;
@@ -401,7 +398,7 @@ void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
         if (billboard->layerDepth != 0.0f) {
             MPFDrawBillLayer* layers = (MPFDrawBillLayer*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(billboard->layerIndex);
             s32 count = MpfBillboardCount;
-            f32 step = billboard->layerDepth * lbl_eu_8066A730;
+            f32 step = billboard->layerDepth * MpfBillboardInvCount;
             f32 zero = 0.0f;
             f32 v = 0.5f * step + (1.0f - 0.5f * billboard->layerDepth);
             for (s32 i = 0; i < count; i++) {
@@ -488,7 +485,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
     const u32* index = list->indices + 1;
     for (u32 i = 1; i < list->count; i++, index++) {
         u32 value = *index;
-        u32 base = (value & lbl_eu_8066A72C) << 2;
+        u32 base = (value & MpfBillboardIndexMask) << 2;
         base &= mask;
         const Vec* corner = &sBillboardCornerTable[value];
         Vec vertex0;
@@ -570,7 +567,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     for (s32 i = 0; i < count; i++, pair++) {
         mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->parameter);
         u32 value = pair->index;
-        u32 base = (value & lbl_eu_8066A72C) << 2;
+        u32 base = (value & MpfBillboardIndexMask) << 2;
         base &= mask;
         const Vec* corner = &sBillboardCornerTable[value];
         Vec vertex0;

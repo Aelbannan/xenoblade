@@ -6579,13 +6579,20 @@ monolib/src/lod/LODMemMan.cpp:
 	.sdata2     start:0x8066CE80 end:0x8066CEE8
 
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
-	extab       start:0x8001DED0 end:0x8001DFA8
-	extabindex  start:0x80035CB4 end:0x80035DF8
-	.text       start:0x80471EC8 end:0x80474F80
+	extab       start:0x8001DED0 end:0x8001DF08
+	extabindex  start:0x80035CB4 end:0x80035D08
+	.text       start:0x80471EC8 end:0x80473500
+	.sdata      start:0x80666170 end:0x80666178
+	.sdata2     start:0x8066CEE8 end:0x8066CF60
+
+monolib/src/mpfsys/code_804774D0.cpp:
+	extab       start:0x8001DF08 end:0x8001DFA8
+	extabindex  start:0x80035D08 end:0x80035DF8
+	.text       start:0x80473500 end:0x80474F80
 	.ctors      start:0x804F5A88 end:0x804F5A8C
-	.sdata      start:0x80666170 end:0x80666188
+	.sdata      start:0x80666178 end:0x80666188
 	.sbss       start:0x80668110 end:0x80668160
-	.sdata2     start:0x8066CEE8 end:0x8066CFA0
+	.sdata2     start:0x8066CF60 end:0x8066CFA0
 
 monolib/src/mpfsys/MPFDrawDisplayList.cpp:
 	extab       start:0x8001DFA8 end:0x8001E020

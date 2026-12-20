@@ -49,6 +49,7 @@ public:
     void tickIn();
     void tickOut();
     void bindPane();
+    void setMessage(const char* msg);
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x00
     nw4r::lyt::Layout* mLayout;                // 0x04

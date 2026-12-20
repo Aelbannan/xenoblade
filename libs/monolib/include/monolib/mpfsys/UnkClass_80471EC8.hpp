@@ -4,6 +4,10 @@
 #include <revolution/MTX.h>
 
 extern const s32 MpfBillboardCount;
+// Billboard slot index mask (MpfBillboardCount - 1) and per-slot depth step
+// (1 / MpfBillboardCount), shared with MPFDrawBillLayTex / MPFDrawDisplayList.
+extern const u32 MpfBillboardIndexMask;
+extern const f32 MpfBillboardInvCount;
 
 struct MpfsysResFileHandle;
 struct MpfsysMapHead;
@@ -37,6 +41,11 @@ struct MpfsysLayerRec {
     Mtx mtxA;         // +0x54
     Mtx mtxB;         // +0x84
 };
+
+// Billboard corner offsets (12-byte Vec records) for the current map
+// resource; drawMapLayer / pushLayerDraw repoint it, loadLayerMatrix and the
+// billboard drawers index it.
+extern Vec* sBillboardCornerTable;
 
 namespace mpfsys {
 
@@ -82,8 +91,13 @@ public:
     // 64 per-layer animation records (64 x 0xB4 = 0x2D00).
     MpfsysLayerRec mLayers[64]; // +0x0000
 
-    // name-guess: weight table reset by initLayerRecords (+0x2D00..+0x2DDC).
-    f32 mWeights[56];
+    union {
+        // name-guess: weight table reset by initLayerRecords (+0x2D00..+0x2DDC).
+        f32 mWeights[56];
+        // 256-bit layer flag array (clearFlag / setFlag); pushLayerDraw
+        // publishes it as sMpfDispListBitMaskTable.
+        u32 mFlags[8];
+    };
     // name-guess: LOD constant triples reset by initLayerRecords.
     f32 mLod0[3];             // +0x2DE0
     f32 mLod1[4];             // +0x2DEC

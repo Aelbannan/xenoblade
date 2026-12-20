@@ -168,18 +168,10 @@ struct CfCamDataTable {
     u8  _12[0x14 - 0x12];
     f32 f14;   // 0x14
     f32 f18;   // 0x18
-    f32 f1C;
-    f32 f20;
-    f32 f24;
-    f32 f28;
-    f32 f2C;
-    f32 f30;
-    f32 f34;
-    f32 f38;
-    f32 f3C;
-    f32 f40;
-    f32 f44;
-    f32 f48;
+    ml::CVec3 sPos;    // 0x1C - s_posx/y/z columns (x0.01)
+    ml::CVec3 sLook;   // 0x28 - s_lookx/y/z
+    ml::CVec3 ePos;    // 0x34 - e_posx/y/z
+    ml::CVec3 eLook;   // 0x40 - e_lookx/y/z
     u32 _pad4C;   // retail .bss 0x50 (struct 0x4C + 4 pad)
 };
 // Integer word region of a shake-table element used by CamEvtAdvanceShake's
@@ -255,9 +247,6 @@ extern "C" CfCamDataTable cfCamEventDataTable;
 #include "kyoshin/cf/CfGameManager.hpp"
 extern "C" void* findObjectById__Fi(int id);
 extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
-extern "C" f32   lbl_eu_8066641C;
-extern "C" f32   lbl_eu_80666418;
-extern "C" const char cfCamEventAssertStrings[0xf4];
 extern "C" u32   Bdat_GetMaxRow_B1EC(void* self);
 extern "C" void* Bdat_GetTable_AA34(void);
 u32   Bdat_GetRowBase_B41C(void* bdat);

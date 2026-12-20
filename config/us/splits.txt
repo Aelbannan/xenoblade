@@ -221,7 +221,7 @@ kyoshin/CTimeLightGrp.cpp:
 
 	.data        start:0x80526418 end:0x80526458
 	.rodata        start:0x804fb0c8 end:0x804fb128
-	.sdata        start:0x806619d8 end:0x80661a08
+	.sdata        start:0x806619d8 end:0x806619F8
 	.sdata2        start:0x80666038 end:0x80666040
 kyoshin/cf/CActParamAnimGame.cpp:
 	extab       start:0x80007824 end:0x80007924
@@ -229,7 +229,7 @@ kyoshin/cf/CActParamAnimGame.cpp:
 	.text       start:0x8005AA64 end:0x800609B8
 
 	.data        start:0x80526458 end:0x80526560
-	.sdata      start:0x80661A08 end:0x80661A10
+	.sdata      start:0x806619F8 end:0x80661A10
 	.sbss        start:0x80663d60 end:0x80663d78
 	.sdata2        start:0x80666040 end:0x80666168
 kyoshin/plugin/pluginCam.cpp:
@@ -6517,12 +6517,17 @@ monolib/src/lod/code_80471450.cpp:
 	.text	start:0x80475420 end:0x80475E98
 	.sdata2     start:0x8066a718 end:0x8066a728
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
+	.sdata      start:0x80663850 end:0x80663858
+	.text	start:0x80475E98 end:0x804774D0
+	.sdata2     start:0x8066a728 end:0x8066a7a0
+
+monolib/src/mpfsys/code_804774D0.cpp:
 	.bss	start:0x80658458 end:0x80658488
 	.ctors	start:0x804FA14C end:0x804FA150
 	.sbss	start:0x80665860 end:0x80665888
-	.sdata      start:0x80663850 end:0x80663868
-	.text	start:0x80475E98 end:0x80478F50
-	.sdata2     start:0x8066a728 end:0x8066a7e0
+	.sdata      start:0x80663858 end:0x80663868
+	.text	start:0x804774D0 end:0x80478F50
+	.sdata2     start:0x8066a7a0 end:0x8066a7e0
 monolib/src/mpfsys/MPFDrawDisplayList.cpp:
 	.bss	start:0x80658488 end:0x806584E8
 	.data	start:0x8056DBA0 end:0x8056DBC0

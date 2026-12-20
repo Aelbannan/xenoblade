@@ -4,8 +4,12 @@
 #include <revolution/MTX.h>
 struct MPFDrawSlot; struct MPFDrawListHdr;
 struct MPFDrawNode; struct MPFDrawEntry; struct MPFDrawCell; struct MPFDrawCmd;
-struct MPFDispEntryFull; struct MPFBillItem;
+struct MPFDispEntryFull; struct MPFBillItem; struct MPFDrawCfg;
 #include "monolib/mpfsys/MPFDraw.hpp"
+
+// Per-view draw walk state, published by UnkClass_80471EC8's draw setup.
+extern MPFDrawSlot* MpfSlotChainHead;  // global slot-chain head (.sbss)
+extern MPFDrawCfg* MpfDrawWalkConfig;  // display-list walk config (.sbss)
 
 namespace mpfsys {
 

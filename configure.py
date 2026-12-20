@@ -1942,6 +1942,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/lod/code_80471450.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/mpfsys/UnkClass_80471EC8.cpp"),
+            Object(NonMatching, "monolib/src/mpfsys/code_804774D0.cpp"),
             Object(NonMatching, "monolib/src/mpfsys/MPFDrawDisplayList.cpp"),
             Object(Matching, "monolib/src/mpfsys/MPFDrawMdlNoColor.cpp"),
             Object(Matching, "monolib/src/mpfsys/MPFDrawMdlColor.cpp"),

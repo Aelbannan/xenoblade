@@ -4747,9 +4747,14 @@ monolib/src/lod/LODMemMan.cpp:
 	.text       start:0x80470FB0 end:0x80475E98
 
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
-	extab       start:0x8001E01C end:0x8001E0F4
-	extabindex  start:0x80035FB0 end:0x800360F4
-	.text       start:0x80475E98 end:0x80478F50
+	extab       start:0x8001E01C end:0x8001E054
+	extabindex  start:0x80035FB0 end:0x80036004
+	.text       start:0x80475E98 end:0x804774D0
+
+monolib/src/mpfsys/code_804774D0.cpp:
+	extab       start:0x8001E054 end:0x8001E0F4
+	extabindex  start:0x80036004 end:0x800360F4
+	.text       start:0x804774D0 end:0x80478F50
 	.ctors      start:0x804FA14C end:0x804FA150
 
 monolib/src/mpfsys/MPFDrawDisplayList.cpp:

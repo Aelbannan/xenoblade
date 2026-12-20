@@ -6286,3 +6286,39 @@ compiles byte-exact. Land it together with the unified shake-state type
   `mTargetPos` is a real `ml::CVec3` (struct copy), and CtrlNpcStoreTargetActivate takes
   `const ml::CVec3*`. The pool still lacks retail's unreferenced "no name" string, which
   probably comes from a dead-stripped function.
+- CActParamAnimGame: `.sdata2` labels became literals, with function-local `static f32`
+  constants in runBattleMove and retail function order. The `.sdata` boundary with
+  CTimeLightGrp moved to 0x806619F8. snapActorDown matches with `vec.y += 1.0f` (operand
+  order).
+- CfCamEvent_1: labels are literals and the assert-string blob is now literal strings
+  (`@stringBase0`). CfCamDataTable holds real `ml::CVec3` sPos/sLook/ePos/eLook.
+  `CfCamEventManager::start` went ✓ -> ◇ by linked address only: retail interns 0.5, 0.0 and
+  the u32 conversion double first, from a function that was dead-stripped before
+  AdvanceShake. Open:
+  - SolveAimPair's 0.3/0.024 order and the 0.01 position point to an inline helper that
+    repeats 4 times.
+- UnkClass_80471EC8 is two retail TUs. Retail's `.sdata2` pool restarts at 0x8066A7A0
+  (0.0/0.5/2.0/255 repeat), and every section (text, extab, `.sdata`, `.sbss`, `.ctors`)
+  splits cleanly at setupMapTexture 0x804774D0. The second TU is
+  `monolib/src/mpfsys/code_804774D0.cpp`. Both pools now match retail exactly:
+  - MpfBillboardIndexMask/InvCount are named `.sdata2` constants shared with
+    MPFDrawBillLayTex.
+  - sMpfWhiteColor is a static GXColor.
+  - The tan argument evaluates the half-FOV into a local first (pool order).
+
+  Type fixes:
+  - `sBillboardCornerTable` is a real `Vec*` (4-byte `.sbss`), replacing the 12-byte-record
+    array view.
+  - `MpfSlotChainHead`/`MpfDrawWalkConfig` are `MPFDrawSlot*`/`MPFDrawCfg*`, declared once in
+    MPFDrawDisplayList.hpp.
+- CSaveLoad: the string pool is literals and the symbol is renamed to `@stringBase0`. Retail
+  pool order puts "txt_sysmes01" ahead of loadSaveData's archive name, although its only
+  uses are in execOp. That is the signature of a small out-of-line function defined after
+  CSLSub::bindPane, auto-inlined into execOp's three message blocks and dead-stripped at
+  link. It is reconstructed as `CSLSub::setMessage(const char*)`; the name is not attested,
+  and the body holds only the inlined LayoutSetTextBoxFmtValue call. The linked view
+  excludes it as dead-stripped. loadSaveData, confirm, openDel, execOp and OnFileEvent went
+  ✓.
+- UnkClass_80471EC8 +0x2D00 is a union of the initLayerRecords weight table and the 256-bit
+  flag array (clearFlag/setFlag). pushLayerDraw publishes `mFlags` as
+  `u32* sMpfDispListBitMaskTable`.

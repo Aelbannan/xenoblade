@@ -34,7 +34,7 @@ u32 lbl_eu_8066583C;
 u32 sMpfDrawDataBase;
 u32 sDispListPtrTableBase;
 u32 MpfMapResFile;
-u32 sBillboardCornerTable;
+Vec* sBillboardCornerTable;
 u32 sBillboardTexCoordTable;
 u32 MpfTevSetupState;
 u16 MpfBoundTextureIndex;

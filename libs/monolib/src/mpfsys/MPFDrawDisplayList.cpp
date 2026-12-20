@@ -384,13 +384,11 @@ struct MPFDrawProto {
 // Imports (defined by other units / monolibdata2; global-scope names are not
 // mangled by MWCC, so plain extern declarations emit the retail symbols).
 // ---------------------------------------------------------------------------
-extern MPFDrawSlot* MpfSlotChainHead;                // global slot-chain head (.sbss)
 extern ml::CVec3 sMpfProbeRefVec3;                   // probe reference vector (.bss)
 extern ml::CVec3 sColiProbeCoefVec;                   // probe coefficient vector (.bss)
 extern u32 MpfTevZModeFlags;                         // shared TEV/Z-mode flag state
 // Draw-data arena base (MPFDrawMdlColor / UnkClass_80471EC8 declare the same).
 extern u8* sMpfDrawDataBase;
-extern MPFDrawCfg* MpfDrawWalkConfig;                 // display-list walk config
 extern MPFDrawGlobal* sMpfsysDrawState;              // global draw state (current cell index)
 extern u32* sMpfDispListBitMaskTable;                        // global bit-mask table
 extern Mtx sBillboardViewMatrix;                        // shared billboard matrix

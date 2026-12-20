@@ -171,13 +171,6 @@ struct CActParamAnimGameOwner {
     u32 flags04;
 };
 
-// Retail data symbols (global scope: variable names are not mangled).
-// const-qualified so MWCC treats the sdata2 loads as constants and schedules them at retail's hoisted position (see MWCC_CASES SDA-const hoist).
-extern const float lbl_eu_80666040;   // sdata2: 0.0f (field4F8 initializer)
-extern const float lbl_eu_80666044;   // sdata2: 1.0f (field500 / field508 initializer)
-extern const float lbl_eu_80666048;   // sdata2: field50C / field504 initializer
-extern const float sRefineHitNormScale;   // sdata2: normal-refine scale (refineHitNorm)
-extern const float sStepContactRadius;   // sdata2: step-contact radius (probeGroundAt)
 // sEneColiProbe is declared once in monolib/coli/code_804B2FF0.hpp.
 
 // C++-mangled retail helper (actor id -> action source), used by

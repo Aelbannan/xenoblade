@@ -502431,7 +502431,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "sinit_80474F7C",
-      "symbol": "__sinit_\\UnkClass_80471EC8_cpp",
+      "symbol": "__sinit_\\code_804774D0_cpp",
       "address": "0x80478F4C",
       "size": "0x4",
       "unit": "monolib/src/mpfsys/UnkClass_80471EC8",

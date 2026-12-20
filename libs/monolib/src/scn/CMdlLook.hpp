@@ -3,6 +3,10 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 
+class CScnItemModel;
+class CScnItemModelNw4r;
+namespace nw4r { namespace g3d { class WorldMtxManip; } }
+
 // size: 0x74 (CScnItemModelNw4r allocates 0x74 bytes for it)
 // Model-look controller: keeps a set of vectors/scales synced to a model.
 class CMdlLook {
@@ -21,5 +25,13 @@ public:
     f32 axisAngles[2];           // 0x64 per-axis angles blended toward the computed aim angle in aimMdlLook
     u32 markFrameSlotId;         // 0x6c slot id (-1 = none); matching it in syncMdlLookSlots triggers markMdlLookFrame
     u32 aimSlotId;               // 0x70 slot id (-1 = none); matching it in syncMdlLookSlots triggers aimMdlLook
+
+    void buildMatrices(CScnItemModelNw4r* model);
+    void setTarget(const ml::CVec3* vec);
+    void setAngles(f32 a, f32 b);
+    // World-matrix callback feed: when nodeId matches a slot, refresh it.
+    void syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
+    void markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
+    void aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
 };
 

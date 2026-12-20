@@ -822,7 +822,7 @@ int hasTalkFlag(VMThread* pThread, int handle) {
 
 // us-8003dfec: winTalk
 // Starts a talk window interaction
-extern "C" int winTalk(VMThread* pThread, int handle) {
+static int winTalk(VMThread* pThread, int handle) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     cf::CfObjectMove* player;
@@ -1904,7 +1904,7 @@ struct OcUnitPluginArea {
 };
 
 // Retail OC-unit tables/records, emitted as one aggregate in retail order.
-extern "C" OcUnitPluginArea ocUnitPluginArea = {
+OcUnitPluginArea ocUnitPluginArea = {
     {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },

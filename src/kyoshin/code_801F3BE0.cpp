@@ -20,10 +20,6 @@
 // ---------------------------------------------------------------------------
 // Singleton gimmick container (the object getUnk80664658() returns; see
 // cf/CfGimmick.hpp for the shared CfGimmickGlobal subset used by other TUs).
-//
-// The retail ctor symbol __ct__801F3BE8 is an address-derived recovery name
-// (the function sat at 0x801F3BE8 on JP) that no C++ class mangling can
-// reproduce, so the constructor is written as a free function below.
 // ---------------------------------------------------------------------------
 
 // Common layout of the gimmick objects stored in the container's mGimmicks
@@ -100,42 +96,34 @@ CGimmickGlobal* getUnk80664658(void) {
 }
 
 // Constructor: register the singleton and clear the load-state fields.
-CGimmickGlobal* __ct__801F3BE8(CGimmickGlobal* self) {
-    spGimmickGlobal = self;
-    self->mGimmickCount = 0;
-    self->field_0x21C = 0.0f;
-    self->field_0x218 = 0;
-    self->mFlags = 0;
-    return self;
+CGimmickGlobal::CGimmickGlobal() {
+    spGimmickGlobal = this;
+    mGimmickCount = 0;
+    field_0x21C = 0.0f;
+    field_0x218 = 0;
+    mFlags = 0;
 }
 
-// Destructor (address-derived name __dt__801F3C08): same teardown as
-// GimTeardownAll, then unregisters the singleton and frees the container when
-// the delete flag (flags > 0) is set.
-CGimmickGlobal* __dt__801F3C08(CGimmickGlobal* self, int flags) {
-    if (self) {
-        self->mFlags = 0;
-        self->field_0x200 = 0;
-        self->field_0x21C = 0.0f;
-        s32 i = 0;
-        CGimmickEntry** p = self->mGimmicks;
-        for (; i < self->mGimmickCount; p++, i++) {
-            CGimmickEntry* g = *p;
-            if (g == NULL)
-                continue;
-            if (g)
-                ((CGimmickDispatch*)g)->d0(1);
-            *p = 0;
-        }
-        self->mGimmickCount = 0;
-        self->field_0x218 = 0;
-        self->field_0x210 = 0;
-        CfGimmick_InitPartyGlobals();
-        spGimmickGlobal = 0;
-        if (flags > 0)
-            delete self;
+// Destructor: same teardown as GimTeardownAll, then unregisters the singleton.
+CGimmickGlobal::~CGimmickGlobal() {
+    mFlags = 0;
+    field_0x200 = 0;
+    field_0x21C = 0.0f;
+    s32 i = 0;
+    CGimmickEntry** p = mGimmicks;
+    for (; i < mGimmickCount; p++, i++) {
+        CGimmickEntry* g = *p;
+        if (g == NULL)
+            continue;
+        if (g)
+            ((CGimmickDispatch*)g)->d0(1);
+        *p = 0;
     }
-    return self;
+    mGimmickCount = 0;
+    field_0x218 = 0;
+    field_0x210 = 0;
+    CfGimmick_InitPartyGlobals();
+    spGimmickGlobal = 0;
 }
 
 // GimSpawnAll: (re)initialize the gimmick container. Tears down every stored

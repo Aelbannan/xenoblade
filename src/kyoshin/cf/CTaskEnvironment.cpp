@@ -12,8 +12,8 @@ float scaleByGlobal(float val);
 extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 void Env_CopyLightPreset(void* dst, const void* src);
 void Env_CopyLightGate(void* light, const void* src);
-extern "C" void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
-                               const ml::CVec4* b);
+void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
+                 const ml::CVec4* b);
 void copyWord4Offset(u32* dst, const u32* src);
 
 // Blend endpoint aliases; expanded by the preprocessor so MWCC reloads the
@@ -169,7 +169,7 @@ extern "C" CScnVirtualLight* getField5C(CScn* scene) { return scene->mVirtualLig
 // vector is materialised on the stack by its ctor - so retail needs no FP
 // callee-saves.
 __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
-    scnVlResetMgr(self->mScene->mVirtualLight, 0);
+    self->mScene->mVirtualLight->reset(0);
 
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
     // r3 across the call (retail stores the post-ctor r3 at the merge point).
@@ -375,8 +375,7 @@ void CTaskEnvironment::Move() {
                       Env_GetSub64(getSubField78(mScene)));
             field_0xA0 = Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = Env_GetFloat58(getSubField78(mScene));
-            scnVlApplyDir4C(
-                getField5C(mScene),
+            getField5C(mScene)->applyDir4C(
                 reinterpret_cast<const ml::CVec4*>(tbl + 0x90), FAC);
             Env_CopyLightGate(mLgtB8, tbl + 0x20);
             goto postUpdate;

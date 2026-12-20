@@ -1819,13 +1819,9 @@ int cf::CfObjectMove::checkSubCounter(int value) {
     return 0;
 }
 
-namespace cf {
-
-
 // Retail func_800BE8F4: sub-object state query - null sub-object or negative
-// +0x2C counter yields -1, else the +0x30 word. (Old getSubState method body
-// moved verbatim onto the retail unmangled name.)
-extern "C" int func_800BE8F4(cf::CfObjectMove* moveObj) {
+// +0x2C counter yields -1, else the +0x30 word.
+int func_800BE8F4(cf::CfObjectMove* moveObj) {
     struct SubObj { int dummy0[11]; int field_2c; int field_30; };
     SubObj* sub = (SubObj*)moveObj->mSubObj38;
     if (sub != 0) {
@@ -1836,8 +1832,6 @@ extern "C" int func_800BE8F4(cf::CfObjectMove* moveObj) {
     }
     return -1;
 }
-
-} // namespace cf
 
 namespace cf {
 

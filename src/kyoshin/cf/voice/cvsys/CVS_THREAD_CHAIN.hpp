@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 
 namespace cf {
@@ -41,5 +42,4 @@ cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag);
 // C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
     int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-    int           func_800BE8F4(cf::CfObjectMove* voicePtr);
 }

@@ -3,17 +3,11 @@
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/plugin/ocThread.hpp"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // ---------------------------------------------------------------------------
 // ocMsg plugin: script-facing "OcMsg" / "OcLog" object-code handlers.
 //
 // These are VM opcode callbacks registered with the script VM through OCData
-// tables (see ocMsgRegist). Retail emits them as plain unmangled C-linkage
-// symbols (they are addressed by name from data tables), so the declarations
-// below use C linkage.
+// tables (see ocMsgRegist).
 // ---------------------------------------------------------------------------
 
 /* Ring-buffer header shared by the message lists. The data slots follow the
@@ -85,6 +79,3 @@ s32 OcLogRingPopThree(s32 ret, OcMsgRingHdr* list);
 
 void ocMsgRegist();
 
-#ifdef __cplusplus
-}
-#endif

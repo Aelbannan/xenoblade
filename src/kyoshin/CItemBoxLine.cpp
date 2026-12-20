@@ -1912,7 +1912,7 @@ void CItemBoxLine::RefreshPageList() {
     u8 idx = (u8)(unk38C + unk38E);
     char* name = tabs->formatDisplayName(idx);
     LayoutSetTextBoxFmtValue(field40, "txt_comment", name,
-                  reinterpret_cast<u32>(field54));
+                  field54);
     if (mInfo2.GetState() != 0) {
         bool ready = tabs->getTabEntryReady(idx);
         mInfo2.SetItem(tabs->getTabEntryItem(idx), 0, field39F, ready);

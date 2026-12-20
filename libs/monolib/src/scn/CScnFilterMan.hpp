@@ -98,6 +98,10 @@ public:
 
     void sortByState();
     void preRender();
+    // Register `filter` (push_back on the filter reslist) / remove it again
+    // (erase, or re-queue on the iterator reslist while an update is running).
+    void appendFilter(CScnFilter* filter);
+    void toggleFilter(CScnFilter* filter);
     static CScnFilterMan* initFilterList(CScnFilterMan* man);
 
     CScn* mScene;                        // 0x04 scene back-pointer

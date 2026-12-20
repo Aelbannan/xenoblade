@@ -22,29 +22,28 @@ class DrawInfo;
 } // namespace lyt
 } // namespace nw4r
 
+struct CTagProcessorBase;
+
 // Lean public header for kyoshin/code_80135FDC: the layout / pane / vector
 // helpers of that unit. Single canonical declaration of each helper -- do NOT
-// re-declare these anywhere else (C linkage: a second declaration with
-// different parameter types is a hard "illegal function overloading" error).
-// Retail names are unmangled (C linkage).
+// re-declare these anywhere else.
 //
 //   layout = nw4r::lyt::Layout* (the "ByName" helpers look the pane up from
 //            layout->GetRootPane(), i.e. the Pane* at Layout+0x10)
 //   name   = pane name
 //   color  = packed RGBA (nw4r::ut::Color bit pattern, passed in a GPR)
-//   tagProc = CTagProcessorBase* (or 0); passed through as an integer
-extern "C" {
+//   tagProc = tag processor run over the text first (or 0)
 
 // --- text boxes ---
 void ApplyFontToTxtPanes(nw4r::lyt::Pane* pane, const nw4r::ut::Font* font);
 void LayoutSetTextBoxText(nw4r::lyt::Layout* layout, const char* name, const char* text,
-                          u32 tagProc);
+                          CTagProcessorBase* tagProc);
 // Formats `text` through the "%s" table string (retail never reads a format
 // argument) and forwards to LayoutSetTextBoxText.
 void LayoutSetTextBoxFmtValue(nw4r::lyt::Layout* layout, const char* name, const char* text,
-                              u32 tagProc);
+                              CTagProcessorBase* tagProc);
 void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value);
-void SetLayoutSelfText(nw4r::lyt::Pane* textBox, const char* text, u32 tagProc);
+void SetLayoutSelfText(nw4r::lyt::Pane* textBox, const char* text, CTagProcessorBase* tagProc);
 
 // --- animation ---
 u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, f32 delta);
@@ -94,7 +93,6 @@ void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* c0, const GXCo
 void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 color);
 void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom);
 
-} // extern "C"
 
 // --- layout lifetime / drawing (retail C++-linkage symbols, e.g.
 // drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii) ---
@@ -113,5 +111,5 @@ void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor);
 void setLayoutTextBoxFont(nw4r::lyt::Layout* layout, char* name, u32 font);
 void setLayoutTextBoxNumber(nw4r::lyt::Layout* layout, char* name, int value);
 
-extern "C" void LayoutBindAnimResource(nw4r::lyt::Layout* layout, void** ppAnimRes,
-                                       nw4r::lyt::ArcResourceAccessor* accessor, char* name);
+void LayoutBindAnimResource(nw4r::lyt::Layout* layout, nw4r::lyt::AnimResource** ppAnimRes,
+                            nw4r::lyt::ArcResourceAccessor* accessor, char* name);

@@ -158,5 +158,27 @@ struct EffectScene {
     void EffFxSceneTickDispatch();
     void EffFxSetupSceneXforms(const SrcMtx* src);
     void EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, Vec* d, const f32* c, bool flag);
+
+    // Per-frame scene helpers (code_804CC2B8).
+    void EffFxUpdateSceneAim();
+    void EffFxAccumToneVec();
+    void EffFxAccumSubObjDir(Vec* p1);
+    void EffFxTestSegmentRegionA(const Vec* p2, const Vec* p3);
+    void EffFxTestSegmentRegionB(const Vec* p2, const Vec* p3);
+    void EffFxCondClearFlag15();
+    void EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
+    void EffFxSetupSceneMatrices(Vec* p1, Vec* p3);
+    void EffFxDriveAttachedLight(Vec* p);
+    void EffFxArmNodeFlag40();
+    void EffFxTransformStoredDir(Vec* out);
+    void EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3);
+    void EffFxComputeInheritDir(Vec* out, u32 type);
+    void EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1, Mtx* spA, Vec* spB);
+    void EffFxUpdateLightColor(f32* out, Vec* p1);
+    void EffFxBuildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
+
+    // Render-dispatch targets (called from EffFxRenderDispatch, code_804D3F60).
+    void EffFxRenderSceneQuad(void* res);
+    void EffFxRenderChainStrip(s32 index);
 };
 

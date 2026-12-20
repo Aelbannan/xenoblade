@@ -18,6 +18,11 @@ struct CMdlDynBuffer {
 };
 
 class CScnItemModelNw4r;
+// Element and list records walked by the solver (defined in CMdlDynamics.cpp).
+struct CMdlDynList;
+struct CMdlDynElem;
+struct CMdlDynTarget;
+struct CMdlDynElem98;
 
 class CMdlDynamics {
 public:
@@ -30,11 +35,24 @@ public:
     CMdlDynBuffer buf08;    // 0x8 (list-pointer array)
     CMdlDynBuffer buf18;    // 0x18 (element-kind array)
     void Dyn_SolveContacts(nw4r::math::MTX34* matrices);
+
+    // Setup: scan the model's shapes, then build the anchor/element lists.
+    void buildLists(CScnItemModelNw4r* root);
+    void scanShapes();
+    void buildElem(CMdlDynList* list, u32 index);
+    void freeAll();
+
+    void markAllDynamic();
+    void addVecAll(const nw4r::math::VEC3* src);
+    void updateAnimSpeed();
+
+    // Per-frame world-matrix sync and the solver helpers it drives.
+    void update(nw4r::math::MTX34* matrices);
+    void solveElem(CMdlDynTarget* tgt, nw4r::math::MTX34* matrices);
+    void clampToBounds(nw4r::math::VEC3* vec, CMdlDynElem* elem);
+    s32 pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out, u32* idxPtr,
+                   nw4r::math::MTX34* matrices);
+    s32 pushPole(nw4r::math::VEC3* pos, nw4r::math::VEC3* out, CMdlDynElem98* elem,
+                 nw4r::math::MTX34* matrices);
 };
 
-
-// Real C++ entry points defined in CMdlDynamics.cpp (retail mangles them).
-void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics);
-extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3* src);
-void MdlDyn_FreeAll(CMdlDynamics* self);
-void MdlDyn_UpdateAnimSpeed(CMdlDynamics* dynamics);

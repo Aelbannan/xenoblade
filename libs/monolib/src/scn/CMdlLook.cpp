@@ -15,24 +15,15 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CMdlLook.hpp"
 
-// Model-side object queried by aimMdlLook.
-struct MdlLookWork {
-    u8 field_0x00[0x04];
-    CScn* field_0x04;          // owning scene (frame-delta source)
-    u8 field_0x08[0x7a0];
-    u32 field_0x7a8;
-};
 
 // sdata2 float pool constants used by the look controller
 extern const float lbl_eu_8066B37C; // 0.1f
 
 // Warning message strings (retail .rodata)
 
-// Stripped retail placeholder symbols need C linkage to emit matching
-// reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
-extern "C" void scnImN4AddFrameId(u8* model);
-void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b);
-void aimMdlLook(CMdlLook* look, u8* unk, u32 a, u32 b);
+// Stripped retail placeholder symbol: C linkage keeps the reloc name.
+extern "C" void scnImN4AddFrameId(CScnItemModel* model);
+
 
 // Model-look controller ctor: vtable + zeroed vectors, cleared slots.
 CMdlLook::CMdlLook() {
@@ -46,46 +37,40 @@ CMdlLook::CMdlLook() {
 
 CMdlLook::~CMdlLook() {}
 
-extern "C" void buildMdlLookMatrices(CMdlLook* look, CScnItemModelNw4r* model) {}
+void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {}
 
 // If any component of the tracked vector differs from the input vector,
 // reset the z scale, then adopt the new vector.
-void setMdlLookTarget(CMdlLook* look, const ml::CVec3* vec) {
-    if (look->targetVec != *vec) {
-        look->targetAngles.z = lbl_eu_8066B37C;
+void CMdlLook::setTarget(const ml::CVec3* vec) {
+    if (this->targetVec != *vec) {
+        this->targetAngles.z = lbl_eu_8066B37C;
     }
-    look->targetVec = *vec;
+    this->targetVec = *vec;
 }
 
-extern "C" void setMdlLookAngles(CMdlLook* look, float a, float b) { look->targetAngles.x = a; look->targetAngles.y = b; }
+void CMdlLook::setAngles(float a, float b) { this->targetAngles.x = a; this->targetAngles.y = b; }
 
 // Re-syncs the model-look slots: when either slot index matches the given
 // index, refresh that slot's transform/vector state.
-void syncMdlLookSlots(CMdlLook* look, u8* unk, u32 idx1, u32 idx2) {
-    if (look->markFrameSlotId == idx1) {
-        markMdlLookFrame(look, unk, idx1, idx2);
+void CMdlLook::syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+    if (this->markFrameSlotId == nodeId) {
+        this->markFrame(model, nodeId, manip);
     }
-    if (look->aimSlotId == idx1) {
-        aimMdlLook(look, unk, idx1, idx2);
+    if (this->aimSlotId == nodeId) {
+        this->aim(model, nodeId, manip);
     }
 }
 
-// Stripped retail placeholder symbols need C linkage to emit matching
-// reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
-extern "C" void scnImN4AddFrameId(u8* model);
-
-void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b) {
-    scnImN4AddFrameId(unk);
+void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+    scnImN4AddFrameId(model);
 }
 
 // Aims the model's facing axes toward a target direction: builds the
 // local-space aim vector, blends per-axis angles toward it while accumulating
 // quaternion deltas, converts back to euler angles, then writes
 // (rotation * base) into the output matrix.
-void aimMdlLook(CMdlLook* look, u8* unkBytes,
-                                                  u32 arg2, u32 arg3) {
-    MdlLookWork* unk = reinterpret_cast<MdlLookWork*>(unkBytes);
-    Mtx* outMtx = *reinterpret_cast<Mtx**>(arg3);
+void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+    Mtx* outMtx = *reinterpret_cast<Mtx**>(manip);
     const f32 eps = ml::epsilon;
 
     nw4r::math::MTX34 workMtx;    // composed base matrix
@@ -107,41 +92,41 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
         PSMTXCopy(*outMtx, workMtx.m);
     }
 
-    f32 delta = unk->field_0x04->getFrameDelta();
-    f32 fade = simGetLeafDist7B0((CScnItemModel*)unk) * delta;
+    f32 delta = model->mParent->getFrameDelta();
+    f32 fade = simGetLeafDist7B0(model) * delta;
     if (fade == 0.0f) {
         // Faded out: only guard against a fully-degenerate facing vector.
-        if (!(unk->field_0x7a8 & 1)) {
-            if (__fabs(look->eulerAngles.x) > eps && __fabs(look->eulerAngles.y) > eps
-                && __fabs(look->eulerAngles.z) > eps) {
+        if (!(model->flags7A8 & 1)) {
+            if (__fabs(this->eulerAngles.x) > eps && __fabs(this->eulerAngles.y) > eps
+                && __fabs(this->eulerAngles.z) > eps) {
                 return;
             }
         }
     } else {
-        f32 s24 = unk->field_0x04->getFrameDelta();
+        f32 s24 = model->mParent->getFrameDelta();
         if (s24 > 1.0f) {
             s24 = 1.0f;
         }
-        if (!(unk->field_0x7a8 & 1)) {
+        if (!(model->flags7A8 & 1)) {
             // World-space path: collapse the facing vector toward its z.
-            if (!(__fabs(look->eulerAngles.x) > eps && __fabs(look->eulerAngles.y) > eps
-                  && __fabs(look->eulerAngles.z) > eps)) {
+            if (!(__fabs(this->eulerAngles.x) > eps && __fabs(this->eulerAngles.y) > eps
+                  && __fabs(this->eulerAngles.z) > eps)) {
                 f32 k1 = 0.9f * s24;
                 f32 k2 = 0.8f * s24;
-                look->eulerAngles.x *= k1;
-                look->eulerAngles.y *= k1;
-                look->eulerAngles.z *= k1;
-                look->axisAngles[0] -= look->axisAngles[0] * k2;
-                look->axisAngles[1] -= look->axisAngles[1] * k2;
-                if (look->targetAngles.z < 0.1f) {
-                    look->targetAngles.z -= 0.1f;
+                this->eulerAngles.x *= k1;
+                this->eulerAngles.y *= k1;
+                this->eulerAngles.z *= k1;
+                this->axisAngles[0] -= this->axisAngles[0] * k2;
+                this->axisAngles[1] -= this->axisAngles[1] * k2;
+                if (this->targetAngles.z < 0.1f) {
+                    this->targetAngles.z -= 0.1f;
                 }
             }
         } else {
             // Local-space path: transform the target into model space and
             // swing the axes toward it via accumulated quaternions.
             PSMTXInverse(workMtx.m, invMtx.m);
-            PSMTXMultVec(invMtx.m, look->targetVec, dir);
+            PSMTXMultVec(invMtx.m, this->targetVec, dir);
             if (!(__fabs(dir.x) > eps && __fabs(dir.y) > eps && __fabs(dir.z) > eps)) {
                 f32 len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
                 if (len2 == 0.0f) {
@@ -150,12 +135,12 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                     PSVECNormalize(dir, dir);
                 }
 
-                angles[0] = look->targetAngles.y;
-                angles[1] = look->targetAngles.x;
+                angles[0] = this->targetAngles.y;
+                angles[1] = this->targetAngles.x;
 
                 int first = 0;
                 for (int k = 0; k < 2; k++) {
-                    ml::CVec3 axis = look->axes[k];
+                    ml::CVec3 axis = this->axes[k];
                     f32 s = axis.x * dir.x + axis.y * dir.y + axis.z * dir.z;
                     ml::CVec3 sv;
                     sv.x = axis.x * s;
@@ -178,14 +163,14 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                         } else {
                             PSVECNormalize(diff, diff);
                         }
-                        f32 dotAD = look->currentFacingVec.x * diff.x + look->currentFacingVec.y * diff.y
-                                  + look->currentFacingVec.z * diff.z;
+                        f32 dotAD = this->currentFacingVec.x * diff.x + this->currentFacingVec.y * diff.y
+                                  + this->currentFacingVec.z * diff.z;
                         if (dotAD >= 0.99999f || dotAD < -0.999f) {
                             // Nearly parallel/antiparallel: pull the angle home directly.
-                            look->axisAngles[k] -= look->axisAngles[k] * diff.x;
+                            this->axisAngles[k] -= this->axisAngles[k] * diff.x;
                         } else {
                             f32 cs = nw4r::math::CosFIdx(40.743664f * angles[k]);
-                            PSVECCrossProduct(look->currentFacingVec, diff, crossV);
+                            PSVECCrossProduct(this->currentFacingVec, diff, crossV);
                             f32 ang;
                             if (cs >= dotAD) {
                                 ang = angles[k];
@@ -203,11 +188,11 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                             if (sd < 0.0f) {
                                 ang = -ang;
                             }
-                            look->axisAngles[k] +=
-                                (ang - look->axisAngles[k]) * (diff.x * s24);
+                            this->axisAngles[k] +=
+                                (ang - this->axisAngles[k]) * (diff.x * s24);
                         }
                         // Build the per-axis delta quaternion and accumulate it.
-                        f32 fidx = 0.5f * look->axisAngles[k];
+                        f32 fidx = 0.5f * this->axisAngles[k];
                         f32 svIdx = 40.743664f * fidx;
                         f32 sn = nw4r::math::SinFIdx(svIdx);
                         dq.x = axis.x * sn;
@@ -265,22 +250,22 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                                                       1.0f - (cyy + czz));
                 }
 
-                look->eulerAngles.x = rollAng;
-                look->eulerAngles.y = pitchAng;
-                look->eulerAngles.z = yawAng;
-                f32 nv = 0.01f * s24 + look->targetAngles.z;
-                look->targetAngles.z = nv;
+                this->eulerAngles.x = rollAng;
+                this->eulerAngles.y = pitchAng;
+                this->eulerAngles.z = yawAng;
+                f32 nv = 0.01f * s24 + this->targetAngles.z;
+                this->targetAngles.z = nv;
                 if (nv > 0.9f) {
-                    look->targetAngles.z = 0.9f;
+                    this->targetAngles.z = 0.9f;
                 }
             }
         }
     }
 
     // Compose rotation * base and hand it back to the caller.
-    nw4r::math::MTX34RotXYZFIdx(&rotMtx, 40.743664f * look->eulerAngles.x,
-                                40.743664f * look->eulerAngles.y,
-                                40.743664f * look->eulerAngles.z);
+    nw4r::math::MTX34RotXYZFIdx(&rotMtx, 40.743664f * this->eulerAngles.x,
+                                40.743664f * this->eulerAngles.y,
+                                40.743664f * this->eulerAngles.z);
     PSMTXConcat(workMtx.m, rotMtx.m, tmpMtx.m);
     workMtx = tmpMtx;
     if (&workMtx != NULL) {

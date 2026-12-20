@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CFloorMap.hpp"
@@ -25,10 +26,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
-// Retail-unmangled accessor; the shared owner header uses a different
-// (C++-linkage) return type, so this TU keeps its typed C declaration.
-extern "C" CFloorMapGimmickGlobal* getUnk80664658();
-extern "C" CFloorMapVec3* GimFindPosByRow(CFloorMapGimmickGlobal* gimmickGlobal, u32 id);
 extern "C" int atoi(const char* str);
 extern "C" double atof(const char* str);
 
@@ -549,7 +546,7 @@ void CFloorMapCursor::RefreshFloorRows() {
 static inline bool IsLandmarkInScenario(const void* fp, u16 row) {
     if (row == 0)
         return true;
-    if (getUnk80664658()->field_214 & 0x48000)
+    if (getUnk80664658()->mFlags & 0x48000)
         return true;
     u16 left = BdatGetU16Direct(fp, "S_FLG_MIN1", row);
     u16 right = BdatGetU16Direct(fp, "S_FLG_MAX1", row);
@@ -3038,7 +3035,7 @@ void CFloorMap::OpenRowWindow() {
             u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
             if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         }
-        if (getUnk80664658()->field_214 & 0x48000) nameIdx = 0x15;
+        if (getUnk80664658()->mFlags & 0x48000) nameIdx = 0x15;
 
         char* name = BdatTouchStringCell("MNU_sysmes", "name", nameIdx);
         mSysWinF4.setKindContent(name, 0);

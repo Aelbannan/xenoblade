@@ -224,7 +224,7 @@ void CQstLogInfo::TeardownLayout() {
         mLayout = nullptr;
     }
     if (mTagProcessor != 0) {
-        delete (CTagProcessor*)mTagProcessor;
+        delete mTagProcessor;
         mTagProcessor = 0;
     }
     releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)mArcResAcc);
@@ -820,7 +820,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         Class_8045F858 guard(&mMemRegion);
         u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
-        mTagProcessor = (u32)new (CLibLayout::getAllocHandle()) CTagProcessor();
+        mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mArcResAcc = (u32)CLibLayout::createArcResourceAccessor();
         ((nw4r::lyt::ArcResourceAccessor*)mArcResAcc)->Attach(
             fileData, "arc");
@@ -854,12 +854,12 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
                 buf, true);
             static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(
-                (nw4r::ut::WideTagProcessor*)mTagProcessor);
+                mTagProcessor);
         }
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
             "txt_exp", true);
         static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(
-            (nw4r::ut::WideTagProcessor*)mTagProcessor);
+            mTagProcessor);
         mLoadedFlag = 1;
         mLayoutActive = 1;
         mFileHandle = 0;

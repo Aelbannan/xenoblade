@@ -17,7 +17,7 @@ extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
 
 
 
-extern "C" int getFlag(VMThread* pThread) {
+int getFlag(VMThread* pThread) {
     // flags packs a base offset (high 16 bits) and a length (low 16 bits).
     // Push the flag value at base+idx, or throw a plugin exception if idx is
     // outside the packed range.
@@ -41,7 +41,7 @@ extern "C" int getFlag(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int setFlag(VMThread* pThread) {
+int setFlag(VMThread* pThread) {
     // flags packs a base address (high 16 bits) and a valid range (low 16
     // bits). If idx is in range and the value fits the trust level of that
     // address bank, write value to the flag memory, then apply two special

@@ -439,7 +439,7 @@ void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, char* name, f32 value) {
 }
 
 void LayoutSetTextBoxText(
-    nw4r::lyt::Layout* layout, const char* name, const char* text, u32 tagProc) {
+    nw4r::lyt::Layout* layout, const char* name, const char* text, CTagProcessorBase* tagProc) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane == NULL) return;
 
@@ -464,7 +464,7 @@ void LayoutSetTextBoxText(
     }
 
     if (tagProc != 0) {
-        const u16* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
+        const u16* res = tagProc->Proc(
             buf, 0, 38.0f, 38.0f);
         wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
     }
@@ -474,7 +474,7 @@ void LayoutSetTextBoxText(
 }
 
 void LayoutSetTextBoxFmtValue(
-    nw4r::lyt::Layout* layout, const char* name, const char* text, u32 tagProc) {
+    nw4r::lyt::Layout* layout, const char* name, const char* text, CTagProcessorBase* tagProc) {
     char buf[520];
     sprintf(buf, "%s", text);
     LayoutSetTextBoxText(layout, name, buf, tagProc);
@@ -487,7 +487,7 @@ void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value) {
 }
 
 void SetLayoutSelfText(
-    nw4r::lyt::Pane* textBox, const char* text, u32 tagProc) {
+    nw4r::lyt::Pane* textBox, const char* text, CTagProcessorBase* tagProc) {
     u16 buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
@@ -513,7 +513,7 @@ void SetLayoutSelfText(
     }
 
     if (tagProc != 0) {
-        const u16* res = reinterpret_cast<CTagProcessorBase*>(tagProc)->Proc(
+        const u16* res = tagProc->Proc(
             buf, 0, 38.0f, 38.0f);
         wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
     }
@@ -544,7 +544,7 @@ void bindLayoutAnimTransform(
 
 void LayoutBindAnimResource(
     nw4r::lyt::Layout* layout,
-    void** ppAnimRes,
+    nw4r::lyt::AnimResource** ppAnimRes,
     nw4r::lyt::ArcResourceAccessor* accessor,
     char* name) {
     // Declaration order drives MWCC's saved-reg allocation: resource must

@@ -4,11 +4,11 @@
 #include <string.h>
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include <nw4r/g3d/g3d_scnroot.h>
+#include "monolib/scn/CScnVirtualLight.hpp"
 
 // Opaque retail helpers resolved by the symbol map (C linkage keeps the
 // retail symbol names).
 extern "C" {
-    void scnVlPushFrame(void* a, void* b, void* c);
     // The factory (CScnItemLightNw4r.cpp) also takes the user data, which
     // this wrapper forwards untouched in r5.
     CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* scene, int index);
@@ -22,7 +22,7 @@ CScnItemLight::~CScnItemLight() {}
 
 // Push this light's environment into the scene's virtual-light frame.
 void CScnItemLight::update() {
-    scnVlPushFrame(mParent->mVirtualLight, &mEnv, mParent);
+    mParent->mVirtualLight->pushFrame(&mEnv);
 }
 
 CScnItemLight* constructItemLightNw4r(CScn* scene, int val) {

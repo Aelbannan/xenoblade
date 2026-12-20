@@ -471,7 +471,7 @@ void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll) {
 
 // State 3 fetches the current vector through slot 0xAC; otherwise the result
 // is the scaled sum of the two stored vectors (0xA0 / 0xAC).
-extern "C" void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
+void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
     if ((int)coll->field_0x98 == 3) {
         out->set(*coll->CfObject_getPosVector());
     } else {

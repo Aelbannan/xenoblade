@@ -19,7 +19,6 @@ using ml::CVec3;
 
 // Cross-TU imports (monolib/coli code_804B59C8). C linkage keeps the retail
 // plain symbol names (MWCC would mangle C++-linkage declarations).
-extern "C" s32 launchRayScan(CColiMoverState* self, const void* a, const void* b);
 extern "C" void obbVolumePass(CColiMoverState* self, u32 a, u32 b, u32 c, u32 d);
 
 // Cross-TU imports (monolib/coli collision manager entry points).
@@ -28,15 +27,7 @@ extern "C" void beginLinkPass(CColiMoverState* state, const f32* offset, u32 fla
 
 // Cross-TU imports (monolib/coli ray/query passes; retail plain symbols).
 extern "C" {
-void segVolumePass(CColiMoverState* state, const void* a1, const void* a2,
-                   u32 a3, u32 a4, u32 a5);
-void updownRayPass(CColiMoverState* state, const void* pos, u32 filterA,
-                   u32 mode, u32 flag, f32 rayLen, f32 yBound);
-void updownRayFlag(CColiMoverState* state, const ml::CVec3* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
 void ScnEnvLgt_noopF59C(void* obj, void* other);
-
-s32 scanVertQuery(CColiMoverState* state, const void* src, void* dst, f32* angle, u32 flagsA,
-                  u32 flagsB, f32 yOff, f32 yRange);
 }
 extern u8 ScnResValidateCrossingEnabled;
 
@@ -302,14 +293,14 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 // shared entry count.
 s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
                   u32 flag) {
-    segVolumePass(&sColiMoverState, start, end, filterA, filterB, flag);
+    sColiMoverState.segVolumePass(static_cast<const Vec*>(start), static_cast<const Vec*>(end), filterA, filterB, flag);
     return sColiHitCount;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
 s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound) {
-    updownRayPass(&sColiMoverState, pos, filterA, mode, flag, rayLen, yBound);
+    sColiMoverState.updownRayPass(static_cast<const Vec*>(pos), filterA, mode, flag, rayLen, yBound);
     return sColiHitCount;
 }
 
@@ -321,7 +312,7 @@ void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
 // any resource entry is active.
 s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
                             f32 yBound) {
-    updownRayFlag(&sColiMoverState, pos, filter, mode, rayLen, yBound);
+    sColiMoverState.updownRayFlag(*pos, filter, mode, rayLen, yBound);
     if (sColiHitCount != 0) {
         return ScnRes_ProjectTracked(out);
     }
@@ -333,12 +324,12 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
 
 
 s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
-    return launchRayScan(&sColiMoverState, from, to);
+    return sColiMoverState.launchRayScan(static_cast<const Vec*>(from), static_cast<const Vec*>(to));
 }
 
-s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+s32 ScnRes_Notify5Ptr_E470(void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                                       f32 yRange) {
-    return scanVertQuery(&sColiMoverState, src, dst, angle, flagsA, flagsB, yOff, yRange);
+    return sColiMoverState.scanVertQuery(static_cast<Vec*>(src), static_cast<Vec*>(dst), angle, flagsA, flagsB, yOff, yRange);
 }
 
 u32 ScnRes_IsStateActive_E4A0() {

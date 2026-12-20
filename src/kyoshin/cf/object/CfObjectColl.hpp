@@ -132,3 +132,4 @@ void CollObjSetResIdReady(void* self, u32 value);
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
 extern "C" cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);
+void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll);

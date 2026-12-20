@@ -312,3 +312,4 @@ namespace cf {
         float z;                // 0x114
     };
 }
+int func_800BE8F4(cf::CfObjectMove* moveObj);

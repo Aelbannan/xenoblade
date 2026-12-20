@@ -213,10 +213,9 @@ extern "C" int sprintf(char*, const char*, ...);
 // (same style as CItemBoxGrid.hpp).
 // int-return form: single winning decl shared with chain/CChainActorList.hpp.
 
-// Float -> s32 conversion helper used by the arts-grid percentage functions
-// (CArtsInfo::FmtRow09): takes the scaled float in f1 and returns the truncated
-// integer in r3.
-extern "C" s32 RoundHalfAway0(float);
+// Float -> s32 rounding helper used by the arts-grid percentage functions
+// (CArtsInfo::FmtRow09).
+#include "kyoshin/CItemBoxGridApi.hpp"
 
 // Arts bdat file pointer used by CArtsInfo::GetEquipValue's final row lookup
 // (BdatGetU16Direct, value passed as the first argument).

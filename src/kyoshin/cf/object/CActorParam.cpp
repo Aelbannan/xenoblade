@@ -1,5 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"  // Counter_TestBit (owner)
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueGaugePairVoice
@@ -70,7 +71,6 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 // +0x1C of the char-data object returned by CtrlObjectParam_GetCharEntry; getAtkParam and
 // getArtsTier resolve the attack-parameter records.
 
-extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 int getArtsTier(int x);
 
 
@@ -94,14 +94,14 @@ ItemWorkState::ItemWorkState() {
 }
 
 // Retail resolves this helper's calls through the unmangled symbol.
-extern "C" s16 stepItemNotch(CfMapItem* self, int delta);
+s16 stepItemNotch(CfMapItem* self, int delta);
 
 // advanceItemTimer - advance a map item's timer; when it crosses the threshold,
 // move the item one "notch" (per its type) toward the mid position.
 //
 // Case 2 re-evaluates the half-range threshold (field_10 scaled by the
 // per-type byte, halved) at each use; the byte uses the (f32)(u32) idiom.
-extern "C" void advanceItemTimer(CfMapItem* self, f32 delta) {
+void advanceItemTimer(CfMapItem* self, f32 delta) {
     f32 next = self->pos.z + delta / 30.0f;
     self->pos.z = next;
     if (next < 1.0f) return;
@@ -138,7 +138,7 @@ extern "C" void advanceItemTimer(CfMapItem* self, f32 delta) {
 // The per-type data byte is converted to double before the range comparison;
 // type is re-read inside each arm (retail emits one lha per arm, below the
 // dispatch).
-extern "C" s16 stepItemNotch(CfMapItem* self, int delta) {
+s16 stepItemNotch(CfMapItem* self, int delta) {
     if (delta > 0) {
         s16 type = self->field_02;
         if ((u32)(type - 1) <= 1) {

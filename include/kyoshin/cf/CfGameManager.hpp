@@ -524,7 +524,6 @@ struct UnkScnResult {
 
 
 // --- resetBattlePresentation imports ---
-extern "C" void MenuStateInitFlags();
 extern "C" void func_802062BC();
 extern "C" void evtTeardownActive();
 void CCharVoiceMan_ClearFieldFlag();

@@ -37,6 +37,7 @@
 #include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <nw4r/g3d/g3d_scnmdlexpand.hpp>
+#include "monolib/scn/CScnVirtualLight.hpp"
 
 
 
@@ -192,7 +193,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // Sub-object init hooks gated on the flag bits; both shadow-node ids
     // start free (-1).
     if (flags & 0x2) {
-        MdlDyn_BuildLists(&this->mDynamics, this);
+        this->mDynamics.buildLists(this);
     }
     this->shadowNodes[0].id = -1;
     this->shadowNodes[1].id = -1;
@@ -406,7 +407,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                               ->getBaseHandle();
             this->field_0x17C8 = new (handle) CMdlLook();
         }
-        buildMdlLookMatrices(this->field_0x17C8, this);
+        this->field_0x17C8->buildMatrices(this);
     }
 
     UVAnm_RegisterPairs(&this->field_0x1730, this);
@@ -553,9 +554,9 @@ void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[1].field_0x1E |= 1;
 }
 
-void scnImN4DynStart(CScnItemModelNw4r* model) { MdlDyn_MarkAllDynamic(&model->mDynamics); }
+void scnImN4DynStart(CScnItemModelNw4r* model) { model->mDynamics.markAllDynamic(); }
 
-void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { MdlDyn_AddVecAll(&model->mDynamics, vec); }
+void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { model->mDynamics.addVecAll(vec); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
@@ -789,7 +790,7 @@ void CScnItemModelNw4r::update() {
     }
     this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
     if (this->flags7A4 & 0x1000) {
-        MdlDyn_UpdateAnimSpeed(&this->mDynamics);
+        this->mDynamics.updateAnimSpeed();
     }
     if (!(this->flags7A4 & 0x1000)) {
         if (((CScnItemModelNw4rV74*)this)->v27() == 0 &&
@@ -874,11 +875,11 @@ void CScnItemModelNw4r::vfuncD0() {
 // scnImN4PushXform: model transform refresh - update the act-data transform,
 // push the +0x240 matrix into the g3d scene object (SetMtx), then copy the
 // +0x304 scale triple into its ScnLeaf scale slot.
-void scnImN4PushXform(CScnItemModelNw4r* model) {
-    ((ml::CAttrTransform*)simGetLeafActData(model))->update();
-    model->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
-                               *(const nw4r::math::MTX34*)&model->mTransform.mLocalMat);
-    model->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(model->mScale));
+void CScnItemModelNw4r::pushXform() {
+    ((ml::CAttrTransform*)simGetLeafActData(this))->update();
+    this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
+                               *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
+    this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
 }
 
 u32 CScnItemModelNw4r::vfunc74() {
@@ -979,7 +980,7 @@ void CScnItemModelNw4r::apply() {
             this->mEnvLight.mFlags &= ~2;
         }
         if (!(this->flags7A8 & 0x1000)) {
-            MdlDyn_MarkAllDynamic(&this->mDynamics);
+            this->mDynamics.markAllDynamic();
         }
     }
 }
@@ -1006,8 +1007,8 @@ int CScnItemModelNw4r::vfuncAC(CScnItemModel* node) {
 // `amount` more bytes fit in the 0xC00-byte region starting at +0x864.
 // Unsigned `>` selects MWCC's branchless cntlzw compare idiom (xor/cntlzw/
 // slw/srwi 31 - the high differing bit of (free ^ amount) is tested in free).
-extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 amount) {
-    u32 free = 0xC00 - model->field_860;
+u32 CScnItemModelNw4r::hasPoolSpace(u32 amount) {
+    u32 free = 0xC00 - this->field_860;
     return free > amount;
 }
 
@@ -1222,7 +1223,7 @@ void CScnItemModelNw4r::vfuncCC() {
             this->field_0x17C8 = 0;
         }
     }
-    MdlDyn_FreeAll(&this->mDynamics);
+    this->mDynamics.freeAll();
     u32 f = this->flags7A4;
     if (!(f & 0x20) && !(f & 0x100) && !(f & 0x04000000)) {
         ((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild((CScnCamLayout*)this);
@@ -1263,8 +1264,8 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
     other->mMaterial.notifyGroupChain(param, model);
 }
 
-extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
-    model->mMaterial.applyCullByGroup(show, subIdx);
+void CScnItemModelNw4r::applyMatCull(int show, u32 subIdx) {
+    this->mMaterial.applyCullByGroup(show, subIdx);
 }
 
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
@@ -1424,13 +1425,13 @@ void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
 void CScnItemModelNw4r::vfunc6C(const ml::CVec3* target) {
     CMdlLook* look = this->field_0x17C8;
     if (look == 0) return;
-    setMdlLookTarget(look, target);
+    look->setTarget(target);
 }
 
 void CScnItemModelNw4r::vfunc70(f32 a, f32 b) {
     CMdlLook* look = this->field_0x17C8;
     if (look == 0) return;
-    setMdlLookAngles(look, a, b);
+    look->setAngles(a, b);
 }
 
 
@@ -1442,7 +1443,7 @@ void CScnItemModelNw4r::vfunc70(f32 a, f32 b) {
 void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* out) {
     if (this->field_0x17C8 != 0) {
-        syncMdlLookSlots(this->field_0x17C8, (u8*)this, out->GetCallbackNodeID(), (u32)pManip);
+        this->field_0x17C8->syncSlots(this, out->GetCallbackNodeID(), pManip);
     }
     u32 next = this->field_0x16C4 + 1;
     u32 limit = this->mFrameTbl.count;
@@ -1504,7 +1505,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
             PSMTXCopy(table[i]->m, table[i + 1]->m);
         }
     }
-    MdlDyn_Update(&this->mDynamics, mtxs);
+    this->mDynamics.update(mtxs);
     scnImN4UpdateShadowMtx(this, mtxs);
     if (this->field_0x7C4 == NULL && this->field_0x7C8 != NULL) {
         if (this->field_0x149C == 0) {
@@ -1550,7 +1551,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
 // with the FLAG_0 raise and update when linked) or from the halved
 // bounding-box sums scaled by the +0x304/+0x308/+0x30C scale triple (max
 // scale * radius), rotated by mLocalMat. Finally the light-env is updated
-// through the owner's virtual light (scnVlUpdate), propagated
+// through the owner's virtual light (CScnVirtualLight::update), propagated
 // (simPropagateEnvLgt) and refreshed (ScnEnvLgt_ApplyFalloff) when the visibility flags
 // allow.
 void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
@@ -1629,8 +1630,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         pos.x = this->value2DC;
         pos.y = this->value2E0;
         pos.z = this->value2E4;
-        scnVlUpdate(this->mParent->mVirtualLight,
-                      &this->mEnvLight, &pos, mode,
+        this->mParent->mVirtualLight->update(&this->mEnvLight, &pos, mode,
                       this->value2E8);
         simPropagateEnvLgt((CScnItemModel*)this, 0);
         this->mEnvLight.applyFalloff();

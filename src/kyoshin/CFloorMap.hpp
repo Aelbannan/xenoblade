@@ -442,12 +442,6 @@ public:
 // ============================================================================
 
 
-// Global gimmick settings container returned by getUnk80664658 (flag word at
-// +0x214); used by the marker flag check in CFloorMapCursor::RebuildMarkers.
-struct CFloorMapGimmickGlobal {
-    u8 _00[0x214];
-    u32 field_214;   // +0x214
-};
 
 
 
@@ -534,8 +528,6 @@ extern void playUISound(u32);
 // C-ABI imports used by the floor-map update functions (retail plain names).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
 extern "C" void* Bdat_GetTable_AA34();
-// getUnk80664658 is declared TU-locally in CFloorMap.cpp: the shared
-// code_801F3BE0.hpp owner uses a different (C++-linkage) return type.
 
 
 // CSysWin sub-object helpers used by the floor-map input handlers (retail
@@ -575,8 +567,6 @@ static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC
 // Per-table BDAT entry pointers + flat-name helpers used by CFloorMapMarkerLayout::PlaceTypedMarkers
 // (retail symbols are unmangled).
 extern void* gQuestBdatTables[0x1C];
-// GimFindPosByRow is declared TU-locally in CFloorMap.cpp (the shared owner
-// code_801F3BE0.hpp uses a different C++-linkage signature).
 
 // (Font handles dispatch through IDeviceFontInfo::getFont at +0x24;
 // see monolib/device/CDeviceFont.hpp.)

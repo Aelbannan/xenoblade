@@ -82,9 +82,9 @@ extern "C" int isHelpPopupReady(cf::CHelpManager* self);
 
 // Battle-manager hooks (retail-unmangled).
 namespace cf { class CfObjectActor; }
-extern "C" void dispatchScenarioHelp(cf::CHelpManager* manager);
-extern "C" void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern u32 gmPauseFlags; // menu-open flag (bit 24)
 u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)
+void dispatchScenarioHelp(cf::CHelpManager* manager);
+void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj);

@@ -598,7 +598,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         bindLayoutAnimTransform(mLayout, &mAnimTrans2, mArcResAccessor, "mf10_cry00_inf01_info_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTrans3, mArcResAccessor, "mf10_cry00_inf01_bl_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTrans4, mArcResAccessor, "mf10_cry00_inf01_drop.brlan");
-        LayoutBindAnimResource(mLayout, (void**)&mAnimRes5, mArcResAccessor, "mf10_cry00_inf01_heat.brlan");
+        LayoutBindAnimResource(mLayout, &mAnimRes5, mArcResAccessor, "mf10_cry00_inf01_heat.brlan");
 
         // Bind the loaded font's pane into the layout root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();

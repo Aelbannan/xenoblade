@@ -11,20 +11,12 @@
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/effect/EffectScene.hpp"
 
-struct EffectScene;
 
 // Entry points defined in code_804CC2B8.cpp.
 void EffFxUpdateNodeToneLight(void* nodeptr, f32 f);
 void EffFxResetPlacerColors();
-void EffFxRenderSceneQuad(EffectScene* scene, void* res);
-void EffFxRenderChainStrip(EffectScene* scene, s32 index);
-void EffFxRenderType8Trail(EffectNode* node, void* arg);
-void EffFxRenderTypeCWalk(EffectNode* node, void* res);
-void EffFxRenderType6Walk(EffectNode* node, void* res);
-void EffFxRenderType4Walk(EffectNode* node, void* res);
-void EffFxRenderType7Walk(EffectNode* node, void* res);
-void EffFxRenderType5Walk(EffectNode* node, void* res);
 void EffFxAccumNodeWeight(EffectStruct* effectStruct);
 
 
@@ -100,7 +92,6 @@ struct RenderObj {
 typedef void (*FogPushFn)(int);
 
 s32 EffFxFindLinkSlot(RenderObj* owner, const Vend* target);
-void EffFxUnlinkChainNode(EffectNode* head);
 
 // Target 4: walk the node chain updating each; advance via the step.
 void func_804D401C(EffectNode* scene, f32 f) {
@@ -123,7 +114,7 @@ void func_804D401C(EffectNode* scene, f32 f) {
         if (!(f <= lim)) {
             if (!((EffectSceneFlags*)&node->field_0x06)->b15) {
                 if (EffFxFindLinkSlot((RenderObj*)scene, (Vend*)node)) {
-                    EffFxUnlinkChainNode(scene);
+                    scene->EffFxUnlinkChainNode();
                 }
             }
         }
@@ -220,7 +211,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderType8Trail(node, arg);
+            node->EffFxRenderType8Trail(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -279,7 +270,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderTypeCWalk(node, arg);
+            node->EffFxRenderTypeCWalk(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -338,7 +329,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderType5Walk(node, arg);
+            node->EffFxRenderType5Walk(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -397,7 +388,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderType6Walk(node, arg);
+            node->EffFxRenderType6Walk(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -456,7 +447,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderType4Walk(node, arg);
+            node->EffFxRenderType4Walk(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -515,7 +506,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
             node = 0;
         }
         while (node) {
-            EffFxRenderType7Walk(node, arg);
+            node->EffFxRenderType7Walk(arg);
             if (init->field_0x04 >= 0) {
                 init->field_0x00 = init->field_0x02;
                 init->field_0x02 = init->field_0x04;
@@ -552,7 +543,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
                 } else {
                     node2 = 0;
                 }
-                EffFxRenderChainStrip((EffectScene*)(void*)node2, (s32)arg);
+                ((EffectScene*)(void*)node2)->EffFxRenderChainStrip((s32)arg);
             }
         } else {
             ((RenderObj*)init)->EffFxPushPalettePass();
@@ -567,7 +558,7 @@ void EffFxRenderDispatch(EffectInit* init, void* arg) {
                 node = 0;
             }
             while (node) {
-                EffFxRenderSceneQuad((EffectScene*)(void*)node, arg);
+                ((EffectScene*)(void*)node)->EffFxRenderSceneQuad(arg);
                 if (init->field_0x04 >= 0) {
                     init->field_0x00 = init->field_0x02;
                     init->field_0x02 = init->field_0x04;
@@ -837,27 +828,26 @@ void EffectNode::EffFxAppendChainNode(const EffSrc3* src) {
     }
     this->field_0x0a += 1;
 }
-
-void EffFxUnlinkChainNode(EffectNode* head) {
-    if (head->field_0x02 == head->field_0x08) {
-        head->field_0x08 = head->field_0x00;
+void EffectNode::EffFxUnlinkChainNode() {
+    if (this->field_0x02 == this->field_0x08) {
+        this->field_0x08 = this->field_0x00;
     }
-    if (head->field_0x00 >= 0) {
-        EffectNode* nodeA = SchedNode_FetchByIndex(head->field_0x00);
-        EffectNode* nodeB = SchedNode_FetchByIndex(head->field_0x02);
+    if (this->field_0x00 >= 0) {
+        EffectNode* nodeA = SchedNode_FetchByIndex(this->field_0x00);
+        EffectNode* nodeB = SchedNode_FetchByIndex(this->field_0x02);
         nodeA->field_0x02 = nodeB->field_0x02;
-        head->field_0x04 = nodeB->field_0x02;
-        SchedNode_ReleaseHandle(head->field_0x02);
-        head->field_0x02 = head->field_0x00;
+        this->field_0x04 = nodeB->field_0x02;
+        SchedNode_ReleaseHandle(this->field_0x02);
+        this->field_0x02 = this->field_0x00;
     } else {
-        EffectNode* node = SchedNode_FetchByIndex(head->field_0x02);
+        EffectNode* node = SchedNode_FetchByIndex(this->field_0x02);
         s16 next = node->field_0x02;
-        head->field_0x04 = next;
-        head->field_0x06 = next;
-        SchedNode_ReleaseHandle(head->field_0x02);
-        head->field_0x02 = -1;
+        this->field_0x04 = next;
+        this->field_0x06 = next;
+        SchedNode_ReleaseHandle(this->field_0x02);
+        this->field_0x02 = -1;
     }
-    if (head->field_0x0a > 0) head->field_0x0a -= 1;
+    if (this->field_0x0a > 0) this->field_0x0a -= 1;
 }
 
 

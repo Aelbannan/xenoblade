@@ -14,7 +14,6 @@
 #include <monolib/util/MemManager.hpp>
 
 // Forward declarations for external C-ABI functions (retail unmangled names).
-extern "C" u32 scnImN4PoolHasSpc(CScnItemModelNw4r* model, u32 size);
 void* scnImN4PoolAlloc(void* owner, u32 size);
 
 
@@ -29,7 +28,6 @@ const char* sMatGroupIdKey = "PID";
 
 
 // CScnItemModelNw4r helper (retail unmangled symbol).
-extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx);
 
 // ===========================================================================
 // Local layout views / context structs for the helpers below.
@@ -87,7 +85,7 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
     nw4r::g3d::ResMdl resMdl(arg->field_0x146C);
 
     // Try to attach to an existing resident buffer first.
-    if (scnImN4PoolHasSpc(arg, resMdl.GetResMatNumEntries() * 16) != 0) {
+    if (arg->hasPoolSpace(resMdl.GetResMatNumEntries() * 16) != 0) {
         buffer = static_cast<GXColor*>(scnImN4PoolAlloc(arg, resMdl.GetResMatNumEntries() * 16));
         flag_0x10 = 1;
     } else {
@@ -295,7 +293,7 @@ void CMdlMaterial::notifyGroupChain(u32 param, CScnItemModelNw4r* owner) {
         s32 subIdx = b % 10;
 
         if ((u32)(b / 10) == owner->mMaterial.field_0x14) {
-            scnImN4MatFn(owner, param, subIdx);
+            owner->applyMatCull(param, subIdx);
         }
     }
 }

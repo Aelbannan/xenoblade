@@ -3264,9 +3264,7 @@ void buildSingleton(UnkClass_805764CC* mgr) {
     mgr->field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
     mgr->mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
     mgr->mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
-    CGimmickGlobal* gimmick = (CGimmickGlobal*)mtl::MemManager::allocate(0x220, CfRes_getAllocHandle());
-    mgr->field_0xCFC =
-        gimmick != 0 ? __ct__801F3BE8(gimmick) : gimmick;
+    mgr->field_0xCFC = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) CGimmickGlobal;
 
     mgr->field_0xD00 =
         (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
@@ -3319,7 +3317,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
         mgr->field_0xCA0 = 0;
     }
     if (mgr->field_0xCFC != 0) {
-        __dt__801F3C08(mgr->field_0xCFC, 1);
+        delete mgr->field_0xCFC;
         mgr->field_0xCFC = 0;
     }
     if (mgr->field_0xD00 != 0) {

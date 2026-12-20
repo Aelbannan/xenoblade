@@ -17,6 +17,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/code_80135FDC_State.hpp"
 
 // NOTE: function definitions in this TU are ordered to mirror the retail
 // .text layout (ctor first, CTTask<...> Move/Draw template specializations

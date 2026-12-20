@@ -3,13 +3,28 @@
 // CArtsParam/CAttackParam are defined in CArtsSet.hpp (included by the cpp).
 
 #include <types.h>
-#include "kyoshin/cf/object/CfObjectActor.hpp"
 
-namespace cf { class CAttackParam; }
+namespace cf {
+class CAttackParam;
+class CArtsParam;
+class CArtsSet;
+}
 
 // Arts-table lookups indexed by the clamped CAttackParam::unk5A rate class.
-extern "C" f32 getArtsFacing(const cf::CAttackParam* artsParam);       // table[clamp(idx,0,4)]
-extern "C" f32 getArtsClampedRate(const cf::CAttackParam* artsParam);  // table[clamp(idx,0,5)]
-f32 getArtsScaledSpeed(const cf::CAttackParam* artsParam);             // per-frame-scaled table
-extern "C" f32 getArtsGaugeRate(const cf::CAttackParam* artsParam);    // table[clamp(idx,0,5)]
+float getArtsFacing(const cf::CAttackParam* artsParam);       // table[clamp(idx,0,4)]
+float getArtsClampedRate(const cf::CAttackParam* artsParam);  // table[clamp(idx,0,5)]
+f32 getArtsScaledSpeed(const cf::CAttackParam* artsParam);    // per-frame-scaled table
+float getArtsGaugeRate(const cf::CAttackParam* artsParam);    // table[clamp(idx,0,5)]
 
+// Arts-set / attack-set record lookups.
+int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index);
+cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
+cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id);
+cf::CAttackParam* getAtkParam(void* set, int index);
+
+// Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
+// accepts the arts only when every set flag was allowed by the caller.
+int checkArtsFull(void* param, void* actor, int flags);
+int canAIUseArts(void* param, void* actor, int flags);
+// Inverted gate: 1 only when no flag outside the allowed mask is set.
+int ArtsGateClear(void* param, void* actor, int flags);

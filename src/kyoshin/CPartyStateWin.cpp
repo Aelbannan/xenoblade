@@ -31,6 +31,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
 
 CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
     : mArg1(arg1), mArg2(arg2), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
@@ -380,7 +381,7 @@ void CPartyStateWin::OpenWindow() {
     mScene = scn;
     scn->swapViewParam(mWork14, 0);
     registerEffScene(scn);
-    scnVlInitLights2(getField5C(scn));
+    getField5C(scn)->initLights2();
     mtl::MemManager::setOptimalAlloc(true);
 
     char* titleName =

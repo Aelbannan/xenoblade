@@ -58,8 +58,6 @@ extern "C" float cosAnimFIdx(float angle);
 extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp);
 void FogManSetNearFar(CScnFogMan* self, float a, float b);
 void FogManCopyFogWords(CScnFogMan* self, const void* src);
-extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src,
-                              f32 value);
 
 // Light-preset tables (.bss, constructed by the TU's __sinit): the
 // per-hour presets read by Move; rows 3/9 are the sun/ambient colours read
@@ -82,7 +80,6 @@ extern u32 __ptmf_null[3];
 extern "C" void __ct__8CProcessFv(CProcess* self);
 
 // C-linkage imports used by the environment-light setup (retail symbols).
-extern "C" void scnVlResetMgr(CScnVirtualLight* mgr, int flag);
 extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self,
                                                void* parent);
 extern "C" CVirtualLightObj* scnVlCreateAmb(CScnVirtualLight* mgr, CScnVirtualLightReslist* list,

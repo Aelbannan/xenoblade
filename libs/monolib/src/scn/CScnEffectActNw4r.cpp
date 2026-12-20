@@ -236,7 +236,7 @@ void CScnEffectActNw4r::EffectActNw4rRemoveWordBuf(u32 word) {
 }
 
 void CScnEffectActNw4r::EffectActNw4rPushXform() {
-    scnImN4PushXform(this->mpMgr);
+    this->mpMgr->pushXform();
 }
 
 // Effect-range gate on the model's scale: usable while mScale.x sits outside

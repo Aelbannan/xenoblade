@@ -11,10 +11,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 
 
-void stepPresentOpenAnim(CPresentWin* self);
-void stepPresentCloseAnim(CPresentWin* self);
-void stepPresentResultAnim(CPresentWin* self);
-void collectPresentData(CPresentWin* self);
 
 
 
@@ -48,52 +44,52 @@ CPresentWin::~CPresentWin() {
 
 // Init: load the layout + animation transforms, bind the font, enable the
 // default animation and look up the 7 pane handles used by the window.
-extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor* accessor) {
-    self->mAccessor = accessor;
+void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
+    mAccessor = accessor;
 
 
-    buildLayout(&self->mpLayout, accessor, "mf70_cf60_syswin07.brlyt");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans0, self->mAccessor, "mf70_cf60_syswin07_in.brlan");
-    bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans1, self->mAccessor, "mf70_cf60_syswin07_ef.brlan");
+    buildLayout(&mpLayout, accessor, "mf70_cf60_syswin07.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mAccessor, "mf70_cf60_syswin07_in.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mAccessor, "mf70_cf60_syswin07_ef.brlan");
 
     ApplyFontToTxtPanes(
-        self->mpLayout->GetRootPane(),
+        mpLayout->GetRootPane(),
         (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1, self->mpLayout))->getFont());
+            CDeviceFont::getFontInfo(1, mpLayout))->getFont());
 
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, false);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, true);
-    self->mpLayout->Animate(0);
+    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpLayout->Animate(0);
 
-    nw4r::lyt::Pane* root = self->mpLayout->GetRootPane();
-    self->mPane14 = root->FindPaneByName("nul_proportion", 1);
-    self->mPane18 = root->FindPaneByName("nul_pcface01", 1);
-    self->mPane1C = root->FindPaneByName("nul_pcface02", 1);
-    self->mPane20 = root->FindPaneByName("txt_pcname01", 1);
-    self->mPane24 = root->FindPaneByName("txt_pcname02", 1);
-    self->mPane28 = root->FindPaneByName("pic_pcface01", 1);
-    self->mPane2C = root->FindPaneByName("pic_pcface02", 1);
+    nw4r::lyt::Pane* root = mpLayout->GetRootPane();
+    mPane14 = root->FindPaneByName("nul_proportion", 1);
+    mPane18 = root->FindPaneByName("nul_pcface01", 1);
+    mPane1C = root->FindPaneByName("nul_pcface02", 1);
+    mPane20 = root->FindPaneByName("txt_pcname01", 1);
+    mPane24 = root->FindPaneByName("txt_pcname02", 1);
+    mPane28 = root->FindPaneByName("pic_pcface01", 1);
+    mPane2C = root->FindPaneByName("pic_pcface02", 1);
 
-    setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1), 0);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes00", "", 0);
-    SetLayoutSelfText(self->mPane20, "", 0);
-    SetLayoutSelfText(self->mPane24, "", 0);
+    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1), 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes00", "", 0);
+    SetLayoutSelfText(mPane20, "", 0);
+    SetLayoutSelfText(mPane24, "", 0);
 
     char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", s1, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
 
     const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* handle1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
     nw4r::lyt::ArcResourceAccessor* mgr1 = CUICfManager_getArcResourceAccessor();
     void* tex1 = mgr1->GetResource(0x74696D67, handle1, NULL);
     if (tex1) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_btn00", (TPLPalette*)tex1);
+        PaneSetTexPaletteByName(mpLayout, "pic_btn00", (TPLPalette*)tex1);
         // Texture dimensions are read before the pane lookup so the loads
         // schedule above the virtual call (retail interleaves them).
         CPresentTexDims* dims1 = ((CPresentTexObj*)tex1)->mChain->mDims;
         u16 h1 = dims1->mH;
         u16 w1 = dims1->mW;
-        nw4r::lyt::Pane* pane1 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
+        nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
         if (pane1) {
             nw4r::lyt::Size src1(h1, w1);
             pane1->SetSize(src1);
@@ -101,18 +97,18 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
     }
 
     char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_change00", s2, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", s2, 0);
 
     const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* handle2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
     nw4r::lyt::ArcResourceAccessor* mgr2 = CUICfManager_getArcResourceAccessor();
     void* tex2 = mgr2->GetResource(0x74696D67, handle2, NULL);
     if (tex2) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_btn02", (TPLPalette*)tex2);
+        PaneSetTexPaletteByName(mpLayout, "pic_btn02", (TPLPalette*)tex2);
         CPresentTexDims* dims2 = ((CPresentTexObj*)tex2)->mChain->mDims;
         u16 h2 = dims2->mH;
         u16 w2 = dims2->mW;
-        nw4r::lyt::Pane* pane2 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
+        nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane2) {
             nw4r::lyt::Size src2(h2, w2);
             pane2->SetSize(src2);
@@ -120,70 +116,70 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
     }
 }
 
-void updatePresentWin(CPresentWin* self) {
-    if (self->mField30 == 0) {
+void CPresentWin::update() {
+    if (mField30 == 0) {
         return;
     }
-    switch (self->mField37) {
+    switch (mField37) {
     case 1:
-        stepPresentOpenAnim(self);
+        stepOpenAnim();
         break;
     case 3:
-        stepPresentCloseAnim(self);
+        stepCloseAnim();
         break;
     case 4:
-        stepPresentResultAnim(self);
+        stepResultAnim();
         break;
     }
-    self->mpLayout->Animate(0);
+    mpLayout->Animate(0);
 }
 
 // Draw the present window layout if active and in the right state
-void drawPresentWin(CPresentWin* self, nw4r::lyt::DrawInfo* drawInfo) {
-    if (self->mField30 == 0) return;
-    if (self->mField37 == 0) return;
-    drawLayout(self->mpLayout, drawInfo, 0, 1);
+void CPresentWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mField30 == 0) return;
+    if (mField37 == 0) return;
+    drawLayout(mpLayout, drawInfo, 0, 1);
 }
 
 // Unload: wait for the VI, drop the active flag, destroy the layout through
 // its vtable slot-2 virtual (guarded by the retail double null check) and
 // clear the layout + accessor pointers.
-extern "C" void termPresentWin(CPresentWin* self) {
+void CPresentWin::term() {
     CDeviceVI::waitForDrawDone();
-    self->mField30 = 0;
-    if (self->mpLayout != NULL) {
-        nw4r::lyt::Layout* p = self->mpLayout;
+    mField30 = 0;
+    if (mpLayout != NULL) {
+        nw4r::lyt::Layout* p = mpLayout;
         delete p;
-        self->mpLayout = NULL;
+        mpLayout = NULL;
     }
-    self->mAccessor = NULL;
+    mAccessor = NULL;
 }
 
-u32 isPresentActive(CPresentWin* self) { return self->mField30; }
+u32 CPresentWin::isActive() { return mField30; }
 
-u32 isPresentSettled(CPresentWin* self) { return self->mField38; }
+u32 CPresentWin::isSettled() { return mField38; }
 
 // Open handler: mark the window active, rebuild the item data, repaint the
 // labels, load the "timg" texture for mPane2C and the message texture, then
 // position the message pane at the texture's dimensions.
-extern "C" void openPresentWin(CPresentWin* self) {
-    if (self->mField37 != 0) return;
-    self->mField37 = 1;
-    self->mField38 = 0;
-    self->mField30 = 1;
-    collectPresentData(self);
-    repaintPresentItemA(self);
+void CPresentWin::open() {
+    if (mField37 != 0) return;
+    mField37 = 1;
+    mField38 = 0;
+    mField30 = 1;
+    collectData();
+    repaintItemA();
 
-    SetLayoutSelfText(self->mPane24, "", 0);
-    void* tex = self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
+    SetLayoutSelfText(mPane24, "", 0);
+    void* tex = mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
     if (tex) {
-        PaneSetTexPalette(self->mPane2C, (TPLPalette*)tex);
+        PaneSetTexPalette(mPane2C, (TPLPalette*)tex);
     }
 
     char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", s1, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
     char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_change00", s2, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", s2, 0);
 
     const char* msgName = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
@@ -192,13 +188,13 @@ extern "C" void openPresentWin(CPresentWin* self) {
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
     void* tex2 = mgr->GetResource(0x74696D67, handle, NULL);
     if (tex2) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_btn02", (TPLPalette*)tex2);
+        PaneSetTexPaletteByName(mpLayout, "pic_btn02", (TPLPalette*)tex2);
         // Texture dimensions are read before the pane lookup so the loads
         // schedule above the call (retail interleaves them).
         CPresentTexDims* dims = ((CPresentTexObj*)tex2)->mChain->mDims;
         u16 h = dims->mH;
         u16 w = dims->mW;
-        nw4r::lyt::Pane* pane = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane) {
             nw4r::lyt::Size src(h, w);
             pane->SetSize(src);
@@ -208,10 +204,10 @@ extern "C" void openPresentWin(CPresentWin* self) {
 }
 
 // State-machine transition: if state == 2, advance to state 3 and clear sub-state
-void advancePresentState(CPresentWin* self) {
-    if (self->mField37 != 2) return;
-    self->mField37 = 3;
-    self->mField38 = 0;
+void CPresentWin::advanceState() {
+    if (mField37 != 2) return;
+    mField37 = 3;
+    mField38 = 0;
     playUISound(0xe);
 }
 
@@ -219,12 +215,12 @@ void advancePresentState(CPresentWin* self) {
 // Present-window rank display (state 2): look up the player's time for the
 // current item, show the appropriate rank/result panes + textures, then hand
 // control to the closing animation.
-extern "C" void showPresentRank(CPresentWin* self) {
-    if (self->mField37 != 2) return;
+void CPresentWin::showRank() {
+    if (mField37 != 2) return;
 
-    u32 itemId = BdatGetItemId(self->mField34) & 0xFFFF;
+    u32 itemId = BdatGetItemId(mField34) & 0xFFFF;
 
-    int rank = lookupPresentRank(self, self->mField33);
+    int rank = lookupRank(mField33);
     if (rank == 8) rank = 3;
 
 
@@ -236,9 +232,9 @@ extern "C" void showPresentRank(CPresentWin* self) {
     if ((s8)res < 0) {
         // Time not met: hide the result panes, show the failure panes and a
         // texture matching how far off the player was.
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 1);
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("pic_kiz_b", 1), 1);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 1);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kiz_b", 1), 1);
 
         void* tex;
         if ((s8)res <= -0x32) {
@@ -249,13 +245,13 @@ extern "C" void showPresentRank(CPresentWin* self) {
             tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL);
         }
         if (tex) {
-            PaneSetTexPaletteByName(self->mpLayout, "pic_kiz_b", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mpLayout, "pic_kiz_b", (TPLPalette*)tex);
         }
     } else {
         // Time met: show the result panes and a texture matching the rank.
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 1);
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("pic_kiz_g", 1), 1);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 1);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kiz_g", 1), 1);
 
         void* tex;
         if ((s8)res >= 0x12c) {
@@ -270,7 +266,7 @@ extern "C" void showPresentRank(CPresentWin* self) {
             tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL);
         }
         if (tex) {
-            PaneSetTexPaletteByName(self->mpLayout, "pic_kiz_g", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mpLayout, "pic_kiz_g", (TPLPalette*)tex);
         }
     }
 
@@ -281,102 +277,102 @@ extern "C" void showPresentRank(CPresentWin* self) {
         } else {
             playUISound(0x36);
         }
-        u32 idxA = lookupPresentRank(self, self->mField32);
-        u32 idxB = lookupPresentRank(self, self->mField33);
+        u32 idxA = lookupRank(mField32);
+        u32 idxB = lookupRank(mField33);
         AdjustRelateValue(idxA, idxB, (s8)res);
     }
     // Rebuild the item labels and message texture, then start the close
     // animation.
     char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", s1, 0);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_change00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", "", 0);
 
-    void* tex = self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
+    void* tex = mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
     if (tex) {
-        PaneSetTexPaletteByName(self->mpLayout, "pic_btn02", (TPLPalette*)tex);
+        PaneSetTexPaletteByName(mpLayout, "pic_btn02", (TPLPalette*)tex);
     }
 
-    self->mField37 = 4;
-    self->mField38 = 0;
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, false);
-    self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, true);
-    self->mpAnimTrans1->SetFrame(0.0f);
+    mField37 = 4;
+    mField38 = 0;
+    mpLayout->SetAnimationEnable(mpAnimTrans0, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans1, true);
+    mpAnimTrans1->SetFrame(0.0f);
 }
 
 // Store the anim index (+0x34), call the anim loader, then bind the loaded
 // frame ("txt_sysmes00" text box) through the +8 layout.
-extern "C" void setPresentAnimText(CPresentWin* self, u16 idx) {
-    self->mField34 = idx;
+void CPresentWin::setAnimText(u16 idx) {
+    mField34 = idx;
     void* anim = BuildItemNameStr(idx);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes00", (char*)anim, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes00", (char*)anim, 0);
 }
 
 // Step the selected labelled pane counter backwards, wrapping through
 // mDataCount; when the two counters collide after a step, step again. Then
 // tail-call the repaint helper for the active path.
-void stepPresentCounterBack(CPresentWin* self) {
-    if (self->mField36 != 0) return;
-    if (self->mField31 != 0) {
-        self->mField33 = (u8)(self->mField33 - 1);
-        if ((s8)self->mField33 < 0) self->mField33 = self->mDataCount - 1;
-        if ((s8)self->mField33 == (s8)self->mField32) {
-            self->mField33 = (u8)(self->mField33 - 1);
-            if ((s8)self->mField33 < 0) self->mField33 = self->mDataCount - 1;
+void CPresentWin::stepCounterBack() {
+    if (mField36 != 0) return;
+    if (mField31 != 0) {
+        mField33 = (u8)(mField33 - 1);
+        if ((s8)mField33 < 0) mField33 = mDataCount - 1;
+        if ((s8)mField33 == (s8)mField32) {
+            mField33 = (u8)(mField33 - 1);
+            if ((s8)mField33 < 0) mField33 = mDataCount - 1;
         }
-        repaintPresentItemB(self);
+        repaintItemB();
     } else {
-        self->mField32 = (u8)(self->mField32 - 1);
-        if ((s8)self->mField32 < 0) self->mField32 = self->mDataCount - 1;
-        repaintPresentItemA(self);
+        mField32 = (u8)(mField32 - 1);
+        if ((s8)mField32 < 0) mField32 = mDataCount - 1;
+        repaintItemA();
     }
 }
 
 // Advance the present-window frame counter. mField31 selects which counter
 // advances; mField32/mField33 wrap around at mDataCount. If the two counters
 // collide after an advance, the secondary one steps again.
-void stepPresentCounter(CPresentWin* self) {
-    if (self->mField36 != 0) return;
-    if (self->mField31 != 0) {
-        self->mField33 = (u8)(self->mField33 + 1);
-        if ((s8)self->mField33 >= self->mDataCount) self->mField33 = 0;
-        if ((s8)self->mField33 == (s8)self->mField32) {
-            self->mField33 = (u8)(self->mField33 + 1);
-            if ((s8)self->mField33 >= self->mDataCount) self->mField33 = 0;
+void CPresentWin::stepCounter() {
+    if (mField36 != 0) return;
+    if (mField31 != 0) {
+        mField33 = (u8)(mField33 + 1);
+        if ((s8)mField33 >= mDataCount) mField33 = 0;
+        if ((s8)mField33 == (s8)mField32) {
+            mField33 = (u8)(mField33 + 1);
+            if ((s8)mField33 >= mDataCount) mField33 = 0;
         }
-        repaintPresentItemB(self);
+        repaintItemB();
     } else {
-        self->mField32 = (u8)(self->mField32 + 1);
-        if ((s8)self->mField32 >= self->mDataCount) self->mField32 = 0;
-        repaintPresentItemA(self);
+        mField32 = (u8)(mField32 + 1);
+        if ((s8)mField32 >= mDataCount) mField32 = 0;
+        repaintItemA();
     }
 }
 
 // retail: tail-branch to stepPresentCounterBack (passes `this` through in r3)
-void dispatchCounterStepBack(CPresentWin* self) { stepPresentCounterBack(self); }
+void CPresentWin::dispatchCounterStepBack() { stepCounterBack(); }
 
 // Toggle mField31 (which animation path is active). When toggling ON, skip the
 // frame if the secondary counter would collide; when OFF, repaint the label
 // and (re)load the texture bound to mPane2C.
-void togglePresentPath(CPresentWin* self) {
-    self->mField31 = (u8)((self->mField31 ^ 1) != 0);
-    if (self->mField31) {
-        if ((s8)self->mField33 == (s8)self->mField32) {
-            self->mField33 = (u8)(self->mField32 + 1);
-            if ((s8)self->mField33 >= self->mDataCount) self->mField33 = 0;
+void CPresentWin::togglePath() {
+    mField31 = (u8)((mField31 ^ 1) != 0);
+    if (mField31) {
+        if ((s8)mField33 == (s8)mField32) {
+            mField33 = (u8)(mField32 + 1);
+            if ((s8)mField33 >= mDataCount) mField33 = 0;
         }
-        repaintPresentItemB(self);
+        repaintItemB();
     } else {
-        SetLayoutSelfText(self->mPane24, "", 0);
-        void* tex = self->mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
+        SetLayoutSelfText(mPane24, "", 0);
+        void* tex = mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
         if (tex) {
-            PaneSetTexPalette(self->mPane2C, (TPLPalette*)tex);
+            PaneSetTexPalette(mPane2C, (TPLPalette*)tex);
         }
     }
 }
 
-u32 getPresentPath(CPresentWin* self) { return self->mField31; }
+u32 CPresentWin::getPath() { return mField31; }
 
-u32 isPresentBusy(CPresentWin* self) { return self->mField36; }
+u32 CPresentWin::isBusy() { return mField36; }
 
 // Get the world position of the selected pane of another present window and
 // scale its x by that window's label pane (+0x14) horizontal scale factor.
@@ -386,39 +382,39 @@ void getPresentPaneWorldPos(nw4r::math::VEC3* out, CPresentWin* src) {
 }
 
 // retail: lbz r4,0x32(r3); b lookupPresentRank
-extern "C" u8 getPresentRankA(CPresentWin* self) { return lookupPresentRank(self, self->mField32); }
+u8 CPresentWin::getRankA() { return lookupRank(mField32); }
 
 // retail: lbz r4,0x33(r3); b lookupPresentRank
-extern "C" u8 getPresentRankB(CPresentWin* self) { return lookupPresentRank(self, self->mField33); }
+u8 CPresentWin::getRankB() { return lookupRank(mField33); }
 
-void stepPresentOpenAnim(CPresentWin* self) {
-    if (advanceAnimTransform(self->mpAnimTrans0, 1.0f) != 0) {
-        self->mField37 = 2;
-        self->mField38 = 1;
+void CPresentWin::stepOpenAnim() {
+    if (advanceAnimTransform(mpAnimTrans0, 1.0f) != 0) {
+        mField37 = 2;
+        mField38 = 1;
     }
 }
 
-void stepPresentCloseAnim(CPresentWin* self) {
-    if (AnimRewindFrame(self->mpAnimTrans0, 1.0f)) {
-        self->mField37 = 0;
-        self->mField38 = 1;
-        self->mField31 = 0;
-        self->mField36 = 0;
-        self->mField30 = 0;
+void CPresentWin::stepCloseAnim() {
+    if (AnimRewindFrame(mpAnimTrans0, 1.0f)) {
+        mField37 = 0;
+        mField38 = 1;
+        mField31 = 0;
+        mField36 = 0;
+        mField30 = 0;
     }
 }
 
 // Frame-update handler: when animTrans1 finishes, switch to state 2, enable
 // both animations, show the window and reset the two labelled panes.
-void stepPresentResultAnim(CPresentWin* self) {
-    if (advanceAnimTransform(self->mpAnimTrans1, 1.0f) != 0) {
-        self->mField37 = 2;
-        self->mField38 = 1;
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, false);
-        self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, true);
-        self->mField36 = 1;
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
-        setPaneVisible(self->mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
+void CPresentWin::stepResultAnim() {
+    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
+        mField37 = 2;
+        mField38 = 1;
+        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+        mField36 = 1;
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
+        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
     }
 }
 
@@ -426,46 +422,46 @@ void stepPresentResultAnim(CPresentWin* self) {
 // Repaint helper for the mField32 (primary) item: look up the item name and
 // message id from the BDAT table, bind the name to pane20's text box and the
 // message texture to mPane28.
-void repaintPresentItemA(CPresentWin* self) {
-    u8 idx = lookupPresentRank(self, self->mField32);
+void CPresentWin::repaintItemA() {
+    u8 idx = lookupRank(mField32);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
-    SetLayoutSelfText(self->mPane20, name, 0);
+    SetLayoutSelfText(mPane20, name, 0);
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
-    void* tex = self->mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
+    void* tex = mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {
-        PaneSetTexPalette(self->mPane28, (TPLPalette*)tex);
+        PaneSetTexPalette(mPane28, (TPLPalette*)tex);
     }
 }
 
 // Same repaint for the mField33 (secondary) item, targeting mPane24/mPane2C.
-void repaintPresentItemB(CPresentWin* self) {
-    u8 idx = lookupPresentRank(self, self->mField33);
+void CPresentWin::repaintItemB() {
+    u8 idx = lookupRank(mField33);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
-    SetLayoutSelfText(self->mPane24, name, 0);
+    SetLayoutSelfText(mPane24, name, 0);
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
-    void* tex = self->mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
+    void* tex = mAccessor->GetResource(0x74696D67, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {
-        PaneSetTexPalette(self->mPane2C, (TPLPalette*)tex);
+        PaneSetTexPalette(mPane2C, (TPLPalette*)tex);
     }
 }
 
 // Retail uses the stmw/lmw block-save frame (-O4,s unit).
 // Retail calls this from openPresentWin rather than inlining it.
-void collectPresentData(CPresentWin* self) {
-    self->mDataCount = 0;
+void CPresentWin::collectData() {
+    mDataCount = 0;
     u8 count = code80135FDC_getByte_64077();
     for (u8 i = 0; i < count; i++) {
         u8 val = GetCollectedFlagByte(i);
         if (val <= 8) {
-            u8 idx = self->mDataCount;
-            self->mDataArray[idx] = val;
-            self->mDataCount = idx + 1;
+            u8 idx = mDataCount;
+            mDataArray[idx] = val;
+            mDataCount = idx + 1;
         }
     }
 }
 
-u8 lookupPresentRank(CPresentWin* self, u32 index) {
-    u8 limit = self->mDataCount;
+u8 CPresentWin::lookupRank(u32 index) {
+    u8 limit = mDataCount;
     if (index >= limit) return 0;
-    return self->mDataArray[index];
+    return mDataArray[index];
 }

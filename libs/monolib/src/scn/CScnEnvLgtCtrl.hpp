@@ -1186,7 +1186,6 @@ struct CScnEnvLgtCtrlLgtRow50 {
 
 // Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
 void FogManSetValue08(CScnFogMan* self, u32 val);
-extern "C" void scnVlBlendStep(CScnVirtualLight* mgr, int flag);
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
 // at this call site.
 
@@ -1214,13 +1213,6 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self);
 // this header keeps only the opaque item forward declaration, and the TU casts
 // the blob to CScnCameraMan*.
 struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
-
-// Cross-TU light-env helpers used by scnLgtDispatchEnv. The full declarations
-// live in CScnVirtualLight.hpp, which cannot be included here (its
-// LightCtlSetAttnMode signature differs from this header's); these identical
-// redeclarations keep the call relocs flat.
-extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
-void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 
 // scnLgtDispatchEnv (us-804c5494): per-frame env-light dispatch. The retail
 // call site (CScnVirtualLight.cpp) passes the +0x7C pool sub-object (the
@@ -1363,8 +1355,6 @@ void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
 
 // Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).
-extern "C" void ScnFilterMan_appendFilter(CScnFilterMan* man, CScnEnvLgtBlend* filter);
-extern "C" void ScnFilterMan_toggleFilter(CScnFilterMan* man, CScnEnvLgtBlend* filter);
 
 // 16-byte light-data block copied by scnLgtReadLightDataWords (self+0x54 -> out).
 // Kept as a named struct so the copy sites use typed pointers: MWCC only

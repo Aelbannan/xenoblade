@@ -305,7 +305,7 @@ void CMenuArtsSelect::Init() {
     }
 
     LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
-    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, reinterpret_cast<u32>(unk294));
+    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, unk294);
 
     unk80->SetAnimationEnable(unk88, false);
     unk80->SetAnimationEnable(unk84, true);
@@ -634,7 +634,7 @@ void CMenuArtsSelect::Move() {
                 BdatTouchStringCell("MNU_battle", "help", 1);
             LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                          reinterpret_cast<u32>(unk294));
+                          unk294);
             unk298 = 2;
         }
         break;
@@ -1134,7 +1134,7 @@ void CMenuArtsSelect::func_80104454() {
         unk8C->GetRootPane()->SetVisible(false);
         LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
         LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL,
-                      reinterpret_cast<u32>(unk294));
+                      unk294);
         playUISound(67);
         unk298 = 3;
     }
@@ -1353,7 +1353,7 @@ void CMenuArtsSelect::func_80104454() {
                                                   "help", v);
                     LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
                     LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                                  reinterpret_cast<u32>(unk294));
+                                  unk294);
                 }
                 playUISound(85);
                 } else {
@@ -1386,7 +1386,7 @@ void CMenuArtsSelect::func_80104454() {
                                               "help", v);
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                              reinterpret_cast<u32>(unk294));
+                              unk294);
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)
                 ->SetVisible(true);
@@ -1473,7 +1473,7 @@ void CMenuArtsSelect::func_80104454() {
                                                   "help", v);
                     LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
                     LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                                  reinterpret_cast<u32>(unk294));
+                                  unk294);
                 }
                 playUISound(85);
                 } else {
@@ -1527,7 +1527,7 @@ void CMenuArtsSelect::func_80104454() {
                                               "help", v);
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                              reinterpret_cast<u32>(unk294));
+                              unk294);
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)
                 ->SetVisible(true);
@@ -1547,7 +1547,7 @@ void CMenuArtsSelect::func_80104454() {
                 if (name == NULL) name = lbl_eu_80661E08;
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", (char*)p, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                              reinterpret_cast<u32>(unk294));
+                              unk294);
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)
                 ->SetVisible(false);
@@ -1601,7 +1601,7 @@ void CMenuArtsSelect::func_80104454() {
                                               "help", v);
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                              reinterpret_cast<u32>(unk294));
+                              unk294);
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)
                 ->SetVisible(true);
@@ -1621,7 +1621,7 @@ void CMenuArtsSelect::func_80104454() {
                 if (name == NULL) name = lbl_eu_80661E08;
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", (char*)p, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                              reinterpret_cast<u32>(unk294));
+                              unk294);
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)
                 ->SetVisible(false);
@@ -1783,7 +1783,7 @@ void CMenuArtsSelect::updatePageMode() {
                                                     "help", v);
                         LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
                         LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                      reinterpret_cast<u32>(unk294));
+                                      unk294);
                     }
                 }
             } else {
@@ -1808,7 +1808,7 @@ void CMenuArtsSelect::updatePageMode() {
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject",
                                           reinterpret_cast<char*>(p2), 0);
                             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                                          reinterpret_cast<u32>(unk294));
+                                          unk294);
                         }
                     } else {
                         refreshHelpText();
@@ -1826,7 +1826,7 @@ void CMenuArtsSelect::updatePageMode() {
                                         "help", v);
             LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                          reinterpret_cast<u32>(unk294));
+                          unk294);
         }
     }
 
@@ -2152,7 +2152,7 @@ void CMenuArtsSelect::advanceConfirmState() {
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject",
                                           reinterpret_cast<char*>(p), 0);
                             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                                          reinterpret_cast<u32>(unk294));
+                                          unk294);
                         }
                     } else {
                         refreshHelpText();
@@ -2560,11 +2560,11 @@ void CMenuArtsSelect::refreshHelpText() {
         char* helpStr = BdatTouchStringCell("pc_arts", "help", code);
         LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
         LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                      reinterpret_cast<u32>(unk294));
+                      unk294);
     } else {
         LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
         LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL,
-                      reinterpret_cast<u32>(unk294));
+                      unk294);
     }
 }
 
@@ -2938,7 +2938,7 @@ void CMenuArtsSelect::updateSlotStates() {
                                                         "help", v);
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
                             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                          reinterpret_cast<u32>(unk294));
+                                          unk294);
                         }
                     } else {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
@@ -2957,7 +2957,7 @@ void CMenuArtsSelect::updateSlotStates() {
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject",
                                           reinterpret_cast<char*>(p2), 0);
                             LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                                          reinterpret_cast<u32>(unk294));
+                                          unk294);
                         }
                     }
                     if (EneSt_GetSingleton() != NULL) {
@@ -3009,7 +3009,7 @@ void CMenuArtsSelect::updateSlotStates() {
                                                 "help", v);
                     LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
                     LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                  reinterpret_cast<u32>(unk294));
+                                  unk294);
                 }
                 unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
                 unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);

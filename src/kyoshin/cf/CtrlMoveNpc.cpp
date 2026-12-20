@@ -98,11 +98,12 @@ CtrlMoveNpc::CtrlMoveNpc(void* owner) : CtrlMoveBase(owner) {
 }
 
 // ---------------------------------------------------------------------------
-// NpcMove_DispatchState - dispatch the state ptmf if set; return "was set".
+// beginNpcMove - pick a movement target, initialise move fields and
+// set the state fn. Approached-fraction is clamped into [0, max].
 // ---------------------------------------------------------------------------
 namespace cf {
 
-extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
+void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
     ths->mField64 = 4;
     ths->mTargetPos = *vec;
     ths->mMoveScale = scale;
@@ -139,12 +140,11 @@ extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, 
 }
 
 // ---------------------------------------------------------------------------
-// beginNpcMove - pick a movement target, initialise move fields and
-// set the state fn. Approached-fraction is clamped into [0, max].
+// NpcMove_DispatchState - dispatch the state ptmf if set; return "was set".
 // ---------------------------------------------------------------------------
 namespace cf {
 
-extern "C" int NpcMove_DispatchState(CtrlMoveNpc* ths) {
+int NpcMove_DispatchState(CtrlMoveNpc* ths) {
     if (ths->mStateFunc) {
         (ths->*ths->mStateFunc)();
     }

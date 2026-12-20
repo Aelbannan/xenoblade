@@ -1884,7 +1884,7 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
     }
 }
 
-extern "C" u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index)
+u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index)
 {
 	s32 shift;
 	s32 type;

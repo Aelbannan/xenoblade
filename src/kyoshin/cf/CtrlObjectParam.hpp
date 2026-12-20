@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
@@ -62,7 +63,6 @@ u16 CItem_getNameIdFromFam(u16 value);                                        //
 // NOTE: CItem_initItemImplInstances(CItemData*) is declared by
 // kyoshin/cf/CItem.hpp and kyoshin/cf/CfGameManager.hpp; do not redeclare it.
 
-extern "C" cf::CAttackParam* getAtkParam(void* base, int index);                           // CAttackSet.cpp (attack-parameter record lookup)
 
 extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);               // CItem.cpp (canonical decl)
 

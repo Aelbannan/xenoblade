@@ -74,7 +74,6 @@ inline void ResCommonCheckData(const void* mpData) {
 
 // Element-array allocator used by MdlDyn_ScanShapes.
 void* scnImN4PoolAlloc(void* heap, u32 size);
-extern "C" s32 scnImN4PoolHasSpc(void* heap, u32 size); // heap space query
 extern "C" void simMarkTree100000(CScnItemModel* model, u32 param);
 
 
@@ -221,18 +220,18 @@ struct DynShapeData {
 // shape kind byte (ball shapes skip the animation solve).
 u32 MdlDyn_GetShapeKind(const CMdlDynHolder* holder);
 // Retail symbol is the unmangled C name.
-void MdlDyn_ScanShapes(CMdlDynamics* dynamics) {
+void CMdlDynamics::scanShapes() {
     u32 ids[16];
     u32 count = 0;
 
     // Pass 1: collect shape-node ids.
     for (u32 i = 0;
          i < nw4r::g3d::ResMdl(
-                 (void*)(unsigned long)dynamics->field_0x4->field_0x146C)
+                 (void*)(unsigned long)this->field_0x4->field_0x146C)
                  .GetResNodeNumEntries();
          i++) {
         nw4r::g3d::ResMdl mdl(
-            (void*)(unsigned long)dynamics->field_0x4->field_0x146C);
+            (void*)(unsigned long)this->field_0x4->field_0x146C);
         const nw4r::g3d::ResNode resNode = mdl.GetResNode(i);
         DynShapeNode* node = (DynShapeNode*)&resNode.ref();
         // Retail asserts the node twice before touching the payload.
@@ -310,16 +309,16 @@ void MdlDyn_ScanShapes(CMdlDynamics* dynamics) {
 
     if (count != 0) {
         u8* base = (u8*)scnImN4PoolAlloc(
-            dynamics->field_0x4,
+            this->field_0x4,
             count * sizeof(CMdlDynElem98));
-        dynamics->buf18.field_0x0 = base;
-        dynamics->buf18.field_0x4 = 0;
-        dynamics->buf18.field_0x8 = count;
+        this->buf18.field_0x0 = base;
+        this->buf18.field_0x4 = 0;
+        this->buf18.field_0x8 = count;
 
         const u32* idIt = ids;
         for (u32 k = 0; k < count; k++) {
             nw4r::g3d::ResMdl mdl(
-                (void*)(unsigned long)dynamics->field_0x4->field_0x146C);
+                (void*)(unsigned long)this->field_0x4->field_0x146C);
             const nw4r::g3d::ResNode resNode = mdl.GetResNode(idIt[k]);
             DynShapeNode* node = (DynShapeNode*)&resNode.ref();
             u32 nodeVal = (u32)node;
@@ -474,9 +473,9 @@ CMdlDynElem* __dt__804EA0E8(CMdlDynElem* elem, s32 freeIt);
 // - dictB (sub-node user data) carries axis tags Dlrx/Dlry/Dlrz, each a
 //   4-float record whose first two entries are enable flags (bits accumulated
 //   in elem.field_0x8C) and whose last two are bounds kept ordered x <= y.
-void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
+void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
     nw4r::g3d::ResMdl mdl(
-        (void*)(unsigned long)MdlDyn_GetResMdlData(model->field_0x4));
+        (void*)(unsigned long)MdlDyn_GetResMdlData(this->field_0x4));
     unsigned long nodeIdx =
         (unsigned long)mdl.GetResNode((u32)index).ptr();
     nw4r::g3d::ResNode resNode;
@@ -656,8 +655,8 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
         u32 off = 0;
         while (a < MdlDyn_GetEntryCount(&entry)) {
             for (u32 i = 0;
-                 i < MdlDyn_GetAnchorCount((u8*)&model->buf18); i++) {
-                u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->buf18, i);
+                 i < MdlDyn_GetAnchorCount((u8*)&this->buf18); i++) {
+                u8* e98 = MdlDyn_GetAnchorElem((u8*)&this->buf18, i);
                 u32 elemId = *(u32*)e98;
                 u8* data = (u8*)MdlDyn_GetEntryDataUnchecked(&entry);
                 if (*(u32*)(data + off) == elemId) {
@@ -675,13 +674,13 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
         u32 lastIdx = MdlDyn_GetListCount((u8*)list);
         CMdlDynElem* last =
             (CMdlDynElem*)MdlDyn_GetDynElem((u8*)list, lastIdx - 1);
-        u32 mem = (u32)scnImN4PoolAlloc((void*)model->field_0x4,
+        u32 mem = (u32)scnImN4PoolAlloc((void*)this->field_0x4,
                                      matchCount << 2);
         MdlDyn_InitIdBuffer((u8*)&last->buf90, mem, matchCount);
         for (u32 k = 0; k < matchCount; k++) {
             nw4r::g3d::ResMdl mdl2(
-                (void*)(unsigned long)MdlDyn_GetResMdlData(model->field_0x4));
-            u8* e98 = MdlDyn_GetAnchorElem((u8*)&model->buf18, ids[k]);
+                (void*)(unsigned long)MdlDyn_GetResMdlData(this->field_0x4));
+            u8* e98 = MdlDyn_GetAnchorElem((u8*)&this->buf18, ids[k]);
             unsigned long nid =
                 (unsigned long)mdl2.GetResNode((u32)*(u32*)e98).ptr();
             nw4r::g3d::ResNode nres;
@@ -701,7 +700,7 @@ void MdlDyn_BuildElem(CMdlDynamics* model, CMdlDynList* list, u32 index) {
             (CMdlDynElem*)MdlDyn_GetDynElem((u8*)list, lastIdx - 1);
         u32 cnt = MdlDyn_GetEntryCount(&entry);
         u32 mem =
-            (u32)scnImN4PoolAlloc((void*)model->field_0x4,
+            (u32)scnImN4PoolAlloc((void*)this->field_0x4,
                                MdlDyn_GetEntryCount(&entry) * 12);
         MdlDyn_InitLinkBuffer((u8*)&last->bufA0, mem, cnt);
 
@@ -895,9 +894,9 @@ void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc) {
 }
 
 // Sets the dynamic flag (0x40) on every element of every list.
-void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics) {
-    CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
-    while (it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
+void CMdlDynamics::markAllDynamic() {
+    CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
+    while (it != (CMdlDynList**)this->buf08.field_0x0 + this->buf08.field_0x4) {
         u32 i = 0;
         while (i != (*it)->field_0x4) {
             (*it)->field_0x0[i++].field_0x8C |= 0x40;
@@ -912,9 +911,9 @@ void MdlDyn_MarkAllDynamic(CMdlDynamics* dynamics) {
 // sequence instead of scalar lfs/fadds. The list slot is re-read through the
 // iterator in the inner bound test, exactly as retail reloads it every
 // iteration (the element stores may alias the list array).
-extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3* src) {
-    CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
-    while (it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
+void CMdlDynamics::addVecAll(const nw4r::math::VEC3* src) {
+    CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
+    while (it != (CMdlDynList**)this->buf08.field_0x0 + this->buf08.field_0x4) {
         for (u32 i = 0; i != (*it)->field_0x4; i++) {
             CMdlDynElem* e = &(*it)->field_0x0[i];
             nw4r::math::VEC3Add(&e->field_0x5C, &e->field_0x5C,
@@ -934,14 +933,14 @@ extern "C" void MdlDyn_AddVecAll(CMdlDynamics* dynamics, const nw4r::math::VEC3*
 // resets), then releases the list-pointer array and the element-kind array.
 // The zero/sentinel constants are kept in locals so MWCC pins them to
 // registers across the deallocate calls, matching retail.
-void MdlDyn_FreeAll(CMdlDynamics* dynamics) {
+void CMdlDynamics::freeAll() {
     CMdlDynList* lst;
-    if (dynamics->buf08.field_0x4 != 0) {
-        CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
+    if (this->buf08.field_0x4 != 0) {
+        CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
         u32 zero = 0;
         u32 sent = (u32)-1;
         while (
-            it != (CMdlDynList**)dynamics->buf08.field_0x0 + dynamics->buf08.field_0x4) {
+            it != (CMdlDynList**)this->buf08.field_0x0 + this->buf08.field_0x4) {
             u32 idx;
             CMdlDynElem* e;
             u32 off;
@@ -1020,27 +1019,27 @@ void MdlDyn_FreeAll(CMdlDynamics* dynamics) {
             lst->field_0xC = sent;
             it++;
         }
-        dynamics->buf08.field_0x4 = zero;
-        if (dynamics->buf08.field_0xC != sent) {
-            if (dynamics->buf08.field_0x0 != 0) {
-                mtl::MemManager::deallocate(dynamics->buf08.field_0x0);
-                dynamics->buf08.field_0x0 = (u8*)zero;
+        this->buf08.field_0x4 = zero;
+        if (this->buf08.field_0xC != sent) {
+            if (this->buf08.field_0x0 != 0) {
+                mtl::MemManager::deallocate(this->buf08.field_0x0);
+                this->buf08.field_0x0 = (u8*)zero;
             }
         }
-        dynamics->buf08.field_0x0 = (u8*)zero;
-        dynamics->buf08.field_0x8 = zero;
-        dynamics->buf08.field_0xC = sent;
+        this->buf08.field_0x0 = (u8*)zero;
+        this->buf08.field_0x8 = zero;
+        this->buf08.field_0xC = sent;
     }
-    dynamics->buf18.field_0x4 = 0;
-    if (dynamics->buf18.field_0xC != 0xFFFFFFFFu) {
-        if (dynamics->buf18.field_0x0 != 0) {
-            mtl::MemManager::deallocate(dynamics->buf18.field_0x0);
-            dynamics->buf18.field_0x0 = 0;
+    this->buf18.field_0x4 = 0;
+    if (this->buf18.field_0xC != 0xFFFFFFFFu) {
+        if (this->buf18.field_0x0 != 0) {
+            mtl::MemManager::deallocate(this->buf18.field_0x0);
+            this->buf18.field_0x0 = 0;
         }
     }
-    dynamics->buf18.field_0x0 = 0;
-    dynamics->buf18.field_0x8 = 0;
-    dynamics->buf18.field_0xC = 0xFFFFFFFFu;
+    this->buf18.field_0x0 = 0;
+    this->buf18.field_0x8 = 0;
+    this->buf18.field_0xC = 0xFFFFFFFFu;
 }
 
 
@@ -1058,28 +1057,28 @@ extern const float lbl_eu_8066B3D4;
 // (0x4/0x8) is set, multiplies by the frame delta, and flips model flag
 // 0x20000 when the scaled delta is zero and the 0x7E8 counter is 1; clears
 // model flag 0x8 afterwards.
-void MdlDyn_UpdateAnimSpeed(CMdlDynamics* dynamics) {
-    if (dynamics->field_0x4 == 0) {
+void CMdlDynamics::updateAnimSpeed() {
+    if (this->field_0x4 == 0) {
         return;
     }
-    f32 scale = simGetLeafDist7B0(dynamics->field_0x4);
-    if ((dynamics->field_0x4->flags7A8 & 0x4) != 0 || (dynamics->field_0x4->flags7A8 & 0x8) != 0) {
+    f32 scale = simGetLeafDist7B0(this->field_0x4);
+    if ((this->field_0x4->flags7A8 & 0x4) != 0 || (this->field_0x4->flags7A8 & 0x8) != 0) {
         scale = lbl_eu_8066B3D4;
     }
     s32 flag = 0;
-    f32 t = scale * dynamics->field_0x4->mParent->getFrameDelta();
+    f32 t = scale * this->field_0x4->mParent->getFrameDelta();
     // retail compares the counter as signed (cmpi) here
-    if (t == lbl_eu_8066B3D0 && (s32)dynamics->field_0x4->value7E8 == 1) {
+    if (t == lbl_eu_8066B3D0 && (s32)this->field_0x4->value7E8 == 1) {
         flag = 1;
     }
     // one dominant base load feeding both arms (retail +88)
-    u32* flags7A4p = &dynamics->field_0x4->flags7A4;
+    u32* flags7A4p = &this->field_0x4->flags7A4;
     if (flag != 0) {
         *flags7A4p |= 0x20000;
     } else {
         *flags7A4p &= ~0x20000;
     }
-    dynamics->field_0x4->flags7A8 &= ~0x8;
+    this->field_0x4->flags7A8 &= ~0x8;
 }
 
 u32 MdlDyn_GetFrameCount(CScnItemModel* model) { return model->value7E8; }
@@ -1123,9 +1122,6 @@ void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                    const nw4r::math::MTX34* b);
 void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
-void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDynElem* elem);
-void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt,
-                              nw4r::math::MTX34* matrices);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
 extern "C" u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer);
 u8* MdlDyn_GetAnchorEnd(u8* bufData);
@@ -1145,24 +1141,24 @@ void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b);
 // frame-count x lists x 0xB0-stride elements relaxing positions/velocities
 // toward the anchor nodes and re-blending the anchor world matrices through
 // each element's local offset.
-extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrices) {
-    if (dynamics->field_0x4 == 0) {
+void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
+    if (this->field_0x4 == 0) {
         return;
     }
-    if (!MdlDyn_IsEnabled(dynamics->field_0x4)) {
+    if (!MdlDyn_IsEnabled(this->field_0x4)) {
         return;
     }
-    if (MdlDyn_IsSuspended(dynamics->field_0x4)) {
+    if (MdlDyn_IsSuspended(this->field_0x4)) {
         return;
     }
 
     // Pass 1: matrices[slot n]^-1 -> element local matrix, for kind-1 elements
     // of the dynamics' own 0x98-stride anchor array (buf18).
-    u8* it98 = (u8*)MdlDyn_GetAnchorBase(&dynamics->buf18);
-    while (it98 != MdlDyn_GetAnchorEnd((u8*)&dynamics->buf18)) {
+    u8* it98 = (u8*)MdlDyn_GetAnchorBase(&this->buf18);
+    while (it98 != MdlDyn_GetAnchorEnd((u8*)&this->buf18)) {
         if (((CMdlDynElem98*)it98)->field_0x94 == 1) {
             nw4r::g3d::ResMdl mdl(
-                (void*)(unsigned long)MdlDyn_GetResMdlData(dynamics->field_0x4));
+                (void*)(unsigned long)MdlDyn_GetResMdlData(this->field_0x4));
             unsigned long node =
                 (unsigned long)mdl.GetResNode((u32)*(u32*)it98).ptr();
             CMdlDynHolder wrapNode;
@@ -1177,9 +1173,9 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
 
     // Anim-hold combination flag (bits 20/7 plus a model-level query).
     s32 flag = 0;
-    if (MdlDyn_IsAnimHeldA(dynamics->field_0x4) != 0 &&
-        MdlDyn_IsAnimHeldB(dynamics->field_0x4) != 0 &&
-        simQueryLeafAnim(dynamics->field_0x4) != 0) {
+    if (MdlDyn_IsAnimHeldA(this->field_0x4) != 0 &&
+        MdlDyn_IsAnimHeldB(this->field_0x4) != 0 &&
+        simQueryLeafAnim(this->field_0x4) != 0) {
         flag = 1;
     }
 
@@ -1187,9 +1183,9 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
     u32 frame = 0;
     f32 zero = lbl_eu_8066B3D0;
     f32 eps = 0.36f;
-    while (frame < (u32)MdlDyn_GetFrameCount(dynamics->field_0x4)) {
-        CMdlDynList** lstIt = (CMdlDynList**)MdlDyn_GetListBase((u8*)&dynamics->buf08);
-        while (lstIt != (CMdlDynList**)MdlDyn_GetListEnd((u8*)&dynamics->buf08)) {
+    while (frame < (u32)MdlDyn_GetFrameCount(this->field_0x4)) {
+        CMdlDynList** lstIt = (CMdlDynList**)MdlDyn_GetListBase((u8*)&this->buf08);
+        while (lstIt != (CMdlDynList**)MdlDyn_GetListEnd((u8*)&this->buf08)) {
             u32 idx = 0;
             while (idx != MdlDyn_GetListCount((u8*)*lstIt)) {
                 CMdlDynElem* e = (CMdlDynElem*)MdlDyn_GetDynElem((u8*)*lstIt, idx);
@@ -1197,7 +1193,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 // Resolve the element's res node (wrapper hop) and its data
                 // (second hop); the two holders yield two matrix indices.
                 nw4r::g3d::ResMdl mdl(
-                    (void*)(unsigned long)MdlDyn_GetResMdlData(dynamics->field_0x4));
+                    (void*)(unsigned long)MdlDyn_GetResMdlData(this->field_0x4));
                 unsigned long node =
                     (unsigned long)mdl.GetResNode((u32)e->field_0x0).ptr();
                 CMdlDynHolder wrapNode; // node wrapper
@@ -1214,7 +1210,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     dynOk = 0;
                 }
 
-                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
                     if (dynOk != 0 && frame == 0) {
                         // Seed the element pose from the anchor translation.
                         MdlDyn_FetchVec3((u8*)mD->mtx, &e->field_0x68);
@@ -1307,7 +1303,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 nw4r::math::VEC3 vE0;
                 noopAnimVec3(&vE0);
 
-                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
                     quatFromToVec(&vF0, &v10C, &v100);
                     MdlDyn_QuatToMatrix(v2C0.mtx, &vF0);
                     nw4r::math::MTX34 v260;
@@ -1318,7 +1314,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     nw4r::math::MTX34 v44;
                     cfCam_extractTrans(&v44, v2C0.mtx);
                     copyVec3Words(&e->field_0x68, &v44);
-                    MdlDyn_SolveElem(dynamics, (CMdlDynTarget*)e, matrices);
+                    this->solveElem((CMdlDynTarget*)e, matrices);
                 }
 
                 nw4r::math::VEC3 v38;
@@ -1330,7 +1326,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 normVec3(&v100);
                 quatFromToVec(&vF0, &v10C, &v100);
                 MdlDyn_QuatToEuler(&vF0, &vE0);
-                MdlDyn_ClampToBounds(dynamics, &vE0, e);
+                this->clampToBounds(&vE0, e);
                 MdlDyn_SetRotXYZ(&v2C0, (const f32*)&vE0);
 
                 if (e->field_0x10 == zero) {
@@ -1354,7 +1350,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                 MdlDyn_ConcatMatrix(&v140, mD, &e->field_0x2C);
                 cfCam_copyBlock48(mN, &v140);
 
-                if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
+                if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
                     nw4r::math::MTX34 v2Ct;
                     cfCam_extractTrans(&v2Ct, mN->mtx);
                     nw4r::math::VEC3* q = (nw4r::math::VEC3*)copyVec3Words(&e->field_0x68, &v2Ct);
@@ -1366,7 +1362,7 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
                     // On the final frame, drop the accumulated velocity and
                     // re-seed the previous-position shadow.
                     if ((u32)(frame - 1) ==
-                        (u32)MdlDyn_GetFrameCount(dynamics->field_0x4)) {
+                        (u32)MdlDyn_GetFrameCount(this->field_0x4)) {
                         cfCam_zeroVec3(&e->field_0x74);
                         copyVec3Words(&e->field_0x5C, &e->field_0x68);
                     }
@@ -1375,12 +1371,12 @@ extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* matrice
             }
             lstIt++;
         }
-        if (MdlDyn_IsPoseFrozen(dynamics->field_0x4) == 0) {
-            dynamics->Dyn_SolveContacts(matrices);
+        if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
+            this->Dyn_SolveContacts(matrices);
         }
         frame++;
     }
-    simSetValue7E8(dynamics->field_0x4, 1);
+    simSetValue7E8(this->field_0x4, 1);
 }
 
 u32 MdlDyn_IsEnabled(CScnItemModel* model) { return (model->flags7A4 >> 3) & 1; }
@@ -1563,7 +1559,7 @@ u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)((u
 // when its flag bit is set in field_0x8C (bit0=minX, bit1=maxX, bit2=minY,
 // bit3=maxY, bit4=minZ, bit5=maxZ). The first parameter is unused by the
 // body (retail keeps it in r3; caller passes the owning object).
-void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDynElem* elem) {
+void CMdlDynamics::clampToBounds(nw4r::math::VEC3* vec, CMdlDynElem* elem) {
     if (elem->field_0x8C & 0x1) {
         if (vec->x < elem->minX) vec->x = elem->minX;
     }
@@ -1584,18 +1580,15 @@ void MdlDyn_ClampToBounds(CMdlDynamics* dynamics, nw4r::math::VEC3* vec, CMdlDyn
     }
 }
 
-s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
-                  CMdlDynElem98* elem, nw4r::math::MTX34* matrices);
-
 // us-804f1370: sphere push-out against the bounding sphere of res node
 // *idxPtr: projects the position radially onto the node's bounding sphere
 // (direction from the matrix-array anchor to the point), writes the surface
 // point into *pos and the (scaled) penetration vector into *out. Returns 0
 // when the point is outside/on the sphere or degenerate, else 1.
-s32 MdlDyn_PushSphere(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 CMdlDynamics::pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   u32* idxPtr, nw4r::math::MTX34* matrices) {
     u32 idx = *idxPtr;
-    CScnItemModelNw4r* root = obj->field_0x4;
+    CScnItemModelNw4r* root = this->field_0x4;
     nw4r::g3d::ResMdl mdl(root->field_0x146C);
     const nw4r::g3d::ResNode node = mdl.GetResNode(idx);
     u32 n = node.GetMtxID();
@@ -1634,7 +1627,7 @@ fail:
 // around the +/-Y poles, resolves the element's res node and finally pushes
 // the position back through the world/matrix chain, reporting the penetration
 // vector scaled by lbl_eu_8066B3F4. Returns 0 when the point misses.
-s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 CMdlDynamics::pushPole(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices) {
     // Unit-sphere pole anchor, starting at the origin.
     ml::CVec3 axis(0.0f, 0.0f, 0.0f);
@@ -1690,7 +1683,7 @@ s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* 
     if (radSq < one * one) {
         if (radSq != 0.0f) {
             // Resolve the element's res node (offset at 0x5C, 4-aligned).
-            CScnItemModelNw4r* root = obj->field_0x4;
+            CScnItemModelNw4r* root = this->field_0x4;
             nw4r::g3d::ResMdl mdl(root->field_0x146C);
             nw4r::math::MTX34* anchor =
                 &matrices[mdl.GetResNode((u32)elem->field_0x0).GetParentNode().GetMtxID()];
@@ -1722,16 +1715,16 @@ s32 MdlDyn_PushPole(CMdlDynamics* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* 
 // into both target velocities; kind 2 transforms the target position through
 // the element's local/view/world matrices and accumulates the (negated)
 // delta scaled by lbl_eu_8066B3F4 when view-space y is in front of the camera.
-void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
+void CMdlDynamics::solveElem(CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
     u32* it;
     for (it = tgt->ids90; it != tgt->ids90 + tgt->count94; it++) {
-        // Element array base lives at obj+0x18 with a 0x98-byte stride.
-        CMdlDynElem98* e = (CMdlDynElem98*)(obj->buf18.field_0x0 + *it * 0x98);
+        // Element array base lives at this+0x18 (buf18) with a 0x98-byte stride.
+        CMdlDynElem98* e = (CMdlDynElem98*)(this->buf18.field_0x0 + *it * 0x98);
         switch (e->field_0x94) {
         case 1: {
             // Sphere push-out helper; accumulate its output into both velocities.
             ml::CVec3 delta;
-            if (!MdlDyn_PushSphere(obj, (nw4r::math::VEC3*)&tgt->pos68,
+            if (!this->pushSphere((nw4r::math::VEC3*)&tgt->pos68,
                                (nw4r::math::VEC3*)&delta, &e->field_0x0, matrices)) {
                 break;
             }
@@ -1752,7 +1745,7 @@ void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* 
             world = view;
             if (world.y > 0.0f) {
                 // Resolve the element's res node (offset at 0x5C, 4-aligned).
-                CScnItemModelNw4r* root = obj->field_0x4;
+                CScnItemModelNw4r* root = this->field_0x4;
                 nw4r::g3d::ResMdl mdl(root->field_0x146C);
                 u32 n = mdl.GetResNode((u32)e->field_0x0).GetParentNode().GetMtxID();
 
@@ -1778,7 +1771,7 @@ void MdlDyn_SolveElem(CMdlDynamics* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* 
         case 3: {
             // Capsule projection helper; accumulate its output into both velocities.
             ml::CVec3 delta;
-            if (!MdlDyn_PushPole(obj, (nw4r::math::VEC3*)&tgt->pos68,
+            if (!this->pushPole((nw4r::math::VEC3*)&tgt->pos68,
                                (nw4r::math::VEC3*)&delta, e, matrices)) {
                 break;
             }
@@ -1904,7 +1897,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     vSum = *(ml::CVec3*)&pAcc->field_0x68 +
                            *(ml::CVec3*)&tgt->field_0x68;
                     pc = vSum * blendK;
-                    if (MdlDyn_PushSphere(this,
+                    if (this->pushSphere(
                                       (nw4r::math::VEC3*)&pc,
                                       (nw4r::math::VEC3*)&dOut1,
                                       &e->field_0x0, matrices)) {
@@ -1990,7 +1983,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                         *(ml::CVec3*)&tgt->field_0x68;
                     ml::CVec3 p = sum * blendK;
                     pc = p;
-                    if (MdlDyn_PushPole(this,
+                    if (this->pushPole(
                                       (nw4r::math::VEC3*)&pc,
                                       (nw4r::math::VEC3*)&dOut3, e,
                                       matrices)) {
@@ -2061,10 +2054,9 @@ struct CMdlDynLink {
 // opens a new list whose elements are collected from the following run of
 // matching sub-nodes. Kept lists are registered in the owner's list array,
 // cross-links are resolved, and a final pass flags every live element.
-extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
-                                                   CScnItemModelNw4r* root) {
-    dynamics->field_0x4 = root;
-    MdlDyn_ScanShapes(dynamics);
+void CMdlDynamics::buildLists(CScnItemModelNw4r* root) {
+    this->field_0x4 = root;
+    this->scanShapes();
 
     CMdlDynList* kept[16];
     u32 ids[16];
@@ -2175,7 +2167,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
 
             // Allocate the element array for this list.
             u32 bytes = cnt * sizeof(CMdlDynElem);
-            if (scnImN4PoolHasSpc(root, bytes)) {
+            if (root->hasPoolSpace(bytes)) {
                 list->field_0x0 = (CMdlDynElem*)scnImN4PoolAlloc(root, bytes);
                 list->field_0x4 = 0;
                 list->field_0x8 = cnt;
@@ -2187,7 +2179,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
                 list->field_0x8 = cnt;
             }
             for (u32 k = 0; k < cnt; k++) {
-                MdlDyn_BuildElem(dynamics, list, ids[k]);
+                this->buildElem(list, ids[k]);
             }
 
             if (list->field_0x4 != 0) {
@@ -2219,28 +2211,28 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
     }
 
     if (keptCount != 0) {
-        dynamics->buf08.field_0xC = root->mParent->getGroupHandle();
-        dynamics->buf08.field_0x0 = (u8*)mtl::MemManager::allocate_head(
-            dynamics->buf08.field_0xC, keptCount * 4, 4);
-        dynamics->buf08.field_0x4 = 0;
-        dynamics->buf08.field_0x8 = keptCount;
+        this->buf08.field_0xC = root->mParent->getGroupHandle();
+        this->buf08.field_0x0 = (u8*)mtl::MemManager::allocate_head(
+            this->buf08.field_0xC, keptCount * 4, 4);
+        this->buf08.field_0x4 = 0;
+        this->buf08.field_0x8 = keptCount;
 
         if (keptCount != 0) {
             // Append through memory-resident counters (matches retail's
             // unrolled copy shape).
             for (u32 k = 0; k < keptCount; k++) {
-                ((CMdlDynList**)dynamics->buf08.field_0x0)[dynamics->buf08.field_0x4] =
+                ((CMdlDynList**)this->buf08.field_0x0)[this->buf08.field_0x4] =
                     kept[k];
-                dynamics->buf08.field_0x4 = dynamics->buf08.field_0x4 + 1;
+                this->buf08.field_0x4 = this->buf08.field_0x4 + 1;
             }
         }
     }
 
-    if (dynamics->buf08.field_0x4 != 0) {
+    if (this->buf08.field_0x4 != 0) {
         root->flags7A4 |= 0x8;
-        for (CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
-             it != (CMdlDynList**)dynamics->buf08.field_0x0 +
-                               dynamics->buf08.field_0x4;
+        for (CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
+             it != (CMdlDynList**)this->buf08.field_0x0 +
+                               this->buf08.field_0x4;
              it++) {
             for (CMdlDynElem* e = (*it)->field_0x0;
                  e != (*it)->field_0x0 + (*it)->field_0x4; e++) {
@@ -2253,9 +2245,9 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
                     // scanned element's id slot while scanning.
                     CMdlDynElem* found = NULL;
                     for (CMdlDynList** it2 =
-                             (CMdlDynList**)dynamics->buf08.field_0x0;
-                         it2 != (CMdlDynList**)dynamics->buf08.field_0x0 +
-                                    dynamics->buf08.field_0x4;
+                             (CMdlDynList**)this->buf08.field_0x0;
+                         it2 != (CMdlDynList**)this->buf08.field_0x0 +
+                                    this->buf08.field_0x4;
                          it2++) {
                         CMdlDynElem* e2 = (*it2)->field_0x0;
                         CMdlDynElem* end2 = e2 + (*it2)->field_0x4;
@@ -2275,10 +2267,10 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics,
         }
     }
 
-    simMarkTree100000(dynamics->field_0x4, 0);
-    for (CMdlDynList** it = (CMdlDynList**)dynamics->buf08.field_0x0;
-         it != (CMdlDynList**)dynamics->buf08.field_0x0 +
-                           dynamics->buf08.field_0x4;
+    simMarkTree100000(this->field_0x4, 0);
+    for (CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
+         it != (CMdlDynList**)this->buf08.field_0x0 +
+                           this->buf08.field_0x4;
          it++) {
         CMdlDynList* L = *it;
         for (u32 e = 0; e < L->field_0x4; e++) {

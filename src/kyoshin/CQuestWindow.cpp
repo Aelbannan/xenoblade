@@ -108,7 +108,7 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
 
         u8* fileData = (u8*)win->mpWindowArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        win->mpTagProcessor = (CQuestWinRes*)new (CLibLayout::getAllocHandle()) CTagProcessor();
+        win->mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         win->mpArcAccessor = CLibLayout::createArcResourceAccessor();
         win->mpArcAccessor->Attach(fileData, &lbl_eu_804FEC84[0xd]);
         buildLayout(&win->mLayout, win->mpArcAccessor, &lbl_eu_804FEC84[0x11]);
@@ -136,7 +136,7 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
         // TextBox::mpTagProcessor at +0xF8 (MonolithSoft nw4r extension).
         struct TextBoxLayout {
             u8 _[0xF8];
-            CQuestWinRes* mpTagProcessor;
+            CTagProcessor* mpTagProcessor;
         };
         {
             TextBoxLayout* t = reinterpret_cast<TextBoxLayout*>(
@@ -504,7 +504,7 @@ void refreshQuestContent(CQuestWindow* self) {
         BdatGetPtrDirect((const void*)::cf::CfBdat::spFldNpcListFileData, &base[0x88], v172 & 0xFFFF));
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x179], s, 0);
     s = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x182], questId);
-    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x96], s, (u32)self->mpTagProcessor);
+    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x96], s, self->mpTagProcessor);
     char* cur;
     if (self->mReportOnly != 0) {
         if ((CtrlRemote_TouchBitByArg(questId + 0x220) & 1) != 0) {
@@ -519,7 +519,7 @@ void refreshQuestContent(CQuestWindow* self) {
             cur = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x34);
         }
     }
-    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x8d], cur, (u32)self->mpTagProcessor);
+    LayoutSetTextBoxFmtValue(self->mLayout, &base[0x8d], cur, self->mpTagProcessor);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], &base[0x1c4], 0);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1c5], &base[0x1c4], 0);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1d2], &base[0x1c4], 0);

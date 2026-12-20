@@ -1,8 +1,7 @@
 #pragma once
 
-// CPresentWin class definition only (no TU-local import block), so owners
-// that embed a CPresentWin by value (CItemBoxGrid) can include it without
-// the C-linkage decls in CPresentWin.hpp.
+// CPresentWin class definition only, so owners that embed a CPresentWin by
+// value (CItemBoxGrid) can include it without CPresentWin.hpp's helpers.
 #include <types.h>
 #include <nw4r/lyt.h>
 #include "monolib/work/IWorkEvent.hpp"
@@ -11,6 +10,32 @@ class CPresentWin : public IWorkEvent {
 public:
     CPresentWin();
     virtual ~CPresentWin();
+
+    void init(nw4r::lyt::ArcResourceAccessor* accessor);
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term();
+    u32 isActive();
+    u32 isSettled();
+    void open();
+    void advanceState();
+    void showRank();
+    void setAnimText(u16 idx);
+    void stepCounterBack();
+    void stepCounter();
+    void dispatchCounterStepBack();
+    void togglePath();
+    u32 getPath();
+    u32 isBusy();
+    u8 getRankA();
+    u8 getRankB();
+    void stepOpenAnim();
+    void stepCloseAnim();
+    void stepResultAnim();
+    void repaintItemA();
+    void repaintItemB();
+    void collectData();
+    u8 lookupRank(u32 index);
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
     nw4r::lyt::Layout* mpLayout;              // 0x08

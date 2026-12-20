@@ -1,6 +1,9 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CItemBoxGridApi.hpp"
+
+struct CTagProcessor;
 
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -375,7 +378,7 @@ public:
     nw4r::lyt::AnimTransform* field_50;   // +0x50
     u8 field_54;                          // +0x54 ready byte
     s32 field_58;                         // +0x58 state word
-    void* field_5C;                       // +0x5C tag processor
+    CTagProcessor* field_5C;              // +0x5C tag processor
     u8 field_60;                          // +0x60
     u8 field_61;                          // +0x61
     u8 field_62[0xC];                     // +0x62 list slots
@@ -432,35 +435,19 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
-extern "C" void func_80043E88(void*, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 #include "kyoshin/CErrMes.hpp"
 int IsSkillItem(void*);
 // Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-extern "C" s32 RoundHalfAway0(float);
 u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);
 #include "kyoshin/KyoshinHeap.hpp"
 
-extern "C" void termPresentWin(void*);
 extern "C" s32 CItem_slotCnt(u32);
-extern "C" void setPresentAnimText(void*, u32);
-extern "C" void openPresentWin(void*);
-extern "C" void showPresentRank(void*);
-extern "C" u32 getPresentRankA(void*);
-extern "C" u32 getPresentRankB(void*);
 extern "C" void CItem_thunkAllocRecord(u32, u32);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
- extern "C" CBaseCur* __ct__CCur07(void*, void*);
-extern "C" void __ct__CNumSelect(void*, int);
-extern "C" void __ct__CPresentWin(void*);
-extern "C" CBaseCur* __ct__CCur09(void*, void*);
-extern "C" CBaseCur* __ct__CCur16(void*, void*);
-extern "C" CBaseCur* __ct__CCur11(void*, void*);
-extern "C" void initPresentWin(void*, void*);
 
 // ---- UnequipPartyItem imports/helpers ----
 

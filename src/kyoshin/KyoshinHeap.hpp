@@ -29,10 +29,10 @@ u32 KyoshinHeap_GetField44();
 void* KyoshinHeap_GetField4C(int index);
 
 // Per-stage block addresses inside the +0x2C allocation.
-extern "C" u32 KyoshinHeap_GetBaseTblPlus96k(int index);
-extern "C" u32 KyoshinHeap_GetBaseTblRaw(int index);
-extern "C" u32 KyoshinHeap_GetPtrTblA(unsigned int slot, unsigned int stage);
-extern "C" u32 KyoshinHeap_GetPtrTblB(unsigned int slot, unsigned int stage);
+u32 KyoshinHeap_GetBaseTblPlus96k(int index);
+u32 KyoshinHeap_GetBaseTblRaw(int index);
+u32 KyoshinHeap_GetPtrTblA(unsigned int slot, unsigned int stage);
+u32 KyoshinHeap_GetPtrTblB(unsigned int slot, unsigned int stage);
 u32 KyoshinHeap_GetBlk90Raw(int index);
 u32 KyoshinHeap_GetBlk90Plus32k(int index);
 u32 KyoshinHeap_GetBlk90PlusFA(int index);
@@ -40,9 +40,9 @@ u32 KyoshinHeap_GetBlk94(int index);
 u32 KyoshinHeap_GetBlk98(int index);
 
 // Stage list 0x38. A negative size allocates from the tail.
-extern "C" void* KyoshinHeap_Alloc38(int size);
-extern "C" int KyoshinHeap_Contains38(void* p);
-extern "C" int KyoshinHeap_Register38(void* data, int index, u32 value);
+void* KyoshinHeap_Alloc38(int size);
+int KyoshinHeap_Contains38(void* p);
+int KyoshinHeap_Register38(void* data, int index, u32 value);
 void KyoshinHeap_Free38(void* p);
 u32 KyoshinHeap_GetMaxSize38();
 u32 KyoshinHeap_GetCount38();
@@ -51,17 +51,17 @@ u32 KyoshinHeap_GetCount38();
 void* KyoshinHeap_GetActive54();
 u32 KyoshinHeap_GetSize500000();
 void* KyoshinHeap_GetField58();
-extern "C" void* KyoshinHeap_AllocNode(int size, int checkOnly);
-extern "C" int KyoshinHeap_Contains78(void* p);
-extern "C" int KyoshinHeap_HasActive54();
+void* KyoshinHeap_AllocNode(int size, int checkOnly);
+int KyoshinHeap_Contains78(void* p);
+int KyoshinHeap_HasActive54();
 void* KyoshinHeap_GetField54();
-extern "C" int KyoshinHeap_Register78(void* data, int index, u32 value);
-extern "C" void KyoshinHeap_Free78(void* p, int flag);
+int KyoshinHeap_Register78(void* data, int index, u32 value);
+void KyoshinHeap_Free78(void* p, int flag);
 void KyoshinHeap_Reset78Stage();
 
 // Stage list 0x58: reallocates one of the +0x10/+0x14/+0x18/+0x34 buffers.
 void KyoshinHeap_Reset58Stage();
-extern "C" void* KyoshinHeap_AllocFld10(int size);
-extern "C" void* KyoshinHeap_AllocFld14(int size);
-extern "C" void* KyoshinHeap_AllocFld18(int size);
-extern "C" void* KyoshinHeap_AllocFld34(int size);
+void* KyoshinHeap_AllocFld10(int size);
+void* KyoshinHeap_AllocFld14(int size);
+void* KyoshinHeap_AllocFld18(int size);
+void* KyoshinHeap_AllocFld34(int size);

@@ -1,5 +1,6 @@
 #pragma once
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -177,7 +178,6 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
-extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
@@ -190,7 +190,6 @@ void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
-extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).
 // findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
 // In-TU facing helper called by progressPhase (retail plain C name).

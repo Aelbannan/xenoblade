@@ -422,8 +422,8 @@ extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-
 
 #include "kyoshin/CErrMes.hpp"
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).
-// Page-slot word-table accessors used by the grid-cursor scans.
-extern "C" u16 ArrayGet12(const u16*, u8);
+// Page-slot word-table accessor used by the grid-cursor scans.
+#include "kyoshin/CItemBoxGridApi.hpp"
 extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 
 // Small-data global read by getEIBNameKey (item-impl table id, .sbss).

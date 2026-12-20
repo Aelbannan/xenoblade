@@ -279,7 +279,7 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_titlemes", s, 0);
     char* t = BdatGetPtrDirect(sSysWinScenarioLogBdat, "help",
                             (u16)chosen);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes01", t, (u32)self->mpTagProcessor);
+    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes01", t, self->mpTagProcessor);
     char* u = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", u, 0);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0

@@ -9,9 +9,6 @@ class CFileHandle;
 // helpers of that unit (C++ linkage). Single canonical declaration of each
 // helper -- do NOT re-declare these anywhere else.
 //
-// MenuStateInitFlags keeps C linkage for now: the hub header
-// kyoshin/cf/CfGameManager.hpp still declares it extern "C".
-//
 //   row = BDAT row id (an integer; the item / character tables are keyed by
 //         the caller's id, never by a string)
 //
@@ -20,7 +17,7 @@ class CFileHandle;
 // unextended store the result in a local of the same narrow width; callers
 // that extend at receipt convert explicitly.
 // --- menu state flags (gMenuStateMain..80664080) ---
-extern "C" void MenuStateInitFlags();
+void MenuStateInitFlags();
 void MenuStateSet64058();
 void MenuStateClear6405A();
 void MenuStateSet6405A();

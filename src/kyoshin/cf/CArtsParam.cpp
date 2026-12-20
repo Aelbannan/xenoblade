@@ -3,6 +3,7 @@
 #include <monolib/device/CDeviceVI.hpp>
 
 #include "kyoshin/cf/CArtsParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
@@ -28,11 +29,6 @@ static const u64 sArtsSelectFlags[12] = {
     0, 0, 0, 0, 0, 0, 0,
     0x0000002000000100ULL
 };
-
-// Free-function imports previously supplied by the trimmed chain headers
-// (CChainTimer.hpp / CfObjectImplEne.hpp / CBattleManager.hpp). extern "C"
-// keeps the call-site relocs at the retail unmangled names.
-extern "C" int checkArtsFull(void* param, void* actor, int flags);
 
 // float constants (retail .sdata2 pool) used by the effect-dispatch paths
 extern const float lbl_eu_80667464;
@@ -85,7 +81,7 @@ namespace cf {
     }
 }
 
-extern "C" int getArtsSlotByFlatIdx(const void* set, int index) {
+int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
     int row = index / 8;
     int col = index % 8;
     const char* p = reinterpret_cast<const char*>(set);
@@ -145,7 +141,7 @@ namespace cf {
 // C-ABI accessor (retail symbol is unmangled): returns the arts-param record
 // at the row stamped in the first word (count*0x460) plus the given index
 // stride (index*0x8c), 0x38 bytes past the CArtsSet base.
-extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
+cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
     unsigned short count = set->mArtsSlotData[0];
     return reinterpret_cast<cf::CArtsParam*>(
         reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);
@@ -155,7 +151,7 @@ extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int ind
 // __sinit): the record lookupArtsParamById returns when no id matches.
 cf::CArtsParam sArtsParamDefaultRec;
 
-extern "C" void* lookupArtsParamById(void* artsSet, int id) {
+cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id) {
     unsigned char* outer = reinterpret_cast<unsigned char*>(artsSet);
     unsigned char* inner;
     int row = 0;
@@ -212,7 +208,7 @@ void cf::CAttackSet::resetAttackSetArts() {
 
 // C-ABI accessor (retail symbol is unmangled): returns the attack-param
 // record at base + index*0x88 + 0x10.
-extern "C" cf::CAttackParam* getAtkParam(void* set, int index) {
+cf::CAttackParam* getAtkParam(void* set, int index) {
     return &static_cast<cf::CAttackSet*>(set)->mAttackParams[index];
 }
 
@@ -296,11 +292,11 @@ int getArtsTier(int x) {
         return 1;
     }
 }
-extern "C" float getArtsFacing(const cf::CAttackParam* artsParam) { unsigned short raw = artsParam->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
+float getArtsFacing(const cf::CAttackParam* artsParam) { unsigned short raw = artsParam->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
 
 // getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
 // signed <0 test: lhz + cmpi/bge), then index the arts table.
-extern "C" float getArtsClampedRate(const cf::CAttackParam* artsParam) {
+float getArtsClampedRate(const cf::CAttackParam* artsParam) {
     int value = artsParam->unk5A;
     if (value < 0) {
         value = 0;
@@ -326,7 +322,7 @@ float getArtsScaledSpeed(const cf::CAttackParam* artsParam) {
     return sArtsScaledSpeeds[idx] * scale;
 }
 
-extern "C" float getArtsGaugeRate(const cf::CAttackParam* artsParam) {
+float getArtsGaugeRate(const cf::CAttackParam* artsParam) {
     int index = artsParam->unk5A;
     if (index < 0)
         index = 0;
@@ -345,7 +341,7 @@ bool hasArtsGauge(u8* artsParam) {
 // Runs the full arts check (checkArtsFull) and rejects the arts unless the
 // caller explicitly allowed every modifier flag the check may have set.
 // ---------------------------------------------------------------------------
-extern "C" int canAIUseArts(void* param, void* actor, int flags) {
+int canAIUseArts(void* param, void* actor, int flags) {
     int result = checkArtsFull(param, actor, flags);
     if (result & 1) return 0;
     if (!(flags & 0x200) && (result & 0x80)) return 0;

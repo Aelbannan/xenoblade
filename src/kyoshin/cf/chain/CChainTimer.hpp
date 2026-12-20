@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainTemp.hpp"
 #include "kyoshin/cf/chain/CChainBattleObj.hpp"
@@ -72,8 +73,6 @@ namespace cf {
 // ---------------------------------------------------------------------------
 extern "C" {
 void CfModel_GetSpeedRate(void* obj, f32* vec);
-cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
-int checkArtsFull(void* param, void* actor, int flags);
 
 // Canonical (definition-matched) declaration from CChainActorList.cpp. The slot
 // table is the leading 0x61 bytes of cf::CChainTemp, so the CChainTimer/CChain

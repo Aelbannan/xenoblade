@@ -44,23 +44,13 @@ struct OcThreadLogStorage : OcThreadListHdr {
     u32 value2;     /* +0x94 */
 }; /* total 0x98, no pad needed */
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/* VM library function not yet exposed by yvm2.h. */
-BOOL vmOCRegist(OCData* pOC);
+/* VM library function not yet exposed by yvm2.h (C, monolib yvm2.c). */
+extern "C" BOOL vmOCRegist(OCData* pOC);
 
 /* Plugin entry points (script-facing); bodies in ocThread.cpp. */
 int thread(VMThread* pThread, int unused, u32 subType);
 void ocThreadRegist();
 
 /* List-head accessors used by the script VM's thread bookkeeping. */
-
-
-
-#ifdef __cplusplus
-}
-#endif
 OcThreadListHdr* getOcMsgList();
 OcThreadListHdr* getOcLogList();

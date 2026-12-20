@@ -6467,3 +6467,14 @@ compiles byte-exact. Land it together with the unified shake-state type
   leaves f1 unset, as retail); CScnItemPool header fold blocked by explicit reslist<CScnItem*> specialisations;
   Coli node types (CColiQueryNode/CColiNode804B09C8/CColiObject) need unifying before Coli* memberize;
   CMenuBattlePlayerState's four float labels stay until its literal pool order (1.0f, 0.0f, 110, 86, -178) is met.
+
+## 2026-12-20 — helper integration CUM5 (cf1 7-9, menu 8-10, mono 5-9, root 5-9)
+
+- Chained renames across batches (root getPresentRank* -> free C++ -> CPresentWin members) must be composed
+  into one old->final pair for the land gate's --rename (rename_syms can take them in order).
+- The two retail `winTalk` locals (ocUnit us 0x8003DFEC, pluginUi us 0x80045E24) were split by address:
+  winTalk__FP10_sVMThreadi / winTalk__FP10_sVMThread.
+- MenuStateInitFlags gets C++ linkage; its hub re-declaration in CfGameManager.hpp is gone (CfGameManager.cpp and
+  CTaskGameCf.cpp include code_80135FDC_State.hpp).
+- Reviewed raises: header void* rises where memberizing moved declarations into class headers (EffectNode,
+  EffectScene, CArtsParam.hpp); ScnData_Fwd* keep retail's unused r3 slot as void*.

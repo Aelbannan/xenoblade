@@ -15,7 +15,6 @@ namespace db { void Warning(const char*, int, const char*, ...); }
 // Additional extern function declarations (retail symbols are plain C
 // names - no C++ mangling suffix on the retail reloc targets).
 void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
-extern "C" void allocMoverTbl(CColiMoverState* res, CColiInEntry* input, int count);
 u32* Coli_GetWorkBase_5A70(void);
 
 // Vertex: 12 bytes (3 floats: x, y, z)
@@ -149,7 +148,7 @@ int Coli_ParseChunks(void* outStruct, void* data) {
                     sColiMoverState.field_0x4C = (f32*)((u8*)file + entries[i].offset);
                     break;
                 case 0x13:
-                    allocMoverTbl(&sColiMoverState, (CColiInEntry*)((u8*)file + entries[i].offset), entries[i].field_0x2);
+                    sColiMoverState.allocMoverTbl((CColiInEntry*)((u8*)file + entries[i].offset), entries[i].field_0x2);
                     break;
                 }
             }
@@ -169,19 +168,20 @@ void resetScnData(void* p) {
     sColiMoverState.initColiMover();
 }
 
-extern "C" void ScnData_FwdB7D9C(void* unused, int a) { clrSeenBitTbl((int)(uintptr_t)&sColiMoverState, a); }
+extern "C" void ScnData_FwdB7D9C(void* unused, int a) { sColiMoverState.clrSeenBitTbl(a); }
 
-extern "C" void ScnData_FwdB7DD4() { setSeenBitTbl(&sColiMoverState); }
+extern "C" void ScnData_FwdB7DD4(void* unused, int a) { sColiMoverState.setSeenBitTbl(a); }
 
-extern "C" void updateMoverSt(CColiMoverState* res);
-extern "C" void ScnData_FwdB7E0C() { updateMoverSt(&sColiMoverState); }
+extern "C" void ScnData_FwdB7E0C(void* unused, int idx, const CColiMtx* data) {
+    sColiMoverState.updateMoverSt(idx, data);
+}
 
-void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&sColiMoverState, a); }
+void ScnData_FwdB80A4(void* unused, int a) { sColiMoverState.getOutMatrix(a); }
 
-void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&sColiMoverState, a); }
+void ScnData_FwdB8078(void* unused, int a) { sColiMoverState.clearOutFlag(a); }
 
-extern "C" void ScnData_FwdB80CC() {
-    getMoverEntry(&sColiMoverState);
+extern "C" int ScnData_FwdB80CC(void* unused, int idx) {
+    return sColiMoverState.getMoverEntry(idx);
 }
 
 // Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while

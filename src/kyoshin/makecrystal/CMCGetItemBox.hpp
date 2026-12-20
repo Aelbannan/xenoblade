@@ -16,6 +16,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
+struct CTagProcessor;
+
 class CFileHandle;
 
 namespace nw4r { namespace math { struct VEC3; } }
@@ -101,7 +103,7 @@ public:
     nw4r::lyt::AnimTransform* animTrans2;                // 0x48
     u8 field_4C;                     // 0x4C
     u8 field_4D;                     // 0x4D (0x4E-0x4F is natural padding)
-    u8* objAt50;                   // 0x50 (deallocated; has vtable)
+    CTagProcessor* objAt50;        // 0x50 text tag processor
     u8 field_54;                     // 0x54
     u8 mField55;                     // 0x55 (0x56-0x57 is natural padding)
     CCur07 subObj_58;                // 0x58-0x6F
@@ -153,7 +155,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self);
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 int   IsSkillItem(void*);
 extern "C" void CItemData_lookupOrAlloc(CMCItemBoxEntry*, int);
-extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
+#include "kyoshin/CItemBoxGridApi.hpp"
 extern "C" char* getMCItemSubText(CMCItemBoxSub*, u16);
 extern "C" char* getMCItemSubName(CMCItemBoxSub*, u16);
 extern "C" u16 getMCItemSubItemId(CMCItemBoxSub*, u32);

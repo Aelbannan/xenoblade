@@ -46,7 +46,7 @@ extern "C" CScnVirtualLightReslist* __ct__80492074(CScnVirtualLightReslist* obj)
 // vtable+0x2C virtual and creates the manager region. The reslists reserve
 // 8/8/8/2 nodes, the CLight[0x80] / LightObj[0x80] arrays are built with
 // __construct_new_array and cross-linked via LightCtlSetObj, the 128-slot
-// allocation is created, and the lights are initialized by scnVlInitLights.
+// allocation is created, and the lights are initialized by CScnVirtualLight::initLights.
 CScnVirtualLight::CScnVirtualLight(CScn* scene) {
     this->mScene = scene;
     this->value08 = (u32)-1;
@@ -74,7 +74,7 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene) {
         i++;
     } while (i < 0x80);
     this->mExtraAlloc = (u32*)mtl::MemManager::allocate_head(this->value08, 0x200, 4);
-    scnVlInitLights(this);
+    initLights();
 }
 
 // Item-destroy hook for the reslist clear walk (retail body is just blr);
@@ -102,14 +102,14 @@ void scnVlDtorList(CScnVirtualLightReslist* list) {
     __dt__804923A0(list);
 }
 
-// Destroy the scene light manager: reset via scnVlResetMgr, destroyList the
+// Destroy the scene light manager: reset via CScnVirtualLight::reset, destroyList the
 // four reslists (scnVlDtorList), free the CLight/LightObj arrays and the
 // extra allocation, erase the resource id, then run each reslist's explicit
 // dtor (retail __dt__reslist_CVirtualLightObj, flat-name import) in reverse
 // member order. The virtual dtor supplies the deleting epilogue
 // (flag > 0 -> __dl__FPv).
 CScnVirtualLight::~CScnVirtualLight() {
-    scnVlResetMgr(this, 0);
+    reset(0);
     scnVlDtorList(&res_0C);
     scnVlDtorList(&res_4C);
     scnVlDtorList(&res_2C);
@@ -203,14 +203,14 @@ void scnVlStoreWord(int* dst, int* src){
     *dst = *src;
 }
 
-// Retail scnVlInitLights: reset the manager (scnVlResetMgr), then build the
+// Retail CScnVirtualLight::initLights: reset the manager (CScnVirtualLight::reset), then build the
 // light slots. Each slot is a pair of vector builders - a vec3 direction
 // (writeVec3f) and a vec4 color (ml::CCol4) - feeding
-// scnVlMakeAmb0C (ambient) / scnVlMakeDir0C (directional); the +0x4C/+0x2C/
-// +0x6C reslists share the sVlBlendVec vec4 (scnVlMakeAmb4C/DE0/DFC).
+// CScnVirtualLight::addAmb0C (ambient) / CScnVirtualLight::addDir0C (directional); the +0x4C/+0x2C/
+// +0x6C reslists share the sVlBlendVec vec4 (CScnVirtualLight::addAmb4C/DE0/DFC).
 // Ends by seeding the blend fields (+0x8C/+0x9C/+0xAC) with the AA14 vec4
 // and the +0xBC factor with AA24.
-void scnVlInitLights(CScnVirtualLight* lightMgr) {
+void CScnVirtualLight::initLights() {
     ml::CVec3 v_b8;
     ml::CVec3 v_98;
     ml::CVec3 v_78;
@@ -218,66 +218,59 @@ void scnVlInitLights(CScnVirtualLight* lightMgr) {
     ml::CVec3 v_38;
     ml::CVec3 v_18;
     // Direction-pointer group declared as plain locals (colors r30 in
-    // retail); the B60C result feeding scnVlMakeDir2C is a nested call temp,
+    // retail); the B60C result feeding CScnVirtualLight::addDir2C is a nested call temp,
     // not a named local, so it takes its own callee-saved register (r31).
     ml::CVec3* p_b8;
     ml::CVec3* p_98;
     ml::CVec3* p_78;
     ml::CVec3* p_58;
     ml::CVec3* p_38;
-    scnVlResetMgr(lightMgr, 0);
-    scnVlMakeAmb0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+    reset(0);
+    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
     p_b8 = writeVec3f(&v_b8, -4.0f, 4.0f,
                          -4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   p_b8, 1.0f);
     p_98 = writeVec3f(&v_98, 4.0f, 4.0f,
                          4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   p_98, 1.0f);
     p_78 = writeVec3f(&v_78, 4.0f, 4.0f,
                          4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
                   p_78, 1.0f);
     p_58 = writeVec3f(&v_58, 4.0f, 4.0f,
                          4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
                   p_58, 1.0f);
     p_38 = writeVec3f(&v_38, 4.0f, 4.0f,
                          4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
                   p_38, 1.0f);
-    scnVlMakeAmb4C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
-    scnVlMakeAmb2C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
-    scnVlMakeDir2C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+    addAmb4C(sVlBlendVec, 1.0f);
+    addAmb2C(sVlBlendVec, 1.0f);
+    addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
                             0.29411765933036804f, 1.0f),
                   writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
                   1.0f);
-    scnVlMakeAmb6C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
+    addAmb6C(sVlBlendVec, 1.0f);
     ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&lightMgr->field_0xAC, (const u32*)&v_8);
-    d = copyWord4((u32*)&lightMgr->field_0x9C, d);
-    copyWord4((u32*)&lightMgr->field_0x8C, d);
-    lightMgr->field_0xBC = 0.0f;
+    u32* d = copyWord4((u32*)&field_0xAC, (const u32*)&v_8);
+    d = copyWord4((u32*)&field_0x9C, d);
+    copyWord4((u32*)&field_0x8C, d);
+    field_0xBC = 0.0f;
 }
 
 // Creates a CVirtualLightAmb for the given light-data field and initializes it
 // from `data` (4 words) and `val`, returning the new light. Wrapper family:
-// scnVlMakeAmb0C/DD4/DE0/DFC. extern "C" keeps the caller relocs (and the
+// CScnVirtualLight::addAmb0C/DD4/DE0/DFC. extern "C" keeps the caller relocs (and the
 // emitted symbol) flat; taking &ptr pins the light to the frame like retail.
-extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLightData* lightData, u8* field,
-                              const ml::CCol4& data, f32 val) {
+extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
+                                           const ml::CCol4& data, f32 val) {
     CVirtualLightAmb* ptr;
-    ptr = new (lightData->value08) CVirtualLightAmb;
-    scnVlInsertItem((CScnVirtualLightData*)field, (u32)&ptr);
+    ptr = new (lightMgr->value08) CVirtualLightAmb;
+    scnVlInsertItem((CScnVirtualLightData*)list, (u32)&ptr);
     copyWord4Offset((u32*)ptr, (const u32*)&data);
     scnVlSetIntens((CScnVirtualLightData*)ptr, val);
     return ptr;
@@ -290,49 +283,46 @@ extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLightData* lightData, u8*
 // as t2 = mulSda(atan2(-y, len)). Passing z/len explicitly is what makes
 // MWCC hoist the z load (f2) up front and keep the fmr f2,f1 of the sqrt
 // result like retail.
-extern "C" void scnVlDirFromVec(CScnVirtualLightData* lightData, u8* field,
-                              const ml::CCol4& data, const ml::CVec3* val,
-                              f32 value) {
+extern "C" void scnVlDirFromVec(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
+                                const ml::CCol4& data, const ml::CVec3* val, f32 value) {
     f32 t1 = cfCam_mulSda2Const(-atan2AnimFIdx(-val->x, val->z));
     f32 len = safeFSqrt(val->x * val->x + val->z * val->z);
     f32 t2 = cfCam_mulSda2Const(atan2AnimFIdx(-val->y, len));
-    scnVlCreateDir(lightData, field, data, value, t1, t2);
+    lightMgr->createDir(list, data, value, t1, t2);
 }
 
-void scnVlMakeAmb0C(CScnVirtualLightData* lightData, const ml::CCol4& arg, f32 val) {
-    scnVlCreateAmb(lightData, &lightData->_0C[0], arg, val);
+void CScnVirtualLight::addAmb0C(const ml::CCol4& arg, f32 val) {
+    scnVlCreateAmb(this, &res_0C, arg, val);
 }
 
 // scnVlDirFromVec variant: also passes a 3-float `val` (direction) in r6, and an
 // f32 scalar in f1 (see scnVlDirFromVec's own body for how it consumes them).
-void scnVlMakeDir0C(CScnVirtualLightData* lightData, const ml::CCol4& arg,
-                   const ml::CVec3* val, f32 value) {
-    scnVlDirFromVec(lightData, &lightData->_0C[0], arg, val, value);
+void CScnVirtualLight::addDir0C(const ml::CCol4& arg, const ml::CVec3* val, f32 value) {
+    scnVlDirFromVec(this, &res_0C, arg, val, value);
 }
 
-void scnVlMakeAmb4C(CScnVirtualLightData* lightData, const ml::CCol4& arg, f32 val) {
-    scnVlCreateAmb(lightData, (u8*)&lightData->value4C, arg, val);
+void CScnVirtualLight::addAmb4C(const ml::CCol4& arg, f32 val) {
+    scnVlCreateAmb(this, &res_4C, arg, val);
 }
 
-void scnVlMakeAmb2C(CScnVirtualLightData* lightData, const ml::CCol4& arg, f32 val) {
-    scnVlCreateAmb(lightData, (u8*)&lightData->value2C, arg, val);
+void CScnVirtualLight::addAmb2C(const ml::CCol4& arg, f32 val) {
+    scnVlCreateAmb(this, &res_2C, arg, val);
 }
 
-void scnVlMakeDir2C(CScnVirtualLightData* lightData, const ml::CCol4& arg,
-                   const ml::CVec3* val, f32 value) {
-    scnVlDirFromVec(lightData, (u8*)&lightData->value2C, arg, val, value);
+void CScnVirtualLight::addDir2C(const ml::CCol4& arg, const ml::CVec3* val, f32 value) {
+    scnVlDirFromVec(this, &res_2C, arg, val, value);
 }
 
-void scnVlMakeAmb6C(CScnVirtualLightData* lightData, const ml::CCol4& arg, f32 val) {
-    scnVlCreateAmb(lightData, &lightData->_6C[0], arg, val);
+void CScnVirtualLight::addAmb6C(const ml::CCol4& arg, f32 val) {
+    scnVlCreateAmb(this, &res_6C, arg, val);
 }
 
-// Retail scnVlInitLights2: richer sibling of scnVlInitLights - five directional
+// Retail CScnVirtualLight::initLights2: richer sibling of CScnVirtualLight::initLights - five directional
 // slots built from (vec3 direction via writeVec3f, vec3 copy via
 // scaleVec3f, vec4 color via ml::CCol4) before the shared
-// sVlBlendVec vec4 feeds scnVlMakeAmb4C/DE0/DFC, plus the same blend
+// sVlBlendVec vec4 feeds CScnVirtualLight::addAmb4C/DE0/DFC, plus the same blend
 // seed tail.
-void scnVlInitLights2(CScnVirtualLight* lightMgr) {
+void CScnVirtualLight::initLights2() {
     ml::CVec3 v_e4;
     ml::CVec3 v_d8;
     ml::CVec3 v_bc;
@@ -346,50 +336,48 @@ void scnVlInitLights2(CScnVirtualLight* lightMgr) {
     ml::CVec3 v_18;
     // The four main directional slots share one colour.
     ml::CCol4 dirColor(0.25f, 0.25f, 0.25f, 1.0f);
-    // No named local for the B60C result feeding scnVlMakeDir2C: as a nested
+    // No named local for the B60C result feeding CScnVirtualLight::addDir2C: as a nested
     // call temp it gets its own callee-saved register (r31), leaving r30 for
     // the sVlBlendVec address constant, matching retail.
 
-    scnVlResetMgr(lightMgr, 0);
-    scnVlMakeAmb0C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+    reset(0);
+    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
     scaleVec3f(&v_e4, writeVec3f(&v_d8, -0.578272f, 0.575502f,
                                         -0.578272f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr, dirColor, &v_e4, 1.0f);
+    addDir0C(dirColor, &v_e4, 1.0f);
     scaleVec3f(&v_bc, writeVec3f(&v_b0, 0.577489f, 0.577074f,
                                         0.577489f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr, dirColor, &v_bc, 1.0f);
+    addDir0C(dirColor, &v_bc, 1.0f);
     scaleVec3f(&v_94, writeVec3f(&v_88, -0.56259f, 0.556509f,
                                         0.611383f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr, dirColor, &v_94, 1.0f);
+    addDir0C(dirColor, &v_94, 1.0f);
     scaleVec3f(&v_6c, writeVec3f(&v_60, 0.554256f, 0.578181f,
                                         -0.598755f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr, dirColor, &v_6c, 1.0f);
+    addDir0C(dirColor, &v_6c, 1.0f);
     // The fifth directional slot uses its own colour.
     ml::CCol4 fifthColor(0.1f, 0.1f, 0.1f, 1.0f);
     scaleVec3f(&v_44, writeVec3f(&v_38, 0.001649f, -0.8954f,
                                         0.445259f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)lightMgr, fifthColor, &v_44, 1.0f);
-    scnVlMakeAmb4C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
-    scnVlMakeAmb2C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
-    scnVlMakeDir2C((CScnVirtualLightData*)lightMgr,
-                  ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+    addDir0C(fifthColor, &v_44, 1.0f);
+    addAmb4C(sVlBlendVec, 1.0f);
+    addAmb2C(sVlBlendVec, 1.0f);
+    addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
                             0.29411765933036804f, 1.0f),
                   writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
                   1.0f);
     // Fresh address expression for the tail call keeps the label web short.
-    scnVlMakeAmb6C((CScnVirtualLightData*)lightMgr, sVlBlendVec, 1.0f);
+    addAmb6C(sVlBlendVec, 1.0f);
     ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&lightMgr->field_0xAC, (const u32*)&v_8);
-    d = copyWord4((u32*)&lightMgr->field_0x9C, d);
-    copyWord4((u32*)&lightMgr->field_0x8C, d);
-    lightMgr->field_0xBC = 0.0f;
+    u32* d = copyWord4((u32*)&field_0xAC, (const u32*)&v_8);
+    d = copyWord4((u32*)&field_0x9C, d);
+    copyWord4((u32*)&field_0x8C, d);
+    field_0xBC = 0.0f;
 }
 
 // Retail scnVlSetIntens: store `val` into the light's +0x14 field. The bl from
@@ -480,29 +468,29 @@ CScnVirtualLightNode* scnVlFindFree(CScnVirtualLightReslist* list) {
 // new light. Sibling of scnVlCreateAmb (amb variant); the if/else phi shape
 // pins the store to the merge point like retail. The bl from
 // scnVlDirFromVec out-of-line (retail calls it).
-CVirtualLightDir* scnVlCreateDir(CScnVirtualLightData* lightData, u8* field, const ml::CCol4& data,
-                   f32 val1, f32 val2, f32 val3) {
+CVirtualLightDir* CScnVirtualLight::createDir(CScnVirtualLightReslist* list, const ml::CCol4& data,
+                                             f32 val1, f32 val2, f32 val3) {
     CVirtualLightDir* ptr;
-    ptr = new (lightData->value08) CVirtualLightDir;
-    scnVlInsertItem((CScnVirtualLightData*)field, (u32)&ptr);
+    ptr = new (value08) CVirtualLightDir;
+    scnVlInsertItem((CScnVirtualLightData*)list, (u32)&ptr);
     copyWord4Offset((u32*)ptr, (const u32*)&data);
     scnVlSetIntens((CScnVirtualLightData*)ptr, val1);
     VirtLight_SetPair(ptr, val2, val3);
     return ptr;
 }
 
-// Sibling of scnVlApplyDir6C over the +0x4C reslist: applies `value`/`src` to
+// Sibling of CScnVirtualLight::applyDir6C over the +0x4C reslist: applies `value`/`src` to
 // every armed dir light, then stores the scaled vec4 into the +0x8C blend
 // target and copies that into the +0xAC blend-current field.
-extern "C" void scnVlApplyDir4C(CScnVirtualLight* lightMgr, const ml::CVec4* src, f32 value) {
+void CScnVirtualLight::applyDir4C(const ml::CVec4* src, f32 value) {
     ml::CVec4 v18;                  // sp+0x18
     CScnVirtualLightNode* it;       // sp+0x14
     CScnVirtualLightNode* itTmp;    // sp+0x10
     CScnVirtualLightNode* end;      // sp+0xC
     CScnVirtualLightNode* endTmp;   // sp+0x8
-    scnVlLoadValue((CScnVirtualLightData*)&itTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
+    scnVlLoadValue((CScnVirtualLightData*)&itTmp, (CScnVirtualLightValueSrc*)&res_4C);
     scnVlCopyInt((int*)&it, (int*)&itTmp);
-    while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_4C),
+    while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_4C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
         if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
             copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
@@ -511,8 +499,8 @@ extern "C" void scnVlApplyDir4C(CScnVirtualLight* lightMgr, const ml::CVec4* src
         scnVlIterNext((u32*)&it);
     }
     Env_ScaleVec4(&v18, src, value);
-    copyWord4((u32*)&lightMgr->field_0x8C, (const u32*)&v18);
-    copyWord4((u32*)&lightMgr->field_0xAC, (const u32*)&lightMgr->field_0x8C);
+    copyWord4((u32*)&field_0x8C, (const u32*)&v18);
+    copyWord4((u32*)&field_0xAC, (const u32*)&field_0x8C);
 }
 
 s32 scnVlGetType(CScnVirtualLightData* lightData) { return lightData->value2C; }
@@ -537,15 +525,15 @@ s32 scnVlIterNe(const u32* a, const u32* b) {
 // iteration (scnVlCopyValue + copy), advance scnVlIterNext, deref scnVlIterItem.
 // The item is re-dereferenced at every use (retail calls scnVlIterItem three
 // times; MWCC cannot CSE the call across the other calls).
-void scnVlApplyDir6C(CScnVirtualLight* lightMgr, const ml::CVec4* src, f32 value) {
+void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
     ml::CVec4 v18;                  // sp+0x18
     CScnVirtualLightNode* it;       // sp+0x14
     CScnVirtualLightNode* itTmp;    // sp+0x10
     CScnVirtualLightNode* end;      // sp+0xC
     CScnVirtualLightNode* endTmp;   // sp+0x8
-    scnVlLoadValue((CScnVirtualLightData*)&itTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
+    scnVlLoadValue((CScnVirtualLightData*)&itTmp, (CScnVirtualLightValueSrc*)&res_6C);
     scnVlCopyInt((int*)&it, (int*)&itTmp);
-    while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&lightMgr->res_6C),
+    while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_6C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
         if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
             copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
@@ -554,18 +542,18 @@ void scnVlApplyDir6C(CScnVirtualLight* lightMgr, const ml::CVec4* src, f32 value
         scnVlIterNext((u32*)&it);
     }
     Env_ScaleVec4(&v18, src, value);
-    copyWord4((u32*)&lightMgr->field_0x9C, (const u32*)&v18);
+    copyWord4((u32*)&field_0x9C, (const u32*)&v18);
 }
 
-// Retail scnVlPushFrame: per-frame environment push. When the pool's flag bit
+// Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
 // is set, forwards (sub, env) to scnLgtDispatchEnv. Otherwise re-selects each of
 // the four light slots (selectLightSlot) and re-dispatches every node of the
-// reslists into the env (scnVlDispatchNode); then - when the manager is armed
+// reslists into the env (CScnVirtualLight::dispatchNode); then - when the manager is armed
 // (valueCC) - walks the 128-slot light pool and copies nearby lights into the
 // env's per-slot CLight banks (mSlotPtrs/mSlotCounts/mSlotFields). The local
 // declaration order mirrors the retail stack layout (slot banks at sp+0x68..
 // sp+0x38, then the four reslist-walk value/copy/end triples descending).
-extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
+void CScnVirtualLight::pushFrame(CLightEnv* env) {
     u32 slotFields[4];   // env mSlotFields (sp+0x68)
     u32 slotCounts[4];   // env mSlotCounts (sp+0x58)
     u32 slotPtrs[4];     // env mSlotPtrs (sp+0x48)
@@ -578,47 +566,47 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
     // AA74 is the 0.9f literal at its single use site
     f32 range;           // light range returned by scnVlGetRange
 
-    if (checkBitFlag(getSubField7C(lightMgr->mScene)) != 0) {
-        getSubField7C(lightMgr->mScene)->dispatchEnv(env);
+    if (checkBitFlag(getSubField7C(mScene)) != 0) {
+        getSubField7C(mScene)->dispatchEnv(env);
     } else {
         selectLightSlot(env, 0);
-        scnVlLoadValue((CScnVirtualLightData*)&v34, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
-        while ((scnVlCopyValue(&v20, &lightMgr->res_0C), scnVlWordsNe(&v34, &v20)) != 0) {
-            scnVlDispatchNode(lightMgr, env,
+        scnVlLoadValue((CScnVirtualLightData*)&v34, (CScnVirtualLightValueSrc*)&res_0C);
+        while ((scnVlCopyValue(&v20, &res_0C), scnVlWordsNe(&v34, &v20)) != 0) {
+            dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v24, (int*)&v34));
             scnVlAdvance(&v34);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 1);
-        scnVlLoadValue((CScnVirtualLightData*)&v30, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
-        while ((scnVlCopyValue(&v18, &lightMgr->res_4C), scnVlWordsNe(&v30, &v18)) != 0) {
-            scnVlDispatchNode(lightMgr, env,
+        scnVlLoadValue((CScnVirtualLightData*)&v30, (CScnVirtualLightValueSrc*)&res_4C);
+        while ((scnVlCopyValue(&v18, &res_4C), scnVlWordsNe(&v30, &v18)) != 0) {
+            dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v1c, (int*)&v30));
             scnVlAdvance(&v30);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 2);
-        scnVlLoadValue((CScnVirtualLightData*)&v2c, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
-        while ((scnVlCopyValue(&v10, &lightMgr->res_2C), scnVlWordsNe(&v2c, &v10)) != 0) {
-            scnVlDispatchNode(lightMgr, env,
+        scnVlLoadValue((CScnVirtualLightData*)&v2c, (CScnVirtualLightValueSrc*)&res_2C);
+        while ((scnVlCopyValue(&v10, &res_2C), scnVlWordsNe(&v2c, &v10)) != 0) {
+            dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v14, (int*)&v2c));
             scnVlAdvance(&v2c);
         }
         resetLightSlotIndex(env);
         selectLightSlot(env, 3);
-        scnVlLoadValue((CScnVirtualLightData*)&v28, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
-        while ((scnVlCopyValue(&v8, &lightMgr->res_6C), scnVlWordsNe(&v28, &v8)) != 0) {
-            scnVlDispatchNode(lightMgr, env,
+        scnVlLoadValue((CScnVirtualLightData*)&v28, (CScnVirtualLightValueSrc*)&res_6C);
+        while ((scnVlCopyValue(&v8, &res_6C), scnVlWordsNe(&v28, &v8)) != 0) {
+            dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&vc, (int*)&v28));
             scnVlAdvance(&v28);
         }
         resetLightSlotIndex(env);
     }
-    if (lightMgr->valueCC != 0) {
+    if (valueCC != 0) {
         u32* p58;
         u32* p68;
         u32* p48;
-        u32 cam = scnVlGetCamId((CScnCameraMan*)scnVlGetVal68((CScnVirtualLightData*)lightMgr->mScene));
+        u32 cam = scnVlGetCamId((CScnCameraMan*)scnVlGetVal68((CScnVirtualLightData*)mScene));
         slotFields[0] = scnVlGetSlotFld(env, 0);
         slotFields[1] = scnVlGetSlotFld(env, 1);
         slotFields[2] = scnVlGetSlotFld(env, 2);
@@ -635,26 +623,26 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
         // AA74 literal is used directly at its single use site
         int j = 0;
         for (;;) {
-            if (lightMgr->mExtraAlloc[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)lightMgr->mExtraAlloc[j]) != 0) {
+            if (mExtraAlloc[j] != 0) {
+                if (scnVlTestArmed((CScnVirtualLightData*)mExtraAlloc[j]) != 0) {
                     p58 = &slotCounts[0];
                     p68 = &slotFields[0];
                     p48 = &slotPtrs[0];
                     for (int i = 0; i < 4; i++) {
                         if ((s32)*p68 < (s32)*p58) {
-                            if (scnVlTestFlags((CScnVirtualLightData*)lightMgr->mExtraAlloc[j],
+                            if (scnVlTestFlags((CScnVirtualLightData*)mExtraAlloc[j],
                                               1u << i) != 0) {
                                 noopAnimVec3(&v38);
                                 Vec* camPos =
                                     scnVlGetOff10C((void*)cam);
                                 scnVlVecSub((Vec*)scnVlGetPad04(
-                                                  (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]),
+                                                  (CScnVirtualLightData*)mExtraAlloc[j]),
                                               (Vec*)&v38, camPos);
                                 f32 dist2 = cfCam_vecLenSq(&v38);
-                                range = scnVlGetRange((CScnVirtualLightData*)lightMgr->mExtraAlloc[j]);
+                                range = scnVlGetRange((CScnVirtualLightData*)mExtraAlloc[j]);
                                 if (range * range >= dist2) {
                                     ((CLight*)(*p48 + *p68 * 64))->copy(
-                                        (const CLight*)lightMgr->mExtraAlloc[j]);
+                                        (const CLight*)mExtraAlloc[j]);
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
                                         ((CLight*)(*p48 + *p68 * 64))->scaleColor(
@@ -674,7 +662,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
                     }
                 }
                 slotCount++;
-                if (slotCount >= (int)lightMgr->valueCC) break;
+                if (slotCount >= (int)valueCC) break;
             }
             j++;
             if (j >= 0x80) break;
@@ -686,8 +674,8 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
     }
 }
 
-// Item-destroy helper family used by scnVlPushFrame / scnVlUpdate. The retail
-// `bl` at the scnVlPushFrame call sites stays out-of-line (-inline noauto; the
+// Item-destroy helper family used by CScnVirtualLight::pushFrame / CScnVirtualLight::update. The retail
+// `bl` at the CScnVirtualLight::pushFrame call sites stays out-of-line (-inline noauto; the
 // trivial load bodies would otherwise be inlined, dropping the retail call
 // relocs).
 int scnVlGetCamId(CScnCameraMan* cam) {
@@ -739,33 +727,32 @@ float scnVlGetRange(CScnVirtualLightData* lightData) { return lightData->value3C
 
 void scnVlSetSlotFld(void* env, u32 val, u32 idx) { *(u32*)((u8*)env + idx*4 + 0x1160) = val; }
 
-// Retail scnVlUpdate: per-frame virtual-light update. Applies the pooled
+// Retail CScnVirtualLight::update: per-frame virtual-light update. Applies the pooled
 // light data (`data`) with the given position/fade inputs, then - when the
 // pool's flag is clear - pushes the environment's slots into the scene data
 // (exportSlotLights). Finally walks the 128 light-handle slots (mExtraAlloc):
 // every armed slot within range of `vec` gets a CLight record from the
 // data's light array (0x40 stride, at most 8), with distance-based intensity
 // falloff toward AA74 * range.
-void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
-                              const ml::CVec3* vec, int mode, f32 f1) {
+void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 f1) {
     ml::CCol4 v18;
     ml::CVec3 v8;
-    u32 enabled = scnVlGetEnabled((CScnVirtualLightData*)lightMgr);
+    u32 enabled = getEnabled();
     CLight* dst;
-    data->updateShape(vec, mode, enabled, f1 + scnVlGetFade((CScnVirtualLightData*)lightMgr));
-    if (checkBitFlag(getSubField7C(lightMgr->mScene)) != 0) {
-        scnLgtGatherLights(getSubField7C(lightMgr->mScene), data, (void*)vec, f1);
+    data->updateShape(vec, mode, enabled, f1 + getFade());
+    if (checkBitFlag(getSubField7C(mScene)) != 0) {
+        scnLgtGatherLights(getSubField7C(mScene), data, (void*)vec, f1);
     } else {
         scnVlInitVec4(&v18);
         CScnVirtualLightData* p = (CScnVirtualLightData*)scnVlPtrVal14(
-            (CScnVirtualLightData*)scnVlGetHandle((CScnVirtualLightData*)scnVlGetVal64((CScnVirtualLightData*)lightMgr->mScene)));
+            (CScnVirtualLightData*)scnVlGetHandle((CScnVirtualLightData*)scnVlGetVal64((CScnVirtualLightData*)mScene)));
         if (scnVlTestBit0((CScnVirtualLightData*)data) != 0) {
             exportSlotLights((CLightEnv*)p, data, 3);
         } else {
             exportSlotLights((CLightEnv*)p, data, 0);
         }
     }
-    if (lightMgr->valueCC != 0) {
+    if (valueCC != 0) {
         // Declaration order drives callee-saved coloring (first -> highest):
         // retail colors dst>step>count>i>j descending.
         int step;
@@ -787,20 +774,20 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
         i = 0;
         j = 0;
         while (true) {
-            if (lightMgr->mExtraAlloc[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)lightMgr->mExtraAlloc[j]) != 0 &&
-                    scnVlTestFlags((CScnVirtualLightData*)lightMgr->mExtraAlloc[j],
+            if (mExtraAlloc[j] != 0) {
+                if (scnVlTestArmed((CScnVirtualLightData*)mExtraAlloc[j]) != 0 &&
+                    scnVlTestFlags((CScnVirtualLightData*)mExtraAlloc[j],
                                   (u32)step) != 0 &&
                     count < 8) {
                     noopAnimVec3(&v8);
                     scnVlVecSub((Vec*)scnVlGetPad04(
-                                      (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]),
+                                      (CScnVirtualLightData*)mExtraAlloc[j]),
                                   (Vec*)&v8, (const Vec*)vec);
                     f32 dist2 = cfCam_vecLenSq(&v8);
                     f32 range = f1 + scnVlGetRange(
-                                         (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]);
+                                         (CScnVirtualLightData*)mExtraAlloc[j]);
                     if (range * range >= dist2) {
-                        dst->copy((const CLight*)lightMgr->mExtraAlloc[j]);
+                        dst->copy((const CLight*)mExtraAlloc[j]);
                         f32 scaled = f31v * range;
                         if (scaled * scaled < dist2) {
                             dst->scaleColor((range - safeFSqrt(dist2)) /
@@ -813,7 +800,7 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
                     }
                 }
                 i++;
-                if (i >= (int)lightMgr->valueCC) break;
+                if (i >= (int)valueCC) break;
             }
             j++;
             if (j >= 0x80) break;
@@ -822,10 +809,10 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
     data->updateColor();
 }
 
-float scnVlGetFade(CScnVirtualLightData* lightData) { return lightData->valueD4; }
+float CScnVirtualLight::getFade() { return valueD4; }
 
-u32 scnVlGetEnabled(CScnVirtualLightData* lightData) {
-    return lightData->enabled;
+u32 CScnVirtualLight::getEnabled() {
+    return enabled;
 }
 
 f32* scnVlPtrVal14(CScnVirtualLightData* lightData) { return &lightData->value14; }
@@ -842,7 +829,7 @@ u32 scnVlGetCount(CScnVirtualLightData* lightData) { return lightData->value480;
 
 CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; return &slots[idx]; }
 
-// Retail scnVlDispatchNode: dispatch a light-environment slot setup on the type
+// Retail CScnVirtualLight::dispatchNode: dispatch a light-environment slot setup on the type
 // of the light object at *scnVlNodeItem(node) (+0x2C). The light's position
 // comes from CVirtualLightObj::getColor (ml::CCol4 by value); each type arms the
 // slot's next light through the matching CVirtualLightObj.cpp helper:
@@ -852,8 +839,7 @@ CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; r
 // (retail keeps r3 untouched). The dispatch is an if/else-if compare chain in
 // retail (not a jump-table switch), and each case re-fetches the object via
 // scnVlNodeItem like retail (the call result is never cached).
-void scnVlDispatchNode(void* unused, CLightEnv* env,
-                              CScnVirtualLightNode* node) {
+void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) {
     ml::CCol4 v38;   // sp+0x38 (case 1 color)
     ml::CCol4 v28;   // sp+0x28 (case 2 color)
     ml::CCol4 v18;   // sp+0x18 (case 3 color)
@@ -952,42 +938,42 @@ extern "C" void scnVlFreeSlot(CScnVirtualLightPool* pool, CScnVirtualLightPoolSl
 // Advance the light blend: bump the +0xBC factor toward a clamp (add+upper
 // bound when `flag` is set, subtract+lower bound otherwise), then blend the
 // two position vec4s (+0x9C scaled by t, +0x8C scaled by 1-t) into +0xAC
-// (retail scnVlBlendStep).
-extern "C" void scnVlBlendStep(CScnVirtualLightData* lightData, int flag) {
+// (retail CScnVirtualLight::blendStep).
+void CScnVirtualLight::blendStep(int flag) {
     if (flag != 0) {
         // Declaration order fixes fpr assignment (lim=f0, step=f1,
         // cur=f2); initializing cur before step puts the member load first
         // in the instruction stream, as retail.
         f32 lim = 1.0f;
         f32 step;
-        f32 cur = lightData->field_0xBC;
+        f32 cur = field_0xBC;
         step = 0.04f;
         f32 v = cur + step;
-        lightData->field_0xBC = v;
+        field_0xBC = v;
         if (v > lim) {
-            lightData->field_0xBC = lim;
+            field_0xBC = lim;
         }
     } else {
         f32 lim = 0.0f;
         f32 step;
-        f32 cur = lightData->field_0xBC;
+        f32 cur = field_0xBC;
         step = 0.04f;
         f32 v = cur - step;
-        lightData->field_0xBC = v;
+        field_0xBC = v;
         if (v < lim) {
-            lightData->field_0xBC = lim;
+            field_0xBC = lim;
         }
     }
     ml::CVec4 v18;
     ml::CVec4 v8;
-    Env_ScaleVec4(&v18, (const ml::CVec4*)&lightData->field_0x9C, lightData->field_0xBC);
-    copyWord4((u32*)&lightData->field_0xAC, (const u32*)&v18);
-    Env_ScaleVec4(&v8, (const ml::CVec4*)&lightData->field_0x8C, 1.0f - lightData->field_0xBC);
-    scnVlVec4Add((f32*)&lightData->field_0xAC, (const f32*)&v8);
+    Env_ScaleVec4(&v18, (const ml::CVec4*)&field_0x9C, field_0xBC);
+    copyWord4((u32*)&field_0xAC, (const u32*)&v18);
+    Env_ScaleVec4(&v8, (const ml::CVec4*)&field_0x8C, 1.0f - field_0xBC);
+    scnVlVec4Add((f32*)&field_0xAC, (const f32*)&v8);
 }
 
 // Retail scnVlVec4Add: vec4 += (a[i] += b[i]). The bl from
-// scnVlBlendStep out-of-line (retail calls it; the trivial body would otherwise
+// CScnVirtualLight::blendStep out-of-line (retail calls it; the trivial body would otherwise
 // be inlined, dropping the call-site reloc).
 void scnVlVec4Add(f32* a, const f32* b) {
     a[0] += b[0];
@@ -1029,7 +1015,7 @@ void CScnVirtualLightReslist::VlAllocNodes(u32 handle, int capacity) {
     }
     this->mCapacity = capacity;
 }
-// Retail scnVlResetMgr: scene-light reset. arg == 0 destroys every light
+// Retail CScnVirtualLight::reset: scene-light reset. arg == 0 destroys every light
 // object held by the four reslists (virtual deleting-dtor dispatch at vtable
 // +0x8), clears each ring, zeroes the pool bound count and the 128-slot
 // handle array. arg != 0 instead removes the single node whose item equals
@@ -1037,7 +1023,7 @@ void CScnVirtualLightReslist::VlAllocNodes(u32 handle, int capacity) {
 // scnVlUnlinkNode. Frame slots mirror retail (first-declared -> higher
 // offset); the destroy sequence re-calls scnVlNodeItem at every step like
 // retail (the call result is never cached).
-void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
+void CScnVirtualLight::reset(int arg) {
     u32 it0;     // 0x88
     u32 it1;     // 0x84
     u32 it2;     // 0x80
@@ -1073,111 +1059,111 @@ void scnVlResetMgr(CScnVirtualLight* lightMgr, int arg) {
 
     if (arg == 0) {
         // ---- clear walk: res_0C ----
-        scnVlLoadValue((CScnVirtualLightData*)&it0, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
-        while ((scnVlCopyValue(&e0, &lightMgr->res_0C), scnVlWordsNe(&it0, &e0)) != 0) {
+        scnVlLoadValue((CScnVirtualLightData*)&it0, (CScnVirtualLightValueSrc*)&res_0C);
+        while ((scnVlCopyValue(&e0, &res_0C), scnVlWordsNe(&it0, &e0)) != 0) {
             if (*(u32*)scnVlNodeItem(&it0) != 0) {
                 delete *scnVlNodeItem(&it0);
                 *(u32*)scnVlNodeItem(&it0) = 0;
             }
             scnVlAdvance(&it0);
         }
-        scnVlClearThunk(&lightMgr->res_0C);
+        scnVlClearThunk(&res_0C);
         // ---- res_2C ----
-        scnVlLoadValue((CScnVirtualLightData*)&it1, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
-        while ((scnVlCopyValue(&e1, &lightMgr->res_2C), scnVlWordsNe(&it1, &e1)) != 0) {
+        scnVlLoadValue((CScnVirtualLightData*)&it1, (CScnVirtualLightValueSrc*)&res_2C);
+        while ((scnVlCopyValue(&e1, &res_2C), scnVlWordsNe(&it1, &e1)) != 0) {
             if (*(u32*)scnVlNodeItem(&it1) != 0) {
                 delete *scnVlNodeItem(&it1);
                 *(u32*)scnVlNodeItem(&it1) = 0;
             }
             scnVlAdvance(&it1);
         }
-        scnVlClearThunk(&lightMgr->res_2C);
+        scnVlClearThunk(&res_2C);
         // ---- res_4C ----
-        scnVlLoadValue((CScnVirtualLightData*)&it2, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
-        while ((scnVlCopyValue(&e2, &lightMgr->res_4C), scnVlWordsNe(&it2, &e2)) != 0) {
+        scnVlLoadValue((CScnVirtualLightData*)&it2, (CScnVirtualLightValueSrc*)&res_4C);
+        while ((scnVlCopyValue(&e2, &res_4C), scnVlWordsNe(&it2, &e2)) != 0) {
             if (*(u32*)scnVlNodeItem(&it2) != 0) {
                 delete *scnVlNodeItem(&it2);
                 *(u32*)scnVlNodeItem(&it2) = 0;
             }
             scnVlAdvance(&it2);
         }
-        scnVlClearThunk(&lightMgr->res_4C);
+        scnVlClearThunk(&res_4C);
         // ---- res_6C ----
-        scnVlLoadValue((CScnVirtualLightData*)&it3, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
-        while ((scnVlCopyValue(&e3, &lightMgr->res_6C), scnVlWordsNe(&it3, &e3)) != 0) {
+        scnVlLoadValue((CScnVirtualLightData*)&it3, (CScnVirtualLightValueSrc*)&res_6C);
+        while ((scnVlCopyValue(&e3, &res_6C), scnVlWordsNe(&it3, &e3)) != 0) {
             if (*(u32*)scnVlNodeItem(&it3) != 0) {
                 delete *scnVlNodeItem(&it3);
                 *(u32*)scnVlNodeItem(&it3) = 0;
             }
             scnVlAdvance(&it3);
         }
-        scnVlClearThunk(&lightMgr->res_6C);
+        scnVlClearThunk(&res_6C);
 
-        lightMgr->valueCC = 0;
-        memset(lightMgr->mExtraAlloc, 0, 0x200);
+        valueCC = 0;
+        memset(mExtraAlloc, 0, 0x200);
         return;
     }
 
     // ---- arg != 0: remove the single node holding *arg ----
     // res_0C: find writes straight into `found`.
-    scnVlCopyValue(&endA, &lightMgr->res_0C);
-    scnVlLoadValue((CScnVirtualLightData*)&itA, (CScnVirtualLightValueSrc*)&lightMgr->res_0C);
+    scnVlCopyValue(&endA, &res_0C);
+    scnVlLoadValue((CScnVirtualLightData*)&itA, (CScnVirtualLightValueSrc*)&res_0C);
     scnVlFindNode((int*)&found, &itA, &endA, (const u32*)&arg);
-    scnVlCopyValue(&endA2, &lightMgr->res_0C);
+    scnVlCopyValue(&endA2, &res_0C);
     if (scnVlWordsNe(&found, &endA2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
             delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
-        scnVlUnlinkNode((CScnVirtualLightData*)&outA, &lightMgr->res_0C,
+        scnVlUnlinkNode((CScnVirtualLightData*)&outA, &res_0C,
                       (CScnVirtualLightNode**)scnVlCopyWord((int*)&cpA, (int*)&found));
         return;
     }
 
     // res_2C: find result is staged in foundB, then copied into `found`.
-    scnVlCopyValue(&endB, &lightMgr->res_2C);
-    scnVlLoadValue((CScnVirtualLightData*)&itB, (CScnVirtualLightValueSrc*)&lightMgr->res_2C);
+    scnVlCopyValue(&endB, &res_2C);
+    scnVlLoadValue((CScnVirtualLightData*)&itB, (CScnVirtualLightValueSrc*)&res_2C);
     scnVlFindNode((int*)&foundB, &itB, &endB, (const u32*)&arg);
     scnVlStoreWord((int*)&found, (int*)&foundB);
-    scnVlCopyValue(&endB2, &lightMgr->res_2C);
+    scnVlCopyValue(&endB2, &res_2C);
     if (scnVlWordsNe(&found, &endB2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
             delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
-        scnVlUnlinkNode((CScnVirtualLightData*)&outB, &lightMgr->res_2C,
+        scnVlUnlinkNode((CScnVirtualLightData*)&outB, &res_2C,
                       (CScnVirtualLightNode**)scnVlCopyWord((int*)&cpB, (int*)&found));
         return;
     }
 
     // res_4C
-    scnVlCopyValue(&endC, &lightMgr->res_4C);
-    scnVlLoadValue((CScnVirtualLightData*)&itC, (CScnVirtualLightValueSrc*)&lightMgr->res_4C);
+    scnVlCopyValue(&endC, &res_4C);
+    scnVlLoadValue((CScnVirtualLightData*)&itC, (CScnVirtualLightValueSrc*)&res_4C);
     scnVlFindNode((int*)&foundC, &itC, &endC, (const u32*)&arg);
     scnVlStoreWord((int*)&found, (int*)&foundC);
-    scnVlCopyValue(&endC2, &lightMgr->res_4C);
+    scnVlCopyValue(&endC2, &res_4C);
     if (scnVlWordsNe(&found, &endC2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
             delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
-        scnVlUnlinkNode((CScnVirtualLightData*)&outC, &lightMgr->res_4C,
+        scnVlUnlinkNode((CScnVirtualLightData*)&outC, &res_4C,
                       (CScnVirtualLightNode**)scnVlCopyWord((int*)&cpC, (int*)&found));
         return;
     }
 
     // res_6C
-    scnVlCopyValue(&endD, &lightMgr->res_6C);
-    scnVlLoadValue((CScnVirtualLightData*)&itD, (CScnVirtualLightValueSrc*)&lightMgr->res_6C);
+    scnVlCopyValue(&endD, &res_6C);
+    scnVlLoadValue((CScnVirtualLightData*)&itD, (CScnVirtualLightValueSrc*)&res_6C);
     scnVlFindNode((int*)&foundD, &itD, &endD, (const u32*)&arg);
     scnVlStoreWord((int*)&found, (int*)&foundD);
-    scnVlCopyValue(&endD2, &lightMgr->res_6C);
+    scnVlCopyValue(&endD2, &res_6C);
     if (scnVlWordsNe(&found, &endD2) != 0) {
         if (*(u32*)scnVlNodeItem(&found) != 0) {
             delete *scnVlNodeItem(&found);
             *(u32*)scnVlNodeItem(&found) = 0;
         }
-        scnVlUnlinkNode((CScnVirtualLightData*)&outD, &lightMgr->res_6C,
+        scnVlUnlinkNode((CScnVirtualLightData*)&outD, &res_6C,
                       (CScnVirtualLightNode**)scnVlCopyWord((int*)&cpD, (int*)&found));
         return;
     }

@@ -14,13 +14,3 @@ extern "C" void* __register_global_object(void* object, void* destructor, void* 
 struct ScnRmObj;
 void* __dt__804BD8E8(ScnRmObj* obj, s32 flags);
 
-// The global sColiMoverState is the collision mover state (defined in
-// code_804BC9EC.cpp).
-extern "C" {
-CColiMoverState* Coli_GetOutMatrix_80A4(CColiMoverState* self, int index);
-void Coli_ClearOutFlag_8078(CColiMoverState* self, int index);
-void getMoverEntry(CColiMoverState* self);
-
-void setSeenBitTbl(CColiMoverState*);
-}
-void clrSeenBitTbl(int, int);

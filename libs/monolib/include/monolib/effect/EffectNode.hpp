@@ -2,6 +2,7 @@
 
 #include <types.h>
 
+struct Vec;
 struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
 
 // Effect node chain head / node record used by the effect system. The first
@@ -24,6 +25,16 @@ struct EffectNode {
     EffectNode* EffFxFetchHeadNode();
     void EffFxProcessNodeChain();
     void EffFxAppendChainNode(const EffSrc3* src);
+    void EffFxUnlinkChainNode();
+
+    // Render-dispatch targets per render type (code_804CC2B8).
+    void EffFxRenderType8Trail(void* arg);
+    void EffFxRenderTypeCWalk(void* res);
+    void EffFxRenderType5Walk(void* res);
+    void EffFxRenderType6Walk(void* res);
+    void EffFxRenderType4Walk(void* res);
+    void EffFxRenderType7Walk(void* res);
+    s32 EffFxProjectWorldToScreen(Vec* outA, Vec* outB);
 };
 
 // Target 5 initializer layout: 0x18 is written as a raw int here, though other

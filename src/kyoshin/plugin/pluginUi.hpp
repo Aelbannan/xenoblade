@@ -61,9 +61,6 @@ void CtrlRemote_SetSharedBit(u32 index, u32 value);
 int CUICfManager_isUIBusy();
 // Character-table row count (setLastTalkNpc).
 u32 Bdat_GetMaxRow_B1EC(void* tbl);
-// Retail keeps two file-local winTalk commands (this TU and ocUnit) under the
-// same flat name; both stay C until the pair is split by address.
-int winTalk(VMThread* pThread);
 }
 
 // VM plugin commands (registered through pluginCommandTable).

@@ -14,6 +14,8 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 
+struct CTagProcessor;
+
 class CFileHandle;
 class CScn;
 class CBattleManagerView;
@@ -47,7 +49,7 @@ public:
     CScn* mScene;              // 0x8C owning scene (ctor param)
     /* 0x90 */ u8 mState;    // Move() state machine
     u8 _91[3];                 // 0x91-0x93
-    nw4r::ut::WideTagProcessor* mpTagProcessor;  // 0x94 name-guess: installed on txt_sysmes01 via SetTagProcessor
+    CTagProcessor* mpTagProcessor;               // 0x94 name-guess: installed on txt_sysmes01 via SetTagProcessor
     nw4r::lyt::ArcResourceAccessor* mpAccessor;  // 0x98
     /* 0x9c */ nw4r::lyt::Layout* mpLayout;
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;

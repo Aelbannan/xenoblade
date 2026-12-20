@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
@@ -133,8 +134,6 @@ namespace cf { class CObjectState; struct CBattleStateEntry; }
 
 // Imports used by CAIAction.cpp
 long testActorStatus(void* p, void* out, u32 arg);
-extern "C" int canAIUseArts(void* param, void* actor, int flags);
-extern "C" void* lookupArtsParamById(void* artsSet, int idx);
 int isPcEffectSlotActive(int idx);
 u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -145,9 +144,6 @@ int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp defin
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
 cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
 bool isBattleStatusKind1(int value);
-int ArtsGateClear(void* param, void* actor, int flags);
-extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
-extern "C" cf::CAttackParam* getAtkParam(void* artsSet, int idx);
 // BDAT select table + global bdat root (data imports).
 extern u8 lbl_eu_80501968[];
 

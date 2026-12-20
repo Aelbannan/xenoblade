@@ -891,7 +891,7 @@ void clpFreeAllRes(CCollepedia* this_) {
 
     // Free heap object at +0x4C via its virtual deleting dtor
     if (this_->field_4C != 0) {
-        delete (CTagProcessor*)this_->field_4C;
+        delete this_->field_4C;
         this_->field_4C = 0;
     }
 
@@ -1589,7 +1589,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mtl::MemManager::setMemInitFlag(false);
 
         CTagProcessor* tagMem = new (CLibLayout::getAllocHandle()) CTagProcessor();
-        field_4C = (u32)tagMem;
+        field_4C = tagMem;
 
         field_30 = CLibLayout::createArcResourceAccessor();
         field_30->Attach(fileData, "arc");

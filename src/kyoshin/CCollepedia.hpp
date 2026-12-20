@@ -17,6 +17,8 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 
+struct CTagProcessor;
+
 namespace nw4r {
 namespace lyt {
     class Layout;
@@ -152,7 +154,7 @@ struct CCollepedia : public IWorkEvent {
     /* 0x44 */ nw4r::lyt::AnimTransform* field_44; // AnimTransform* at 0x44
     /* 0x48 */ u8 field_48;
     /* 0x49 */ u8 field_49;
-    /* 0x4C */ u32 field_4C;
+    /* 0x4C */ CTagProcessor* field_4C;
     /* 0x50 */ u8 field_50;
     /* 0x51 */ u8 field_51;
     /* 0x54 */ CCur07 mCur07;

@@ -304,7 +304,7 @@ void cf::CHelpManager::fireArtsLearnedHint() {
     }
 }
 
-extern "C" void dispatchScenarioHelp(cf::CHelpManager* manager) {
+void dispatchScenarioHelp(cf::CHelpManager* manager) {
     if (manager->mField10 == 3) {
         // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
         bool isActive = CtrlRemote_TouchBitByArg(sHelp04.mOwner) != 0;
@@ -324,7 +324,7 @@ extern "C" void dispatchScenarioHelp(cf::CHelpManager* manager) {
     }
 }
 
-extern "C" void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj) {
+void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj) {
     // During battle: record whether the actor list is non-empty.
     if (obj->field_0x6C & 0x10000) {
         // During battle: record whether the actor list (mActorList3) is

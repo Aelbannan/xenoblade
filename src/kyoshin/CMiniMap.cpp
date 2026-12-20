@@ -129,7 +129,6 @@ u32 Bdat_GetMaxRow_B1EC(void*);
 
 
 
-void CollObjScaledVecSum(ml::CVec3* out, void* obj);
 
 // (memberized: MiniMapFillMarkerEntry -> CMiniMapGimmickData::FillMarkerEntry; declaration moved into class CMiniMapGimmickData)
 
@@ -1355,7 +1354,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     {
                         f32 radius = 36.0f * self->m20;
                         ml::CVec3 pos;
-                        CollObjScaledVecSum(&pos, o);
+                        CollObjScaledVecSum(&pos, static_cast<cf::CfObjectColl*>(o));
                         ml::CVec3* selfPos =
                             obj->CfObject_getPosVector();
                         ml::CVec3 diff = *selfPos - pos;

@@ -7,7 +7,6 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp" // MapFx_ResolveOwner owner declaration
 #include "kyoshin/menu/CMenuZeal.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index);
 u32 CfRes_getHeapHandle();
 
 // Player-object state/event probe (retail unmangled C-ABI name; arg1 is the
@@ -316,4 +315,4 @@ struct CtrlRemoteEaView {
     u8 _00[0x824];
     u32 mField824;                // 0x824
 };
-
+u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index);

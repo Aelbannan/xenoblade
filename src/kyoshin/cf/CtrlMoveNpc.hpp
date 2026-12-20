@@ -26,4 +26,9 @@ public:
     u32 mStartFrame;        // 0x78 gCfTEventFrameCounter copied in beginNpcMove // name-guess: mStartFrame
 };
 
+// Start a move toward vec (scale / head angle in degrees) and run the per-tick
+// state dispatch.
+void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB);
+int NpcMove_DispatchState(CtrlMoveNpc* ths);
+
 } // namespace cf

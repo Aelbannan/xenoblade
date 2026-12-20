@@ -74,6 +74,7 @@ static PluginFuncData sBtlPluginFuncs[] = {
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/code_801862C0.hpp"
 
 namespace cf {
 // Intrusive ring-list node used by CBattleManager's unit list (sentinel at +0x8).
@@ -95,39 +96,7 @@ struct BtlSlotIdView { u8 _00[4]; u32 slotId4; };
 // cf::CfWalkMoveSub::m08/m10, target getter +0xAC ->
 // cf::CfObject::CfObject_getPosVector.)
 
-// --- C-linkage retail helpers ---
-// (Declarations already provided by included headers: CBattleMan_SetPartyFlagReset,
-// CBattleMan_FetchVisionObj, registerBattleActor and the CfMoveEnumHolder
-// family live in cfsys/CfObjectImplMove.hpp / cf/CfGameManager.hpp;
-// ArtsSelect_GetContainer/ArtsSelect_Lookup/Bdat_GetTable_AA34/Bdat_GetMaxRow_B1EC in
-// kyoshin/code_801862C0.hpp.)
-extern "C" {
-    // Enum list operations
-
-    // List init with filter (isEnd)
-
-    // Camera / selector helpers
-
-
-    // Voice / action helpers
-
-    // PTG / tension helpers
-    void* ArtsSelect_GetContainer();
-    void* ArtsSelect_Lookup(void* mgr, int slot);
-
-
-    // Game state / flags
-
-
-
-    // bdat helpers
-
-    // Shared int->float conversion magic double (0x43300000_80000000), .sdata2.
-    extern double lbl_eu_80667978;
-
-
-
-}
+// ArtsSelect_GetContainer/ArtsSelect_Lookup: canonical decls in kyoshin/code_801862C0.hpp.
 u32 menuPTStateIsActive();
 
 // --- pluginBtl function implementations ---

@@ -3,9 +3,8 @@
 #include <types.h>
 
 // Singleton gimmick container (kyoshin/code_801F3BE0): the object stored in
-// lbl_eu_80664658 and returned by getUnk80664658(), plus the C-linkage Gim*
-// exports that walk it. Every retail export of this unit is an unmangled C
-// name, so they are declared here once with C linkage.
+// lbl_eu_80664658 and returned by getUnk80664658(), plus the Gim* functions
+// that walk it. Each is declared here once.
 
 namespace cf {
 class CActorParam;
@@ -24,8 +23,11 @@ struct CGimmickVec3 {
     f32 z;  // 0x08
 };
 
-// Singleton gimmick container (ctor __ct__801F3BE8, accessor getUnk80664658).
+// Singleton gimmick container (accessor getUnk80664658).
 struct CGimmickGlobal {
+    CGimmickGlobal();
+    ~CGimmickGlobal();
+
     CGimmickEntry* mGimmicks[0x80];  // 0x000 - up to 0x80 gimmick objects
     s32 field_0x200;                 // 0x200 - iteration start index
     s32 field_0x204;                 // 0x204 - iteration end index
@@ -37,10 +39,7 @@ struct CGimmickGlobal {
     f32 field_0x21C;                 // 0x21C - fade value
 };
 
-extern "C" {
 CGimmickGlobal* getUnk80664658();
-CGimmickGlobal* __ct__801F3BE8(CGimmickGlobal* self);
-CGimmickGlobal* __dt__801F3C08(CGimmickGlobal* self, int flags);
 void GimSpawnAll(CGimmickGlobal* self);
 void GimTeardownAll(CGimmickGlobal* self);
 bool GimSpawnObjects(CGimmickGlobal* self);
@@ -61,4 +60,3 @@ void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
 void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
 CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* self, s32 id);
 int GimProbeLockAccept(CGimmickGlobal* self, const ml::CVec3* pos);
-}

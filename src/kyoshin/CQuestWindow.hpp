@@ -82,7 +82,7 @@ public:
     UnkClass_8045F564 mMemRegion;          // 0x78 embedded scratch region
     CFileHandle* mpWindowArcFile;               // 0x88 file handle (readFile)
     CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
-    CQuestWinRes* mpTagProcessor;              // 0x90 CTagProcessor (onQuestFileEvent), deleted by Term
+    CTagProcessor* mpTagProcessor;             // 0x90 CTagProcessor (onQuestFileEvent), deleted by Term
     nw4r::lyt::ArcResourceAccessor* mpArcAccessor; // 0x94 arc accessor (Term release)
     nw4r::lyt::AnimTransform* mAnimA;      // 0x98
     nw4r::lyt::AnimTransform* mAnimB;      // 0x9C

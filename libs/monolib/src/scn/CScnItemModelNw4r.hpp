@@ -401,14 +401,18 @@ public:
     /* 0x17C8 */ CMdlLook* field_0x17C8;             // look-at controller (vfunc6C / vfunc70)
     /* 0x17CC */ CScnItemModelNw4rFrameTbl mFrameTbl; // frame-id table (released by the dtor)
     /* 0x17DC */ CScnItemModelNw4rShadowNode shadowNodes[2];  // 0x17DC..0x181C (shadow nodes, scnImN4SetShadowNd)
+    // Push the act-data transform and scale into the g3d scene object.
+    void pushXform();
+    // Whether `amount` more bytes fit in the 0xC00-byte +0x864 pool.
+    u32 hasPoolSpace(u32 amount);
+    // Material group cull toggle forwarded to mMaterial.
+    void applyMatCull(int show, u32 subIdx);
 };
 
 // Cross-TU C-linkage placeholders (retail symbols are unmangled func_* names
 // until symbol recovery renames them; keep the C linkage to match relocs).
 namespace ml { struct CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
-void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
-extern "C" void setMdlLookAngles(CMdlLook* look, f32 a, f32 b);
 
 // scnImN4CheckMat / scnImN4LinkGrpA cross-TU imports (defined in CMdlMaterial.cpp
 // / CScnItemModel.cpp). extern "C" keeps the retail func_* names verbatim
@@ -422,7 +426,6 @@ extern "C" void setMdlLookAngles(CMdlLook* look, f32 a, f32 b);
 // CMdlLook handle feed (defined in CMdlLook.cpp): (handle, model, frame,
 // param).
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
-void syncMdlLookSlots(CMdlLook* look, u8* unk, u32 frame, u32 param);
 extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
@@ -434,12 +437,6 @@ extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 // Env-light propagation (defined in CScnItemModel.cpp): with a null env,
 // self's own +0x31C env data is pushed to every linked model.
 void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
-// Per-frame virtual-light update (defined in CScnVirtualLight.cpp). Declared
-// here with the 5-arg retail shape (like CScnVirtualLight.hpp re-declares
-// scnVlUpdateShape over the code_804BF59C.hpp 4-arg stub; the two headers
-// cannot both be included because of that conflict).
-void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
-                              const ml::CVec3* vec, int mode, f32 f1);
 // Fade-distance refresh (defined in CScnItemModel.cpp).
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
 void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
@@ -450,7 +447,6 @@ extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
 // caller's vector to MdlDyn_AddVecAll.
 extern "C" void scnImN4DynStart(CScnItemModelNw4r* model);
-extern "C" void scnImN4PushXform(CScnItemModelNw4r* model);
 extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model);
 extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
@@ -461,7 +457,6 @@ extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3*
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
-extern "C" void MdlDyn_Update(CMdlDynamics* dynamics, nw4r::math::MTX34* mtxs);
 // Shadow-matrix propagation tail of scnImN4SyncShadow (defined later in this TU).
 void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
@@ -582,8 +577,6 @@ u32 getScnRootPtr(CScn* self);
 // (MdlMouthBindModel), CMdlAnmUV (UVAnm_RegisterPairs), CMdlAnmEye (EyeAnm_RegisterMats),
 // CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
 // CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
-extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics, CScnItemModelNw4r* model);
-extern "C" void buildMdlLookMatrices(CMdlLook* look, CScnItemModelNw4r* model);
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.

@@ -8,10 +8,8 @@
 #include "kyoshin/plugin/pluginVoice.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
 
-extern "C"{
 void ocThreadRegist();
 void ocMsgRegist();
-}
 void pluginCfsRegist();
 void pluginTimeRegist();
 void pluginSndRegist();

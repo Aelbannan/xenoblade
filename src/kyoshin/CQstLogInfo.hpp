@@ -11,6 +11,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
+struct CTagProcessor;
+
 // Shared data pools (retail names; global scope - no C++ mangling).
 // const float: MWCC hoists the SDA21 load into the prologue (pos 2) like
 // retail; a plain extern float schedules the load late (MWCC_CASES:8787).
@@ -83,7 +85,7 @@ public:
     nw4r::lyt::Layout* mLayout;                  // 0x20 - quest-log detail layout (mf30_qst_dtl.brlyt)
     nw4r::lyt::AnimTransform* mInAnimTransform;  // 0x24 - mf30_qst_dtl_in.brlan animation
     nw4r::lyt::AnimTransform* mInfoInAnimTransform; // 0x28 - mf30_qst_dtl_info_in.brlan animation
-    u32 mTagProcessor;                           // 0x2C - CTagProcessor* (raw)
+    CTagProcessor* mTagProcessor;                // 0x2C
     u8 mLayoutActive;                            // 0x30 - layout built/active flag (guards Step/Draw)
     s32 mState;                                  // 0x34 - animation state machine state (0..5)
     u8 mLoadedFlag;                              // 0x38 - arc loaded flag (QstLogInfo_GetLoadedMark)

@@ -31,6 +31,8 @@ struct CColiInEntry;
 struct CColiMtx4;
 struct CColiEntry16;
 struct CColiOutEntry;
+struct CColiMtx;
+struct Vec;
 
 class CColiMoverState {
 public:
@@ -130,6 +132,38 @@ public:
     u32 Coli_IsUnderCeiling_7074(f32 y);
 
     u32 regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx);
+
+    // Mover table (code_804B59C8): input records from chunk 0x13 and the
+    // per-entry output matrices.
+    void allocMoverTbl(CColiInEntry* input, int count);
+    void setSeenBitTbl(int idx);
+    void clrSeenBitTbl(int idx);
+    void updateMoverSt(int idx, const CColiMtx* data);
+    void clearOutFlag(int idx);
+    CColiMtx* getOutMatrix(int idx);
+    int getMoverEntry(int idx);
+
+    // Registration passes (code_804B59C8).
+    void segVolumePass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
+    void segVolumeFrontPass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
+    void updownRayPass(const Vec* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound);
+    void updownRayFlag(const Vec* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
+    bool launchRayScan(const Vec* a, const Vec* b);
+    u32 scanVertQuery(Vec* src, Vec* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+                      f32 yRange);
+
+    // Tree walkers and query entry points (code_804BAE10).
+    void reset();
+    void walkSphereTree(ColiTri* tri);
+    void walkSegTree(ColiTri* tri);
+    void walkBoxTreeA(ColiTri* tri);
+    void walkBoxTreeB(ColiTri* tri);
+    bool walkBvhSplit(ColiNode* node);
+    void querySphere(const Vec* src, int idx, f32 radius);
+    void querySegmentSweep(const Vec* a, const Vec* b, int idx);
+    void queryBoxPt(const Vec* src, int idx, f32 radius);
+    void queryOrientBox(const Vec* pts, const Vec* base, f32 s0, f32 s1, f32 s2, int idx);
+    bool queryBoxBvh(const Vec* minSrc, const Vec* maxSrc);
 };
 
 extern CColiMoverState sColiMoverState;

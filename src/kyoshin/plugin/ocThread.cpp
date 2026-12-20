@@ -28,8 +28,6 @@ int thread(VMThread* pThread, int unused, u32 subType) {
     return 1;
 }
 
-// Script-plugin selectors use C linkage (as in ocUnit).
-extern "C" {
 // start(threadId): resume a suspended VM thread.
 static int start(VMThread* pThread, u32 threadId) {
     vmThreadStart(pThread, threadId);
@@ -68,7 +66,6 @@ static int wakeup(VMThread* pThread, u32 threadId) {
     vmThreadWakeup(threadId);
     return 0;
 }
-} // extern "C"
 
 // ----- Retail data sections (defined by this TU) -----
 // name-guess: script-visible selectors of the "thread" OC plugin; retail

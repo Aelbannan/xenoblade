@@ -65,7 +65,7 @@
   "include/kyoshin/cf/CItemImpl.hpp": {},
   "include/kyoshin/cf/CfDebugDrawManager.hpp": {},
   "include/kyoshin/cf/CfGameManager.hpp": {
-   "extern_c_nonlbl_decl": 68,
+   "extern_c_nonlbl_decl": 67,
    "rn_params": 1,
    "self_params": 1,
    "void_ptr": 31
@@ -75,9 +75,9 @@
    "extern_c_nonlbl_decl": 4
   },
   "include/kyoshin/cf/object/CfObjectEne.hpp": {
-   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_decl": 12,
    "self_params": 2,
-   "void_ptr": 10
+   "void_ptr": 9
   },
   "include/kyoshin/cf/object/CfObjectPoint.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -251,10 +251,10 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {
-   "void_ptr": 4
+   "void_ptr": 10
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {
-   "void_ptr": 11
+   "void_ptr": 12
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
@@ -403,10 +403,7 @@
   },
   "libs/monolib/include/monolib/scn.hpp": {},
   "libs/monolib/include/monolib/scn/CLight.hpp": {},
-  "libs/monolib/include/monolib/scn/CMdlDynamics.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "self_params": 1
-  },
+  "libs/monolib/include/monolib/scn/CMdlDynamics.hpp": {},
   "libs/monolib/include/monolib/scn/CMdlMaterial.hpp": {},
   "libs/monolib/include/monolib/scn/CScn.hpp": {
    "rn_params": 1,
@@ -467,8 +464,7 @@
   },
   "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {},
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
-   "extern_c_nonlbl_decl": 5,
-   "self_params": 3,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {
@@ -624,27 +620,25 @@
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 20,
-   "extern_c_nonlbl_decl": 9,
-   "extern_c_nonlbl_def": 13,
+   "c_style_ptr_cast": 17,
+   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_def": 6,
    "extern_cpp_decl": 7,
-   "pseudo_member": 2,
    "ptr_pun_deref": 12,
    "ptr_to_int_cast": 9,
    "reinterpret_cast": 2,
-   "self_params": 19,
-   "void_ptr": 7
+   "self_params": 5,
+   "void_ptr": 6
   },
   "libs/monolib/src/coli/code_804BAE10.cpp": {
-   "c_style_prim_ptr_cast": 7,
+   "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 5,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
-   "pseudo_member": 2,
+   "pseudo_member": 1,
    "reinterpret_cast": 21,
-   "self_params": 55,
-   "void_ptr": 2
+   "self_params": 1,
+   "void_ptr": 1
   },
   "libs/monolib/src/core/CArcItem.cpp": {},
   "libs/monolib/src/core/CDesktop.cpp": {
@@ -928,7 +922,7 @@
    "c_style_ptr_cast": 16,
    "ptr_to_int_cast": 1,
    "reg_local": 1,
-   "void_ptr": 13
+   "void_ptr": 6
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {
    "c_style_ptr_cast": 2,
@@ -1224,26 +1218,22 @@
    "c_style_prim_ptr_cast": 69,
    "c_style_ptr_cast": 61,
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 28,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 26,
    "extern_cpp_decl": 8,
    "goto_count": 2,
-   "pseudo_member": 19,
+   "pseudo_member": 7,
    "ptr_arith": 3,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 4,
-   "void_ptr": 22
+   "void_ptr": 21
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
-   "reinterpret_cast": 2
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CMdlMaterial.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "self_params": 1,
    "void_ptr": 1
@@ -1324,11 +1314,11 @@
   "libs/monolib/src/scn/CScnFilterMan.cpp": {
    "c_style_prim_ptr_cast": 35,
    "c_style_ptr_cast": 27,
-   "extern_c_nonlbl_decl": 13,
-   "extern_c_nonlbl_def": 12,
+   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_def": 10,
    "goto_count": 2,
    "pre_include_define": 1,
-   "pseudo_member": 15,
+   "pseudo_member": 13,
    "ptr_arith": 1,
    "ptr_to_int_cast": 13,
    "void_ptr": 12
@@ -1371,9 +1361,9 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -1392,15 +1382,15 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
-   "c_style_prim_ptr_cast": 21,
+   "c_style_prim_ptr_cast": 20,
    "c_style_ptr_cast": 100,
    "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 4,
+   "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 4,
    "goto_count": 6,
    "ptr_arith": 5,
    "ptr_pun_deref": 6,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 2,
    "reg_local": 2,
    "reinterpret_cast": 2,
    "self_params": 14,
@@ -1460,13 +1450,13 @@
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
    "c_style_prim_ptr_cast": 42,
-   "c_style_ptr_cast": 87,
+   "c_style_ptr_cast": 65,
    "deref_arith": 4,
    "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 8,
+   "extern_c_nonlbl_def": 5,
    "ptr_arith": 8,
    "ptr_to_int_cast": 4,
-   "void_ptr": 24
+   "void_ptr": 23
   },
   "libs/monolib/src/scn/CScn_80496B0C.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -1515,25 +1505,24 @@
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
    "c_style_prim_ptr_cast": 55,
    "c_style_ptr_cast": 16,
-   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 5,
    "extern_cpp_decl": 4,
    "pseudo_member": 1,
    "ptr_arith": 7,
    "ptr_to_int_cast": 1,
-   "void_ptr": 6
+   "void_ptr": 9
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
    "c_style_ptr_cast": 15,
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 5,
    "extern_cpp_decl": 16,
    "hand_vptr_call": 1,
    "pseudo_member": 4,
    "ptr_arith": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
-   "self_params": 2,
-   "void_ptr": 11
+   "self_params": 1,
+   "void_ptr": 7
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -2040,7 +2029,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/CArtsInfo.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "hand_libc_extern": 1,
    "void_ptr": 2
   },
@@ -2075,11 +2064,11 @@
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "c_style_prim_ptr_cast": 18,
-   "c_style_ptr_cast": 10,
+   "c_style_ptr_cast": 9,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 3,
-   "ptr_to_int_cast": 6,
+   "ptr_to_int_cast": 5,
    "reinterpret_cast": 12,
    "self_params": 1,
    "void_ptr": 9
@@ -2117,7 +2106,7 @@
    "void_ptr": 24
   },
   "src/kyoshin/CEquipItemBox.hpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 7,
    "void_ptr": 11
   },
   "src/kyoshin/CErrMes.cpp": {
@@ -2143,7 +2132,7 @@
    "c_style_prim_ptr_cast": 16,
    "c_style_ptr_cast": 27,
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 6,
    "goto_count": 2,
    "manual_dtor_call": 2,
@@ -2165,21 +2154,22 @@
    "self_params": 3
   },
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "c_style_prim_ptr_cast": 133,
-   "c_style_ptr_cast": 225,
+   "c_style_prim_ptr_cast": 131,
+   "c_style_ptr_cast": 224,
    "deref_arith": 5,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 5,
    "goto_count": 45,
-   "ptr_arith": 10,
+   "ptr_arith": 9,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 25,
-   "void_ptr": 87
+   "void_ptr": 86
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
-   "extern_c_nonlbl_decl": 22,
-   "void_ptr": 15
+   "extern_c_nonlbl_decl": 6,
+   "void_ptr": 14
   },
+  "src/kyoshin/CItemBoxGridApi.hpp": {},
   "src/kyoshin/CItemBoxGridSubMenu.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 2,
@@ -2214,9 +2204,9 @@
    "extern_cpp_decl": 18,
    "goto_count": 9,
    "pseudo_member": 1,
-   "ptr_to_int_cast": 18,
+   "ptr_to_int_cast": 17,
    "reg_local": 3,
-   "reinterpret_cast": 48,
+   "reinterpret_cast": 47,
    "self_params": 3,
    "void_ptr": 11
   },
@@ -2285,7 +2275,7 @@
   "src/kyoshin/CMiniMap.cpp": {
    "c_style_prim_ptr_cast": 28,
    "c_style_ptr_cast": 23,
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "goto_count": 6,
@@ -2295,7 +2285,7 @@
    "ptr_to_int_cast": 3,
    "reinterpret_cast": 16,
    "self_params": 9,
-   "void_ptr": 42
+   "void_ptr": 41
   },
   "src/kyoshin/CMiniMap.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2359,7 +2349,7 @@
    "self_params": 2
   },
   "src/kyoshin/CPartyStateWin.hpp": {
-   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_decl": 12,
    "reg_local": 1,
    "self_params": 12,
    "void_ptr": 3
@@ -2404,22 +2394,16 @@
   "src/kyoshin/CPresentWin.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 13,
-   "extern_c_nonlbl_def": 7,
-   "self_params": 44,
    "void_ptr": 11
   },
   "src/kyoshin/CPresentWin.hpp": {
-   "rn_params": 1,
-   "self_params": 4,
    "void_ptr": 2
   },
-  "src/kyoshin/CPresentWinApi.hpp": {
-   "self_params": 10
-  },
+  "src/kyoshin/CPresentWinApi.hpp": {},
   "src/kyoshin/CPresentWinClass.hpp": {},
   "src/kyoshin/CQstLogInfo.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 5,
+   "c_style_ptr_cast": 4,
    "ptr_to_int_cast": 3
   },
   "src/kyoshin/CQstLogInfo.hpp": {
@@ -2442,7 +2426,7 @@
   },
   "src/kyoshin/CQuestWindow.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 9,
+   "c_style_ptr_cast": 8,
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2,
    "ptr_to_int_cast": 3,
@@ -2503,8 +2487,7 @@
   "src/kyoshin/CSysWin.cpp": {
    "c_style_ptr_cast": 1,
    "goto_count": 14,
-   "ptr_to_int_cast": 6,
-   "reinterpret_cast": 24,
+   "reinterpret_cast": 18,
    "void_ptr": 1
   },
   "src/kyoshin/CSysWin.hpp": {},
@@ -2757,7 +2740,6 @@
    "void_ptr": 1
   },
   "src/kyoshin/KyoshinHeap.hpp": {
-   "extern_c_nonlbl_decl": 16,
    "void_ptr": 29
   },
   "src/kyoshin/QstData.hpp": {},
@@ -2820,8 +2802,6 @@
   "src/kyoshin/cf/CArtsParam.cpp": {
    "c_style_prim_ptr_cast": 47,
    "deref_arith": 5,
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 8,
    "extern_cpp_decl": 7,
    "memset_this": 1,
    "ptr_arith": 14,
@@ -2829,10 +2809,10 @@
    "ptr_to_int_cast": 2,
    "reg_local": 8,
    "reinterpret_cast": 14,
-   "void_ptr": 13
+   "void_ptr": 10
   },
   "src/kyoshin/cf/CArtsParam.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "void_ptr": 4
   },
   "src/kyoshin/cf/CArtsSet.hpp": {},
   "src/kyoshin/cf/CBattleManager.cpp": {
@@ -2870,12 +2850,11 @@
   "src/kyoshin/cf/CCharEffectPc.cpp": {},
   "src/kyoshin/cf/CHelpListHolder.cpp": {},
   "src/kyoshin/cf/CHelpManager.cpp": {
-   "extern_c_nonlbl_def": 2,
    "ptr_pun_deref": 2,
    "void_ptr": 33
   },
   "src/kyoshin/cf/CHelpManager.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "self_params": 3
   },
   "src/kyoshin/cf/CInfoCf.cpp": {},
@@ -2923,11 +2902,9 @@
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
    "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_def": 2
+   "extern_c_nonlbl_def": 1
   },
-  "src/kyoshin/cf/CPcEffect07.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/cf/CPcEffect07.hpp": {},
   "src/kyoshin/cf/CSuddenCommu.cpp": {
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 2,
@@ -2948,7 +2925,7 @@
    "c_style_prim_ptr_cast": 4,
    "cpp_undef": 4,
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "goto_count": 8,
@@ -2959,8 +2936,8 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/CTaskEnvironment.hpp": {
-   "extern_c_nonlbl_decl": 16,
-   "self_params": 10,
+   "extern_c_nonlbl_decl": 14,
+   "self_params": 9,
    "void_ptr": 9
   },
   "src/kyoshin/cf/CTaskGameCf.cpp": {
@@ -3435,9 +3412,9 @@
    "void_ptr": 16
   },
   "src/kyoshin/cf/CtrlAct.hpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 6,
    "self_params": 17,
-   "void_ptr": 11
+   "void_ptr": 9
   },
   "src/kyoshin/cf/CtrlActApi.hpp": {
    "self_params": 2,
@@ -3484,7 +3461,6 @@
   },
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {
    "extern_c_nonlbl_decl": 7,
-   "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 6,
    "ptr_pun_deref": 14,
    "ptr_to_int_cast": 1,
@@ -3519,10 +3495,10 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/CtrlNpc.hpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 7,
    "reg_local": 1,
    "reinterpret_cast": 1,
-   "self_params": 3,
+   "self_params": 1,
    "void_ptr": 8
   },
   "src/kyoshin/cf/CtrlNpcApi.hpp": {
@@ -3540,9 +3516,9 @@
    "void_ptr": 53
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "self_params": 1,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {
    "void_ptr": 5
@@ -3569,7 +3545,7 @@
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 8,
    "cpp_undef": 1,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "goto_count": 1,
    "pseudo_member": 8,
@@ -3581,7 +3557,7 @@
    "void_ptr": 8
   },
   "src/kyoshin/cf/CtrlRemote.hpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "void_ptr": 7
   },
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
@@ -3705,9 +3681,9 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/chain/CChainTimer.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 2,
    "self_params": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
   "src/kyoshin/cf/code_800C17DC.cpp": {
@@ -3757,9 +3733,9 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/object/CAIAction.hpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 4,
    "self_params": 1,
-   "void_ptr": 9
+   "void_ptr": 4
   },
   "src/kyoshin/cf/object/CAIActionApi.hpp": {},
   "src/kyoshin/cf/object/CAIActionSlot.hpp": {
@@ -3770,8 +3746,8 @@
    "c_style_ptr_cast": 2,
    "cpp_undef": 6,
    "deref_arith": 6,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 3,
+   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_def": 1,
    "goto_count": 17,
    "memset_this": 1,
    "pseudo_member": 2,
@@ -3781,7 +3757,7 @@
    "reg_local": 29,
    "reinterpret_cast": 41,
    "self_params": 16,
-   "void_ptr": 19
+   "void_ptr": 18
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -3837,7 +3813,7 @@
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 5,
+   "extern_c_nonlbl_def": 4,
    "ptr_pun_deref": 1,
    "void_ptr": 6
   },
@@ -3906,7 +3882,7 @@
    "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 22,
    "deref_arith": 1,
-   "extern_c_nonlbl_def": 3,
+   "extern_c_nonlbl_def": 2,
    "goto_count": 1,
    "hand_vptr_call": 4,
    "pseudo_member": 4,
@@ -4070,7 +4046,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp": {
    "c_style_ptr_cast": 3,
@@ -4268,7 +4244,7 @@
   "src/kyoshin/code_800AA008_Tok.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
    "c_style_prim_ptr_cast": 96,
-   "c_style_ptr_cast": 216,
+   "c_style_ptr_cast": 215,
    "deref_arith": 5,
    "extern_c_nonlbl_decl": 13,
    "extern_c_nonlbl_def": 30,
@@ -4293,7 +4269,7 @@
    "ptr_pun_deref": 56,
    "ptr_to_int_cast": 1,
    "reg_local": 6,
-   "reinterpret_cast": 27,
+   "reinterpret_cast": 25,
    "void_ptr": 82
   },
   "src/kyoshin/code_80135FDC.hpp": {
@@ -4304,12 +4280,8 @@
    "extern_c_nonlbl_decl": 15,
    "void_ptr": 5
   },
-  "src/kyoshin/code_80135FDC_Lyt.hpp": {
-   "extern_c_nonlbl_decl": 32
-  },
-  "src/kyoshin/code_80135FDC_State.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/code_80135FDC_Lyt.hpp": {},
+  "src/kyoshin/code_80135FDC_State.hpp": {},
   "src/kyoshin/code_801862C0.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 2,
@@ -4339,12 +4311,11 @@
    "c_style_ptr_cast": 14,
    "extern_cpp_decl": 1,
    "ptr_pun_deref": 1,
-   "self_params": 14,
+   "self_params": 11,
    "void_ptr": 3
   },
   "src/kyoshin/code_801F3BE0.hpp": {
-   "extern_c_nonlbl_decl": 23,
-   "self_params": 22,
+   "self_params": 20,
    "void_ptr": 2
   },
   "src/kyoshin/code_802405F4.cpp": {
@@ -4528,8 +4499,8 @@
   },
   "src/kyoshin/makecrystal/CMCEffStart.hpp": {},
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 55,
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 54,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 4,
    "goto_count": 2,
@@ -4537,7 +4508,7 @@
    "void_ptr": 12
   },
   "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 7,
    "self_params": 14,
    "void_ptr": 4
   },
@@ -4590,9 +4561,9 @@
    "pre_include_define": 2,
    "ptr_arith": 9,
    "ptr_pun_deref": 1,
-   "ptr_to_int_cast": 26,
+   "ptr_to_int_cast": 7,
    "reg_local": 1,
-   "reinterpret_cast": 265,
+   "reinterpret_cast": 246,
    "void_ptr": 50
   },
   "src/kyoshin/menu/CMenuArtsSelect.hpp": {
@@ -4988,7 +4959,7 @@
    "c_style_ptr_cast": 1,
    "pseudo_member": 3,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 10,
+   "reinterpret_cast": 11,
    "void_ptr": 5
   },
   "src/kyoshin/menu/code_802ADB08.cpp": {},
@@ -5046,23 +5017,18 @@
    "reinterpret_cast": 8
   },
   "src/kyoshin/plugin/ocMsg.hpp": {
-   "extern_c_nonlbl_decl": 20,
    "rn_params": 2,
    "self_params": 2,
    "void_ptr": 2
   },
-  "src/kyoshin/plugin/ocThread.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1
-  },
+  "src/kyoshin/plugin/ocThread.cpp": {},
   "src/kyoshin/plugin/ocThread.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/plugin/ocUnit.cpp": {
    "c_style_prim_ptr_cast": 13,
    "c_style_ptr_cast": 38,
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2,
    "goto_count": 4,
    "ptr_arith": 6,
@@ -5080,9 +5046,8 @@
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 5,
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 2,
    "ptr_arith": 1,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/plugin/pluginCam.cpp": {
    "c_style_ptr_cast": 6
@@ -5102,7 +5067,6 @@
   "src/kyoshin/plugin/pluginDeb.cpp": {},
   "src/kyoshin/plugin/pluginDeb.hpp": {},
   "src/kyoshin/plugin/pluginEve.cpp": {
-   "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 2
   },
   "src/kyoshin/plugin/pluginGame.cpp": {},
@@ -5130,7 +5094,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUi.hpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 2
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {
@@ -5144,9 +5108,7 @@
   "src/kyoshin/plugin/pluginVoice.hpp": {},
   "src/kyoshin/plugin/pluginWait.cpp": {},
   "src/kyoshin/plugin/pluginWait.hpp": {},
-  "src/kyoshin/plugin/plugins.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "src/kyoshin/plugin/plugins.hpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
    "c_style_ptr_cast": 25,
    "extern_c_nonlbl_decl": 6,
@@ -6788,6 +6750,46 @@
    "to": 9,
    "date": "2026-12-20",
    "reason": "reclassification: extern C blocks removed (extC 28->5, self 3->0); label/data externs now count as C++ decls; 4 float labels stay until pool order matches"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
+   "metric": "void_ptr",
+   "from": 4,
+   "to": 10,
+   "date": "2026-12-20",
+   "reason": "EffectNode pseudo-members memberized: their declarations (and still-untyped anim/source params) moved from code_804CC2B8/code_804D3F60 into the class; the .cpp files lost 23 void* lines and gained 13"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
+   "metric": "void_ptr",
+   "from": 11,
+   "to": 12,
+   "date": "2026-12-20",
+   "reason": "EffectScene per-frame helpers memberized; one untyped anim-block param moves into the class declaration"
+  },
+  {
+   "tu": "libs/monolib/src/scn/code_804BC9EC.cpp",
+   "metric": "void_ptr",
+   "from": 6,
+   "to": 9,
+   "date": "2026-12-20",
+   "reason": "ScnData_Fwd* forwarders now pass their real arguments (CColiMoverState members instead of (int)(uintptr_t)& casts); the unused r3 slot retail passes stays void* in each"
+  },
+  {
+   "tu": "src/kyoshin/cf/CArtsParam.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 4,
+   "date": "2026-12-20",
+   "reason": "CArtsParam helpers get one canonical C++ declaration here (extern C removed from the .cpp); getAtkParam/checkArtsFull/canAIUseArts/ArtsGateClear keep void* because callers pass u16* accessor results or CMenuArtsSelect views"
+  },
+  {
+   "tu": "src/kyoshin/menu/code_80272AD8.cpp",
+   "metric": "reinterpret_cast",
+   "from": 10,
+   "to": 11,
+   "date": "2026-12-20",
+   "reason": "tag-processor helpers now take CTagProcessorBase* (were u32/void*); field_0x2C is still untyped at this call site"
   }
  ]
 }

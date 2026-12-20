@@ -28,6 +28,7 @@
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnBloom.hpp"
+#include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
 #include "monolib/scn/code_804BF59C.hpp"  // CScnEnvLgtData (mAmbColorBase / mFlags)
 // (memberized: ScnEnvLgt_ClearLights -> CScnEnvLgtData::ClearLights; declaration moved into class CScnEnvLgtData)
@@ -131,13 +132,11 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
             self->field_0x2C = new (self->mOwner->getGroupHandle()) CScnBloom;
             self->field_0x30 = (CScnEnvLgtCtrlLgtParamCtl*)self->mOwner->getBloom();
             // Reload everything from self (retail keeps only r31 alive).
-            ScnFilterMan_appendFilter(self->mOwner->mFilterMan,
-                          self->field_0x28);
+            // field_0x28 holds the CScnBlend (CScnFilter base at +0).
+            self->mOwner->mFilterMan->appendFilter((CScnFilter*)self->field_0x28);
             // The bloom registers through its CScnFilter sub-object (+0x48).
             CScnFilter* filter = self->field_0x2C;
-            ScnFilterMan_appendFilter(
-                self->mOwner->mFilterMan,
-                (CScnEnvLgtBlend*)filter);
+            self->mOwner->mFilterMan->appendFilter(filter);
             self->flags |= 0x8;
             scnLgtResetLightState(self);
             ((CScnEnvLgtCtrlLgtParamCtlTail*)self->field_0x30)->field_0x64 &= ~1;
@@ -147,13 +146,9 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     } else {
         if (self->flags & 0x8) {
             // Reload the manager slot per call (retail register profile).
-            ScnFilterMan_toggleFilter(
-                self->mOwner->mFilterMan,
-                self->field_0x28);
+            self->mOwner->mFilterMan->toggleFilter((CScnFilter*)self->field_0x28);
             CScnFilter* filter = self->field_0x2C;
-            ScnFilterMan_toggleFilter(
-                self->mOwner->mFilterMan,
-                (CScnEnvLgtBlend*)filter);
+            self->mOwner->mFilterMan->toggleFilter(filter);
             if (self->field_0x28 != 0) {
                 if (self->field_0x28 != 0) {
                     self->field_0x28->release(1);
@@ -209,7 +204,7 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
 // CLightEnv slots (selectLightSlot + blendSlotAmbient with the AFD8/AFDC color
 // pair + resetLightSlotIndex), then walks the light-item ring forward dispatching
 // v9(env) plus the v12/v13 vec4 queries (applying results through
-// scnVlApplyDir4C / scnVlApplyDir6C on the owner's +0x5C virtual-light manager
+// CScnVirtualLight::applyDir4C / CScnVirtualLight::applyDir6C on the owner's +0x5C virtual-light manager
 // when they return nonzero), and backward dispatching v10(env,
 // &camItem->field_0x10C) on active items.
 void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
@@ -232,12 +227,10 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtRebuildSlots(env);
             if (node->mItem->scnLgtReadLightDataWords((CScnEnvLgtCtrlLgtData*)&v18)) {
-                scnVlApplyDir4C(mOwner->mVirtualLight,
-                              &v18, kLgtBlendOne);
+                mOwner->mVirtualLight->applyDir4C(&v18, kLgtBlendOne);
             }
             if (node->mItem->scnLgtReadLightDataRaw(&v18)) {
-                scnVlApplyDir6C(mOwner->mVirtualLight,
-                              &v18, kLgtBlendOne);
+                mOwner->mVirtualLight->applyDir6C(&v18, kLgtBlendOne);
             }
         }
         node = node->mNext;
@@ -726,8 +719,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     flag = (int)((self->flags >> 2) & 1);
     hitA = 0;
     hitB = 0;
-    scnVlBlendStep(
-        self->mOwner->mVirtualLight, flag);
+    self->mOwner->mVirtualLight->blendStep(flag);
     u32 timeout = 0;
     node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {

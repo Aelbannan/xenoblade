@@ -510,7 +510,7 @@ void CPlayAwardList::RefreshEntryPanes() {
         LayoutSetTextBoxFmtValue(mLayout20, buf, reinterpret_cast<char*>(entry->word0), 0);
         sprintf(buf, "txt_exp%02d", i + 1);
         LayoutSetTextBoxFmtValue(mLayout20, buf, reinterpret_cast<char*>(entry->word1),
-                      field_0x2C);
+                      reinterpret_cast<CTagProcessorBase*>(field_0x2C));
     }
 }
 

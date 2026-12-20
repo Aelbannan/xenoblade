@@ -39,7 +39,7 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
 s32 ScnRes_Notify2Word_E458(const void* from, const void* to);
 
 // Vertical sweep query from `src` to `dst`.
-extern "C" s32 ScnRes_Notify5Ptr_E470(const void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+extern "C" s32 ScnRes_Notify5Ptr_E470(void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                                       f32 yRange);
 
 // Returns non-zero while the collision-resource state is active.

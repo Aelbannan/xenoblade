@@ -190,7 +190,7 @@ void CSysWin::setKindContent(char* textA, char* textB) {
     goto end;
 case0:
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
@@ -226,9 +226,9 @@ case0:
     goto end;
 case1:
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", textA,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", textB,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
@@ -253,7 +253,7 @@ case1:
     goto end;
 case2:
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", textA,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
@@ -283,9 +283,9 @@ case2:
     goto end;
 case3:
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", textA,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", textB,
-                             reinterpret_cast<u32>(mTagProcessor));
+                             mTagProcessor);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);

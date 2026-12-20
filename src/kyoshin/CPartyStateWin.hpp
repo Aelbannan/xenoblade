@@ -629,7 +629,6 @@ void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
 void registerEffScene(CScn* scn);
 class CScnVirtualLight;
 extern "C" CScnVirtualLight* getField5C(CScn* scn);
-extern "C" void scnVlInitLights2(CScnVirtualLight* lightMgr);
 class CProcess;
 class CScnNw4r;
 

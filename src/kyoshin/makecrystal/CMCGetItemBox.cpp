@@ -440,11 +440,11 @@ void teardownMCGetItemBox(CMCGetItemBox* box) {
     }
     releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)box->arcAcc1);
     releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)box->arcAcc2);
-    u8* o = box->objAt50;
+    CTagProcessor* o = box->objAt50;
     box->arcAcc1 = 0;
     box->arcAcc2 = 0;
     if (o != 0) {
-        delete (CTagProcessor*)o;
+        delete o;
         box->objAt50 = 0;
     }
     box->memRegion1.deleteRegion();
@@ -1124,7 +1124,7 @@ void refreshMCGetItemBoxTexts(CMCGetItemBox* box) {
     s8 idx = (s8)(box->field_301 * 10 + box->field_300);
     CMCItemBoxSub* sub = &box_->sub_314;
     LayoutSetTextBoxFmtValue(box->layout40, "txt_name", getMCItemSubName(sub, (u16)idx), 0);
-    LayoutSetTextBoxFmtValue(box->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), (u32)box->objAt50);
+    LayoutSetTextBoxFmtValue(box->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), box->objAt50);
     if (box->itemBox.GetState() != 0) {
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, (u16)idx);
         u16 iconId = getMCItemSubItemId(sub, (u16)idx);
@@ -1181,7 +1181,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         h1->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
 
-        this->objAt50 = (u8*)new (CLibLayout::getAllocHandle()) CTagProcessor();
+        this->objAt50 = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
         this->arcAcc1 = CLibLayout::createArcResourceAccessor();
         this->arcAcc1->Attach(fileData, "arc");
@@ -1222,7 +1222,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* tagPane =
             this->layout40->GetRootPane()->FindPaneByName("txt_comment", true);
         if (tagPane != 0)
-            ((nw4r::lyt::TextBox*)tagPane)->SetTagProcessor((nw4r::ut::WideTagProcessor*)this->objAt50);
+            ((nw4r::lyt::TextBox*)tagPane)->SetTagProcessor(this->objAt50);
 
         char* buttonText = BdatTouchStringCell("MNU_sysmes", "name", 6);
         LayoutSetTextBoxFmtValue(this->layout40, "txt_button00", buttonText, 0);

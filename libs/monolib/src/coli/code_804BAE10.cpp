@@ -53,7 +53,7 @@ struct ColiNode {
 // header): its triangle tree (tris / verts / indices) and BVH node tree
 // (tris2 / indices2) live in its first five words.
 
-void ColiQuery_Reset(void* self) { *(u32*)self = 0; }
+void CColiMoverState::reset() { tris = NULL; }
 
 // Clamp the query box (a = max corner, b = min corner) to the shared world
 // AABB origin per-axis, then test the squared distance of the clamped point
@@ -173,10 +173,10 @@ bool Coli_PointInBox(const Vec3* a, const Vec3* b) {
 // into the AABB spanned by the two vertex indices, test the squared distance
 // against the query radius, then descend into the node's children (branch
 // nodes) or iterate its child-triangle range (leaf nodes).
-void ColiWalkSphereTree(CColiMoverState* self, ColiTri* tri) {
+void CColiMoverState::walkSphereTree(ColiTri* tri) {
     // both vertex indices are read before any address math (retail lhz pair)
-    const Vec3* vA = &self->verts[tri->field_0x4];
-    const Vec3* vB = &self->verts[tri->field_0x6];
+    const Vec3* vA = &this->verts[tri->field_0x4];
+    const Vec3* vB = &this->verts[tri->field_0x6];
     Vec3 v;
     v.x = sColiQueryVec.x;
     v.y = sColiQueryVec.y;
@@ -194,17 +194,17 @@ void ColiWalkSphereTree(CColiMoverState* self, ColiTri* tri) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                self->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
-                idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
+                this->DispatchRegCb(&this->indices[tri->field_0x8 + 1], this->indices[tri->field_0x8]);
+                idx = tri->field_0x8 + this->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                self->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                this->setSeenBitLst(&this->indices[idx + 1], this->indices[idx]);
             }
         } else {
             for (u32 i = tri->field_0x8; i < tri->field_0x8 + tri->field_0x1; i++) {
-                ColiWalkSphereTree(self, &self->tris[self->indices[i]]);
+                this->walkSphereTree(&this->tris[this->indices[i]]);
             }
         }
     }
@@ -215,12 +215,12 @@ void ColiWalkSphereTree(CColiMoverState* self, ColiTri* tri) {
 // the point escapes the box expanded by the extents or fails one of the
 // three edge-plane tests (each compared against the two perpendicular
 // extent axes); otherwise dispatch into children/leaves.
-void ColiWalkSegTree(CColiMoverState* self, ColiTri* tri) {
+void CColiMoverState::walkSegTree(ColiTri* tri) {
     QueryState& qs = *reinterpret_cast<QueryState*>(&sColiQueryVec);
     const nw4r::math::VEC3* vA =
-        reinterpret_cast<const nw4r::math::VEC3*>(&self->verts[tri->field_0x4]);
+        reinterpret_cast<const nw4r::math::VEC3*>(&this->verts[tri->field_0x4]);
     const nw4r::math::VEC3* vB =
-        reinterpret_cast<const nw4r::math::VEC3*>(&self->verts[tri->field_0x6]);
+        reinterpret_cast<const nw4r::math::VEC3*>(&this->verts[tri->field_0x6]);
     // scaled segment vector, then step point from vertex B
     nw4r::math::VEC3 d;
     nw4r::math::VEC3Sub(&d, vA, vB);
@@ -251,20 +251,20 @@ void ColiWalkSegTree(CColiMoverState* self, ColiTri* tri) {
     if ((tri->field_0x0 & 6) != 0) {
         u32 idx;
         if ((tri->field_0x0 & 2) != 0) {
-            self->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
-            idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
+            this->DispatchRegCb(&this->indices[tri->field_0x8 + 1], this->indices[tri->field_0x8]);
+            idx = tri->field_0x8 + this->indices[tri->field_0x8] + 1;
         } else {
             idx = tri->field_0x8;
         }
         if ((tri->field_0x0 & 4) != 0) {
-            self->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+            this->setSeenBitLst(&this->indices[idx + 1], this->indices[idx]);
         }
     } else {
         // bounds hoisted; signed ints so retail emits cmpw/blt
         int start = tri->field_0x8;
         int end = start + tri->field_0x1;
         for (int i = start; i < end; i++) {
-            ColiWalkSegTree(self, &self->tris[self->indices[i]]);
+            this->walkSegTree(&this->tris[this->indices[i]]);
         }
     }
 }
@@ -274,33 +274,31 @@ void ColiWalkSegTree(CColiMoverState* self, ColiTri* tri) {
 // (vertex B below the min corner on x/z, vertex A above it, or the y span /
 // radius test failing); otherwise dispatches into branch children or the
 // leaf triangle range, mirroring ColiWalkSphereTree.
-extern "C" void ColiWalkBoxTreeA(CColiMoverState* self, ColiTri* tri);
-
-void ColiWalkBoxTreeA(CColiMoverState* self, ColiTri* tri) {
+void CColiMoverState::walkBoxTreeA(ColiTri* tri) {
     // vertex indices are cached; descend only when the query box lies
     // inside the node's bounds (x/z span contains min corner, y below A,
     // B above the query sphere)
-    const Vec3* vA = &self->verts[tri->field_0x4];
-    const Vec3* vB = &self->verts[tri->field_0x6];
+    const Vec3* vA = &this->verts[tri->field_0x4];
+    const Vec3* vB = &this->verts[tri->field_0x6];
     if (vB->x <= sColiQueryVec.x && sColiQueryVec.x <= vA->x &&
         vB->z <= sColiQueryVec.z && sColiQueryVec.z <= vA->z &&
         vA->y >= sColiQueryVec.y && sColiQueryLimit >= vB->y) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                self->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
-                idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
+                this->DispatchRegCb(&this->indices[tri->field_0x8 + 1], this->indices[tri->field_0x8]);
+                idx = tri->field_0x8 + this->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                self->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                this->setSeenBitLst(&this->indices[idx + 1], this->indices[idx]);
             }
         } else {
             int start = tri->field_0x8;
             int end = start + tri->field_0x1;
             for (int i = start; i < end; i++) {
-                ColiWalkBoxTreeA(self, &self->tris[self->indices[i]]);
+                this->walkBoxTreeA(&this->tris[this->indices[i]]);
             }
         }
     }
@@ -313,24 +311,22 @@ void ColiWalkBoxTreeA(CColiMoverState* self, ColiTri* tri) {
 // range, mirroring ColiWalkSphereTree.
 // Retail emits this walker with C linkage (reloc name ColiWalkBoxTreeB), so
 // the recursive call site must reference the unmangled symbol.
-extern "C" void ColiWalkBoxTreeB(CColiMoverState* self, ColiTri* tri);
-
-void ColiWalkBoxTreeB(CColiMoverState* self, ColiTri* tri) {
-    const Vec3* vA = &self->verts[tri->field_0x4];
-    const Vec3* vB = &self->verts[tri->field_0x6];
+void CColiMoverState::walkBoxTreeB(ColiTri* tri) {
+    const Vec3* vA = &this->verts[tri->field_0x4];
+    const Vec3* vB = &this->verts[tri->field_0x6];
     if (vB->x <= sColiQueryVec.x && sColiQueryBounds.max.x <= vA->x &&
         vB->z <= sColiQueryVec.z && sColiQueryBounds.max.z <= vA->z &&
         vB->y <= sColiQueryVec.y && sColiQueryBounds.max.y <= vA->y) {
         if ((tri->field_0x0 & 6) != 0) {
             u32 idx;
             if ((tri->field_0x0 & 2) != 0) {
-                self->DispatchRegCb(&self->indices[tri->field_0x8 + 1], self->indices[tri->field_0x8]);
-                idx = tri->field_0x8 + self->indices[tri->field_0x8] + 1;
+                this->DispatchRegCb(&this->indices[tri->field_0x8 + 1], this->indices[tri->field_0x8]);
+                idx = tri->field_0x8 + this->indices[tri->field_0x8] + 1;
             } else {
                 idx = tri->field_0x8;
             }
             if ((tri->field_0x0 & 4) != 0) {
-                self->setSeenBitLst(&self->indices[idx + 1], self->indices[idx]);
+                this->setSeenBitLst(&this->indices[idx + 1], this->indices[idx]);
             }
         } else {
             // bounds hoisted: retail keeps start/end/2*i live across the loop
@@ -338,7 +334,7 @@ void ColiWalkBoxTreeB(CColiMoverState* self, ColiTri* tri) {
             int start = tri->field_0x8;
             int end = start + tri->field_0x1;
             for (int i = start; i < end; i++) {
-                ColiWalkBoxTreeB(self, &self->tris[self->indices[i]]);
+                this->walkBoxTreeB(&this->tris[this->indices[i]]);
             }
         }
     }
@@ -356,66 +352,64 @@ void ColiWalkBoxTreeB(CColiMoverState* self, ColiTri* tri) {
 // far child visited only when the near side reported no hit.
 // Retail one-level-inlines each direct self-call; the child visits below are
 // therefore written out (deeper levels stay truly recursive).
-extern "C" bool ColiWalkBvhSplit(CColiMoverState* self, ColiNode* node);
-
-bool ColiWalkBvhSplit(CColiMoverState* self, ColiNode* node) {
+bool CColiMoverState::walkBvhSplit(ColiNode* node) {
     if (node->field_0x8 == 3) {
-        return self->rayBoxHitTest(&self->indices2[node->field_0x0 + 1], self->indices2[node->field_0x0]);
+        return this->rayBoxHitTest(&this->indices2[node->field_0x0 + 1], this->indices2[node->field_0x0]);
     }
     u16 axis = node->field_0x8;
     f32 dmin = node->field_0x4 - (&sColiQueryVec.x)[axis];
     f32 dmax = node->field_0x4 - (&sColiQueryBounds.max.x)[axis];
     // Written in retail layout order: straddle path falls through first with
-    // plain forward branches; each direct self-call site is written out once
+    // plain forward branches; each direct this-call site is written out once
     // (retail one-level-inlines them); deeper levels stay truly recursive.
     bool hit;
     if (dmin * dmax < 0.0f) {
         // plane straddles the box: near child first (inlined), far child on miss
-        ColiNode* nearChild = &self->tris2[self->indices2[node->field_0x0]];
+        ColiNode* nearChild = &this->tris2[this->indices2[node->field_0x0]];
         if (nearChild->field_0x8 == 3) {
-            hit = self->rayBoxHitTest(&self->indices2[nearChild->field_0x0 + 1], self->indices2[nearChild->field_0x0]);
+            hit = this->rayBoxHitTest(&this->indices2[nearChild->field_0x0 + 1], this->indices2[nearChild->field_0x0]);
         } else {
             u16 nAxis = nearChild->field_0x8;
             f32 ndmin = nearChild->field_0x4 - (&sColiQueryVec.x)[nAxis];
             f32 ndmax = nearChild->field_0x4 - (&sColiQueryBounds.max.x)[nAxis];
             if (ndmin * ndmax < 0.0f) {
                 // gchild straddles its plane too
-                if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0]])) {
+                if (this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0]])) {
                     hit = true;
                 } else {
-                    hit = ColiWalkBvhSplit(self,
-                                        &self->tris2[self->indices2[nearChild->field_0x0 + 1]]);
+                    hit = this->walkBvhSplit(
+                                        &this->tris2[this->indices2[nearChild->field_0x0 + 1]]);
                 }
             } else if (ndmin < 0.0f) {
-                hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0]]);
+                hit = this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0]]);
             } else {
-                hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0 + 1]]);
+                hit = this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0 + 1]]);
             }
         }
         if (hit) {
             return true;
         }
         // far child visit (inlined), result returned directly
-        ColiNode* farChild = &self->tris2[self->indices2[node->field_0x0 + 1]];
+        ColiNode* farChild = &this->tris2[this->indices2[node->field_0x0 + 1]];
         bool hit2;
         if (farChild->field_0x8 == 3) {
-            hit2 = self->rayBoxHitTest(&self->indices2[farChild->field_0x0 + 1], self->indices2[farChild->field_0x0]);
+            hit2 = this->rayBoxHitTest(&this->indices2[farChild->field_0x0 + 1], this->indices2[farChild->field_0x0]);
         } else {
             u16 fAxis = farChild->field_0x8;
             f32 fdmin = farChild->field_0x4 - (&sColiQueryVec.x)[fAxis];
             f32 fdmax = farChild->field_0x4 - (&sColiQueryBounds.max.x)[fAxis];
             if (fdmin * fdmax < 0.0f) {
                 // gchild straddles its plane too
-                if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0]])) {
+                if (this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0]])) {
                     hit2 = true;
                 } else {
-                    hit2 = ColiWalkBvhSplit(self,
-                                         &self->tris2[self->indices2[farChild->field_0x0 + 1]]);
+                    hit2 = this->walkBvhSplit(
+                                         &this->tris2[this->indices2[farChild->field_0x0 + 1]]);
                 }
             } else if (fdmin < 0.0f) {
-                hit2 = ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0]]);
+                hit2 = this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0]]);
             } else {
-                hit2 = ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0 + 1]]);
+                hit2 = this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0 + 1]]);
             }
         }
         return hit2;
@@ -424,44 +418,44 @@ bool ColiWalkBvhSplit(CColiMoverState* self, ColiNode* node) {
     // box entirely on one side of the plane: descend into that side only
     // (each side written out - retail keeps two inline visit copies here)
     if (dmin >= 0.0f) {
-        ColiNode* child = &self->tris2[self->indices2[node->field_0x0 + 1]];
+        ColiNode* child = &this->tris2[this->indices2[node->field_0x0 + 1]];
         if (child->field_0x8 == 3) {
-            hit = self->rayBoxHitTest(&self->indices2[child->field_0x0 + 1], self->indices2[child->field_0x0]);
+            hit = this->rayBoxHitTest(&this->indices2[child->field_0x0 + 1], this->indices2[child->field_0x0]);
         } else {
             u16 cAxis = child->field_0x8;
             f32 cdmin = child->field_0x4 - (&sColiQueryVec.x)[cAxis];
             f32 cdmax = child->field_0x4 - (&sColiQueryBounds.max.x)[cAxis];
             if (cdmin * cdmax < 0.0f) {
-                if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]])) {
+                if (this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]])) {
                     hit = true;
                 } else {
-                    hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+                    hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
                 }
             } else if (cdmin < 0.0f) {
-                hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]]);
+                hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]]);
             } else {
-                hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+                hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
             }
         }
         return hit;
     }
-    ColiNode* child = &self->tris2[self->indices2[node->field_0x0]];
+    ColiNode* child = &this->tris2[this->indices2[node->field_0x0]];
     if (child->field_0x8 == 3) {
-        hit = self->rayBoxHitTest(&self->indices2[child->field_0x0 + 1], self->indices2[child->field_0x0]);
+        hit = this->rayBoxHitTest(&this->indices2[child->field_0x0 + 1], this->indices2[child->field_0x0]);
     } else {
         u16 cAxis = child->field_0x8;
         f32 cdmin = child->field_0x4 - (&sColiQueryVec.x)[cAxis];
         f32 cdmax = child->field_0x4 - (&sColiQueryBounds.max.x)[cAxis];
         if (cdmin * cdmax < 0.0f) {
-            if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]])) {
+            if (this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]])) {
                 hit = true;
             } else {
-                hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+                hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
             }
         } else if (cdmin < 0.0f) {
-            hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]]);
+            hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]]);
         } else {
-            hit = ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+            hit = this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
         }
     }
     return hit;
@@ -470,21 +464,21 @@ bool ColiWalkBvhSplit(CColiMoverState* self, ColiNode* node) {
 // Record the query box (src) + squared radius, then dispatch to the
 // sphere-vs-object walker with the triangle selected by idx. The box is
 // copied as raw u32 words (retail lwz/stw, not float loads).
-extern "C" void ColiQuerySphere(CColiMoverState* self, const Vec3* src, int idx, f32 radius) {
+void CColiMoverState::querySphere(const Vec* src, int idx, f32 radius) {
     u32* dst = (u32*)&sColiQueryVec;
     const u32* s = (const u32*)src;
     dst[0] = s[0];
     dst[1] = s[1];
     dst[2] = s[2];
     sColiQueryLimit = radius * radius;
-    ColiWalkSphereTree(self, &self->tris[idx]);
+    this->walkSphereTree(&this->tris[idx]);
 }
 
 // Segment-sweep query setup: shrink the segment [a,b] toward its midpoint by
 // the per-index scale factor, record the shrunken endpoints as the shared
 // query min/max corners, expand the box extents by |max| + the per-index
 // base, then descend into the segment-vs-tree walker.
-extern "C" void ColiQuerySegmentSweep(CColiMoverState* self, const Vec3* a, const Vec3* b, int idx) {
+void CColiMoverState::querySegmentSweep(const Vec* a, const Vec* b, int idx) {
     // paired-single vector kernels (VEC3Add/Sub/Scale) reproduce retail PS ops
     QueryState& qs = *reinterpret_cast<QueryState*>(&sColiQueryVec);
     const nw4r::math::VEC3& va = *reinterpret_cast<const nw4r::math::VEC3*>(a);
@@ -511,20 +505,20 @@ extern "C" void ColiQuerySegmentSweep(CColiMoverState* self, const Vec3* a, cons
     qs.ext.x = base + __fabsf(qs.max.x);
     qs.ext.y = base + __fabsf(qs.max.y);
     qs.ext.z = base + __fabsf(qs.max.z);
-    ColiWalkSegTree(self, &self->tris[idx]);
+    this->walkSegTree(&this->tris[idx]);
 }
 
 // Record the query box (src) + radius, then dispatch to the box-vs-object
 // walker with the triangle selected by idx. The box is copied as raw u32
 // words (retail lwz/stw, not float loads).
-extern "C" void ColiQueryBoxPt(CColiMoverState* self, const Vec3* src, int idx, f32 radius) {
+void CColiMoverState::queryBoxPt(const Vec* src, int idx, f32 radius) {
     u32* dst = (u32*)&sColiQueryVec;
     const u32* s = (const u32*)src;
     dst[0] = s[0];
     dst[1] = s[1];
     dst[2] = s[2];
     sColiQueryLimit = radius;
-    ColiWalkBoxTreeA(self, &self->tris[idx]);
+    this->walkBoxTreeA(&this->tris[idx]);
 }
 
 // Oriented-box query setup: pts holds the six signed extent axes
@@ -532,7 +526,7 @@ extern "C" void ColiQueryBoxPt(CColiMoverState* self, const Vec3* src, int idx, 
 // scales it and offsets by base. All 8 corners are materialized before the
 // shared query AABB (seeded from the sdata2 slab constants) is folded,
 // matching retail's schedule.
-extern "C" void ColiQueryOrientBox(CColiMoverState* self, const Vec3* pts, const Vec3* base, f32 s0, f32 s1, f32 s2,
+void CColiMoverState::queryOrientBox(const Vec* pts, const Vec* base, f32 s0, f32 s1, f32 s2,
                    int idx) {
     // scale the three signed axis pairs (+X,-X / +Y,-Y / +Z,-Z) once, then
     // enumerate the 8 corners by accumulating one axis from each pair onto
@@ -580,14 +574,14 @@ extern "C" void ColiQueryOrientBox(CColiMoverState* self, const Vec3* pts, const
         if (cc->z > mx->z) mx->z = cc->z;
         ++cc;
     }
-    ColiWalkBoxTreeB(self, &self->tris[idx]);
+    this->walkBoxTreeB(&this->tris[idx]);
 }
 // Box query entry: record the query box (arg2 -> min corner sColiQueryVec,
 // arg3 -> max corner sColiQueryBounds, copied as raw u32 words) and walk the
 // secondary BVH rooted at self->tris2. The root level of the walk is written
 // out (retail one-level-inlines ColiWalkBvhSplit); deeper levels recurse
 // through ColiWalkBvhSplit.
-extern "C" bool ColiQueryBoxBvh(CColiMoverState* self, const Vec3* minSrc, const Vec3* maxSrc) {
+bool CColiMoverState::queryBoxBvh(const Vec* minSrc, const Vec* maxSrc) {
     u32* dstMin = (u32*)&sColiQueryVec;
     u32* dstMax = (u32*)&sColiQueryBounds;
     const u32* sMin = (const u32*)minSrc;
@@ -599,10 +593,10 @@ extern "C" bool ColiQueryBoxBvh(CColiMoverState* self, const Vec3* minSrc, const
     *dstMax++ = *sMax++;
     *dstMax = *sMax;
 
-    ColiNode* node = self->tris2;
+    ColiNode* node = this->tris2;
     if (node->field_0x8 == 3) {
         u32 idx = node->field_0x0;
-        return self->rayBoxHitTest(&self->indices2[idx + 1], self->indices2[idx]);
+        return this->rayBoxHitTest(&this->indices2[idx + 1], this->indices2[idx]);
     }
     f32 dmin = node->field_0x4 - (&sColiQueryVec.x)[node->field_0x8];
     f32 dmax = node->field_0x4 - (&sColiQueryBounds.max.x)[node->field_0x8];
@@ -610,44 +604,44 @@ extern "C" bool ColiQueryBoxBvh(CColiMoverState* self, const Vec3* minSrc, const
     if (dmin * dmax < 0.0f) {
         // plane straddles the box: visit the near child first (inlined), then
         // the far child only when the near side reported no hit.
-        ColiNode* nearChild = &self->tris2[self->indices2[node->field_0x0]];
+        ColiNode* nearChild = &this->tris2[this->indices2[node->field_0x0]];
         if (nearChild->field_0x8 == 3) {
             u32 idx = nearChild->field_0x0;
-            return self->rayBoxHitTest(&self->indices2[idx + 1], self->indices2[idx]);
+            return this->rayBoxHitTest(&this->indices2[idx + 1], this->indices2[idx]);
         }
         f32 ndmin = nearChild->field_0x4 - (&sColiQueryVec.x)[nearChild->field_0x8];
         f32 ndmax = nearChild->field_0x4 - (&sColiQueryBounds.max.x)[nearChild->field_0x8];
         if (ndmin * ndmax < 0.0f) {
-            if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0]])) {
+            if (this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0]])) {
                 hit = true;
             } else {
-                hit = ColiWalkBvhSplit(self,
-                                    &self->tris2[self->indices2[nearChild->field_0x0 + 1]]);
+                hit = this->walkBvhSplit(
+                                    &this->tris2[this->indices2[nearChild->field_0x0 + 1]]);
             }
         } else if (ndmin < 0.0f) {
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0]]);
         } else {
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[nearChild->field_0x0 + 1]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[nearChild->field_0x0 + 1]]);
         }
         if (hit) return true;
 
-        ColiNode* farChild = &self->tris2[self->indices2[node->field_0x0 + 1]];
+        ColiNode* farChild = &this->tris2[this->indices2[node->field_0x0 + 1]];
         if (farChild->field_0x8 == 3) {
             u32 idx = farChild->field_0x0;
-            return self->rayBoxHitTest(&self->indices2[idx + 1], self->indices2[idx]);
+            return this->rayBoxHitTest(&this->indices2[idx + 1], this->indices2[idx]);
         }
         f32 fdmin = farChild->field_0x4 - (&sColiQueryVec.x)[farChild->field_0x8];
         f32 fdmax = farChild->field_0x4 - (&sColiQueryBounds.max.x)[farChild->field_0x8];
         if (fdmin * fdmax < 0.0f) {
-            if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0]])) {
+            if (this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0]])) {
                 return true;
             }
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0 + 1]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0 + 1]]);
         }
         if (fdmin < 0.0f) {
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0]]);
         }
-        return ColiWalkBvhSplit(self, &self->tris2[self->indices2[farChild->field_0x0 + 1]]);
+        return this->walkBvhSplit(&this->tris2[this->indices2[farChild->field_0x0 + 1]]);
     }
 
     // box entirely on one side of the plane: descend into that side only.
@@ -655,41 +649,41 @@ extern "C" bool ColiQueryBoxBvh(CColiMoverState* self, const Vec3* minSrc, const
     // recurse through ColiWalkBvhSplit).
     ColiNode* child;
     if (dmin >= 0.0f) {
-        child = &self->tris2[self->indices2[node->field_0x0 + 1]];
+        child = &this->tris2[this->indices2[node->field_0x0 + 1]];
         if (child->field_0x8 == 3) {
             u32 idx = child->field_0x0;
-            return self->rayBoxHitTest(&self->indices2[idx + 1], self->indices2[idx]);
+            return this->rayBoxHitTest(&this->indices2[idx + 1], this->indices2[idx]);
         }
         f32 cdmin = child->field_0x4 - (&sColiQueryVec.x)[child->field_0x8];
         f32 cdmax = child->field_0x4 - (&sColiQueryBounds.max.x)[child->field_0x8];
         if (cdmin * cdmax < 0.0f) {
-            if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]])) {
+            if (this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]])) {
                 return true;
             }
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
         }
         if (cdmin < 0.0f) {
-            return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]]);
+            return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]]);
         }
-        return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+        return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
     }
-    child = &self->tris2[self->indices2[node->field_0x0]];
+    child = &this->tris2[this->indices2[node->field_0x0]];
     if (child->field_0x8 == 3) {
         u32 idx = child->field_0x0;
-        return self->rayBoxHitTest(&self->indices2[idx + 1], self->indices2[idx]);
+        return this->rayBoxHitTest(&this->indices2[idx + 1], this->indices2[idx]);
     }
     f32 cdmin = child->field_0x4 - (&sColiQueryVec.x)[child->field_0x8];
     f32 cdmax = child->field_0x4 - (&sColiQueryBounds.max.x)[child->field_0x8];
     if (cdmin * cdmax < 0.0f) {
-        if (ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]])) {
+        if (this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]])) {
             return true;
         }
-        return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+        return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
     }
     if (cdmin < 0.0f) {
-        return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0]]);
+        return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0]]);
     }
-    return ColiWalkBvhSplit(self, &self->tris2[self->indices2[child->field_0x0 + 1]]);
+    return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
 }
 
 u32 CColiMoverState::hasTriTree() { return this->tris != 0; }

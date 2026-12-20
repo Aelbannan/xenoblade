@@ -178,8 +178,6 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 // Talk/page helper: takes the character object's mTarget0 word, returns a
 // page id (unsigned compare at the call site).
 
-extern "C" void beginNpcMove(cf::CtrlMoveNpc* self, const ml::CVec3* vec, f32 scale, f32 paramB);
-extern "C" int NpcMove_DispatchState(cf::CtrlMoveNpc* self);
 extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* npc, const ml::CVec3* vec,
                               f32 scale, f32 paramB);
 extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);

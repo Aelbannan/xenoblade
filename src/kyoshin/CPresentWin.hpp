@@ -34,7 +34,3 @@ struct CPresentTexObj {
 // BDAT table handle (sda21) used by the item-name/message lookups
 
 
-void repaintPresentItemA(CPresentWin* self);
-void repaintPresentItemB(CPresentWin* self);
-void stepPresentCounterBack(CPresentWin* self);
-u8 lookupPresentRank(CPresentWin* self, u32 r4);

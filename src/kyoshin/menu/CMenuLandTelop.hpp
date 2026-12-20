@@ -119,7 +119,6 @@ int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 u32 PTNotice_IsActive_3C10();                      // party-change notice gate
 u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
 u32 MenuTutorialIsCreated();                      // party-change notice gate
-void* BpsStateSingletonToInt();                    // system menu open gate
 bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).

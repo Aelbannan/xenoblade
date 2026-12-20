@@ -22,6 +22,28 @@ namespace cf {
         int getBit1_64();  // unk64 bit 1 (out of line in CfCam.cpp)
         int getBit2_64();  // unk64 bit 2
         int getBit27_64(); // unk64 bit 27
+        // unk64 / mFlags68 / field_0x6C flag accessors (out of line in code_800B06A4.cpp).
+        int testObj64bit5();
+        int testObj64bit6();
+        u32 testObj64bit7();
+        int testObj64bit8();
+        int testObj64bit9();
+        int testObj64bit14();
+        int testObj64bit15();
+        int testObj64bit16();
+        int testObj64bit26();
+        u32 testObj64bit31();
+        int testFlag64b3();
+        u32 testObj6Cbit27();
+        int testObj6Cmask(u32 mask);
+        int testObj68bit6();
+        int testObj68mask(u32 mask);
+        u32 andObj6Cmask(u32 mask);
+        void setObj6Cbit0();
+        void setObj6Cbit1();
+        void orObj68bit6();
+        void orObj68bits5_6();
+        void orObj6Cmask(u32 mask);
         // Inline ctor: retail inlines it into every direct subclass ctor
         // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
         // fills, then the slot-0x5C hook dispatched through the just-stored

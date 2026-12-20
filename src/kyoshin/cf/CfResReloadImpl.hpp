@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"  // evtTypeSlot7E (owner)
 
 #include <nw4r/snd/snd_BasicSound.h>
 
@@ -174,7 +175,6 @@ namespace cf { class CfObjectMove; }
 // C-ABI imports used by runReloadDrive (defined in CfRes.cpp / IResInfo.cpp /
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
 int CfRes_tryDelegateLoad0(int a, int b);
-extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 

@@ -302,7 +302,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 if (q != 0) {
                     q = mActor->CActorParam_getStatusTable();
                     if (q != 0) {
-                        if (Counter_TestBit(q, 0x65) == 0) {
+                        if (q->TestBit(0x65) == 0) {
                             mActor->CActorParam_resetTensionState(0);
                         }
                     }
@@ -349,7 +349,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     if (q != 0) {
                         q = mActor->CActorParam_getStatusTable();
                         if (q != 0) {
-                            if (IdTable_GetSum(q, 0x48, &w38)) {
+                            if (q->GetSum(0x48, &w38)) {
                                 cf::CfObjEnumList* list2 = h40.get();
                                 for (u32 i = 0; i < list2->mObjList.mCount; i++) {
                                     cf::CfObjectActor* o2 =
@@ -372,14 +372,14 @@ void cf::CfObjectImplPc::onBattleChange()
                         if (o2->CActorParam_getStatusTable() == 0) {
                             continue;
                         }
-                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 5, &w38, &fv34)) {
+                        if (o2->CActorParam_getStatusTable()->QuerySumFloat(5, &w38, &fv34)) {
                             memset(&eff, 0, sizeof(eff));
                             eff.unk0C = 0x58;
                             eff.unk10 = w38;
                             eff.unk20 = fv34;
                             cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 5);
                         }
-                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 8, &w38, &fv34)) {
+                        if (o2->CActorParam_getStatusTable()->QuerySumFloat(8, &w38, &fv34)) {
                             memset(&eff, 0, sizeof(eff));
                             eff.unk0C = 0x58;
                             eff.unk10 = w38;
@@ -388,21 +388,21 @@ void cf::CfObjectImplPc::onBattleChange()
                             eff.unk0C = 0x5b;
                             cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 8);
                         }
-                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x18, &w38, &fv34)) {
+                        if (o2->CActorParam_getStatusTable()->QuerySumFloat(0x18, &w38, &fv34)) {
                             memset(&eff, 0, sizeof(eff));
                             eff.unk0C = 0x5d;
                             eff.unk10 = w38;
                             eff.unk20 = fv34;
                             cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x18);
                         }
-                        if (IdTable_QuerySumFloat(o2->CActorParam_getStatusTable(), 0x9a, &w38, &fv34)) {
+                        if (o2->CActorParam_getStatusTable()->QuerySumFloat(0x9a, &w38, &fv34)) {
                             memset(&eff, 0, sizeof(eff));
                             eff.unk0C = 0x59;
                             eff.unk10 = w38;
                             eff.unk20 = fv34;
                             cf::CBattleManager::getInstance()->fireActorEvent918(o2, &eff, 0x9a);
                         }
-                        if (IdTable_GetSum(o2->CActorParam_getStatusTable(), 0x62, &w38)) {
+                        if (o2->CActorParam_getStatusTable()->GetSum(0x62, &w38)) {
                             if (h40.get()->mObjList.mCount
                                 == 1) {
                                 cf::CBattleManager::getInstance()->unk194.addClamped(w38);
@@ -778,7 +778,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     res->CActorParam_getStatusTable() != 0) {
                     s32 effW;
                     f32 effF;
-                    if (IdTable_QuerySumFloat(res->CActorParam_getStatusTable(), 0x2f, &effW, &effF)) {
+                    if (res->CActorParam_getStatusTable()->QuerySumFloat(0x2f, &effW, &effF)) {
                         cf::CBattleStateEntry eff;
                         memset(&eff, 0, sizeof(eff));
                         eff.unk0C = 0x5f;
@@ -799,7 +799,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 }
                 cf::CActorParamStatusTable* q43 = mActor->CActorParam_getStatusTable();
                 s32 out43;
-                if (q43 != 0 && IdTable_GetSum(q43, 0x43, &out43)) {
+                if (q43 != 0 && q43->GetSum(0x43, &out43)) {
                     if (res->CActorParam_isBattleLocked() == 0) {
                         // Damage amount scaled by the idle rate, then fed back
                         // through v11C after the D81A8 cancel.
@@ -810,7 +810,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     }
                 }
                 s32 out60;
-                if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x60, &out60)) {
+                if (mActor->CActorParam_getStatusTable()->GetSum(0x60, &out60)) {
                     cf::CfGameManager::addTableValueWithClamp(
                         mActor->unk8C_3, res->unk8C_3, (u32)out60);
                 }
@@ -875,7 +875,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 cf::CActorParamStatusTable* q7a = mActor->CActorParam_getStatusTable();
                 if (q7a != 0) {
                     s32 o18;
-                    if (IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x7a, &o18)) {
+                    if (mActor->CActorParam_getStatusTable()->GetSum(0x7a, &o18)) {
                         dmg = 100 - o18;
                     }
                 }
@@ -920,7 +920,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                             continue;
                         }
                         s32 w49;
-                        if (IdTable_GetSum(pq, 0x49, &w49)) {
+                        if (pq->GetSum(0x49, &w49)) {
                             total += (f32)w49 / scale;
                         }
                     }
@@ -1330,12 +1330,12 @@ void cf::CfObjectImplPc::battleStartEffects()
 #define PC891C_ROLL(id_, eff_)                                              \
     do {                                                                    \
         q = mActor->CActorParam_getStatusTable();                                        \
-        if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), id_);               \
+        if (q != 0 && q->TestBit(id_) != 0) {                         \
+            wA = mActor->CActorParam_getStatusTable()->SumValues(id_);               \
             if (wA != 0) {                                                  \
-                wB = IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), id_);           \
+                wB = mActor->CActorParam_getStatusTable()->MaxValueC(id_);           \
                 if (wB != 0) {                                              \
-                    fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), id_);       \
+                    fv = mActor->CActorParam_getStatusTable()->MaxValue10(id_);       \
                     if (fv != 0.0f) {                            \
                         if ((s16)ml::math::mtRand(100) < (s16)wB) {         \
                             memset(&eff, 0, sizeof(eff));                   \
@@ -1356,10 +1356,10 @@ void cf::CfObjectImplPc::battleStartEffects()
 #define PC891C_FIXED(id_, eff_)                                             \
     do {                                                                    \
         q = mActor->CActorParam_getStatusTable();                                        \
-        if (q != 0 && Counter_TestBit(q, id_) != 0) {                         \
-            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), id_);               \
-            if (wA != 0 && IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), id_) != 0) { \
-                fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), id_);           \
+        if (q != 0 && q->TestBit(id_) != 0) {                         \
+            wA = mActor->CActorParam_getStatusTable()->SumValues(id_);               \
+            if (wA != 0 && mActor->CActorParam_getStatusTable()->MaxValueC(id_) != 0) { \
+                fv = mActor->CActorParam_getStatusTable()->MaxValue10(id_);           \
                 if (fv != 0.0f) {                                \
                     memset(&eff, 0, sizeof(eff));                           \
                     eff.unk10 = wA;                                      \
@@ -1384,12 +1384,12 @@ void cf::CfObjectImplPc::battleStartEffects()
     // the roll threshold) and overrides the effect id with 2.
     do {
         q = mActor->CActorParam_getStatusTable();
-        if (q != 0 && Counter_TestBit(q, 0x31) != 0) {
-            wB = IdTable_SumValues(mActor->CActorParam_getStatusTable(), 0x31);
+        if (q != 0 && q->TestBit(0x31) != 0) {
+            wB = mActor->CActorParam_getStatusTable()->SumValues(0x31);
             if (wB != 0) {
-                wA = IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), 0x31);
+                wA = mActor->CActorParam_getStatusTable()->MaxValueC(0x31);
                 if (wA != 0) {
-                    fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), 0x31);
+                    fv = mActor->CActorParam_getStatusTable()->MaxValue10(0x31);
                     if (fv != 0.0f) {
                         if ((s16)ml::math::mtRand(100) < (s16)wA) {
                             memset(&eff, 0, sizeof(eff));
@@ -1427,10 +1427,10 @@ void cf::CfObjectImplPc::battleStartEffects()
     // buffer replays effect ids 0x58/0x59/0x5a with kind 0.
     do {
         q = mActor->CActorParam_getStatusTable();
-        if (q != 0 && Counter_TestBit(q, 0x2e) != 0) {
-            wA = IdTable_SumValues(mActor->CActorParam_getStatusTable(), 0x2e);
-            if (wA != 0 && IdTable_MaxValueC(mActor->CActorParam_getStatusTable(), 0x2e) != 0) {
-                fv = IdTable_MaxValue10(mActor->CActorParam_getStatusTable(), 0x2e);
+        if (q != 0 && q->TestBit(0x2e) != 0) {
+            wA = mActor->CActorParam_getStatusTable()->SumValues(0x2e);
+            if (wA != 0 && mActor->CActorParam_getStatusTable()->MaxValueC(0x2e) != 0) {
+                fv = mActor->CActorParam_getStatusTable()->MaxValue10(0x2e);
                 if (fv != 0.0f) {
                     memset(&eff, 0, sizeof(eff));
                     eff.unk10 = wA;
@@ -1579,7 +1579,7 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
     // Chain-gauge accounting is independent of the chain-membership test:
     // retail's skip for "already in chain" lands on this block, not past it.
     s32 gauge;
-    if (mActor->CActorParam_getStatusTable() != 0 && IdTable_GetSum(mActor->CActorParam_getStatusTable(), 0x63, &gauge) != 0 &&
+    if (mActor->CActorParam_getStatusTable() != 0 && mActor->CActorParam_getStatusTable()->GetSum(0x63, &gauge) != 0 &&
         isBattleEventKind3(param->unk0C)) {
         cf::CBattleManager::getInstance()->unk194.addClamped(gauge);
     }

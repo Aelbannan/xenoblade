@@ -17,7 +17,6 @@
 
 // Retail symbol has C linkage (plain reloc name); declared here per the
 // reloc-name fix rather than including the heavy menu header.
-bool CMenuArtsSelect_isCreated();
 
 #include "monolib/vm/yvm2.h"
 
@@ -75,6 +74,7 @@ static PluginFuncData sBtlPluginFuncs[] = {
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 namespace cf {
 // Intrusive ring-list node used by CBattleManager's unit list (sentinel at +0x8).

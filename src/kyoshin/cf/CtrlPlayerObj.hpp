@@ -5,6 +5,7 @@
 // CtrlAct.hpp can use them before cf::CtrlPc is defined (CtrlPc derives from
 // CtrlAct).
 #include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
@@ -56,12 +57,6 @@ struct Fd44State {
 };
 
 extern "C" int GetZealResult(Fd44State* state);
-struct ArtsSelStateViewPc {
-    s8 byte0;   // 0x00
-    s8 byte1;   // 0x01
-    s8 byte2;   // 0x02
-};
-ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
 
 
 namespace cf { class CAttackParam; }

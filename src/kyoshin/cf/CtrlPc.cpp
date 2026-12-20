@@ -326,7 +326,7 @@ void cf::CtrlPc::decideAction() {
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
 // CtrlPc_IsPadIdle; routes menu-select state into installArtsAction/dispatchPadAction.
 void cf::CtrlPc::handleMenuSelect() {
-    ArtsSelStateViewPc* sel;
+    CArtsSelectState* sel;
     if (isPadIdle() == 0) {
         return;
     }
@@ -370,12 +370,12 @@ void cf::CtrlPc::handleMenuSelect() {
     if (sel == 0) {
         return;
     }
-    if (sel->byte1 == -1) {
+    if (sel->mIndex == -1) {
         return;
     }
-    s8 b0 = sel->byte0;
+    s8 b0 = sel->mKind;
     if (b0 == 1) {
-        installArtsAction(sel->byte1, sel->byte2);
+        installArtsAction(sel->mIndex, sel->mTarget);
         return;
     }
     if (b0 != 0) {
@@ -393,7 +393,7 @@ void cf::CtrlPc::handleMenuSelect() {
             }
         }
     }
-    dispatchPadAction(sel->byte1);
+    dispatchPadAction(sel->mIndex);
 }
 
 // Retail CtrlPc_UpdateBattleState (0x8009864C): with a battle target, keep

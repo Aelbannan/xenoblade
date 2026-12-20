@@ -458,10 +458,6 @@ struct SceneCDA8View {
 
 #include "kyoshin/code_801A929C.hpp"
 
-// Canonical decl: ml::CVec3 (defined in CActParamAnimGame.cpp, declared in
-// CfObjectModel.hpp). Do NOT re-type this symbol here  -  divergent extern "C"
-// types trip MWCC 10563 when both headers land in one TU.
-extern ml::CVec3 zero__Q22ml5CVec3;
 
 
 // Dispatch-only shim for the item/effect record returned by gmSpawnMask8000 /
@@ -658,7 +654,6 @@ struct Unk87588TypedData {
 };
 
 
-class UnkClass_800AA714;
 
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -701,7 +696,7 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
 Unk80EE4Data* createEffectForResource(
-    void* object, u32 value);
+    const CfSpawnRecord* record, u32 value);
 u32 CfRes_getHeapHandle();
 extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj);
 extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj);
@@ -765,14 +760,13 @@ extern "C" void addVec3f(void* a, const void* b);
 Unk80EE4Data* gmSpawnMask8000();
 
 
-extern "C" Unk80EE4Data* spawnFromRecord(UnkClass_800AA714* first,
-                                          UnkClass_800AA714* second, u32 value);
 
 class BdatFilePointer;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueFaintVoice
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
@@ -870,7 +864,6 @@ void walkReslistByMask(void* object, u32 mask);
 // Animation-target position reset (owner: CActParamAnimGame.cpp).
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 
-bool BpsStateSingletonToInt();
 int UIBattleHasPendingLoads();
 void UIBattleReleaseAll();
 
@@ -976,7 +969,6 @@ void gmCallInit1954();
 extern "C" void EffSys_Init4F9C(void* object);
 extern "C" float lbl_eu_80667700;
 
-void* mapKindToSpawn(void* object, u32 arg);
 
 
 
@@ -1843,7 +1835,7 @@ void cf::CfGameManager::func_8007D84C() {
     }
     CfCamEventManager* camManager = unkB4;
     {
-        ml::CVec3* zeroVec = &zero__Q22ml5CVec3;
+        ml::CVec3* zeroVec = &ml::CVec3::zero;
         *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x18) = zeroVec->x;
         *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x1C) = zeroVec->y;
         *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x20) = zeroVec->z;
@@ -3103,7 +3095,7 @@ void attachObjectText(Unk80EE4Data* data,
 
 
 Unk8187CData* cf::CfGameManager::lookupResourceByKeys(u32 first, u32 second, u32 third) {
-    return reinterpret_cast<Unk8187CData*>(spawnFromRecord(reinterpret_cast<UnkClass_800AA714*>(first), reinterpret_cast<UnkClass_800AA714*>(second), third));
+    return static_cast<Unk8187CData*>(spawnFromRecord(first, second, third));
 }
 
 
@@ -3499,14 +3491,14 @@ Unk80EE4Data* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value)
 }
 
 Unk80EE4Data* cf::CfGameManager::isObjectFlagSet(u32 first, u32 second, u32 value) {
-    UnkClass_800AA714* firstObject = (UnkClass_800AA714*)Tok_ParseFile((const char*)first);
-    UnkClass_800AA714* secondObject = (UnkClass_800AA714*)Tok_ParseFile((const char*)second);
-    return spawnFromRecord(firstObject, secondObject, value);
+    u32 firstRes = Tok_ParseFile((const char*)first);
+    u32 secondRes = Tok_ParseFile((const char*)second);
+    return static_cast<Unk80EE4Data*>(spawnFromRecord(firstRes, secondRes, value));
 }
 
 Unk80EE4Data* createEffectForResource(
-    void* object, u32 value) {
-    return static_cast<Unk80EE4Data*>(mapKindToSpawn(object, value));
+    const CfSpawnRecord* record, u32 value) {
+    return static_cast<Unk80EE4Data*>(mapKindToSpawn(record, value));
 }
 
 
@@ -3962,7 +3954,7 @@ cf::CActorParamStatusTable* cf::CActorParam::CActorParam_getStatusTable() {
     return *reinterpret_cast<cf::CActorParamStatusTable**>(reinterpret_cast<u8*>(this) + 0x15E0);
 }
 
-u32 cf::CActorParamStatusTable::testIdBit(u32 id) { return Counter_TestBit(this, id); }
+u32 cf::CActorParamStatusTable::testIdBit(u32 id) { return TestBit(id); }
 
 
 // Sum of player playerIndex's chart values for skill id.
@@ -3972,7 +3964,7 @@ s32 cf::CfGameManager::sumPlayerSkillValues(int playerIndex, int id) {
     if (actor != nullptr) {
         cf::CActorParamStatusTable* table = actor->CActorParam_getStatusTable();
         if (table != nullptr) {
-            return IdTable_SumValues(table, id);
+            return table->SumValues(id);
         }
     }
     return 0;

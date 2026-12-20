@@ -170,14 +170,8 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
 
     // Search the whole chart for another entry with the same id, then
     // insert this entry before the head of that entry's prev chain.
-    // Retail unrolls the head-walk 10 levels, then hands the remainder
-    // to KizunaEntryFindListHead. The walk alternates the cursor between
-    // `head` and a scratch pointer with flat gotos (same idiom as
-    // IdTable_SumValues/IdTable_MaxValueC in code_8025FB10.cpp): odd
-    // levels load into `t` (null falls straight through to the stores),
-    // even levels load into `head` (null needs its own `head = t` copy
-    // block); the fully-nested if/else form emits extra dead join
-    // branches here (probe-verified across Wii/1.0, 1.1, 1.3, GC/3.0a5.2).
+    // KizunaEntryFindListHead is recursive; MWCC inlines it here 10 levels
+    // deep before the call (MWCC_PATTERNS "Hand-unrolled list walks").
     for (int e = 0; e < 66; e++) {
         CPcKizunaSlotEntry* pos = &this->slots[e / 6].entries[0] + (e % 6);
         if (id != pos->field04) continue;

@@ -15,15 +15,7 @@
 // CfObjectMove.hpp (via the CBattleManager.hpp include above) declares it
 // const float. This TU uses neither copy.
 
-// No isSceneLoading shield is needed around code_80135FDC.hpp.
-// CfObjectModel.hpp (via CfObjectActor.hpp) declares this symbol as ml::CVec3;
-// code_80135FDC.hpp re-types it as nw4r::math::VEC3 -> MWCC 10563. This TU
-// never touches the zero vector, so rename the header-local decl away.
-#define zero__Q22ml5CVec3 menuBpsZeroVecDecl5
 #include "kyoshin/code_80135FDC.hpp"
-
-// No isSceneLoading shield to undo after the include.
-#undef zero__Q22ml5CVec3
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -878,7 +870,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     }
 }
 
-int BpsStateSingletonToInt() { return (int)spBpsState; }
+CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
 extern "C" void BpsStateFlag7C9Set(CMenuBattlePlayerState* p) {
     p->mSkipRender = 1;
 }

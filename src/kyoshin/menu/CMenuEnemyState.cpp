@@ -57,6 +57,7 @@ extern s16 sEnemyColorQuad7[];
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
 #include "monolib/scn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -124,6 +125,9 @@ u32 sEnemyTextureNameTable[4] = {(u32)sEnemyTexture0Name, (u32)sEnemyTexture1Nam
 // Typed struct pool (direct member access folds to plain SDA21 lfs exactly
 // like the old UNDEF externs; a pointer pun or oversized scalar set compiles
 // to base+offset loads and regresses matched users. CfObjectModel pattern.)
+// No aligned() on the object: its doubles already give it 8-byte alignment,
+// and an aligned-qualified object switches MWCC's IR optimizer off in every
+// function that reads it (retail compiled these readers IRO-on).
 struct Sdata2_MESPool {
     float fE8, fEC, fF0, fF4, fF8, fFC, f00, f04, f08, f0C, f10, f14, f18, f1C, f20, f24, f28, f2C;
     double d30;
@@ -133,7 +137,7 @@ struct Sdata2_MESPool {
     u32 pad7C;
     double d68;
 };
-__declspec(section ".sdata2") __attribute__((used, aligned(8)))
+__declspec(section ".sdata2") __attribute__((used))
 const Sdata2_MESPool sdata2_MESPool = {1.0f, 0.0f, 320.0f, 224.0f, -1.0f, 160.0f, 16.0f, 0.5f,
     45.0f, 0.05f, 40.743664f, 10000.0f, 1.3333334f, 180.0f, 118.0f, 48.0f, 36.0f, 2.0f,
     4503601774854144.0, 60.0f, 0x0F091012u, 94.0f, 96.0f, 0.7f, 46.0f, 37.0f, 31.0f,
@@ -168,12 +172,6 @@ u8 sEnemyMenuOnceFlag;
 // Each matches the retail layout of the accessed fields.
 // ---------------------------------------------------------------------------
 
-// Word/float view shared by both pane-position copy temps in Init.
-union V3WordFloat {
-    u32 w[3];
-    f32 f[3];
-};
-
 // Colour/scale quad passed to PaneMatSetTevColors: filled as two words from the
 // default sdata pair, or as four signed halfwords from the selected s16 pair.
 union ColQuad {
@@ -181,89 +179,17 @@ union ColQuad {
     s16 h[4];
 };
 
-// Pane-size view for the enemy-indicator panes found by EneSt_ScalePaneWidths.
-// Mirrors nw4r::lyt::Pane's mSize region (+0x4C), which is protected.
-struct PaneSizeView {
-    u8 gap00[0x4C];
-    f32 width;    // +0x4C
-    f32 height;   // +0x50
-};
-
-// Many rendering / actor objects have a flag byte at +0xBB.
-struct ObjBBFlag {
-    u8 gap00[0xBB];
-    u8 flagBB;           // +0xBB, bit 0 = visible / highlight
-};
-
-// Object with flag word at +0x64 and anim-state byte at +0x91.
-// (CfObjectMove / CfObjectPc base region.)
-struct Obj64_91 {
-    u8 gap00[0x64];
-    u32 word64;           // +0x64  bitfield flags
-    u8 gap68[0x74 - 0x68];
-    u32 word74;           // +0x74  sub-object / target id
-    u8 gap78[0x8C - 0x78];
-    u16 id8C;             // +0x8C  actor id (checked against 0x967/0x96b/0x9c9)
-    u8 gap8E[0x91 - 0x8E];
-    u8 byte91;            // +0x91  animation state id
-};
-
-// MSB-first bitfield view of Obj64_91::word64 used by EneSt_RefreshMenu;
-// retail emits one lwz+extrwi per bit read.
-struct ObjFlagBits {
-    u32 pad00 : 8;   // msb 0..7
-    u32 f8 : 1;      // msb 8   -> panelData[0x1F]/[0x20] fallback
-    u32 pad09 : 7;   // msb 9..15
-    u32 f16 : 1;     // msb 16  -> panelData[0x1F] fallback
-    u32 f17 : 1;     // msb 17  -> panelData[0x1F]
-    u32 pad18 : 10;  // msb 18..27
-    u32 f28 : 1;     // msb 28  -> panelData[0x1E]
-    u32 f29 : 1;     // msb 29  -> panelData[0x1D]
-    u32 f30 : 1;     // msb 30  -> panelData[0x1C]
+// Enemy animation-state byte at object +0x91. CfObjectModel.hpp types
+// +0x90 as a u8* resource handle, which this byte contradicts; until that
+// member is resolved the byte is read through this one-field view.
+struct ObjAnimStateView {
+    u8 gap00[0x91];
+    u8 animState;         // +0x91
 };
 
 
 
-// actor2 vt[0x298]() result: sub-object pointer at +0x50.
-struct Obj298View {
-    u8 gap00[0x50];
-    void* field50;        // +0x50
-};
 
-// Object at Obj298View::field50: flag word at +0x78 (bit 30) + float at +0x7C.
-struct Obj50View {
-    u8 gap00[0x78];
-    u32 word78;           // +0x78
-    f32 f7C;              // +0x7C
-};
-
-
-// CfObjectPc has an embedded sub-object at +0x3E9C with its own vtable.
-struct PcEmbedLayout {
-    void* vtable;         // +0x00 (at pc+0x3E9C)
-    u8 gap04[0x74 - 0x04];
-    u32 field74;          // +0x74  current battle-target id
-};
-
-
-// Pose data returned by CScn::findCamera(unk60, -1).
-// Matrix at +0x9C (VEC3TransformNormal), two Vec3f clusters at +0x10C and
-// +0x138, and a scale vec at +0x118.
-struct PoseLayout {
-    u8 gap00[0x9C];
-    nw4r::math::MTX34 mtx9C;   // +0x9C (3x4 matrix)
-    u8 gapCC[0x10C - 0xCC];
-    f32 vec10c_x;              // +0x10C
-    f32 vec10c_y;
-    f32 vec10c_z;
-    f32 vec118_x;              // +0x118 (marker scale vec)
-    f32 vec118_y;
-    f32 vec118_z;
-    u8 gap124[0x138 - 0x124];
-    f32 vec138_x;              // +0x138
-    f32 vec138_y;
-    f32 vec138_z;
-};
 
 // ---------------------------------------------------------------------------
 // End of overlay structs
@@ -294,12 +220,7 @@ CPcSelectCursor::~CPcSelectCursor() {
     // member mem08 destruction + delete-on-flag are generated by MWCC
 }
 
-// CfObjectPc.hpp is not included (it pulls CfObjectActor.hpp, whose import
-// block conflicts with this TU's); only forward declarations are needed.
-namespace cf {
-class CfObjectPc;      // forward (getCfObjectPc return type, used via cast)
-class CfObjectMove;    // forward (getCfObjectPc param type, getPlayer return)
-}
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
@@ -325,64 +246,8 @@ extern void playUISound(u32);
 // (memberized: EneSt_ScanSlotHighlight -> CMenuEnemyState::EneSt_ScanSlotHighlight; declaration moved into class CMenuEnemyState)
 extern const f64 sEnemyTextDoubleBias; // damage-text double bias
 
-struct Vec3f {
-    f32 x, y, z;
-};
-
-// Pane-like object pointed to by MenuEnemyPanel::unk44: flag byte at +0xBB
-// and a scale vec3 at +0x2C.
-struct PaneScaleVec3 {
-    u8 gap00[0x2C];
-    Vec3f scale;   // +0x2C
-};
-
-// Pane-size view of a nw4r::lyt::Pane used by EneSt_PositionPanel: position vec at
-// +0x2C, marker-scale vec at +0x38, two marker factors at +0x44/+0x48, and
-// the visible-flag byte at +0xBB.
-struct PanePosLayout {
-    u8 gap00[0x2C];
-    union { f32 v2C; u32 wx; };   // +0x2C
-    f32 v30;                      // +0x30
-    union { f32 v34; u32 wz; };   // +0x34
-    f32 v38;                       // +0x38
-    f32 v3C;                       // +0x3C
-    f32 v40;                       // +0x40
-    f32 v44;                       // +0x44
-    f32 v48;                       // +0x48
-    u8 gap4C[0xBB - 0x4C];
-    u8 flagBB;                     // +0xBB, bit 0 = visible / highlight
-};
-
-struct Vec2f {
-    f32 x, y;
-};
-
 struct U32x4 {
     u32 a, b, c, d;
-};
-
-// Object pointed to by MenuEnemyPanel::field48 (panel-highlight target):
-// a 5-float scale/colour vector at +0x2C/+0x30/+0x34 and +0x44/+0x48, and
-// the visible flag byte at +0xBB.
-struct PanelObj48 {
-    u8 gap00[0x2C];
-    f32 v2C;                       // +0x2C
-    f32 v30;                       // +0x30
-    f32 v34;                       // +0x34
-    u8 gap38[0x44 - 0x38];
-    f32 v44;                       // +0x44
-    f32 v48;                       // +0x48
-    u8 gap4C[0xBB - 0x4C];
-    u8 flagBB;                     // +0xBB, bit 0 = visible / highlight
-};
-
-// Result of the actor2->sub8 vtable slot calls (0x58/0x5C): an object with a
-// u16 resource id at +0x0C and a type word at +0x30.
-struct SubSlot5CResult {
-    u8 gap00[0x0C];
-    u16 id0C;    // +0x0C
-    u8 gap0E[0x30 - 0x0E];
-    u32 word30;  // +0x30
 };
 
 // Scale helper used by EneSt_ScalePaneWidths: keep the pane's current height, set the
@@ -430,26 +295,26 @@ void CPcSelectCursor::EneSt_CursorBuild() {
     // Retail reloads field18 (the arc accessor) and layout1C per call instead
     // of caching them in locals, so each is re-loaded from the object.
     buildLayout(&this->layout1C,
-                  reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(this->field18),
+                  this->field18,
                   "mf80_info00_target_pc.brlyt");
     bindLayoutAnimTransform(this->layout1C, &this->anim20,
-                  reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(this->field18),
+                  this->field18,
                   "mf80_info00_target_pc_in.brlan");
     bindLayoutAnimTransform(this->layout1C, &this->anim24,
-                  reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(this->field18),
+                  this->field18,
                   "mf80_info00_target_pc_on.brlan");
 
-    this->field28 = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field28 = this->layout1C->GetRootPane()->FindPaneByName(
         "nul_crs", true);
-    this->field34 = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field34 = this->layout1C->GetRootPane()->FindPaneByName(
         "nul_crs_f", true);
-    this->field2C = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field2C = this->layout1C->GetRootPane()->FindPaneByName(
         "pic_crs02", true);
-    this->field30 = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field30 = this->layout1C->GetRootPane()->FindPaneByName(
         "pic_crs03", true);
-    this->field38 = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field38 = this->layout1C->GetRootPane()->FindPaneByName(
         "pic_crs_f02", true);
-    this->field3C = (u32)this->layout1C->GetRootPane()->FindPaneByName(
+    this->field3C = this->layout1C->GetRootPane()->FindPaneByName(
         "pic_crs_f03", true);
 
     this->layout1C->SetAnimationEnable(this->anim24, false);
@@ -520,12 +385,12 @@ void CPcSelectCursor::reset() {
 // enemy's live position.
 void CPcSelectCursor::EneSt_CursorUpdate() {
     // Retail reloads every pane field from the object (no pane locals).
-    reinterpret_cast<ObjBBFlag*>(this->field28)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field34)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field2C)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field30)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field38)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field3C)->flagBB &= 0xFE;
+    this->field28->SetVisible(false);
+    this->field34->SetVisible(false);
+    this->field2C->SetVisible(false);
+    this->field30->SetVisible(false);
+    this->field38->SetVisible(false);
+    this->field3C->SetVisible(false);
 
     // Battle actor list non-empty -> light the four "target" panes.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
@@ -539,42 +404,35 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         count++;
     }
     if (count != 0) {
-        reinterpret_cast<ObjBBFlag*>(this->field2C)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field2C)->flagBB & 0xFE) | 1;
-        reinterpret_cast<ObjBBFlag*>(this->field30)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field30)->flagBB & 0xFE) | 1;
-        reinterpret_cast<ObjBBFlag*>(this->field38)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field38)->flagBB & 0xFE) | 1;
-        reinterpret_cast<ObjBBFlag*>(this->field3C)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field3C)->flagBB & 0xFE) | 1;
+        this->field2C->SetVisible(true);
+        this->field30->SetVisible(true);
+        this->field38->SetVisible(true);
+        this->field3C->SetVisible(true);
     }
 
     // Arrow pane; enemy subobject via the byte41 party id.
-    ObjBBFlag* arrow = reinterpret_cast<ObjBBFlag*>(this->field28);
-    void* sub = findObjB28ById(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->byte41]);
-    // Retail copies sub into the target register first, then patches up
-    // +0x3E9C only when non-null (mr/beq/addi shape).
-    PcEmbedLayout* target = reinterpret_cast<PcEmbedLayout*>(sub);
-    if (sub != NULL) {
-        target = reinterpret_cast<PcEmbedLayout*>(reinterpret_cast<u8*>(sub) + 0x3E9C);
-    }
+    nw4r::lyt::Pane* arrow = this->field28;
+    // The upcast to the CfObjectMove base is the null-checked +0x3E9C
+    // adjustment (mr/beq/addi shape).
+    cf::CfObjectMove* target =
+        findObjB28ById(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->byte41]);
     if (target != NULL) {
         // Retail re-calls getInstance here (second reloc) instead of reusing bm.
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bt != NULL && bt->field_04 != 0 &&
-            target->field74 == bt->field_04) {
-            arrow = reinterpret_cast<ObjBBFlag*>(this->field34);
+            target->field_0x74 == bt->field_04) {
+            arrow = this->field34;
         }
-        arrow->flagBB = (arrow->flagBB & 0xFE) | 1;
+        arrow->SetVisible(true);
 
         // Stack-home order (posTmp=0x08, tmp=0x14, out=0x20, pos=0x2c) comes
         // from this declaration order under MWCC's reverse-allocation packing.
-        Vec3f pos;
-        Vec3f out;
-        Vec3f tmp;
-        Vec3f posTmp;
-        const Vec3f* src;
-        nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(target)->CfObject_getPosSample(0x64);
+        nw4r::math::VEC3 pos;
+        nw4r::math::VEC3 out;
+        nw4r::math::VEC3 tmp;
+        nw4r::math::VEC3 posTmp;
+        const nw4r::math::VEC3* src;
+        nw4r::math::MTX34* r = target->CfObject_getPosSample(0x64);
         if (r != NULL) {
             // Declared z,y,x then stored x,y,z - reproduces retail's batched
             // f0/f1/f2 loads followed by the three stack stores.
@@ -586,21 +444,21 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
             posTmp.z = fz;
             src = &posTmp;
         } else {
-            src = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(target)->CfObject_getPosVector());
+            src = *target->CfObject_getPosVector();
         }
         pos = *src;
 
-        PoseLayout* pose = (PoseLayout*)this->field04->findCamera(-1);
+        CScnItemCamera* pose = this->field04->findCamera(-1);
         CamMan_ProjectToScreen(&out, pose, &pos);
 
-        arrow->flagBB = (arrow->flagBB & 0xFE) | 1;
+        arrow->SetVisible(true);
         // Highlight stays lit only while the projected X sits left of the
         // marker bound. Volatile reads keep the two marker-constant uses as
         // separate loads, matching retail.
         // Highlight stays lit only while the projected X sits left of the
         // marker bound.
         if (!(out.x <= sEnemyPanelAnimMarker)) {
-            arrow->flagBB &= 0xFE;
+            arrow->SetVisible(false);
         }
 
         // Marker Y moves only downward: scale, clamp, then snap to the live
@@ -614,8 +472,8 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         pos = out;
         if (out.y > (sdata2_MESPool.fFC)) {
             out.y = (sdata2_MESPool.fFC);
-            ml::CVec3* tmpPos = reinterpret_cast<cf::CfObject*>(target)->CfObject_getPosVector();
-            CamMan_ProjectToScreen(&tmp, pose, reinterpret_cast<const Vec3f*>(tmpPos));
+            ml::CVec3* tmpPos = target->CfObject_getPosVector();
+            CamMan_ProjectToScreen(&tmp, pose, tmpPos);
             tmp.y = (tmp.y - (sdata2_MESPool.fF4)) * (sdata2_MESPool.fF8) - (sdata2_MESPool.f00);
             f32 sel = (tmp.y >= out.y) ? tmp.y : out.y;
             if (sel > out.y) {
@@ -624,10 +482,7 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
                 }
             }
         }
-        PaneScaleVec3* pane = reinterpret_cast<PaneScaleVec3*>(arrow);
-        pane->scale.x = out.x;
-        pane->scale.y = out.y;
-        pane->scale.z = out.z;
+        arrow->SetTranslate(out);
     }
 }
 
@@ -655,10 +510,8 @@ void CMenuEnemyState::Init() {
         mtl::MemManager::getHandleMEM2(), 0x3EC00, "CMenuEnemyState", 0);
     Class_8045F858 regionGuard(&mem64);
 
-    // Loop-invariant values hoisted by retail before the loop (f30/f31 +
-    // r21-r24): the anim marker, the marker y value, zero, one and the two
-    // pane sound/colour constants.
-    f32 markerY = sEnemyHighlightScale;
+    // Loop-invariant values hoisted by retail before the loop (r21-r24):
+    // zero, one and the two pane sound/colour constants.
     u32 zero = 0;
     u8 one = 1;
     u32 colD3 = 0xCD8FDFF;
@@ -679,48 +532,29 @@ void CMenuEnemyState::Init() {
         {
             nw4r::lyt::Pane* p = (*pLayout1)->GetRootPane()
                 ->FindPaneByName("pic_tgbar_f", true);
-            reinterpret_cast<ObjBBFlag*>(p)->flagBB &= 0xFE;
+            p->SetVisible(false);
         }
         {
             nw4r::lyt::Pane* p = (*pLayout1)->GetRootPane()
                 ->FindPaneByName("pic_pic_death", true);
-            reinterpret_cast<ObjBBFlag*>(p)->flagBB &= 0xFE;
+            p->SetVisible(false);
         }
         {
             nw4r::lyt::Pane* p = (*pLayout1)->GetRootPane()
                 ->FindPaneByName("pic_panic", true);
-            reinterpret_cast<ObjBBFlag*>(p)->flagBB &= 0xFE;
+            p->SetVisible(false);
         }
 
-        // Copy pane 0x10b onto itself preserving x/z, resetting y. Retail
-        // copies x/z as raw WORDS into a stack temp, then writes them back as
-        // floats - model the temp as a word union so MWCC emits lwz/stw.
+        // Re-seat the nul_pc and nul_enemmy panes vertically (x/z kept).
         {
-            V3WordFloat tmp;
-            {
-                PanePosLayout* s = reinterpret_cast<PanePosLayout*>((*pLayout1)
-                    ->GetRootPane()->FindPaneByName("nul_pc", true));
-                tmp.w[0] = s->wx;
-                tmp.w[2] = s->wz;
-                PanePosLayout* d = reinterpret_cast<PanePosLayout*>((*pLayout1)
-                    ->GetRootPane()->FindPaneByName("nul_pc", true));
-                d->v2C = tmp.f[0];
-                d->v30 = sEnemyPanelAnimMarker;
-                d->v34 = tmp.f[2];
-            }
-            // Copy pane 0x112 the same way, y = markerY.
-            {
-                PanePosLayout* s = reinterpret_cast<PanePosLayout*>((*pLayout1)
-                    ->GetRootPane()->FindPaneByName("nul_enemmy", true));
-                tmp.f[0] = s->v2C;
-                tmp.f[1] = markerY;
-                tmp.f[2] = s->v34;
-                PanePosLayout* d = reinterpret_cast<PanePosLayout*>((*pLayout1)
-                    ->GetRootPane()->FindPaneByName("nul_enemmy", true));
-                d->v2C = tmp.f[0];
-                d->v30 = sEnemyHighlightScale;
-                d->v34 = tmp.f[2];
-            }
+            nw4r::math::VEC3 tmp = (*pLayout1)->GetRootPane()
+                ->FindPaneByName("nul_pc", true)->GetTranslate();
+            tmp.y = sEnemyPanelAnimMarker;
+            (*pLayout1)->GetRootPane()->FindPaneByName("nul_pc", true)->SetTranslate(tmp);
+            tmp = (*pLayout1)->GetRootPane()
+                ->FindPaneByName("nul_enemmy", true)->GetTranslate();
+            tmp.y = sEnemyHighlightScale;
+            (*pLayout1)->GetRootPane()->FindPaneByName("nul_enemmy", true)->SetTranslate(tmp);
         }
 
         // First pass: snapshot the indicator-pane widths for the scale math.
@@ -733,9 +567,9 @@ void CMenuEnemyState::Init() {
                 ->FindPaneByName("pic_tgbar", true)->GetSize().width;
         }
 
-        panel->unk44 = (u32)(*pLayout1)->GetRootPane()
+        panel->unk44 = (*pLayout1)->GetRootPane()
             ->FindPaneByName("nul_tg", true);
-        panel->unk48 = (u32)(*pLayout1)->GetRootPane()
+        panel->unk48 = (*pLayout1)->GetRootPane()
             ->FindPaneByName("pic_panic", true);
 
         // ---- layout2 arc + panes ----
@@ -773,11 +607,11 @@ void CMenuEnemyState::Init() {
             ->FindPaneByName("pic_sns", true);
         panel->obj3 = (*pLayout2)->GetRootPane()
             ->FindPaneByName("nul_mkgr", true);
-        panel->unk38 = (u32)(*pLayout2)->GetRootPane()
+        panel->unk38 = (*pLayout2)->GetRootPane()
             ->FindPaneByName("pic_crs00", true);
-        panel->unk3C = (u32)(*pLayout2)->GetRootPane()
+        panel->unk3C = (*pLayout2)->GetRootPane()
             ->FindPaneByName("nul_crs", true);
-        panel->unk40 = (u32)(*pLayout2)->GetRootPane()
+        panel->unk40 = (*pLayout2)->GetRootPane()
             ->FindPaneByName("pic_crs_s", true);
     }
 
@@ -801,20 +635,20 @@ void CMenuEnemyState::Init() {
     unk78->SetFrame(sEnemyPanelAnimMarker);
     unk74->Animate(0);
 
-    field7C = (u32)unk74->GetRootPane()->FindPaneByName("nul_npc", true);
-    field80 = (u32)unk74->GetRootPane()->FindPaneByName("nul_enemmy", true);
-    field84 = (u32)unk74->GetRootPane()->FindPaneByName("nul_en_s", true);
-    field88 = (u32)unk74->GetRootPane()->FindPaneByName("nul_en_g", true);
-    field8C = (u32)unk74->GetRootPane()->FindPaneByName("pic_gr_e00", true);
-    field90 = (u32)unk74->GetRootPane()->FindPaneByName("pic_gr_e01", true);
-    field94 = (u32)unk74->GetRootPane()->FindPaneByName("pic_status_b", true);
-    field98 = (u32)unk74->GetRootPane()->FindPaneByName("pic_status_g", true);
-    field9C = (u32)unk74->GetRootPane()->FindPaneByName("pic_sns", true);
-    fieldA0 = (u32)unk74->GetRootPane()->FindPaneByName("nul_mkgr", true);
+    field7C = unk74->GetRootPane()->FindPaneByName("nul_npc", true);
+    field80 = unk74->GetRootPane()->FindPaneByName("nul_enemmy", true);
+    field84 = unk74->GetRootPane()->FindPaneByName("nul_en_s", true);
+    field88 = unk74->GetRootPane()->FindPaneByName("nul_en_g", true);
+    field8C = unk74->GetRootPane()->FindPaneByName("pic_gr_e00", true);
+    field90 = unk74->GetRootPane()->FindPaneByName("pic_gr_e01", true);
+    field94 = unk74->GetRootPane()->FindPaneByName("pic_status_b", true);
+    field98 = unk74->GetRootPane()->FindPaneByName("pic_status_g", true);
+    field9C = unk74->GetRootPane()->FindPaneByName("pic_sns", true);
+    fieldA0 = unk74->GetRootPane()->FindPaneByName("nul_mkgr", true);
 
     // Cursor: stash the shared arc accessor + scene, then build the layouts.
     CScn* scn = unk60;
-    selectCursor.field18 = (u32)CUICfManager_getArcResourceAccessor();
+    selectCursor.field18 = CUICfManager_getArcResourceAccessor();
     selectCursor.field04 = scn;
     selectCursor.EneSt_CursorBuild();
 
@@ -891,11 +725,11 @@ void CMenuEnemyState::Move() {
             u32 lastId = Selector_GetInstance()->mPrimary.mResult;
 
             if (lastId != 0) {
-                Obj64_91* obj = reinterpret_cast<Obj64_91*>(findObjectById(static_cast<int>(lastId)));
+                cf::CfObject* obj = findObjectById(static_cast<int>(lastId));
 
                 if (obj != NULL) {
                 // Bool-store form reproduces retail's rlwinm/cntlzw/srwi chain.
-                bool active = (obj->word64 >> 2) & 1;
+                bool active = (obj->unk64 >> 2) & 1;
                 if (active) {
                         if (unk834 != 0) {
                             f32 v = unk838 - (sdata2_MESPool.f0C);
@@ -983,17 +817,14 @@ void CMenuEnemyState::Move() {
 
         if (panel.panelType == 0) {
             if (GetSysStateFlag23()) {
-                u8& b1 = static_cast<ObjBBFlag*>(panel.obj1)->flagBB;
-                u8& b2 = static_cast<ObjBBFlag*>(panel.obj2)->flagBB;
-                u8& b3 = static_cast<ObjBBFlag*>(panel.obj3)->flagBB;
-                b1 = (b1 & 0xFE) | 1;
-                b2 = (b2 & 0xFE) | 1;
-                b3 = (b3 & 0xFE) | 1;
+                panel.obj1->SetVisible(true);
+                panel.obj2->SetVisible(true);
+                panel.obj3->SetVisible(true);
             }
         }
 
         u32 actorId = panel.actorId;
-        Obj64_91* handle = reinterpret_cast<Obj64_91*>(findObjectById(static_cast<int>(actorId)));
+        cf::CfObject* handle = findObjectById(static_cast<int>(actorId));
         if (handle == NULL) {
             panel.visible = z;
             continue;
@@ -1019,7 +850,7 @@ void CMenuEnemyState::Move() {
 
         if (actor2 != NULL) {
             f32 stateVal = actor2->CActorParam_getHp();
-            // Retail: state==FEC && panelData[0x1c]==0 -> always cull.
+            // Retail: state==FEC && panel.unk1C==0 -> always cull.
             if (animMarker == stateVal) {
                 if (panel.unk1C == 0) {
                     panel.visible = z;
@@ -1035,14 +866,13 @@ void CMenuEnemyState::Move() {
         // Distance cull + frustum test only when panelType==0 and pc!=NULL.
         // Retail skips both when either gate fails (falls through to flag work).
         if (panel.panelType == 0 && pc != NULL) {
-            ml::CVec3* handlePos = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosVector();
-            PcEmbedLayout* pcEmbed = reinterpret_cast<PcEmbedLayout*>(pc);
-            ml::CVec3* pcPos = reinterpret_cast<cf::CfObject*>(pcEmbed)->CfObject_getPosVector();
+            ml::CVec3* handlePos = handle->CfObject_getPosVector();
+            ml::CVec3* pcPos = pc->CfObject_getPosVector();
 
             nw4r::math::VEC3Sub(
                 pDelta,
-                reinterpret_cast<const nw4r::math::VEC3*>(pcPos),
-                reinterpret_cast<const nw4r::math::VEC3*>(handlePos));
+                *pcPos,
+                *handlePos);
             scratch = delta;
             // Retail: interleaved assign + VEC3LenSq (ps_mul/ps_madd/ps_sum0).
             f32 distSq = nw4r::math::VEC3LenSq(pScratch);
@@ -1052,18 +882,18 @@ void CMenuEnemyState::Move() {
             }
 
             {
-                PoseLayout* pose = (PoseLayout*)unk60->findCamera(-1);
-                Vec3f a;
-                a.x = pose->vec10c_x;
-                a.y = pose->vec10c_y;
-                a.z = pose->vec10c_z;
-                Vec3f b;
-                b.x = pose->vec138_x;
-                b.y = pose->vec138_y;
-                b.z = pose->vec138_z;
+                CScnItemCamera* pose = unk60->findCamera(-1);
+                nw4r::math::VEC3 a;
+                a.x = pose->mTransform.mPrevPos.x;
+                a.y = pose->mTransform.mPrevPos.y;
+                a.z = pose->mTransform.mPrevPos.z;
+                nw4r::math::VEC3 b;
+                b.x = pose->mCamParam0;
+                b.y = pose->mCamParam1;
+                b.z = pose->mCamParam2;
 
-                ml::CVec3* qpos = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosVector();
-                Vec3f c = *reinterpret_cast<const Vec3f*>(qpos);
+                ml::CVec3* qpos = handle->CfObject_getPosVector();
+                nw4r::math::VEC3 c = *static_cast<nw4r::math::VEC3*>(*qpos);
 
                 if (!CheckViewAngle60((const nw4r::math::VEC3*)&a, (const nw4r::math::VEC3*)&b, (const nw4r::math::VEC3*)&c)) {
                     panel.visible = z;
@@ -1075,73 +905,66 @@ void CMenuEnemyState::Move() {
         if (panel.panelType == 0) {
             if (panel.unk1D != 0) {
                 if (actor2 != NULL) {
-                    u8& b1 = static_cast<ObjBBFlag*>(panel.obj1)->flagBB;
-                    u8& b2 = static_cast<ObjBBFlag*>(panel.obj2)->flagBB;
-                    u8& b3 = static_cast<ObjBBFlag*>(panel.obj3)->flagBB;
 
-                    b1 = (b1 & 0xFE) | 1;
-                    b2 = b2 & 0xFE;
+                    panel.obj1->SetVisible(true);
+                    panel.obj2->SetVisible(false);
 
                     u32* r = actor2->CActorParam_getMarkKindPtr();
                     u32 v = *r;
                     if (v - 1 <= 3) {
-                        b2 = (b2 & 0xFE) | 1;
+                        panel.obj2->SetVisible(true);
                     }
 
-                    u32 byteVal = actor2->CActorParam_isMarkVisible() & 0xFF;
-                    b3 = (b3 & 0xFE) | static_cast<u8>(byteVal);
+                    panel.obj3->SetVisible(actor2->CActorParam_isMarkVisible());
                 }
             } else {
-                u8& b1 = static_cast<ObjBBFlag*>(panel.obj1)->flagBB;
-                u8& b2 = static_cast<ObjBBFlag*>(panel.obj2)->flagBB;
-                u8& b3 = static_cast<ObjBBFlag*>(panel.obj3)->flagBB;
-                b1 = b1 & 0xFE;
-                b2 = b2 & 0xFE;
-                b3 = b3 & 0xFE;
+                panel.obj1->SetVisible(false);
+                panel.obj2->SetVisible(false);
+                panel.obj3->SetVisible(false);
             }
         }
 
-        this->EneSt_UpdatePanelHighlight(reinterpret_cast<u8*>(&panel));
+        this->EneSt_UpdatePanelHighlight(&panel);
 
         {
-            Vec3f posTmp;
-            Vec3f posA;
-            Vec3f posB;
-            Vec3f* posTmpPtr = &posTmp;
+            nw4r::math::VEC3 posTmp;
+            nw4r::math::VEC3 posA;
+            nw4r::math::VEC3 posB;
+            nw4r::math::VEC3* posTmpPtr = &posTmp;
 
-            nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosSample(0x64);
+            nw4r::math::MTX34* r = handle->CfObject_getPosSample(0x64);
             if (r != NULL) {
                 posTmpPtr->x = r->_03;
                 posTmpPtr->y = r->_13;
                 posTmpPtr->z = r->_23;
                 posA = *posTmpPtr;
             } else {
-                ml::CVec3* p = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosVector();
-                posA = *reinterpret_cast<const Vec3f*>(p);
+                ml::CVec3* p = handle->CfObject_getPosVector();
+                posA = *static_cast<nw4r::math::VEC3*>(*p);
             }
 
-            ml::CVec3* p2 = reinterpret_cast<cf::CfObject*>(handle)->CfObject_getPosVector();
-            posB = *reinterpret_cast<const Vec3f*>(p2);
+            ml::CVec3* p2 = handle->CfObject_getPosVector();
+            posB = *static_cast<nw4r::math::VEC3*>(*p2);
 
-            Obj64_91* hf = handle;
-            u32 flagWord = hf->word64;
+            cf::CfObject* hf = handle;
+            u32 flagWord = hf->unk64;
             // Bit-extract-to-bool forms reproduce retail's rlwinm/cntlzw pairs.
             bool flag14 = (flagWord >> 14) & 1;
             bool flag15 = (flagWord >> 15) & 1;
             if (flag14 || flag15) {
                 if (handle != NULL) {
-                    u8 animState = hf->byte91;
+                    u8 animState = reinterpret_cast<const ObjAnimStateView*>(hf)->animState;
                     if (animState == 6) {
                         posA.y += one;
                     }
                 }
             }
 
-            this->EneSt_PositionPanel(reinterpret_cast<u8*>(&panel), &posA, &posB);
+            this->EneSt_PositionPanel(&panel, &posA, &posB);
         }
 
         if (panel.unk1F == 0 && actor2 != NULL) {
-            this->EneSt_RefreshNameColor(reinterpret_cast<u8*>(&panel));
+            this->EneSt_RefreshNameColor(&panel);
 
             if (panel.unk1C != 0) {
                 u32 count = cf::CBattleManager::getInstance()->mActorList1.size();
@@ -1155,30 +978,24 @@ void CMenuEnemyState::Move() {
             if (panel.drawLayout0Flag == 0) {
                 f32 v12c = actor2->CActorParam_getDamageScale();
                 f32 v128 = actor2->CActorParam_getHp();
-                this->scalePaneWidths(reinterpret_cast<u8*>(&panel), v128, v12c);
+                this->scalePaneWidths(&panel, v128, v12c);
 
                 v12c = actor2->CActorParam_getDamageScale();
                 v128 = actor2->CActorParam_getHp();
-                this->updateIndicator(reinterpret_cast<u8*>(&panel), v128, v12c);
+                this->updateIndicator(&panel, v128, v12c);
 
-                this->searchHighlightTexture(reinterpret_cast<u8*>(&panel), actor2);
+                this->searchHighlightTexture(&panel, actor2);
             }
         }
 
         if (panel.panelType != 0) {
-            u8& b1 = static_cast<ObjBBFlag*>(panel.obj1)->flagBB;
-            u8& b2 = static_cast<ObjBBFlag*>(panel.obj2)->flagBB;
-            u8& b3 = static_cast<ObjBBFlag*>(panel.obj3)->flagBB;
-            b1 = b1 & 0xFE;
-            b2 = b2 & 0xFE;
-            b3 = b3 & 0xFE;
+            panel.obj1->SetVisible(false);
+            panel.obj2->SetVisible(false);
+            panel.obj3->SetVisible(false);
         } else if (!GetSysStateFlag23()) {
-            u8& b1 = static_cast<ObjBBFlag*>(panel.obj1)->flagBB;
-            u8& b2 = static_cast<ObjBBFlag*>(panel.obj2)->flagBB;
-            u8& b3 = static_cast<ObjBBFlag*>(panel.obj3)->flagBB;
-            b1 = b1 & 0xFE;
-            b2 = b2 & 0xFE;
-            b3 = b3 & 0xFE;
+            panel.obj1->SetVisible(false);
+            panel.obj2->SetVisible(false);
+            panel.obj3->SetVisible(false);
         }
     }
 
@@ -1341,7 +1158,7 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 obje
 }
 
 // retail: lwz r3, CMenuEnemyState::sInstance; blr
-u32 EneSt_GetSingleton() { return (u32)CMenuEnemyState::sInstance; }
+CMenuEnemyState* EneSt_GetSingleton() { return CMenuEnemyState::sInstance; }
 
 // EneSt_RegisterPanel (us-80111554): register a new enemy indicator panel. Scans
 // the first 16 panels for an existing entry with the same actor id (returns
@@ -1372,20 +1189,19 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     }
     if (freeIdx == -1) return;
 
-    Obj64_91* obj = reinterpret_cast<Obj64_91*>(findObjectById(static_cast<int>(actorId)));
+    cf::CfObject* obj = findObjectById(static_cast<int>(actorId));
     if (obj == NULL) return;
 
-    // entry/panelData are the same address; retail keeps one base (r30).
+    // Retail keeps one base (r30) for the panel entry.
     MenuEnemyPanel* panel = &state->panels[freeIdx];
-    u8* panelData = reinterpret_cast<u8*>(panel);
     // Mirror the actor's flag word bits onto the panel state bytes.
-    panelData[0x1C] = static_cast<u8>((obj->word64 >> 1) & 1);
-    panelData[0x1D] = static_cast<u8>((obj->word64 >> 2) & 1);
-    panelData[0x1E] = static_cast<u8>((obj->word64 >> 3) & 1);
-    panelData[0x1F] = static_cast<u8>((obj->word64 >> 14) & 1);
-    panelData[0x20] = 0;
-    if (((obj->word64 >> 14) & 1) == 0) {
-        panelData[0x1F] = static_cast<u8>((obj->word64 >> 15) & 1);
+    panel->unk1C = static_cast<u8>((obj->unk64 >> 1) & 1);
+    panel->unk1D = static_cast<u8>((obj->unk64 >> 2) & 1);
+    panel->unk1E = static_cast<u8>((obj->unk64 >> 3) & 1);
+    panel->unk1F = static_cast<u8>((obj->unk64 >> 14) & 1);
+    panel->unk20 = 0;
+    if (((obj->unk64 >> 14) & 1) == 0) {
+        panel->unk1F = static_cast<u8>((obj->unk64 >> 15) & 1);
     }
 
     panel->actorId = actorId;
@@ -1400,23 +1216,23 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     // 0x20, posB 0x2C, posA 0x38.
     ColQuad quadB;
     ColQuad quadA;
-    Vec3f layoutPos;
-    Vec3f posB;
-    Vec3f posA;
-    const Vec3f* posPtr;
-    nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
+    nw4r::math::VEC3 layoutPos;
+    nw4r::math::VEC3 posB;
+    nw4r::math::VEC3 posA;
+    const nw4r::math::VEC3* posPtr;
+    nw4r::math::MTX34* r = obj->CfObject_getPosSample(0x64);
     if (r != NULL) {
         layoutPos.x = r->_03;
         layoutPos.y = r->_13;
         layoutPos.z = r->_23;
         posPtr = &layoutPos;
     } else {
-        posPtr = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+        posPtr = *obj->CfObject_getPosVector();
     }
     posA = *posPtr;
-    posB = *reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+    posB = *static_cast<nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
 
-    state->EneSt_PositionPanel(reinterpret_cast<u8*>(panel), &posA, &posB);
+    state->EneSt_PositionPanel(panel, &posA, &posB);
 
     // Colour/scale quads from sdata; the four words are individual retail
     // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
@@ -1452,13 +1268,13 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
         quadB.h[2] = sEnemyColorQuad7[2];
         quadB.h[3] = sEnemyColorQuad7[3];
     }
-    PaneMatSetTevColors((nw4r::lyt::Pane*)(reinterpret_cast<void*>(panel->unk38)), (const GXColorS10*)quadA.w, (const GXColorS10*)quadB.w);
+    PaneMatSetTevColors(panel->unk38, (const GXColorS10*)quadA.w, (const GXColorS10*)quadB.w);
 
-    reinterpret_cast<ObjBBFlag*>(panel->unk38)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(panel->obj3)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB &= 0xFE;
+    panel->unk38->SetVisible(false);
+    panel->obj2->SetVisible(false);
+    panel->obj3->SetVisible(false);
+    panel->unk3C->SetVisible(false);
+    panel->obj1->SetVisible(false);
 
     if (panel->unk1F != 0) return;
 
@@ -1470,7 +1286,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     panel->unk24 = actor2->CActorParam_getActorLevel();
 
-    state->EneSt_HighlightPane(reinterpret_cast<u8*>(panel), (panel->unk1C != 0) ? 1 : 2);
+    state->EneSt_HighlightPane(panel, (panel->unk1C != 0) ? 1 : 2);
 
     // Slot-type texture by the vt[0x258] value (1/2/3 select a name offset).
     u32* p258 = actor2->CActorParam_getMarkKindPtr();
@@ -1492,13 +1308,13 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
         break;
     }
     if (tex != NULL) {
-        PaneSetTexPalette((nw4r::lyt::Pane*)panel->obj2, (TPLPalette*)tex);
-        reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB |= 1;
+        PaneSetTexPalette(panel->obj2, (TPLPalette*)tex);
+        panel->obj2->SetVisible(true);
     }
 
-    u8 byteVal = static_cast<u8>(actor2->CActorParam_isMarkVisible());
-    ObjBBFlag* f34 = reinterpret_cast<ObjBBFlag*>(panel->obj3);
-    f34->flagBB = (f34->flagBB & 0xFE) | byteVal;
+    bool byteVal = actor2->CActorParam_isMarkVisible();
+    nw4r::lyt::Pane* f34 = panel->obj3;
+    f34->SetVisible(byteVal);
 }
 
 // CMenuEnemyState +0x54 marker (retail bare EneSt_MarkUnk54).
@@ -1514,24 +1330,19 @@ void CMenuEnemyState::markUnk54() {
 // layout2 root pane; otherwise zeroes the vector fields. Then the position
 // marker v is clamped (y only moves downward) and written into the layout1
 // root pane (and layout2/unk74 panes when panelType != 0).
-void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB) {
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
-    PoseLayout* pose = (PoseLayout*)this->unk60->findCamera(-1);
-    nw4r::math::VEC3* pa = static_cast<nw4r::math::VEC3*>(posA);
-    nw4r::math::VEC3* pb = static_cast<nw4r::math::VEC3*>(posB);
+void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC3* pa, nw4r::math::VEC3* pb) {
+    CScnItemCamera* pose = this->unk60->findCamera(-1);
     nw4r::math::VEC3 v;
     CamMan_ProjectToScreen(&v, pose, pa);
     panel->animMarker = v.z;
 
     // Retail refetches the root panes for every single flag/store access
     // (no cached pane pointer survives any call).
-    reinterpret_cast<ObjBBFlag*>(panel->layout1->GetRootPane())->flagBB =
-        (reinterpret_cast<ObjBBFlag*>(panel->layout1->GetRootPane())->flagBB & 0xFE) | 1;
-    reinterpret_cast<ObjBBFlag*>(panel->layout2->GetRootPane())->flagBB =
-        (reinterpret_cast<ObjBBFlag*>(panel->layout2->GetRootPane())->flagBB & 0xFE) | 1;
+    panel->layout1->GetRootPane()->SetVisible(true);
+    panel->layout2->GetRootPane()->SetVisible(true);
     if (v.x <= sEnemyPanelAnimMarker) {
-        reinterpret_cast<ObjBBFlag*>(panel->layout1->GetRootPane())->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->layout2->GetRootPane())->flagBB &= 0xFE;
+        panel->layout1->GetRootPane()->SetVisible(false);
+        panel->layout2->GetRootPane()->SetVisible(false);
     }
 
     if (panel->panelType == 0) {
@@ -1539,7 +1350,7 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
         t.x = (sdata2_MESPool.fE8);
         t.y = (sdata2_MESPool.fE8);
         t.z = sEnemyPanelAnimMarker;
-        VEC3TransformNormal(&t, &pose->mtx9C, &t);
+        VEC3TransformNormal(&t, pose->mTransform.mLocalMat, &t);
         // Retail keeps the added temp and the projection dest as two distinct
         // stack homes (elementwise copy between them).
         nw4r::math::VEC3 sum = *pa + t;
@@ -1551,40 +1362,32 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
             scaleX *= (sdata2_MESPool.f18);
         }
         f32 s = (sdata2_MESPool.f1C) / ml::pi;
-        PanePosLayout* pane = reinterpret_cast<PanePosLayout*>(panel->layout2->GetRootPane());
-        pane->v2C = pa->x;
-        pane->v30 = pa->y;
-        pane->v34 = pa->z;
-        // Two distinct VEC3 homes in retail: base copy of pose.vec118, then
+        nw4r::lyt::Pane* pane = panel->layout2->GetRootPane();
+        pane->SetTranslate(*pa);
+        // Two distinct VEC3 homes in retail: base copy of the camera mPrevRot, then
         // the scaled result.
         nw4r::math::VEC3 scBase;
-        scBase.x = pose->vec118_x;
-        scBase.y = pose->vec118_y;
-        scBase.z = pose->vec118_z;
+        scBase.x = pose->mTransform.mPrevRot.x;
+        scBase.y = pose->mTransform.mPrevRot.y;
+        scBase.z = pose->mTransform.mPrevRot.z;
         nw4r::math::VEC3 sc = scBase * s;
-        pane->v38 = sc.x;
-        pane->v3C = sc.y;
-        pane->v40 = sc.z;
-        pane->v44 = scaleX;
-        pane->v48 = scaleY;
+        pane->SetRotate(sc);
+        pane->SetScale(nw4r::math::VEC2(scaleX, scaleY));
     } else {
-        PanePosLayout* pane = reinterpret_cast<PanePosLayout*>(panel->layout2->GetRootPane());
-        pane->v38 = zero__Q22ml5CVec3.x;
-        pane->v3C = zero__Q22ml5CVec3.y;
-        pane->v40 = zero__Q22ml5CVec3.z;
-        pane->v44 = (sdata2_MESPool.fE8);
-        pane->v48 = (sdata2_MESPool.fE8);
+        nw4r::lyt::Pane* pane = panel->layout2->GetRootPane();
+        pane->SetRotate(*static_cast<const nw4r::math::VEC3*>(ml::CVec3::zero));
+        pane->SetScale(nw4r::math::VEC2(sdata2_MESPool.fE8, sdata2_MESPool.fE8));
     }
 
     panel->unk29 = 1;
     nw4r::math::VEC3 a;
-    a.x = pose->vec10c_x;
-    a.y = pose->vec10c_y;
-    a.z = pose->vec10c_z;
+    a.x = pose->mTransform.mPrevPos.x;
+    a.y = pose->mTransform.mPrevPos.y;
+    a.z = pose->mTransform.mPrevPos.z;
     nw4r::math::VEC3 b;
-    b.x = pose->vec138_x;
-    b.y = pose->vec138_y;
-    b.z = pose->vec138_z;
+    b.x = pose->mCamParam0;
+    b.y = pose->mCamParam1;
+    b.z = pose->mCamParam2;
     // Retail stages a copy of pa into a stack temp before the frustum test.
     nw4r::math::VEC3 paCopy = *pa;
     if (!CheckViewAngle60(&a, &b, &paCopy)) {
@@ -1608,7 +1411,7 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
                 v.y = (tmp.y >= v.y ? tmp.y : v.y);
             }
-            reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
+            panel->unk3C->SetVisible(false);
         }
     } else if (panel->unk1C != 0) {
         if (vy > (sdata2_MESPool.fFC)) {
@@ -1620,7 +1423,7 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
                 v.y = (tmp.y >= v.y ? tmp.y : v.y);
             }
-            reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
+            panel->unk3C->SetVisible(false);
         }
     } else {
         if (vy > (sdata2_MESPool.f20)) {
@@ -1632,24 +1435,14 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
                 v.y = (tmp.y >= v.y ? tmp.y : v.y);
             }
-            reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
+            panel->unk3C->SetVisible(false);
         }
     }
 
-    PanePosLayout* p1 = reinterpret_cast<PanePosLayout*>(panel->layout1->GetRootPane());
-    p1->v2C = v.x;
-    p1->v30 = v.y;
-    p1->v34 = v.z;
+    panel->layout1->GetRootPane()->SetTranslate(v);
     if (panel->panelType != 0) {
-        PanePosLayout* pane = reinterpret_cast<PanePosLayout*>(panel->layout2->GetRootPane());
-        pane->v2C = v.x;
-        pane->v30 = v.y;
-        pane->v34 = v.z;
-        PanePosLayout* p74 =
-            reinterpret_cast<PanePosLayout*>(this->unk74->GetRootPane());
-        p74->v2C = v.x;
-        p74->v30 = v.y;
-        p74->v34 = v.z;
+        panel->layout2->GetRootPane()->SetTranslate(v);
+        this->unk74->GetRootPane()->SetTranslate(v);
     }
 }
 
@@ -1657,20 +1450,18 @@ void CMenuEnemyState::EneSt_PositionPanel(u8* panelData, void* posA, void* posB)
 // highlight style by unk1E/unk1F/unk20/unk1D, loads the matching name text
 // (or formats the actor2 sub-id with sprintf), refreshes the highlight-slot
 // textures (EneSt_ScanSlotHighlight) and closes with the unk44 scale reset.
-void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
+void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
     char buf[0x20];
     panel->panelType = 0;
-    Obj64_91* obj = reinterpret_cast<Obj64_91*>(
-        findObjectById(static_cast<int>(panel->actorId)));
+    cf::CfObject* obj =
+        findObjectById(static_cast<int>(panel->actorId));
     if (obj == NULL) return;
 
     // Only the last-selected enemy gets the full highlight path. (Retail
     // reloads the panel/this pane fields at every site - no cached locals.)
-    reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
+    panel->unk3C->SetVisible(false);
     if (panel->unk1D != 0) {
-        reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB & 0xFE) | 1;
+        panel->obj1->SetVisible(true);
     }
     // Retail: li r5,2 default overwritten with 1 - must stay a branchy
     // if/else (the ?: form compiles branchless via neg/srawi).
@@ -1678,35 +1469,33 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
     if (panel->unk1C != 0) {
         which = 1;
     }
-    this->EneSt_HighlightPane(panelData, which);
+    this->EneSt_HighlightPane(panel, which);
 
     // Retail evaluates actorId first (cmpl r3,r0 operand order).
     if (panel->actorId !=
         Selector_GetInstance()->mPrimary.mResult) {
         return;
     }
-    Obj64_91* lastObj = reinterpret_cast<Obj64_91*>(findObjectById(
-        static_cast<int>(Selector_GetInstance()->mPrimary.mResult)));
+    cf::CfObject* lastObj = findObjectById(
+        static_cast<int>(Selector_GetInstance()->mPrimary.mResult));
     if (lastObj == NULL) return;
 
-    u32 sub74 = lastObj->word74;
-    reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB =
-        (reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB & 0xFE) | 1;
-    reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB &= 0xFE;
-    this->EneSt_HighlightPane(panelData, 3);
+    u32 sub74 = lastObj->getTargetId();
+    panel->unk3C->SetVisible(true);
+    panel->obj1->SetVisible(false);
+    this->EneSt_HighlightPane(panel, 3);
     panel->panelType = 1;
     if (this->field7D4 != sub74) {
         this->field7D4 = sub74;
     }
 
-    reinterpret_cast<ObjBBFlag*>(this->field7C)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field80)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field84)->flagBB &= 0xFE;
-    reinterpret_cast<ObjBBFlag*>(this->field88)->flagBB &= 0xFE;
+    this->field7C->SetVisible(false);
+    this->field80->SetVisible(false);
+    this->field84->SetVisible(false);
+    this->field88->SetVisible(false);
 
     if (panel->unk1E != 0 || panel->unk1F != 0) {
-        reinterpret_cast<ObjBBFlag*>(this->field7C)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field7C)->flagBB & 0xFE) | 1;
+        this->field7C->SetVisible(true);
         if (panel->unk20 != 0) {
             char* npcName = BdatTouchStringCell("MNU_battle", "name", 8);
             LayoutSetTextBoxFmtValue(this->unk74, "txt_name_npc", npcName, 0);
@@ -1722,13 +1511,12 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
                           0);
         }
     } else if (panel->unk1D != 0) {
-        reinterpret_cast<ObjBBFlag*>(this->field80)->flagBB =
-            (reinterpret_cast<ObjBBFlag*>(this->field80)->flagBB & 0xFE) | 1;
+        this->field80->SetVisible(true);
         cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
         u32 special = 0;
-        if ((obj->word64 & (1 << 2)) != 0) {
+        if ((obj->unk64 & (1 << 2)) != 0) {
             // int local so the 0x96b/0x9c9 compares emit signed cmpwi.
-            int id = obj->id8C;
+            int id = obj->unk8C_3;
             if ((u32)(id - 0x967) <= 1 || id == 0x96b || id == 0x9c9) {
                 special = 1;
             }
@@ -1751,7 +1539,7 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
         if (static_cast<s32>(panel->unk24) != a2id) {
             panel->unk24 = static_cast<u32>(
                 actor2->CActorParam_getActorLevel());
-            this->EneSt_RefreshNameColor(panelData);
+            this->EneSt_RefreshNameColor(panel);
         }
         LayoutSetTextBoxFmtValue(this->unk74, "txt_name_enemmy",
                       const_cast<char*>(actor2->CActorParam_getActorName()),
@@ -1761,19 +1549,17 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
                       0xEDE80000 - 0x2501);
         this->EneSt_ScanSlotHighlight(actor2);
 
-        cf::CfObjectEne* sub = getEffOwner__(reinterpret_cast<cf::CfObject*>(obj));
+        cf::CfObjectEne* sub = getEffOwner__(obj);
         if (sub != NULL) {
             u8 v = BdatGetU8Direct((const void*)::cf::CfBdat::spCurBtlEneListFileData, "frame",
                                  sub->unk8C_3);
             // Retail clrlwi's the result - keep the u8 narrowing.
             switch (v) {
             case 1:
-                reinterpret_cast<ObjBBFlag*>(this->field84)->flagBB =
-                    (reinterpret_cast<ObjBBFlag*>(this->field84)->flagBB & 0xFE) | 1;
+                this->field84->SetVisible(true);
                 break;
             case 2:
-                reinterpret_cast<ObjBBFlag*>(this->field88)->flagBB =
-                    (reinterpret_cast<ObjBBFlag*>(this->field88)->flagBB & 0xFE) | 1;
+                this->field88->SetVisible(true);
                 break;
             }
         }
@@ -1785,11 +1571,10 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
              testActorStatus(actor2, &v2, 9) != 0)) {
             // Slot 164: MWCC prepends 2 dtor entries to the view vtable
             // (dispatch offset = n*4 + 8), so 0x298 == m164.
-            Obj298View* v298 = reinterpret_cast<Obj298View*>(
-                actor2->CActorParam_getBattleStats());
-            if (v298->field50 != NULL) {
-                Obj50View* o50 = static_cast<Obj50View*>(v298->field50);
-                if ((o50->word78 & (1 << 30)) != 0 && o50->f7C == sEnemyPanelAnimMarker) {
+            cf::CActorParam_UnkStruct1* v298 = actor2->CActorParam_getBattleStats();
+            if (v298->unk50 != NULL) {
+                cf::CAttackParam* o50 = v298->unk50;
+                if ((o50->unk78 & (1 << 30)) != 0 && o50->unk7C == sEnemyPanelAnimMarker) {
                     LayoutSetTextBoxFmtValue(this->unk74, "txt_name_enemmy",
                                   reinterpret_cast<char*>(o50), 0);
                     PaneSetVtxColorByName(this->unk74, "txt_name_enemmy", 0xF52819FF);
@@ -1797,16 +1582,16 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(u8* panelData) {
             }
         }
     }
-    PaneScaleVec3* v = reinterpret_cast<PaneScaleVec3*>(panel->unk44);
-    Vec3f tmp = v->scale;
+    nw4r::lyt::Pane* v = panel->unk44;
+    nw4r::math::VEC3 tmp = v->GetTranslate();
     tmp.y = (sdata2_MESPool.f28);
-    v->scale = tmp;
+    v->SetTranslate(tmp);
 }
 
 // EneSt_ScalePaneWidths (us-801125e4): scale the widths of the three enemy-indicator
 // panes by a clamped v128/v12c ratio, then animate the panel layout. t starts
 // at the anim marker and is only replaced when both input floats exceed it.
-void CMenuEnemyState::scalePaneWidths(u8* panelData, f32 v128, f32 v12c) {
+void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
     CMenuEnemyState* state = this;
     f32 t = sEnemyPanelAnimMarker;
     if (v12c > sEnemyPanelAnimMarker && v128 > sEnemyPanelAnimMarker) {
@@ -1816,7 +1601,6 @@ void CMenuEnemyState::scalePaneWidths(u8* panelData, f32 v128, f32 v12c) {
         }
     }
 
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
 
     // One named Size temp (copy-inited from the first pane's size - no
     // zero-init stores) shared by all three sites; retail keeps a single
@@ -1844,52 +1628,49 @@ void CMenuEnemyState::scalePaneWidths(u8* panelData, f32 v128, f32 v12c) {
 }
 
 // EneSt_HighlightPane (us-8011272c): highlight one of the three enemy-indicator
-// panes - two found by name off panelData->layout1's root pane, the third is
-// panelData->unk44. `which` 0-3 selects which pane gets its +0xBB bit-0 set
+// panes - two found by name off panel->layout1's root pane, the third is
+// panel->unk44. `which` 0-3 selects which pane gets its +0xBB bit-0 set
 // (the others are cleared); case 3 additionally plays a layout sound and
 // nudges a scale vec3 on unk44. Called from EneSt_UpdateIndicator with which=3.
 // (arg1 is not referenced by retail.)
-void CMenuEnemyState::EneSt_HighlightPane(u8* panelData, int which) {
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
+void CMenuEnemyState::EneSt_HighlightPane(MenuEnemyPanel* panel, int which) {
 
-    ObjBBFlag* f1 = reinterpret_cast<ObjBBFlag*>(
-        panel->layout1->GetRootPane()->FindPaneByName("nul_pc", true));
-    ObjBBFlag* f2 = reinterpret_cast<ObjBBFlag*>(
-        panel->layout1->GetRootPane()->FindPaneByName("nul_enemmy", true));
-    ObjBBFlag* f3 = reinterpret_cast<ObjBBFlag*>(panel->unk44);
+    nw4r::lyt::Pane* f1 = panel->layout1->GetRootPane()->FindPaneByName("nul_pc", true);
+    nw4r::lyt::Pane* f2 = panel->layout1->GetRootPane()->FindPaneByName("nul_enemmy", true);
+    nw4r::lyt::Pane* f3 = panel->unk44;
 
     switch (which) {
     case 0:
-        f1->flagBB &= 0xFE;
-        f2->flagBB &= 0xFE;
-        f3->flagBB &= 0xFE;
+        f1->SetVisible(false);
+        f2->SetVisible(false);
+        f3->SetVisible(false);
         break;
     case 1:
-        f1->flagBB = (f1->flagBB & 0xFE) | 1;
-        f2->flagBB &= 0xFE;
-        f3->flagBB &= 0xFE;
+        f1->SetVisible(true);
+        f2->SetVisible(false);
+        f3->SetVisible(false);
         break;
     case 2:
-        f1->flagBB &= 0xFE;
-        f2->flagBB = (f2->flagBB & 0xFE) | 1;
-        f3->flagBB &= 0xFE;
+        f1->SetVisible(false);
+        f2->SetVisible(true);
+        f3->SetVisible(false);
         break;
     case 3:
-        f1->flagBB &= 0xFE;
-        f2->flagBB &= 0xFE;
-        f3->flagBB = (f3->flagBB & 0xFE) | 1;
+        f1->SetVisible(false);
+        f2->SetVisible(false);
+        f3->SetVisible(true);
         PaneSetVtxColorByName(panel->layout1, "pic_tgbar",
                       (panel->unk1C != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
         if (panel->unk1C != 0) {
-            PaneScaleVec3* v = reinterpret_cast<PaneScaleVec3*>(panel->unk44);
-            Vec3f tmp = v->scale;
+            nw4r::lyt::Pane* v = panel->unk44;
+            nw4r::math::VEC3 tmp = v->GetTranslate();
             tmp.y = sEnemyPanelAnimMarker;
-            v->scale = tmp;
+            v->SetTranslate(tmp);
         } else if (panel->unk1D != 0 && panel->panelType == 0) {
-            PaneScaleVec3* v = reinterpret_cast<PaneScaleVec3*>(panel->unk44);
-            Vec3f tmp = v->scale;
+            nw4r::lyt::Pane* v = panel->unk44;
+            nw4r::math::VEC3 tmp = v->GetTranslate();
             tmp.y = sEnemyHighlightScale;
-            v->scale = tmp;
+            v->SetTranslate(tmp);
         }
         break;
     }
@@ -1901,22 +1682,20 @@ void CMenuEnemyState::EneSt_HighlightPane(u8* panelData, int which) {
 // actor against the battle target), and on a hit re-highlights pane e7 with
 // an hp-ratio scaled width plus a colour-coded sound, optionally resets pane
 // f3's y, and rescales pane 11d.
-void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
+void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
     CMenuEnemyState* state = this;
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
 
     // Clear bit0 on all three indicator panes (two by name off layout1's
     // root pane, the third is the stored unk48 handle). paneE7 stays live:
     // it is re-highlighted below on the target path.
     nw4r::lyt::Pane* paneE7 =
         panel->layout1->GetRootPane()->FindPaneByName("pic_tgbar_f", true);
-    reinterpret_cast<ObjBBFlag*>(paneE7)->flagBB &= 0xFE;
+    paneE7->SetVisible(false);
     {
-        ObjBBFlag* p = reinterpret_cast<ObjBBFlag*>(
-            panel->layout1->GetRootPane()->FindPaneByName("pic_pic_death", true));
-        p->flagBB &= 0xFE;
+        nw4r::lyt::Pane* p = panel->layout1->GetRootPane()->FindPaneByName("pic_pic_death", true);
+        p->SetVisible(false);
     }
-    reinterpret_cast<ObjBBFlag*>(panel->unk48)->flagBB &= 0xFE;
+    panel->unk48->SetVisible(false);
 
     cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bmRes == NULL) {
@@ -1928,8 +1707,8 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
     // Written bit-clear-first so MWCC lays the compare path as fallthrough
     // and branches forward over it to the unk1C check (retail layout).
     if ((bmRes->field_824 & 0x20000) == 0) {
-        Obj64_91* cur = reinterpret_cast<Obj64_91*>(
-            findObjectById(static_cast<int>(panel->actorId)));
+        cf::CfObject* cur =
+            findObjectById(static_cast<int>(panel->actorId));
         if (cur == NULL) {
             return;
         }
@@ -1937,8 +1716,8 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
         if (targetId == 0) {
             return;
         }
-        Obj64_91* tgt = reinterpret_cast<Obj64_91*>(
-            findObjectById(static_cast<int>(targetId)));
+        cf::CfObject* tgt =
+            findObjectById(static_cast<int>(targetId));
         if (tgt == NULL || cur != tgt) {
             return;
         }
@@ -1946,9 +1725,8 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
         return;
     }
 
-    state->EneSt_HighlightPane(panelData, 3);
-    reinterpret_cast<ObjBBFlag*>(paneE7)->flagBB =
-        (reinterpret_cast<ObjBBFlag*>(paneE7)->flagBB & 0xFE) | 1;
+    state->EneSt_HighlightPane(panel, 3);
+    paneE7->SetVisible(true);
 
     // Pane e7: width scaled by the hp-adjusted ratio, colour-picked sound.
     // The double damage adjustment is formed before the divisor test so the
@@ -1965,10 +1743,7 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
         }
     }
     {
-        PaneSizeView* pv = reinterpret_cast<PaneSizeView*>(paneE7);
-        f32 h = pv->height;
-        pv->width = state->field7D0 * ratio;
-        pv->height = h;
+        MenuEnemySetPaneWidth(paneE7, state->field7D0 * ratio);
     }
     PaneSetVtxColorByName(panel->layout1, "pic_tgbar_f",
                   (panel->unk1C != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
@@ -1976,13 +1751,12 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
     // Pane f3: only when either battle-status bit is set - re-highlight and
     // reset its y (x/z preserved through the temp).
     if (((bmRes->field_824 & 0x400) != 0) || ((bmRes->field_824 & 0x20000) != 0)) {
-        PanePosLayout* pp = reinterpret_cast<PanePosLayout*>(
-            panel->layout1->GetRootPane()
-                ->FindPaneByName("pic_pic_death", true));
-        pp->flagBB = (pp->flagBB & 0xFE) | 1;
-        Vec3f tmp = *reinterpret_cast<const Vec3f*>(&pp->v2C);
+        nw4r::lyt::Pane* pp = panel->layout1->GetRootPane()
+                ->FindPaneByName("pic_pic_death", true);
+        pp->SetVisible(true);
+        nw4r::math::VEC3 tmp = pp->GetTranslate();
         tmp.y = (sdata2_MESPool.f2C);
-        *reinterpret_cast<Vec3f*>(&pp->v2C) = tmp;
+        pp->SetTranslate(tmp);
     }
 
     // Pane 11d: always rescaled by the plain clamped ratio + fixed sound.
@@ -1994,12 +1768,9 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
         }
     }
     {
-        PanePosLayout* pp11d = reinterpret_cast<PanePosLayout*>(
-            panel->layout1->GetRootPane()->FindPaneByName("pic_tgbar", true));
-        PaneSizeView* pv = reinterpret_cast<PaneSizeView*>(pp11d);
-        f32 h = pv->height;
-        pv->width = state->field7D0 * ratio2;
-        pv->height = h;
+        nw4r::lyt::Pane* pp11d =
+            panel->layout1->GetRootPane()->FindPaneByName("pic_tgbar", true);
+        MenuEnemySetPaneWidth(pp11d, state->field7D0 * ratio2);
     }
     PaneSetVtxColorByName(panel->layout1, "pic_tgbar", 0xD81710FF);
 }
@@ -2009,8 +1780,7 @@ void CMenuEnemyState::updateIndicator(u8* panelData, f32 v128, f32 v12c) {
 // highlight colour; otherwise pick the colour from the diff between the
 // panel's unk24 and the player-target id. Then scan the enemy slot list for a
 // matching id and light the unk40 pane.
-void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
+void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
     if (panel->unk1D == 0) return;
 
     cf::CfObjectPc* pc = getCfObjectPc(cf::CfGameManager::getPlayer(0));
@@ -2029,11 +1799,11 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
 
     // Retail initialises the special flag (r28) before the actor lookup.
     s32 special = 0;
-    Obj64_91* obj = reinterpret_cast<Obj64_91*>(
-        findObjectById(static_cast<int>(panel->actorId)));
-    if (obj != NULL && (obj->word64 & (1 << 2)) != 0) {
+    cf::CfObject* obj =
+        findObjectById(static_cast<int>(panel->actorId));
+    if (obj != NULL && (obj->unk64 & (1 << 2)) != 0) {
         // Signed int id: retail uses cmpwi against 0x96b/0x9c9.
-        int id = obj->id8C;
+        int id = obj->unk8C_3;
         if ((u32)(id - 0x967) <= 1 || id == 0x96b || id == 0x9c9) {
             special = 1;
         }
@@ -2046,9 +1816,9 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
         if (panel->panelType != 0) {
             // Retail hoists the second call's pane pointer (r28) ahead of the
             // first call's argument setup.
-            void* p90 = reinterpret_cast<void*>(this->field90);
-            PaneSetVtxColorPairs((nw4r::lyt::Pane*)(reinterpret_cast<void*>(this->field8C)), 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
-            PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
+            nw4r::lyt::Pane* p90 = this->field90;
+            PaneSetVtxColorPairs(this->field8C, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
+            PaneSetVtxColorPairs(p90, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
         }
     } else {
         nw4r::lyt::Pane* pane = panel->layout2->GetRootPane()->FindPaneByName(
@@ -2070,35 +1840,35 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
         if (panel->panelType != 0) {
             // Both pane pointers are common to every branch; retail hoists
             // both loads above the branch chain (calls would clobber them).
-            void* p8C = reinterpret_cast<void*>(this->field8C);
-            void* p90 = reinterpret_cast<void*>(this->field90);
+            nw4r::lyt::Pane* p8C = this->field8C;
+            nw4r::lyt::Pane* p90 = this->field90;
             if (tgt >= 6) {
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p8C, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
+                PaneSetVtxColorPairs(p8C, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
+                PaneSetVtxColorPairs(p90, 0xFF5A0000 + 0x3CFF, 0xFF5A0000 + 0x3C00);
             } else if (tgt >= 3) {
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p8C, 0xD2D20000 + 0x28FF, 0xD2D20000 + 0x2800);
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0xD2D20000 + 0x28FF, 0xD2D20000 + 0x2800);
+                PaneSetVtxColorPairs(p8C, 0xD2D20000 + 0x28FF, 0xD2D20000 + 0x2800);
+                PaneSetVtxColorPairs(p90, 0xD2D20000 + 0x28FF, 0xD2D20000 + 0x2800);
             } else if (tgt <= -6) {
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p8C, 0, 0);
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0, 0);
+                PaneSetVtxColorPairs(p8C, 0, 0);
+                PaneSetVtxColorPairs(p90, 0, 0);
             } else if (tgt <= -3) {
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p8C, 0x288D0000 - 1, 0x288D0000 - 0x100);
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0x288D0000 - 1, 0x288D0000 - 0x100);
+                PaneSetVtxColorPairs(p8C, 0x288D0000 - 1, 0x288D0000 - 0x100);
+                PaneSetVtxColorPairs(p90, 0x288D0000 - 1, 0x288D0000 - 0x100);
             } else {
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p8C, 0xD2D30000 - 0x2D01, 0xD2D30000 - 0x2E00);
-                PaneSetVtxColorPairs((nw4r::lyt::Pane*)p90, 0xD2D30000 - 0x2D01, 0xD2D30000 - 0x2E00);
+                PaneSetVtxColorPairs(p8C, 0xD2D30000 - 0x2D01, 0xD2D30000 - 0x2E00);
+                PaneSetVtxColorPairs(p90, 0xD2D30000 - 0x2D01, 0xD2D30000 - 0x2E00);
             }
         }
     }
 
     // Enemy slot list scan: light unk40 when a slot holds the same actor id.
     // (Retail reloads panel->unk40 for the clear and the set.)
-    reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB &= 0xFE;
+    panel->unk40->SetVisible(false);
     u32 lastId = Selector_GetInstance()->mPrimary.mResult;
-    Obj64_91* lastObj = reinterpret_cast<Obj64_91*>(
-        findObjectById(static_cast<int>(lastId)));
+    cf::CfObject* lastObj =
+        findObjectById(static_cast<int>(lastId));
     if (lastObj != NULL) {
-        sub = getEffOwner__(reinterpret_cast<cf::CfObject*>(lastObj));
+        sub = getEffOwner__(lastObj);
         if (sub != NULL) {
             list = lookupCA0By45C0(sub);
             if (list != NULL) {
@@ -2109,8 +1879,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
                         static_cast<cf::CPartsChangeWorkSlot*>(list)->GetEnemySlotAt(static_cast<u8>(i)));
                     if (e != NULL && e != sub && e->field_0x74 == panel->actorId) {
                         // Retail clears bit 0 then sets it (rlwinm + ori).
-                        reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB =
-                            (reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB & 0xFE) | 1;
+                        panel->unk40->SetVisible(true);
                         break;
                     }
                 }
@@ -2134,21 +1903,20 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
             if (idx >= 0x20) {
                 idx = 0;
             }
-            ObjBBFlag* f94 = reinterpret_cast<ObjBBFlag*>(this->field94);
-            f94->flagBB &= 0xFE;
-            SubSlot5CResult* res =
-                reinterpret_cast<SubSlot5CResult*>(actor2->CBattleState_getEventEntry(idx));
-            if (res->word30 != 0x800 && res->id0C != 0 && res->id0C != 0xF &&
-                res->id0C != 0x10 && res->id0C != 0x12) {
+            nw4r::lyt::Pane* f94 = this->field94;
+            f94->SetVisible(false);
+            cf::CBattleStateEntry* res = actor2->CBattleState_getEventEntry(idx);
+            if (res->unk30 != 0x800 && res->unk0C != 0 && res->unk0C != 0xF &&
+                res->unk0C != 0x10 && res->unk0C != 0x12) {
                 u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData,
-                                       "icon", res->id0C);
+                                       "icon", res->unk0C);
                 if (id != 0) {
                     char* name = MakeTplNameSysFile(id);
                     nw4r::lyt::ArcResourceAccessor* accessor =
                         static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
                     void* tex = accessor->GetResource(0x74696D67, name, 0);
                     if (tex != 0) {
-                        f94->flagBB = (f94->flagBB & 0xFE) | 1;
+                        f94->SetVisible(true);
                         PaneSetTexPalette((nw4r::lyt::Pane*)f94, (TPLPalette*)tex);
                         this->field7DC = idx;
                         break;
@@ -2164,9 +1932,8 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
         {
             u16 arr16[0x21];
             for (u8 i = 0; i < 0x20; i++) {
-                SubSlot5CResult* res =
-                    reinterpret_cast<SubSlot5CResult*>(actor2->CBattleState_fetchStatusEntry(i));
-                arr16[i] = (res->word30 == 0x800) ? 0 : res->id0C;
+                cf::CBattleStateEntry* res = actor2->CBattleState_fetchStatusEntry(i);
+                arr16[i] = (res->unk30 == 0x800) ? 0 : res->unk0C;
             }
             arr16[0x20] = (u16)actor2->unk1528;
 
@@ -2175,8 +1942,8 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                 if (idx2 >= 0x21) {
                     idx2 = 0;
                 }
-                ObjBBFlag* f98 = reinterpret_cast<ObjBBFlag*>(this->field98);
-                f98->flagBB &= 0xFE;
+                nw4r::lyt::Pane* f98 = this->field98;
+                f98->SetVisible(false);
                 u16 v = arr16[idx2];
                 if (v != 0) {
                     if (idx2 == 0x20) {
@@ -2185,8 +1952,8 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                             static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
                         void* tex = accessor->GetResource(0x74696D67, name, 0);
                         if (tex != 0) {
-                            f98->flagBB = (f98->flagBB & 0xFE) | 1;
-                            PaneSetTexPalette((nw4r::lyt::Pane*)f98, (TPLPalette*)tex);
+                            f98->SetVisible(true);
+                            PaneSetTexPalette(f98, (TPLPalette*)tex);
                             this->field7E0 = idx2;
                             break;
                         }
@@ -2199,8 +1966,8 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                                 static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
                             void* tex = accessor->GetResource(0x74696D67, name, 0);
                             if (tex != 0) {
-                                f98->flagBB = (f98->flagBB & 0xFE) | 1;
-                                PaneSetTexPalette((nw4r::lyt::Pane*)f98, (TPLPalette*)tex);
+                                f98->SetVisible(true);
+                                PaneSetTexPalette(f98, (TPLPalette*)tex);
                                 this->field7E0 = idx2;
                                 break;
                             }
@@ -2218,7 +1985,7 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
 
 // EneSt_RefreshMenu (us-8011328c): per-frame enemy-menu refresh driven by the
 // last-selected actor id (Selector_GetInstance). The 24th panel (panels[23], aka
-// panelData at this+0x778) mirrors the current selection; when it is already
+// panel at this+0x778) mirrors the current selection; when it is already
 // visible and the selection changed, or when it is hidden, the previous
 // matching panel entry is cleared and the panel is re-registered from the
 // actor's flag bits, position, colour quads and actor2 slot/type textures
@@ -2229,7 +1996,6 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
     MenuEnemyPanel* panel;
     panel = &this->panels[23];
     lastId = Selector_GetInstance()->mPrimary.mResult;
-    u8* panelData = reinterpret_cast<u8*>(panel);
 
     if (panel->visible != 0) {
         // Already showing: clear and re-register when the selection changed.
@@ -2243,34 +2009,33 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
         panel->visible = 0;
         this->field82C = 0;
-        Obj64_91* obj = reinterpret_cast<Obj64_91*>(
-            findObjectById(static_cast<int>(lastId)));
+        cf::CfObject* obj =
+            findObjectById(static_cast<int>(lastId));
         if (obj == NULL) return;
         this->field82C = lastId;
 
         // Mirror the actor's flag word bits onto the panel state bytes
-        // (MSB-first bitfield reads; retail emits lwz+extrwi per bit).
-        ObjFlagBits* fb = reinterpret_cast<ObjFlagBits*>(&obj->word64);
-        panelData[0x1C] = fb->f30;
-        panelData[0x1D] = fb->f29;
-        panelData[0x1E] = fb->f28;
-        panelData[0x1F] = fb->f17;
-        panelData[0x20] = 0;
-        panelData[0x21] = 0;
-        panelData[0x22] = 0;
-        if (fb->f17 == 0) {
-            panelData[0x1F] = fb->f16;
+        // (retail emits lwz+extrwi per bit).
+                panel->unk1C = ((obj->unk64 >> 1) & 1);
+        panel->unk1D = ((obj->unk64 >> 2) & 1);
+        panel->unk1E = ((obj->unk64 >> 3) & 1);
+        panel->unk1F = ((obj->unk64 >> 14) & 1);
+        panel->unk20 = 0;
+        panel->unk21 = 0;
+        panel->unk22 = 0;
+        if (((obj->unk64 >> 14) & 1) == 0) {
+            panel->unk1F = ((obj->unk64 >> 15) & 1);
         }
-        if (panelData[0x1F] == 0) {
-            u8 fv = fb->f8;
-            panelData[0x1F] = fv;
-            panelData[0x20] = fv;
+        if (panel->unk1F == 0) {
+            u8 fv = ((obj->unk64 >> 23) & 1);
+            panel->unk1F = fv;
+            panel->unk20 = fv;
         }
-        if (panelData[0x1F] != 0 && panelData[0x20] == 0 && obj != NULL) {
-            if (obj->byte91 == 0xC) {
-                panelData[0x21] = 1;
-            } else if (obj->byte91 == 0xE) {
-                panelData[0x22] = 1;
+        if (panel->unk1F != 0 && panel->unk20 == 0 && obj != NULL) {
+            if (reinterpret_cast<const ObjAnimStateView*>(obj)->animState == 0xC) {
+                panel->unk21 = 1;
+            } else if (reinterpret_cast<const ObjAnimStateView*>(obj)->animState == 0xE) {
+                panel->unk22 = 1;
             }
         }
 
@@ -2282,22 +2047,22 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->panelType = 1;
 
         // Position fetch (0x12C object vec or the 0xAC position).
-        Vec3f posA;
-        const Vec3f* posPtr;
-        nw4r::math::MTX34* r = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
+        nw4r::math::VEC3 posA;
+        const nw4r::math::VEC3* posPtr;
+        nw4r::math::MTX34* r = obj->CfObject_getPosSample(0x64);
         if (r != NULL) {
-            Vec3f tmp;
+            nw4r::math::VEC3 tmp;
             tmp.x = r->_03;
             tmp.y = r->_13;
             tmp.z = r->_23;
             posPtr = &tmp;
         } else {
-            posPtr = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            posPtr = *obj->CfObject_getPosVector();
         }
         posA = *posPtr;
-        Vec3f posB = *reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+        nw4r::math::VEC3 posB = *static_cast<nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
 
-        this->EneSt_PositionPanel(panelData, &posA, &posB);
+        this->EneSt_PositionPanel(panel, &posA, &posB);
 
         // Colour/scale quads from sdata; the four words are individual retail
         // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
@@ -2341,17 +2106,17 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
             bu[2] = static_cast<u16>(sEnemyColorQuad7[2]);
             bu[3] = static_cast<u16>(sEnemyColorQuad7[3]);
         }
-        PaneMatSetTevColors((nw4r::lyt::Pane*)(reinterpret_cast<void*>(panel->unk38)), (const GXColorS10*)(reinterpret_cast<void*>(a)),
+        PaneMatSetTevColors(panel->unk38, (const GXColorS10*)(reinterpret_cast<void*>(a)),
                       (const GXColorS10*)(reinterpret_cast<void*>(b)));
 
         // Clear the highlight bits on the panel + shared panes.
-        reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->obj3)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->field9C)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->fieldA0)->flagBB &= 0xFE;
+        panel->obj2->SetVisible(false);
+        panel->obj3->SetVisible(false);
+        panel->unk3C->SetVisible(false);
+        panel->unk40->SetVisible(false);
+        panel->obj1->SetVisible(false);
+        this->field9C->SetVisible(false);
+        this->fieldA0->SetVisible(false);
 
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
@@ -2361,7 +2126,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
                 panel->unk24 = actor2->CActorParam_getActorLevel();
 
-                this->EneSt_HighlightPane(panelData, (panel->unk1C != 0) ? 1 : 2);
+                this->EneSt_HighlightPane(panel, (panel->unk1C != 0) ? 1 : 2);
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
                 void* tex = NULL;
@@ -2380,19 +2145,19 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
                     break;
                 }
                 if (tex != NULL) {
-                    PaneSetTexPalette((nw4r::lyt::Pane*)panel->obj2, (TPLPalette*)tex);
-                    reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB |= 1;
+                    PaneSetTexPalette(panel->obj2, (TPLPalette*)tex);
+                    panel->obj2->SetVisible(true);
                 }
 
-                u8 byteVal = static_cast<u8>(actor2->CActorParam_isMarkVisible());
-                ObjBBFlag* f34 = reinterpret_cast<ObjBBFlag*>(panel->obj3);
-                f34->flagBB = (f34->flagBB & 0xFE) | byteVal;
+                bool byteVal = actor2->CActorParam_isMarkVisible();
+                nw4r::lyt::Pane* f34 = panel->obj3;
+                f34->SetVisible(byteVal);
             }
         }
 
         // Reset the highlight-scan panes and the scan timer.
-        reinterpret_cast<ObjBBFlag*>(this->field94)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->field98)->flagBB &= 0xFE;
+        this->field94->SetVisible(false);
+        this->field98->SetVisible(false);
         this->field7D8 = (sdata2_MESPool.f38);
         this->field7DC = 0;
         this->field7E0 = 0;
@@ -2415,25 +2180,24 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
         panel->visible = 0;
         this->field82C = 0;
-        Obj64_91* obj = reinterpret_cast<Obj64_91*>(
-            findObjectById(static_cast<int>(lastId)));
+        cf::CfObject* obj =
+            findObjectById(static_cast<int>(lastId));
         if (obj == NULL) return;
         this->field82C = lastId;
 
         // Mirror the actor's flag word bits onto the panel state bytes.
-        ObjFlagBits* fb = reinterpret_cast<ObjFlagBits*>(&obj->word64);
-        panelData[0x1C] = fb->f30;
-        panelData[0x1D] = fb->f29;
-        panelData[0x1E] = fb->f28;
-        panelData[0x1F] = fb->f17;
-        panelData[0x20] = 0;
-        if (fb->f17 == 0) {
-            panelData[0x1F] = fb->f16;
+                panel->unk1C = ((obj->unk64 >> 1) & 1);
+        panel->unk1D = ((obj->unk64 >> 2) & 1);
+        panel->unk1E = ((obj->unk64 >> 3) & 1);
+        panel->unk1F = ((obj->unk64 >> 14) & 1);
+        panel->unk20 = 0;
+        if (((obj->unk64 >> 14) & 1) == 0) {
+            panel->unk1F = ((obj->unk64 >> 15) & 1);
         }
-        if (panelData[0x1F] == 0) {
-            u8 fv = fb->f8;
-            panelData[0x1F] = fv;
-            panelData[0x20] = fv;
+        if (panel->unk1F == 0) {
+            u8 fv = ((obj->unk64 >> 23) & 1);
+            panel->unk1F = fv;
+            panel->unk20 = fv;
         }
 
         panel->actorId = lastId;
@@ -2444,22 +2208,22 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->panelType = 1;
 
         // Position fetch (0x12C object vec or the 0xAC position).
-        Vec3f posA2;
-        const Vec3f* posPtr2;
-        nw4r::math::MTX34* r2 = reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosSample(0x64);
+        nw4r::math::VEC3 posA2;
+        const nw4r::math::VEC3* posPtr2;
+        nw4r::math::MTX34* r2 = obj->CfObject_getPosSample(0x64);
         if (r2 != NULL) {
-            Vec3f tmp2;
+            nw4r::math::VEC3 tmp2;
             tmp2.x = r2->_03;
             tmp2.y = r2->_13;
             tmp2.z = r2->_23;
             posPtr2 = &tmp2;
         } else {
-            posPtr2 = reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            posPtr2 = *obj->CfObject_getPosVector();
         }
         posA2 = *posPtr2;
-        Vec3f posB2 = *reinterpret_cast<const Vec3f*>(reinterpret_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+        nw4r::math::VEC3 posB2 = *static_cast<nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
 
-        this->EneSt_PositionPanel(panelData, &posA2, &posB2);
+        this->EneSt_PositionPanel(panel, &posA2, &posB2);
 
         // Colour/scale quads from sdata; the four words are individual retail
         // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
@@ -2503,17 +2267,17 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
             bu2[2] = static_cast<u16>(sEnemyColorQuad7[2]);
             bu2[3] = static_cast<u16>(sEnemyColorQuad7[3]);
         }
-        PaneMatSetTevColors((nw4r::lyt::Pane*)(reinterpret_cast<void*>(panel->unk38)), (const GXColorS10*)(reinterpret_cast<void*>(a2)),
+        PaneMatSetTevColors(panel->unk38, (const GXColorS10*)(reinterpret_cast<void*>(a2)),
                       (const GXColorS10*)(reinterpret_cast<void*>(b2)));
 
         // Clear the highlight bits on the panel + shared panes.
-        reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->obj3)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->unk3C)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(panel->obj1)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->field9C)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->fieldA0)->flagBB &= 0xFE;
+        panel->obj2->SetVisible(false);
+        panel->obj3->SetVisible(false);
+        panel->unk3C->SetVisible(false);
+        panel->unk40->SetVisible(false);
+        panel->obj1->SetVisible(false);
+        this->field9C->SetVisible(false);
+        this->fieldA0->SetVisible(false);
 
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
@@ -2523,7 +2287,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
                 panel->unk24 = actor2->CActorParam_getActorLevel();
 
-                this->EneSt_HighlightPane(panelData, (panel->unk1C != 0) ? 1 : 2);
+                this->EneSt_HighlightPane(panel, (panel->unk1C != 0) ? 1 : 2);
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
                 void* tex2 = NULL;
@@ -2542,19 +2306,19 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
                     break;
                 }
                 if (tex2 != NULL) {
-                    PaneSetTexPalette((nw4r::lyt::Pane*)panel->obj2, (TPLPalette*)tex2);
-                    reinterpret_cast<ObjBBFlag*>(panel->obj2)->flagBB |= 1;
+                    PaneSetTexPalette(panel->obj2, (TPLPalette*)tex2);
+                    panel->obj2->SetVisible(true);
                 }
 
-                u8 byteVal2 = static_cast<u8>(actor2->CActorParam_isMarkVisible());
-                ObjBBFlag* f34b = reinterpret_cast<ObjBBFlag*>(panel->obj3);
-                f34b->flagBB = (f34b->flagBB & 0xFE) | byteVal2;
+                bool byteVal2 = actor2->CActorParam_isMarkVisible();
+                nw4r::lyt::Pane* f34b = panel->obj3;
+                f34b->SetVisible(byteVal2);
             }
         }
 
         // Reset the highlight-scan panes and the scan timer.
-        reinterpret_cast<ObjBBFlag*>(this->field94)->flagBB &= 0xFE;
-        reinterpret_cast<ObjBBFlag*>(this->field98)->flagBB &= 0xFE;
+        this->field94->SetVisible(false);
+        this->field98->SetVisible(false);
         this->field7D8 = (sdata2_MESPool.f38);
         this->field7DC = 0;
         this->field7E0 = 0;
@@ -2568,42 +2332,40 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 // (tbl32 index) through the shared arc accessor and raises field48's bit-0.
 // When the flag is set, the 5-float vector on field48 (+0x2C..+0x48) is
 // re-derived from the panel's highlight state. (arg1 is unused.)
-void CMenuEnemyState::searchHighlightTexture(u8* panelData, cf::CfObjectActor* actor2) {
+void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2) {
     CMenuEnemyState* state = this;
-    MenuEnemyPanel* panel = reinterpret_cast<MenuEnemyPanel*>(panelData);
-    PanelObj48* obj48 = reinterpret_cast<PanelObj48*>(panel->unk48);
-    obj48->flagBB &= 0xFE;
+    nw4r::lyt::Pane* obj48 = panel->unk48;
+    obj48->SetVisible(false);
 
     u32 bits = *(const u32*)&sEnemyHighlightUnknown3C;
     U32x4 tbl32 = *reinterpret_cast<const U32x4*>(sEnemyTextureNameTable);
 
     for (u8 oi = 0; oi < 4; oi++) {
         for (u8 ii = 0; ii < 0x20; ii++) {
-            SubSlot5CResult* res =
-                reinterpret_cast<SubSlot5CResult*>(actor2->CBattleState_getEventEntry(ii));
+            cf::CBattleStateEntry* res = actor2->CBattleState_getEventEntry(ii);
             // Retail reads the pattern byte after the id check (short-circuit)
             // and the texture index inside the load call.
-            if (res->id0C != 0 && res->id0C == *((u8*)&bits + oi)) {
+            if (res->unk0C != 0 && res->unk0C == *((u8*)&bits + oi)) {
                 nw4r::lyt::ArcResourceAccessor* accessor =
                     static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
                 void* tex = accessor->GetResource(
                     0x74696D67, reinterpret_cast<const char*>((&tbl32.a)[oi]), 0);
                 if (tex != 0) {
-                    obj48->flagBB = (obj48->flagBB & 0xFE) | 1;
-                    PaneSetTexPalette((nw4r::lyt::Pane*)obj48, (TPLPalette*)tex);
+                    obj48->SetVisible(true);
+                    PaneSetTexPalette(obj48, (TPLPalette*)tex);
                     break;
                 }
             }
         }
-        if (obj48->flagBB & 1) {
+        if (obj48->IsVisible()) {
             break;
         }
     }
 
-    if (obj48->flagBB & 1) {
-        // Re-derive the 5-float scale/colour vector from panel state.
-        Vec3f v3 = *reinterpret_cast<Vec3f*>(&obj48->v2C);
-        Vec2f v2 = *reinterpret_cast<Vec2f*>(&obj48->v44);
+    if (obj48->IsVisible()) {
+        // Re-derive the pane translate and scale from panel state.
+        nw4r::math::VEC3 v3 = obj48->GetTranslate();
+        nw4r::math::VEC2 v2 = obj48->GetScale();
         v3.z = sEnemyPanelAnimMarker;
         if (panel->panelType != 0) {
             v3.x = (sdata2_MESPool.f40);
@@ -2614,8 +2376,8 @@ void CMenuEnemyState::searchHighlightTexture(u8* panelData, cf::CfObjectActor* a
             v2.x = (sdata2_MESPool.f48);
             v2.y = (sdata2_MESPool.f48);
             if (panel->unk1C != 0) {
-                ObjBBFlag* p44 = reinterpret_cast<ObjBBFlag*>(panel->unk44);
-                if (p44->flagBB & 1) {
+                nw4r::lyt::Pane* p44 = panel->unk44;
+                if (p44->IsVisible()) {
                     v3.x = (sdata2_MESPool.f4C);
                     v3.y = sEnemyPanelAnimMarker;
                 } else {
@@ -2623,8 +2385,8 @@ void CMenuEnemyState::searchHighlightTexture(u8* panelData, cf::CfObjectActor* a
                     v3.y = sEnemyPanelAnimMarker;
                 }
             } else if (panel->unk1D != 0) {
-                ObjBBFlag* p44 = reinterpret_cast<ObjBBFlag*>(panel->unk44);
-                if (p44->flagBB & 1) {
+                nw4r::lyt::Pane* p44 = panel->unk44;
+                if (p44->IsVisible()) {
                     v3.x = (sdata2_MESPool.f4C);
                     v3.y = sEnemyHighlightScale;
                 } else {
@@ -2633,11 +2395,8 @@ void CMenuEnemyState::searchHighlightTexture(u8* panelData, cf::CfObjectActor* a
                 }
             }
         }
-        obj48->v2C = v3.x;
-        obj48->v30 = v3.y;
-        obj48->v34 = v3.z;
-        obj48->v44 = v2.x;
-        obj48->v48 = v2.y;
+        obj48->SetTranslate(v3);
+        obj48->SetScale(v2);
     }
 }
 

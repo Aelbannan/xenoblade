@@ -27,6 +27,7 @@ class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 // Battle-chain menu state shared by the trackChainPlayer..requestAnimReset helpers:
 // the current player reference plus two pending toggle flags consumed when the
@@ -197,28 +198,12 @@ extern u32 chainTextColorT8;
 
 // Font-pane helper (retail mangled name getPackedFont__Fv).
 
-// Result of CMenuArtsSelect_getSelectState: signed state bytes at +0x0/+0x1
-// (see cf::chain CArtsSelectStateView).
-struct CArtsSelectStateView {
-    s8 field_0; // 0x0
-    s8 field_1; // 0x1
-};
-
 // Singleton factory (chain-attack menu of the given chain type).
 CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType);
 
 // Static colour-table initializer (defined in CMenuBattleChain.cpp).
 extern "C" void sinit_802AAF24();
 
-// CMenuArtsSelect helpers (declared again here: CMenuArtsSelect.hpp pulls the
-// full monolib CScn, which conflicts with the minimal CScn from
-// kyoshin/harness_catalog.hpp -> CTaskGameEff.hpp).
-void CMenuArtsSelect_setDisabled();
-int CMenuArtsSelect_isInteractable();
-int CMenuArtsSelect_isNotReady();
-void CMenuArtsSelect_CreateArtsRef();
-void CMenuArtsSelect_ResetSlotAnims();
-CArtsSelectStateView* CMenuArtsSelect_getSelectState();
 void tickChainCounter(CMenuBattleChain* menu);
 void applyChainColorScheme(CMenuBattleChain* menu);
 

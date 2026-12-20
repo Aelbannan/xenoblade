@@ -13,7 +13,11 @@ class CfObjectActor;
 class CfObjectEne;
 class CfObjectMove;
 }
+namespace ml {
+struct CVec3;
+}
 class UnkClass_805764CC;
+struct CfSpawnRecord;
 cf::CfObject* findObjectById(int id);
 // Party (B28) / enemy (B48) actor with spawn id `id` (0 when absent).
 
@@ -68,7 +72,19 @@ cf::CfObject* gmInsertObject(cf::CfObject* obj);
 void gmNotifyCA0(u32 id);
 // Release a managed object (camera targets, resource refs, list membership).
 // Callers hand in CfObject-derived objects through several untyped views.
-void gmFileObject(void* obj);
+void gmFileObject(cf::CfObject* obj);
+// Event-type gates: nonzero when obj is an actor (CfObjectMove slot 0x200)
+// with flag 0x4 set whose CActorParam state word is 4..8.
+s32 evtTypeSlot7E(cf::CfObjectMove* obj);
+// Retail passes the anchor position and the current range; the gate ignores both.
+s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
+// Spawn the object a record's resource token (+0x4) selects; `kind` is
+// forwarded to spawnMaskedObject.
+void* mapKindToSpawn(const CfSpawnRecord* record, u32 kind);
+// Build a scratch record from two resource tokens, then mapKindToSpawn it.
+void* spawnFromRecord(u32 resA, u32 resB, u32 kind);
+// Script setMono: set or clear the red-mono flag on every enumerated model.
+void setMonoFlag(u32 enable);
 cf::CfObject* nextReslistB28(cf::CfObject* obj);
 cf::CfObject* nextReslistB48(cf::CfObject* obj);
 cf::CfObject* nextReslistBE8(cf::CfObject* obj);

@@ -170,8 +170,8 @@ float CTaskLOD::getLODScale() {
 }
 
 // Toggle the 0x40 flag bit on the active LODMemMan at offset 0x6c: set when
-// `enable` is non-null, clear when null.
-void CTaskLOD::setLODFilterFlag(void* enable) {
+// `enable` is nonzero, clear when zero.
+void CTaskLOD::setLODFilterFlag(u32 enable) {
     if (spInstance) {
         LOD::UnkClass_8046D144* lod = spInstance->mpActiveLOD;
         if (enable) {

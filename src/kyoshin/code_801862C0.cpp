@@ -132,7 +132,8 @@ void cf::CfMapObjList::freeSlots() {
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != 0) {
             if (lookupWorkAtAddr(mObjects[i]) != 0) {
-                gmFileObject(mObjects[i]);
+                // MapProxy is a CfObject vtable view (see code_801862C0.hpp).
+                gmFileObject(reinterpret_cast<cf::CfObject*>(mObjects[i]));
                 mObjects[i] = NULL;
             }
             mObjects[i] = NULL;

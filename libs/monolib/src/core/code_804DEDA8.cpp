@@ -1133,7 +1133,7 @@ CEntryElem* CSchedAnimItem::ResolveElem(u8* entries,
                 open = true;
                 if (mask != 0) {
                     masked = false;
-                    channel = (s8)obj->field_0x59;
+                    channel = (s8)obj->mChannel;
                     if (channel != 0 && (mask & (1 << (channel - 1))) != 0) {
                         masked = true;
                     }
@@ -1165,7 +1165,7 @@ CEntryElem* CSchedAnimItem::ResolveElem(u8* entries,
                 u32 i;
                 for (i = 0; !((chan >> i) & 1); i++) {
                 }
-                obj->field_0x59 = (u8)(i + 1);
+                obj->mChannel = (u8)(i + 1);
             }
         }
         break;

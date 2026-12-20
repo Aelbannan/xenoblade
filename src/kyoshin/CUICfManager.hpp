@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/IFlagEvent.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work.hpp"
@@ -79,7 +80,6 @@ class CTaskGame;
 // classes into this TU).
 // (dead isSceneActive__Q22cf13CfGameManagerFv removed)
 extern "C" int isQuestLogMenuActive();
-bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
@@ -283,6 +283,7 @@ class CMenuTutorialList;
 class CMenuZeal;
 CMenuQuestLog* CUICfManager_queueQuestLogMenu(u32 arg);
 CMenuItem* CUICfManager_queueBaseMenuItem();
+extern "C" CMenuItem* CUICfManager_queuePauseItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
 CMenuZeal* CUICfManager_queueFactoryMenu(u32 param, f32 value);
 CMenuShopBuy* CUICfManager_queueShopBuyMenu(u32 param);
 CMenuShopSell* CUICfManager_queueShopSellMenu();

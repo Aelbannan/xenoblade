@@ -702,7 +702,7 @@ void CREvtModelObj::scanPlayers() {
             mState84 = 2;
             if (sched == nullptr) return;
             if (evtData()->mSlots[i].mPeer != 0) {
-                sched->field_0x59 = 1;
+                sched->mChannel = 1;
             } else {
                 sched->Retire();
                 mSchedule = nullptr;

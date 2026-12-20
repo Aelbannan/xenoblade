@@ -7,24 +7,13 @@ namespace cf {
 class CfObject;
 class CfObjectEff; // effect object array elements
 
-// Scene object referenced by CfMapEffectManager::field_0x134 (released via
-// gmFileObject once lookupWorkAtAddr validates it).
-struct CfMapEffectHandle {
-    u8 field_0x0[0xB0];
-    u32 field_0xB0;
-};
-
-// Effect-object view exposing the release flag at 0xB0 used by
-// MapFx_ResetSlots / MapFx_ReleaseObject (the concrete effect subclasses are opaque
-// here).
-struct CfMapEffectObject {
-    u8 field_0x0[0xB0];
-    u32 field_0xB0; // 0xB0
-};
-
 // Map-effect manager (RTTI "cf::CfMapEffectManager", no bases). The game
 // manager owns the single instance (CfGameManager +0xA0); the static
 // accessors work on sInstance. Vtable: ~CfMapEffectManager, releaseObject.
+// The manager registers itself as the owner (CfObjectEff::mFieldB0) of the
+// effects it spawns; its two vtable slots line up with IObjectInfo's
+// (~dtor, releaseEffect), which is how the effect calls releaseObject back.
+// Retail RTTI lists no base class, so it is not declared as an IObjectInfo.
 class CfMapEffectManager {
 public:
     CfMapEffectManager();
@@ -56,7 +45,7 @@ public:
     s16 field_0x12C;                  // 0x12C
     s16 field_0x12E;                  // 0x12E
     s16 field_0x130;                  // 0x130
-    CfMapEffectHandle* field_0x134;   // 0x134 scene object
+    CfObjectEff* field_0x134;         // 0x134 scene effect (released via gmFileObject)
     u8 field_0x138;                   // 0x138 active flag
 };
 

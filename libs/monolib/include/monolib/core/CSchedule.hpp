@@ -63,7 +63,7 @@ struct CSchedule {
     float field_0x50;        // 0x50
     float field_0x54;        // 0x54
     u8 field_0x58;           // 0x58
-    u8 field_0x59;           // 0x59
+    u8 mChannel;             // 0x59 effect channel (1-based; 0 = none; masked by code_804DEDA8 jump tables)
     u32 field_0x5c;          // 0x5c
     ml::CMat34 mMatrix;      // 0x60: transform matrix (identity by default)
     float field_0x90;        // 0x90

@@ -11,40 +11,15 @@ struct CTagProcessor;
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
-// Object pointed by lbl_eu_80663F24 (SDA); Term clears +0xb0 and ORs +0x68.
-struct UnkArtsSelectRef {
-    u8 unk00[0x68];
-    u32 unk68; // 0x68
-    u8 unk6C[0xB0 - 0x6C];
-    void* unkB0; // 0xB0
-};
-
-// The arts-param object returned by getArtsParamAtCnt (retail cf::CAttackParam,
-// size 0x88). MWCC lays the vptr at +0x84
-// non-polymorphic 0x84-byte base; the vtable's slot +0x14 is the gauge getMax
-// (retail getArtsGaugeMax, returns f32). Declared virtual index 3
-// lands at vtable offset (3+2)*4 = 0x14 (2 hidden slots: RTTI + offset-to-top).
-struct ArtsParamLocalBase {
-    u8 unk00[0x74];
-    u16 mCheckFlag;          // +0x74 - non-zero when skill has a gauge
-    u8 unk76[0x80 - 0x76];
-    f32 mRatioNum;           // +0x80 - current gauge value
-};
-
-struct ArtsParamLocal : ArtsParamLocalBase {
-    virtual void m00();      // slot 2 (+0x08) - initializer
-    virtual void m01();      // slot 3 (+0x0C)
-    virtual void m02();      // slot 4 (+0x10)
-    virtual f32 mFn14();     // slot 5 (+0x14) - getMax
-};
 
 // Gauge highlight box passed to PaneMatSetS16QuadByName (us-801079b0): three window
 // coords, a fourth filled from the gauge quad's last short, then the whole
 // quad copied verbatim (MWCC lowers the initializer to a word-pair copy of
 // the GXColorS10 plus an lha readback for .w).
 struct ArtsGaugeBox {
-    s16 x, y, z, w;
+    GXColorS10 color; // x/y/z window coords + the gauge quad's .a
     GXColorS10 quad;
 };
 
@@ -68,7 +43,7 @@ extern const ArtsSelectTutorialLayout artsSelectTutorialLayout;
 extern const s16 artsSelectModeTable[6];
 extern const u32 artsSelectEnumIds[4];
 
-namespace cf { class CfObjectModel; }
+namespace cf { class CfObjectModel; class CfObjectEff; }
 
 // Arts-select battle menu. Retail vtable lbl_eu_8052C084 / RTTI base list
 // lbl_eu_8052C158: CTTask<IUIBattle> primary, IWorkEvent@0x58,
@@ -108,11 +83,9 @@ public:
     int checkTalentUse();
 
     CScn* mScn; // 0x64
-    u32 unk68; // 0x68
+    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 UI archive accessor
     UnkClass_8045F564 unk6C; // 0x6C
-    s8 unk7C; // 0x7C
-    s8 unk7D; // 0x7D
-    s8 unk7E; // 0x7E
+    CArtsSelectState mSelState; // 0x7C confirmed selection
     u8 unk7F;
     nw4r::lyt::Layout* unk80; // 0x80
     nw4r::lyt::AnimTransform* unk84; // 0x84
@@ -171,22 +144,11 @@ public:
 };
 
 extern CMenuArtsSelect* lbl_eu_80663F20;
-extern UnkArtsSelectRef* lbl_eu_80663F24;
+// The spawned arts-select ref effect (npc actor 0xB5); Term unlinks it.
+extern cf::CfObjectEff* lbl_eu_80663F24;
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-void CMenuArtsSelect_clearArtsRef();
-void CMenuArtsSelect_setDisabled();
-bool CMenuArtsSelect_isFinished();
-CMenuArtsSelect* CMenuArtsSelect_getInstance();
-bool CMenuArtsSelect_isCreated();
-int CMenuArtsSelect_isInteractable();
-CMenuArtsSelect* CMenuArtsSelect_getSelectState();
-int CMenuArtsSelect_isNotReady();
-void* EneSt_GetSingleton();
-void* BpsStateSingletonToInt();
 extern "C" void CUICfManager_queueMoveBaseMenu();
 
-int CMenuArtsSelect_IsAvailable();
-CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn);

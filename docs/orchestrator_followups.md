@@ -6513,3 +6513,10 @@ allocate body); clearList is 0x7c (retail 0x78). Members missing: setNode, getBe
 copyAdvance, countNodes. Decision (retail-faithful): rewrite reslist.hpp to the retail shape as one
 dedicated change with tree-wide ✓ verification of every includer (~40 TUs, ~13 noauto ones tuned to
 the current bodies), then convert CScnFilterMan's flattened helpers to the template.
+
+## 2026-12-21 — CMCCrystalBox view_struct allowance (temporary)
+
+Menu round 2 typed CMCCrystalBox and moved the shared LayoutRootPaneView reads into
+updateCrystalBoxRows (hard view_struct +6, faithful score 2 -> 8, baseline set by hand). Landed with an
+allowance because Layout::GetRootPane() costs an extra saved register there. Removal is menu round 3
+item 1 (find the real-type source shape with the oracle). Restore the faithful baseline once it lands.

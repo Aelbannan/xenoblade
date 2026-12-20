@@ -56,6 +56,7 @@ namespace cf {
         void DriveChainExtend();
         int TryActivateChain(u32 param);
         int CheckActivateReady(u32 param);
+        bool isValidChain(CfObjectActor* actor, int a3);
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);
 

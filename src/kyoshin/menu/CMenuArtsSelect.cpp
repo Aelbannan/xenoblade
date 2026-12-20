@@ -66,14 +66,11 @@
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/object/CfObjectModel.hpp" // declares
-// zero__Q22ml5CVec3 as ml::CVec3; code_80135FDC.hpp re-types it as
-// nw4r::math::VEC3 -> MWCC 10563. This TU never touches the zero vector,
-// so rename the header-local decl away (same pattern as
-// CMenuBattlePlayerState.cpp / CModelDispEquip.hpp).
-#define zero__Q22ml5CVec3 menuArtsSelZeroVecHidden
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/code_80135FDC.hpp"
-#undef zero__Q22ml5CVec3
 
 #include "decomp.h"
 #include <revolution/GX.h>
@@ -87,45 +84,8 @@
 
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-// Arts parameter info layout (case 10 in Move).
-struct ArtsParamInfo {
-    u8 _pad00[0x24];
-    void* mNamePtr;  // +0x24: arts name string
-    u16 mField28;    // +0x28: art id (checkArtUsable compares vs 0x16 / 0x53)
-    u8 _pad2A[0x48 - 0x2A];
-    u16 mField48;    // +0x48: gauge/action id (checkArtUsable compares vs actor+0x1530)
-    u8 _pad4A[0x72 - 0x4A];
-    u16 mField72;    // +0x72: per-slot stock/count (updateSlotStates)
-    u16 mCheckFlag;  // +0x74: non-zero when skill has gauge
-    u8 _pad76[0x80 - 0x76];
-    f32 mRatioNum;   // +0x80: current gauge value
-    void* mTablePtr; // +0x84: vptr of ArtsParamLocal (real virtual mFn14)
-};
 
-// Battle actor container: CfObjectMove lives at offset 0x3e9c.
-// The +0x04 field is a secondary MI vtable pointer.
-struct BattleActor {
-    void* mVtable0;          // +0x00: primary vtable
-    void* mSecondaryVtable;  // +0x04: secondary MI vtable
-    u8 mArtsList[0x1530 - 0x08]; // +0x08: arts container (isBattleStatusActive operates on &+0x8)
-    u32 mField1530;          // +0x1530
-    u8 _pad1534[0x3388 - 0x1534];
-    u16 mField3388;          // +0x3388
-    u8 _pad338a[0x3e9c - 0x338a];
-    u8 mMoveStart;           // +0x3e9c: CfObjectMove starts here
-    u8 _pad3e9d[0x3f28 - 0x3e9d];
-    u16 mField3F28;          // +0x3f28: same u16 as CfObjectMove+0x8C
-    u8 _pad3f2a[0x3f60 - 0x3f2a];
-    cf::CActParamAnimGame* mField3F60; // +0x3f60: primary anim target (CfObjectMove::mTarget[0])
-};
 
-// BattleManager window (checkArtUsable reads s16@0x20C8, u8@0x1AA).
-struct ArtsBmWindow {
-    u8 _pad00[0x1AA];
-    u8 mField1AA;            // +0x1AA: battle mode byte (1..24 = in battle)
-    u8 _pad1AB[0x20C8 - 0x1AB];
-    s16 mField20C8;          // +0x20C8: battle flag
-};
 
 
 // Fake vtables folded onto real owners (Wave 31):
@@ -134,7 +94,7 @@ struct ArtsBmWindow {
 // +0xAC -> cf::CfObject::CfObject_getPosVector (position)
 // +0x54 -> cf::CBattleState::CBattleState_getEntryByIndex (arts slot)
 // +0x128/+0x160/+0x278/+0x27C/+0x158 -> cf::CActorParam getHp/getArtsGaugeRatio/getArtsSetBlock/getArtsSet/getArtsGauge
-// +0x14 -> ArtsParamLocal::mFn14 (gauge getMax, vptr at +0x84)
+// +0x14 -> cf::CAttackParam::getArtsGaugeMax (vptr at +0x84)
 
 // 12-byte rodata id table copied by value into handleConfirm locals.
 struct ArtsSelEnumIds {
@@ -172,14 +132,12 @@ extern "C" void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* p
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
-int isArtsSpecialKind(const u8*);
-int hasArtsGauge(u8*);
 int UIBattleGetFlagE8();
 
 // Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
 // the per-slot pointer clears.
 CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
-    : mScn(scn), unk68(0), unk7C(-1), unk7D(-1), unk7E(-1), unk80(NULL),
+    : mScn(scn), mAccessor(NULL), mSelState(), unk80(NULL),
       unk84(NULL), unk88(NULL), unk8C(NULL), unk90(NULL), unk94(NULL),
       unk98(NULL), unk9C(NULL), unkA0(NULL), unk288(0), unk291(0),
       unk294(NULL), unk298(0), unk29C(9), unk324(4), unk328(0), unk32C(0),
@@ -216,9 +174,9 @@ CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
         unk224[i] = NULL;
         unk248[i] = NULL;
     }
-    unk7C = -1;
-    unk7D = -1;
-    unk7E = -1;
+    mSelState.mKind = -1;
+    mSelState.mIndex = -1;
+    mSelState.mTarget = -1;
     lbl_eu_80663F24 = NULL;
     unk31C = 0;
     unk320 = 0;
@@ -234,14 +192,14 @@ CMenuArtsSelect::~CMenuArtsSelect() {}
 template<>
 void CTTask<IUIBattle>::Move() {
     if (mMoveFunc) {
-        (reinterpret_cast<IUIBattle*>(this)->*mMoveFunc)();
+        (static_cast<IUIBattle*>(this)->*mMoveFunc)();
     }
 }
 
 template<>
 void CTTask<IUIBattle>::Draw() {
     if (mDrawFunc) {
-        (reinterpret_cast<IUIBattle*>(this)->*mDrawFunc)();
+        (static_cast<IUIBattle*>(this)->*mDrawFunc)();
     }
 }
 
@@ -256,26 +214,22 @@ void CMenuArtsSelect::Init() {
     mtl::MemManager::setMemInitFlag(0);
     unk294 = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
-    unk68 = reinterpret_cast<u32>(CUICfManager_getArcResourceAccessor());
+    mAccessor = CUICfManager_getArcResourceAccessor();
 
-    buildLayout(&unk80, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts20_base.brlyt");
-    bindLayoutAnimTransform(unk80, &unk84, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts20_base_in.brlan");
-    bindLayoutAnimTransform(unk80, &unk88, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts20_base_out.brlan");
+    buildLayout(&unk80, mAccessor, "mf15_arts20_base.brlyt");
+    bindLayoutAnimTransform(unk80, &unk84, mAccessor, "mf15_arts20_base_in.brlan");
+    bindLayoutAnimTransform(unk80, &unk88, mAccessor, "mf15_arts20_base_out.brlan");
 
     {
         nw4r::lyt::Pane* rootPane = unk80->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1, unk80);
-        typedef u32 (*FontVFn)(void*);
-        u32 lineSpace = (*reinterpret_cast<FontVFn**>(fontObj))[0x24 / 4](fontObj);
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)lineSpace);
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, unk80));
+        ApplyFontToTxtPanes(rootPane, fontObj->getFont());
     }
 
     {
         nw4r::lyt::Pane* pane = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
         if (pane != NULL) {
-            // TextBox::mpTagProcessor at offset 0xF8
-            struct TextBoxLayout { u8 _[0xF8]; void* mpTagProcessor; };
-            reinterpret_cast<TextBoxLayout*>(pane)->mpTagProcessor = unk294;
+            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(unk294);
         }
     }
 
@@ -292,9 +246,9 @@ void CMenuArtsSelect::Init() {
     const s16* posY = artsSelectTutorialLayout.posY;
     const f32* scale = artsSelectTutorialLayout.scale;
 
-    buildLayout(&unk8C, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts22_cursor.brlyt");
-    bindLayoutAnimTransform(unk8C, &unk90, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts22_cursor_on.brlan");
-    bindLayoutAnimTransform(unk8C, &unk94, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts22_cursor_roop.brlan");
+    buildLayout(&unk8C, mAccessor, "mf15_arts22_cursor.brlyt");
+    bindLayoutAnimTransform(unk8C, &unk90, mAccessor, "mf15_arts22_cursor_on.brlan");
+    bindLayoutAnimTransform(unk8C, &unk94, mAccessor, "mf15_arts22_cursor_roop.brlan");
 
     {
         nw4r::lyt::Pane* pane = unk8C->GetRootPane()->FindPaneByName("nul_arts00", true);
@@ -311,9 +265,9 @@ void CMenuArtsSelect::Init() {
     unk8C->SetAnimationEnable(unk94, true);
     unk8C->Animate(0);
 
-    buildLayout(&unk98, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage.brlyt");
-    bindLayoutAnimTransform(unk98, &unk9C, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage_full.brlan");
-    bindLayoutAnimTransform(unk98, &unkA0, reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage_full_in.brlan");
+    buildLayout(&unk98, mAccessor, "mf15_arts26_effect_gage.brlyt");
+    bindLayoutAnimTransform(unk98, &unk9C, mAccessor, "mf15_arts26_effect_gage_full.brlan");
+    bindLayoutAnimTransform(unk98, &unkA0, mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
 
     {
         nw4r::lyt::Pane* pane = unk98->GetRootPane()->FindPaneByName("nul_gage", true);
@@ -333,9 +287,9 @@ void CMenuArtsSelect::Init() {
     // Per-slot layouts: retail re-finds the pane for each of
     // Get/SetTranslate and SetScale (three virtual FindPaneByName calls).
     for (s32 i = 0; i < 8; i++) {
-        buildLayout(&unkA4[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage.brlyt");
-        bindLayoutAnimTransform(unkA4[i], &unkC4[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage_full.brlan");
-        bindLayoutAnimTransform(unkA4[i], &unkE4[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts26_effect_gage_full_in.brlan");
+        buildLayout(&unkA4[i], mAccessor, "mf15_arts26_effect_gage.brlyt");
+        bindLayoutAnimTransform(unkA4[i], &unkC4[i], mAccessor, "mf15_arts26_effect_gage_full.brlan");
+        bindLayoutAnimTransform(unkA4[i], &unkE4[i], mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
 
         nw4r::math::VEC3 trans =
             unkA4[i]->GetRootPane()->FindPaneByName("nul_gage", true)->GetTranslate();
@@ -360,9 +314,9 @@ void CMenuArtsSelect::Init() {
     unk318 = 0;
 
     for (s32 i = 0; i < 9; i++) {
-        buildLayout(&unk104[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts28_effect_lock.brlyt");
-        bindLayoutAnimTransform(unk104[i], &unk128[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts28_effect_lock_in.brlan");
-        bindLayoutAnimTransform(unk104[i], &unk14C[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts28_effect_lock_out.brlan");
+        buildLayout(&unk104[i], mAccessor, "mf15_arts28_effect_lock.brlyt");
+        bindLayoutAnimTransform(unk104[i], &unk128[i], mAccessor, "mf15_arts28_effect_lock_in.brlan");
+        bindLayoutAnimTransform(unk104[i], &unk14C[i], mAccessor, "mf15_arts28_effect_lock_out.brlan");
 
         nw4r::math::VEC3 trans =
             unk104[i]->GetRootPane()->FindPaneByName("nul_lock", true)->GetTranslate();
@@ -382,8 +336,8 @@ void CMenuArtsSelect::Init() {
     unk310 = 0;
 
     for (s32 i = 0; i < 9; i++) {
-        buildLayout(&unk170[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts29_effect_range.brlyt");
-        bindLayoutAnimTransform(unk170[i], &unk194[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts29_effect_range_in.brlan");
+        buildLayout(&unk170[i], mAccessor, "mf15_arts29_effect_range.brlyt");
+        bindLayoutAnimTransform(unk170[i], &unk194[i], mAccessor, "mf15_arts29_effect_range_in.brlan");
 
         unk170[i]->SetAnimationEnable(unk194[i], true);
         unk194[i]->SetFrame(0.0f);
@@ -402,8 +356,8 @@ void CMenuArtsSelect::Init() {
     unk314 = 0;
 
     for (s32 i = 0; i < 9; i++) {
-        buildLayout(&unk1B8[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts25_effect_kizuna.brlyt");
-        bindLayoutAnimTransform(unk1B8[i], &unk1DC[i], reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(unk68), "mf15_arts25_effect_kizuna_in_out.brlan");
+        buildLayout(&unk1B8[i], mAccessor, "mf15_arts25_effect_kizuna.brlyt");
+        bindLayoutAnimTransform(unk1B8[i], &unk1DC[i], mAccessor, "mf15_arts25_effect_kizuna_in_out.brlan");
 
         nw4r::math::VEC3 trans =
             unk1B8[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->GetTranslate();
@@ -438,8 +392,8 @@ void CMenuArtsSelect::Init() {
 void CMenuArtsSelect::Term() {
     // Retail clears lbl_eu_80663F24 (not a mangled spInstance).
     if (lbl_eu_80663F24 != NULL) {
-        lbl_eu_80663F24->unkB0 = NULL;
-        lbl_eu_80663F24->unk68 |= 0x40u;
+        lbl_eu_80663F24->mFieldB0 = NULL;
+        lbl_eu_80663F24->mFlags68 |= 0x40u;
         lbl_eu_80663F24 = NULL;
     }
 
@@ -447,34 +401,27 @@ void CMenuArtsSelect::Term() {
 
     mScn->removeRenderCB(this);
 
-    // Sliding base matches retail r30 += 4 over 9 iterations.
-    u8* base = reinterpret_cast<u8*>(this);
     s32 i = 0;
     do {
-        nw4r::lyt::Layout*& a = *reinterpret_cast<nw4r::lyt::Layout**>(base + 0x1b8);
-        if (a != NULL) {
-            delete a;
-            a = NULL;
+        if (unk1B8[i] != NULL) {
+            delete unk1B8[i];
+            unk1B8[i] = NULL;
         }
-        nw4r::lyt::Layout*& b = *reinterpret_cast<nw4r::lyt::Layout**>(base + 0x170);
-        if (b != NULL) {
-            delete b;
-            b = NULL;
+        if (unk170[i] != NULL) {
+            delete unk170[i];
+            unk170[i] = NULL;
         }
-        nw4r::lyt::Layout*& c = *reinterpret_cast<nw4r::lyt::Layout**>(base + 0x104);
-        if (c != NULL) {
-            delete c;
-            c = NULL;
+        if (unk104[i] != NULL) {
+            delete unk104[i];
+            unk104[i] = NULL;
         }
         if (i < 8) {
-            nw4r::lyt::Layout*& d = *reinterpret_cast<nw4r::lyt::Layout**>(base + 0xa4);
-            if (d != NULL) {
-                delete d;
-                d = NULL;
+            if (unkA4[i] != NULL) {
+                delete unkA4[i];
+                unkA4[i] = NULL;
             }
         }
         i++;
-        base += 4;
     } while (i < 9);
 
     if (unk98 != NULL) {
@@ -500,10 +447,10 @@ void CMenuArtsSelect::Term() {
 
     // Retail calls each getter twice when non-null.
     if (EneSt_GetSingleton() != NULL) {
-        ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
+        EneSt_GetSingleton()->selectCursor.reset();
     }
     if (BpsStateSingletonToInt() != NULL) {
-        ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->reset();
+        BpsStateSingletonToInt()->mCursor.reset();
     }
     if (unk334 != 0) {
         CUICfManager_queueMoveBaseMenu();
@@ -523,9 +470,9 @@ void CMenuArtsSelect::Move() {
         return;
     }
 
-    unk7C = -1;
-    unk7D = -1;
-    unk7E = -1;
+    mSelState.mKind = -1;
+    mSelState.mIndex = -1;
+    mSelState.mTarget = -1;
 
     if (gmGameFlags & 0xAFA40000u) {
         return;
@@ -564,15 +511,10 @@ void CMenuArtsSelect::Move() {
 
     if (unk298 >= 2) {
         // Single-register idiom: retail does mr rN,r3 / subi rN,rN,0x3e9c.
-        BattleActor* actor =
-            reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
-            actor = (BattleActor*)((char*)actor - 0x3e9c);
-        }
-        if (actor != NULL) {
-            typedef void* (*GetPtrFn)(void*);
-            void* sub = actor->mSecondaryVtable;
-            u32* pVal = reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+            cf::CObjectState* sub = actor->CActorState::unk4;
+            u32* pVal = sub->getStateData();
             int localVal = pVal[0];
             if (testActorStatus(actor, &localVal, 0x803) != 0) {
                 if (unk348 == 0) {
@@ -635,10 +577,9 @@ void CMenuArtsSelect::Move() {
     case 5:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->getFlag() !=
+                if (EneSt_GetSingleton()->selectCursor.getFlag() !=
                     0) {
-                    if (((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
-                                      0x7cc))->getFlag() != 0) {
+                    if (BpsStateSingletonToInt()->mCursor.getFlag() != 0) {
                         unk298 = 6;
                     }
                 }
@@ -651,10 +592,9 @@ void CMenuArtsSelect::Move() {
     case 7:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->getFlag() !=
+                if (EneSt_GetSingleton()->selectCursor.getFlag() !=
                     0) {
-                    if (((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) +
-                                      0x7cc))->getFlag() != 0) {
+                    if (BpsStateSingletonToInt()->mCursor.getFlag() != 0) {
                         unk8C->GetRootPane()->SetVisible(true);
                         unk298 = 2;
                     }
@@ -671,11 +611,7 @@ void CMenuArtsSelect::Move() {
 
     if (unk298 != 0) {
         // Single-register idiom: retail does mr rN,r3 / subi rN,rN,0x3e9c.
-        BattleActor* actor =
-            reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-        if (actor != NULL) {
-            actor = (BattleActor*)((char*)actor - 0x3e9c);
-        }
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
             if (unk298 >= 2 && !(unk308 & 0x80u)) {
                 if (unk328 == 4) {
@@ -706,28 +642,24 @@ void CMenuArtsSelect::Move() {
                     case 10: {
                         unk318 |= (one << i) | (one << (i + 9));
                         cf::CfGameManager::getPlayer(0);
-                        void* skillSrc = MapFx_ResolveOwner(NULL);
+                        cf::CfObjectActor* skillSrc = MapFx_ResolveOwner(NULL);
                         int ready = 0;
                         if (skillSrc != NULL) {
-                            typedef u16* (*GetU16Fn)(void*);
-                            u16* p =
-                                (u16*)reinterpret_cast<cf::CActorParam*>(skillSrc)->CActorParam_getArtsSet();
-                            if (p[0] != 0) {
+                            cf::CArtsSet* set = skillSrc->CActorParam_getArtsSet();
+                            if (set->unk0 != 0) {
                                 ready = 1;
                             }
                         }
-                        typedef void* (*GetPtrFn)(void*);
-                        cf::CArtsSet* skill =
-                            reinterpret_cast<cf::CActorParam*>(skillSrc)->CActorParam_getArtsSetBlock();
-                        ArtsParamInfo* infoRaw = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(skill, i));
+                        cf::CArtsSet* skill = skillSrc->CActorParam_getArtsSetBlock();
+                        cf::CArtsParam* infoRaw = getArtsParamAtCnt(skill, i);
                         if (ready == 0) {
-                            ArtsParamInfo* info = infoRaw;
-                            if (info->mCheckFlag != 0) {
-                                f32 denom = reinterpret_cast<ArtsParamLocal*>(infoRaw)->mFn14();
+                            cf::CArtsParam* info = infoRaw;
+                            if (info->unk74 != 0) {
+                                f32 denom = infoRaw->getArtsGaugeMax();
                                 f32 ratio;
                                 if (denom != zeroF) {
-                                    denom = reinterpret_cast<ArtsParamLocal*>(infoRaw)->mFn14();
-                                    ratio = info->mRatioNum / denom;
+                                    denom = infoRaw->getArtsGaugeMax();
+                                    ratio = info->unk80 / denom;
                                 } else {
                                     ratio = -1.0f;
                                 }
@@ -764,8 +696,7 @@ void CMenuArtsSelect::Move() {
                         bit = (pad->mPressedButtonFlags >> 10) & 1;
                     }
                     if (bit != 0) {
-                        typedef f32 (*GetF32Fn)(void*);
-                        f32 v = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getHp();
+                        f32 v = actor->CActorParam_getHp();
                         if (v > 0.0f) {
                             unk334 = 1;
                         }
@@ -867,33 +798,25 @@ void CMenuArtsSelect::Move() {
         unk98->Animate(0);
     }
 
-    // Sliding this-base (+4 / iter) matches retail r20 += 4; also keeps a
-    // second NV so this stays in r21 (savegpr_20).
     {
-        u8* base = reinterpret_cast<u8*>(this);
         s32 i = 0;
         do {
             if (i < 8) {
                 if (unk318 & (one << (i + 9))) {
-                    (*reinterpret_cast<nw4r::lyt::Layout**>(base + 0xa4))
-                        ->Animate(0);
+                    unkA4[i]->Animate(0);
                 }
             }
             u32 bit9 = one << (i + 9);
             if (unk310 & bit9) {
-                (*reinterpret_cast<nw4r::lyt::Layout**>(base + 0x104))
-                    ->Animate(0);
+                unk104[i]->Animate(0);
             }
             if (unk314 & bit9) {
-                (*reinterpret_cast<nw4r::lyt::Layout**>(base + 0x170))
-                    ->Animate(0);
+                unk170[i]->Animate(0);
             }
             if (unk30C & (one << i)) {
-                (*reinterpret_cast<nw4r::lyt::Layout**>(base + 0x1b8))
-                    ->Animate(0);
+                unk1B8[i]->Animate(0);
             }
             i++;
-            base += 4;
         } while (i < 9);
     }
 }
@@ -1020,9 +943,8 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
 
 void CMenuArtsSelect_clearArtsRef() { lbl_eu_80663F24 = 0; }
 void CMenuArtsSelect::releaseEffect(cf::CfObjectEff* eff) {
-    UnkArtsSelectRef* ref = reinterpret_cast<UnkArtsSelectRef*>(eff);
-    if (lbl_eu_80663F24 == ref) {
-        ref->unkB0 = NULL;
+    if (lbl_eu_80663F24 == eff) {
+        eff->mFieldB0 = NULL;
         lbl_eu_80663F24 = 0;
     }
 }
@@ -1040,7 +962,7 @@ int CMenuArtsSelect_IsAvailable() {
     return 0;
 }
 int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = lbl_eu_80663F20; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
-CMenuArtsSelect* CMenuArtsSelect_getSelectState() { if (lbl_eu_80663F20 == 0) return 0; return reinterpret_cast<CMenuArtsSelect*>(&lbl_eu_80663F20->unk7C); }
+CArtsSelectState* CMenuArtsSelect_getSelectState() { if (lbl_eu_80663F20 == 0) return 0; return &lbl_eu_80663F20->mSelState; }
 int CMenuArtsSelect_isNotReady() { return lbl_eu_80663F20 == 0 ? 1 : lbl_eu_80663F24 == 0; }
 // ---------------------------------------------------------------------------
 // CMenuArtsSelect_CreateMenu (us-80104cf8) -- lazy factory: create + register the menu.
@@ -1064,12 +986,11 @@ CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn) {
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect_CreateArtsRef() {
     if (lbl_eu_80663F20 != NULL && lbl_eu_80663F24 == NULL) {
-        UnkArtsSelectRef* ref =
-            (UnkArtsSelectRef*)cf::CfGameManager::createNpcActor(0xb5);
+        cf::CfObjectEff* ref = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0xb5));
         lbl_eu_80663F24 = ref;
         if (ref != NULL) {
             // Owner-interface link: the menu's cf::IObjectInfo base (+0x60).
-            ref->unkB0 = static_cast<cf::IObjectInfo*>(lbl_eu_80663F20);
+            ref->mFieldB0 = lbl_eu_80663F20;
         }
     }
 }
@@ -1096,9 +1017,6 @@ void CMenuArtsSelect_ResetSlotAnims() {
 // free function; the header's member declaration is kept for Move's call.
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect::func_80104454() {
-    typedef void* (*GetPtrFn)(void*);
-    typedef f32 (*GetF32Fn)(void*);
-    typedef void* (*AtFn)(void*, s32);
     unk308 &= ~0x10u;
 
     if (MenuTutorialIsCreated() != 0) return;
@@ -1130,11 +1048,9 @@ void CMenuArtsSelect::func_80104454() {
             if (b2) {
                 battle = true;
             } else {
-                void* pl = cf::CfGameManager::getPlayer(0);
-                void* adj = pl;
-                if (pl != NULL) adj = (char*)pl - 0x3e9c;
+                cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (adj != NULL) {
-                    f32 g = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getHp();
+                    f32 g = adj->CActorParam_getHp();
                     if (g <= 0.0f) {
                         battle = true;
                     } else {
@@ -1155,13 +1071,10 @@ void CMenuArtsSelect::func_80104454() {
     // unk335 latch -- talent art (id 0xEA) presence, duplicated per retail.
     if (unk335 == 0) {
         bool found = false;
-        void* pl = cf::CfGameManager::getPlayer(0);
-        void* adj = pl;
-        if (pl != NULL) adj = (char*)pl - 0x3e9c;
-        if (reinterpret_cast<cf::CfObjectModel*>(adj)->unk8C_3 == 1) {
+        cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+        if (adj->unk8C_3 == 1) {
             for (s32 i = 0; i < 104; i++) {
-                cf::CBattleStateEntry* el = reinterpret_cast<cf::CBattleStateEntry*>(
-                    reinterpret_cast<cf::CBattleState*>((char*)adj + 8)->CBattleState_getEntryByIndex(i));
+                cf::CBattleStateEntry* el = adj->CBattleState_getEntryByIndex(i);
                 if (el->unk0C == 0xEA) {
                     found = true;
                     break;
@@ -1171,13 +1084,10 @@ void CMenuArtsSelect::func_80104454() {
         if (found) unk335 = 1;
     } else {
         bool found = false;
-        void* pl = cf::CfGameManager::getPlayer(0);
-        void* adj = pl;
-        if (pl != NULL) adj = (char*)pl - 0x3e9c;
-        if (reinterpret_cast<cf::CfObjectModel*>(adj)->unk8C_3 == 1) {
+        cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+        if (adj->unk8C_3 == 1) {
             for (s32 i = 0; i < 104; i++) {
-                cf::CBattleStateEntry* el = reinterpret_cast<cf::CBattleStateEntry*>(
-                    reinterpret_cast<cf::CBattleState*>((char*)adj + 8)->CBattleState_getEntryByIndex(i));
+                cf::CBattleStateEntry* el = adj->CBattleState_getEntryByIndex(i);
                 if (el->unk0C == 0xEA) {
                     found = true;
                     break;
@@ -1188,22 +1098,20 @@ void CMenuArtsSelect::func_80104454() {
     }
 
     cf::CfObjectMove* pl0 = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(pl0);
-    if (pl0 != NULL) actor = (BattleActor*)((char*)pl0 - 0x3e9c);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(pl0);
     if (actor == NULL) return;
 
     if (unk320 != 0) {
-        void* sub = actor->mSecondaryVtable;
-        int v = *reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+        cf::CObjectState* sub = actor->CActorState::unk4;
+        int v = *sub->getStateData();
         if (testActorStatus(actor, &v, 31) == 0) unk320 = 0;
     }
 
     cf::CfObjectMove* pl1 = cf::CfGameManager::getPlayer(0);
-    BattleActor* a2 = reinterpret_cast<BattleActor*>(pl1);
-    if (pl1 != NULL) a2 = (BattleActor*)((char*)pl1 - 0x3e9c);
+    cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl1);
     if (a2 != NULL && unk320 == 0) {
-        void* sub = a2->mSecondaryVtable;
-        int v = *reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+        cf::CObjectState* sub = a2->CActorState::unk4;
+        int v = *sub->getStateData();
         if (testActorStatus(a2, &v, 0x803) != 0) {
             if (unk324 == 4 && unk328 == 0) {
                 unk328 = 4;
@@ -1265,11 +1173,9 @@ void CMenuArtsSelect::func_80104454() {
                 if (b22) {
                     battle2 = true;
                 } else {
-                    void* pl = cf::CfGameManager::getPlayer(0);
-                    void* adj = pl;
-                    if (pl != NULL) adj = (char*)pl - 0x3e9c;
+                    cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                     if (adj != NULL) {
-                        f32 g = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getHp();
+                        f32 g = adj->CActorParam_getHp();
                         if (g <= 0.0f) {
                             battle2 = true;
                         } else {
@@ -1283,14 +1189,14 @@ void CMenuArtsSelect::func_80104454() {
         }
         if (!battle2) {
             if (unk324 == 4) {
-                void* sub = actor->mSecondaryVtable;
-                int v11 = *reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+                cf::CObjectState* sub = actor->CActorState::unk4;
+                int v11 = *sub->getStateData();
                 int v18;
                 // Retail funnels both guard failures into one shared
                 // playUISound(5) tail (no early sound calls here).
                 if (testActorStatus(actor, &v11, 11) != 0 &&
                     (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
-                     ((v18 = *reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
+                     ((v18 = *actor->CActorState::unk4->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (unk328) {
                 case 0:
                     unk328 = 4;
@@ -1306,8 +1212,8 @@ void CMenuArtsSelect::func_80104454() {
                     break;
                 case 4: {
                     unk328 = 2;
-                    void* sub4 = actor->mSecondaryVtable;
-                    int v29 = *reinterpret_cast<cf::CObjectState*>(sub4)->getStateData();
+                    cf::CObjectState* sub4 = actor->CActorState::unk4;
+                    int v29 = *sub4->getStateData();
                     if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 3;
@@ -1386,11 +1292,9 @@ void CMenuArtsSelect::func_80104454() {
                 if (b23) {
                     battle3 = true;
                 } else {
-                    void* pl = cf::CfGameManager::getPlayer(0);
-                    void* adj = pl;
-                    if (pl != NULL) adj = (char*)pl - 0x3e9c;
+                    cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                     if (adj != NULL) {
-                        f32 g = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getHp();
+                        f32 g = adj->CActorParam_getHp();
                         if (g <= 0.0f) {
                             battle3 = true;
                         } else {
@@ -1404,13 +1308,13 @@ void CMenuArtsSelect::func_80104454() {
         }
         if (!battle3) {
             if (unk324 == 4) {
-                void* sub = actor->mSecondaryVtable;
-                int v11 = *reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+                cf::CObjectState* sub = actor->CActorState::unk4;
+                int v11 = *sub->getStateData();
                 int v18;
                 // Same shared-tail funnel as the b1 block.
                 if (testActorStatus(actor, &v11, 11) != 0 &&
                     (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
-                     ((v18 = *reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
+                     ((v18 = *actor->CActorState::unk4->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (unk328) {
                 case 0:
                     unk328 = 2;
@@ -1426,8 +1330,8 @@ void CMenuArtsSelect::func_80104454() {
                     break;
                 case 4: {
                     unk328 = 0;
-                    void* sub4 = actor->mSecondaryVtable;
-                    int v29 = *reinterpret_cast<cf::CObjectState*>(sub4)->getStateData();
+                    cf::CObjectState* sub4 = actor->CActorState::unk4;
+                    int v29 = *sub4->getStateData();
                     if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 1;
@@ -1460,7 +1364,7 @@ void CMenuArtsSelect::func_80104454() {
     }
     if (b31) {
         // prev-art scan
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
         s8 idx = (s8)(unk324 - 1);
         while ((s8)idx != unk324) {
             if (idx < 0) idx = 8;
@@ -1470,9 +1374,9 @@ void CMenuArtsSelect::func_80104454() {
             }
             s32 q = idx;
             if (q >= 0) q--;
-            ArtsParamInfo* p =
-                reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, q));
-            if (p->mCheckFlag != 0) {
+            cf::CArtsParam* p =
+                getArtsParamAtCnt(arts, q);
+            if (p->unk74 != 0) {
                 unk324 = (s8)idx;
                 break;
             }
@@ -1509,16 +1413,14 @@ void CMenuArtsSelect::func_80104454() {
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)
                 ->SetVisible(true);
         } else {
-            void* pl = cf::CfGameManager::getPlayer(0);
-            void* adj = pl;
-            if (pl != NULL) adj = (char*)pl - 0x3e9c;
+            cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (adj != NULL) {
-                cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
+                cf::CArtsSet* arts2 = adj->CActorParam_getArtsSetBlock();
                 s32 q = unk324;
                 if (q > 4) q--;
-                ArtsParamInfo* p =
-                    reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts2, q));
-                char* name = (char*)p->mNamePtr;
+                cf::CArtsParam* p =
+                    getArtsParamAtCnt(arts2, q);
+                const char* name = p->mpNameStr;
                 if (name == NULL) name = lbl_eu_80661E08;
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", (char*)p, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
@@ -1532,7 +1434,7 @@ void CMenuArtsSelect::func_80104454() {
         playUISound(84);
     } else if (b0) {
         // next-art scan
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
         s8 idx = (s8)(unk324 + 1);
         while ((s8)idx != unk324) {
             if (idx > 8) idx = 0;
@@ -1542,9 +1444,9 @@ void CMenuArtsSelect::func_80104454() {
             }
             s32 q = idx;
             if (q >= 0) q--;
-            ArtsParamInfo* p =
-                reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, q));
-            if (p->mCheckFlag != 0) {
+            cf::CArtsParam* p =
+                getArtsParamAtCnt(arts, q);
+            if (p->unk74 != 0) {
                 unk324 = (s8)idx;
                 break;
             }
@@ -1581,16 +1483,14 @@ void CMenuArtsSelect::func_80104454() {
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)
                 ->SetVisible(true);
         } else {
-            void* pl = cf::CfGameManager::getPlayer(0);
-            void* adj = pl;
-            if (pl != NULL) adj = (char*)pl - 0x3e9c;
+            cf::CfObjectActor* adj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (adj != NULL) {
-                cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
+                cf::CArtsSet* arts2 = adj->CActorParam_getArtsSetBlock();
                 s32 q = unk324;
                 if (q > 4) q--;
-                ArtsParamInfo* p =
-                    reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts2, q));
-                char* name = (char*)p->mNamePtr;
+                cf::CArtsParam* p =
+                    getArtsParamAtCnt(arts2, q);
+                const char* name = p->mpNameStr;
                 if (name == NULL) name = lbl_eu_80661E08;
                 LayoutSetTextBoxFmtValue(unk80, "txt_suject", (char*)p, 0);
                 LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
@@ -1616,13 +1516,12 @@ void CMenuArtsSelect::func_80104454() {
         bool usable = isSlotAvailable(listIdx) == 0 && checkSlotUsable(listIdx) == 0 &&
                       checkArtUsable() == 0;
         if (usable && unk324 == 4 && unk328 == 4) {
-            void* pl = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
             if (pl != NULL) {
-                u8 v = (u8)(reinterpret_cast<cf::CfObjectModel*>(pl)->unk8C_3);
+                u8 v = (u8)pl->unk8C_3;
                 if (v != 5 && v != 7) {
-                    void* mgr = CtrlObjectParam_GetCharEntry(v);
-                    void* sub = (char*)mgr + 0x17C;
-                    f32 val = reinterpret_cast<cf::CActorParam*>(sub)->CActorParam_getArtsGauge();
+                    cf::CActorParam* sub = &CtrlObjectParam_GetCharEntry(v)->mParam;
+                    f32 val = sub->CActorParam_getArtsGauge();
                     if (val != 100.0f) usable = false;
                 }
             } else {
@@ -1634,19 +1533,19 @@ void CMenuArtsSelect::func_80104454() {
         if (!usable) {
             playUISound(5);
         } else {
-            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+            cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
             s32 q3 = unk324;
             if (q3 > 4) q3--;
-            ArtsParamInfo* p =
-                reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, q3));
-            if (unk324 != 4 && isArtsSpecialKind((const u8*)p) != 0) {
+            cf::CArtsParam* p =
+                getArtsParamAtCnt(arts, q3);
+            if (unk324 != 4 && isArtsSpecialKind(p) != 0) {
                 unk330 = 0;
-                if (hasArtsGauge((u8*)p) != 0) {
+                if (hasArtsGauge(p) != 0) {
                     cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
                     for (s32 i = 0; i < 3; i++) {
-                        if (cfg->ids.arr1[i] == (s32)actor->mField3F28) continue;
-                        void* obj = findObjB28ById(cfg->ids.arr1[i]);
-                        if (reinterpret_cast<cf::CActorParam*>(obj)->CActorParam_getHp() > 0.0f) {
+                        if (cfg->ids.arr1[i] == (s32)actor->unk8C_3) continue;
+                        cf::CfObjectActor* obj = findObjB28ById(cfg->ids.arr1[i]);
+                        if (obj->CActorParam_getHp() > 0.0f) {
                             unk330 = i;
                             break;
                         }
@@ -1656,20 +1555,20 @@ void CMenuArtsSelect::func_80104454() {
                 playUISound(95);
                 unk298 = 5;
                 if (EneSt_GetSingleton() != NULL) {
-                    ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->setByte41((u8)unk330);
-                    ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->activate();
+                    EneSt_GetSingleton()->selectCursor.setByte41((u8)unk330);
+                    EneSt_GetSingleton()->selectCursor.activate();
                 }
                 if (BpsStateSingletonToInt() != NULL) {
-                    ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->setFlag((u8)unk330);
-                    ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->activate();
+                    BpsStateSingletonToInt()->mCursor.setFlag((u8)unk330);
+                    BpsStateSingletonToInt()->mCursor.activate();
                 }
             } else {
                 if (unk324 == 4) {
                     u8 t[5] = {0, 0, 1, 6, 5};
                     s8 sv = (s8)t[unk328];
-                    unk7C = 0;
-                    unk7D = sv;
-                    unk7E = -1;
+                    mSelState.mKind = 0;
+                    mSelState.mIndex = sv;
+                    mSelState.mTarget = -1;
                     unk320 = 0;
                     if (sv == 6) {
                         if (getPTGaugeWord() != 0) PTGaugeTickSP();
@@ -1697,9 +1596,9 @@ void CMenuArtsSelect::func_80104454() {
                 } else {
                     s32 q4 = unk324;
                     if (q4 > 4) q4--;
-                    unk7C = 1;
-                    unk7D = (s8)q4;
-                    unk7E = -1;
+                    mSelState.mKind = 1;
+                    mSelState.mIndex = (s8)q4;
+                    mSelState.mTarget = -1;
                 }
                 playUISound(95);
                 unk298 = 4;
@@ -1718,13 +1617,9 @@ void CMenuArtsSelect::updatePageMode() {
     // Case-4 page-mode driver: when the party-target latch fires, adopt the
     // talent page (unk328 = 4) or revert to the main arts page, refreshing
     // the name/help text; the unk90 anim completion rewinds the sub-anims.
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-    }
-    if (actor != NULL) {
-        u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
+        u32* pVal = actor->CActorState::unk4->getStateData();
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 == 4) {
@@ -1754,17 +1649,13 @@ void CMenuArtsSelect::updatePageMode() {
                     refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                        BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
-                        if (pl != NULL) {
-                            a2 = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(pl) - 0x3e9c);
-                        }
+                        cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
                         if (a2 != NULL) {
-                            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
+                            cf::CArtsSet* arts2 = a2->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
-                            ArtsParamInfo* p2 = reinterpret_cast<ArtsParamInfo*>(
-                                getArtsParamAtCnt(arts2, q));
-                            char* name = static_cast<char*>(p2->mNamePtr);
+                            cf::CArtsParam* p2 = getArtsParamAtCnt(arts2, q);
+                            const char* name = p2->mpNameStr;
                             name = (name != NULL) ? name : lbl_eu_80661E08;
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject",
                                           reinterpret_cast<char*>(p2), 0);
@@ -1805,11 +1696,9 @@ void CMenuArtsSelect::updatePageMode() {
 // slot probe), then reads the pad: turbo page bits drive a candidate scan of
 // the three party slots whose results are distance-sorted; direction bits
 // rotate unk330 through the sorted list, and the confirm bit switches the
-// page/mode (unk7C/unk7D/unk7E) and moves to state 8.
+// selection (mSelState: kind/index/target) and moves to state 8.
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect::handleConfirm() {
-    typedef void* (*GetPtrFn)(void*);
-    typedef f32 (*GetF32Fn)(void*);
 
     // Stack locals laid out to mirror retail frame slots
     // (0x08 / 0x10 / 0x18 / 0x20 / 0x2c / 0x38).
@@ -1823,10 +1712,10 @@ void CMenuArtsSelect::handleConfirm() {
         playUISound(6);
         unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
-            ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
+            EneSt_GetSingleton()->selectCursor.toState3();
         }
         if (BpsStateSingletonToInt() != NULL) {
-            ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
+            BpsStateSingletonToInt()->mCursor.toState3();
         }
     }
 
@@ -1841,10 +1730,10 @@ void CMenuArtsSelect::handleConfirm() {
         playUISound(6);
         unk298 = 7;
         if (EneSt_GetSingleton() != NULL) {
-            ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
+            EneSt_GetSingleton()->selectCursor.toState3();
         }
         if (BpsStateSingletonToInt() != NULL) {
-            ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
+            BpsStateSingletonToInt()->mCursor.toState3();
         }
     }
 
@@ -1884,30 +1773,26 @@ void CMenuArtsSelect::handleConfirm() {
             playUISound(6);
             unk298 = 7;
             if (EneSt_GetSingleton() != NULL) {
-                ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState3();
+                EneSt_GetSingleton()->selectCursor.toState3();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState3();
+                BpsStateSingletonToInt()->mCursor.toState3();
             }
             return;
         }
 
-        // Confirm: record page/mode switch into unk7C/unk7D/unk7E.
+        // Confirm: record the selection (kind/index/target) into mSelState.
         if (unk324 == 4) {
             u8 modes[5] = {0, 0, 1, 6, 5};
-            unk7C = 0;
-            unk7D = modes[unk328];
-            unk7E = static_cast<u8>(unk330);
+            mSelState.mKind = 0;
+            mSelState.mIndex = modes[unk328];
+            mSelState.mTarget = static_cast<u8>(unk330);
         } else {
             mScn->findCamera(-1);
             cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
             u32 id = cfg->ids.arr1[unk330];
             cf::CfObjectActor* cand = findObjB28ById(id);
-            cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
-            if (mv != NULL) {
-                mv = reinterpret_cast<cf::CfObjectModel*>(
-                    reinterpret_cast<char*>(mv) + 0x3e9c);
-            }
+            cf::CfObjectMove* mv = cand;
             s32 matchIdx = 0;
             if (mv != NULL) {
                 CfEnumListHolder holder;
@@ -1931,24 +1816,24 @@ void CMenuArtsSelect::handleConfirm() {
             }
             s32 v = unk324;
             if (v > 4) v--;
-            unk7C = 1;
-            unk7D = v;
-            unk7E = matchIdx;
+            mSelState.mKind = 1;
+            mSelState.mIndex = v;
+            mSelState.mTarget = matchIdx;
         }
 
         bool skipState = false;
         if (unk324 == 4 && unk328 == 7) {
-            if ((reinterpret_cast<cf::CChain*>(reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8))->CheckActivateReady(0) == 0) {
+            if (cf::CBattleManager::getInstance()->mChain.CheckActivateReady(0) == 0) {
                 skipState = true;
             }
         }
         if (!skipState) {
             unk298 = 8;
             if (EneSt_GetSingleton() != NULL) {
-                ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->toState4();
+                EneSt_GetSingleton()->selectCursor.toState4();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->toState4();
+                BpsStateSingletonToInt()->mCursor.toState4();
             }
             playUISound(0x5f);
         }
@@ -1956,11 +1841,7 @@ void CMenuArtsSelect::handleConfirm() {
     }
 
     // Page direction held: scan the three party candidates.
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (unk31C <= 1) return;
     if (actor == NULL) return;
 
@@ -1976,10 +1857,10 @@ void CMenuArtsSelect::handleConfirm() {
 
     bool hasGauge = false;
     if (listIdx < 8) {
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        ArtsParamInfo* p =
-            reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, listIdx));
-        if (hasArtsGauge(reinterpret_cast<u8*>(p)) != 0) hasGauge = true;
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+        cf::CArtsParam* p =
+            getArtsParamAtCnt(arts, listIdx);
+        if (hasArtsGauge(p) != 0) hasGauge = true;
     }
 
     f32 zeroF = 0.0f;
@@ -1987,19 +1868,15 @@ void CMenuArtsSelect::handleConfirm() {
     for (s32 i = 0; i < 3; i++) {
         u32 entryId = cfg->ids.arr1[i];
         cf::CfObjectActor* cand = findObjB28ById(entryId);
-        cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
-        if (mv != NULL) {
-            mv = reinterpret_cast<cf::CfObjectModel*>(
-                reinterpret_cast<char*>(mv) + 0x3e9c);
-        }
+        cf::CfObjectMove* mv = cand;
         if (mv == NULL) continue;
-        f32 g = reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_getHp();
+        f32 g = cand->CActorParam_getHp();
         if (g <= zeroF) continue;
         if (hasGauge) {
-            if (entryId == actor->mField3F28) continue;
+            if (entryId == actor->unk8C_3) continue;
         }
         nw4r::math::VEC3* pos =
-            (nw4r::math::VEC3*)reinterpret_cast<cf::CfObject*>(mv)->CfObject_getPosVector();
+            (nw4r::math::VEC3*)mv->CfObject_getPosVector();
         f32 d;
         CamMan_ProjectToScreen(&d, pose, pos);
         dist[count] = d;
@@ -2052,10 +1929,10 @@ void CMenuArtsSelect::handleConfirm() {
     }
     if (changed) {
         if (EneSt_GetSingleton() != NULL) {
-((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7e4))->setByte41((u8)unk330);
+EneSt_GetSingleton()->selectCursor.setByte41((u8)unk330);
         }
         if (BpsStateSingletonToInt() != NULL) {
-            ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7cc))->setFlag((u8)unk330);
+            BpsStateSingletonToInt()->mCursor.setFlag((u8)unk330);
         }
         playUISound(0x54);
     }
@@ -2068,7 +1945,6 @@ void CMenuArtsSelect::handleConfirm() {
 // (or the full layout, for mode 2) is refreshed.
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect::advanceConfirmState() {
-    typedef void* (*GetPtrFn)(void*);
 
     unk344 += 1.0f;
     if (unk344 >= 10.0f) {
@@ -2077,11 +1953,10 @@ void CMenuArtsSelect::advanceConfirmState() {
     }
 
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
     if (actor != NULL) {
-        void* sub = actor->mSecondaryVtable;
-        u32* pVal = reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
+        cf::CObjectState* sub = actor->CActorState::unk4;
+        u32* pVal = sub->getStateData();
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 != 4) {
@@ -2091,15 +1966,13 @@ void CMenuArtsSelect::advanceConfirmState() {
                     refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                        BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
-                        if (pl != NULL) a2 = (BattleActor*)((char*)pl - 0x3e9c);
+                        cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
                         if (a2 != NULL) {
-                            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
+                            cf::CArtsSet* arts = a2->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
-                            ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
-                                getArtsParamAtCnt(arts, q));
-                            char* name = static_cast<char*>(p->mNamePtr);
+                            cf::CArtsParam* p = getArtsParamAtCnt(arts, q);
+                            const char* name = p->mpNameStr;
                             // Retail: cmpwi; beq .fb; b .cont; .fb:
                             // li name, lbl_eu_80661E08@sda21; .cont: -- the
                             // select keeps name in r30; only this ternary
@@ -2128,18 +2001,14 @@ void CMenuArtsSelect::driveArtsGauge() {
     unk308 |= 0x2;
 
     // Self-adjust: null test reads the pre-adjust value (retail: mr/beq/subi).
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         // The 2^52 u16->f32 magic is written as a plain double literal here.
         // Naming the compiler-generated pool entry used to pin an anonymous
         // reloc in this schedule; the literal keeps the retail pool shape
         // without a label reference.
         f32 frameLimit = static_cast<f32>(unk9C->GetFrameSize()) - 1.0f;
-        f32 v = frameLimit * reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsGaugeRatio();
+        f32 v = frameLimit * actor->CActorParam_getArtsGaugeRatio();
         if (v != unk9C->GetFrame() || (unk308 & 0x4) != 0) {
             unk308 |= 0x1;
         } else {
@@ -2163,10 +2032,10 @@ void CMenuArtsSelect::driveArtsGauge() {
         // Talent-art readiness latch: the RC art param's gauge flag, the
         // sub-state flag bit 8 and the talent gate (art id 7) clear it.
         s32 flag = 0;
-        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock()->getArtsParamRC(2, 0));
-        if (rc->mCheckFlag != 0) {
+        cf::CArtsParam* rc = actor->CActorParam_getArtsSetBlock()->getArtsParamRC(2, 0);
+        if (rc->unk74 != 0) {
             if (checkArtsFull(rc, actor, 0) & 0x80) flag = 1;
-            if (actor->mField3F28 == 7 && flag != 0 && checkTalentUse() == 0) {
+            if (actor->unk8C_3 == 7 && flag != 0 && checkTalentUse() == 0) {
                 flag = 0;
             }
         }
@@ -2205,15 +2074,11 @@ void CMenuArtsSelect::driveTalentGauge() {
     unk308 &= ~0x3;
 
     // Self-adjust: null test reads the pre-adjust value (retail: mr/beq/subi).
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         f32 frameLimit = unk9C->GetFrameMax() - 1.0f;
         f32 v;
-        v = frameLimit * reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsGaugeRatio();
+        v = frameLimit * actor->CActorParam_getArtsGaugeRatio();
         if (v < frameLimit) {
             unk98->SetAnimationEnable(unkA0, false);
             unk98->SetAnimationEnable(unk9C, true);
@@ -2221,19 +2086,19 @@ void CMenuArtsSelect::driveTalentGauge() {
             GXColorS10 fs = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
             // Aggregate init lowers to a word-pair quad copy plus an lha
             // readback for .w (see header note on ArtsGaugeBox).
-            ArtsGaugeBox box = {0, 0, 0, fs.a, fs};
+            ArtsGaugeBox box = {{0, 0, 0, fs.a}, fs};
             unk291 = 0;
             PaneMatSetS16QuadByName(unk98, "pic_gage",
-                          (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                          &box.color, 1);
             PaneMatSetS16QuadByName(unk98, "pic_gage01",
-                          (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                          &box.color, 1);
         } else {
             s32 flag = 0;
-            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
-            if (rc->mCheckFlag != 0) {
+            cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+            cf::CArtsParam* rc = arts->getArtsParamRC(2, 0);
+            if (rc->unk74 != 0) {
                 if (checkArtsFull(rc, actor, 0) & 0x100) flag = 1;
-                if (actor->mField3F28 == 7 && flag != 0 && checkTalentUse() == 0) {
+                if (actor->unk8C_3 == 7 && flag != 0 && checkTalentUse() == 0) {
                     flag = 0;
                 }
             }
@@ -2248,12 +2113,12 @@ void CMenuArtsSelect::driveTalentGauge() {
             if (flag != 0) {
                 unk308 |= 0x3;
                 GXColorS10 fs = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
-                ArtsGaugeBox box = {0x14, 0x58, 0xc6, fs.a, fs};
+                ArtsGaugeBox box = {{0x14, 0x58, 0xc6, fs.a}, fs};
                 unk291 = 1;
                 PaneMatSetS16QuadByName(unk98, "pic_gage",
-                              (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                              &box.color, 1);
                 PaneMatSetS16QuadByName(unk98, "pic_gage01",
-                              (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                              &box.color, 1);
                 unk98->SetAnimationEnable(unkA0, false);
                 unk98->SetAnimationEnable(unk9C, true);
                 unk9C->SetFrame(0.0f);
@@ -2278,22 +2143,21 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
     unk318 &= ~mask;
 
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
     if (actor != NULL) {
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        ArtsParamLocal* info =
-            reinterpret_cast<ArtsParamLocal*>(getArtsParamAtCnt(arts, index));
-        if (info->mCheckFlag != 0) {
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+        cf::CArtsParam* info =
+            getArtsParamAtCnt(arts, index);
+        if (info->unk74 != 0) {
             // getMax is a real virtual at the +0x84 vptr's slot 0x14 (retail
             // getArtsGaugeMax) - a real virtual call reproduces
             // the retail r12 ABI dispatch (lwz r12,0x84(r3); lwz r12,0x14(r12);
             // mtctr; bcctrl) that a manual fn-ptr fetch cannot.
-            f32 max = info->mFn14();
+            f32 max = info->getArtsGaugeMax();
             f32 ratio;
             if (max) {
-                max = info->mFn14();
-                ratio = info->mRatioNum / max;
+                max = info->getArtsGaugeMax();
+                ratio = info->unk80 / max;
             } else {
                 ratio = -1.0f;
             }
@@ -2341,23 +2205,19 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
     // (flag bit8) light the slot up; otherwise fade it back out and latch the
     // gauge ratio into the slot's anim state.
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(move) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
     if (actor == NULL) return;
-    cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+    cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
 
     s32 flag = 0;
     if (index < 8) {
         // Partner readiness: same probe chain against the second player.
         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
         if (pl != NULL) {
-            void* other = MapFx_ResolveOwner(pl);
-            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(other)->CActorParam_getArtsSetBlock();
-            ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
-                getArtsParamAtCnt(arts2, index));
-            if (p->mCheckFlag != 0) {
+            cf::CfObjectActor* other = MapFx_ResolveOwner(pl);
+            cf::CArtsSet* arts2 = other->CActorParam_getArtsSetBlock();
+            cf::CArtsParam* p = getArtsParamAtCnt(arts2, index);
+            if (p->unk74 != 0) {
                 if (checkArtsFull(p, other, 0) & 0x100) flag = 1;
             }
         }
@@ -2369,22 +2229,22 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
     case 0:
         if ((unk318 & (1 << index)) != 0) {
             GXColorS10 fs = PaneMatGetS16QuadByName(unkA4[index], "pic_gage", 1);
-            ArtsGaugeBox box = {0, 0, 0, fs.a, fs};
+            ArtsGaugeBox box = {{0, 0, 0, fs.a}, fs};
             unk289[index] = 0;
             PaneMatSetS16QuadByName(unkA4[index], "pic_gage",
-                          (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                          &box.color, 1);
             PaneMatSetS16QuadByName(unkA4[index], "pic_gage01",
-                          (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
+                          &box.color, 1);
         }
         unk318 &= ~((1 << index) | (1 << (index + 9)));
 
         // Latch the current/max gauge ratio into the slot's anim frame.
-        ArtsParamLocal* p = reinterpret_cast<ArtsParamLocal*>(getArtsParamAtCnt(arts, index));
+        cf::CArtsParam* p = getArtsParamAtCnt(arts, index);
         f32 ratio;
-        if (p->mFn14() == 0.0f) {
+        if (p->getArtsGaugeMax() == 0.0f) {
             ratio = -1.0f;
         } else {
-            ratio = p->mRatioNum / p->mFn14();
+            ratio = p->unk80 / p->getArtsGaugeMax();
         }
         // u16 frame-size -> f32 (MWCC magic), then trim 2 frames.
         f32 frame = static_cast<f32>(static_cast<u16>(unkC4[index]->GetFrameSize())) -
@@ -2400,12 +2260,12 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
     default:
         unk318 |= (1 << index) | (1 << (index + 9));
         GXColorS10 fs2 = PaneMatGetS16QuadByName(unkA4[index], "pic_gage", 1);
-        ArtsGaugeBox box2 = {0x14, 0x58, 0xc6, fs2.a, fs2};
+        ArtsGaugeBox box2 = {{0x14, 0x58, 0xc6, fs2.a}, fs2};
         unk289[index] = 1;
         PaneMatSetS16QuadByName(unkA4[index], "pic_gage",
-                      (const GXColorS10*)(reinterpret_cast<s16*>(&box2)), 1);
+                      &box2.color, 1);
         PaneMatSetS16QuadByName(unkA4[index], "pic_gage01",
-                      (const GXColorS10*)(reinterpret_cast<s16*>(&box2)), 1);
+                      &box2.color, 1);
         unkC4[index]->SetFrame(0.0f);
         break;
     }
@@ -2437,20 +2297,17 @@ void CMenuArtsSelect::advanceSlotToggle(s32 index) {
 
 // ---------------------------------------------------------------------------
 // refreshHelpText (us-80107dc8) -- refresh the arts name/help text panes.
-// The player actor's mode u16 (mField3F28) selects a result code (0 = clear
+// The player actor's mode u16 (unk8C_3) selects a result code (0 = clear
 // text, small codes = fixed ids, 8 probes the item record table for a
 // category byte); non-zero results are formatted into the two text panes.
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect::refreshHelpText() {
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(move) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
 
     u32 code = 0;
     if (actor != NULL) {
-        u16 mode = actor->mField3F28;
+        u16 mode = actor->unk8C_3;
         switch (mode) {
         case 1:
             if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
@@ -2548,7 +2405,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
     u16 gaugeId = tabB.id[unk328];
 
     if (unk328 == 4) {
-        u16 mode = reinterpret_cast<cf::CfObjectModel*>(move)->unk8C_3;
+        u16 mode = move->unk8C_3;
         u32 code = 0;
         switch (mode) {
         case 1:
@@ -2644,19 +2501,12 @@ int CMenuArtsSelect::shouldStayOpen() {
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) return 1;
 
-    cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        cf::CObjectState* sub = static_cast<cf::CObjectState*>(actor->mSecondaryVtable);
-        u32* pVal = sub->getStateData();
-        int localVal = pVal[0];
-        if (testActorStatus(actor, &localVal, 0x803) == 0) {
-            cf::CActParamAnimGame* subObj = actor->mField3F60;
+        if (actor->hasActorStatus(0x803) == 0) {
+            cf::CActParamAnimGame* subObj = actor->mTarget[0];
             if (subObj != NULL && (subObj->field530 & 1)) return 1;
-            // CfObjectMove sub-object virtual call: getMax-ish slot 0x4c.
-            cf::CObjectParam* moveObj = reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart);
-            int ret = moveObj->CObjectParam_getSelfObjectId();
+            int ret = actor->CObjectParam_getSelfObjectId();
             if (ret == 0) return 1;
             cf::CfObject* src = findObjectById((int)ret);
             if (src == NULL) return 1;
@@ -2670,42 +2520,39 @@ int CMenuArtsSelect::shouldStayOpen() {
 int CMenuArtsSelect::isSlotAvailable(s32 index) {
     // Per-slot arts availability gate shared by cbRenderBefore / Move.
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
-    BattleActor* actor = reinterpret_cast<BattleActor*>(move);
-    if (move != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(move) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
     if (actor == NULL) return 0;
 
     // Sub-object ready flag blocks everything.
-    if (actor->mField3F60 != NULL) {
-        if (actor->mField3F60->field4C0 != 0) {
+    if (actor->mTarget[0] != NULL) {
+        if (actor->mTarget[0]->field4C0 != 0) {
             return 1;
         }
     }
     // Pending battle-manager action + party-move bit also block.
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0 &&
-        (actor->mField3388 & 0x2) != 0) {
+        (actor->ring.unk4 & 0x2) != 0) {
         return 1;
     }
 
     if (index < 8) {
-        void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
-        if (mv == NULL) {
+        int mv = actor->CObjectParam_getSelfObjectId();
+        if (mv == 0) {
             // Party-status probe through the secondary MI vtable.
-            u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
+            u32* pVal = actor->CActorState::unk4->getStateData();
             int localVal = pVal[0];
             return testActorStatus(actor, &localVal, 0x803);
         }
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, index));
-        if (p->mCheckFlag == 0) return 0;
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+        cf::CArtsParam* p = getArtsParamAtCnt(arts, index);
+        if (p->unk74 == 0) return 0;
         if ((checkArtsFull(p, actor, 0) & 0x20) == 0) return 0;
         return 1;
     }
 
     if (unk328 == 2) {
-        void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
-        if (mv == NULL) return 0;
+        int mv = actor->CObjectParam_getSelfObjectId();
+        if (mv == 0) return 0;
         cf::CfObject* srcRaw = findObjectById(index);
         if (srcRaw == NULL) return 0;
         // Squared distance between the action source position and the player;
@@ -2713,7 +2560,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         nw4r::math::VEC3* srcPos =
             (nw4r::math::VEC3*)srcRaw->CfObject_getPosVector();
         nw4r::math::VEC3* myPos =
-            (nw4r::math::VEC3*)reinterpret_cast<cf::CfObject*>(&actor->mMoveStart)->CfObject_getPosVector();
+            (nw4r::math::VEC3*)actor->CfObject_getPosVector();
         nw4r::math::VEC3 d;
         d.x = myPos->x - srcPos->x;
         d.y = myPos->y - srcPos->y;
@@ -2731,13 +2578,13 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
     }
 
     if (unk328 == 4) {
-        void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
-        if (mv == NULL) return 0;
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
-        if (rc->mCheckFlag == 0) return 0;
+        int mv = actor->CObjectParam_getSelfObjectId();
+        if (mv == 0) return 0;
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+        cf::CArtsParam* rc = arts->getArtsParamRC(2, 0);
+        if (rc->unk74 == 0) return 0;
         if ((checkArtsFull(rc, actor, 0) & 0x20) == 0) {
-            if (actor->mField3F28 == 7 && checkTalentUse() == 0) return 1;
+            if (actor->unk8C_3 == 7 && checkTalentUse() == 0) return 1;
             return 0;
         }
         return 1;
@@ -2749,42 +2596,37 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
     // blocks everything; each arts mode has its own set of rejection probes
     // (sub-state flags, chain validity, skill availability).
     // Hoisted so MWCC colors it into r31 ahead of `this` (retail prologue).
-    ArtsParamInfo* p;
+    cf::CArtsParam* p;
     if (getUnk80664658()->mFlags & 0x10000) return 1;
 
     if (index < 8) {
-        BattleActor* actor = reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-        if (actor != NULL) {
-            actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-        }
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor == NULL) return 0;
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        p = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, index));
-        if (p->mCheckFlag == 0) return 1;
+        cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+        p = getArtsParamAtCnt(arts, index);
+        if (p->unk74 == 0) return 1;
         if (checkArtsFull(p, actor, 0) & 0xd0) return 1;
-        if (actor->mField3F60 != NULL) {
-            u32 f = actor->mField3F60->field4EC;
+        if (actor->mTarget[0] != NULL) {
+            u32 f = actor->mTarget[0]->field4EC;
             if ((f & 0x2) != 0 || (f & 0x100000) != 0) return 1;
         }
-        if (unk31C == 1 && hasArtsGauge(reinterpret_cast<u8*>(p)) != 0) return 1;
-        if (CChain_isValidChain(
-                reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8,
-                reinterpret_cast<u8*>(actor), 0) != 0) {
+        if (unk31C == 1 && hasArtsGauge(p) != 0) return 1;
+        if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 0) != 0) {
             return 1;
         }
         if (cf::CBattleManager::getInstance()->unk20C8.Tmr_GateArts(
-                reinterpret_cast<cf::CfObjectActor*>(actor), 0, index) != 0) {
+                actor, 0, index) != 0) {
             return 1;
         }
         // Talent-skill availability: the move sub-object's status getter, the
         // action source and the skill object's flag bit 23 must all be set.
-        void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
-        if (mv != NULL) {
-            void* src = findObjectById((int)mv);
+        int mv = actor->CObjectParam_getSelfObjectId();
+        if (mv != 0) {
+            cf::CfObject* src = findObjectById(mv);
             if (src != NULL) {
-                void* skill = MapFx_ResolveOwner(src);
+                cf::CfObjectActor* skill = MapFx_ResolveOwner(src);
                 if (skill != NULL) {
-                    if (*reinterpret_cast<u32*>(reinterpret_cast<u8*>(skill) + 0x3374) & 0x800000) {
+                    if (skill->unk3374 & 0x800000) {
                         return 1;
                     }
                 }
@@ -2794,48 +2636,43 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
     }
 
     // Talent page (index >= 8): page-mode dependent probes.
-    BattleActor* actor = reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) {
-        actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
-    }
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         if (unk328 == 4) {
-            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
-            if (rc->mCheckFlag == 0) return 1;
+            cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
+            cf::CArtsParam* rc = arts->getArtsParamRC(2, 0);
+            if (rc->unk74 == 0) return 1;
             if (checkArtsFull(rc, actor, 0) & 0xc0) return 1;
         }
-        if (actor->mField3F60 != NULL) {
-            u32 f = actor->mField3F60->field4EC;
+        if (actor->mTarget[0] != NULL) {
+            u32 f = actor->mTarget[0]->field4EC;
             if ((f & 0x2) != 0 || (f & 0x100000) != 0) return 1;
         }
-        if (CChain_isValidChain(
-                reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8,
-                reinterpret_cast<u8*>(actor), 1) != 0) {
+        if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 1) != 0) {
             return 1;
         }
         cf::CChainState* chainWin = &cf::CBattleManager::getInstance()->unk20C8;
-        if (chainWin->Tmr_GateArts(reinterpret_cast<cf::CfObjectActor*>(actor), 1, 0) != 0) return 1;
+        if (chainWin->Tmr_GateArts(actor, 1, 0) != 0) return 1;
 
         if (unk328 == 1) {
             if (chainWin->field_0 != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x9) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x10) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xb) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xeb) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf8) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xef) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf0) != 0) return 1;
-            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf1) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0x9) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xf) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0x10) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xb) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xeb) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xf8) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xef) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xf0) != 0) return 1;
+            if (actor->CBattleState_isStatusActive(0xf1) != 0) return 1;
         } else {
-            void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
-            if (mv != NULL) {
-                void* src = findObjectById((int)mv);
+            int mv = actor->CObjectParam_getSelfObjectId();
+            if (mv != 0) {
+                cf::CfObject* src = findObjectById(mv);
                 if (src != NULL) {
-                    void* skill = MapFx_ResolveOwner(src);
+                    cf::CfObjectActor* skill = MapFx_ResolveOwner(src);
                     if (skill != NULL) {
-                        if (*reinterpret_cast<u32*>(reinterpret_cast<u8*>(skill) + 0x3374) & 0x800000) {
+                        if (skill->unk3374 & 0x800000) {
                             return 1;
                         }
                     }
@@ -2845,7 +2682,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 if (CtrlRemote_TouchBitByArg(0x3359) == 0) return 1;
             } else if (unk328 == 3) {
                 if (CtrlRemote_TouchBitByArg(0x3357) == 0) return 1;
-                u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
+                u32* pVal = actor->CActorState::unk4->getStateData();
                 int localVal = pVal[0];
                 if (testActorStatus(actor, &localVal, 0xb) != 0) return 1;
             }
@@ -2855,10 +2692,9 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
     if (unk328 == 3) {
         // Retail evaluates the chain pointer before re-fetching the manager
         // for the 0x194 counter compare.
-        u8* chain = reinterpret_cast<u8*>(cf::CBattleManager::getInstance()) + 0x1a8;
+        cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        if (*reinterpret_cast<s32*>(reinterpret_cast<u8*>(bm) + 0x194) != 0x12c ||
-            (reinterpret_cast<cf::CChain*>(chain))->CheckActivateReady(0) == 0) {
+        if (bm->unk194.gaugeValue != 0x12c || chain->CheckActivateReady(0) == 0) {
             return 1;
         }
     }
@@ -2873,9 +2709,8 @@ void CMenuArtsSelect::updateSlotStates() {
     // from the art's stock count (u16 at +0x72) and latches unk308 bit 0x20.
     unk308 &= ~0x20;
 
-    BattleActor* actor = reinterpret_cast<BattleActor*>(
-        MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)));
-    cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
 
     f32 zeroF = 0.0f;
     const s16* posX = artsSelectTutorialLayout.posX;
@@ -2884,10 +2719,9 @@ void CMenuArtsSelect::updateSlotStates() {
     const s16* selTab = artsSelectModeTable;
 
     for (u8 i = 0; i < 8; i++) {
-        ArtsParamInfo* param = reinterpret_cast<ArtsParamInfo*>(
-            getArtsParamAtCnt(arts, i));
-        u32 artId = param->mField28;
-        if (unk298 >= 2 && actor->mField3F28 == 1 && artId != 0) {
+        cf::CArtsParam* param = getArtsParamAtCnt(arts, i);
+        u32 artId = param->unk28;
+        if (unk298 >= 2 && actor->unk8C_3 == 1 && artId != 0) {
             if (unk340 == 0) {
                 if (3 <= artId && artId <= 10) {
                     unk340 = static_cast<u16>(artId);
@@ -2906,17 +2740,13 @@ void CMenuArtsSelect::updateSlotStates() {
                         }
                     } else {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                        BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
-                        if (pl != NULL) {
-                            a2 = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(pl) - 0x3e9c);
-                        }
+                        cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
                         if (a2 != NULL) {
-                            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
+                            cf::CArtsSet* arts2 = a2->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
-                            ArtsParamInfo* p2 = reinterpret_cast<ArtsParamInfo*>(
-                                getArtsParamAtCnt(arts2, q));
-                            char* name = static_cast<char*>(p2->mNamePtr);
+                            cf::CArtsParam* p2 = getArtsParamAtCnt(arts2, q);
+                            const char* name = p2->mpNameStr;
                             name = (name != NULL) ? name : lbl_eu_80661E08;
                             LayoutSetTextBoxFmtValue(unk80, "txt_suject",
                                           reinterpret_cast<char*>(p2), 0);
@@ -2925,10 +2755,10 @@ void CMenuArtsSelect::updateSlotStates() {
                         }
                     }
                     if (EneSt_GetSingleton() != NULL) {
-                        ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
+                        EneSt_GetSingleton()->selectCursor.reset();
                     }
                     if (BpsStateSingletonToInt() != NULL) {
-                        ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->reset();
+                        BpsStateSingletonToInt()->mCursor.reset();
                     }
                     unk8C->GetRootPane()->SetVisible(true);
                     unk298 = 2;
@@ -2939,10 +2769,10 @@ void CMenuArtsSelect::updateSlotStates() {
                 }
             } else if (artId < 3 || artId > 10) {
                 if (EneSt_GetSingleton() != NULL) {
-                    ((CPcSelectCursor*)(reinterpret_cast<u8*>(EneSt_GetSingleton()) + 0x7e4))->reset();
+                    EneSt_GetSingleton()->selectCursor.reset();
                 }
                 if (BpsStateSingletonToInt() != NULL) {
-                    ((CPcSelectCursor01*)(reinterpret_cast<u8*>(BpsStateSingletonToInt()) + 0x7cc))->reset();
+                    BpsStateSingletonToInt()->mCursor.reset();
                 }
                 unk8C->GetRootPane()->SetVisible(true);
                 unk8C->SetAnimationEnable(unk90, false);
@@ -2983,7 +2813,7 @@ void CMenuArtsSelect::updateSlotStates() {
         // Loop tail: sync the three slot panes' flag bytes with the stock
         // count; then latch/clear unk308 bit (i+8) and swap in the per-slot
         // textures from the arts-elem / arts-pc arcs.
-        u32 t = (u32)-(s32)param->mField72 | param->mField72;
+        u32 t = (u32)-(s32)param->unk72 | param->unk72;
         u32 b = t >> 31;
         unk200[i]->SetVisible((t >> 30) & 1);
         unk224[i]->SetVisible(b != 0);
@@ -2993,15 +2823,15 @@ void CMenuArtsSelect::updateSlotStates() {
             if (!(unk308 & mask)) {
                 unk308 = (unk308 | mask) | 0x20;
             }
-            char* tex = MakeTplNameSysFile(param->mCheckFlag);
-            u8* res = static_cast<u8*>(UIBattleFindElemTimg(tex));
+            char* tex = MakeTplNameSysFile(param->unk74);
+            TPLPalette* res = static_cast<TPLPalette*>(UIBattleFindElemTimg(tex));
             if (res != NULL) {
-                PaneSetTexPalette(reinterpret_cast<nw4r::lyt::Pane*>(unk200[i]), (TPLPalette*)res);
+                PaneSetTexPalette(unk200[i], res);
             }
-            tex = MakeTplNameSysFile(param->mField72);
-            res = static_cast<u8*>(UIBattleFindPartyTimg(tex));
+            tex = MakeTplNameSysFile(param->unk72);
+            res = static_cast<TPLPalette*>(UIBattleFindPartyTimg(tex));
             if (res != NULL) {
-                PaneSetTexPalette(reinterpret_cast<nw4r::lyt::Pane*>(unk224[i]), (TPLPalette*)res);
+                PaneSetTexPalette(unk224[i], res);
             }
         } else {
             if (unk308 & mask) {
@@ -3024,31 +2854,25 @@ int CMenuArtsSelect::checkArtUsable() {
 
     // Self-adjust: the null test reads the pre-adjust value (retail:
     // mr r30, r3; beq; subi r30, r3, 0x3e9c) - no separate `move` local.
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) actor = (BattleActor*)((char*)actor - 0x3e9c);
+    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     // Retail: actor==NULL branches to the shared return-0 block at the end
     // (.L_80109394), so the whole body is wrapped in `if (actor != NULL)`.
     if (actor != NULL) {
-        ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
-            getArtsParamAtCnt(reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock(),
-                              idx));
-        if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xeb) != 0 && p->mField28 == 0x16) {
+        cf::CArtsParam* p = getArtsParamAtCnt(actor->CActorParam_getArtsSetBlock(),
+                              idx);
+        if (actor->CBattleState_isStatusActive(0xeb) != 0 && p->unk28 == 0x16) {
             return 0;
         }
 
         // First instance is kept (r31) for the final commit check; the retail
         // re-fetches getInstance() for the mode/flag probes.
-        ArtsBmWindow* bm =
-            reinterpret_cast<ArtsBmWindow*>(cf::CBattleManager::getInstance());
-        if (p->mField48 != 0 && actor->mField1530 != 0) {
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        if (p->unk48 != 0 && actor->unk1528 != 0) {
             s32 battle;
-            if (reinterpret_cast<ArtsBmWindow*>(
-                    cf::CBattleManager::getInstance())->mField20C8 != 0) {
+            if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
                 battle = 1;
             } else {
-                u8 mode = reinterpret_cast<ArtsBmWindow*>(
-                    cf::CBattleManager::getInstance())->mField1AA;
+                u8 mode = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
                 s32 inRange = 0;
                 if (1 <= mode) {
                     if (mode <= 24) inRange = 1;
@@ -3057,11 +2881,10 @@ int CMenuArtsSelect::checkArtUsable() {
                     battle = 1;
                 } else {
                     cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                    BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
-                    if (pl != NULL) a2 = (BattleActor*)((char*)pl - 0x3e9c);
+                    cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
                     // Flat: one shared battle=0 else (retail .L_80109300).
                     if (a2 != NULL &&
-                        reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getHp() <=
+                        a2->CActorParam_getHp() <=
                             0.0f) {
                         battle = 1;
                     } else {
@@ -3069,8 +2892,8 @@ int CMenuArtsSelect::checkArtUsable() {
                     }
                 }
             }
-            if (!battle && bm->mField20C8 == 0 && p->mField28 != 0x53 &&
-                p->mField48 == actor->mField1530) {
+            if (!battle && bm->unk20C8.field_0 == 0 && p->unk28 != 0x53 &&
+                p->unk48 == actor->unk1528) {
                 return 0;
             }
         }
@@ -3080,11 +2903,11 @@ int CMenuArtsSelect::checkArtUsable() {
         // `if (max)` (float truthiness) keeps retail's value-first fcmpu.
         // The division arm is the fall-through; the -1.0f fallback is the
         // branch target placed after it (retail .L_8010937C layout).
-        f32 max = reinterpret_cast<ArtsParamLocal*>(p)->mFn14();
+        f32 max = p->getArtsGaugeMax();
         f32 ratio;
         if (max) {
-            max = reinterpret_cast<ArtsParamLocal*>(p)->mFn14();
-            ratio = p->mRatioNum / max;
+            max = p->getArtsGaugeMax();
+            ratio = p->unk80 / max;
         } else {
             ratio = -1.0f;
         }
@@ -3100,11 +2923,10 @@ int CMenuArtsSelect::checkArtUsable() {
 // ---------------------------------------------------------------------------
 int CMenuArtsSelect::checkTalentUse() {
     if (unk324 != 4 || unk328 != 4) return 1;
-    BattleActor* actor =
-        reinterpret_cast<BattleActor*>(getCfObjectPc(cf::CfGameManager::getPlayer(0)));
+    cf::CfObjectPc* actor = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        if ((u8)actor->mField3F28 != 7) return 1;
-        cf::CActParamAnimGame* sub = actor->mField3F60;
+        if ((u8)actor->unk8C_3 != 7) return 1;
+        cf::CActParamAnimGame* sub = actor->mTarget[0];
         if (sub == NULL) return 0;
         int v = countActiveSlots();
         if (sub->pushYawToLink() != 0) {
@@ -3125,29 +2947,19 @@ void CMenuArtsSelect::bindEntryPanes() {
     char buf[0x28];
     for (s32 i = 0; i < 9; i++) {
         sprintf(buf, "pic_arts%02d", i);
-        unk200[i] = reinterpret_cast<nw4r::lyt::Pane*>(
-            unk80->GetRootPane()->FindPaneByName(buf, true));
+        unk200[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_icon%02d", i);
-        unk224[i] = reinterpret_cast<nw4r::lyt::Pane*>(
-            unk80->GetRootPane()->FindPaneByName(buf, true));
+        unk224[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_ref%02d", i);
-        unk248[i] = reinterpret_cast<nw4r::lyt::Pane*>(
-            unk80->GetRootPane()->FindPaneByName(buf, true));
+        unk248[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
     }
-    unk26C[0] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("pic_messwin00", true));
-    unk26C[1] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("pic_messwin01", true));
-    unk26C[2] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("pic_messwin02", true));
-    unk26C[3] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("pic_messwin03", true));
-    unk26C[4] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("pic_messwin04", true));
-    unk26C[5] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("txt_suject", true));
-    unk26C[6] = reinterpret_cast<nw4r::lyt::Pane*>(
-        unk80->GetRootPane()->FindPaneByName("txt_helpmess", true));
+    unk26C[0] = unk80->GetRootPane()->FindPaneByName("pic_messwin00", true);
+    unk26C[1] = unk80->GetRootPane()->FindPaneByName("pic_messwin01", true);
+    unk26C[2] = unk80->GetRootPane()->FindPaneByName("pic_messwin02", true);
+    unk26C[3] = unk80->GetRootPane()->FindPaneByName("pic_messwin03", true);
+    unk26C[4] = unk80->GetRootPane()->FindPaneByName("pic_messwin04", true);
+    unk26C[5] = unk80->GetRootPane()->FindPaneByName("txt_suject", true);
+    unk26C[6] = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
 }
 
 

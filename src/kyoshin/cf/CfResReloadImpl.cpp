@@ -334,7 +334,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
             }
         }
     }
-    if (evtTypeSlot7E(self->parentView()) != 0) {
+    if (evtTypeSlot7E(self->field_00) != 0) {
         if (found == 0) {
             maybeNullThenFlag(1);
         }
@@ -388,7 +388,7 @@ void cf::CfResReloadImpl::advanceReload() {
         // if evtTypeSlot7E was never called, else B4A24's return value.
         cf::CfGameManager* mgr = (cf::CfGameManager*)parent;
         if (gmPauseFlags & 0x10) {
-            mgr = (cf::CfGameManager*)evtTypeSlot7E(parent);
+            mgr = (cf::CfGameManager*)evtTypeSlot7E(self->field_00);
             if (mgr == 0) {
                 ok = 1;
             }

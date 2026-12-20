@@ -101,7 +101,6 @@ class CMenuPTGauge;
 extern "C" void BpsStateFlag7C9Set();
 
 CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
-void* BpsStateSingletonToInt();
 int CMainMenu_IsOpen();
 
 // Defined in CMenuBattlePlayerState.cpp with C++ linkage.
@@ -115,6 +114,7 @@ CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* proc, CScn* scn);
 // (CtrlRemote_TouchBitByArg -> CtrlRemote_TouchBitByArg); plain C++ decl mirrors the
 // pre-rename TU state (cf. CMiniMap.cpp) so call-site codegen is unchanged.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 typedef u32* (*GetU32Fn)(void*);
 typedef int (*GetIntFn)(void*);

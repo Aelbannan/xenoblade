@@ -8,7 +8,7 @@
 // Pre-include the winning copies, then rename CAIAction's stray copies out
 // of the way for the duration of the include (all three are idempotent).
 #include "kyoshin/plugin/ocBdat.hpp"
-// IdTable_SumValues: u32 form in CChainActorList.hpp wins; pre-include it, then
+// CActorParamStatusTable::SumValues: u32 form in CChainActorList.hpp wins; pre-include it, then
 // rename CChainTimer's int-form copy out of the way across BOTH spans
 // (CChain.hpp pulls CChainActorList then CChainTimer; CBattleManager.hpp
 // re-includes CChainTimer inside the CBattleManager span).

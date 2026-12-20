@@ -22,6 +22,16 @@ class DrawInfo;
 } // namespace lyt
 } // namespace nw4r
 
+// Direct read of nw4r::lyt::Layout::mpRootPane (+0x10, protected). A few
+// retail bodies load the root pane without the Layout::GetRootPane() inline's
+// temporaries. The inline renumbers their saved registers (CItemBoxInfo::
+// GetSlotPos r30/r31 swap; CMCCrystalBox::updateCrystalBoxRows gains a saved
+// register and 4 bytes). Use GetRootPane() everywhere else.
+struct LayoutRootPaneView {
+    u8 _00[0x10];
+    nw4r::lyt::Pane* mpRootPane; // +0x10
+};
+
 struct CTagProcessorBase;
 
 // Lean public header for kyoshin/code_80135FDC: the layout / pane / vector

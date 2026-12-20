@@ -210,7 +210,8 @@ int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
     }
 
     MineNameBuf name;
-    void* obj = getInstance()->spawnMaskedObject(0x4000, 0, 0);
+    cf::CfObjectPoint* obj =
+        static_cast<cf::CfObjectPoint*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
     if (obj != 0) {
         pt->mObj4 = obj;
 
@@ -225,9 +226,9 @@ int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
         name.mLen = strlen(nm);
         strcpy(name.mText, nm);
         ObjPoint_SetName_13FC(obj, &name, 0xC);
-        ((cf::CfObject*)obj)->setPointEnabled(1);
-        ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)&pt->mPosX);
-        static_cast<cf::CfObjectPoint*>(obj)->mFlag90 = 0;
+        obj->setPointEnabled(1);
+        obj->CfObject_setMoveTargetVec((const ml::CVec3*)&pt->mPosX);
+        obj->mFlag90 = 0;
     }
 
     return pt->mObj4 != 0;
@@ -298,7 +299,7 @@ void minePlayCollectSfx(CfMapMineManager* mgr, u32 kind, void* pos) {
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(sfx));
     if (obj == 0) return;
     obj->bindPartnerO_(player, NULL);
-    ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
+    obj->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
 }
 
 // ---------------------------------------------------------------------------
@@ -615,8 +616,8 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
         u32 v = *entry;
         if (1 <= v && v <= 8) {
             cf::CActorParamStatusTable* data = &CtrlObjectParam_GetCharEntry((u16)v)->mStatusTable;
-            if (data != NULL && Counter_TestBit(data, 0x91) != 0) {
-                total += IdTable_SumValues(data, 0x91);
+            if (data != NULL && data->TestBit(0x91) != 0) {
+                total += data->SumValues(0x91);
             }
         }
     }

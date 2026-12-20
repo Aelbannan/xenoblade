@@ -19,8 +19,8 @@ namespace cf {
     // Per-actor status/parameter table (the +0x3534 subobject of the
     // CtrlObjectParam_GetCharEntry character record; CfObjectPc.cpp writes it to +0x15E0).
     // ID-keyed parameter entries + bitmap/counters, read through the
-    // code_8025FB10 accessor family (IdTable_GetSum / Counter_TestBit /
-    // IdTable_GetSumMax); defined in CPcKizunagram.hpp.
+    // code_8025FB10 accessor family (CActorParamStatusTable::GetSum / CActorParamStatusTable::TestBit /
+    // CActorParamStatusTable::GetSumMax); defined in CPcKizunagram.hpp.
     class CActorParamStatusTable;
 
     //might be fake?

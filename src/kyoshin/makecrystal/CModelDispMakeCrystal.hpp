@@ -25,6 +25,7 @@ class CScnItemModel;
 #include "kyoshin/makecrystal/CMCGetItemBox.hpp"
 
 class CEventFile;
+class CMCCrystalParamTable;
 class CScn;
 
 namespace cf { class CfObjEnumList; }
@@ -34,26 +35,6 @@ class CMCEffStart;
 // Retail free draw helper for CMCEffStart effects (defined in CMCEffStart.cpp;
 // global C++ linkage mangles to draw__FP11CMCEffStartPQ34nw4r3lyt8DrawInfo).
 void draw(CMCEffStart*, nw4r::lyt::DrawInfo*);
-
-// Full object layout for CModelDispMakeCrystal (used by C-linkage accessors)
-struct CModelDispMakeCrystalFull {
-    u8 _00[0x5F0];
-    u8 field_5F0;                 // +0x5F0 char state
-    u8 _5F1[0xBBC - 0x5F1];
-    u8 field_BBC;                 // +0xBBC
-    u8 _BBD[0xBDC - 0xBBD];
-    u8 field_BDC;                 // +0xBDC
-    u8 field_BDD;                 // +0xBDD
-    u8 _BDE[0xBE8 - 0xBDE];
-    u8 field_BE8;                 // +0xBE8
-    u8 _BE9[0x2DC3 - 0xBE9];
-    u8 field_2DC3;                // +0x2DC3
-    u8 _2DC4[0x2DCC - 0x2DC4];
-    f32 field_2DCC;               // +0x2DCC
-    u8 _2DD0[0x2DD1 - 0x2DD0];
-    s8 field_2DD1;                // +0x2DD1
-    u8 field_2DD2;                // +0x2DD2
-};
 
 // CMCryAnim folded into cf::CActParamAnimGame (vtable +0xE0 is resetAnimGame) - use void* vptr to avoid header conflict
 
@@ -75,29 +56,16 @@ struct CModelDispMakeCrystalFull {
 // directly.)
 namespace cf { class IResInfo; }
 
-// Crystal-charged actor container: CfObjectMove embedded at +0x3e9c.
-struct CMCCryChgActor {
-    u8 _00[0x3e9c];
-    u8 move[0x3f28 - 0x3e9c]; // embedded CfObjectMove
-    u16 field_3f28;            // +0x3f28
-    nw4r::g3d::ResFileData* field_3f2c; // +0x3f2c loaded model ResFile
-};
-
-// 12-byte crystal sub-buffer (stride 0xc); 6 per display slot at +0x564.
-// initCrystalSubStruct zeroes field_00/field_04/field_08.
+// 12-byte crystal model-file slot (stride 0xc); 6 per display slot at +0x564.
+// The out-of-line ctor zeroes all three fields. OnFileEvent moves the loaded
+// buffer from mHandle into mData; ReleaseAnimObj frees mData unless borrowed.
 struct CMCrySubBuf {
-    u32 field_00;   // +0x00
-    u32 field_04;   // +0x04
-    u8  field_08;   // +0x08
-    u8  _09[3];     // +0x09
-};
+    CMCrySubBuf();
 
-// 12-byte vector holding the ctor's crystal-position groups (copied into the
-// slot fields at +0x5b0/+0x5bc as raw words).
-struct CMCryVec3 {
-    f32 x, y, z;
+    CFileHandle* mHandle; // +0x00 pending readFile handle
+    void* mData;          // +0x04 loaded file buffer
+    u8 mBorrowed;         // +0x08 set: mData is not owned (cleared, not freed)
 };
-
 
 // Crystal display sub-object (per 0x5cc slot, embedded at +0x44).
 // Real class: retail constructs the two slots with __construct_array
@@ -119,14 +87,6 @@ struct CMCrystalDispSub {
     u8 field_5c8;              // +0x5c8 built flag
 };
 
-// CModelDispMakeCrystal fields used by CModelDispMakeCrystal::BuildCrystalList.
-struct CMCCrySelfFields {
-    u8 _00[0xc];
-    CScn* field_0c;          // +0x0c owning scene
-    u8 _10[0xbe0 - 0x10];
-    f32 field_be0;             // +0xbe0
-};
-
 // Bases: public IWorkEvent (+0x0), private IActParamEvent (+0x4) and private
 // CScheduleChild (+0x8); the retail RTTI base list names only IWorkEvent.
 class CModelDispMakeCrystal : public IWorkEvent, IActParamEvent, CScheduleChild {
@@ -136,11 +96,10 @@ public:
     virtual bool OnFileEvent(CEventFile* ev);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
-    void initCrystalSubStruct();
     u32 getCrystalStateA();
     u32 getCrystalStateB();
     u32 getCrystalStateC();
-    void setCrystalCursor(u32 val);
+    void setCrystalCursor(CMCCrystalParamTable* table);
 
     void InitFiles();
     void TickAll();
@@ -241,7 +200,7 @@ public:
     CMCEffUpRank mEffUpRank;      // 0xDCC
     CMCEffDivide mEffDivide;      // 0xDE4
     CMCEffCylinder mEffCylinder;  // 0xDFC
-    u8* mEntries;                 // 0xE1C // name-guess: dereferenced as u8** slot table at +0xE1C
+    CMCCrystalParamTable* mEntries; // 0xE1C selected-crystal table (CMCCrystalBox+0x2D6, set by setCrystalCursor)
     CCur18 mCurE20;               // 0xE20
     CScrollBar mScrollBar;        // 0xE38
     CSysWin mSysWin;              // 0xE78

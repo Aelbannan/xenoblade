@@ -26,68 +26,15 @@
 // Shared object layouts for this TU's accessor functions.
 // ---------------------------------------------------------------------------
 
-// Object touched by Counter_TestBit / Counter_SetClamped / Counter884_AddClamped:
-//   +0x870: u32 bitmap array (32 bits per entry)
-//   +0x884: signed counter clamped to [0, 999]
-//   +0x888: signed int array clamped to [0, 999999]
+// cf::CActorParamStatusTable (kyoshin/cf/object/CActorParamStatusTable.hpp):
+//   +0x870: idBits, one bit per id present in the chart (TestBit)
+//   +0x884: counter clamped to [0, 999] (AddCounter884 / SetCounter884)
+//   +0x888: per-row SP clamped to [0, 999999] (AddRowSp / SetRowSp)
 
-// Walk the +0x18 chain to its last node (defined below; called by the
-// accessor family after their 16-level unroll). The node is a real
-// CPcKizunaSlotEntry from the canonical Kizunagram header.
-CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p);
-
-// ID-table entry / walk node for the IdTable_SumValues accessor family.  Rows of
-// the +0x000 table are 0xC4 bytes (6 entries + 4 pad); each entry is 32
-// bytes.  Entries also form two linked chains: +0x18 child chain (walked to
-// its deepest node, 16 levels unrolled here then IdTable_WalkToLast) and +0x1C
-// sibling chain (summed/maxed by the accessors).
-
-// Entry (0x60) of the IdTable_DeepCopy copy object; six self-relative
-// pointers get rebased after the bulk copy. Rows are 0xC4 (two entries +
-// pad).
-struct CUnkCopyEntry8025FB10 {
-    u8 pad_00[0x18];
-    u32 mPtr18;
-    u32 mPtr1C;
-    u8 pad_20[0x38 - 0x20];
-    u32 mPtr38;
-    u32 mPtr3C;
-    u8 pad_40[0x58 - 0x40];
-    u32 mPtr58;
-    u32 mPtr5C;
-};
-
-struct CUnkCopyRow8025FB10 {
-    CUnkCopyEntry8025FB10 mEntries[2]; // 0xC0
-    u32 mPad;                          // 0xC4
-};
-
-struct CUnkCopyBulk8025FB10 {
-    CUnkCopyRow8025FB10 mRows[11]; // 0x864
-    u8 mPad864[0x8];               // ..0x86C
-};
-
-struct CUnkCopyObj8025FB10 {
-    CUnkCopyBulk8025FB10 mBulk;
-    u32 mField86C;
-    u32 mField870;
-    u32 mField874;
-    u32 mField878;
-    u32 mField87C;
-    u32 mField880;
-    u32 mField884;
-    u32 mField888;
-    u32 mField88C;
-    u32 mField890;
-    u32 mField894;
-    u32 mField898;
-    u32 mField89C;
-};
-
-
-// Object shared by the IdTable_SumValues accessor family:
-//   +0x000: 11 groups x 0xC4 (66 ID entries)
-//   +0x870: bitmap, one bit per reachable ID
+//   +0x000: 11 slots x 0xC4 (six 0x20-byte CPcKizunaSlotEntry + pad, 66 ids).
+//   Entries form two linked chains: the +0x18 child chain (walked to its
+//   deepest node via lastOf/deepestOf and CPcKizunaSlotEntry::WalkToLast)
+//   and the +0x1C sibling chain (summed/maxed by the accessors).
 
 // textStateTextBuffer is defined in this TU near TextState_Init.
 
@@ -106,13 +53,21 @@ static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj
     return NULL;
 }
 
+// Deepest node of a record's +0x18 child chain.  CPcKizunaSlotEntry::WalkToLast is
+// recursive, so MWCC expands it five levels per inline pass: inlined once
+// here (plus the walker's own pre-expansion) it gives retail's 16-level
+// unroll in the single accessors below.
+static inline CPcKizunaSlotEntry* lastOf(CPcKizunaSlotEntry* p) {
+    CPcKizunaSlotEntry* n = p->pField18;
+    return n != 0 ? n->WalkToLast() : p;
+}
+
 // us-80261c5c - if the ID's bitmap bit is clear return 0; else look
 // the ID up in the 66-entry table (signed i/6, i%6 -> row/column), walk the
-// entry's +0x18 child chain to its deepest node (retail unrolls 16 levels
-// then delegates the remainder to IdTable_WalkToLast) and return the sum of the
+// entry's +0x18 child chain to its deepest node and return the sum of the
 // +0x1C sibling chain's +0x08 values.
-s32 IdTable_SumValues(cf::CActorParamStatusTable* obj, int index) {
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+s32 cf::CActorParamStatusTable::SumValues(int index) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
     }
 
@@ -120,62 +75,14 @@ s32 IdTable_SumValues(cf::CActorParamStatusTable* obj, int index) {
     if (index >= 0x9E) {
         rec = NULL;
     } else {
-        rec = findRecByIndex(obj, index);
+        rec = findRecByIndex(this, index);
     }
     if (rec == NULL) {
         return 0;
     }
 
-    // Deepest node of the +0x18 child chain.  Retail unrolls 16 levels,
-    // alternating the cursor between `result` and a scratch pointer; each
-    // even level keeps its own copy block at the bottom.
-    CPcKizunaSlotEntry* result;
-    CPcKizunaSlotEntry* t = rec->pField18;
-    if (t == 0) goto KR;
-    result = t->pField18;
-    if (result == 0) goto K2;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K4;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K6;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K8;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K10;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K12;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K14;
-    t = result->pField18;
-    if (t == 0) goto SUM;
-    result = t->pField18;
-    if (result == 0) goto K16;
-    result = IdTable_WalkToLast(result);
-    goto SUM;
-K16: result = t; goto SUM;
-K14: result = t; goto SUM;
-K12: result = t; goto SUM;
-K10: result = t; goto SUM;
-K8: result = t; goto SUM;
-K6: result = t; goto SUM;
-K4: result = t; goto SUM;
-K2: result = t;
-    goto SUM;
-KR: result = rec;
-SUM:
-    // child.
+    // Sum of the +0x1C sibling chain's +0x08 values from the deepest child.
+    CPcKizunaSlotEntry* result = lastOf(rec);
     s32 total = 0;
     do {
         total += result->field08;
@@ -184,38 +91,18 @@ SUM:
     return total;
 }
 
-// us-80261eac - walk the +0x18 linked list to its last node.
-// Retail unrolls 5 levels then tail-calls itself. The nested-if shape with
-// the n3-return kept flat reproduces retail's register rotation (n1=r4,
-// n2=r5, n3=r3, n4=r4, n5=r3) and bottom ret-blocks (MWCC_CASES
-// KizunaEntryFindListHead pattern); the fully-flat or fully-nested forms differ.
-// extern "C" keeps the self tail-call reloc name verbatim (reloc-site
-// gate) - same as KizunaEntryFindListHead in CPcKizunagram.cpp.
-CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p) {
-    CPcKizunaSlotEntry* n1 = p->pField18;
-    if (n1 == 0) return p;
-    CPcKizunaSlotEntry* n2 = n1->pField18;
-    if (n2 != 0) {
-        CPcKizunaSlotEntry* n3 = n2->pField18;
-        if (n3 != 0) {
-            CPcKizunaSlotEntry* n4 = n3->pField18;
-            if (n4 == 0) return n3;
-            CPcKizunaSlotEntry* n5 = n4->pField18;
-            if (n5 != 0) {
-                return IdTable_WalkToLast(n5);
-            }
-            return n4;
-        }
-        return n2;
-    }
-    return n1;
+// us-80261eac - walk the +0x18 linked list to its last node.  Retail
+// self-expands the recursion five levels, then tail-calls itself; the
+// ternary re-reads p->pField18, which gives retail's register rotation.
+CPcKizunaSlotEntry* CPcKizunaSlotEntry::WalkToLast() {
+    return pField18 != 0 ? pField18->WalkToLast() : this;
 }
 
-// us-80261f04 - like IdTable_SumValues but returns the maximum s16
+// us-80261f04 - like SumValues but returns the maximum s16
 // +0x0C value along the deepest child's +0x1C sibling chain (or 0 when the
 // ID is absent).
-s32 IdTable_MaxValueC(cf::CActorParamStatusTable* obj, int index) {
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+s32 cf::CActorParamStatusTable::MaxValueC(int index) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
     }
 
@@ -223,61 +110,14 @@ s32 IdTable_MaxValueC(cf::CActorParamStatusTable* obj, int index) {
     if (index >= 0x9E) {
         rec = NULL;
     } else {
-        rec = findRecByIndex(obj, index);
+        rec = findRecByIndex(this, index);
     }
     if (rec == NULL) {
         return 0;
     }
 
-    // Deepest node of the +0x18 child chain.  Retail unrolls 16 levels,
-    // alternating the cursor between `result` and a scratch pointer; each
-    // even level keeps its own copy block at the bottom.
-    CPcKizunaSlotEntry* result;
-    CPcKizunaSlotEntry* t = rec->pField18;
-    if (t == 0) goto SR;
-    result = t->pField18;
-    if (result == 0) goto S2;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S4;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S6;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S8;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S10;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S12;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S14;
-    t = result->pField18;
-    if (t == 0) goto SMAX;
-    result = t->pField18;
-    if (result == 0) goto S16;
-    result = IdTable_WalkToLast(result);
-    goto SMAX;
-S16: result = t; goto SMAX;
-S14: result = t; goto SMAX;
-S12: result = t; goto SMAX;
-S10: result = t; goto SMAX;
-S8: result = t; goto SMAX;
-S6: result = t; goto SMAX;
-S4: result = t; goto SMAX;
-S2: result = t;
-    goto SMAX;
-SR: result = rec;
-SMAX:
+    // Deepest node of the +0x18 child chain.
+    CPcKizunaSlotEntry* result = lastOf(rec);
     // Max of the +0x1C sibling chain's +0x0C halfwords from the deepest
     // child.
     s32 best = 0;
@@ -291,11 +131,11 @@ SMAX:
     return best;
 }
 
-// us-8026215c - like IdTable_SumValues but returns the maximum f32
+// us-8026215c - like SumValues but returns the maximum f32
 // +0x10 value along the deepest child's +0x1C sibling chain, else the shared
 // sdata2 constant (0.0f).
-f32 IdTable_MaxValue10(cf::CActorParamStatusTable* obj, int index) {
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+f32 cf::CActorParamStatusTable::MaxValue10(int index) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0.0f;
     }
 
@@ -303,61 +143,14 @@ f32 IdTable_MaxValue10(cf::CActorParamStatusTable* obj, int index) {
     if (index >= 0x9E) {
         rec = NULL;
     } else {
-        rec = findRecByIndex(obj, index);
+        rec = findRecByIndex(this, index);
     }
     if (rec == NULL) {
         return 0.0f;
     }
 
-    // Deepest node of the +0x18 child chain.  Retail unrolls 16 levels,
-    // alternating the cursor between `result` and a scratch pointer; each
-    // even level keeps its own copy block at the bottom.
-    CPcKizunaSlotEntry* result;
-    CPcKizunaSlotEntry* t = rec->pField18;
-    if (t == 0) goto MR;
-    result = t->pField18;
-    if (result == 0) goto M2;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M4;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M6;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M8;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M10;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M12;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M14;
-    t = result->pField18;
-    if (t == 0) goto MMAX;
-    result = t->pField18;
-    if (result == 0) goto M16;
-    result = IdTable_WalkToLast(result);
-    goto MMAX;
-M16: result = t; goto MMAX;
-M14: result = t; goto MMAX;
-M12: result = t; goto MMAX;
-M10: result = t; goto MMAX;
-M8: result = t; goto MMAX;
-M6: result = t; goto MMAX;
-M4: result = t; goto MMAX;
-M2: result = t;
-    goto MMAX;
-MR: result = rec;
-MMAX:
+    // Deepest node of the +0x18 child chain.
+    CPcKizunaSlotEntry* result = lastOf(rec);
     // Max of the +0x1C sibling chain's +0x10 floats from the deepest child.
     f32 best = 0.0f;
     CPcKizunaSlotEntry* node = result;
@@ -370,82 +163,40 @@ MMAX:
     return best;
 }
 
-// us-802623b0 - like IdTable_SumValues but stores the sum through the
+// us-802623b0 - like SumValues but stores the sum through the
 // third argument and returns whether the sum is non-zero.
-bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum) {
-    s32 sum = 0;
-    if (obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F))) {
+bool cf::CActorParamStatusTable::GetSum(int index, s32* outSum) {
+    s32 sum = SumValues(index);
+    *outSum = sum;
+    return sum != 0;
+}
+
+// Deepest node again, one inline level further out: the dual and triple
+// accessors below get retail's 21-level unroll (one more five-level pass
+// of the walker) from this extra layer.
+static inline CPcKizunaSlotEntry* deepestOf(CPcKizunaSlotEntry* p) {
+    return lastOf(p);
+}
+
+// us-80262664 - dual accessor.  Stores the +0x08 sum chain total for
+// the ID through outSum, and (only when that sum is non-zero) the +0x10
+// float max through outFloat; returns whether the float max is non-zero.
+bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outFloat) {
+    s32 sum;
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+        sum = 0;
+    } else {
         CPcKizunaSlotEntry* rec;
         if (index >= 0x9E) {
             rec = NULL;
         } else {
-            rec = findRecByIndex(obj, index);
+            rec = findRecByIndex(this, index);
         }
-        if (rec != NULL) {
-            // Deepest node of the +0x18 child chain.  Retail unrolls 10
-            // pointer pairs; odd-level nulls copy at the bottom, even-level
-            // nulls fall straight through, and deep walks delegate to
-            // IdTable_WalkToLast with the odd-level cursor.
-            CPcKizunaSlotEntry* result;
-            CPcKizunaSlotEntry* a = rec->pField18;
-            if (a == 0) goto PR;
-            CPcKizunaSlotEntry* b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P3;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P5;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P7;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P9;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P11;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P13;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P15;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P17;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            a = b->pField18;
-            if (a == 0) goto P19;
-            b = a->pField18;
-            if (b == 0) goto PSUM;
-            result =
-                IdTable_WalkToLast(a);
-            goto PSUM;
-        P19: result = b; goto PSUM;
-        P17: result = b; goto PSUM;
-        P15: result = b; goto PSUM;
-        P13: result = b; goto PSUM;
-        P11: result = b; goto PSUM;
-        P9: result = b; goto PSUM;
-        P7: result = b; goto PSUM;
-        P5: result = b; goto PSUM;
-        P3: result = b;
-            goto PSUM;
-        PR: result = rec;
-        PSUM:
-            // Sum of the +0x1C sibling chain's +0x08 values from the
-            // deepest child.
+        if (rec == NULL) {
             sum = 0;
-            CPcKizunaSlotEntry* node = result;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            sum = 0;
             do {
                 sum += node->field08;
                 node = node->pField1C;
@@ -453,212 +204,33 @@ bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum) {
         }
     }
     *outSum = sum;
-    return sum != 0;
-}
-
-// us-80262664 - dual accessor.  Stores the +0x08 sum chain total for
-// the ID through outSum, and (only when that sum is non-zero) the +0x10
-// float max through outFloat; returns whether the float max is non-zero.
-bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat) {
-    s32 sum;
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        sum = 0;
-        goto SUMSTORE;
-    }
-
-    CPcKizunaSlotEntry* rec;
-    if (index >= 0x9E) {
-        rec = NULL;
-    } else {
-        rec = findRecByIndex(obj, index);
-    }
-    if (rec == NULL) {
-        sum = 0;
-        goto SUMSTORE;
-    }
-
-    // Deepest node of the +0x18 child chain (21 unrolled levels, then
-    // IdTable_WalkToLast).  Odd levels reuse `result` so even-level null paths
-    // need no copy (direct to the sum loop); odd-level nulls (result =
-    // even node) land in bottom blocks, mirroring retail's rotation.
-    CPcKizunaSlotEntry* result;
-    CPcKizunaSlotEntry* n2;
-    CPcKizunaSlotEntry* n4;
-    CPcKizunaSlotEntry* n6;
-    CPcKizunaSlotEntry* n8;
-    CPcKizunaSlotEntry* n10;
-    CPcKizunaSlotEntry* n12;
-    CPcKizunaSlotEntry* n14;
-    CPcKizunaSlotEntry* n16;
-    CPcKizunaSlotEntry* n18;
-    CPcKizunaSlotEntry* n20;
-    result = rec->pField18;
-    if (result == 0) goto D01;
-    n2 = result->pField18;
-    if (n2 == 0) goto DSUM;
-    result = n2->pField18;
-    if (result == 0) goto D03;
-    n4 = result->pField18;
-    if (n4 == 0) goto DSUM;
-    result = n4->pField18;
-    if (result == 0) goto D05;
-    n6 = result->pField18;
-    if (n6 == 0) goto DSUM;
-    result = n6->pField18;
-    if (result == 0) goto D07;
-    n8 = result->pField18;
-    if (n8 == 0) goto DSUM;
-    result = n8->pField18;
-    if (result == 0) goto D09;
-    n10 = result->pField18;
-    if (n10 == 0) goto DSUM;
-    result = n10->pField18;
-    if (result == 0) goto D11;
-    n12 = result->pField18;
-    if (n12 == 0) goto DSUM;
-    result = n12->pField18;
-    if (result == 0) goto D13;
-    n14 = result->pField18;
-    if (n14 == 0) goto DSUM;
-    result = n14->pField18;
-    if (result == 0) goto D15;
-    n16 = result->pField18;
-    if (n16 == 0) goto DSUM;
-    result = n16->pField18;
-    if (result == 0) goto D17;
-    n18 = result->pField18;
-    if (n18 == 0) goto DSUM;
-    result = n18->pField18;
-    if (result == 0) goto D19;
-    n20 = result->pField18;
-    if (n20 == 0) goto DSUM;
-    result = n20->pField18;
-    if (result == 0) goto D21;
-    result = IdTable_WalkToLast(result);
-    goto DSUM;
-D21: result = n20; goto DSUM;
-D19: result = n18; goto DSUM;
-D17: result = n16; goto DSUM;
-D15: result = n14; goto DSUM;
-D13: result = n12; goto DSUM;
-D11: result = n10; goto DSUM;
-D09: result = n8; goto DSUM;
-D07: result = n6; goto DSUM;
-D05: result = n4; goto DSUM;
-D03: result = n2; goto DSUM;
-D01: result = rec; goto DSUM;
-DSUM:
-    // Sum of the +0x1C sibling chain's +0x08 values from the deepest child.
-    sum = 0;
-    CPcKizunaSlotEntry* node = result;
-    do {
-        sum += node->field08;
-        node = node->pField1C;
-    } while (node != NULL);
-
-SUMSTORE:
-    *outSum = sum;
     if (sum == 0) {
         return false;
     }
 
-    // Second pass: +0x10 float max, stored through outFloat.
     f32 best;
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         best = 0.0f;
-        goto FSTORE;
-    }
-
-    CPcKizunaSlotEntry* recF;
-    if (index >= 0x9E) {
-        recF = NULL;
     } else {
-        recF = findRecByIndex(obj, index);
-    }
-    if (recF == NULL) {
-        best = 0.0f;
-        goto FSTORE;
-    }
-
-    // Deepest node of the +0x18 child chain; same shape as above.
-    CPcKizunaSlotEntry* resultF;
-    CPcKizunaSlotEntry* f2;
-    CPcKizunaSlotEntry* f4;
-    CPcKizunaSlotEntry* f6;
-    CPcKizunaSlotEntry* f8;
-    CPcKizunaSlotEntry* f10;
-    CPcKizunaSlotEntry* f12;
-    CPcKizunaSlotEntry* f14;
-    CPcKizunaSlotEntry* f16;
-    CPcKizunaSlotEntry* f18;
-    CPcKizunaSlotEntry* f20;
-    resultF = recF->pField18;
-    if (resultF == 0) goto E01;
-    f2 = resultF->pField18;
-    if (f2 == 0) goto EMAX;
-    resultF = f2->pField18;
-    if (resultF == 0) goto E03;
-    f4 = resultF->pField18;
-    if (f4 == 0) goto EMAX;
-    resultF = f4->pField18;
-    if (resultF == 0) goto E05;
-    f6 = resultF->pField18;
-    if (f6 == 0) goto EMAX;
-    resultF = f6->pField18;
-    if (resultF == 0) goto E07;
-    f8 = resultF->pField18;
-    if (f8 == 0) goto EMAX;
-    resultF = f8->pField18;
-    if (resultF == 0) goto E09;
-    f10 = resultF->pField18;
-    if (f10 == 0) goto EMAX;
-    resultF = f10->pField18;
-    if (resultF == 0) goto E11;
-    f12 = resultF->pField18;
-    if (f12 == 0) goto EMAX;
-    resultF = f12->pField18;
-    if (resultF == 0) goto E13;
-    f14 = resultF->pField18;
-    if (f14 == 0) goto EMAX;
-    resultF = f14->pField18;
-    if (resultF == 0) goto E15;
-    f16 = resultF->pField18;
-    if (f16 == 0) goto EMAX;
-    resultF = f16->pField18;
-    if (resultF == 0) goto E17;
-    f18 = resultF->pField18;
-    if (f18 == 0) goto EMAX;
-    resultF = f18->pField18;
-    if (resultF == 0) goto E19;
-    f20 = resultF->pField18;
-    if (f20 == 0) goto EMAX;
-    resultF = f20->pField18;
-    if (resultF == 0) goto E21;
-    resultF = IdTable_WalkToLast(resultF);
-    goto EMAX;
-E21: resultF = f20; goto EMAX;
-E19: resultF = f18; goto EMAX;
-E17: resultF = f16; goto EMAX;
-E15: resultF = f14; goto EMAX;
-E13: resultF = f12; goto EMAX;
-E11: resultF = f10; goto EMAX;
-E09: resultF = f8; goto EMAX;
-E07: resultF = f6; goto EMAX;
-E05: resultF = f4; goto EMAX;
-E03: resultF = f2; goto EMAX;
-E01: resultF = recF; goto EMAX;
-EMAX:
-    // Max of the +0x1C sibling chain's +0x10 floats from the deepest child.
-    best = 0.0f;
-    CPcKizunaSlotEntry* nodeF = resultF;
-    do {
-        if (best < nodeF->field10) {
-            best = nodeF->field10;
+        CPcKizunaSlotEntry* rec;
+        if (index >= 0x9E) {
+            rec = NULL;
+        } else {
+            rec = findRecByIndex(this, index);
         }
-        nodeF = nodeF->pField1C;
-    } while (nodeF != NULL);
-
-FSTORE:
+        if (rec == NULL) {
+            best = 0.0f;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            best = 0.0f;
+            do {
+                if (best < node->field10) {
+                    best = node->field10;
+                }
+                node = node->pField1C;
+            } while (node != NULL);
+        }
+    }
     *outFloat = best;
     return best;
 }
@@ -666,69 +238,22 @@ FSTORE:
 // us-80262bb8 - dual accessor.
 // the ID through out1, and (only when that sum is non-zero) the +0x0C
 // halfword max through out2; returns whether the second total is non-zero.
-bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax) {
-    s32 sum = 0;
-    if (obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F))) {
+bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) {
+    s32 sum;
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+        sum = 0;
+    } else {
         CPcKizunaSlotEntry* rec;
         if (index >= 0x9E) {
             rec = NULL;
         } else {
-            rec = findRecByIndex(obj, index);
+            rec = findRecByIndex(this, index);
         }
-        if (rec != NULL) {
-            // Deepest node of the +0x18 child chain.  Retail unrolls 8
-            // pointer pairs; odd-level nulls copy at the bottom, even-level
-            // nulls fall straight through.
-            CPcKizunaSlotEntry* result;
-            CPcKizunaSlotEntry* a = rec->pField18;
-            if (a == 0) goto AR;
-            CPcKizunaSlotEntry* b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A3;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A5;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A7;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A9;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A11;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A13;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            a = b->pField18;
-            if (a == 0) goto A15;
-            b = a->pField18;
-            if (b == 0) goto ASUM;
-            result =
-                IdTable_WalkToLast(a);
-            goto ASUM;
-        A15: result = b; goto ASUM;
-        A13: result = b; goto ASUM;
-        A11: result = b; goto ASUM;
-        A9: result = b; goto ASUM;
-        A7: result = b; goto ASUM;
-        A5: result = b; goto ASUM;
-        A3: result = b;
-            goto ASUM;
-        AR: result = rec;
-        ASUM:
-            // Sum of the +0x1C sibling chain's +0x08 values from the
-            // deepest child.
+        if (rec == NULL) {
             sum = 0;
-            CPcKizunaSlotEntry* node = result;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            sum = 0;
             do {
                 sum += node->field08;
                 node = node->pField1C;
@@ -740,85 +265,25 @@ bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, 
         return false;
     }
 
-    // Second pass: +0x0C halfword max, stored through outMax.
-    s32 max = 0;
-    if (obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F))) {
+    s32 max;
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+        max = 0;
+    } else {
         CPcKizunaSlotEntry* rec;
         if (index >= 0x9E) {
             rec = NULL;
         } else {
-            rec = findRecByIndex(obj, index);
+            rec = findRecByIndex(this, index);
         }
-        if (rec != NULL) {
-            // Deepest node of the +0x18 child chain; 10 pointer pairs, same
-            // shape as the sum pass above.
-            CPcKizunaSlotEntry* result;
-            CPcKizunaSlotEntry* a = rec->pField18;
-            if (a == 0) goto BR;
-            CPcKizunaSlotEntry* b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B3;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B5;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B7;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B9;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B11;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B13;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B15;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B17;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B19;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            a = b->pField18;
-            if (a == 0) goto B21;
-            b = a->pField18;
-            if (b == 0) goto BMAX;
-            result =
-                IdTable_WalkToLast(a);
-            goto BMAX;
-        B21: result = b; goto BMAX;
-        B19: result = b; goto BMAX;
-        B17: result = b; goto BMAX;
-        B15: result = b; goto BMAX;
-        B13: result = b; goto BMAX;
-        B11: result = b; goto BMAX;
-        B9: result = b; goto BMAX;
-        B7: result = b; goto BMAX;
-        B5: result = b; goto BMAX;
-        B3: result = b;
-            goto BMAX;
-        BR: result = rec;
-        BMAX:
-            // Max of the +0x1C sibling chain's +0x0C halfwords.
+        if (rec == NULL) {
             max = 0;
-            CPcKizunaSlotEntry* node = result;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            max = 0;
             do {
-                if (max < node->field0C) {
-                    max = node->field0C;
+                int v = node->field0C;
+                if (max < v) {
+                    max = v;
                 }
                 node = node->pField1C;
             } while (node != NULL);
@@ -832,330 +297,106 @@ bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, 
 // for the ID through outSum, then (when non-zero) the +0x0C halfword max
 // through outMax, then (when non-zero) the +0x10 float max through outFloat;
 // returns whether the float max is non-zero.
-bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
-                   f32* outFloat) {
+bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* outMax,
+                                                 f32* outFloat) {
     s32 sum;
-    s32 max;
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         sum = 0;
-        goto SUMSTORE;
-    }
-
-    CPcKizunaSlotEntry* rec;
-    if (index >= 0x9E) {
-        rec = NULL;
     } else {
-        rec = findRecByIndex(obj, index);
+        CPcKizunaSlotEntry* rec;
+        if (index >= 0x9E) {
+            rec = NULL;
+        } else {
+            rec = findRecByIndex(this, index);
+        }
+        if (rec == NULL) {
+            sum = 0;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            sum = 0;
+            do {
+                sum += node->field08;
+                node = node->pField1C;
+            } while (node != NULL);
+        }
     }
-    if (rec == NULL) {
-        sum = 0;
-        goto SUMSTORE;
-    }
-
-    // Deepest node of the +0x18 child chain (21 unrolled levels, then
-    // IdTable_WalkToLast).  Odd levels reuse `result` so even-level null paths
-    // need no copy (direct to the sum loop); odd-level nulls (result =
-    // even node) land in bottom blocks, mirroring retail's rotation.
-    CPcKizunaSlotEntry* result;
-    CPcKizunaSlotEntry* s2;
-    CPcKizunaSlotEntry* s4;
-    CPcKizunaSlotEntry* s6;
-    CPcKizunaSlotEntry* s8;
-    CPcKizunaSlotEntry* s10;
-    CPcKizunaSlotEntry* s12;
-    CPcKizunaSlotEntry* s14;
-    CPcKizunaSlotEntry* s16;
-    CPcKizunaSlotEntry* s18;
-    CPcKizunaSlotEntry* s20;
-    result = rec->pField18;
-    if (result == 0) goto SS01;
-    s2 = result->pField18;
-    if (s2 == 0) goto SSUM;
-    result = s2->pField18;
-    if (result == 0) goto SS03;
-    s4 = result->pField18;
-    if (s4 == 0) goto SSUM;
-    result = s4->pField18;
-    if (result == 0) goto SS05;
-    s6 = result->pField18;
-    if (s6 == 0) goto SSUM;
-    result = s6->pField18;
-    if (result == 0) goto SS07;
-    s8 = result->pField18;
-    if (s8 == 0) goto SSUM;
-    result = s8->pField18;
-    if (result == 0) goto SS09;
-    s10 = result->pField18;
-    if (s10 == 0) goto SSUM;
-    result = s10->pField18;
-    if (result == 0) goto SS11;
-    s12 = result->pField18;
-    if (s12 == 0) goto SSUM;
-    result = s12->pField18;
-    if (result == 0) goto SS13;
-    s14 = result->pField18;
-    if (s14 == 0) goto SSUM;
-    result = s14->pField18;
-    if (result == 0) goto SS15;
-    s16 = result->pField18;
-    if (s16 == 0) goto SSUM;
-    result = s16->pField18;
-    if (result == 0) goto SS17;
-    s18 = result->pField18;
-    if (s18 == 0) goto SSUM;
-    result = s18->pField18;
-    if (result == 0) goto SS19;
-    s20 = result->pField18;
-    if (s20 == 0) goto SSUM;
-    result = s20->pField18;
-    if (result == 0) goto SS21;
-    result = IdTable_WalkToLast(result);
-    goto SSUM;
-SS21: result = s20; goto SSUM;
-SS19: result = s18; goto SSUM;
-SS17: result = s16; goto SSUM;
-SS15: result = s14; goto SSUM;
-SS13: result = s12; goto SSUM;
-SS11: result = s10; goto SSUM;
-SS09: result = s8; goto SSUM;
-SS07: result = s6; goto SSUM;
-SS05: result = s4; goto SSUM;
-SS03: result = s2; goto SSUM;
-SS01: result = rec; goto SSUM;
-SSUM:
-    // Sum of the +0x1C sibling chain's +0x08 values from the deepest child.
-    sum = 0;
-    CPcKizunaSlotEntry* node = result;
-    do {
-        sum += node->field08;
-        node = node->pField1C;
-    } while (node != NULL);
-
-SUMSTORE:
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
 
-    // Second pass: +0x0C halfword max, stored through outMax.
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+    s32 max;
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         max = 0;
-        goto MAXSTORE;
-    }
-
-    CPcKizunaSlotEntry* recM;
-    if (index >= 0x9E) {
-        recM = NULL;
     } else {
-        recM = findRecByIndex(obj, index);
-    }
-    if (recM == NULL) {
-        max = 0;
-        goto MAXSTORE;
-    }
-
-    // Deepest node of the +0x18 child chain; same shape as above.
-    CPcKizunaSlotEntry* resultM;
-    CPcKizunaSlotEntry* m2;
-    CPcKizunaSlotEntry* m4;
-    CPcKizunaSlotEntry* m6;
-    CPcKizunaSlotEntry* m8;
-    CPcKizunaSlotEntry* m10;
-    CPcKizunaSlotEntry* m12;
-    CPcKizunaSlotEntry* m14;
-    CPcKizunaSlotEntry* m16;
-    CPcKizunaSlotEntry* m18;
-    CPcKizunaSlotEntry* m20;
-    resultM = recM->pField18;
-    if (resultM == 0) goto MM01;
-    m2 = resultM->pField18;
-    if (m2 == 0) goto MMAX;
-    resultM = m2->pField18;
-    if (resultM == 0) goto MM03;
-    m4 = resultM->pField18;
-    if (m4 == 0) goto MMAX;
-    resultM = m4->pField18;
-    if (resultM == 0) goto MM05;
-    m6 = resultM->pField18;
-    if (m6 == 0) goto MMAX;
-    resultM = m6->pField18;
-    if (resultM == 0) goto MM07;
-    m8 = resultM->pField18;
-    if (m8 == 0) goto MMAX;
-    resultM = m8->pField18;
-    if (resultM == 0) goto MM09;
-    m10 = resultM->pField18;
-    if (m10 == 0) goto MMAX;
-    resultM = m10->pField18;
-    if (resultM == 0) goto MM11;
-    m12 = resultM->pField18;
-    if (m12 == 0) goto MMAX;
-    resultM = m12->pField18;
-    if (resultM == 0) goto MM13;
-    m14 = resultM->pField18;
-    if (m14 == 0) goto MMAX;
-    resultM = m14->pField18;
-    if (resultM == 0) goto MM15;
-    m16 = resultM->pField18;
-    if (m16 == 0) goto MMAX;
-    resultM = m16->pField18;
-    if (resultM == 0) goto MM17;
-    m18 = resultM->pField18;
-    if (m18 == 0) goto MMAX;
-    resultM = m18->pField18;
-    if (resultM == 0) goto MM19;
-    m20 = resultM->pField18;
-    if (m20 == 0) goto MMAX;
-    resultM = m20->pField18;
-    if (resultM == 0) goto MM21;
-    resultM = IdTable_WalkToLast(resultM);
-    goto MMAX;
-MM21: resultM = m20; goto MMAX;
-MM19: resultM = m18; goto MMAX;
-MM17: resultM = m16; goto MMAX;
-MM15: resultM = m14; goto MMAX;
-MM13: resultM = m12; goto MMAX;
-MM11: resultM = m10; goto MMAX;
-MM09: resultM = m8; goto MMAX;
-MM07: resultM = m6; goto MMAX;
-MM05: resultM = m4; goto MMAX;
-MM03: resultM = m2; goto MMAX;
-MM01: resultM = recM; goto MMAX;
-MMAX:
-    // Max of the +0x1C sibling chain's +0x0C halfwords.
-    max = 0;
-    CPcKizunaSlotEntry* nodeM = resultM;
-    do {
-        int v = nodeM->field0C;
-        if (max < v) {
-            max = v;
+        CPcKizunaSlotEntry* rec;
+        if (index >= 0x9E) {
+            rec = NULL;
+        } else {
+            rec = findRecByIndex(this, index);
         }
-        nodeM = nodeM->pField1C;
-    } while (nodeM != NULL);
-
-MAXSTORE:
+        if (rec == NULL) {
+            max = 0;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            max = 0;
+            do {
+                int v = node->field0C;
+                if (max < v) {
+                    max = v;
+                }
+                node = node->pField1C;
+            } while (node != NULL);
+        }
+    }
     *outMax = max;
     if (max == 0) {
         return false;
     }
 
-    // Third pass: +0x10 float max, stored through outFloat.
     f32 best;
-    if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         best = 0.0f;
-        goto FSTORE;
-    }
-
-    CPcKizunaSlotEntry* recF;
-    if (index >= 0x9E) {
-        recF = NULL;
     } else {
-        recF = findRecByIndex(obj, index);
-    }
-    if (recF == NULL) {
-        best = 0.0f;
-        goto FSTORE;
-    }
-
-    // Deepest node of the +0x18 child chain; same shape as above.
-    CPcKizunaSlotEntry* resultF;
-    CPcKizunaSlotEntry* g2;
-    CPcKizunaSlotEntry* g4;
-    CPcKizunaSlotEntry* g6;
-    CPcKizunaSlotEntry* g8;
-    CPcKizunaSlotEntry* g10;
-    CPcKizunaSlotEntry* g12;
-    CPcKizunaSlotEntry* g14;
-    CPcKizunaSlotEntry* g16;
-    CPcKizunaSlotEntry* g18;
-    CPcKizunaSlotEntry* g20;
-    resultF = recF->pField18;
-    if (resultF == 0) goto GG01;
-    g2 = resultF->pField18;
-    if (g2 == 0) goto GMAX;
-    resultF = g2->pField18;
-    if (resultF == 0) goto GG03;
-    g4 = resultF->pField18;
-    if (g4 == 0) goto GMAX;
-    resultF = g4->pField18;
-    if (resultF == 0) goto GG05;
-    g6 = resultF->pField18;
-    if (g6 == 0) goto GMAX;
-    resultF = g6->pField18;
-    if (resultF == 0) goto GG07;
-    g8 = resultF->pField18;
-    if (g8 == 0) goto GMAX;
-    resultF = g8->pField18;
-    if (resultF == 0) goto GG09;
-    g10 = resultF->pField18;
-    if (g10 == 0) goto GMAX;
-    resultF = g10->pField18;
-    if (resultF == 0) goto GG11;
-    g12 = resultF->pField18;
-    if (g12 == 0) goto GMAX;
-    resultF = g12->pField18;
-    if (resultF == 0) goto GG13;
-    g14 = resultF->pField18;
-    if (g14 == 0) goto GMAX;
-    resultF = g14->pField18;
-    if (resultF == 0) goto GG15;
-    g16 = resultF->pField18;
-    if (g16 == 0) goto GMAX;
-    resultF = g16->pField18;
-    if (resultF == 0) goto GG17;
-    g18 = resultF->pField18;
-    if (g18 == 0) goto GMAX;
-    resultF = g18->pField18;
-    if (resultF == 0) goto GG19;
-    g20 = resultF->pField18;
-    if (g20 == 0) goto GMAX;
-    resultF = g20->pField18;
-    if (resultF == 0) goto GG21;
-    resultF = IdTable_WalkToLast(resultF);
-    goto GMAX;
-GG21: resultF = g20; goto GMAX;
-GG19: resultF = g18; goto GMAX;
-GG17: resultF = g16; goto GMAX;
-GG15: resultF = g14; goto GMAX;
-GG13: resultF = g12; goto GMAX;
-GG11: resultF = g10; goto GMAX;
-GG09: resultF = g8; goto GMAX;
-GG07: resultF = g6; goto GMAX;
-GG05: resultF = g4; goto GMAX;
-GG03: resultF = g2; goto GMAX;
-GG01: resultF = recF; goto GMAX;
-GMAX:
-    // Max of the +0x1C sibling chain's +0x10 floats from the deepest child.
-    best = 0.0f;
-    CPcKizunaSlotEntry* nodeF = resultF;
-    do {
-        if (best < nodeF->field10) {
-            best = nodeF->field10;
+        CPcKizunaSlotEntry* rec;
+        if (index >= 0x9E) {
+            rec = NULL;
+        } else {
+            rec = findRecByIndex(this, index);
         }
-        nodeF = nodeF->pField1C;
-    } while (nodeF != NULL);
-
-FSTORE:
+        if (rec == NULL) {
+            best = 0.0f;
+        } else {
+            CPcKizunaSlotEntry* node = deepestOf(rec);
+            best = 0.0f;
+            do {
+                if (best < node->field10) {
+                    best = node->field10;
+                }
+                node = node->pField1C;
+            } while (node != NULL);
+        }
+    }
     *outFloat = best;
     return best;
 }
 
 // us-802638d8 - test bit (index & 0x1F) of bitmap word (index >> 5)
 // at +0x870. Returns 0/1.
-int Counter_TestBit(cf::CActorParamStatusTable* obj, u32 index) {
-    return (obj->idBits[index >> 5] & (1 << (index & 0x1F))) != 0;
+int cf::CActorParamStatusTable::TestBit(u32 index) {
+    return (idBits[index >> 5] & (1 << (index & 0x1F))) != 0;
 }
 
 // us-80263904 - gated counter add: when the script flag at slot
 // 0x3356 is set, add value to mValues888[index], clamped to [0, 999999].
-void Counter_AddClamped(cf::CActorParamStatusTable* obj, int index, int value) {
+void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
     // Materializing the negation reproduces retail's cntlzw/srwi idiom.
     s32 gated = !CtrlRemote_TouchBitByArg(0x3356);
     if (gated) {
         return;
     }
     {
-        s32* pValue = &obj->data888[index];
+        s32* pValue = &data888[index];
         *pValue += value;
         if (*pValue < 0) {
             *pValue = 0;
@@ -1166,8 +407,8 @@ void Counter_AddClamped(cf::CActorParamStatusTable* obj, int index, int value) {
 }
 
 // us-80263990 - set mValues888[index] to value, clamped to [0, 999999].
-void Counter_SetClamped(cf::CActorParamStatusTable* obj, int index, int value) {
-    s32* pValue = &obj->data888[index];
+void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
+    s32* pValue = &data888[index];
     *pValue = value;
     if (value < 0) {
         *pValue = 0;
@@ -1177,50 +418,40 @@ void Counter_SetClamped(cf::CActorParamStatusTable* obj, int index, int value) {
 }
 
 // us-802639c8 - add delta to the +0x884 counter, clamped to [0, 999].
-void Counter884_AddClamped(cf::CActorParamStatusTable* obj, int delta) {
-    s32 value = obj->field_0x884 + delta;
-    obj->field_0x884 = value;
+void cf::CActorParamStatusTable::AddCounter884(int delta) {
+    s32 value = field_0x884 + delta;
+    field_0x884 = value;
     if (value < 0) {
-        obj->field_0x884 = 0;
+        field_0x884 = 0;
     } else if (value > 0x3e7) {
-        obj->field_0x884 = 0x3e7;
+        field_0x884 = 0x3e7;
     }
 }
 
-void Counter884_SetClamped(u8* obj, int value) {
-    int* field = (int*)(obj + 0x884);
-    *field = value;
-    if (value < 0) *field = 0;
-    else if (value > 0x3e7) *field = 0x3e7;
+// us-802639f8 - set the +0x884 counter, clamped to [0, 999].
+void cf::CActorParamStatusTable::SetCounter884(int value) {
+    field_0x884 = value;
+    if (value < 0) {
+        field_0x884 = 0;
+    } else if (value > 0x3e7) {
+        field_0x884 = 0x3e7;
+    }
 }
 
 // us-80263a24 - deep-copy the coop object from src to dst, rebasing
 // the internal self-relative pointers by the instance delta.
-extern "C" void IdTable_DeepCopy(CUnkCopyObj8025FB10* dst, CUnkCopyObj8025FB10* src) {
-    dst->mBulk = src->mBulk;
-    s32 delta = (u8*)dst - (u8*)src;
-    dst->mField86C = src->mField86C;
-    dst->mField870 = src->mField870;
-    dst->mField874 = src->mField874;
-    dst->mField878 = src->mField878;
-    dst->mField87C = src->mField87C;
-    dst->mField880 = src->mField880;
-    dst->mField884 = src->mField884;
-    dst->mField888 = src->mField888;
-    dst->mField88C = src->mField88C;
-    dst->mField890 = src->mField890;
-    dst->mField894 = src->mField894;
-    dst->mField898 = src->mField898;
-    dst->mField89C = src->mField89C;
-    for (int r = 0; r < 11; r++) {
-        CUnkCopyEntry8025FB10* e = dst->mBulk.mRows[r].mEntries;
-        for (int i = 0; i < 2; i++, e++) {
-            if (e->mPtr18 != 0) e->mPtr18 += delta;
-            if (e->mPtr1C != 0) e->mPtr1C += delta;
-            if (e->mPtr38 != 0) e->mPtr38 += delta;
-            if (e->mPtr3C != 0) e->mPtr3C += delta;
-            if (e->mPtr58 != 0) e->mPtr58 += delta;
-            if (e->mPtr5C != 0) e->mPtr5C += delta;
+void cf::CActorParamStatusTable::DeepCopy(const CActorParamStatusTable* src) {
+    *this = *src;
+    s32 delta = (u8*)this - (u8*)src;
+    for (int i = 0; i < 11; i++) {
+        for (int j = 0; j < 6; j++) {
+            CPcKizunaSlotEntry* e = &slots[i].entries[j];
+            if (e->pField18 != 0) {
+                e->pField18 = (CPcKizunaSlotEntry*)(delta + (s32)e->pField18);
+            }
+            if (e->pField1C != 0) {
+                e->pField1C = (CPcKizunaSlotEntry*)(delta + (s32)e->pField1C);
+            }
         }
     }
 }

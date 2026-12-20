@@ -327,7 +327,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(u32 index, s32 value) {
         if (index == 5 && field_00 == 1) {
             u32 newSlot = reinterpret_cast<cf::CtrlObjectParamItemWord*>(item)->word0 >> 20;
             const char* strBase = lbl_eu_804FBCB0;
-            void* bdat = ::cf::CfBdat::spItmWpnListFileData;
+            BdatFileData* bdat = ::cf::CfBdat::spItmWpnListFileData;
             u32 col1 = getBdatStringColumnValue(bdat, &strBase[0x58], oldSlot);
             u32 col2 = getBdatStringColumnValue(bdat, &strBase[0x58], newSlot);
             if ((u8)col1 != (u8)col2) {
@@ -1604,10 +1604,10 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
 // Arts rank/level helper: gate on the party-member frame count (type 3 /
 // state 0x1D), forward the change to the actor (slot 0x1F4) when present,
 // else apply it to the embedded CActorParam (slots 0x1DC/0x1FC) and the
-// arts-set helper Counter_AddClamped. The loop then levels the arts (slot 0xFC
+// arts-set helper CActorParamStatusTable::AddRowSp. The loop then levels the arts (slot 0xFC
 // count vs the 0x263 column), refreshes the D4/D6 display fields from the
 // item impl labels when the E6 bit-2 flag is set, and gates the
-// arts-change write (Counter884_AddClamped) on party membership.
+// arts-change write (CActorParamStatusTable::AddCounter884) on party membership.
 void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
@@ -1619,7 +1619,7 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     }
     mParam.CActorParam_addSpentCurrency(value);
     mParam.CActorParam_addSecondCurrency(a);
-    Counter_AddClamped(&mStatusTable, mStatusTable.field_0x89C, b);
+    mStatusTable.AddRowSp(mStatusTable.field_0x89C, b);
     // Local declaration order mirrors the retail register pool fill.
     const char* strBase = lbl_eu_804FBCB0;
     f32 scaleA = 1.4f;
@@ -1680,10 +1680,10 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
                 if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {
                     // skip
                 } else {
-                    Counter884_AddClamped(&mStatusTable, 1);
+                    mStatusTable.AddCounter884(1);
                 }
             } else {
-                Counter884_AddClamped(&mStatusTable, 1);
+                mStatusTable.AddCounter884(1);
             }
         }
         mParam.CActorParam_setSpentCurrency(-deficit);
@@ -1762,8 +1762,8 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     int levelB = levelA;
     cf::CActorParamStatusTable* lookup =
         &spCtrlObjectParamWork->entries[paramObj->field_00].mStatusTable;
-    if (Counter_TestBit(lookup, 0x8B)) levelA = 100;
-    if (Counter_TestBit(lookup, 0x8E)) levelB = 100;
+    if (lookup->TestBit(0x8B)) levelA = 100;
+    if (lookup->TestBit(0x8E)) levelB = 100;
     *v1 = *v1 * levelA / 100;
     *v2 = *v2 * levelB / 100;
     rank = 10;
@@ -1790,18 +1790,18 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
         *outA = 125;
         *outB += 25;
     }
-    if (Counter_TestBit(lookup, 0x86)) {
-        *outA += IdTable_SumValues(lookup, 0x86);
+    if (lookup->TestBit(0x86)) {
+        *outA += lookup->SumValues(0x86);
     }
-    if (Counter_TestBit(lookup, 0x8D)) {
-        *outB += IdTable_SumValues(lookup, 0x8D);
+    if (lookup->TestBit(0x8D)) {
+        *outB += lookup->SumValues(0x8D);
     }
     u32 gameState = cf::CfGameManager::getCurrentSlotIndex();
-    if (Counter_TestBit(lookup, 0x87) && gameState != 4) {
-        *outA += IdTable_SumValues(lookup, 0x87);
+    if (lookup->TestBit(0x87) && gameState != 4) {
+        *outA += lookup->SumValues(0x87);
     }
-    if (Counter_TestBit(lookup, 0x88) && gameState == 4) {
-        *outA += IdTable_SumValues(lookup, 0x88);
+    if (lookup->TestBit(0x88) && gameState == 4) {
+        *outA += lookup->SumValues(0x88);
     }
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).
@@ -1929,7 +1929,7 @@ void cf::CtrlObjectParamEntry::bumpArtsCounter(int arg4) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    Counter884_AddClamped(&mStatusTable, arg4);
+    mStatusTable.AddCounter884(arg4);
 }
 
 // -- CtrlObjectParam_WriteArtsCounter (us-800a334c) -------------------------------------------
@@ -1945,7 +1945,7 @@ void cf::CtrlObjectParamEntry::writeArtsCounter(u16 arg2) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    Counter884_SetClamped(reinterpret_cast<u8*>(&mStatusTable), arg2);
+    mStatusTable.SetCounter884(arg2);
 }
 
 u32 cf::CActorParam::CActorParam_getSpentCurrency() {
@@ -1969,7 +1969,7 @@ void cf::CActorParam::CActorParam_setSpentCurrency(u32 val) {
 // Arts-set re-apply: walk the 11 x 0xC4 arts groups at +0x3534. For the
 // group matching the selected row (field_3DD0), claim the first empty slot
 // whose bdat cost (byte*100) fits the row's level cap at +0x3DBC: pay it via
-// Counter_AddClamped, fill the slot (KizunagramStoreTotalEntry), re-run this pass recursively,
+// CActorParamStatusTable::AddRowSp, fill the slot (KizunagramStoreTotalEntry), re-run this pass recursively,
 // and reload the cap from the (possibly moved) selected row. Non-empty slots
 // with a zero flag are re-armed via KizunagramStoreChartEntry. Afterwards rebuild the
 // arts set when any group is dirty or a claim happened, mirror it into the
@@ -2001,8 +2001,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                     colv.w = getBdatStringColumnValue(table, &strBase[0x26D], idx);
                     int cost = (int)*(const u8*)&colv * 100;
                     if (cost <= cap) {
-                        Counter_AddClamped(&mStatusTable,
-                                      mStatusTable.field_0x89C, -cost);
+                        mStatusTable.AddRowSp(mStatusTable.field_0x89C, -cost);
                         KizunagramStoreTotalEntry(&mStatusTable,
                                       row, s + 1, (u32)idx);
                         reapplyArtsSet();
@@ -2023,15 +2022,17 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     if (mStatusTable.slots[mStatusTable.field_0x89C].entries[0].field04 != 0 || learned != 0) {
         KizunagramRebuildSlotList(&mStatusTable);
     }
+    // Characters 3 and 8 share one chart: mirror it into the other's entry
+    // and restamp that copy's character row key.
     if (field_00 == 3) {
-        u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork) + 0x265C4;
-        IdTable_DeepCopy(p, &mStatusTable);
-        *reinterpret_cast<u32*>(p + 0x6E30) = 8;
+        CActorParamStatusTable* other = &spCtrlObjectParamWork->entries[8].mStatusTable;
+        other->DeepCopy(&mStatusTable);
+        other->field_0x86C = 8;
     }
     if (field_00 == 8) {
-        u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork) + 0x130A0;
-        IdTable_DeepCopy(p, &mStatusTable);
-        *reinterpret_cast<u32*>(p + 0x390C) = 3;
+        CActorParamStatusTable* other = &spCtrlObjectParamWork->entries[3].mStatusTable;
+        other->DeepCopy(&mStatusTable);
+        other->field_0x86C = 3;
     }
     SysWinLog_SweepSlotPressure();
     return learned;

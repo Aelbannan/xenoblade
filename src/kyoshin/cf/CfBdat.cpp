@@ -57,7 +57,7 @@ void cf::CfBdat::loadBdatFileTable() {
     spFldValPopListFileData = static_cast<BdatFileData*>(getFP("FLD_valpoplist"));
     spFldDmObjListFileData = static_cast<BdatFileData*>(getFP("FLD_dmobjlist"));
     spItmItemListFileData = static_cast<BdatFileData*>(getFP("ITM_itemlist"));
-    spItmWpnListFileData = getFP("ITM_wpnlist");
+    spItmWpnListFileData = static_cast<BdatFileData*>(getFP("ITM_wpnlist"));
     spItmEquipListFileData = static_cast<BdatFileData*>(getFP("ITM_equiplist"));
     spItmCrystalListFileData = static_cast<BdatFileData*>(getFP("ITM_crystallist"));
     spItmDropCrystalListFileData = static_cast<BdatFileData*>(getFP("ITM_dropcrystallist"));
@@ -208,7 +208,7 @@ BdatFileData* cf::CfBdat::spFldPointListFileData;
 BdatFileData* cf::CfBdat::spFldTboxListFileData;
 BdatFileData* cf::CfBdat::spItmItemListFileData;
 BdatFileData* cf::CfBdat::spItmNullListFileData;
-void* cf::CfBdat::spItmWpnListFileData;
+BdatFileData* cf::CfBdat::spItmWpnListFileData;
 BdatFileData* cf::CfBdat::spItmEquipListFileData;
 BdatFileData* cf::CfBdat::spItmCrystalListFileData;
 BdatFileData* cf::CfBdat::spItmDropCrystalListFileData;
@@ -370,7 +370,7 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
 u32 bdatResByIndex(int row) {
     u32 result = 0;
     if (row != 0) {
-        void* table = ::cf::CfBdat::spItmWpnListFileData;
+        BdatFileData* table = ::cf::CfBdat::spItmWpnListFileData;
         int base = Bdat_GetRowBase_B41C(table);
         if (row < (int)(base + Bdat_GetMaxRow_B1EC(table))) {
             result = Tok_ParseFile((const char*)getBdatStringColumnValue(table, "resource", row));
@@ -390,7 +390,7 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     CItem_resolveFamilyBdat(itemId, &category, &index);
     if (category == 2) {
         return Tok_ParseFile((const char*)getBdatStringColumnValue(
-            static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData), "resource", (s32)index));
+            ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index));
     }
     u32 slot = 0;
     if (category == 4) {
@@ -437,7 +437,7 @@ const char* bdatGetItemName(u16 index) {
     BdatFileData* tables[14] = {
         NULL,
         ::cf::CfBdat::spItmNullListFileData,
-        static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData),
+        ::cf::CfBdat::spItmWpnListFileData,
         ::cf::CfBdat::spBtlSkillListFileData,
         ::cf::CfBdat::spItmEquipListFileData,
         ::cf::CfBdat::spItmEquipListFileData,

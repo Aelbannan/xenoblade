@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/device/CFileHandle.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/work.hpp"
@@ -16,7 +17,6 @@
 // Itanium-mangled name, so declare unmangled.
 
 // C-linkage imports used by the battle-manager constructor.
-void CMenuArtsSelect_clearArtsRef();
 // Layout/BDAT helpers used by the file-event handler.
 
 class CProcess;
@@ -63,7 +63,6 @@ struct CUIBattleAction {
 };
 
 // Battle-UI helpers. Retail binds these by their plain (unmangled) names.
-bool CMenuArtsSelect_isFinished();
 void UIBattleCancelPendingLoads(CUIBattleManager* self);
 CUIBattleChild* UIBattleCreatePlayerState();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);

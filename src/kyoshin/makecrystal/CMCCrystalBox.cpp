@@ -420,7 +420,7 @@ void CMCCrystalBox::updateCrystalBoxState() {
     }
     // Refresh tail: run the layout virtual at slot 0x38, then update every
     // placed sub-object.
-    reinterpret_cast<CLytVf38*>(this->mLayout)->vf_30(0);
+    this->mLayout->Animate(0);
     this->sortMenu.Move();
     this->crystalInfo.StepState();
     this->mCur07.Update();
@@ -524,11 +524,11 @@ void CMCCrystalBox::openCrystalBox() {
     // like retail.
     this->crystalInfo.ShowItem(d->getSubCategory(idx), d->getItemObject(idx));
     rebuildCrystalGridTable();
-    float vec[3];
+    nw4r::math::VEC3 vec;
     // Retail reuses setVec3's returned dest pointer as the vec argument.
-    this->mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(code80135FDC_setVec3((nw4r::math::VEC3*)vec, -71.0f,
+    this->mScrollBar.InitRootPane(code80135FDC_setVec3(&vec, -71.0f,
                                                      44.0f,
-                                                     0.0f)));
+                                                     0.0f));
     // Distinct expression shapes per call keep MWCC from CSE-ing the
     // +0x250 base address into one register (retail recomputes it).
     this->mScrollBar.UpdateThumb(8, 0);
@@ -982,12 +982,12 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
     } else {
         if (this->sortMenu.IsIdle() == 0) return;
         char* base = sMakeCrystalStrings;
-        CLytVf3C* sub = ((CrystalBoxSubObj5*)this->mLayout)->layout;
+        nw4r::lyt::Pane* sub = mLayout->GetRootPane();
         // MWCC evaluates the two inline vf_3C argument calls right-to-left,
         // matching retail's pane-fetch order (base+0x63 before base+0x5a).
         nw4r::math::VEC3 local;
-        ScalePaneWorldPos(&local, sub->vf_3C(base + 0x5a, 1),
-                      sub->vf_3C(base + 0x63, 1), (nw4r::lyt::Pane*)sub);
+        ScalePaneWorldPos(&local, sub->FindPaneByName(base + 0x5a, 1),
+                      sub->FindPaneByName(base + 0x63, 1), sub);
         this->sortMenu.SetPos(&local);
         this->sortMenu.SetSelect((u8)(this->sortCursor + this->sortTop));
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
@@ -1043,8 +1043,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
                 this->state = 12;
                 playCrystalAnim13();
             }
-            setPaneVisible((*(CLytVf3C**)((u8*)this->mLayout + 0x10))
-                              ->vf_3C(sMakeCrystalStrings + 0x72, 1),
+            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x72, 1),
                           1);
         }
     } else {
@@ -1118,8 +1117,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             rebuildCrystalGridTable();
             }
         }
-        setPaneVisible((*(CLytVf3C**)((u8*)this->mLayout + 0x10))
-                          ->vf_3C(sMakeCrystalStrings + 0x7c, 1),
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x7c, 1),
                       selTable->mCount < 2);
     }
     if (a != 0) playUISound(6);
@@ -1286,8 +1284,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
                 playCrystalAnim11();
             }
             if ((s8)kindPhase >= 2) {
-                setPaneVisible(((CrystalBoxSubObj5*)mLayout)->layout
-                                   ->vf_3C(sMakeCrystalStrings + 0x72, 1),
+                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x72, 1),
                                0);
             }
         }
@@ -1353,8 +1350,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
                 refreshCrystalBoxCursors();
             }
         }
-        setPaneVisible(((CrystalBoxSubObj5*)mLayout)->layout
-                           ->vf_3C(sMakeCrystalStrings + 0x7C, 1),
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x7C, 1),
                        table->mCount < 2);
         setCrystalNameLabel();
         rebuildCrystalGridTable();
@@ -1553,8 +1549,8 @@ void CMCCrystalBox::refreshCrystalPagePair(int dir) {
             }
         }
         // Retail reloads layout and the +0x10 sub-object per call (no CSE).
-        setPaneVisible((((CrystalBoxSubObj5*)this->mLayout)->layout)->vf_3C(bufSel, 1), flagA);
-        setPaneVisible((((CrystalBoxSubObj5*)this->mLayout)->layout)->vf_3C(bufOther, 1), flagB);
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufSel, 1), flagA);
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufOther, 1), flagB);
     }
 }
 
@@ -1595,10 +1591,10 @@ void CMCCrystalBox::initCrystalPageLabels() {
         }
         // Retail reloads the layout and its +0x10 sub-object per call.
         setPaneVisible(
-            (((CrystalBoxSubObj5*)this->mLayout)->layout)->vf_3C(bufA, 1),
+            mLayout->GetRootPane()->FindPaneByName(bufA, 1),
             selVis);
         setPaneVisible(
-            (((CrystalBoxSubObj5*)this->mLayout)->layout)->vf_3C(bufB, 1),
+            mLayout->GetRootPane()->FindPaneByName(bufB, 1),
             otherVis);
     }
     refreshCrystalPagePair(0);
@@ -1648,7 +1644,7 @@ void CMCCrystalBox::updateCrystalBoxSysWin() {
             char* msg = BdatGetPtrDirect((const void*)gpCrystalBoxSkillBdat,
                                       sMakeCrystalStrings + 0xa4, this->cursorCrystalId);
             this->sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
-            this->sysWin.setKindContent(reinterpret_cast<char*>((u32)msg), 0);
+            this->sysWin.setKindContent(msg, 0);
             this->sysWin.applyKind(1);
             this->sysWin.openPhase1();
             this->mCur18B.SetVisible(0);
@@ -1820,13 +1816,13 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
     // Retail materialises the null-checked item into a saved register via a
     // conditional move (cmpwi on the param reg + mr/li pair) before the gate.
     CItemData* it = item != 0 ? item : 0;
-    const char* msg = 0;
+    TPLPalette* tex = 0;
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
                 switch (it->mByte7.mAtr) {
@@ -1838,11 +1834,11 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
                 case 9: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
-                    msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, m, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, m, 0));
                 } else {
-                    msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
                 }
             }
         } else {
@@ -1856,36 +1852,36 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
             case 9: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, m, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, m, 0));
             } else {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         }
     }
-    if (msg == 0) {
+    if (tex == 0) {
         if (id != 0) {
-            msg = (const char*) this->mArcAcc1
+            tex = static_cast<TPLPalette*>(this->mArcAcc1
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        sMakeCrystalStrings + 0xbc,
                                                        id)),
-                          0);
-            if (msg == 0) {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                          0));
+            if (tex == 0) {
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         } else {
-            msg = (const char*) this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+            tex = static_cast<TPLPalette*>(this->mArcAcc0
+                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
         }
     }
-    if (msg != 0) {
+    if (tex != 0) {
         char buf[0x20];
         sprintf(buf, sMakeCrystalStrings + 0xc6, i + 1);
-        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
+        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
     }
 }
 
@@ -1893,13 +1889,13 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
 // at a different offset. stmw r27 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
-    const char* msg = 0;
+    TPLPalette* tex = 0;
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
                 switch (it->mByte7.mAtr) {
@@ -1911,11 +1907,11 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
                 case 9: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
-                    msg = (const char*) this->mArcAcc1
-                              ->GetResource(0x74696D67, m, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc1
+                              ->GetResource(0x74696D67, m, 0));
                 } else {
-                    msg = (const char*) this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc0
+                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
                 }
             }
         } else {
@@ -1929,36 +1925,36 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
             case 9: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, m, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, m, 0));
             } else {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         }
     }
-    if (msg == 0) {
+    if (tex == 0) {
         if (id != 0) {
-            msg = (const char*) this->mArcAcc1
+            tex = static_cast<TPLPalette*>(this->mArcAcc1
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        sMakeCrystalStrings + 0xbc,
                                                        id)),
-                          0);
-            if (msg == 0) {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                          0));
+            if (tex == 0) {
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         } else {
-            msg = (const char*) this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+            tex = static_cast<TPLPalette*>(this->mArcAcc0
+                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
         }
     }
-    if (msg != 0) {
+    if (tex != 0) {
         char buf[0x20];
         sprintf(buf, sMakeCrystalStrings + 0xd4, i + 1);
-        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
+        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
     }
 }
 
@@ -1974,7 +1970,7 @@ int isCrystalKindGem(CItemData* item) {
 // (unit flag).
 void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
-    const char* msg = 0;
+    TPLPalette* tex = 0;
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
@@ -1990,11 +1986,11 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
                 if (m != 0) {
-                    msg = (const char*) this->mArcAcc1
-                              ->GetResource(0x74696D67, m, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc1
+                              ->GetResource(0x74696D67, m, 0));
                 } else {
-                    msg = (const char*) this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc0
+                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
                 }
             }
         } else {
@@ -2008,37 +2004,37 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
             if (m != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, m, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, m, 0));
             } else {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         }
     }
-    if (msg == 0) {
+    if (tex == 0) {
         if (id != 0) {
-            msg = (const char*) this->mArcAcc1
+            tex = static_cast<TPLPalette*>(this->mArcAcc1
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        sMakeCrystalStrings + 0xe2,
                                                        id)),
-                          0);
-            if (msg == 0) {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                          0));
+            if (tex == 0) {
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         } else {
-            msg = (const char*) this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+            tex = static_cast<TPLPalette*>(this->mArcAcc0
+                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
         }
     }
-    if (msg != 0) {
+    if (tex != 0) {
         char buf[0x20];
         int i1 = i + 1;
         sprintf(buf, sMakeCrystalStrings + 0xe7, i1);
-        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
+        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
         const char* cap = 0;
         if (it != 0) {
             u32 cnt = CItem_initItemImplInstances(it)
@@ -2047,7 +2043,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, sMakeCrystalStrings + 0x102, i1);
-        LayoutSetTextBoxFmtValue(this->mLayout, buf, (char*)cap, 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, buf, cap, 0);
     }
 }
 
@@ -2055,7 +2051,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
 // labels at different offsets. stmw r26 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
-    const char* msg = 0;
+    TPLPalette* tex = 0;
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
@@ -2071,11 +2067,11 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
                 if (m != 0) {
-                    msg = (const char*) this->mArcAcc1
-                              ->GetResource(0x74696D67, m, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc1
+                              ->GetResource(0x74696D67, m, 0));
                 } else {
-                    msg = (const char*) this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                    tex = static_cast<TPLPalette*>(this->mArcAcc0
+                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
                 }
             }
         } else {
@@ -2089,37 +2085,37 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
             if (m != 0) {
-                msg = (const char*) this->mArcAcc1
-                          ->GetResource(0x74696D67, m, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc1
+                          ->GetResource(0x74696D67, m, 0));
             } else {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         }
     }
-    if (msg == 0) {
+    if (tex == 0) {
         if (id != 0) {
-            msg = (const char*) this->mArcAcc1
+            tex = static_cast<TPLPalette*>(this->mArcAcc1
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        sMakeCrystalStrings + 0xe2,
                                                        id)),
-                          0);
-            if (msg == 0) {
-                msg = (const char*) this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+                          0));
+            if (tex == 0) {
+                tex = static_cast<TPLPalette*>(this->mArcAcc0
+                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
             }
         } else {
-            msg = (const char*) this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+            tex = static_cast<TPLPalette*>(this->mArcAcc0
+                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
         }
     }
-    if (msg != 0) {
+    if (tex != 0) {
         char buf[0x20];
         int i1 = i + 1;
         sprintf(buf, sMakeCrystalStrings + 0x10e, i1);
-        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
+        PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
         const char* cap = 0;
         if (it != 0) {
             u32 cnt = CItem_initItemImplInstances(it)
@@ -2128,7 +2124,7 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, sMakeCrystalStrings + 0x11e, i1);
-        LayoutSetTextBoxFmtValue(this->mLayout, buf, (char*)cap, 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, buf, cap, 0);
     }
 }
 
@@ -2149,19 +2145,19 @@ void CMCCrystalBox::updateCrystalBoxRows() {
     float vec[3];
     if (active > 1) {
         // Row-count header pane plus the ten per-row number panes.
-        setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                           sMakeCrystalStrings + 0x137, 1),
                       1);
         for (u8 n = 0; n < 10; n++) {
             sprintf(buf, sMakeCrystalStrings + 0x13e, n + 1);
-            setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+            setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                               buf, 1),
                           n < active);
         }
         setLayoutTextBoxNumber(this->mLayout,
                       sMakeCrystalStrings + 0x14d, (u8)(d->current + 1));
         nw4r::lyt::Pane* pane =
-            ((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+            ((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                 sMakeCrystalStrings + 0x156, 1);
         vec[0] = this->sizePaneTranslate.x;
         vec[1] = this->sizePaneTranslate.y;
@@ -2174,7 +2170,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         vec[0] = vec[0] + (selVal * 16.0f + freeVal * 16.0f);
         copyVEC3(&((PaneTranslateMirror*)pane)->mX, vec);
     } else {
-        setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                           sMakeCrystalStrings + 0x137, 1),
                       0);
     }
@@ -2188,7 +2184,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         // Unsigned counts: retail compares the slot state with cmplw.
         // Inline slot-state call keeps the result out of a callee-saved
         // register (retail passes it straight through).
-        setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                           buf2, 1),
                       d->getFlag(i));
         // Grey out slots whose crystal is not among the currently held page
@@ -2218,11 +2214,11 @@ void CMCCrystalBox::updateCrystalBoxRows() {
             }
         }
         sprintf(buf2, sMakeCrystalStrings + 0x170, i1);
-        setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                           buf2, 1),
                       found);
         sprintf(buf2, sMakeCrystalStrings + 0x17f, i1);
-        setPaneVisible(((CrystalBoxSubObj5*)this->mLayout)->layout->vf_3C(
+        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
                           buf2, 1),
                       found);
     }
@@ -2283,16 +2279,12 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char buf90[0x20];   // normal sprintf
     char buf70[0x20];   // window-kind <2 sprintf
     char buf50[0x20];   // window-kind >=2 sprintf
-    f32  buf44[3];      // window-kind <2 quad
-    f32  buf38[3];      // window-kind >=2 quad
-    char buf2C[0xC];    // sort-grid cursor row
-    char buf20[0xC];    // sort-menu quad
-    char buf14[0xC];    // countdown quad
-    char buf8[0xC];     // normal quad
+    nw4r::math::VEC3 buf44;      // window-kind <2 quad
+    nw4r::math::VEC3 buf38;      // window-kind >=2 quad
     bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
     if (this->gridActive != 0) {
-        (reinterpret_cast<CMCCrystalInfo*>(buf2C))->AlignPane(&this->crystalInfo, static_cast<u32>(this->gridCursorRow));
-        this->mCur18B.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf2C));
+        nw4r::math::VEC3 buf2C = this->crystalInfo.GetListPanePos(static_cast<u32>(this->gridCursorRow));
+        this->mCur18B.setRootPaneTranslate(&buf2C);
         this->mCur18B.SetVisible(1);
         this->mCur07.SetVisible(0);
         this->mCur16.SetVisible(0);
@@ -2303,35 +2295,32 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             if ((s8)this->cursorRow == -2) {
                 // sort-menu path: page label + the two panes into +0xCC.
                 sprintf(bufD0, sMakeCrystalStrings + 0x197);
-                nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(bufD0, 1);
-                nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(sMakeCrystalStrings + 0x63, 1);
-                ScalePaneWorldPos((nw4r::math::VEC3*)buf20, paneA, paneB, (nw4r::lyt::Pane*)(((CrystalBoxSubObj5*)this->mLayout)->layout));
-                this->mCur16.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf20));
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufD0, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
+                nw4r::math::VEC3 buf20;
+                ScalePaneWorldPos(&buf20, paneA, paneB, mLayout->GetRootPane());
+                this->mCur16.setRootPaneTranslate(&buf20);
                 this->mCur16.SetVisible(1);
                 this->mCur07.SetVisible(0);
             } else if ((s8)this->cursorRow == -1) {
                 // countdown path: ticker + 1 into +0x6C.
                 sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->pageIndex + 1);
-                nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(bufB0, 1);
-                nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(sMakeCrystalStrings + 0x63, 1);
-                ScalePaneWorldPos((nw4r::math::VEC3*)buf14, paneA, paneB, (nw4r::lyt::Pane*)(((CrystalBoxSubObj5*)this->mLayout)->layout));
-                this->mCur07.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf14));
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufB0, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
+                nw4r::math::VEC3 buf14;
+                ScalePaneWorldPos(&buf14, paneA, paneB, mLayout->GetRootPane());
+                this->mCur07.setRootPaneTranslate(&buf14);
                 this->mCur07.SetVisible(1);
                 this->mCur16.SetVisible(0);
             } else {
                 // normal path: the current crystal index + 1 into +0x6C.
                 sprintf(buf90, sMakeCrystalStrings + 0xe7,
                         (s8)this->cursorCol + (s8)this->cursorRow * 10 + 1);
-                nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(buf90, 1);
-                nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(sMakeCrystalStrings + 0x63, 1);
-                ScalePaneWorldPos((nw4r::math::VEC3*)buf8, paneA, paneB, (nw4r::lyt::Pane*)(((CrystalBoxSubObj5*)this->mLayout)->layout));
-                this->mCur07.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf8));
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf90, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
+                nw4r::math::VEC3 buf8;
+                ScalePaneWorldPos(&buf8, paneA, paneB, mLayout->GetRootPane());
+                this->mCur07.setRootPaneTranslate(&buf8);
                 this->mCur07.SetVisible(1);
                 this->mCur16.SetVisible(0);
             }
@@ -2339,13 +2328,11 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             if ((s8)this->kindPhase < 2) {
                 // window-kind counter path: scale the quad by the pane float.
                 sprintf(buf70, sMakeCrystalStrings + 0x1ae, (s8)this->kindPhase + 1);
-                nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(buf70, 1);
-                AccumPaneWorldPos((nw4r::math::VEC3*)((char*)buf44), paneA);
-                nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(sMakeCrystalStrings + 0x63, 1);
-                buf44[0] *= paneB->GetScale().x;
-                this->mCur11.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf44));
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf70, 1);
+                AccumPaneWorldPos(&buf44, paneA);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
+                buf44.x *= paneB->GetScale().x;
+                this->mCur11.setRootPaneTranslate(&buf44);
                 this->mCur11.SetVisible(1);
                 this->mCur16.SetVisible(0);
                 flag = 0;
@@ -2356,13 +2343,11 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             } else {
                 // window-kind done path: +0xCC cursor.
                 sprintf(buf50, sMakeCrystalStrings + 0x1bd);
-                nw4r::lyt::Pane* paneA = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(buf50, 1);
-                AccumPaneWorldPos((nw4r::math::VEC3*)((char*)buf38), paneA);
-                nw4r::lyt::Pane* paneB = (((CrystalBoxSubObj5*)this->mLayout)->layout)
-                                             ->vf_3C(sMakeCrystalStrings + 0x63, 1);
-                buf38[0] *= paneB->GetScale().x;
-                this->mCur16.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf38));
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf50, 1);
+                AccumPaneWorldPos(&buf38, paneA);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
+                buf38.x *= paneB->GetScale().x;
+                this->mCur16.setRootPaneTranslate(&buf38);
                 this->mCur16.SetVisible(1);
                 this->mCur11.SetVisible(0);
             }
@@ -2591,10 +2576,10 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x1f5,
                       BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, (u8)v + 18), 0);
         char* msg = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
-        void* res = this->mArcAcc0
-                        ->GetResource(0x74696D67, msg, 0);
+        TPLPalette* res = static_cast<TPLPalette*>(this->mArcAcc0
+                        ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x20f, (TPLPalette*)res);
+            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x20f, res);
         }
         LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x21c,
                       sMakeCrystalStrings + 0x22b, 0);
@@ -2602,10 +2587,10 @@ void CMCCrystalBox::showCrystalBoxStatus() {
                       sMakeCrystalStrings + 0x22b, 0);
         LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x23b,
                       sMakeCrystalStrings + 0x22b, 0);
-        void* res2 = this->mArcAcc0
-                         ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0);
+        TPLPalette* res2 = static_cast<TPLPalette*>(this->mArcAcc0
+                         ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
         if (res2 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, (TPLPalette*)res2);
+            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, res2);
         }
         LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x257,
                       sMakeCrystalStrings + 0x22b, 0);
@@ -2619,10 +2604,10 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x23b,
                       BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, row + 0x42), 0);
         char* msg = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
-        void* res = this->mArcAcc0
-                        ->GetResource(0x74696D67, msg, 0);
+        TPLPalette* res = static_cast<TPLPalette*>(this->mArcAcc0
+                        ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, (TPLPalette*)res);
+            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, res);
         }
         u8 d4 = (u8)GetCollectedFlagByte(this->kindA);
         u8 d5 = (u8)GetCollectedFlagByte(this->kindB);
@@ -2649,10 +2634,10 @@ void CMCCrystalBox::showCrystalBoxStatus() {
                 s = sMakeCrystalStrings + 0x2b8;
             }
         }
-        void* res2 = this->mArcAcc0
-                         ->GetResource(0x74696D67, s, 0);
+        TPLPalette* res2 = static_cast<TPLPalette*>(this->mArcAcc0
+                         ->GetResource(0x74696D67, s, 0));
         if (res2 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x2cd, (TPLPalette*)res2);
+            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x2cd, res2);
         }
         // Second rank message set with the complementary thresholds.
         const char* s2 = 0;
@@ -2673,10 +2658,10 @@ void CMCCrystalBox::showCrystalBoxStatus() {
                 s2 = sMakeCrystalStrings + 0x339;
             }
         }
-        void* res3 = this->mArcAcc0
-                         ->GetResource(0x74696D67, s2, 0);
+        TPLPalette* res3 = static_cast<TPLPalette*>(this->mArcAcc0
+                         ->GetResource(0x74696D67, s2, 0));
         if (res3 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x351, (TPLPalette*)res3);
+            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x351, res3);
         }
         // Countdown pane: scale id into a screen coordinate, then format
         // id/30 and id/20 into the +0x365 label. The u32->f32 conversion
@@ -2684,14 +2669,14 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         // struct-wrapped buffer sorts before the cvt temp so their stack
         // slots match retail (sp+0x08 / sp+0x28). Divisions stay after the
         // BdatTouchStringCell call (retail order).
-        struct { u8 b[0x20]; } buf;
+        struct { char b[0x20]; } buf;
         u16 val = (u16)(0.04f * (f32)(double)(u32)id + 100.0f);
         char* num = BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1,
                                   0x30);
-        sprintf((char*)buf.b, sMakeCrystalStrings + 0x35e, (u8)(val / 30), num,
+        sprintf(buf.b, sMakeCrystalStrings + 0x35e, (u8)(val / 30), num,
                 (u8)(val / 20));
         LayoutSetTextBoxText(this->mLayout, sMakeCrystalStrings + 0x365,
-                      (char*)buf.b, 0);
+                      buf.b, 0);
     }
 }
 
@@ -2808,8 +2793,8 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         void* fontObj = CDeviceFont::getFontInfo(
             1, mLayout);
-        u32 fontHandle = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
+        nw4r::ut::Font* font = ((IDeviceFontInfo*)fontObj)->getFont();
+        ApplyFontToTxtPanes(rootPane, font);
         // Row/column count labels from the two shared counters.
         u32 cnt = (u32)getPackedFont();
         if (cnt != 0) {
@@ -2837,7 +2822,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         }
 
         playCrystalAnim6();
-        ((CLytVf38*)mLayout)->vf_30(0);
+        mLayout->Animate(0);
 
         // Static labels for the window-kind counter rows.
         LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4a6,
@@ -2861,21 +2846,20 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                                   ? sMakeCrystalStrings + 0x4dd
                                   : sMakeCrystalStrings + 0x4e6;
         u16 id = (u16)BdatGetU16ByTableKey(sMakeCrystalStrings + 0x4ef, msgName, 0x49);
-        void* msg = MakeTplNameSysFile(id);
-        void* res = ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
-                        ->GetResource(0x74696D67, (const char*)msg, 0);
+        char* msg = MakeTplNameSysFile(id);
+        TPLPalette* res = static_cast<TPLPalette*>(((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
+                        ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout,
-                          sMakeCrystalStrings + 0x4fd, (TPLPalette*)res);
+                          sMakeCrystalStrings + 0x4fd, res);
             // Mirror the timg-resource u16 position header onto the pane. The
             // double deref of res+8 rides as the vf_3C extra arg (r6) and is
             // reused as the base of the two u16 reads (retail schedule).
-            u32* d = *(u32**)*(u32**)((u8*)res + 8);
-            u16 w2 = *(u16*)((u8*)d + 2);
-            u16 w0 = *(u16*)d;
+            TPLHeader* d = res->descriptorArray->textureHeader;
+            u16 w2 = d->width;
+            u16 w0 = d->height;
             nw4r::lyt::Pane* pane =
-                ((CLytVf3C3*)mLayout->GetRootPane())
-                    ->vf_3C(sMakeCrystalStrings + 0x4fd, 1, d);
+                mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x4fd, 1);
             if (pane != 0) {
                 pane->SetSize(nw4r::lyt::Size((f32)w2, (f32)w0));
             }
@@ -2909,19 +2893,18 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                                     (u8)v + 0x12),
                       0);
 
-        void* msg2 = MakeTplNameSysFile(
+        char* msg2 = MakeTplNameSysFile(
             (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
-        void* res2 = (mArcAcc0)
-                         ->GetResource(0x74696D67, (const char*)msg2, 0);
+        TPLPalette* res2 = static_cast<TPLPalette*>((mArcAcc0)
+                         ->GetResource(0x74696D67, msg2, 0));
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout,
-                          sMakeCrystalStrings + 0x20f, (TPLPalette*)res2);
+                          sMakeCrystalStrings + 0x20f, res2);
         }
 
         // Mirror the window-size pane's translate onto sizePaneTranslate.
         nw4r::lyt::Pane* sizePane =
-            ((CLytVf3C*)mLayout->GetRootPane())
-                ->vf_3C(sMakeCrystalStrings + 0x523, 1);
+            mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x523, 1);
         copyVEC3(&sizePaneTranslate, &sizePane->GetTranslate());
 
         // Re-init all six cursor sub-objects from temps (accessor or the
@@ -2935,10 +2918,10 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         // Two direction vectors for the +0x84 cursor's quad: build each with
         // setVec3 into a temp, then copy to the passed-by-address destination.
         this->mCur09.SetTwoPanes(
-            &nw4r::math::VEC3(*reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-                &nw4r::math::VEC3(), 370.0f, -57.0f, 0.0f))),
-            &nw4r::math::VEC3(*reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-                &nw4r::math::VEC3(), -58.0f, -57.0f, 0.0f))));
+            &nw4r::math::VEC3(*code80135FDC_setVec3(
+                &nw4r::math::VEC3(), 370.0f, -57.0f, 0.0f)),
+            &nw4r::math::VEC3(*code80135FDC_setVec3(
+                &nw4r::math::VEC3(), -58.0f, -57.0f, 0.0f)));
 
         mCur18A = CCur18(CUICfManager_getArcResourceAccessor());
         mCur18A.initLayout();

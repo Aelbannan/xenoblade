@@ -15,14 +15,17 @@ struct CPcKizunaSlotEntry {           // 0x20 bytes
     u32 word;                         // 0x00 (low byte = value)
     u16 field04;                      // 0x04 - per-entry runtime id (BDAT key)
     u8  field06[2];                   // 0x06 .. 0x07
-    s32 field08;                      // 0x08 - skill value (summed by IdTable_SumValues / IdTable_GetSum)
-    s16 field0C;                      // 0x0C - skill halfword (maxed by IdTable_MaxValueC)
+    s32 field08;                      // 0x08 - skill value (summed by CActorParamStatusTable::SumValues / CActorParamStatusTable::GetSum)
+    s16 field0C;                      // 0x0C - skill halfword (maxed by CActorParamStatusTable::MaxValueC)
     u8  field0E[2];                   // 0x0E .. 0x0F
     f32 field10;                      // 0x10 - runtime float (KizunagramStoreChartEntry)
     u8  byte14;                       // 0x14
     u8  field15[3];                   // 0x15 .. 0x17
     CPcKizunaSlotEntry* pField18;     // 0x18 - runtime linked-list next
     CPcKizunaSlotEntry* pField1C;     // 0x1C - runtime linked-list prev
+
+    // Deepest node of the +0x18 chain (recursive; code_8025FB10).
+    CPcKizunaSlotEntry* WalkToLast();
 };
 
 struct CPcKizunaSlot {                // 0xC4 bytes
@@ -57,7 +60,7 @@ public:
     };
     u32 field_0x86C;                    // 0x86C
     u32 idBits[5];                      // 0x870 .. 0x884
-    s32 field_0x884;                    // 0x884 counter clamped to [0, 999] (Counter884_*)
+    s32 field_0x884;                    // 0x884 counter clamped to [0, 999] (AddCounter884 / SetCounter884)
     s32 data888[5];                     // 0x888 .. 0x89C values clamped to [0, 999999] (Counter_*Clamped)
     int field_0x89C;                    // 0x89C
 
@@ -82,6 +85,32 @@ public:
         memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
         table[slot].entries[idx].byte14 = keep;
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
+    }
+
+    // code_8025FB10 accessor family.  The queries look the id up (bitmap
+    // bit, then the 66-entry table), walk the entry's +0x18 chain to its
+    // deepest node and fold that node's +0x1C chain.
+    s32 SumValues(int index);                          // sum of +0x08
+    s32 MaxValueC(int index);                          // max of +0x0C
+    f32 MaxValue10(int index);                         // max of +0x10
+    bool GetSum(int index, s32* outSum);
+    bool QuerySumFloat(int index, s32* outSum, f32* outFloat);
+    bool GetSumMax(int index, s32* outSum, s32* outMax);
+    bool QuerySumMaxFloat(int index, s32* outSum, s32* outMax, f32* outFloat);
+    int TestBit(u32 index);                            // idBits test
+    void AddRowSp(int index, int value);               // data888[index], clamped [0, 999999]
+    void SetRowSp(int index, int value);
+    void AddCounter884(int delta);                     // field_0x884, clamped [0, 999]
+    void SetCounter884(int value);
+    // Copy src into this table and rebase the entries' self-relative
+    // +0x18/+0x1C chain pointers onto this copy.
+    void DeepCopy(const CActorParamStatusTable* src);
+
+    void ApplyBonusPercent(int index, int& rate) {
+        CActorParamStatusTable* table = this;
+        if (table->TestBit(index) != 0) {
+            rate = table->SumValues(index) + 100;
+        }
     }
 
     u32 testIdBit(u32 id);

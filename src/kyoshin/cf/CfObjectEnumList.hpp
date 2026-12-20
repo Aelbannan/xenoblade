@@ -45,6 +45,7 @@ public:
         mObjList.mCount = 0;
         mObjInfoCount = 0;
     }
+    u32 getObjCount(); // out of line in code_800B06A4.cpp (us-800ba2a0)
     void appendEnumEntries(CfObjEnumList* src);
     void appendObjectById(int objectId);
     u32 findFirstCleanObjectId();

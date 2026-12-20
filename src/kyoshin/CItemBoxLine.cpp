@@ -206,9 +206,9 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
-                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {
-                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x84) == 0) entry->f9 = false;
                         }
                     }
                 }
@@ -284,9 +284,9 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
-                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {
-                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x84) == 0) entry->f9 = false;
                         }
                     }
                 } else {

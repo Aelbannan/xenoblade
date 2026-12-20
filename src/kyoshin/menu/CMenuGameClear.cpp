@@ -121,7 +121,7 @@ void CMenuGameClear::Init() {
     cf::CtrlObjectParamEntry* dst = CtrlObjectParam_GetCharEntry(3);
     dst->mStatusTable.SetActiveSlot(src->mStatusTable.field_0x89C);
     for (u8 m = 0; m < 5; m++) {
-        Counter_SetClamped(&dst->mStatusTable, m, src->mStatusTable.data888[m]);
+        dst->mStatusTable.SetRowSp(m, src->mStatusTable.data888[m]);
     }
     dst->mParam.CActorParam_setSecondCurrency(src->mParam.CActorParam_getSecondCurrency());
 

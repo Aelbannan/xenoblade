@@ -33,6 +33,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 // Mirror of the font object returned by CDeviceFont::getFontInfo: vtable
 // slot 0x24 (index 9, no args) yields the u32 bound into the layout's font
@@ -72,7 +73,6 @@ struct CMenuKeyAssignPlayer {
 // C-ABI import used by cbRenderBefore (retail unmangled name; not declared by
 // any shared header yet, so declared here).
 
-bool CMenuArtsSelect_isCreated();
 int CMainMenu_IsOpen();
 
 

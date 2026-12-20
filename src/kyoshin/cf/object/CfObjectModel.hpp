@@ -17,9 +17,6 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 }
 }
 
-// Retail ml static zero vector (unmangled symbol; ml::CVec3 comes from
-// monolib/math/CVec3.hpp, already included transitively).
-extern ml::CVec3 zero__Q22ml5CVec3;
 
 // Effect-act owner for the +0xA8/+0x44 chain (CfObject_getPosSample): +0xA8 on
 // the Nw4r scene model returns its embedded CScnEffectActNw4r, whose +0x44 slot is
@@ -64,7 +61,7 @@ namespace cf {
         virtual void* CfObjectModel_getAnimState();  //0x184
         virtual u32 CfObjectModel_getAnimFlags();  //0x188
         virtual void* CfObjectModel_checkTargetNode(void* arg);  //0x18C (retail returns a pointer)
-        virtual void CfObjectModel_snapSubTarget(ml::CVec3* enable);  //0x190 (retail forwards r4 to sub vfuncB4)
+        virtual void CfObjectModel_setMono(u32 enable);  //0x190 red-mono flag, forwarded to the sub model's vfuncB4
         virtual u32 CfObjectModel_getSubFlag04();   //0x194 (bit 4 of sub +0x7A4)
         virtual float CfObjectModel_getModelFloatA8();  //0x198 (read +0xA8)
         virtual void CfObjectModel_setModelFloatA8(float value); //0x19C (store +0xA8)
@@ -96,7 +93,7 @@ namespace cf {
         void CfObjectModel_UnkVirtualFunc15(cf::CfObject* other, const char* name) { CfObjectModel_snapToBone(other, name); } //0x1B0
         void CfObjectModel_UnkVirtualFunc16(int flag) { CfObjectModel_setBoneRotate(flag); } //0x1B4
         void CfObjectModel_UnkVirtualFunc19(int flag) { CfObjectModel_setModelVisible(flag); } //0x1C0
-        void CfObjectModel_UnkVirtualFunc7(ml::CVec3* enable) { CfObjectModel_snapSubTarget(enable); } //0x190
+        void CfObjectModel_UnkVirtualFunc7(u32 enable) { CfObjectModel_setMono(enable); } //0x190
         u32 CfObjectModel_UnkVirtualFunc8() { return CfObjectModel_getSubFlag04(); } //0x194
         float CfObjectModel_UnkVirtualFunc9() { return CfObjectModel_getModelFloatA8(); } //0x198
         void CfObjectModel_UnkVirtualFunc10(float value) { CfObjectModel_setModelFloatA8(value); } //0x19C
@@ -162,6 +159,7 @@ namespace cf {
     u32 getFlag7A8();
     void installSub(CScnItemModelNw4r* arg);
     void notifyReady();
+    CScnItemModelNw4r* getSubModel(); // out of line in code_800B06A4.cpp (us-800b6dd8)
     };
 }
 
@@ -183,6 +181,8 @@ extern "C" void TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* obj, CfObjectModelVe
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Function is defined in CfBdat.cpp with C linkage (retail uses unmangled name)
 extern "C" void lookupExwpTag();
+// Bdat string-table entry by index (defined in CfObjectModel.cpp).
+extern "C" const char* CfModel_GetBdatString(u16 index);
 
 // C-linkage import from libs/monolib/src/scn/CScnItemModel.cpp (retail uses
 // the unmangled name); tail-called by CfModel_SyncVisFlag with the model sub-object.

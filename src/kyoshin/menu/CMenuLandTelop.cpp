@@ -29,6 +29,7 @@ CMenuLandTelop* landTelopInstance;
 #include <new>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 
 // cf::CBattleManager::getInstance() - declared in CMenuLandTelop.hpp
 // (extern "C" so the pre-mangled retail symbol is emitted verbatim).
@@ -137,7 +138,7 @@ void CMenuLandTelop::Move() {
 
                     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)i);
                     int weight = 100;
-                    IdTable_ApplyBonusPercent(&data->mStatusTable, 0x8a, weight);
+                    data->mStatusTable.ApplyBonusPercent(0x8a, weight);
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {

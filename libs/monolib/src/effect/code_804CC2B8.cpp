@@ -848,7 +848,7 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     if (sub->mToneTable != 0) {
         sel = sub->mToneTable->mReseedMask;
         if (sel != 0 && !node->flags.b12) {
-            s8 cnt = node->mSchedule->field_0x59;
+            s8 cnt = node->mSchedule->mChannel;
             if (cnt > 0 && ((1 << (cnt - 1)) & sel)) {
                 node->flags.b14 = 0;
                 node->field_0x1c = u16ToF_b0e8(sub->mToneTable->mReseedFrames);

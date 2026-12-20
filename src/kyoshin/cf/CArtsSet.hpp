@@ -18,7 +18,7 @@ namespace cf {
     class CAttackParam {
     public:
         ml::FixStr<32> mName; // 0x00 (mLength at 0x20)
-        u32 unk24;
+        const char* mpNameStr; // 0x24 arts name string (arts-select menu labels)
         u16 unk28;
         u8 unk2A;
         u8 unk2B;

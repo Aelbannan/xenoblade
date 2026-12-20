@@ -60,24 +60,15 @@ struct XBMapTable3 { u32 w[34]; };   // 136 B -> 17x8 loop, no tail
 // is Material::FindAnimationLink. No local pads.
 
 // ---------------------------------------------------------------------------
-// C-linkage imports - moved verbatim from code_80135FDC.cpp. These are retail
-// linker symbol names; keep linkage/signatures exactly as-is (do not "fix" the
-// pre-mangled identifiers, they are the retail names).
+// Data owned by code_80135FDC.cpp (defined at the end of the TU). Global
+// variables are not name-mangled by MWCC, so plain C++ declarations name the
+// same retail symbols.
 // ---------------------------------------------------------------------------
-extern "C" {
-// Block A - imports
-
-// (dead premangled decl removed)
-// (dead premangled decl removed)
-extern void PSVECNormalize(const Vec*, Vec*);
-// (dead premangled decl removed)
-// (dead premangled decl removed)
-
-extern const u32 sThresholdLookup[28];
 extern char gTplNameBuffer[];
 extern char gIconNameBuffer[];
+extern char gItemNameBuffer[];
 
-// globals (Block C)
+// menu state globals
 extern u8 gSysMenuActive;
 extern u8 gMenuStateMain;
 extern u8 gMenuNotifyFlag;
@@ -88,28 +79,24 @@ extern u32 gMenuParamB;
 extern u8 gMenuBlockedFlag;
 extern u32 gSysFileListBdat;
 extern u32 gSysIconListBdat;
-// 7-byte indexed buffer (GetCollectedFlagByte indexes &lbl[idx]); was scalar u8.
+// 7-byte indexed buffer (GetCollectedFlagByte indexes &lbl[idx]).
 extern u8 gCollectedFlags[7];
 extern u8 gCollectedFlagCount;
 extern u16 gSlotItemIds[3];
 extern u8 gSlotItemCount;
 extern u8 gMenuSubStateFlag;
 extern u8 gMenuDepth[8];
-// Defined as pointer globals in cf/CfBdat.cpp; keep the shared void* spelling
-// so callers that also include the owning bdat/item headers do not redeclare them.
-extern u32 gCurFldMapRow;
-#ifndef CODE_80135FDC_CPP
-#endif
 extern u32 gSjisTablePtr;
+// Defined in cf/CfBdat.cpp.
+extern u32 gCurFldMapRow;
 
-// Face pane names (defined in code_80135FDC.cpp .rodata; fwd here so the
-// .sdata2 pointer table can precede them in TU layout experiments).
+// Face pane names (defined in code_80135FDC.cpp .rodata; declared here so the
+// .sdata2 pointer table can precede them in TU layout).
 extern const char sFacePaneN01[0x0C];
 extern const char sFacePaneM01[0x0C];
 extern const char sFacePaneN02[0x0C];
 extern const char sFacePaneM02[0x0C];
 
-// string/rodata data (Block B)
 extern const u8 sSjisWordTable[];
 extern const u8 sLodCharMap[];
 // Minimap pointer tables: heterogeneous (strings + NULLs); entries are relocs.
@@ -118,10 +105,10 @@ extern const void* const sMinimapPtrTable34[34];
 // 13-entry float table copied wholesale to the stack by GetFloatTableEntry.
 struct FloatTable13 { f32 w[13]; };
 extern const FloatTable13 sRankFloatTable;
-extern char gItemNameBuffer[];
-extern ml::CVec3 zero__Q22ml5CVec3;
 
-// helpers
+struct Table_80500188;
+extern const Table_80500188 sThresholdPairTable;
+
 // (Bdat_GetMaxRow_B1EC / CtrlRemote_SetSharedBit stay inline in
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
 //  declare them with different signatures and are co-included by callers)
@@ -130,14 +117,4 @@ extern ml::CVec3 zero__Q22ml5CVec3;
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 extern "C" void ScnData_FwdB7D9C(void*, u8);
 extern "C" void ScnData_FwdB7DD4(void*, u8);
-// (dead premangled decl removed)
-
-// standalone BDAT helpers
 // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (included above).
-
-// misc single decls
-// (dead premangled decl removed)
-}
-
-struct Table_80500188;
-extern "C" const struct Table_80500188 sThresholdPairTable;

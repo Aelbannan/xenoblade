@@ -11,7 +11,7 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/code_8025FB10.hpp"  // Counter_TestBit (owner)
+#include "kyoshin/code_8025FB10.hpp"  // owner->TestBit()
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"

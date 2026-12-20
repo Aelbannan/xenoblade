@@ -208,11 +208,6 @@ extern "C" int sprintf(char*, const char*, ...);
 // kyoshin/cf/CItem.hpp; slots +0x2C/+0x30/+0x40/+0x54/+0x90).
 // (CItem_initItemImplInstances is declared by kyoshin/cf/CItem.hpp.)
 
-// Imports from the IdTable_SumValues accessor family (code_8025FB10.cpp).
-// Retail call sites bind to the unmangled names, so keep C linkage
-// (same style as CItemBoxGrid.hpp).
-// int-return form: single winning decl shared with chain/CChainActorList.hpp.
-
 // Float -> s32 rounding helper used by the arts-grid percentage functions
 // (CArtsInfo::FmtRow09).
 #include "kyoshin/CItemBoxGridApi.hpp"

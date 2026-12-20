@@ -581,7 +581,7 @@ int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
     u32 val;
     if (objA->CActorParam_getArtsSlotIds() != 0) {
         objA->CActorParam_getArtsSlotIds();
-        val = (u16)IdTable_SumValues((cf::CActorParamStatusTable*)objA, 0x6b);
+        val = (u16)((cf::CActorParamStatusTable*)objA)->SumValues(0x6b);
     } else {
         val = 0;
     }

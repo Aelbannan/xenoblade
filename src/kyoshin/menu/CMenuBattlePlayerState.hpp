@@ -236,6 +236,9 @@ public:
     void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01);
 };
 
+// The live battle player-state menu (spBpsState), or NULL.
+CMenuBattlePlayerState* BpsStateSingletonToInt();
+
 // cbRenderBefore is a real virtual member declared above; the render thunk
 // declares the retail C-linkage entry locally where its ABI is required.
 

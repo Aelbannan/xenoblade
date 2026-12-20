@@ -12,8 +12,9 @@
 
 class CFileHandle;
 class CEventFile;
-struct CModelDispObj;
 class CScnItemAnim;
+class CScnItemModel;
+namespace cf { class CfObjectPc; }
 
 // File slot: 12 bytes per entry
 struct FileSlot {
@@ -29,17 +30,17 @@ struct FileSlot {
 struct CActParamHolder {
     CActParamHolder() {}
     ~CActParamHolder();
-    void* field_0x00; // +0x00 object pointer (vtable dispatch at 0xC4/0xC8)
-    CScnItemAnim* field_0x04; // +0x04 anim item (initMcaFile result)
-    CScnItemAnim* field_0x08; // +0x08 anim item (initMcaFile result)
+    CScnItemModel* mModel; // +0x00 display model (CScn::loadModel result)
+    CScnItemAnim* mMcaAnim;   // +0x04 base MCA anim (initMcaFile result; pushAnimNode source)
+    CScnItemAnim* mStateAnim; // +0x08 state MCA anim (initMcaFile result; attachAnimObj target)
     cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
     s32 timer;        // +0x548
     CScnItemAnim* unk_55C; // +0x54C anim item (CScn::createItemAnim result)
     cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
-    void* animModelPtrs[2]; // +0xFC8 animation model slot pointers (indexed by r5/i)
+    CScnItemModel* animModelPtrs[2]; // +0xFC8 attached weapon models (CScn::loadModel results)
     u32 equipPtrs[8];       // +0xFD0
     u32 currentModelPtr;    // +0xFF0
-    void* animPtrs[2];      // +0xFF4 effect-slot color targets (== equip+0x1004)
+    CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (EffRoot_AddSchedReq results)
 };
 
 // Real retail class. The base list (lbl_eu_805355A4) names only IWorkEvent,
@@ -76,11 +77,11 @@ public:
     void StepFadeIn();
     void TeardownHolder(CActParamHolder* holder);
     void ResetDisplay();
-    void RearmAnimSlot(void* arg, int index);
-    void RearmAnimSlotChecked(void* move, void* arg, int index);
+    void RearmAnimSlot(const char* name, int index);
+    void RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* name, int index);
     void SwapPartyEquip(CModelDispParent* parent,
                               int kind, int subKind);
-    void SwapWeaponEquip(u32 unused,
+    void SwapWeaponEquip(CModelDispParent* unused,
                               int kind, int subKind);
     void SetEquipSlot(s32 val);
     void NextEquipSlot();

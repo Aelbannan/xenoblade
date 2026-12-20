@@ -176,7 +176,7 @@ void cf::CfObjectEff::setChildFlag_(int flag) {
 
 void cf::CfObjectEff::setChildB59__(s8 val) {
     if (mChildEff != nullptr)
-        mChildEff->field_0x59 = val;
+        mChildEff->mChannel = val;
 }
 
 void cf::CfObjectEff::setChildScl__(float first, float second) {

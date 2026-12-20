@@ -431,7 +431,7 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
         unk1608 = 0x05F60000u - 0x1F01u;
     }
     cf::CActorParamStatusTable* table = this->CActorParam_getStatusTable();
-    Counter_AddClamped(table, table->field_0x89C, arg3);
+    table->AddRowSp(table->field_0x89C, arg3);
     int acted = 0;
     // Drain the action queue through slot 0x35C.
     while (this->CActorParam_consumeCurrencyStep() != 0) {

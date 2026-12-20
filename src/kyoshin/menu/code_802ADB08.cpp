@@ -69,13 +69,13 @@ void updateChainPlayer(CBattleChainMenuState* state) {
  */
 bool isChainReady(CBattleChainMenuState* chainState, u8* outFlag) {
     // Retail keeps the two flag stores in separate branches (no store merge).
-    CArtsSelectStateView* sel = CMenuArtsSelect_getSelectState();
+    CArtsSelectState* sel = CMenuArtsSelect_getSelectState();
     if (sel == NULL)
         return false;
-    s8 sub = sel->field_1;
+    s8 sub = sel->mIndex;
     if (sub == -1)
         return false;
-    s8 state = sel->field_0;
+    s8 state = sel->mKind;
     // Two separate stores - MWCC does not merge them.
     if (state == 0 && sub == 5)
         *outFlag = 1;

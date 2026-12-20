@@ -226,7 +226,7 @@ namespace cf {
     #pragma auto_inline off
 void CAttackParam::clearArtsRecord(){
         mName.clear();
-        unk24 = 0;
+        mpNameStr = 0;
         unk28 = 0;
         unk2A = 1;
         unk2B = 0;
@@ -328,9 +328,9 @@ float getArtsGaugeRate(const cf::CAttackParam* artsParam) {
         index = 5;
     return sArtsGaugeRates[index];
 }
-int isArtsSpecialKind(const u8* artsParam) { const unsigned short value = reinterpret_cast<const cf::CAttackParam*>(artsParam)->unk5C; return value == 3 || value == 4 || value == 11; }
-bool hasArtsGauge(u8* artsParam) {
-    return reinterpret_cast<cf::CAttackParam*>(artsParam)->unk5C == 11;
+int isArtsSpecialKind(const cf::CAttackParam* artsParam) { const unsigned short value = artsParam->unk5C; return value == 3 || value == 4 || value == 11; }
+bool hasArtsGauge(const cf::CAttackParam* artsParam) {
+    return artsParam->unk5C == 11;
 }
 
 
@@ -451,7 +451,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         int tblWord = *(u32*)((const u8*)sArtsSelectFlags + 4 + p->unk5C * 8 + idx);
                         if (obj->CActorParam_UnkVirtualFunc128() != 0) {
                             s32 sv;
-                            if (IdTable_GetSum(obj->CActorParam_UnkVirtualFunc128(), 0x77, &sv) != 0) {
+                            if (obj->CActorParam_UnkVirtualFunc128()->GetSum(0x77, &sv) != 0) {
                                 if (p->unk78 & 2) {
                                     if (f31 <= 15.0f) {
                                         f31 += (f32)sv;

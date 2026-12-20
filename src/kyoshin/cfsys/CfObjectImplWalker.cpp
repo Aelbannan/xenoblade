@@ -1099,7 +1099,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         int* base = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
-                Counter_TestBit(&CtrlObjectParam_GetCharEntry((u16)base[j])->mStatusTable, 0x8f) != 0) {
+                CtrlObjectParam_GetCharEntry((u16)base[j])->mStatusTable.TestBit(0x8f) != 0) {
                 found = 1;
             }
         }
@@ -1278,7 +1278,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         // one unconditional-query (0x33), then a forced command (0x36).
         // Each broadcast re-sweeps the whole party list (query id passed as
         // the broadcast id, not the effect id in the record).
-        if (IdTable_QuerySumMaxFloat(sub, 0x20, &val10, &valC, &val8) !=
+        if (sub->QuerySumMaxFloat(0x20, &val10, &valC, &val8) !=
                 0 &&
             (s32)ml::math::mtRand(100) < valC) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
@@ -1292,7 +1292,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_QuerySumMaxFloat(sub, 0x21, &val10, &valC, &val8) !=
+        if (sub->QuerySumMaxFloat(0x21, &val10, &valC, &val8) !=
                 0 &&
             (s32)ml::math::mtRand(100) < valC) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
@@ -1306,7 +1306,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_QuerySumFloat(sub, 0x33, &val10, &val8) != 0) {
+        if (sub->QuerySumFloat(0x33, &val10, &val8) != 0) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.unk0C = effC;
             spawn.unk10 = val10;
@@ -1318,7 +1318,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->CActorParam_getStatusTable();
-        if (IdTable_GetSum(sub, 0x36, &val10) != 0) {
+        if (sub->GetSum(0x36, &val10) != 0) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = (cf::CfObjectActor*)MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));

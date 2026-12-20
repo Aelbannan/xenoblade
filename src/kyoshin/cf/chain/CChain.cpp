@@ -75,7 +75,7 @@ namespace cf {
 
 // Battle chain types: 1..0x18. The constant-first `1 <= type` keeps retail's
 // two standalone cmplwi compares (`type >= 1` folds to (u8)(type-1)<=23).
-static inline int chainIsBattleType(cf::CChain* chain) {
+static inline int chainIsBattleType(const cf::CChain* chain) {
     int ok = 0;
     if (cf::CHAIN_STATE_LINK_SCAN <= chain->mHead.field_2 &&
         chain->mHead.field_2 <= cf::CHAIN_STATE_RELINK_18) {
@@ -83,10 +83,10 @@ static inline int chainIsBattleType(cf::CChain* chain) {
     }
     return ok;
 }
-bool CChain_isValidChain(unsigned char* a1, unsigned char* a2, int a3) {
-    if (chainIsBattleType((cf::CChain*)a1)) {
-        if (a1[2] != 5) return true;
-        if (*(unsigned short*)(a2 + 0x3f28) == 5 && a3 != 0) return true;
+bool cf::CChain::isValidChain(cf::CfObjectActor* actor, int a3) {
+    if (chainIsBattleType(this)) {
+        if (mHead.field_2 != 5) return true;
+        if (actor->unk8C_3 == 5 && a3 != 0) return true;
     }
     return false;
 }
@@ -348,7 +348,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
 // the hit battle object, then runs one or two gauge-delta rounds against the
 // object's gauge sub-object and refreshes the combo / next-actor state.
 // One round: truncate the accumulated gauge (+0x5c + +0x60) unless flagged,
-// scale it by the slot-0x290-gated IdTable_SumValues delta and add it into
+// scale it by the slot-0x290-gated CActorParamStatusTable::SumValues delta and add it into
 // +0x5c, then add the raw delta into +0x58.
 #define CHAIN_GAUGE_ROUND(g, tgt, id) \
     do { \
@@ -362,13 +362,13 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
             amt = 0; \
         } \
         if ((tgt)->CActorParam_getStatusTable() != 0) { \
-            mul = 0.01f * (float)IdTable_SumValues((tgt)->CActorParam_getStatusTable(), id); \
+            mul = 0.01f * (float)((tgt)->CActorParam_getStatusTable())->SumValues(id); \
         } else { \
             mul = 0.0f; \
         } \
         (g)->unk5C += (float)amt * mul; \
         if ((tgt)->CActorParam_getStatusTable() != 0) { \
-            mul = 0.01f * (float)IdTable_SumValues((tgt)->CActorParam_getStatusTable(), id); \
+            mul = 0.01f * (float)((tgt)->CActorParam_getStatusTable())->SumValues(id); \
         } else { \
             mul = 0.0f; \
         } \

@@ -7,6 +7,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"  // setMonoFlag (owner)
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"  // real CfResBuffer (popRecord ring pump)
@@ -61,7 +62,6 @@ extern "C" {
 
 
 
-    void setMonoFlag(void* value);
 
     void CUICfManager_createQueuedMenus();
     s32 MiniMapHasGlobalData();

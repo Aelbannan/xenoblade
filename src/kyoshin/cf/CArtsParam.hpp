@@ -25,6 +25,9 @@ cf::CAttackParam* getAtkParam(void* set, int index);
 // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
 // accepts the arts only when every set flag was allowed by the caller.
 int checkArtsFull(void* param, void* actor, int flags);
+// True for arts whose gauge kind (unk5C) is 11.
+int isArtsSpecialKind(const cf::CAttackParam* artsParam);
+bool hasArtsGauge(const cf::CAttackParam* artsParam);
 int canAIUseArts(void* param, void* actor, int flags);
 // Inverted gate: 1 only when no flag outside the allowed mask is set.
 int ArtsGateClear(void* param, void* actor, int flags);

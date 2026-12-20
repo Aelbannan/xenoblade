@@ -36,6 +36,7 @@
 #include "decomp.h"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Owner definitions of this unit's .sbss block (0x806643A0..0x80664418).
 // Declared in CMenuGetItemMulti.hpp for other units.
@@ -830,7 +831,7 @@ void CMenuGetItemMulti::Move() {
             } else {
                 cat = BdatGetItemType(mVisibleItemIds[(s8)mMaxVisibleItems]) & 0xff;
             }
-            CUICfManager_queuePauseItemMenu((u8)cat, 0, mPauseItemMenuFlag);
+            CUICfManager_queuePauseItemMenu((u8)cat, nullptr, mPauseItemMenuFlag);
             mMoveState = 0xb;
             mConfirmPending = 0;
         } else {

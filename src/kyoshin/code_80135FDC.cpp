@@ -1535,15 +1535,12 @@ void BuildSlotItemLists(int arg) {
     }
 }
 
-extern u8 gCollectedFlagCount;
 u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }
 
 u8 GetCollectedFlagWord8(u32 idx) {
-    extern u16 gSlotItemIds[3];
     return (u8)(gSlotItemIds[(u8)idx]);
 }
 
-extern u8 gSlotItemCount;
 u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
 
 u16 BdatGetItemType(u32 row) {
@@ -2117,13 +2114,13 @@ int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
 
     f32 len2A = v1.x * v1.x + v1.z * v1.z;
     if (len2A == 0.0f) {
-        v1 = *reinterpret_cast<nw4r::math::VEC3*>(&zero__Q22ml5CVec3);
+        v1 = *reinterpret_cast<nw4r::math::VEC3*>(&ml::CVec3::zero);
     } else {
         PSVECNormalize(reinterpret_cast<const Vec*>(&v1), reinterpret_cast<Vec*>(&v1));
     }
     f32 len2C = v2.x * v2.x + v2.z * v2.z;
     if (len2C == 0.0f) {
-        v2 = *reinterpret_cast<nw4r::math::VEC3*>(&zero__Q22ml5CVec3);
+        v2 = *reinterpret_cast<nw4r::math::VEC3*>(&ml::CVec3::zero);
     } else {
         PSVECNormalize(reinterpret_cast<const Vec*>(&v2), reinterpret_cast<Vec*>(&v2));
     }
@@ -2556,10 +2553,8 @@ void incrementEventCounter(u32 value) {
     }
 }
 
-extern u8 gMenuSubStateFlag;
 u8 code80135FDC_setByte_6407F(u8 val) { gMenuSubStateFlag = val; return val; }
 
-extern u8 gMenuSubStateFlag;
 u8 code80135FDC_getByte_6407F() { return gMenuSubStateFlag; }
 
 void TryRevealMapArea(u8 v) {
@@ -2595,7 +2590,6 @@ void TryRevealMapArea(u8 v) {
 }
 
 unsigned char code80135FDC_postIncByte_64080() {
-    extern unsigned char gMenuDepth[8];
     unsigned char v = gMenuDepth[0];
     gMenuDepth[0] = v + 1;
     return v;
@@ -2609,7 +2603,6 @@ u8 DecMenuCounter64080() {
     return val;
 }
 
-extern u8 gMenuDepth[8];
 u8 code80135FDC_getByte_64080() { return gMenuDepth[0]; }
 
 // Find the anim item matching arg: returns the first non-NULL result from the
@@ -2688,10 +2681,8 @@ void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
 }
 
 
-extern u8 gMenuStateMain;
 void code80135FDC_clearByte_64058() { gMenuStateMain = 0; }
 
-extern u8 gMenuStateMain;
 int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
@@ -2700,41 +2691,31 @@ void MenuStateSet64059Notify() {
     UIWin_ControlWindowLists(0, 0);
 }
 
-extern u8 gMenuNotifyFlag;
 void code80135FDC_clearByte_64059() { gMenuNotifyFlag = 0; }
 
-extern u8 gMenuNotifyFlag;
 int code80135FDC_getByte_64059() { return gMenuNotifyFlag; }
 
 
-extern u8 gMenuStateReady;
 void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
 
-extern u8 gMenuStateSecondary;
 u8 code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
 
-extern u8 gMenuStateReady;
 u8 code80135FDC_getByte_6405B() { return gMenuStateReady; }
 
 void code80135FDC_setPair_6405C_64060(u32 a, u32 b) {
-    extern u32 gMenuParamA;
-    extern u32 gMenuParamB;
     gMenuParamA = a;
     gMenuParamB = b;
 }
 
 u32 code80135FDC_getWord_6405C(void) {
-    extern u32 gMenuParamA;
     return gMenuParamA;
 }
 
 u32 code80135FDC_getWord_64060(void) {
-    extern u32 gMenuParamB;
     return gMenuParamB;
 }
 
 
-extern u8 gSysMenuActive;
 int IsMenuState621F0() { return gSysMenuActive; }
 
 int GetSysStateFlag11(){
@@ -2759,10 +2740,8 @@ int GetSysStateFlag20() {
     return (b != 0) ? 1 : 0;
 }
 
-extern u8 gMenuBlockedFlag;
 void code80135FDC_setByte_64064() { gMenuBlockedFlag = 1; }
 
-extern u8 gMenuBlockedFlag;
 void MenuStateClear64064() { gMenuBlockedFlag = 0; }
 
 int MenuStateCheck64064or30() {

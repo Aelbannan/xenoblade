@@ -1,36 +1,13 @@
 #pragma once
 
-// Canonical declarations for the C++ helpers defined in code_8025FB10.cpp.
-// The object layouts belong to that TU; callers only need opaque pointers so
-// the mangled linker names are emitted from these real C++ signatures.
+// Declarations for the free functions defined in code_8025FB10.cpp.
 
 #include <types.h>
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 class CView;
-namespace cf {
-class CActorParamStatusTable;
-}
 
-s32 IdTable_SumValues(cf::CActorParamStatusTable* obj, int index);
-s32 IdTable_MaxValueC(cf::CActorParamStatusTable* obj, int index);
-f32 IdTable_MaxValue10(cf::CActorParamStatusTable* obj, int index);
-void Counter_AddClamped(cf::CActorParamStatusTable* obj, int index, int value);
-void Counter_SetClamped(cf::CActorParamStatusTable* obj, int index, int value);
-int Counter_TestBit(cf::CActorParamStatusTable* obj, u32 index);
-void Counter884_AddClamped(cf::CActorParamStatusTable* obj, int delta);
-void Counter884_SetClamped(u8* obj, int value);
+// The IdTable_* / Counter_* accessors are members of
+// cf::CActorParamStatusTable (cf/object/CActorParamStatusTable.hpp).
 void TextState_Init(CView* arg);
 void TextState_Reset(int arg);
-// Status-table sum accessors.
-bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum);
-bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax);
-bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat);
-bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
-                              f32* outFloat);
-
-inline void IdTable_ApplyBonusPercent(cf::CActorParamStatusTable* obj, int index, int& rate) {
-    cf::CActorParamStatusTable* table = obj;
-    if (Counter_TestBit(table, index) != 0) {
-        rate = IdTable_SumValues(table, index) + 100;
-    }
-}

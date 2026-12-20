@@ -23,8 +23,12 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"  // getCfObjectPc (owner)
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -44,28 +48,7 @@ struct CModelDispFileCtx {
     u32 remainingMem2; // +4 remaining MEM2 budget
 };
 
-// Object pointed to by animPtrs[i] in CModelDispEquip::StepFadeIn: four color words at +0x40.
-struct CModelDispAnimColor {
-    u8 _00[0x40];
-    u32 colorQuad; // +0x40 first word of the four color words written as a quad in StepFadeIn/StepFadeOut
-    u32 field_0x44; // +0x44
-    u32 field_0x48; // +0x48
-    u32 field_0x4C; // +0x4C
-};
 
-// View of the 0x53C-byte act-param object. The retail cf::CActParamAnimGame is
-// larger in the shared header; this TU only needs the flag word at +0x0C and
-// the model-pointer slot at +0x4B4 (getAnimChain result).
-struct CActParamAnimView {
-    u8 _00[0x0C];
-    u32 field_0x0C;   // +0x0C busy flags (bit 0x20 toggled around setTurnScale)
-    u8 _10[0x364];
-    s32 field_0x374;  // +0x374 anim state, signed so == compares emit cmpwi
-    u32 field_0x378;  // +0x378 slot index (ModelDispEquip_BuildPartyModel stores i)
-    u8 _37C[0x13C - 0x4];
-    void* field_0x4B4; // +0x4B4 model/next-chain-obj pointer (getAnimChain result)
-    u8 _4B8[0x84];
-};
 
 // (was a +0x48 float-setter pad here: virtual dispatch at vtable offset +0x48 taking one
 // float arg. Retail table lbl_eu_8056DD70 word 18 is CScnItemModel::vfunc48;
@@ -75,15 +58,7 @@ struct CActParamAnimView {
 // pointer. Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::vfuncA8;
 // call sites now use the owning class directly.)
 
-// Opaque object returned by the Bdat/equip lookups in this TU.
-struct CModelDispObj {
-    u8 _00[4];
-};
 
-// Name/param record returned by CfObjectMove::getBdatNameCol11 / CfObjectMove::getBdatNameCol7 / CfModel_GetBdatString.
-struct CModelDispNameParam {
-    u8 _00[4];
-};
 
 // Character/equip record returned by CtrlObjectParam_GetCharEntry (ModelDispEquip_BuildEquipModel): the five
 // equip ids at +0x0E..0x16 and the u16 weapon id at +0x18. The equip ids are
@@ -124,20 +99,14 @@ struct CModelDispCharRecord {
 // CScnItemModel, and retail table lbl_eu_8056DD70 word 10 is
 // CScnItemModel::vfunc28; call sites now use the owning class directly.)
 
-// View of the CMcaFile constructed at ModelDispEquip_BuildPartyModel's stack frame.
-struct CModelDispMca {
-    u32 field_00;  // +0x00 vtable
-    u8 field_04;   // +0x04 flag
-    u8 _05[3];
-    u8* field_08;  // +0x08
-    u8* mDataAdj;  // +0x0C (passed to Scn_InitGlobalA)
-};
 
-// Parent object whose +0x3A0 model pointer must equal the holder's model pointer
-// (CModelDispEquip::SwapPartyEquip's early guard).
+// Event source of IActParamEvent::actParamNop0: the CActParamAnim whose +0x3A0
+// mModel must equal the holder's model (CModelDispEquip::SwapPartyEquip's early
+// guard). The interface still names it CModelDispParent (IActParamEvent.hpp and
+// its 3 implementers would need retyping to CActParamAnim*).
 struct CModelDispParent {
     u8 _00[0x3A0];
-    CModelDispObj* modelPtr; // +0x3A0 display model pointer (must equal holder model pointer)
+    CScnItemModel* modelPtr; // +0x3A0 CActParamAnim::mModel
 };
 
 // 12-byte filter triple copied by value out of equipFilterTriple in
@@ -146,17 +115,6 @@ struct CModelDispFilterTbl {
     u32 slot[3];
 };
 
-// Actor container (getCfObjectPc result): CfObjectMove embedded at +0x3E9C.
-struct CModelDispActor {
-    u8 _00[0x3E9C];
-    u8 move[0x3F08 - 0x3E9C]; // embedded CfObjectMove (vtable at +0)
-    u32 flags;           // +0x3F08 flags (bits 12/13 gate anim slots 0/1, bit 17 gates the anim build)
-    u8 _3F0C[0x3F28 - 0x3F0C];
-    u16 weaponId;        // +0x3F28 // name-guess: model/weapon id passed to LoadModelArc and getResourceBase, gated on == 6/8
-    nw4r::g3d::ResFileData* modelResFile; // +0x3F2C loaded model ResFile (null-checked, loadModel arg)
-    u32 mcaData;         // +0x3F30 // name-guess: MCA anim data pointer passed to initMcaFile/pushAnimNode
-    u32 itemModel;       // +0x3F34 // name-guess: CScnItemModel* (vfunc28 announce target, "core" gate)
-};
 
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
@@ -193,7 +151,7 @@ extern "C" void ScnCamPointAt(void*, f32, void*, void*);
 
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
-extern "C" int CfModel_UpdateBdat(void* arg);
+extern "C" int CfModel_UpdateBdat(const char* name);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
@@ -202,7 +160,6 @@ extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): t
 // buffer rides in r4 from the null-check load - keeps the check color r4.
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
-extern "C" CModelDispNameParam* CfModel_GetBdatString(u8 value);
 extern "C" int sprintf(char* str, const char* fmt, ...);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void simSetLeafFlag4000(void* model, int flag);
@@ -217,7 +174,5 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
 
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
 // cf::CfGameManager::getQueuedFileEventCount() is declared in kyoshin/cf/CfGameManager.hpp.
-// C++-mangled import: getCfObjectPc(cf::CfObjectMove*) => getCfObjectPc__FPQ22cf12CfObjectMove.
-CModelDispActor* getCfObjectPc(cf::CfObjectMove* move);
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).

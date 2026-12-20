@@ -392,7 +392,7 @@ struct CItemBoxCompRecord {
 struct CItemBoxNameRecord {
     u8 count;        // 0x00
     u8 _01[3];       // 0x01
-    u32 str;         // 0x04
+    char* str;         // 0x04
     char name[0x10]; // 0x08..0x17
     u8 e0;           // 0x18
     u8 e1;           // 0x19
@@ -481,8 +481,8 @@ struct CItemBoxColorBlock {
 struct CItemBoxSlotRecord {
     u8 count;      // 0x00
     u8 _01[3];     // 0x01
-    u32 str;       // 0x04
-    u32 text[4];   // 0x08
+    char* str;       // 0x04
+    char* text[4]; // 0x08
     u8 _18[4];     // 0x18
     u8 vals[4];    // 0x1C
     u8 tail[4];    // 0x20 (tail[1] = counter at 0x21)
@@ -495,8 +495,8 @@ struct CItemBoxSlotRecord {
 struct CItemBoxSlotRecord1 {
     u8 count;      // 0x00
     u8 _01[3];     // 0x01
-    u32 str;       // 0x04
-    u32 text[4];   // 0x08
+    char* str;       // 0x04
+    char* text[4]; // 0x08
     u8 _18[4];     // 0x18
     u8 vals[4];    // 0x1C
     u8 _20;        // 0x20

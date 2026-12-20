@@ -2,7 +2,7 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"  // Counter_TestBit (owner)
+#include "kyoshin/code_8025FB10.hpp"  // owner->TestBit()
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueGaugePairVoice
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetCharEntry (owner)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -868,7 +868,7 @@ unk28_done:
                 }
                 if (this->CActorParam_getStatusTable()) {
                     s32 sv;
-                    if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x57, &sv)) {
+                    if (this->CActorParam_getStatusTable()->GetSum(0x57, &sv)) {
                         f15 = f15 - 0.01f * (float)sv;
                     }
                 }
@@ -1109,7 +1109,7 @@ unk28_done:
                     if (id == 0x74 || id == 0x79) {
                         if (this->CActorParam_getStatusTable()) {
                             s32 sv;
-                            if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5B, &sv)) {
+                            if (this->CActorParam_getStatusTable()->GetSum(0x5B, &sv)) {
                                 st.unk10 = (int)((float)st.unk10 * (1.0f + (float)sv / 100.0f));
                             }
                         }
@@ -1204,7 +1204,7 @@ unk28_done:
 // findObjB28ById: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp; void* return, truthiness only).
 
 // testActorStatus: extern "C" decl from kyoshin/cf/object/CAIAction.hpp / CfMapItemManager.hpp.
-// IdTable_SumValues: extern "C" decl from kyoshin/cf/chain/CChainActorList.hpp (via CChain.hpp).
+// CActorParamStatusTable::SumValues: extern "C" decl from kyoshin/cf/chain/CChainActorList.hpp (via CChain.hpp).
 
 
 
@@ -1234,8 +1234,8 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         cf::CfObjEnumList* list = holder.get();
         list->startEnumObjects(32, 1);
 
-        if (Counter_TestBit(CActorParam_getStatusTable(), 31) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 31);
+        if (CActorParam_getStatusTable()->TestBit(31) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(31);
             if (r != 0) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1248,8 +1248,8 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             }
         }
 
-        if (Counter_TestBit(CActorParam_getStatusTable(), 150) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 150);
+        if (CActorParam_getStatusTable()->TestBit(150) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(150);
             if (r != 0 && flag) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1311,115 +1311,115 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         if (combat == 0) combat = ((t & 0x3F) == 15);
         if (combat == 0) combat = ((t & 0x3F) == 31);
         if (combat != 0) f26 = 1.0f;
-        if (Counter_TestBit(CActorParam_getStatusTable(), 37) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 37);
+        if (CActorParam_getStatusTable()->TestBit(37) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(37);
             if (r != 0) this->unk1740.field_06 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 1) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 1);
+        if (CActorParam_getStatusTable()->TestBit(1) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(1);
             if (r != 0) this->unk16C8.field_1C += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 16) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 16);
+        if (CActorParam_getStatusTable()->TestBit(16) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(16);
             if (r != 0) this->unk16C8.field_20 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 20) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 20);
+        if (CActorParam_getStatusTable()->TestBit(20) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(20);
             if (r != 0) this->unk16C8.field_1E += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 152) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 152);
+        if (CActorParam_getStatusTable()->TestBit(152) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(152);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_0E += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 34) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 34);
+        if (CActorParam_getStatusTable()->TestBit(34) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(34);
             if (r != 0) this->unk16C8.field_2E += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 35) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 35);
+        if (CActorParam_getStatusTable()->TestBit(35) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(35);
             if (r != 0) this->unk16C8.field_32 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 44) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 44);
+        if (CActorParam_getStatusTable()->TestBit(44) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(44);
             if (r != 0) this->unk17E4.unk38 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 2) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 2);
+        if (CActorParam_getStatusTable()->TestBit(2) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(2);
             if (r != 0 && gm != 4) this->unk1740.field_0C += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 3) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 3);
+        if (CActorParam_getStatusTable()->TestBit(3) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(3);
             if (r != 0 && gm == 4) this->unk1740.field_0C += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 4) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 4);
+        if (CActorParam_getStatusTable()->TestBit(4) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(4);
             if (r != 0 && ratio >= 1.0f && f26 != 0.0f) this->unk1740.field_0C += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 9) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 9);
+        if (CActorParam_getStatusTable()->TestBit(9) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(9);
             if (r != 0) this->unk1740.field_18 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 10) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 10);
+        if (CActorParam_getStatusTable()->TestBit(10) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(10);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_18 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 149) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 149);
+        if (CActorParam_getStatusTable()->TestBit(149) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(149);
             if (r != 0) {
                 this->unk1740.field_18 += (s16)r;
                 this->unk1740.field_1C += (s16)r;
             }
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 17) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 17);
+        if (CActorParam_getStatusTable()->TestBit(17) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(17);
             if (r != 0 && bLT && f26 != 0.0f) this->unk1740.field_10 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 21) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 21);
+        if (CActorParam_getStatusTable()->TestBit(21) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(21);
             if (r != 0) this->unk16C8.field_36 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 22) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 22);
+        if (CActorParam_getStatusTable()->TestBit(22) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(22);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_36 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 27) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 27);
+        if (CActorParam_getStatusTable()->TestBit(27) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(27);
             if (r != 0) this->unk16C8.field_34 += (s16)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 30) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 30);
+        if (CActorParam_getStatusTable()->TestBit(30) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(30);
             if (r != 0) {
                 this->unk16C8.field_60 += (s16)r;
                 this->unk16C8.field_62 += (s16)r;
             }
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 39) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 39);
+        if (CActorParam_getStatusTable()->TestBit(39) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(39);
             if (r != 0) this->unk16C8.field_55 += (u8)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 40) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 40);
+        if (CActorParam_getStatusTable()->TestBit(40) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(40);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_55 += (u8)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 41) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 41);
+        if (CActorParam_getStatusTable()->TestBit(41) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(41);
             if (r != 0) this->unk16C8.field_56 += (u8)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 42) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 42);
+        if (CActorParam_getStatusTable()->TestBit(42) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(42);
             if (r != 0) this->unk16C8.field_57 += (u8)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 43) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 43);
+        if (CActorParam_getStatusTable()->TestBit(43) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(43);
             if (r != 0 && bLT && f26 != 0.0f) this->unk16C8.field_57 += (u8)r;
         }
-        if (Counter_TestBit(CActorParam_getStatusTable(), 114) != 0) {
-            int r = IdTable_SumValues(CActorParam_getStatusTable(), 114);
+        if (CActorParam_getStatusTable()->TestBit(114) != 0) {
+            int r = CActorParam_getStatusTable()->SumValues(114);
             if (r != 0) this->unk1740.field_3C += (s16)r;
         }
         int stat45 = 0;
-        if (Counter_TestBit(CActorParam_getStatusTable(), 45) != 0) {
-            stat45 = IdTable_SumValues(CActorParam_getStatusTable(), 45);
+        if (CActorParam_getStatusTable()->TestBit(45) != 0) {
+            stat45 = CActorParam_getStatusTable()->SumValues(45);
             if (stat45 != 0) {
                 float f2 = this->unk17E4.field_24 *
                            (1.0f + (float)stat45 / 100.0f);
@@ -1502,9 +1502,9 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
 
         // Retail re-checks getStatusTable before id-48 (null -> skip to loop).
         if (CActorParam_getStatusTable() != NULL) {
-            if (Counter_TestBit(CActorParam_getStatusTable(), 48) != 0) {
+            if (CActorParam_getStatusTable()->TestBit(48) != 0) {
                 // Reuse gm's r14 for the status-48 value (retail overwrites gm).
-                gm = IdTable_SumValues(CActorParam_getStatusTable(), 48);
+                gm = CActorParam_getStatusTable()->SumValues(48);
                 if (gm != 0) {
                     u8* o = (u8*)static_cast<cf::CBattleState&>(*this)
                                 .CBattleState_getStatusBlock();
@@ -2049,7 +2049,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
             cf::CActorParamF64Conv ux;
             switch (row->field_1A) {
             case 3:
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xD, &sv)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0xD, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
                     float f0 = (float)this->unk17E4.field_2E;
@@ -2058,12 +2058,12 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
                     float g0 = (float)this->unk17E4.field_32;
                     this->unk17E4.field_32 = (s16)(int)(g2 * (f1 / scale) + g0);
                 }
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x24, &sv)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0x24, &sv)) {
                     this->unk17E4.field_32 = (s16)(this->unk17E4.field_32 + (s16)sv);
                 }
                 break;
             case 2:
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xC, &sv)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0xC, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
                     float f0 = (float)this->unk17E4.field_2E;
@@ -2074,7 +2074,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
                 }
                 break;
             case 1:
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0xB, &sv)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0xB, &sv)) {
                     float f1 = (float)sv;
                     float f2 = (float)(u16)row->field_16;
                     float f0 = (float)this->unk17E4.field_2E;
@@ -2093,16 +2093,16 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     if (this->CActorParam_getStatusTable() != NULL) {
         if (flag) {
             s32 sv;
-            if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x1A, &sv)) {
+            if (this->CActorParam_getStatusTable()->GetSum(0x1A, &sv)) {
                 this->unk17E4.field_36 = (s16)(this->unk17E4.field_36 + (s16)sv);
             }
-            if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x99, &sv)) {
+            if (this->CActorParam_getStatusTable()->GetSum(0x99, &sv)) {
                 this->unk1740.field_0E = (s16)(this->unk1740.field_0E + (s16)sv);
             }
             this->unk3374 |= 0x00200000;
         }
         s32 sv;
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x97, &sv)) {
+        if (this->CActorParam_getStatusTable()->GetSum(0x97, &sv)) {
             s16 nv = (s16)(this->field_3378 - (s16)sv);
             this->field_3378 = nv;
             if (nv < 0) {
@@ -2214,21 +2214,21 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     float f28 = f30;
     if (this->CActorParam_getStatusTable() != NULL) {
         s32 sv;
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5C, &sv)) {
+        if (this->CActorParam_getStatusTable()->GetSum(0x5C, &sv)) {
             f31 /= (float)(int)(100 - sv) / 100.0f;
         }
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5D, &sv)) {
+        if (this->CActorParam_getStatusTable()->GetSum(0x5D, &sv)) {
             f29 = f31 / ((float)(int)(100 - sv) / 100.0f);
         }
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x9D, &sv)) {
+        if (this->CActorParam_getStatusTable()->GetSum(0x9D, &sv)) {
             f28 = f30 / ((float)(int)(100 - sv) / 100.0f);
         }
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5E, &sv) &&
+        if (this->CActorParam_getStatusTable()->GetSum(0x5E, &sv) &&
             cf::CfGameManager::getCurrentSlotIndex() != 4) {
             f30 /= (float)(int)(100 - sv) / 100.0f;
             f1 /= (float)(int)(100 - sv) / 100.0f;
         }
-        if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x5F, &sv) &&
+        if (this->CActorParam_getStatusTable()->GetSum(0x5F, &sv) &&
             cf::CfGameManager::getCurrentSlotIndex() == 4) {
             f30 /= (float)(int)(100 - sv) / 100.0f;
             f1 /= (float)(int)(100 - sv) / 100.0f;
@@ -2336,7 +2336,7 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
 // us-8017d83c: CActorParam::applyStatusHeal (vtable 0xC0); arg
 // arg carries a u32 status word at +0x74 (bit 0x100 gate). When the actor
 // state (Func127) is active, the battle-state gate (Func138) is clear and
-// the flag is set: read the arts-slot value (IdTable_GetSum id 0x45), scale
+// the flag is set: read the arts-slot value (CActorParamStatusTable::GetSum id 0x45), scale
 // it by the battle-rate factor (calcBattleDamage over the actor), the actor
 // gauge (Func38) and an sdata2 constant, round to int, and feed the result
 // back through the gauge setter Func34 (slot 0x11C).
@@ -2345,7 +2345,7 @@ void cf::CActorParam::CActorParam_applyStatusHeal(CActorParam11Arg* arg) {
     if (this->CActorParam_isBattleLocked() != 0) return;
     if ((arg->field_0x74 & 0x100) == 0) return;
     s32 val;
-    if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x45, &val) == 0) return;
+    if (this->CActorParam_getStatusTable()->GetSum(0x45, &val) == 0) return;
     cf::CBattleManager::getInstance();
     cf::CfObjectActor* actor = this->CBattleState_getOwner();
     float a = calcBattleDamage(this->CBattleState_getOwner(), actor, NULL);
@@ -2488,14 +2488,14 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
         if (this->CBattleState_getOwner()->unk64 & 2) {
             if (this->CActorParam_isBattleLocked() == 0) {
                 s32 v;
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x37, &v)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0x37, &v)) {
                     this->CActorParam_accumulateTension(v);
                 }
-                if (IdTable_GetSum(this->CActorParam_getStatusTable(), 0x38, &v)) {
+                if (this->CActorParam_getStatusTable()->GetSum(0x38, &v)) {
                     this->CActorParam_addArtsGauge((float)v);
                 }
                 s32 v2;
-                if (IdTable_GetSumMax(this->CActorParam_getStatusTable(), 0x46, &v, &v2)) {
+                if (this->CActorParam_getStatusTable()->GetSumMax(0x46, &v, &v2)) {
                     if (ml::math::mtRand(100) < v2) {
                         if (this->CActorParam_getHitRate() < 0.3f) {
                             CfEnumListHolder holder;
@@ -3003,7 +3003,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
         if (this->CActorParam_getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->CBattleState_getOwner();
             if (obj->unk64 & 2) {
-                if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
+                if (this->CActorParam_getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
@@ -3069,7 +3069,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
         if (this->CActorParam_getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->CBattleState_getOwner();
             if (obj->unk64 & 2) {
-                if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
+                if (this->CActorParam_getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
@@ -3153,7 +3153,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
         if (this->CActorParam_getStatusTable() != NULL) {
             cf::CfObjectActor* o = this->CBattleState_getOwner();
             if (o->unk64 & 2) {
-                if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
+                if (this->CActorParam_getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);

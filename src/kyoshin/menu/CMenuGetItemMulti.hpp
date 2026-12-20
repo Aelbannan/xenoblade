@@ -191,7 +191,6 @@ extern "C" void CItem_thunkAllocRecord(u32 id, u32 flags);
 // Item-menu active check (CMenuItem.cpp) and item-created callback (CUICfManager.cpp).
 // Defined in CMenuItem.cpp with C++ linkage.
 unsigned long ItemMenu_IsPresent();
-extern "C" u32 CUICfManager_queuePauseItemMenu(u8 self, u8 arg1, u8 arg2);
 // Rank-window geometry helpers (CItemBoxInfo.cpp family).
 namespace cf { class CfObject; }
 // UI sound effect (retail pre-mangled name).

@@ -63,7 +63,7 @@ namespace cf { class CfGameManager; }
 //
 // CSuddenCommu.hpp's imports now match the chain headers (see CSuddenCommu.hpp);
 // the symbols this TU uses (gmGameFlags,
-// CScn::getFrameDelta, isGlobalCamFlagSet__Fi, IdTable_GetSum) resolve to the
+// CScn::getFrameDelta, isGlobalCamFlagSet__Fi) resolve to the
 // chain-header / local declarations instead.
 //
 // MapFx_ResolveOwner's single canonical extern "C" void*(void*) chain form comes
@@ -725,7 +725,7 @@ void CVision::forwardVisionShowRequests() {
             p = static_cast<CActorParam*>(MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i)));
             if (p != 0 && p->CActorParam_getStatusTable() != 0) {
                 s32 out;
-                if (IdTable_GetSum(p->CActorParam_getStatusTable(), 0x6c, &out) != 0) {
+                if (p->CActorParam_getStatusTable()->GetSum(0x6c, &out) != 0) {
                     scl += out;
                 }
             }
@@ -1201,7 +1201,7 @@ void CVision::checkVisionCallbackState() {
         CActorParam* p = static_cast<CActorParam*>(MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i)));
         if (p != 0 && p->CActorParam_getStatusTable() != 0) {
             s32 out;
-            if (IdTable_GetSum(p->CActorParam_getStatusTable(), 0x39, &out) != 0) {
+            if (p->CActorParam_getStatusTable()->GetSum(0x39, &out) != 0) {
                 p->CActorParam_addArtsGauge(out);
             }
         }
@@ -1543,7 +1543,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
         return;
     }
     // Full-tier engage: fire vf1E8 on the slot and spawn a vision effect for
-    // each player whose fusion state passes the Counter_TestBit probe.
+    // each player whose fusion state passes the CActorParamStatusTable::TestBit probe.
     {
         CVisionArg5 rates;
         CVisionArg5 data = {0.03f, 0.06f, 0.09f, 0.12f, 0.15f};
@@ -1551,7 +1551,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             cf::CfObjectActor* pl = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (pl == 0) continue;
             if (pl->CActorParam_getStatusTable() == 0) continue;
-            if (Counter_TestBit(pl->CActorParam_getStatusTable(), 0x8c) == 0) continue;
+            if (pl->CActorParam_getStatusTable()->TestBit(0x8c) == 0) continue;
             rates = data;
             s32 n = (s32)(rates.f[mode - 1] * fu->CActorParam_getSpentCurrency());
             cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->unk8C_3);

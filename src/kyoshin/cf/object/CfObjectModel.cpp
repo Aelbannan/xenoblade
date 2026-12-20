@@ -625,7 +625,7 @@ void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const cha
             float* mtx = (float*)reinterpret_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(target);
             pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
         } else {
-            pos = zero__Q22ml5CVec3;
+            pos = ml::CVec3::zero;
         }
         ((cf::CfObjectModel*)this)->CfObjectModel_aimAtPosition(&pos);
         ((cf::CfObjectModel*)this)->field_B4 = (cf::CfObjectModel*)other;
@@ -719,16 +719,11 @@ u32 cf::CfObjectModel::CfObjectModel_getSubFlag04() {
     return 0;
 }
 
-// Forwards the caller's (pos, scale) to the sub-object's vtable slot +0xB4
-// (CfObject_snapMoveTarget) as a tail call: retail leaves r4/f1 live with
-// no setup (bctr, 0x20 bytes), so this slot really takes (pos, scale) even
-// though the Fv linker name claims no params. Free-function form (same as
-// CfObject_getPosSample/70/72 below): the vtable's bare-Fv reference
-// resolves to this definition; the widened member decl in the header serves
-// call-site codegen only.
-void cf::CfObjectModel::CfObjectModel_snapSubTarget(ml::CVec3* enable) {
+// Slot 0x190: forward the red-mono flag (script setMono -> setMonoFlag) to
+// the sub model's vfuncB4, which swaps its colour mapping.
+void cf::CfObjectModel::CfObjectModel_setMono(u32 enable) {
     if (this->mSubObj98 != 0) {
-        this->mSubObj98->vfuncB4((u32)enable);
+        this->mSubObj98->vfuncB4(enable);
     }
 }
 

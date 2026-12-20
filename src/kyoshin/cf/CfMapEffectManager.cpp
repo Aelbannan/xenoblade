@@ -56,13 +56,13 @@ CfMapEffectManager::CfMapEffectManager()
 
 CfMapEffectManager::~CfMapEffectManager() {
     resetSlots();
-    CfMapEffectHandle* obj = field_0x134;
+    CfObjectEff* obj = field_0x134;
     field_0x12C = -1;
     field_0x12E = -1;
     field_0x130 = -1;
     if (obj != 0) {
         if (lookupWorkAtAddr(obj) != 0) {
-            field_0x134->field_0xB0 = 0;
+            field_0x134->mFieldB0 = 0;
             gmFileObject(field_0x134);
             field_0x134 = 0;
         }
@@ -74,13 +74,13 @@ CfMapEffectManager::~CfMapEffectManager() {
 void CfMapEffectManager::releaseHandle() {
     CfMapEffectManager* pSelf = this;
     resetSlots();
-    CfMapEffectHandle* obj = pSelf->field_0x134;
+    CfObjectEff* obj = pSelf->field_0x134;
     pSelf->field_0x12C = -1;
     pSelf->field_0x12E = -1;
     pSelf->field_0x130 = -1;
     if (obj != 0) {
         if (lookupWorkAtAddr(obj) != 0) {
-            pSelf->field_0x134->field_0xB0 = 0;
+            pSelf->field_0x134->mFieldB0 = 0;
             gmFileObject(pSelf->field_0x134);
             pSelf->field_0x134 = 0;
         }
@@ -96,7 +96,7 @@ void CfMapEffectManager::resetSlots() {
     for (int i = 0; i < 0x24; i++) {
         if (field_0x0C[i] != 0) {
             if (lookupWorkAtAddr(field_0x0C[i]) != 0) {
-                reinterpret_cast<CfMapEffectObject*>(field_0x0C[i])->field_0xB0 = 0;
+                field_0x0C[i]->mFieldB0 = 0;
                 gmFileObject(field_0x0C[i]);
                 field_0x0C[i] = 0;
             }
@@ -172,22 +172,21 @@ void CfMapEffectManager::updateSceneFx() {
             }
         }
         if (type != 0 && cf::CfGameManager::isTimerActive() == 0) {
-            CfMapEffectHandle* obj = self->field_0x134;
+            CfObjectEff* obj = self->field_0x134;
             self->field_0x12C = -1;
             self->field_0x12E = -1;
             self->field_0x130 = -1;
             if (obj != 0) {
                 if (lookupWorkAtAddr(obj) != 0) {
-                    self->field_0x134->field_0xB0 = 0;
+                    self->field_0x134->mFieldB0 = 0;
                     gmFileObject(self->field_0x134);
                     self->field_0x134 = 0;
                 }
                 self->field_0x134 = 0;
             }
-            CfMapEffectHandle* h =
-                (CfMapEffectHandle*)cf::CfGameManager::createNpcActor(type);
+            CfObjectEff* h = static_cast<CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
             self->field_0x134 = h;
-            h->field_0xB0 = (u32)self;
+            h->mFieldB0 = reinterpret_cast<IObjectInfo*>(self);
         }
         self->field_0x12E = cur0;
         self->field_0x130 = cur1;
@@ -308,7 +307,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
             } else {
                 self->field_0x9C[index] = 1;
             }
-            reinterpret_cast<CfMapEffectObject*>(newObj)->field_0xB0 = (u32)self;
+            newObj->mFieldB0 = reinterpret_cast<IObjectInfo*>(self);
 
             // Columns +0x84/+0x89/+0x8e: unsigned column -> position floats.
             float pos[3];
@@ -443,8 +442,8 @@ void CfMapEffectManager::setPointEnabled(int arg) {
 // pointer identity.
 void CfMapEffectManager::releaseObject(CfObject* target) {
     CfMapEffectManager* pSelf = this;
-    if (reinterpret_cast<CfObject*>(pSelf->field_0x134) == target) {
-        pSelf->field_0x134->field_0xB0 = 0;
+    if (pSelf->field_0x134 == target) {
+        pSelf->field_0x134->mFieldB0 = 0;
         pSelf->field_0x134 = 0;
     }
     // 36 slots walked in 4 groups of 9, checking 8 per group (the 9th slot
@@ -453,7 +452,7 @@ void CfMapEffectManager::releaseObject(CfObject* target) {
         for (int j = 0; j < 8; j++) {
             CfObjectEff* obj = pSelf->field_0x0C[i + j];
             if (obj == target) {
-                reinterpret_cast<CfMapEffectObject*>(obj)->field_0xB0 = 0;
+                obj->mFieldB0 = 0;
                 pSelf->field_0x0C[i + j] = 0;
             }
         }

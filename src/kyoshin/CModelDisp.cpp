@@ -93,7 +93,7 @@ __declspec(noinline) void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolde
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
 void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
-    if (h->field_0x00 == NULL) {
+    if (h->mModel == NULL) {
         return;
     }
     for (u8 i = 0; i < 2; i++) {
@@ -102,7 +102,7 @@ void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
             reinterpret_cast<CActParamAnim*>(&h->actParams[i])->initAnimState();
         }
     }
-    Scn_ReleaseItem((CScnItem*)h->unk_55C);
+    Scn_ReleaseItem(h->unk_55C);
     h->unk_55C = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
@@ -110,13 +110,13 @@ void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
             h->animModelPtrs[i] = NULL;
         }
     }
-    h->actParam.releaseAnimObj(h->field_0x04);
-    h->actParam.releaseAnimObj(h->field_0x08);
+    h->actParam.releaseAnimObj(h->mMcaAnim);
+    h->actParam.releaseAnimObj(h->mStateAnim);
     reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-    Scn_ReleaseItem((CScnItem*)h->field_0x04);
-    Scn_ReleaseItem((CScnItem*)h->field_0x08);
-    Scn_ReleaseItem((CScnItem*)h->field_0x00);
-    h->field_0x00 = NULL;
+    Scn_ReleaseItem(h->mMcaAnim);
+    Scn_ReleaseItem(h->mStateAnim);
+    Scn_ReleaseItem(h->mModel);
+    h->mModel = NULL;
 }
 #pragma pop
 #pragma optimize_for_size on  // -O4,s keeps the stmw frame and the rolled loop
@@ -234,68 +234,68 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         if (slot->object == NULL) {
             continue;
         }
-        CModelDispActor* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+        cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
         // Retail tests actor twice: once branching on the pointer itself,
         // once materializing ok via the subic/subfe carry trick.
         int ok = actor != NULL;
         cf::CActParamAnimGame* ap;
         nw4r::g3d::ResFileData* modelData = 0;
         if (actor != NULL) {
-            modelData = actor->modelResFile;
+            modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->field_0x90);
             if (modelData == 0)
                 ok = false;
-            s16 idx = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
+            s16 idx = actor->getSubB0FieldA();
             ResInfoEntry* table = CfRes_getPcGridEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
-                if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) == 0)
+                if (actor->CfObject_getSlotBits(j) == 0)
                     continue;
                 ResInfoEntry* ps = &table[j];
-                if (ps->field_0x2C->getResourceBase(ps, actor->weaponId) == NULL) {
+                if (ps->field_0x2C->getResourceBase(ps, actor->unk8C_3) == NULL) {
                     ok = false;
                     break;
                 }
             }
-            if (actor->mcaData == 0 ||
-                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()) == 0)
+            if (actor->field_0x94 == 0 ||
+                static_cast<u8*>(actor->CfObjectModel_getAnimState()) == 0)
                 ok = false;
             ResInfoEntry* e = CfRes_getArrayElem18Idx(idx);
             if (e->field_0x2C->getResourceBase(e, 0) == NULL)
                 ok = false;
             if (e->field_0x2C->isInUse(e) == 0)
                 ok = false;
-            if (reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags() == 0)
+            if (actor->CfObjectModel_getAnimFlags() == 0)
                 ok = false;
         }
         // Retail gate: rebuild when the slot is empty and the actor validated
         // (field_00 == NULL && ok); tear down when occupied-but-invalid. Both
         // paths share the trailing holder dtor; the second condition re-tests
         // both values like the retail branch chain.
-        if (h->field_0x00 == NULL && ok != false) {
+        if (h->mModel == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
-            h->field_0x00 = self->mInitParam->loadModel(modelData, -1, 1);
-            ((CScnItemModel*)h->field_0x00)->vfunc64(0);
-            u32 stateBits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(1);
+            h->mModel = self->mInitParam->loadModel(modelData, -1, 1);
+            h->mModel->vfunc64(0);
+            u32 stateBits = actor->CfObject_getSlotBits(1);
             ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
-            s16 idx2 = ((cf::CfObjectMove*)&actor->move[0])->getSubB0FieldA();
+            s16 idx2 = actor->getSubB0FieldA();
             ResInfoEntry* table2 = CfRes_getPcGridEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
-                if (reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j) != 0) {
+                if (actor->CfObject_getSlotBits(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
-                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->weaponId));
-                    simAttachModel((CScnItemModel*)h->field_0x00, p);
-                    u32 bits = reinterpret_cast<cf::CfObject*>(&actor->move[0])->CfObject_getSlotBits(j);
+                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->unk8C_3));
+                    simAttachModel(h->mModel, p);
+                    u32 bits = actor->CfObject_getSlotBits(j);
                     // Slot words are addressed word-wise off the holder base.
                     ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 10) & 0x3FF;
                 }
             }
-            h->field_0x04 = initMcaFile(self->mInitParam, (u8*)actor->mcaData,
+            h->mMcaAnim = initMcaFile(self->mInitParam, (u8*)actor->field_0x94,
                                           "BBB");
-            h->field_0x08 = initMcaFile(
+            h->mStateAnim = initMcaFile(
                 self->mInitParam,
-                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), "FFF");
+                static_cast<u8*>(actor->CfObjectModel_getAnimState()), "FFF");
             reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-            h->actParam.attachAnimObj((CScnItemModel*)h->field_0x00, h->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
-            h->actParam.pushAnimNode(h->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->mcaData));
+            h->actParam.attachAnimObj(h->mModel, h->mStateAnim, reinterpret_cast<u32>(actor->CfObjectModel_getAnimState()));
+            h->actParam.pushAnimNode(h->mMcaAnim, reinterpret_cast<ActParamStackNode*>(actor->field_0x94));
             // Clear act-param flag bit 8, then restart its chain buffer.
             ((CDispHolderWordView*)h)->flags18 &= ~0x100;
             startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
@@ -316,7 +316,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 f2 = -1.0f;
                 break;
             }
-            if (actor->weaponId == 6) {
+            if (actor->unk8C_3 == 6) {
                 switch (i) {
                 case 0:
                     f1 = 0.25f;
@@ -334,27 +334,27 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             ((CDispHolderWordView*)h)->owner10 = self;
             ((CDispHolderWordView*)h)->owner40 = self;
             ResInfoEntry* e3 = CfRes_getArrayElem18Idx(idx2);
-            if (actor->flags & 0x1000) {
+            if (actor->field_0x6C & 0x1000) {
                 h->animModelPtrs[0] =
                     self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
-                    ((CScnItemModel*)h->field_0x00)->vfuncC4(
+                    h->mModel->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
-                        ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0), 0);
+                        actor->getBdatNameCol7(0), 0);
                 }
             }
-            if (actor->flags & 0x2000) {
+            if (actor->field_0x6C & 0x2000) {
                 h->animModelPtrs[1] =
                     self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
-                    ((CScnItemModel*)h->field_0x00)->vfuncC4(
+                    h->mModel->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],
-                        ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1), 0);
+                        actor->getBdatNameCol7(1), 0);
                 }
             }
-            if (actor->flags & 0x20000 &&
-                reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags() != 0) {
-                CMcaFile mca((u8*)reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
+            if (actor->field_0x6C & 0x20000 &&
+                actor->CfObjectModel_getAnimFlags() != 0) {
+                CMcaFile mca((u8*)actor->CfObjectModel_getAnimFlags());
                 h->unk_55C = self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
@@ -362,21 +362,21 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                         h->actParams[j].field378 = j;
                         ap = &h->actParams[j];
                         AnimGame_SetStateFlags(ap);
-                        ap->attachAnimObj(mp, h->unk_55C, reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
+                        ap->attachAnimObj(mp, h->unk_55C, actor->CfObjectModel_getAnimFlags());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }
             }
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
-            if (actor->weaponId == 8 &&
+            if (actor->unk8C_3 == 8 &&
                 cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-                reinterpret_cast<CScnItemModel*>(actor->itemModel)->vfunc28("core", 0);
+                actor->mSubObj98->vfunc28("core", 0);
             }
             h->timer = 150;
-            ((CScnItemModel*)h->field_0x00)->vfunc48(self->mDisplayAlpha);
-            ((CScnItemModel*)h->field_0x00)->vfunc9C(3, 0);
+            h->mModel->vfunc48(self->mDisplayAlpha);
+            h->mModel->vfunc9C(3, 0);
             ModelDispFlushSlotAnims(self);
-        } else if (h->field_0x00 != NULL && ok == false) {
+        } else if (h->mModel != NULL && ok == false) {
             ModelDispTeardownSlot(self, h);
         }
     }
@@ -421,7 +421,7 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
 // Defined BEFORE ModelDispRebindSlot and declared noinline so -ipa does not
 // fold the callee's body into this dispatch (retail keeps a bl).
 __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
-                                                   s32 idx, void* arg,
+                                                   s32 idx, const char* name,
                                                    s32 slotIdx);
 void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
@@ -433,7 +433,7 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != NULL) {
-                    CModelDispActor* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+                    cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
                     const char* res = NULL; // name param from the lookup
                     s32 flag = 0;                    // slot kind for the rebinder
                     // Retail compiles both dispatches as switch statements
@@ -443,30 +443,30 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol11(0);
+                            res = actor->getBdatNameCol11(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol11(1);
+                            res = actor->getBdatNameCol11(1);
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(this, (s32)actor, i, (void*)res, flag);
+                            ModelDispRebindSlot(this, (s32)actor, i, res, flag);
                         }
                         break;
                     case 1:
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0);
+                            res = actor->getBdatNameCol7(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1);
+                            res = actor->getBdatNameCol7(1);
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(this, (s32)actor, i, (void*)res, flag);
+                            ModelDispRebindSlot(this, (s32)actor, i, res, flag);
                         }
                         break;
                     }
@@ -483,10 +483,10 @@ void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) 
 // model interface (+0xC8 reset, then +0xC4 with the new pointer).
 #pragma push
 #pragma optimize_for_size on
-__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, void* arg, s32 slotIdx) {
+__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx) {
     if (enable == 0)
         return;
-    if (CfModel_UpdateBdat(arg) <= 0)
+    if (CfModel_UpdateBdat(name) <= 0)
         return;
     {
         // Slot table is addressed word-wise off the sub-object base.
@@ -494,7 +494,7 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
         CModelDispSub* sub = &self->mSubs[idx];
         if (sub->mSlotPointers[slotIdx] != NULL) {
             ((CScnItemModel*)sub->mpController)->vfuncC8((CScnItemModel*)sub->mSlotPointers[slotIdx]);
-            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], reinterpret_cast<const char*>((CModelDispNameParam*)arg), 0);
+            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], name, 0);
         }
     }
 }

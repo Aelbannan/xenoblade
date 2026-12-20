@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include "monolib/device/CDeviceFile.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -50,7 +51,7 @@ public:
     void ShowItem(u16 arg4, CItemData* item);
     void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
     void ClearSlots();
-    void AlignPane(CMCCrystalInfo* other, u32 paneIdx);
+    nw4r::math::VEC3 GetListPanePos(u32 paneIdx);
     void StepIntro();
     void StepMain();
     void RewindMain();
@@ -69,15 +70,15 @@ public:
     /* 0x00 */ // IWorkEvent base (vptr)
     /* 0x04 */ UnkClass_8045F564 mMemRegion1;
     /* 0x14 */ UnkClass_8045F564 mMemRegion2;
-    /* 0x24 */ u32 mFileHandle1;
-    /* 0x28 */ u32 mFileHandle2;
-    /* 0x2C */ void* mArcResAccessor;     // nw4r::lyt::ArcResourceAccessor*
-    /* 0x30 */ u32 mField30;
-    /* 0x34 */ void* mLayout;              // nw4r::lyt::Layout*
-    /* 0x38 */ void* mAnimTransform1;      // nw4r::lyt::AnimTransform*
-    /* 0x3C */ void* mAnimTransform2;      // nw4r::lyt::AnimTransform*
-    /* 0x40 */ void* mAnimTransform3;      // nw4r::lyt::AnimTransform*
-    /* 0x44 */ void* mAnimTransform4;      // nw4r::lyt::AnimTransform*
+    /* 0x24 */ CFileHandle* mFileHandle1;
+    /* 0x28 */ CFileHandle* mFileHandle2;
+    /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;
+    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAccessor; // CrystalIcon.arc
+    /* 0x34 */ nw4r::lyt::Layout* mLayout;
+    /* 0x38 */ nw4r::lyt::AnimTransform* mAnimTransform1;
+    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimTransform2;
+    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimTransform3;
+    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimTransform4;
     /* 0x48 */ u8 mEnabled;                // Set when layout is ready; gates proc/draw
     /* 0x4C */ s32 mState;                 // State (0=inactive, 1/2/4-8=active steps)
     /* 0x50 */ u8 mIsActive;               // Active flag; set when layout initialised

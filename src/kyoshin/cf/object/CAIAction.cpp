@@ -615,7 +615,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 acc = mOwner->CBattleState_findStatusEntry(0x8D)->unk10;
             if (mOwner->CActorParam_getStatusTable() != 0) {
                 s32 val;
-                if (IdTable_GetSum(mOwner->CActorParam_getStatusTable(), 0x57, &val))
+                if (mOwner->CActorParam_getStatusTable()->GetSum(0x57, &val))
                     acc += val;
             }
             switch (a[i]) {

@@ -101,7 +101,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     this->field_0x94 = one;
 
     this->field_0x58 = 0x40;
-    this->field_0x59 = 0;
+    this->mChannel = 0;
     this->field_0x5c = zero32;
 
     for (int i = 0; i < 32; i++) {

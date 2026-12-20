@@ -1619,7 +1619,6 @@ extern const f32 lbl_eu_804FE6D8[12];
 // Light color floats (rgb triple) used by both light and chan setup.
 extern const f32 sMenuLightColorTable[8];
 // Retail ml statics (retail .sdata/.rodata labels; owning TU or extern).
-// zero__Q22ml5CVec3 provided by CfObjectModel.hpp
 extern u32 identity__Q22ml6CMat34[12];
 
 void CArrow3D::cbRenderBefore(CScn*) {
@@ -1699,7 +1698,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         hv.z = dz;
         float hLen = hv.x * hv.x + hv.z * hv.z;
         if (hLen == 0.0f) {
-            hv = *reinterpret_cast<const nw4r::math::VEC3*>(&zero__Q22ml5CVec3);
+            hv = *reinterpret_cast<const nw4r::math::VEC3*>(&ml::CVec3::zero);
         } else {
             PSVECNormalize((Vec*)&hv, (Vec*)&hv);
         }
@@ -1713,7 +1712,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         fv.y = 0.0f;
         float fLen = fv.x * fv.x + fv.z * fv.z;
         if (fLen == 0.0f) {
-            fv = *reinterpret_cast<const nw4r::math::VEC3*>(&zero__Q22ml5CVec3);
+            fv = *reinterpret_cast<const nw4r::math::VEC3*>(&ml::CVec3::zero);
         } else {
             PSVECNormalize((Vec*)&fv, (Vec*)&fv);
         }

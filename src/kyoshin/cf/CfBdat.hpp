@@ -69,7 +69,7 @@ namespace cf{
         static BdatFileData* spItmNullListFileData;
 
         //Item bdat files
-        static void* spItmWpnListFileData;
+        static BdatFileData* spItmWpnListFileData;
         static BdatFileData* spItmEquipListFileData;
         static BdatFileData* spItmCrystalListFileData;
         static BdatFileData* spItmDropCrystalListFileData;

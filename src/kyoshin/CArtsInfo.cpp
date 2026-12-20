@@ -23,7 +23,6 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 
 // Extern declarations for referenced symbols
-// Counter_TestBit is declared once in the owning header code_8025FB10.hpp.
 
 
 extern void* jumptable_eu_805369A0[];
@@ -720,14 +719,14 @@ int CArtsInfo::GetEquipValue(int arg2) {
 }
 
 // CArtsInfo::GetSkill5C - arts skill lookup (flag 0x5C) .text:0x18E0, size 0x58 Walks
-// the character-data +0x3534 object: Counter_TestBit tests whether the skill is
-// reachable, IdTable_SumValues returns its summed value (see code_8025FB10.cpp). int
+// the character-data +0x3534 object: TestBit tests whether the skill is
+// reachable, SumValues returns its summed value (see code_8025FB10.cpp). int
 // return: the caller's (float) conversion uses the signed xoris magic (retail
 // codegen).
 int CArtsInfo::GetSkill5C() {
     cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
-    if (Counter_TestBit(obj, 0x5C) != 0) {
-        return IdTable_SumValues(obj, 0x5C);
+    if (obj->TestBit(0x5C) != 0) {
+        return obj->SumValues(0x5C);
     }
     return 0;
 }
@@ -735,8 +734,8 @@ int CArtsInfo::GetSkill5C() {
 // Skill id (0x2D) read from the character record.
 u32 CArtsInfo::GetSkill2D() {
     cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
-    if (Counter_TestBit(obj, 0x2D) != 0) {
-        return IdTable_SumValues(obj, 0x2D);
+    if (obj->TestBit(0x2D) != 0) {
+        return obj->SumValues(0x2D);
     }
     return 0;
 }

@@ -81,7 +81,6 @@ extern "C" {
 void setAnimPosVec(void*, const ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 
-extern ml::CVec3 zero__Q22ml5CVec3;
 }
 f32 simGetTvFadeConst();
 
@@ -102,7 +101,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     this->field47C = -10000.0f;
     this->field0C &= ~0x800;
     this->field4AC = 0;
-    this->vec520 = zero__Q22ml5CVec3;
+    this->vec520 = ml::CVec3::zero;
 
     if (this->field4EC & 0x40) {
         this->field4EC &= ~0x40;
@@ -275,7 +274,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                             vec1d8.z = vec1e4.z;
                             f32 len2 = vec1d8.y * vec1d8.y + vec1d8.x * vec1d8.x + vec1d8.z * vec1d8.z;
                             if (len2 == 0.0f) {
-                                vec1d8 = zero__Q22ml5CVec3;
+                                vec1d8 = ml::CVec3::zero;
                             } else {
                                 PSVECNormalize((const Vec*)&vec1d8, (Vec*)&vec1d8);
                             }
@@ -284,7 +283,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                             PSVECCrossProduct((const Vec*)&vec1d8, (const Vec*)&up, (Vec*)&cross);
                             f32 clen2 = cross.y * cross.y + cross.x * cross.x + cross.z * cross.z;
                             if (clen2 == 0.0f) {
-                                cross = zero__Q22ml5CVec3;
+                                cross = ml::CVec3::zero;
                             } else {
                                 PSVECNormalize((const Vec*)&cross, (Vec*)&cross);
                             }
@@ -330,7 +329,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         PSVECCrossProduct((const Vec*)&v1c0, (const Vec*)&up2, (Vec*)&cross2);
                         f32 clen2b = cross2.y * cross2.y + cross2.x * cross2.x + cross2.z * cross2.z;
                         if (clen2b == 0.0f) {
-                            cross2 = zero__Q22ml5CVec3;
+                            cross2 = ml::CVec3::zero;
                         } else {
                             PSVECNormalize((const Vec*)&cross2, (Vec*)&cross2);
                         }
@@ -571,8 +570,8 @@ void cf::CActParamAnimGame::runBattleMove() {
     this->field4EC &= ~0xC0000;
     this->field394 = 1.0f;
     this->field398 = 1.0f;
-    this->vec3F0() = zero__Q22ml5CVec3;
-    setAnimPosVec(this, &zero__Q22ml5CVec3);
+    this->vec3F0() = ml::CVec3::zero;
+    setAnimPosVec(this, &ml::CVec3::zero);
     this->shiftAnimPos();
 
     if ((this->field0C & 0x100) == 0 && this->mModel != 0) {
@@ -684,7 +683,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                     PSVECCrossProduct((const Vec*)&d2, (const Vec*)&upv, (Vec*)&cross);
                     f32 len2 = cross.x * cross.x + cross.y * cross.y + cross.z * cross.z;
                     if (len2 == 0.0f) {
-                        cross = zero__Q22ml5CVec3;
+                        cross = ml::CVec3::zero;
                     } else {
                         PSVECNormalize((const Vec*)&cross, (Vec*)&cross);
                     }
@@ -1137,8 +1136,8 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
 bool cf::CActParamAnimGame::dashStartGate(u32 type) {
     if ((mData.mSubA.mField00 & 0x20) && probeWallPair()) {
         field530 |= 0x100;
-        vec3F0() = zero__Q22ml5CVec3;
-        setAnimPosVec(this, &zero__Q22ml5CVec3);
+        vec3F0() = ml::CVec3::zero;
+        setAnimPosVec(this, &ml::CVec3::zero);
         setAnimCount(2);
         startAnimDual(type);
         return true;
@@ -1298,7 +1297,7 @@ bool cf::CActParamAnimGame::probeGroundAt() {
     len2 = dir.x * dir.x + len2;
     len2 = dir.z * dir.z + len2;
     if (len2 == 0.0f) {
-        dir = zero__Q22ml5CVec3;
+        dir = ml::CVec3::zero;
     } else {
         PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
     }
@@ -1383,7 +1382,7 @@ bool cf::CActParamAnimGame::refineHitNorm() {
     len2 = dir.x * dir.x + len2;
     len2 = dir.z * dir.z + len2;
     if (len2 == 0.0f) {
-        dir = zero__Q22ml5CVec3;
+        dir = ml::CVec3::zero;
     } else {
         PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
     }
@@ -1535,7 +1534,7 @@ bool cf::CActParamAnimGame::probeWallPair() {
     len2 = dir.x * dir.x + len2;
     len2 = dir.z * dir.z + len2;
     if (len2 == 0.0f) {
-        dir = zero__Q22ml5CVec3;
+        dir = ml::CVec3::zero;
     } else {
         PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
     }
@@ -1725,7 +1724,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             } else {
                 if (field4EC & 0x20) {
                     if (v134.x != 0.0f || v134.z != 0.0f) {
-                        moveV = zero__Q22ml5CVec3;
+                        moveV = ml::CVec3::zero;
                     }
                 }
             }
@@ -1771,7 +1770,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             if (PSVECMag((const Vec*)&moveV) > 0.2f) {
                 f32 len2 = moveV.x * moveV.x + moveV.y * moveV.y + moveV.z * moveV.z;
                 if (len2 == 0.0f) {
-                    moveV = zero__Q22ml5CVec3;
+                    moveV = ml::CVec3::zero;
                 } else {
                     PSVECNormalize((const Vec*)&moveV, (Vec*)&moveV);
                 }
@@ -1821,7 +1820,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                     ml::CVec3 vEC(move->x, 0.0f, move->z);
                     f32 clen2 = vEC.x * vEC.x + vEC.y * vEC.y + vEC.z * vEC.z;
                     if (clen2 == 0.0f) {
-                        vEC = zero__Q22ml5CVec3;
+                        vEC = ml::CVec3::zero;
                     } else {
                         PSVECNormalize((const Vec*)&vEC, (Vec*)&vEC);
                     }

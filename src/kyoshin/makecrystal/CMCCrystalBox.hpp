@@ -227,51 +227,6 @@ public:
     u8 sortTop;                      // +0x1507: saved sort-menu top
 };
 
-class CLytVf38 {   // virtual at vtable slot 0x38 (user slot 12)
-public:
-    virtual void vf_00() = 0; virtual void vf_04() = 0;
-    virtual void vf_08() = 0; virtual void vf_0C() = 0;
-    virtual void vf_10() = 0; virtual void vf_14() = 0;
-    virtual void vf_18() = 0; virtual void vf_1C() = 0;
-    virtual void vf_20() = 0; virtual void vf_24() = 0;
-    virtual void vf_28() = 0; virtual void vf_2C() = 0;
-    virtual void vf_30(int) = 0;   // slot 0x38
-};
-struct CrystalBoxSubObj5;
-class CLytVf3C;
-// Sub-object reached through CMCCrystalBox::subObjPtrs[5] (+0x38): its +0x10
-// field is the layout whose pane-lookup virtual (slot 0x3C) the crystal-box
-// refresh (updateCrystalBoxRows) dispatches through. Real member call keeps MWCC's
-// lwz/lwz/lwz/mtctr/bctrl sequence (cast-calls add a scratch load).
-struct CrystalBoxSubObj5 {
-    u8 pad_00[0x10];    // +0x00
-    CLytVf3C* layout;   // +0x10
-};
-class CLytVf3C {   // virtual at vtable slot 0x3C (user slot 13)
-public:
-    virtual void vf_00() = 0; virtual void vf_04() = 0;
-    virtual void vf_08() = 0; virtual void vf_0C() = 0;
-    virtual void vf_10() = 0; virtual void vf_14() = 0;
-    virtual void vf_18() = 0; virtual void vf_1C() = 0;
-    virtual void vf_20() = 0; virtual void vf_24() = 0;
-    virtual void vf_28() = 0; virtual void vf_2C() = 0;
-    virtual void vf_30() = 0;                    // user slot 12 = 0x38
-    virtual nw4r::lyt::Pane* vf_3C(char* s, int flag) = 0;  // slot 0x3C
-};
-// 3-arg variant used by OnFileEvent: retail passes the double-deref of the
-// timg-resource +8 field in r6 (extra arg), which also feeds the u16 reads.
-class CLytVf3C3 {
-public:
-    virtual void vf_00() = 0; virtual void vf_04() = 0;
-    virtual void vf_08() = 0; virtual void vf_0C() = 0;
-    virtual void vf_10() = 0; virtual void vf_14() = 0;
-    virtual void vf_18() = 0; virtual void vf_1C() = 0;
-    virtual void vf_20() = 0; virtual void vf_24() = 0;
-    virtual void vf_28() = 0; virtual void vf_2C() = 0;
-    virtual void vf_30() = 0;                    // user slot 12 = 0x38
-    virtual nw4r::lyt::Pane* vf_3C(char* s, int flag, u32* extra) = 0;  // slot 0x3C
-};
-
 // C-linkage imports
 // -----------------
 // Retail symbols with C linkage (unmangled names, per retail relocs).

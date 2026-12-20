@@ -1047,14 +1047,14 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (player()->mSubObj38->hasAnyFlags(0x4000) != 0) {
             return;
         }
-        ArtsSelStateViewPc* sel = CMenuArtsSelect_getSelectState();
+        CArtsSelectState* sel = CMenuArtsSelect_getSelectState();
         if (sel == NULL) {
             return;
         }
-        if (sel->byte0) {
+        if (sel->mKind) {
             return;
         }
-        if (sel->byte1) {
+        if (sel->mIndex) {
             return;
         }
         if (player()->mSubObj38->hasAnyFlags(0x40000) != 0) {
@@ -1081,14 +1081,14 @@ void cf::CtrlRemote::pollActionLatchBit8()
         probePlayerCtrl(this, &v12, 0x12) != 0 ||
         probePlayerCtrl(this, &v13, 0x13) != 0 ||
         probePlayerCtrl(this, &v14, 0x14) != 0) {
-        ArtsSelStateViewPc* sel = CMenuArtsSelect_getSelectState();
+        CArtsSelectState* sel = CMenuArtsSelect_getSelectState();
         if (sel == NULL) {
             return;
         }
-        if (sel->byte0) {
+        if (sel->mKind) {
             return;
         }
-        if (sel->byte1) {
+        if (sel->mIndex) {
             return;
         }
         mField4 |= 0x8;

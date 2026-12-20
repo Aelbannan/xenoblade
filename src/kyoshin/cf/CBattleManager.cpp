@@ -4,8 +4,7 @@
 // getArtsSlotRC / getArtsParamRC2 resolve via the single owner decl pair on
 // chain/CChainActorList.hpp (CAIAction.hpp's foreign copies removed);
 // CtrlObjectParam_GetCharEntry resolves via the aligned u32 owner-form decls (CfObjectPc.hpp
-// / CVision.hpp; defined in CtrlObjectParam.cpp); getTableValueByPair__Q2..Fv and
-// IdTable_SumValues share aligned extern "C" decls between CChainActorList.hpp /
+// / CVision.hpp; defined in CtrlObjectParam.cpp); getTableValueByPair__Q2..Fv shares aligned extern "C" decls between CChainActorList.hpp /
 // CfGameManagerUnityHelpers.hpp / CChainTimer.hpp; ml::pi keeps its
 // owner decl on action/CActParamAnim.hpp, with this TU's copies aligned to
 // CChain.hpp's const form (const is load-bearing for chain-TU scheduling).)
@@ -185,7 +184,7 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 // func_800EC918 (retail 0x800ED400, 0x6E1C) - main battle-event processor.
 // The callers below pass ABI-compatible args; the typed definition follows.
 // (unmangled), so they must be declared extern "C" for reloc-name matching.
-// isBattleStatusActive / findBattleStatusEntry / Counter_TestBit are already declared in
+// isBattleStatusActive / findBattleStatusEntry are already declared in
 // object/CAIAction.hpp / CVision.hpp (included via CBattleManager.hpp).
 // Retail C wrapper (this += 0x18, tail-call): the actor is forwarded in r4 as
 // the Chain_FindOrCreateActor key.
@@ -742,28 +741,28 @@ f32 CBattleMan_ApplyStatusRate(cf::CfObjectActor* obj, cf::CActorParam_UnkStruct
     }
 
     // Fetch the stat object through CActorParam_getStatusTable (vtable slot
-    // 0x290); each IdTable_GetSum receives its return value as arg1
+    // 0x290); each CActorParamStatusTable::GetSum receives its return value as arg1
     if (obj->CActorParam_getStatusTable() != nullptr) {
         // Reload flags from target (retail: lwz r0, 0x78(r31))
         if (targetData->mFlagsArray[1].flags & 0xC00) {
-            if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x64, &stackVal)) {
+            if (obj->CActorParam_getStatusTable()->GetSum(0x64, &stackVal)) {
                 result -= 0.01f * (f32)stackVal;
             }
         }
 
         if (targetData->unk5C > 0.0f) {
-            if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x6F, &stackVal)) {
+            if (obj->CActorParam_getStatusTable()->GetSum(0x6F, &stackVal)) {
                 result += 0.01f * (f32)stackVal;
             }
         }
 
-            if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x71, &stackVal)) {
+            if (obj->CActorParam_getStatusTable()->GetSum(0x71, &stackVal)) {
             if (obj->unk1528 != 0) {
                 result -= 0.01f * (f32)stackVal;
             }
         }
 
-            if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x70, &stackVal)) {
+            if (obj->CActorParam_getStatusTable()->GetSum(0x70, &stackVal)) {
             if (obj->unk3374 & 0x200000) {
                 result += 0.01f * (f32)stackVal;
             }
@@ -800,7 +799,7 @@ float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
 
         if (target->CActorParam_getStatusTable() != nullptr && src != nullptr &&
             (src->unk78 & 0x40000000) && artsCategory(src) == 3) {
-            if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x3e, &v) != 0) {
+            if (target->CActorParam_getStatusTable()->GetSum(0x3e, &v) != 0) {
                 result += 0.01f * (f32)v;
             }
         }
@@ -817,21 +816,21 @@ float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
 
         if (obj->CActorParam_getStatusTable() != nullptr) {
             if (src != nullptr && (src->unk78 & 0x40000000) && artsCategory(src) == 3) {
-                if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x3d, &v) != 0) {
+                if (obj->CActorParam_getStatusTable()->GetSum(0x3d, &v) != 0) {
                     result += 0.01f * (f32)v;
                 }
             }
 
             // Art type 5 on the source: 0x42 value
             if (src != nullptr && (src->unk78 & 0x40000000) && artsType(src) == 5) {
-                if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x42, &v) != 0) {
+                if (obj->CActorParam_getStatusTable()->GetSum(0x42, &v) != 0) {
                     result += 0.01f * (f32)v;
                 }
             }
 
             // Generic 0x3f value against the target's move-flag / hit-rate gate
             if (src != nullptr && (src->unk78 & 0x40000000)) {
-                if (IdTable_GetSum(obj->CActorParam_getStatusTable(), 0x3f, &v) != 0 &&
+                if (obj->CActorParam_getStatusTable()->GetSum(0x3f, &v) != 0 &&
                     target != nullptr &&
                     obj->CfObjectActor_sharesMoveFlags(target) != 0 &&
                     target->CActorParam_getHitRate() < 0.5f) {
@@ -1245,7 +1244,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         // Skill modifier 0x77 raises the base power inside its window.
         s32 bonus;
         if (actor->CActorParam_getStatusTable() != 0 &&
-            IdTable_GetSum(actor->CActorParam_getStatusTable(), 0x77, &bonus) != 0 &&
+            actor->CActorParam_getStatusTable()->GetSum(0x77, &bonus) != 0 &&
             (subObj->unk78 & 0x40000000) && 20.0f >= power && power >= 15.0f) {
             power += (f32)bonus;
             if (power > 25.0f) {
@@ -1413,7 +1412,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
                 s32 voiceId = 0;
                 if (actor->CActorParam_getStatusTable() != 0) {
                     cf::CActorParamStatusTable* skill2 = actor->CActorParam_getStatusTable();
-                    IdTable_GetSum(skill2, 0x3B, &voiceId);
+                    skill2->GetSum(0x3B, &voiceId);
                 }
                 cf::CBattleManager::spInstance->func_800F3970(actor, nullptr, 0x0B, voiceId);
             }
@@ -1438,7 +1437,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     if (actor->CActorParam_getStatusTable() != 0) {
         if (findFreeBattleSlot(sub) != 0) {
             cf::CActorParamStatusTable* skill3 = actor->CActorParam_getStatusTable();
-            if (Counter_TestBit(skill3, 0x3C) != 0) {
+            if (skill3->TestBit(0x3C) != 0) {
                 if (sub->mFlagsArray[1].flags & 0x800) {
                     if (subObj->unk28 != 1) {
                         actor->CActorParam_resetTensionState(actor->CActorParam_getStatusCount() + 1);
@@ -1594,7 +1593,7 @@ enemy->CfObject_getMoveFactor() &&
             } else if (type == 2) {
                 int canApply = 1;
                 if (enemy->CActorParam_getStatusTable()) {
-                    if (Counter_TestBit(enemy->CActorParam_getStatusTable(), 0x76)) canApply = 0;
+                    if (enemy->CActorParam_getStatusTable()->TestBit(0x76)) canApply = 0;
                 }
                 if (enemy->CBattleState_isStatusActive(0x28)) {
                     cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)enemy->CBattleState_findStatusEntry(0x28);
@@ -1646,7 +1645,7 @@ void cf::CBattleManager::handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::
             } else if (type == 2) {
                 int canApply = 1;
                 if (enemy->CActorParam_getStatusTable()) {
-                    if (Counter_TestBit(enemy->CActorParam_getStatusTable(), 0x76)) canApply = 0;
+                    if (enemy->CActorParam_getStatusTable()->TestBit(0x76)) canApply = 0;
                 }
                 if (enemy->CBattleState_isStatusActive(0x28)) {
                     cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)enemy->CBattleState_findStatusEntry(0x28);
@@ -1728,10 +1727,10 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 chance = lo;
                 if (arg1->CActorParam_getStatusTable() != 0) {
                     s32 q;
-                    if (IdTable_GetSum(arg1->CActorParam_getStatusTable(), 0x1D, &q)) {
+                    if (arg1->CActorParam_getStatusTable()->GetSum(0x1D, &q)) {
                         mod -= (f32)q / 100.0f;
                     }
-                    if (IdTable_GetSum(arg1->CActorParam_getStatusTable(), 0x7E, &q) &&
+                    if (arg1->CActorParam_getStatusTable()->GetSum(0x7E, &q) &&
                         (move->mFlagsArray[0].flags & 0x2000000)) {
                         chance = lo - (f32)q;
                     }
@@ -1788,11 +1787,11 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 if (arg2->CBattleState_isStatusActive(0x116)) res = 3;
                 if ((arg1->unk64 & 0x2) && arg1->CActorParam_getStatusCount() == 1) chance += 25.0f;
                 if (arg1->CActorParam_getStatusTable() != 0) {
-                    if (Counter_TestBit(arg1->CActorParam_getStatusTable(), 0x82)) {
+                    if (arg1->CActorParam_getStatusTable()->TestBit(0x82)) {
                         chance -= (f32)(sub->unk36 * sub->getArtsFlagByte());
                     }
                     s32 q;
-                    if (IdTable_GetSum(arg1->CActorParam_getStatusTable(), 0x7E, &q) &&
+                    if (arg1->CActorParam_getStatusTable()->GetSum(0x7E, &q) &&
                         (move->mFlagsArray[0].flags & 0x2000000)) {
                         chance -= (f32)q;
                     }
@@ -2201,11 +2200,11 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             cf::CActorParamStatusTable* st = attacker->CActorParam_getStatusTable();
             if (st != 0) {
                 st = attacker->CActorParam_getStatusTable();
-                if (Counter_TestBit(st, 0x59) && (move->mFlagsArray[1].flags & 0x2000000)) {
+                if (st->TestBit(0x59) && (move->mFlagsArray[1].flags & 0x2000000)) {
                     critRate = 100;
                 }
                 st = attacker->CActorParam_getStatusTable();
-                if (Counter_TestBit(st, 0x5A) && (move->mFlagsArray[1].flags & 0x1000000)) {
+                if (st->TestBit(0x5A) && (move->mFlagsArray[1].flags & 0x1000000)) {
                     critRate = 100;
                 }
             }
@@ -2224,7 +2223,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             if (critBoost) f26 += 0.25f;
             if (attacker->CActorParam_getStatusTable() != nullptr) {
                 s32 sv;
-                if (IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x51, &sv)) {
+                if (attacker->CActorParam_getStatusTable()->GetSum(0x51, &sv)) {
                     f26 += (f32)sv / 100.0f;
                 }
             }
@@ -2369,18 +2368,18 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                     if (st != 0) {
                         s32 sv;
                         st = attacker->CActorParam_getStatusTable();
-                        if (IdTable_GetSum(st, 0x4E, &sv)) {
+                        if (st->GetSum(0x4E, &sv)) {
                             move->unk58 += (f32)sv / 100.0f;
                         }
                         if ((int)sub->unk40 == 6) {
                             st = attacker->CActorParam_getStatusTable();
-                            if (IdTable_GetSum(st, 0x55, &sv)) {
+                            if (st->GetSum(0x55, &sv)) {
                                 move->unk58 += (f32)sv / 100.0f;
                             }
                         }
                         if ((int)sub->unk40 == 8) {
                             st = attacker->CActorParam_getStatusTable();
-                            if (IdTable_GetSum(st, 0x56, &sv)) {
+                            if (st->GetSum(0x56, &sv)) {
                                 move->unk58 += (f32)sv / 100.0f;
                             }
                         }
@@ -2496,7 +2495,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                     if (critBoost) f26 += 0.25f;
                     if (attacker->CActorParam_getStatusTable() != nullptr) {
                         s32 sv;
-                        if (IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x51, &sv)) {
+                        if (attacker->CActorParam_getStatusTable()->GetSum(0x51, &sv)) {
                             f26 += (f32)sv / 100.0f;
                         }
                     }
@@ -2565,7 +2564,7 @@ post_dispatch:;
                 if (st != 0) {
                     s32 sv;
                     st = attacker->CActorParam_getStatusTable();
-                    if (IdTable_GetSum(st, 0x52, &sv)) {
+                    if (st->GetSum(0x52, &sv)) {
                         move->unk58 += (f32)sv / 100.0f;
                     }
                 }
@@ -2576,7 +2575,7 @@ post_dispatch:;
                 if (st != 0) {
                     s32 sv;
                     st = attacker->CActorParam_getStatusTable();
-                    if (IdTable_GetSum(st, 0x53, &sv) &&
+                    if (st->GetSum(0x53, &sv) &&
                         attacker->unk1528 != 0 &&
                         (s32)(target)->CActorParam_getActorType() == 9) {
                         move->unk58 += (f32)sv / 100.0f;
@@ -2593,7 +2592,7 @@ post_dispatch:;
                 move->unk58 += 0.5f;
                 if (attacker->CActorParam_getStatusTable() != nullptr) {
                     s32 sv;
-                    if (IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x58, &sv)) {
+                    if (attacker->CActorParam_getStatusTable()->GetSum(0x58, &sv)) {
                         move->unk58 += (f32)sv / 100.0f;
                     }
                 }
@@ -2632,27 +2631,27 @@ post_dispatch:;
             s32 sv;
             if (move->mFlagsArray[1].flags & 0x400) {
                 st = target->CActorParam_getStatusTable();
-                if (IdTable_GetSum(st, 0x4E, &sv) && (int)sub->unk40 == 6) {
+                if (st->GetSum(0x4E, &sv) && (int)sub->unk40 == 6) {
                     move->unk58 += (f32)sv / 100.0f;
                 }
                 st = target->CActorParam_getStatusTable();
-                if (IdTable_GetSum(st, 0x4E, &sv) && (int)sub->unk40 == 8) {
+                if (st->GetSum(0x4E, &sv) && (int)sub->unk40 == 8) {
                     move->unk58 += (f32)sv / 100.0f;
                 }
             }
             if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
                 (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
                 st = target->CActorParam_getStatusTable();
-                if (IdTable_GetSum(st, 0x4F, &sv)) {
+                if (st->GetSum(0x4F, &sv)) {
                     move->unk58 *= 1.0f - (f32)sv / 100.0f;
                 }
             } else {
                 st = target->CActorParam_getStatusTable();
-                if (IdTable_GetSum(st, 0x50, &sv)) {
+                if (st->GetSum(0x50, &sv)) {
                     move->unk58 *= 1.0f - (f32)sv / 100.0f;
                 }
                 st = target->CActorParam_getStatusTable();
-                if (IdTable_GetSum(st, 0x54, &sv) && sub->unk5E != cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL) {
+                if (st->GetSum(0x54, &sv) && sub->unk5E != cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL) {
                     move->unk58 *= 1.0f - (f32)sv / 100.0f;
                 }
             }
@@ -2827,7 +2826,7 @@ post_dispatch:;
             }
             if (target->CActorParam_getStatusTable() != nullptr) {
                 s32 sv;
-                if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x5B, &sv)) {
+                if (target->CActorParam_getStatusTable()->GetSum(0x5B, &sv)) {
                     mult *= 1.0f + (f32)sv / 100.0f;
                 }
             }
@@ -2886,7 +2885,7 @@ post_dispatch:;
         if (target->CActorParam_getStatusTable() != nullptr) {
             if (target->CBattleState_findStatusEntry(0x6F) != 0 ||
                 target->CBattleState_findStatusEntry(0x79) != 0) {
-                if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x5B, &sv)) {
+                if (target->CActorParam_getStatusTable()->GetSum(0x5B, &sv)) {
                     val = (s32)((f32)val *
                                 (1.0f + (f32)sv / 100.0f));
                 }
@@ -2898,7 +2897,7 @@ post_dispatch:;
             f27 = 1.0f - 0.01f * (f32)(s32)(u32)e->unk10;
         }
         if (attacker->CActorParam_getStatusTable() != nullptr) {
-            if (IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x57, &sv)) {
+            if (attacker->CActorParam_getStatusTable()->GetSum(0x57, &sv)) {
                 f27 = 1.0f - 0.01f * (f32)sv;
             }
         }
@@ -3027,7 +3026,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     move->unk58 += (f32)(subObj->unk68 - 1);
                     move->unk5C = move->unk54 * move->unk58;
                     if (attacker->CActorParam_getStatusTable() != 0 &&
-                        Counter_TestBit(attacker->CActorParam_getStatusTable(), 0x9C) &&
+                        attacker->CActorParam_getStatusTable()->TestBit(0x9C) &&
                         (int)subObj->unk66 == cf::CAttackParam::ARTS_COND_MOVE_FLAG_02) {
                         move->unk58 += 1.0f;
                     }
@@ -3611,7 +3610,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
                 if (target->CActorParam_getStatusTable() != 0) {
                     s32 v;
-                    if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x5B, &v)) {
+                    if (target->CActorParam_getStatusTable()->GetSum(0x5B, &v)) {
                         rate += 0.01f * (f32)v;
                     }
                 }
@@ -3736,7 +3735,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
                 if (attacker->CActorParam_getStatusTable() != 0) {
                     s32 value, chance;
-                    if (IdTable_GetSumMax(attacker->CActorParam_getStatusTable(), 0x6D, &value, &chance) &&
+                    if (attacker->CActorParam_getStatusTable()->GetSumMax(0x6D, &value, &chance) &&
                         (s32)move->unk84[11] < chance) {
                         cf::CBattleStateEntry ev3;
                         std::memset(&ev3, 0, sizeof(ev3));
@@ -3855,7 +3854,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                     if (localMove.mFlagsArray[0].flags & 0x100) {
                         if (bmFlagBit(attacker->unk64, 0x2)) {
                             s32 v = 0;
-                            if (attacker->CActorParam_getStatusTable()) IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x3A, &v);
+                            if (attacker->CActorParam_getStatusTable()) attacker->CActorParam_getStatusTable()->GetSum(0x3A, &v);
                             cf::CBattleManager::spInstance->func_800F3970(attacker, target, 3, v);
                             unk194.addClamped(0xA);
                         }
@@ -3879,7 +3878,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                 // ---- 0x4F84 ----
                 {
                     s32 v = 0;
-                    if (attacker->CActorParam_getStatusTable()) IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x74, &v);
+                    if (attacker->CActorParam_getStatusTable()) attacker->CActorParam_getStatusTable()->GetSum(0x74, &v);
                     if (localMove.mFlagsArray[0].flags & 0x18) {
                         cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xD, v);
                     }
@@ -3953,7 +3952,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                         s32 v;
                         if (target->CActorParam_getStatusTable() != 0 &&
                             (target->CBattleState_findStatusEntry(0x6F) != nullptr || target->CBattleState_findStatusEntry(0x79) != nullptr)) {
-                            if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x5B, &v)) {
+                            if (target->CActorParam_getStatusTable()->GetSum(0x5B, &v)) {
                                 val = (s32)((f32)val * (1.0f + (f32)v / 100.0f));
                             }
                         }
@@ -3961,7 +3960,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
                             rate -= 0.01f * (f32)((cf::CBattleStateEntry*)attacker->CBattleState_findStatusEntry(0x8D))->unk10;
                         }
                         if (attacker->CActorParam_getStatusTable() != 0) {
-                            if (IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x57, &v)) {
+                            if (attacker->CActorParam_getStatusTable()->GetSum(0x57, &v)) {
                                 rate -= 0.01f * (f32)v;
                             }
                         }
@@ -4125,7 +4124,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
 
             {
                 s32 v = 0;
-                if (attacker->CActorParam_getStatusTable()) IdTable_GetSum(attacker->CActorParam_getStatusTable(), 0x74, &v);
+                if (attacker->CActorParam_getStatusTable()) attacker->CActorParam_getStatusTable()->GetSum(0x74, &v);
                 cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xC, v);
             }
             mSuddenCommu.dispatchPartner(attacker, target);
@@ -4176,7 +4175,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
             if (attacker->CActorParam_getStatusTable() != 0) {
                 s32 value, chance;
                 f32 rate;
-                if (IdTable_QuerySumMaxFloat(attacker->CActorParam_getStatusTable(), 0x32, &value, &chance, &rate) &&
+                if (attacker->CActorParam_getStatusTable()->QuerySumMaxFloat(0x32, &value, &chance, &rate) &&
                     (s32)localMove.unk84[8] < chance) {
                     cf::CBattleStateEntry ev;
                     std::memset(&ev, 0, sizeof(ev));
@@ -4223,7 +4222,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
     f32 f26 = 1.0f;
     if (target->CActorParam_getStatusTable() != nullptr) {
         s32 tmp;
-        if (IdTable_GetSum(target->CActorParam_getStatusTable(), 0x6E, &tmp)) {
+        if (target->CActorParam_getStatusTable()->GetSum(0x6E, &tmp)) {
             f26 = f26 + (f32)tmp / 100.0f;
         }
     }
@@ -4293,7 +4292,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
 
                 if (victim->CActorParam_getStatusTable() != 0) {
                     s32 v;
-                    if (IdTable_GetSum(victim->CActorParam_getStatusTable(), 0x5B, &v)) {
+                    if (victim->CActorParam_getStatusTable()->GetSum(0x5B, &v)) {
                         rate *= 1.0f + (f32)v / 100.0f;
                     }
                 }
@@ -4363,7 +4362,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                     s32 v;
                     if (victim->CActorParam_getStatusTable() != 0 &&
                         (victim->CBattleState_findStatusEntry(0x6F) != nullptr || victim->CBattleState_findStatusEntry(0x79) != nullptr)) {
-                        if (IdTable_GetSum(victim->CActorParam_getStatusTable(), 0x5B, &v)) {
+                        if (victim->CActorParam_getStatusTable()->GetSum(0x5B, &v)) {
                             val = (s32)((f32)val * (1.0f + (f32)v / 100.0f));
                         }
                     }
@@ -4371,7 +4370,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                         rate -= 0.01f * (f32)((cf::CBattleStateEntry*)actor->CBattleState_findStatusEntry(0x8D))->unk10;
                     }
                     if (actor->CActorParam_getStatusTable() != 0) {
-                        if (IdTable_GetSum(actor->CActorParam_getStatusTable(), 0x57, &v)) {
+                        if (actor->CActorParam_getStatusTable()->GetSum(0x57, &v)) {
                             rate -= 0.01f * (f32)v;
                         }
                     }
@@ -5026,8 +5025,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                     cf::CfObjectActor* listActor = obj;
                     if (obj == attacker) {                       // 0x800EA8A0
                         if (((cf::CActorParam*)obj)->CActorParam_getStatusTable() &&       // called twice (retail)
-                            IdTable_QuerySumMaxFloat(((cf::CActorParam*)obj)->CActorParam_getStatusTable(),
-                                          0x35, &out14, &out10, &out0c) &&
+                            ((cf::CActorParam*)obj)->CActorParam_getStatusTable()->QuerySumMaxFloat(0x35, &out14, &out10, &out0c) &&
                             (s32)ml::math::mtRand(100) < out10) {
                             // 0x800EA908: propagate the (0x35, 0x1000) chain event
                             // to every listed actor.
@@ -5048,8 +5046,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                     }
                     if (listActor != attacker) {                       // 0x800EA9A8
                         if (listActor->CActorParam_getStatusTable() &&
-                            IdTable_QuerySumFloat(listActor->CActorParam_getStatusTable(),
-                                          0x13, &out14, &out0c)) {
+                            listActor->CActorParam_getStatusTable()->QuerySumFloat(0x13, &out14, &out0c)) {
                             // 0x800EA9F8: counter event (0x5A / 0x13)
                             std::memset(&ev, 0, sizeof(ev));
                             ev.unk10 = out14;
@@ -5438,11 +5435,11 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
         s32 val;
         if (stat != nullptr) {
             if (isBattleStatusKind1(evt->unk0C) &&
-                IdTable_GetSum(actorB->CActorParam_getStatusTable(), 124, &val) &&
+                actorB->CActorParam_getStatusTable()->GetSum(124, &val) &&
                 (s32)stat->unk84[12] < val) goto fail_10;
         } else {
             if (isBattleStatusKind1(evt->unk0C) &&
-                IdTable_GetSum(actorB->CActorParam_getStatusTable(), 124, &val) &&
+                actorB->CActorParam_getStatusTable()->GetSum(124, &val) &&
                 ml::math::mtRand(100) < val) goto fail_10;
         }
     }
@@ -5768,16 +5765,16 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
     // ---- cmd 82: retail 0x800ECBB8. ----
     case 82:
         if (actorB->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x7B)) goto fail_10;
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x7B)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x66)) goto fail_10;
         }
         break;
 
     // ---- cmd 84: retail 0x800ECC20. ----
     case 84:
         if (actorB->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x7D)) goto fail_10;
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x7D)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x66)) goto fail_10;
         }
         break;
 
@@ -5785,7 +5782,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
     case 83:
     case 87:
         if (actorB->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x66)) goto fail_10;
         }
         break;
 
@@ -5793,7 +5790,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
     case 60:
     case 61:
         if (actorB->CActorParam_getStatusTable() != nullptr) {
-            if (Counter_TestBit(actorB->CActorParam_getStatusTable(), 0x66)) goto fail_10;
+            if (actorB->CActorParam_getStatusTable()->TestBit(0x66)) goto fail_10;
         }
         break;
 
@@ -6139,7 +6136,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (statObj != nullptr) {
             if (isBattleEventKind3(evt->unk0C)) {
                 s32 stackVal;
-                if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x75, &stackVal)) {
+                if (pc->CActorParam_getStatusTable()->GetSum(0x75, &stackVal)) {
                     f32 statMul = (f32)stackVal;
                     evt->unk20 += statMul;
                 }
@@ -6152,13 +6149,13 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         s32 stackVal2;
         if (tgt != nullptr) {
             if (isBattleStatusKind1(evt->unk0C) &&
-                IdTable_GetSum(acc->CActorParam_getStatusTable(), 0x7C, &stackVal2) &&
+                acc->CActorParam_getStatusTable()->GetSum(0x7C, &stackVal2) &&
                 (s32)tgt->unk84[12] < stackVal2) {
                 return applyHitStop10(acc, evt, tgt);
             }
         } else {
             if (isBattleStatusKind1(evt->unk0C) &&
-                IdTable_GetSum(acc->CActorParam_getStatusTable(), 0x7C, &stackVal2) &&
+                acc->CActorParam_getStatusTable()->GetSum(0x7C, &stackVal2) &&
                 ml::math::mtRand(100) < stackVal2) {
                 return applyHitStop10(acc, evt, tgt);
             }
@@ -6713,7 +6710,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         }
         if (pc != nullptr && pc->CActorParam_getStatusTable() != nullptr) {
             s32 bonus;
-            if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x80, &bonus)) {
+            if (pc->CActorParam_getStatusTable()->GetSum(0x80, &bonus)) {
                 evt->unk20 += (f32)bonus;
             }
         }
@@ -6750,7 +6747,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         }
         if (pc != nullptr && pc->CActorParam_getStatusTable() != nullptr) {
             s32 bonus;
-            if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x7F, &bonus)) {
+            if (pc->CActorParam_getStatusTable()->GetSum(0x7F, &bonus)) {
                 evt->unk20 += (f32)bonus;
             }
         }
@@ -6787,7 +6784,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         }
         if (pc != nullptr && pc->CActorParam_getStatusTable() != nullptr) {
             s32 bonus;
-            if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x81, &bonus)) {
+            if (pc->CActorParam_getStatusTable()->GetSum(0x81, &bonus)) {
                 evt->unk20 += (f32)bonus;
             }
         }
@@ -6835,10 +6832,10 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
     case 82: {
         if (acc->CActorParam_getStatusTable() != nullptr) {  // beq .L_800F4000
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x7B)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x7B)) {
                 return applyHitStop10(acc, evt, tgt);
             }
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x66)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x66)) {
                 return applyHitStop10(acc, evt, tgt);
             }
         }
@@ -6847,10 +6844,10 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
     case 84: {
         if (acc->CActorParam_getStatusTable() != nullptr) {  // beq .L_800F4000
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x7D)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x7D)) {
                 return applyHitStop10(acc, evt, tgt);
             }
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x66)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x66)) {
                 return applyHitStop10(acc, evt, tgt);
             }
         }
@@ -6860,7 +6857,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 83:
     case 87: {
         if (acc->CActorParam_getStatusTable() != nullptr) {  // beq .L_800F4000
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x66)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x66)) {
                 return applyHitStop10(acc, evt, tgt);
             }
         }
@@ -6871,7 +6868,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
     case 61: {
         if (acc->CActorParam_getStatusTable() != nullptr) {  // beq .L_800F4000
-            if (Counter_TestBit(acc->CActorParam_getStatusTable(), 0x66)) {
+            if (acc->CActorParam_getStatusTable()->TestBit(0x66)) {
                 return applyHitStop10(acc, evt, tgt);
             }
         }
@@ -7070,12 +7067,12 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (pc != nullptr) {                        // cmpwi r23,0; beq .L_800F051C
             if (pc->CActorParam_getStatusTable() != nullptr) {    // beq .L_800F051C
                 s32 sv;
-                // IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x67, &sv) -> f28 += sv/100
-                if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x67, &sv)) {
+                // pc->CActorParam_getStatusTable()->GetSum(0x67, &sv) -> f28 += sv/100
+                if (pc->CActorParam_getStatusTable()->GetSum(0x67, &sv)) {
                     f28 += (f32)sv / 100.0f;
                 }
                 // .L_800F04B0: 0x68 bonus only when acc->3E9C ecVf4C() != pc->3F10
-                if (IdTable_GetSum(pc->CActorParam_getStatusTable(), 0x68, &sv)) {
+                if (pc->CActorParam_getStatusTable()->GetSum(0x68, &sv)) {
                     objId = pc->field_0x74;
                     u32 selfId = (acc)->CObjectParam_getSelfObjectId();
                     if (selfId != objId) {
@@ -7568,7 +7565,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         s32 amount = 0x23;                       // li r14,0x23
         if (acc->CActorParam_getStatusTable() != nullptr) {
             s32 sv;
-            if (IdTable_GetSum(acc->CActorParam_getStatusTable(), 0x83, &sv)) {
+            if (acc->CActorParam_getStatusTable()->GetSum(0x83, &sv)) {
                 amount /= (f32)(0x64 - sv) / 100.0f;   // subfic + fdivs + fctiwz
             }
         }
@@ -7602,7 +7599,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->unk30 |= 2;
         if (acc->CActorParam_getStatusTable() != nullptr) {
             s32 sv;
-            if (IdTable_GetSum(acc->CActorParam_getStatusTable(), 0x83, &sv)) {
+            if (acc->CActorParam_getStatusTable()->GetSum(0x83, &sv)) {
                 amount /= (f32)(0x64 - sv) / 100.0f;
             }
         }
@@ -8052,7 +8049,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 cf::CActorParamStatusTable* statObj = pc->CActorParam_getStatusTable();
                 if (statObj != nullptr) {
                     statObj = pc->CActorParam_getStatusTable();      // retail calls vf290 twice
-                    if (Counter_TestBit(statObj, 0x78)) {
+                    if (statObj->TestBit(0x78)) {
                         for (s32 n = 1; n <= 8; n++) { // li r16,1 ; ble 8
                             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)n);
                             obj->runPartyArtsFlow(acc->CActorParam_getSpentCurrency() >> 1, 0, acc->CActorParam_getActorLevel(), 0, 1, 0);
@@ -8070,7 +8067,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 cf::CActorParamStatusTable* statObj = pc->CActorParam_getStatusTable();
                 if (statObj != nullptr) {
                     statObj = pc->CActorParam_getStatusTable();
-                    if (Counter_TestBit(statObj, 0x79)) {
+                    if (statObj->TestBit(0x79)) {
                         for (s32 n = 1; n <= 8; n++) {
                             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)n);
                             obj->runPartyArtsFlow(0, acc->CActorParam_getSecondCurrency() >> 1, acc->CActorParam_getActorLevel(), 0, 1, 0);

@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 // CTaskGame TU-private imports: retail flat-name callees, .data/.sdata labels and
 // layout views used by CTaskGame.cpp. The class itself is in kyoshin/CTaskGame.hpp.
@@ -287,7 +288,6 @@ extern char* sTaskGameSceneName;
 extern const f32 lbl_eu_80665D70;
 int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();
-bool CMenuArtsSelect_isCreated();
 
 // nw4r DrawInfo raw-storage helpers (retail pre-mangled names; same scheme
 // as CQuestWindow.hpp).

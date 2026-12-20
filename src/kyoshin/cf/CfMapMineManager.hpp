@@ -19,7 +19,7 @@
 // ---------------------------------------------------------------------------
 
 class BdatFilePointer;
-namespace cf { class CfMapMineManager; }
+namespace cf { class CfMapMineManager; class CfObjectPoint; }
 
 // External runtime / game functions (retail-unmangled symbols)
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
@@ -120,7 +120,7 @@ public:
         }
 
         cf::CfObjectEff* mObj0; // 0x00  point effect
-        void* mObj4;      // 0x04  scene object B
+        cf::CfObjectPoint* mObj4; // 0x04  point object (spawnMaskedObject 0x4000)
         f32 mPosX;        // 0x08
         f32 mPosY;        // 0x0C
         f32 mPosZ;        // 0x10

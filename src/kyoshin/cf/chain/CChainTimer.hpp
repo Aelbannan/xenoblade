@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
@@ -51,12 +52,6 @@ namespace cf {
         CChainTime field_84;        // 0x84
         CChainTimer field_9C;       // 0x9C
     };
-
-    // Result of CMenuArtsSelect_getSelectState: s8 state bytes at +0x0/+0x1.
-    struct CArtsSelectStateView {
-        s8 field_0; // 0x0
-        s8 field_1; // 0x1
-    };
 }
 
 #include "kyoshin/code_8025FB10.hpp"
@@ -81,7 +76,6 @@ namespace cf { class CChainMusic; }
 
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 }
-void CMenuArtsSelect_ResetSlotAnims();
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 int lookupWorkAtAddr(void* addr);

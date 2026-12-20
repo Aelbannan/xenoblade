@@ -56,7 +56,7 @@ static bool hasPartyGaugeHold() {
     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
         if ((actor->CActorParam_getStatusTable() != 0
-                 ? Counter_TestBit(actor->CActorParam_getStatusTable(), 0x69)
+                 ? actor->CActorParam_getStatusTable()->TestBit(0x69)
                  : 0) != 0) {
             return true;
         }

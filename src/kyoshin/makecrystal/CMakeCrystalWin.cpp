@@ -319,8 +319,7 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mCrystalBox.teardownCrystalBox();
-            u32 cursor = (u32)mCrystalBox.rebuildCrystalBoxSelTable();
-            mModelDisp.setCrystalCursor(cursor);
+            mModelDisp.setCrystalCursor(mCrystalBox.rebuildCrystalBoxSelTable());
 
             u8 a = mCrystalBox.getCrystalBoxKindA();
             u8 b = mCrystalBox.getCrystalBoxKindB();

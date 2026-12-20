@@ -132,20 +132,6 @@ struct CibgVec3 {
     float x, y, z;
 };
 
-// Cast-only view of the texture resource entry returned by the sys-win
-// texture lookup: material-list pointer at +0x08.
-struct CibgTexRes {
-    u8 _00[8];
-    void* field_08;
-};
-struct CibgTexMat {
-    void* field_00;
-};
-struct CibgTexData {
-    u16 field_00;
-    u16 field_02;
-};
-
 // (Fake-vtable cleanup: CibgFontVt24 deleted - font calls are now
 // IDeviceFontInfo::getFont.)
 
@@ -265,8 +251,8 @@ public:
     u8 field_2802;                    // +0x2802 current category
     u8 field_2803;                    // +0x2803 row count
     u8 field_2804;                    // +0x2804 page index
-    u8 field_2805[0x20];              // +0x2805
-    u8 field_2825[0x80];              // +0x2825
+    char field_2805[0x20];            // +0x2805 cell name text
+    char field_2825[0x80];            // +0x2825 cell help text
     u8 field_28A5[0x400];             // +0x28A5 per-page lookup window
     CQuestItem mQuestItems;           // +0x2CA8
     CVisionItem mVisionItems;         // +0x34B0

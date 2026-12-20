@@ -371,11 +371,11 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
     }
 }
 
-// Slot 0x190: snap the sub-model, then set or clear the map effect flag (the
-// slot's pointer argument, tested for non-null).
-void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable) {
+// Slot 0x190: forward the red-mono flag to the sub model, then mirror it
+// into the map effect flag, the LOD filter and the map-effect slots.
+void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
     if (mSubObj98 != 0) {
-        mSubObj98->vfuncB4((u32)enable);
+        mSubObj98->vfuncB4(enable);
     }
     UnkClass_8047BB54* sub = &field_0xF0;
     if (sub != 0) {
@@ -387,7 +387,7 @@ void cf::CfObjectMap::CfObjectModel_snapSubTarget(ml::CVec3* enable) {
     }
     CTaskLOD::setLODFilterFlag(enable);
     if (cf::CfGameManager::getMapEffectManager() != 0) {
-        cf::CfGameManager::getMapEffectManager()->setSlotFlag((int)enable);
+        cf::CfGameManager::getMapEffectManager()->setSlotFlag(enable);
     }
 }
 

@@ -103,7 +103,6 @@ extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 // (code_801A929C.cpp).
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
-void* EneSt_GetSingleton();
 // ResFile entry-count getter called on the raw file base + 0xC (retail emits
 // addi+bl with no ResFile object spill; CREvtModel precedent).
 

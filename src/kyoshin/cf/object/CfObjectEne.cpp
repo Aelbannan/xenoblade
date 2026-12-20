@@ -959,13 +959,13 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc92(const cf::CActorParam_UnkStru
 
 // us-800b0be0: retail symbol is Fv; the real ABI passes (self, val, argA, argB).
 // Forwards to Unk82(val) / Unk90(argA), then the +0x15E0 sub-object to
-// Counter_AddClamped when present (flag = argB).
+// CActorParamStatusTable::AddRowSp when present (flag = argB).
 void cf::CActorParam::CActorParam_UnkVirtualFunc88(u32 val, u32 argA, u32 argB) {
     this->CActorParam_addSpentCurrency(val);
     this->CActorParam_addSecondCurrency(argA);
     cf::CActorParamStatusTable* table = this->unk15E0;
     if (table != NULL) {
-        Counter_AddClamped(table, table->field_0x89C, argB);
+        table->AddRowSp(table->field_0x89C, argB);
     }
 }
 

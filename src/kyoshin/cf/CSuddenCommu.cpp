@@ -152,7 +152,7 @@ __declspec(noinline) int CSuddenCommu::canStart() {
 }
 
 // Sudden-commu voice-count sweep: for each of the three player slots, probe
-// the battle object at +0x15E0 via IdTable_QuerySumFloat (0x34) and broadcast the
+// the battle object at +0x15E0 via CActorParamStatusTable::QuerySumFloat (0x34) and broadcast the
 // command payload to every idle actor (vtable 0x2BC == 0); accumulate the
 // 0x61 stat into the global voice count and, when the 0x47 stat is present,
 // scale it (0.01f) and feed each idle actor's 0x11C slot with the
@@ -171,7 +171,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
 
         s32 stat;
         f32 statF;
-        if (IdTable_QuerySumFloat(obj, 0x34, &stat, &statF) != 0) {
+        if (obj->QuerySumFloat(0x34, &stat, &statF) != 0) {
             cf::CBattleStateEntry cmd;
             std::memset(&cmd, 0, sizeof(cmd));
             cmd.unk0C = 2;
@@ -186,11 +186,11 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
             }
         }
 
-        if (IdTable_GetSum(obj, 0x61, &stat) != 0) {
+        if (obj->GetSum(0x61, &stat) != 0) {
             total += stat;
         }
 
-        if (IdTable_GetSum(obj, 0x47, &stat) != 0) {
+        if (obj->GetSum(0x47, &stat) != 0) {
             f32 prod = scale * (f32)stat;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
@@ -506,7 +506,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
         cf::CActorParamStatusTable* obj = player->unk15E0;
         if (obj != 0) {
             s32 v;
-            if (IdTable_GetSum(obj, 0x6a, &v) != 0) thresh += v;
+            if (obj->GetSum(0x6a, &v) != 0) thresh += v;
         }
     }
     if (type == 3) {

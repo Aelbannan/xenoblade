@@ -71,147 +71,6 @@ struct FactoryPoolEntry {
     void* data; // 0x08 payload copied from the source's first word
 };
 
-// Argument to evtTypeSlot7E: an embedded sub-object (parent offset -0x3E9C).
-// First word is a real vtable (virtual slot 0x80 = +0x200 called by
-// evtTypeSlot7E), and +0x64 holds status flags (bit 2 = 0x4).
-class CEvtTypeVt {
-public:
-    virtual void unk00();
-    virtual void unk01();
-    virtual void unk02();
-    virtual void unk03();
-    virtual void unk04();
-    virtual void unk05();
-    virtual void unk06();
-    virtual void unk07();
-    virtual void unk08();
-    virtual void unk09();
-    virtual void unk0A();
-    virtual void unk0B();
-    virtual void unk0C();
-    virtual void unk0D();
-    virtual void unk0E();
-    virtual void unk0F();
-    virtual void unk10();
-    virtual void unk11();
-    virtual void unk12();
-    virtual void unk13();
-    virtual void unk14();
-    virtual void unk15();
-    virtual void unk16();
-    virtual void unk17();
-    virtual void unk18();
-    virtual void unk19();
-    virtual void unk1A();
-    virtual void unk1B();
-    virtual void unk1C();
-    virtual void unk1D();
-    virtual void unk1E();
-    virtual void unk1F();
-    virtual void unk20();
-    virtual void unk21();
-    virtual void unk22();
-    virtual void unk23();
-    virtual void unk24();
-    virtual void unk25();
-    virtual void unk26();
-    virtual void unk27();
-    virtual void unk28();
-    virtual void unk29();
-    virtual void unk2A();
-    virtual void unk2B();
-    virtual void unk2C();
-    virtual void unk2D();
-    virtual void unk2E();
-    virtual void unk2F();
-    virtual void unk30();
-    virtual void unk31();
-    virtual void unk32();
-    virtual void unk33();
-    virtual void unk34();
-    virtual void unk35();
-    virtual void unk36();
-    virtual void unk37();
-    virtual void unk38();
-    virtual void unk39();
-    virtual void unk3A();
-    virtual void unk3B();
-    virtual void unk3C();
-    virtual void unk3D();
-    virtual void unk3E();
-    virtual void unk3F();
-    virtual void unk40();
-    virtual void unk41();
-    virtual void unk42();
-    virtual void unk43();
-    virtual void unk44();
-    virtual void unk45();
-    virtual void unk46();
-    virtual void unk47();
-    virtual void unk48();
-    virtual void unk49();
-    virtual void unk4A();
-    virtual void unk4B();
-    virtual void unk4C();
-    virtual void unk4D();
-    virtual void unk4E();
-    virtual void unk4F();
-    virtual void unk50();
-    virtual void unk51();
-    virtual void unk52();
-    virtual void unk53();
-    virtual void unk54();
-    virtual void unk55();
-    virtual void unk56();
-    virtual void unk57();
-    virtual void unk58();
-    virtual void unk59();
-    virtual void unk5A();
-    virtual void unk5B();
-    virtual void unk5C();
-    virtual void unk5D();
-    virtual void unk5E();
-    virtual void unk5F();
-    virtual void unk60();
-    virtual void unk61();
-    virtual void unk62();
-    virtual void unk63();
-    virtual void unk64();
-    virtual void unk65();
-    virtual void unk66();
-    virtual void unk67();
-    virtual void unk68();
-    virtual void unk69();
-    virtual void unk6A();
-    virtual void unk6B();
-    virtual void unk6C();
-    virtual void unk6D();
-    virtual void unk6E();
-    virtual void unk6F();
-    virtual void unk70();
-    virtual void unk71();
-    virtual void unk72();
-    virtual void unk73();
-    virtual void unk74();
-    virtual void unk75();
-    virtual void unk76();
-    virtual void unk77();
-    virtual void unk78();
-    virtual void unk79();
-    virtual void unk7A();
-    virtual void unk7B();
-    virtual void unk7C();
-    virtual void unk7D();
-    virtual s32 unk7E();   // evtTypeSlot7E dispatches here (vtable +0x200)
-    virtual void unk7F();
-    virtual s32 unk80();
-};
-
-struct CEvtTypeArg : public CEvtTypeVt {
-    u8 _pad04[0x64 - 0x4];
-    u32 flags;              // +0x64 (bit 2 => 0x4)
-};
-
 // --- hudCtrlSlot46 support ---
 // Battle/HUD controller walked by hudCtrlSlot46: one shared vtable serves two
 // dispatch sites (slot 0x46 at +0x118 takes a float; slot 0xAF at +0x2BC
@@ -793,7 +652,6 @@ public:
 };
 struct SpeedSortBuffer;
 class IB7Arg;
-class IB8FC4Player;
 class UnkClass_805764CC {
 public:
     reslist<cf::CfObject*> mObjList; // 0x00 (retail member: ~ passes -1)
@@ -811,7 +669,7 @@ public:
     void teardownGameMgr();
     void removeManagedObject(void* objv);
     void buildSingleton();
-    void gatherSpeedEntries(IB8FC4Player* anchor, reslist<cf::CfObject*>* list,
+    void gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
                    SpeedSortBuffer* listSrc, float speed);
     void applyProximitySpeed(void* partner,
                               reslist<cf::CfObject*>* list, int flag, float limit);
@@ -826,7 +684,7 @@ public:
     void walkReslistByName(const char* name);
     void rebuildReslistC28();
     void clearAllReslists();
-    void tickSpeedPass(IB8FC4Player* arg);
+    void tickSpeedPass(cf::CfObjectMove* arg);
     void syncPlayerSubMgr();
     cf::CfObject* findWorkById(int id);
     void factoryEventNopA();
@@ -834,7 +692,7 @@ public:
     void fileObjIntoReslist(cf::CfObject* obj);
     void reloadMatchingItems(reslist<cf::CfObject*>* list);
     void processSortedBuffer(SpeedSortBuffer* buf);
-    void tickObjectLists(IB8FC4Player* arg, int other);
+    void tickObjectLists(cf::CfObjectMove* arg, int other);
     u32 fileObjectIntoPools(cf::CfObject* obj);
     s32 scanAcquireTarget(IB7Arg* arg);
     void fillReslistC28(int id);
@@ -901,7 +759,7 @@ typedef int (*SortEntryCompare)(SortEntry*, SortEntry*);
 // through lfs/stfs (float view), which the union-typed field does not
 // reproduce.
 struct SortEntryF {
-    void* mPointer; // +0x00
+    cf::CfObject* mPointer; // +0x00
     float mValue;   // +0x04
 };
 
@@ -1035,46 +893,9 @@ public:
     virtual B47Vec3* unk2A();  // +0xA8
 };
 
-// Same object viewed at slot 22 (+0x58).
-class IB20B4Vt58 {
-public:
-    virtual void q00();
-    virtual void q01();
-    virtual void q02();
-    virtual void q03();
-    virtual void q04();
-    virtual void q05();
-    virtual void q06();
-    virtual void q07();
-    virtual void q08();
-    virtual void q09();
-    virtual void q0A();
-    virtual void q0B();
-    virtual void q0C();
-    virtual void q0D();
-    virtual void q0E();
-    virtual void q0F();
-    virtual void q10();
-    virtual void q11();
-    virtual void q12();
-    virtual void q13();
-    virtual void q14();
-    virtual void unk22(u32 arg);               // +0x58
-};
-
-// Factory-event queue entry: notification at slot 3 (+0xC).
-class IB20B4Event {
-public:
-    virtual void e00();
-    virtual void e01();
-    virtual void e02();
-    virtual void e03(void* obj);               // +0xC
-};
-
 
 // Imports used by func_800B20B4 (retail symbol names).
 extern "C" void* func_80061FE8();
-extern "C" void __ct__Q22cf10CfObjectPcFv(void* obj);
 extern "C" s32 func_80063560(s32 kind, s32 a, s32 b);
 void cfResNopValueSink(u32 value);
 extern "C" u32 func_80063310(u32 a);
@@ -1086,124 +907,6 @@ extern "C" void* func_80062E64(s32 id);
 extern "C" void* func_80062CE4(s32 id);
 extern "C" void* func_80062D44(s32 id);
 extern "C" void func_80066714(int flag);
-// Flat constructors/dtor called from the spawner (retail symbol names).
-extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
-
-// Slot 21 (+0x54): failure teardown hook used when a spawned npc/pc cannot
-// be given a resource slot.
-class IB20B4Vt54 {
-public:
-    virtual void t00();
-    virtual void t01();
-    virtual void t02();
-    virtual void t03();
-    virtual void t04();
-    virtual void t05();
-    virtual void t06();
-    virtual void t07();
-    virtual void t08();
-    virtual void t09();
-    virtual void t0A();
-    virtual void t0B();
-    virtual void t0C();
-    virtual void t0D();
-    virtual void t0E();
-    virtual void t0F();
-    virtual void t10();
-    virtual void t11();
-    virtual void t12();
-    virtual void t13();
-    virtual void t14();
-    virtual void fail(u32 arg);   // +0x54
-};
-
-// Slot 81 (+0x144): per-field payload setter on spawned npc/pc objects.
-class IB20B4Set {
-public:
-    virtual void s000();
-    virtual void s001();
-    virtual void s002();
-    virtual void s003();
-    virtual void s004();
-    virtual void s005();
-    virtual void s006();
-    virtual void s007();
-    virtual void s008();
-    virtual void s009();
-    virtual void s00A();
-    virtual void s00B();
-    virtual void s00C();
-    virtual void s00D();
-    virtual void s00E();
-    virtual void s00F();
-    virtual void s010();
-    virtual void s011();
-    virtual void s012();
-    virtual void s013();
-    virtual void s014();
-    virtual void s015();
-    virtual void s016();
-    virtual void s017();
-    virtual void s018();
-    virtual void s019();
-    virtual void s01A();
-    virtual void s01B();
-    virtual void s01C();
-    virtual void s01D();
-    virtual void s01E();
-    virtual void s01F();
-    virtual void s020();
-    virtual void s021();
-    virtual void s022();
-    virtual void s023();
-    virtual void s024();
-    virtual void s025();
-    virtual void s026();
-    virtual void s027();
-    virtual void s028();
-    virtual void s029();
-    virtual void s02A();
-    virtual void s02B();
-    virtual void s02C();
-    virtual void s02D();
-    virtual void s02E();
-    virtual void s02F();
-    virtual void s030();
-    virtual void s031();
-    virtual void s032();
-    virtual void s033();
-    virtual void s034();
-    virtual void s035();
-    virtual void s036();
-    virtual void s037();
-    virtual void s038();
-    virtual void s039();
-    virtual void s03A();
-    virtual void s03B();
-    virtual void s03C();
-    virtual void s03D();
-    virtual void s03E();
-    virtual void s03F();
-    virtual void s040();
-    virtual void s041();
-    virtual void s042();
-    virtual void s043();
-    virtual void s044();
-    virtual void s045();
-    virtual void s046();
-    virtual void s047();
-    virtual void s048();
-    virtual void s049();
-    virtual void s04A();
-    virtual void s04B();
-    virtual void s04C();
-    virtual void s04D();
-    virtual void s04E();
-    virtual void s04F();
-    virtual void s050();
-    virtual void setField(int idx, u32 value);   // +0x144
-};
-
 // Imports used by func_800B5994 (retail symbol names).
 extern "C" void func_8004B0B0(void* dst);
 extern "C" void func_8004B3F0(void* dst, const B47Vec3* src);
@@ -1225,105 +928,6 @@ union B6C8F64Conv {
     f64 d;
 };
 
-// Player object returned by getPlayer__Q22cf13CfGameManagerFi:
-// position getter at slot 43 (+0xAC).
-class IB8FC4Player {
-public:
-    virtual void p00();
-    virtual void p01();
-    virtual void p02();
-    virtual void p03();
-    virtual void p04();
-    virtual void p05();
-    virtual void p06();
-    virtual void p07();
-    virtual void p08();
-    virtual void p09();
-    virtual void p0A();
-    virtual void p0B();
-    virtual void p0C();
-    virtual void p0D();
-    virtual void p0E();
-    virtual void p0F();
-    virtual void p10();
-    virtual void p11();
-    virtual void p12();
-    virtual void p13();
-    virtual void p14();
-    virtual void p15();
-    virtual void p16();
-    virtual void p17();
-    virtual void p18();
-    virtual void p19();
-    virtual void p1A();
-    virtual void p1B();
-    virtual void p1C();
-    virtual void p1D();
-    virtual void p1E();
-    virtual void p1F();
-    virtual void p20();
-    virtual void p21();
-    virtual void p22();
-    virtual void p23();
-    virtual void p24();
-    virtual void p25();
-    virtual void p26();
-    virtual void p27();
-    virtual void p28();
-    virtual void p29();
-    virtual void p2A();
-    virtual B47Vec3* unk2B();   // +0xAC
-};
-
-// Spawned-object views used by func_800B20B4.
-// Full object: point-setter at slot 81 (+0x144), spawn hook at slot 86 (+0x158).
-class IB20B4Obj : public IB8FC4Player {
-public:
-    virtual void p2C();
-    virtual void p2D();
-    virtual void p2E();
-    virtual void p2F();
-    virtual void p30();
-    virtual void p31();
-    virtual void p32();
-    virtual void p33();
-    virtual void p34();
-    virtual void p35();
-    virtual void p36();
-    virtual void p37();
-    virtual void p38();
-    virtual void p39();
-    virtual void p3A();
-    virtual void p3B();
-    virtual void p3C();
-    virtual void p3D();
-    virtual void p3E();
-    virtual void p3F();
-    virtual void p40();
-    virtual void p41();
-    virtual void p42();
-    virtual void p43();
-    virtual void p44();
-    virtual void p45();
-    virtual void p46();
-    virtual void p47();
-    virtual void p48();
-    virtual void p49();
-    virtual void p4A();
-    virtual void p4B();
-    virtual void p4C();
-    virtual void p4D();
-    virtual void p4E();
-    virtual void p4F();
-    virtual void p50();
-    virtual void setPoint(s32 idx, u32 val);   // +0x144
-    virtual void p52();
-    virtual void p53();
-    virtual void p54();
-    virtual void p55();
-    virtual void unk56(s32 flag);              // +0x158
-};
-
 // Object type-id / trigger helpers (CfObjectMove.cpp).
 u16 CfObjectMove_getSubB0FieldC(void* obj);
 
@@ -1343,12 +947,10 @@ void gflagClearMask(int mask);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
-void* mapKindToSpawn(void* record, u32 arg);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
 extern "C" void* func_800F6E98(void* list, int index);
-int getObjField620(void* list);
 unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
@@ -1367,17 +969,8 @@ extern "C" void* func_8006A6D0();
 extern "C" u8 func_800AF7E4(void* container, const char* name);
 void CfObjectMove_setRegionAttached(void* data, int flag);
 // cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
-void orObj68bit6(void* data);
-void orObj68bits5_6(void* data);
 
 // --- imports for fileObjIntoReslist (us-800b4a1c) ---
-int testObj64bit8(void* obj);
-int testFlag64b3(void* obj);
-int testObj64bit5(void* obj);
-int testObj64bit6(void* obj);
-int testObj64bit15(void* obj);
-int testObj64bit14(void* obj);
-int testObj64bit9(void* obj);
 void unlinkMatchingNode(void* list, void* obj);
 
 // --- imports for func_800B83AC (us-800b8cc8) ---
@@ -1533,10 +1126,6 @@ void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*
 void* testCamBit15(void* p);
 unsigned short getGlobalU16_4314();
 u32 getObjField70(void* obj);
-void setObj6Cbit1(void* target);
-void setObj6Cbit0(void* target);
-void orObj6Cmask(void* obj, u32 mask);
-int testObj6Cmask(void* obj, u32 flag);
 extern "C" u32 func_800A8C84();
 void CfRes_callFunc_68078();
 
@@ -1811,15 +1400,14 @@ struct B47Vec3 {
     }
 };
 
-// Listener/dispatch object behind *(gmScene + 0xB4): slot 5 (+0x14)
-// receives the shifted position vectors from func_800B47A8 and returns a hit id.
+// Listener/dispatch object behind *(gmScene + 0xB4): the vtable entry at
+// +0x14 (fourth virtual after the RTTI/offset header) receives the shifted
+// position vectors from checkAudibleDistance and returns a hit id.
 class IBvt14 {
 public:
     virtual void pad00();
     virtual void pad01();
     virtual void pad02();
-    virtual void pad03();
-    virtual void pad04();
     virtual int unk05(void* a, void* b, int mode);
 };
 
@@ -2011,10 +1599,8 @@ struct B8524Sub {
 };
 
 // Imports used by the batch targets (retail symbol names).
-int testObj64bit16(void* obj);
 // C++ linkage so MWCC emits the retail-mangled isGlobalCamFlagSet__Fi reloc.
 
-int testObj68mask(void* obj, u32 mask);
 extern "C" void func_8004CB80(void* dst, void* a, void* b);
 void refreshCamItems(void* owner);
 extern "C" void func_80067DB4();
@@ -2033,8 +1619,8 @@ extern "C" s32 func_80198400(void* voice, u32 key);
 extern "C" void func_80197B4C(void* container, int flag);
 extern "C" void func_80197BA4(void* container, int a, int b);
 
-u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
-                             const B47Vec3* posB, int modeFade, int modeNear,
+u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
+                             const nw4r::math::VEC3* posB, int modeNear, int modeScale,
                              float* outDist, u8* outHit);
 u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
@@ -2104,112 +1690,8 @@ public:
     virtual void unk55(float val);
 };
 
-// Object walked by func_800B5994 (speed-of-play scaling pass): status probes
-// at slots 29/34, position getter at slot 42 (+0xAC), level getters at slots
-// 91/93, and the fade setter at slot 101 (+0x1A4).
-class B5994Obj {
-public:
-    virtual void q00();
-    virtual void q01();
-    virtual void q02();
-    virtual void q03();
-    virtual void q04();
-    virtual void q05();
-    virtual void q06();
-    virtual void q07();
-    virtual void q08();
-    virtual void q09();
-    virtual void q0A();
-    virtual void q0B();
-    virtual void q0C();
-    virtual void q0D();
-    virtual void q0E();
-    virtual void q0F();
-    virtual void q10();
-    virtual void q11();
-    virtual void q12();
-    virtual void q13();
-    virtual void q14();
-    virtual void q15();
-    virtual void q16();
-    virtual void q17();
-    virtual void q18();
-    virtual void q19();
-    virtual void q1A();
-    virtual void q1B();
-    virtual void q1C();
-    virtual bool q74();            // 29 (+0x74)
-    virtual void q1E();
-    virtual bool q1F();   // 31 (+0x7C)
-    virtual void q20();
-    virtual void q21();
-    virtual void q88();            // 34 (+0x88)
-    virtual void q23();
-    virtual void q24();
-    virtual void q25();
-    virtual void q26();
-    virtual void q27();
-    virtual void q28();
-    virtual B47Vec3* pos2B();      // 42 (+0xAC)
-    virtual void q2B();
-    virtual void q2C();
-    virtual void q2D();
-    virtual void q2E();
-    virtual void q2F();
-    virtual void q30();
-    virtual void q31();
-    virtual void q32();
-    virtual void q33();
-    virtual void q34();
-    virtual void q35();
-    virtual void q36();
-    virtual void q37();
-    virtual void q38();
-    virtual void q39();
-    virtual void q3A();
-    virtual void q3B();
-    virtual void q3C();
-    virtual void q3D();
-    virtual void q3E();
-    virtual void q3F();
-    virtual void q40();
-    virtual void q41();
-    virtual void q42();
-    virtual void q43();
-    virtual void q44();
-    virtual void q45();
-    virtual void q46();
-    virtual void q47();
-    virtual void q48();
-    virtual void q49();
-    virtual void q4A();
-    virtual void q4B();
-    virtual void q4C();
-    virtual void q4D();
-    virtual void q4E();
-    virtual void q4F();
-    virtual void q50();
-    virtual void q51();
-    virtual void q52();
-    virtual void q53();
-    virtual void q54();
-    virtual float lvl16C();        // 91 (+0x16C)
-    virtual void q5C();
-    virtual float lvl174();        // 93 (+0x174)
-    virtual void q5E();
-    virtual void q5F();
-    virtual void q60();
-    virtual void q61();
-    virtual void q62();
-    virtual void q63();
-    virtual void q64();
-    virtual void fade1A4(float val); // 101 (+0x1A4)
-};
-
 // --- imports for func_800B5994 dispatch (retail symbol names) ---
 void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec);
-B5994Obj* getObjField98(void* obj);
-int testObj64bit26(void* obj);
 // Game heap handle query (defined in CfRes.cpp).
 u32 CfRes_getHeapHandle();
 

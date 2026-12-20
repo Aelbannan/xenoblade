@@ -24,7 +24,7 @@ namespace cf {
 
     inline float getActorStatusRate(CfObjectActor* obj, int id) {
         if (obj->CActorParam_getStatusTable() != 0) {
-            return 0.01f * (float)IdTable_SumValues(obj->CActorParam_getStatusTable(), id);
+            return 0.01f * (float)obj->CActorParam_getStatusTable()->SumValues(id);
         }
         return 0.0f;
     }

@@ -149,7 +149,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
         }
         f32 rate;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4c);
+            rate = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4c);
         } else {
             rate = 0.0f;
         }
@@ -158,7 +158,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
 
         f32 rate2;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate2 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4c);
+            rate2 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4c);
         } else {
             rate2 = 0.0f;
         }
@@ -177,7 +177,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
             }
             f32 rate3;
             if (obj->CActorParam_getStatusTable() != 0) {
-                rate3 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4d);
+                rate3 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4d);
             } else {
                 rate3 = 0.0f;
             }
@@ -186,7 +186,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
 
             f32 rate4;
             if (obj->CActorParam_getStatusTable() != 0) {
-                rate4 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x4d);
+                rate4 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4d);
             } else {
                 rate4 = 0.0f;
             }
@@ -205,7 +205,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
         }
         f32 rate5;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate5 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x41);
+            rate5 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x41);
         } else {
             rate5 = 0.0f;
         }
@@ -214,7 +214,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
 
         f32 rate6;
         if (obj->CActorParam_getStatusTable() != 0) {
-            rate6 = 0.01f * (f32)IdTable_SumValues(obj->CActorParam_getStatusTable(), 0x41);
+            rate6 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x41);
         } else {
             rate6 = 0.0f;
         }
@@ -257,12 +257,11 @@ void cf::CChainState::Tmr_Advance() {
         this->field_0++;
         break;
     case 2: {
-        cf::CArtsSelectStateView* state =
-            (cf::CArtsSelectStateView*)CMenuArtsSelect_getSelectState();
+        CArtsSelectState* state = CMenuArtsSelect_getSelectState();
         if (state == 0) break;
-        if (state->field_1 == -1) break;
+        if (state->mIndex == -1) break;
         chainUnbindMatchingObjects(0x7a, (int)(u32)this->field_8);
-        if (state->field_0 == 0 && state->field_1 == 5) {
+        if (state->mKind == 0 && state->mIndex == 5) {
             // Do not advance while the arts-select target battle object is
             // flagged as busy (field_3374 bits 14/15).
             int chk;

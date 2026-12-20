@@ -38,7 +38,7 @@ public:
     static void notifyLODTick(float scale);
     static void updateLODFrame(float scale);
     static float getLODScale();
-    static void setLODFilterFlag(void* enable);
+    static void setLODFilterFlag(u32 enable);
     static void updateLODRange(u16 value, float amount);
     static void syncLODTask(int type);
     static void dispatchLODArgs(u16 a, u16 b, u16 c);

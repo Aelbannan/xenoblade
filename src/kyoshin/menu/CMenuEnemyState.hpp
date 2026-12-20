@@ -37,14 +37,14 @@ struct MenuEnemyPanel {
     u32 unk24;                     // +0x24
     u8 panelType;                  // +0x28  (entry[0xCC], panelData[0x28])
     u8 unk29;                      // +0x29  (entry[0xCD])
-    void* obj1;                    // +0x2C  (panelData+0x2C)
-    void* obj2;                    // +0x30  (panelData+0x30)
-    void* obj3;                    // +0x34  (panelData+0x34)
-    u32 unk38;                     // +0x38
-    u32 unk3C;                     // +0x3C
-    u32 unk40;                     // +0x40
-    u32 unk44;                     // +0x44
-    u32 unk48;                     // +0x48
+    nw4r::lyt::Pane* obj1;                 // +0x2C  (panelData+0x2C)
+    nw4r::lyt::Pane* obj2;                 // +0x30  (panelData+0x30)
+    nw4r::lyt::Pane* obj3;                 // +0x34  (panelData+0x34)
+    nw4r::lyt::Pane* unk38;       // +0x38
+    nw4r::lyt::Pane* unk3C;       // +0x3C
+    nw4r::lyt::Pane* unk40;       // +0x40
+    nw4r::lyt::Pane* unk44;       // +0x44
+    nw4r::lyt::Pane* unk48;       // +0x48
 
     MenuEnemyPanel()
         : actorId(0), layout1(NULL), unk08(0), layout2(NULL), unk10(0),
@@ -65,16 +65,16 @@ public:
 
     CScn* field04;                   // +0x04 owning scene
     UnkClass_8045F564 mem08;         // +0x08 (16 B: field08..field14)
-    u32 field18;                     // +0x18
+    nw4r::lyt::ArcResourceAccessor* field18; // +0x18 shared UI arc
     nw4r::lyt::Layout* layout1C;     // +0x1C
     nw4r::lyt::AnimTransform* anim20; // +0x20
     nw4r::lyt::AnimTransform* anim24; // +0x24
-    u32 field28;                     // +0x28
-    u32 field2C;                     // +0x2C
-    u32 field30;                     // +0x30
-    u32 field34;                     // +0x34
-    u32 field38;                     // +0x38
-    u32 field3C;                     // +0x3C
+    nw4r::lyt::Pane* field28;        // +0x28
+    nw4r::lyt::Pane* field2C;        // +0x2C
+    nw4r::lyt::Pane* field30;        // +0x30
+    nw4r::lyt::Pane* field34;        // +0x34
+    nw4r::lyt::Pane* field38;        // +0x38
+    nw4r::lyt::Pane* field3C;        // +0x3C
     u8 byte40;                       // +0x40
     u8 byte41;                       // +0x41
     u32 field44;                     // +0x44
@@ -103,25 +103,25 @@ public:
     // 0x078
     nw4r::lyt::AnimTransform* unk78;
     // 0x07C
-    u32 field7C;
+    nw4r::lyt::Pane* field7C;
     // 0x080
-    u32 field80;
+    nw4r::lyt::Pane* field80;
     // 0x084
-    u32 field84;
+    nw4r::lyt::Pane* field84;
     // 0x088
-    u32 field88;
+    nw4r::lyt::Pane* field88;
     // 0x08C
-    u32 field8C;
+    nw4r::lyt::Pane* field8C;
     // 0x090
-    u32 field90;
+    nw4r::lyt::Pane* field90;
     // 0x094
-    u32 field94;
+    nw4r::lyt::Pane* field94;
     // 0x098
-    u32 field98;
+    nw4r::lyt::Pane* field98;
     // 0x09C
-    u32 field9C;
+    nw4r::lyt::Pane* field9C;
     // 0x0A0
-    u32 fieldA0;
+    nw4r::lyt::Pane* fieldA0;
     // 0x0A4-0x7C3  24 panels x 0x4C each
     MenuEnemyPanel panels[24];
     // 0x7C4
@@ -164,15 +164,18 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void EneSt_PositionPanel(u8* panelData, void* posA, void* posB);
-    void EneSt_UpdatePanelHighlight(u8* panelData);
-    void EneSt_HighlightPane(u8* panelData, int which);
-    void EneSt_RefreshNameColor(u8* panelData);
+    void EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC3* posA, nw4r::math::VEC3* posB);
+    void EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel);
+    void EneSt_HighlightPane(MenuEnemyPanel* panel, int which);
+    void EneSt_RefreshNameColor(MenuEnemyPanel* panel);
     void EneSt_RefreshMenu();
     void EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2);
     void registerPanel(u32 actorId);
     void markUnk54();
-    void scalePaneWidths(u8* panelData, f32 v128, f32 v12c);
-    void updateIndicator(u8* panelData, f32 v128, f32 v12c);
-    void searchHighlightTexture(u8* panelData, cf::CfObjectActor* actor2);
+    void scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c);
+    void updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c);
+    void searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);
 };
+
+// The live enemy-state menu (CMenuEnemyState::sInstance), or NULL.
+CMenuEnemyState* EneSt_GetSingleton();

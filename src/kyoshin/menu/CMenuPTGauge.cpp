@@ -9,9 +9,9 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 // Owner headers (single winning decls):
-// - getArtsSlotRC / getArtsParamRC2 / IdTable_SumValues -> CChainActorList.hpp
+// - getArtsSlotRC / getArtsParamRC2 / CActorParamStatusTable::SumValues -> CChainActorList.hpp
 //   (int/const void* arts-query forms match the CActorParam.cpp definitions;
-//   IdTable_SumValues extern "C" int form is the single winning decl).
+//   CActorParamStatusTable::SumValues extern "C" int form is the single winning decl).
 // - func_800F3970 -> single shared import on CBattleManager.hpp (pulled in
 //   via CBattleManager.hpp below; CChain.hpp's copy is gone).
 // - getReloadParam0 -> canonical extern "C" u16() form (CAIAction.hpp,

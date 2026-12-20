@@ -68,7 +68,7 @@
    "extern_c_nonlbl_decl": 73,
    "rn_params": 1,
    "self_params": 1,
-   "void_ptr": 33
+   "void_ptr": 32
   },
   "include/kyoshin/cf/CfSpawnRecord.hpp": {},
   "include/kyoshin/cf/code_800C17DC.hpp": {
@@ -191,6 +191,7 @@
   "libs/monolib/include/monolib/core/code_804F0258.hpp": {
    "void_ptr": 2
   },
+  "libs/monolib/include/monolib/data_vtables.hpp": {},
   "libs/monolib/include/monolib/device.hpp": {},
   "libs/monolib/include/monolib/device/CDevice.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceBase.hpp": {},
@@ -579,7 +580,7 @@
    "ptr_pun_deref": 1
   },
   "libs/monolib/src/coli/code_804A6C60.cpp": {
-   "c_style_ptr_cast": 3,
+   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 2,
    "ptr_to_int_cast": 7,
    "void_ptr": 1
@@ -747,7 +748,7 @@
    "ptr_pun_deref": 22,
    "reinterpret_cast": 19,
    "self_params": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/core/ScheduleList.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -843,9 +844,8 @@
   },
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
    "c_style_prim_ptr_cast": 13,
-   "c_style_ptr_cast": 19,
+   "c_style_ptr_cast": 16,
    "extern_c_nonlbl_decl": 1,
-   "ptr_pun_deref": 2,
    "ptr_to_int_cast": 2,
    "self_params": 3,
    "void_ptr": 7
@@ -1018,14 +1018,12 @@
    "ptr_arith": 15
   },
   "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_decl": 3,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 5,
    "extern_cpp_decl": 1,
-   "ptr_arith": 1,
    "reinterpret_cast": 1,
    "self_params": 10,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/lod/CTaskLOD.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -1048,8 +1046,8 @@
    "void_ptr": 14
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
-   "c_style_prim_ptr_cast": 15,
-   "c_style_ptr_cast": 11,
+   "c_style_prim_ptr_cast": 14,
+   "c_style_ptr_cast": 10,
    "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 2,
    "goto_count": 8,
@@ -1062,7 +1060,7 @@
   "libs/monolib/src/lod/code_804645CC.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 13,
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 9,
    "goto_count": 7,
@@ -2082,6 +2080,7 @@
   "src/kyoshin/CBgTex.hpp": {},
   "src/kyoshin/CBgTexApi.hpp": {},
   "src/kyoshin/CCol6CheckBat.hpp": {},
+  "src/kyoshin/CCol6Invite.cpp": {},
   "src/kyoshin/CCol6Invite.hpp": {},
   "src/kyoshin/CCol6System.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -3081,14 +3080,14 @@
    "goto_count": 1,
    "pre_include_define": 2,
    "ptr_to_int_cast": 4,
-   "reinterpret_cast": 15,
+   "reinterpret_cast": 13,
    "self_params": 4
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {
-   "extern_c_nonlbl_decl": 25,
+   "extern_c_nonlbl_decl": 22,
    "reinterpret_cast": 1,
    "self_params": 2,
-   "void_ptr": 23
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 68,
@@ -3215,7 +3214,7 @@
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 9,
    "reinterpret_cast": 68,
-   "void_ptr": 92
+   "void_ptr": 91
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -4782,7 +4781,6 @@
    "void_ptr": 3
   },
   "src/kyoshin/menu/CMenuArtsSet.cpp": {
-   "extern_cpp_decl": 1,
    "pre_include_define": 1
   },
   "src/kyoshin/menu/CMenuArtsSet.hpp": {
@@ -4872,7 +4870,7 @@
    "const_cast": 1,
    "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 18,
+   "extern_cpp_decl": 17,
    "goto_count": 3,
    "pre_include_define": 1,
    "ptr_pun_deref": 7,
@@ -4909,7 +4907,6 @@
    "char_literal_cast": 6,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 1,
    "pre_include_define": 1,
    "reinterpret_cast": 3
   },
@@ -4964,8 +4961,8 @@
    "extern_cpp_decl": 1,
    "goto_count": 4,
    "reg_local": 1,
-   "reinterpret_cast": 5,
-   "self_params": 4
+   "reinterpret_cast": 3,
+   "self_params": 3
   },
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
   "src/kyoshin/menu/CMenuLandTelop.cpp": {
@@ -4983,7 +4980,7 @@
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 3,
-   "extern_cpp_decl": 2,
+   "extern_cpp_decl": 1,
    "goto_count": 1,
    "pre_include_define": 1,
    "ptr_to_int_cast": 2,
@@ -5148,12 +5145,10 @@
   },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {
-   "c_style_ptr_cast": 16,
+   "c_style_ptr_cast": 15,
    "char_literal_cast": 2,
-   "extern_c_nonlbl_decl": 1,
    "pre_include_define": 1,
    "reinterpret_cast": 3,
-   "self_params": 1,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {
@@ -5194,9 +5189,7 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/code_8018C5FC.hpp": {},
-  "src/kyoshin/menu/code_80228DE4.cpp": {
-   "pre_include_define": 1
-  },
+  "src/kyoshin/menu/code_80228DE4.cpp": {},
   "src/kyoshin/menu/code_80231950.cpp": {
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 98,

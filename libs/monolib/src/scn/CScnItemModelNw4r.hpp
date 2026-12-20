@@ -399,7 +399,7 @@ public:
 
 // Cross-TU C-linkage placeholders (retail symbols are unmangled func_* names
 // until symbol recovery renames them; keep the C linkage to match relocs).
-namespace ml { class CVec3; }
+namespace ml { struct CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
 extern "C" void setMdlLookAngles(CMdlLook* look, f32 a, f32 b);

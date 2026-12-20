@@ -28,7 +28,7 @@ struct Unk87588Data;
 struct Unk81CA0Data;
 struct BdatTextEntry;
 typedef UnkClass_800817BC Unk8187CData;
-namespace ml { class CVec3; class CCol4; }
+namespace ml { struct CVec3; struct CCol4; }
 
 namespace cf {
 class CHelpManager;
@@ -398,7 +398,7 @@ public:
     void spawnLandmarkColliders();
     // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
     // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
-    static void* getGimmickListHead();
+    static reslist<CfObject*>* getGimmickListHead();
     static reslist<CfObject*>* getGimmickList();
     static void* getFirstGimmick();
     static reslist<CfObject*>* spawnGimmickEntity();
@@ -618,7 +618,7 @@ extern "C" void func_8025EE7C(void* block, u32 value);
 extern u32 gmJoinArtsPointTable[];
 
 // --- imports for beginGameOver / setEventRunning / transferMemberEquipment / warpToLandmark ---
-namespace ml { class CVec3; }
+namespace ml { struct CVec3; }
 // Mangled global C++ function (retail func_800AD860__FPv) - NOT extern "C";
 // CfObjectMove.hpp declares the same prototype.
 void* getEffOwner(void* object);

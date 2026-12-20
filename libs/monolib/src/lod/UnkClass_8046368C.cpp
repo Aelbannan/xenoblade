@@ -26,9 +26,6 @@ extern const f32 lbl_eu_8066A5F4; // 0.0f (setLodFadeScalars pool label)
 
 // sbss state globals (small data, r13-relative).
 // ---------------------------------------------------------------------------
-extern u8* sLodCacheRecords;      // cache records, stride 0xC
-extern u32* sLodPairOffsets;     // index -> pair table
-extern u8* sLodPairTable;      // pair table, stride 2
 extern u8* sLodCacheTailFlag;      // vertex pool base
 
 // ---------------------------------------------------------------------------
@@ -169,8 +166,8 @@ void LOD::UnkClass_8046368C::setLodRotation(LodRotObj* self, f32 angle) {
 // ===========================================================================
 f32 LOD::UnkClass_8046368C::getLodCacheObject(s32 index) {
     u32 entry = sLodPairOffsets[index];
-    u16 kind = *(const u16*)(sLodPairTable + entry * 2 + 2);
-    return ((LOD::CLODCacheManagerS*)(sLodCacheRecords + kind * 0xC))->catmullRomBin();
+    u16 kind = sLodPairTable[entry + 1];
+    return LOD::CLODCacheManagerS::catmullRomBin(&sLodCacheRecords[kind]);
 }
 
 // ===========================================================================

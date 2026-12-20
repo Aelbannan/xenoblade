@@ -45,6 +45,7 @@ public:
     void renderCube(const ml::CVec3& r4, const ml::CVec3& r5);
     void renderCircle(const ml::CVec3& pos, int verts, float r);
     void setGXCacheId(u32 id) { unk1C = id; }
+    const ml::CCol4& getCol() const { return mCol; }
 
     void setFlag4(){
         setFlag(FLAG_4, true);

@@ -1,7 +1,7 @@
 #pragma once
 #include <types.h>
 namespace ml {
-class CVec3;
+struct CVec3;
 }
 
 namespace cf {

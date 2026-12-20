@@ -63,19 +63,6 @@ typedef void (*LodA6C60Fn)(f32*, f32*, CColiLodRecA6C60*);
 
 extern "C" u32 sColiXformDispatch[0x8] = { (u32)&ColiBuildXformTranslate, (u32)&ColiBuildXformRotateOff, (u32)&ColiBuildXformRotScaleOff, (u32)&ColiBuildXformScaleOff, (u32)&ColiBuildXformRotate, (u32)&ColiBuildXformRotScale, (u32)&ColiBuildXformScale, 0x00000000 };
 
-// LOD cache record (retail stride 0xC), defined in CLODCacheManagerS.cpp;
-// the member lookup is called via `bl` from ColiLodBuildRecordMatrix.
-namespace LOD {
-struct CLODCacheManagerS {
-    u16 field_0x0;   // 0x00 near distance
-    u16 field_0x2;   // 0x02 far distance
-    u16 field_0x4;   // 0x04 record id (dispatch-table index)
-    u16 field_0x6;   // 0x06 entry count
-    u32 field_0x8;   // 0x08 table index
-    f32 catmullRomBin();
-    s32 findCutBinIdx();
-};
-}  // namespace LOD
 
 // LOD cache-record lookup for the +4 index: entry table → pair table →
 // record table, then tail-call the member distance-bin lookup (retail
@@ -107,8 +94,8 @@ extern "C" void ColiLodBuildRecordMatrix(f32* mtx, CColiLodRecA6C60* obj) {
     buf[8] = obj->field_0x20[2];
     while (i < count) {
     LOD::CLODCacheManagerS* rec =
-            &((LOD::CLODCacheManagerS*)sLodCacheRecords)[(u32)pair[1]];
-        buf[rec->field_0x4] = rec->catmullRomBin();
+            &sLodCacheRecords[(u32)pair[1]];
+        buf[rec->field_0x4] = LOD::CLODCacheManagerS::catmullRomBin(rec);
         pair++;
         i++;
     }
@@ -124,7 +111,7 @@ s32 ColiLodLookupRecordBin(void* record) {
     u32 n = sLodPairOffsets[idx];
     u16 h = sLodPairTable[n + 1];
     LOD::CLODCacheManagerS* rec =
-        &((LOD::CLODCacheManagerS*)sLodCacheRecords)[h];
+        &sLodCacheRecords[h];
     return rec->findCutBinIdx();
 }
 

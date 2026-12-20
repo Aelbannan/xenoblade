@@ -4,7 +4,7 @@
 #include <types.h>
 
 namespace ml {
-class CVec3;
+struct CVec3;
 }
 
 // Route/path follower ("walker") state block, 0x28 bytes (code_8047D2AC.cpp).

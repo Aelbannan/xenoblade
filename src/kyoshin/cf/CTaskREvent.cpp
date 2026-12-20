@@ -16,6 +16,9 @@
 #include <string.h>
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
@@ -846,35 +849,29 @@ void cf::CTaskREvent::Move() {
     if ((gmGameFlags & 0x04000000) != 0) {
 cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bt != 0 && (bt->field_824 & 0x00020000) != 0) {
-            REvtMgrView* gf = getGimmickListHead__Q22cf13CfGameManagerFv();
-            REvtListNode* n = gf->list->first;
-            while (n != getGimmickListHead__Q22cf13CfGameManagerFv()->list->first) {
-                REvtActor* item = n->item;
-                if (getCfObjectPc__FPQ22cf12CfObjectMove(item) != 0) {
-                    REvtGateObj* gate = item->field_0x3F34;
-                    if (gate != 0 && (gate->field_0x7A4 & 0x10) != 0) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+                cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+                if (pc != 0) {
+                    CScnItemModelNw4r* model = pc->mSubObj98;
+                    if (model != 0 && (model->flags7A4 & 0x10) != 0) {
                         battleFade = 1;
                     }
                 }
-                n = n->next;
             }
         }
     }
 
     if ((((this->field_0x6C >> 21) & 1) ^ battleFade) != 0) {
         if (battleFade != 0) {
-            REvtMgrView* gf = getGimmickListHead__Q22cf13CfGameManagerFv();
-            for (REvtListNode* n = gf->list->first;
-                 n != getGimmickListHead__Q22cf13CfGameManagerFv()->list->first;
-                 n = n->next) {
-                REvtActor* mv = getCfObjectPc__FPQ22cf12CfObjectMove(n->item);
-                if (mv != 0) mv->mSub.vfn88(0.99f);
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+                cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+                if (pc != 0) pc->CfObject_syncModelRate(0.99f);
             }
-            REvtMgrView* gf2 = getGimmickList__Q22cf13CfGameManagerFv();
-            for (REvtListNode* n = gf2->list->first;
-                 n != getGimmickList__Q22cf13CfGameManagerFv()->list->first;
-                 n = n->next) {
-                cf::CfObjectEne* ad = getEffOwner__(reinterpret_cast<cf::CfObject*>(n->item));
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
+                 it != cf::CfGameManager::getGimmickList()->end(); it++) {
+                cf::CfObjectEne* ad = getEffOwner__(*it);
                 if (ad != 0) {
                     u32 o0, o1, o2, o3;
                     Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
@@ -887,18 +884,14 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
             CTaskLOD::deactivateLOD(4);
             CTaskLOD::deactivateLOD(5);
         } else {
-            REvtMgrView* gf = getGimmickListHead__Q22cf13CfGameManagerFv();
-            for (REvtListNode* n = gf->list->first;
-                 n != getGimmickListHead__Q22cf13CfGameManagerFv()->list->first;
-                 n = n->next) {
-                REvtActor* mv = getCfObjectPc__FPQ22cf12CfObjectMove(n->item);
-                if (mv != 0) mv->mSub.vfn88(0.0f);
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+                cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+                if (pc != 0) pc->CfObject_syncModelRate(0.0f);
             }
-            REvtMgrView* gf2 = getGimmickList__Q22cf13CfGameManagerFv();
-            for (REvtListNode* n = gf2->list->first;
-                 n != getGimmickList__Q22cf13CfGameManagerFv()->list->first;
-                 n = n->next) {
-                cf::CfObjectEne* ad = getEffOwner__(reinterpret_cast<cf::CfObject*>(n->item));
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
+                 it != cf::CfGameManager::getGimmickList()->end(); it++) {
+                cf::CfObjectEne* ad = getEffOwner__(*it);
                 if (ad != 0) {
                     u32 o0, o1, o2, o3;
                     Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);

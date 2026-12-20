@@ -5402,7 +5402,7 @@ cf::CfObject* nextObjB48(cf::CfObject* obj) { return nextReslistB48(obj); }
 cf::CfObject* nextObjB68(cf::CfObject* obj) { return insertReslistB68(obj); }
 
 
-void* cf::CfGameManager::getGimmickListHead() { return getListB28(); }
+reslist<cf::CfObject*>* cf::CfGameManager::getGimmickListHead() { return getListB28(); }
 
 reslist<cf::CfObject*>* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
 

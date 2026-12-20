@@ -70,8 +70,6 @@ extern const char sPanicRefStr[];
 
 
 // reloadChildGxLights is a real LOD::LODG3dMgr member (UnkClass_8046D144.hpp).
-extern "C" void fetchSampleXY__Q23LOD17CLODCacheManagerSFv(s32* outA,
-                                                           s32* outB);
 
 struct CScnEnvLgtCtrlResList;  // scene env-controller list owner (scnLgtEnterMode20 target)
 extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn);
@@ -317,12 +315,12 @@ applyState:
 void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
                                             f32 lodBias) {
     nw4r::g3d::ResTex tex;
-    u16 idxA;
-    u16 idxB;
+    int idxA;
+    int idxB;
 
     if ((sel->field_0x07 & 0x20) != 0) {
         // Indices live in the LOD cache manager's sample area.
-        fetchSampleXY__Q23LOD17CLODCacheManagerSFv((s32*)&idxA, (s32*)&idxB);
+        CLODCacheManagerS::fetchSampleXY(&idxA, &idxB, sel->field_0x0A);
     } else {
         idxA = sel->field_0x00;
         idxB = sel->field_0x02;

@@ -14,16 +14,34 @@ class CFontLayer;
 //size: 0x2F4
 class CDeviceFontLayer : public CWorkThread {
 public:
-    // Queued draw-command record header (payload follows inline).
+    // Queued draw-command record header; the command's payload follows
+    // inline (one of the LAYER_QUE_* records below, selected by mCmd).
     struct LAYER_QUE {
         u16 mCmd;  // 0x00
-        u16 mSize; // 0x02
-        union {
-            u32 mArg[4]; // 0x04
-            f32 mF[4];   // 0x04
-            ml::CCol4 mCol;
-            struct { u16 mPad4; u16 mPad6; s16 mX; s16 mY; }; // 0x04
-        };
+        u16 mSize; // 0x02 total record size
+    };
+
+    // cmd 0: text at (mX, mY) with the string inline.
+    struct LAYER_QUE_TEXT : LAYER_QUE {
+        s16 mX; // 0x04
+        s16 mY; // 0x06
+        char mText[]; // 0x08 NUL-terminated, record size rounded up to 4
+    };
+
+    // cmd 1 (background color) / cmd 2 (text color).
+    struct LAYER_QUE_COLOR : LAYER_QUE {
+        ml::CCol4 mCol; // 0x04
+    };
+
+    // cmd 3: font scale.
+    struct LAYER_QUE_SCALE : LAYER_QUE {
+        f32 mScaleX; // 0x04
+        f32 mScaleY; // 0x08
+    };
+
+    // cmd 4 (GX cache id) / 5 (font id) / 6 (line mode): one word argument.
+    struct LAYER_QUE_ARG : LAYER_QUE {
+        u32 mArg; // 0x04
     };
 
     CDeviceFontLayer(const char* pName, CWorkThread* pParent, int unk);

@@ -4,6 +4,7 @@
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include <monolib/lod/CLODCacheManagerS.hpp>
 
 class CScn;
 struct LodTexSel;
@@ -32,24 +33,6 @@ struct LodDrawObj {
 namespace LOD {
 struct LodDrawHeader;
 
-/**
- * LOD cache record.  Retail stride is 0xC bytes.  Shared with the
- * distance-table lookup functions (lerpDistEntry / catmullRomBin /
- * fetchSampleXY / findCutBinIdx).
- */
-class CLODCacheManagerS {
-public:
-    u16 field_0x0;   // 0x00 near distance
-    u16 field_0x2;   // 0x02 far distance
-    u16 field_0x4;   // 0x04 record id (dispatch-table index)
-    u16 field_0x6;   // 0x06 entry count
-    u32 field_0x8;   // 0x08 table index
-
-    static void initLodTables(u8* buf);
-    s32 findCutBinIdx();
-    f32 lerpDistEntry();
-    f32 catmullRomBin();
-};
 
 /**
  * LOD linear distance-table entry (sLodDistTable, stride 8).

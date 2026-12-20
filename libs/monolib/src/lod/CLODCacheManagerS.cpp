@@ -23,7 +23,7 @@ LOD::LODLevelEntry* sLodLevelTable;   // level table, stride 0x10
 LOD::LODShortEntry* sLodShortTable;   // short table, stride 8
 LOD::LODCacheIndex* sLodCacheIndexTable;   // distance-key index table, stride 4
 u32* sLodPairOffsets;    // index -> pair-table offset
-void* sLodPairTable;   // pair table, stride 2 (u16 entries)
+u16* sLodPairTable;   // pair table, stride 2
 f32 sLodThresholdDist;     // LOD threshold distance
 u16 sLodEntryKeyThreshold;     // per-entry distance key threshold (8B retail span)
 LOD::LODRecordFn sLodRecordLookupFn __attribute__((aligned(8)));  // active record lookup fn (8B retail span)
@@ -31,11 +31,6 @@ __declspec(align(8)) u32 sLodCacheTailFlag;  // retail tail global (aligns .sbss
 extern void (*sLodRecordDispatchTable[])(LOD::UnkClass_8046368C*);  // .data dispatch
 
 using namespace LOD;
-
-// Forward declarations of the two record-lookup functions whose addresses are
-// stored into sLodRecordLookupFn (defined later in this TU).
-extern "C" f32 catmullRomBin__Q23LOD17CLODCacheManagerSFv(CLODCacheManagerS*);
-extern "C" f32 lerpDistEntry__Q23LOD17CLODCacheManagerSFv(CLODCacheManagerS*);
 
 // ===========================================================================
 // us-80467504  initLodTables  (bind LOD tables into the sbss bases)
@@ -63,7 +58,7 @@ void CLODCacheManagerS::initLodTables(u8* buf)
     sLodCacheRecords = (CLODCacheManagerS*)(static_cast<char*>(self) + cache->p00);
     sLodDistTable = (LOD::LODDistEntry*)(static_cast<char*>(self) + cache->p08);
     sLodPairOffsets = (u32*)(static_cast<char*>(self) + cache->p10);
-    sLodPairTable = static_cast<char*>(self) + cache->p18;
+    sLodPairTable = (u16*)(static_cast<char*>(self) + cache->p18);
     sLodLevelTable = (LOD::LODLevelEntry*)(static_cast<char*>(self) + cache->p20);
     sLodCacheIndexTable = reinterpret_cast<LOD::LODCacheIndex*>(static_cast<char*>(self) + cache->p30);
     sLodShortTable = (LOD::LODShortEntry*)(static_cast<char*>(self) + cache->p28);
@@ -74,7 +69,7 @@ void CLODCacheManagerS::initLodTables(u8* buf)
 // ===========================================================================
 void UnkClass_8046368C::selectCubicLookup()
 {
-    sLodRecordLookupFn = catmullRomBin__Q23LOD17CLODCacheManagerSFv;
+    sLodRecordLookupFn = CLODCacheManagerS::catmullRomBin;
 }
 
 // ===========================================================================
@@ -82,7 +77,7 @@ void UnkClass_8046368C::selectCubicLookup()
 // ===========================================================================
 void UnkClass_8046368C::selectLinearLookup()
 {
-    sLodRecordLookupFn = lerpDistEntry__Q23LOD17CLODCacheManagerSFv;
+    sLodRecordLookupFn = CLODCacheManagerS::lerpDistEntry;
 }
 
 // ===========================================================================
@@ -106,7 +101,7 @@ void UnkClass_8046368C::getCacheCount(UnkClass_8046368C* self, f32 f1)
 // ===========================================================================
 void UnkClass_8046368C::dispatchLodPair(s32 index)
 {
-    u16* pair = (u16*)sLodPairTable;       // pair table (u16 stride)
+    u16* pair = sLodPairTable;       // pair table (u16 stride)
     u32 entry = sLodPairOffsets[index];      // offset into the pair table
     u16* cursor = &pair[entry];
     u16 n = pair[entry];                     // record count for this pair
@@ -116,7 +111,7 @@ void UnkClass_8046368C::dispatchLodPair(s32 index)
     for (s32 i = 0; i < n; i++) {
         u16 kind = cursor[1];                // kind tag of this cache record
         CLODCacheManagerS* rec =
-            (CLODCacheManagerS*)((u8*)sLodCacheRecords + (u32)kind * 0xC);
+            &sLodCacheRecords[kind];
         sLodRecordLookupFn(rec);                // distance lookup (dead return)
         u16 id = rec->field_0x4;             // dispatch-table index
         sLodRecordDispatchTable[id](this);           // .data dispatch table
@@ -131,21 +126,21 @@ void UnkClass_8046368C::dispatchLodPair(s32 index)
 // distance when it follows, otherwise linearly interpolate the two bins
 // that straddle the current LOD threshold key.
 // ===========================================================================
-f32 CLODCacheManagerS::lerpDistEntry()
+f32 CLODCacheManagerS::lerpDistEntry(CLODCacheManagerS* rec)
 {
     // Retail model: builtin casts (MWCC 0x4330 idiom, lone fsubs), two
     // scratch slots, CTR pointer loop (for-shape); minimal float temps so
     // MWCC's scratch-FPR birth order matches retail (magic f1, 1.0 f2).
-    if (sLodThresholdDist <= (f32)field_0x0) {
-        return sLodDistTable[field_0x8].near;
+    if (sLodThresholdDist <= (f32)rec->field_0x0) {
+        return sLodDistTable[rec->field_0x8].near;
     }
-    if (sLodThresholdDist >= (f32)field_0x2) {
-        LODDistEntry* en = &sLodDistTable[field_0x8 + field_0x6];
+    if (sLodThresholdDist >= (f32)rec->field_0x2) {
+        LODDistEntry* en = &sLodDistTable[rec->field_0x8 + rec->field_0x6];
         return en[-1].near;
     }
     u16 key = sLodEntryKeyThreshold;
-    s32 cnt = (s32)field_0x6;
-    LODDistEntry* e = &sLodDistTable[field_0x8 + 1];
+    s32 cnt = (s32)rec->field_0x6;
+    LODDistEntry* e = &sLodDistTable[rec->field_0x8 + 1];
     for (s32 j = 1; j < cnt; j++) {
         u16 A = e->far;
         if (key < A) {
@@ -176,19 +171,19 @@ f32 CLODCacheManagerS::lerpDistEntry()
 // are plain f32 casts, so MWCC emits the 0x4330-prefix conversion sequence
 // directly in the order the values are first used.
 
-f32 CLODCacheManagerS::catmullRomBin()
+f32 CLODCacheManagerS::catmullRomBin(CLODCacheManagerS* rec)
 {
-    if (sLodThresholdDist <= (f32)field_0x0) {
-        return sLodLevelTable[field_0x8].f00;
+    if (sLodThresholdDist <= (f32)rec->field_0x0) {
+        return sLodLevelTable[rec->field_0x8].f00;
     }
 
-    if (sLodThresholdDist >= (f32)field_0x2) {
-        return sLodLevelTable[field_0x8 + field_0x6 - 1].f00;
+    if (sLodThresholdDist >= (f32)rec->field_0x2) {
+        return sLodLevelTable[rec->field_0x8 + rec->field_0x6 - 1].f00;
     }
 
     u16 key = sLodEntryKeyThreshold;
-    LODLevelEntry* e = &sLodLevelTable[field_0x8 + 1];
-    s32 n = field_0x6 - 1;
+    LODLevelEntry* e = &sLodLevelTable[rec->field_0x8 + 1];
+    s32 n = rec->field_0x6 - 1;
     if (n > 0) {
         do {
             u16 cutA = e->far;
@@ -230,10 +225,9 @@ f32 CLODCacheManagerS::catmullRomBin()
 // scratch slots (sp+0x08 signed, sp+0x10 unsigned) across the whole function
 // (same shape as lerpDistEntry).
 // ===========================================================================
-extern "C" void fetchSampleXY__Q23LOD17CLODCacheManagerSFv(s32* outA, s32* outB,
-                                                           u32 index)
+void CLODCacheManagerS::fetchSampleXY(int* outA, int* outB, u32 index)
 {
-    u16 kind = ((u16*)sLodPairTable)[sLodPairOffsets[index] + 1];
+    u16 kind = sLodPairTable[sLodPairOffsets[index] + 1];
     CLODCacheManagerS* rec = sLodCacheRecords + kind;
 
     if (sLodThresholdDist <= (f32)rec->field_0x0) {

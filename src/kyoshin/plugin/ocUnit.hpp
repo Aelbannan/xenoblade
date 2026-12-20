@@ -22,7 +22,7 @@ namespace cf {
 class CfObjectColl;
 }
 namespace ml {
-class CVec3;
+struct CVec3;
 }
 
 // Retail data symbols (other splits): .sdata2 float/double pool constants

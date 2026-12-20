@@ -10,7 +10,7 @@ struct UnkSceneDataObj;
 struct UnkDrawObj;
 class CScn;
 class CView;
-namespace ml { class CMat34; }
+namespace ml { struct CMat34; }
 struct UnkDesc8047BB54;
 
 namespace nw4r {
